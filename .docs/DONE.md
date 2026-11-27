@@ -1074,9 +1074,10 @@ games' real map images moved to Later.*
 - [x] A slot's panel in tabs: *Checks* (available, remaining), *Map*, *Transported items* (sent, received),
       *Connections* (0.22.3; the map 0.22.4)
 
-## Phase 23: Full Code Review & Security Check (in progress)
+## Phase 23: Full Code Review & Security Check (done)
 
-*Asked for on 2026-11-21, started on 2026-11-22. What's open: [TODO.md](TODO.md).*
+*Asked for on 2026-11-21, started on 2026-11-22, closed on 2026-11-28 with 0.23.11. What was left of it is in
+[TODO.md](TODO.md) under Phase 24.*
 
 - [x] The map and the available checks failed on live for a session with a game whose regions aren't named with
       text (reported by the user on 2026-11-22: "the map does not work"): fixed, and a map that fails no longer
@@ -1713,3 +1714,12 @@ games' real map images moved to Later.*
           change). Tried in the demo in Chrome, in German: the badge, the head line at once, no restart
           counted, the reason line as before; running again with the save put back
     - Tests: the shared, the tracker's and the gateway's unit tests (new ones for each fix), the web app compiled
+- [x] 0.23.11 released on 2026-11-28, the last build of Phase 23 (the user on 2026-11-27: "so we close 23 and
+      release 0.23.11 afterwards"): the base images' pins raised before it (`scripts/base-images.sh`: Debian, Go
+      and Python had moved), a full rebuild and the demo on them, the audit clean; the signed tag, the images and
+      the bridge's builds published, the pre-release on the forge and on GitHub. Not switched live
+- [x] The project's home moved to its own forge (the user on 2026-11-28: "only forge from now and yes everything
+      needs to be migrated to forge especially releases"): branches, pull requests and tags go there from 0.23.11
+      on; the repository on GitHub stays, fed by the forge's push mirror, and keeps getting each version's
+      pre-release too. The 163 pre-releases made on GitHub (v0.1.1 to v0.23.10) copied to the forge, each dated
+      by its tag (counted there; their texts not compared one by one)
