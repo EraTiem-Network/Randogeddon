@@ -12,6 +12,14 @@ The whole code reviewed and its security checked, part by part in the order of r
 review and an independent security scan, both read-only), the fixes made from their findings. A fix keeps what users
 see, the API and the schema, unless the user decided otherwise for a finding.
 
+In all: the tracker, the gateway, Randogeddon Bridge, the database, the web app, Archipelago's wrappers and World
+Locks, then the scripts, the containers and the dependencies, each as a version of its own with its findings in its
+pull request; what the reviews left and what the user asked for on the way in the versions between (the spoiler log
+as views, the map in full screen, the pinned live feed, a forgotten password by mail, web pages that connect as a
+client on 38281, an item's hint that names only the slot). Since 0.23.7 a release is gated: its tag's signer is
+checked, the dependencies are audited and verified, the base images pinned. Updating from Phase 22: the migrations
+run by themselves; each version's notes say what else it needs (0.23.10: an entry point on 38281).
+
 ### 0.23.11: What a browser run of the demo found
 No schema change. The last build of Phase 23.
 
