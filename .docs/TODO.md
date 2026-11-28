@@ -1,7 +1,7 @@
 # Randogeddon To-Do List
 
 What's open and planned, phase by phase; items within a phase roughly in implementation order. The finished
-phases (1 to 22) are in [DONE.md](DONE.md).
+phases (1 to 23) are in [DONE.md](DONE.md).
 `Open:` marks decisions that are not made yet.
 
 ## Conventions
@@ -18,48 +18,6 @@ phases (1 to 22) are in [DONE.md](DONE.md).
     - Passwords players type into game clients use only symbols every client accepts and that don't break config
       files: printable ASCII, no spaces, quotes or backslashes. Some games only offer an in-game text field without
       copy and paste.
-
-## Phase 23: Full Code Review & Security Check (in progress)
-
-*Asked for on 2026-11-21: the whole code reviewed, and its security checked. Started on 2026-11-22. Done points move
-to [DONE.md](DONE.md).*
-
-How it runs (decided with the user, 2026-11-21 and 2026-11-22):
-
-- Part by part in the order of risk, review and security check together, each part a version of its own with a PR
-  that lists every finding and what was done (or why not)
-- Besides the usual review: duplication, optimisation, and merging what belongs together, where it makes sense
-- Two scanners per part, both read-only: Fable 5.2 reviews everything, Opus 5.5 checks the security independently;
-  the fixes are made by Opus 5.5 subagents only
-- A fix keeps what users see, the API and the database schema as they are; one that would change them is the user's
-  decision
-
-The parts:
-
-- [ ] To try on the live server and with real clients (nothing to build; from the parts' "not tried" lists):
-    - [x] The switch to 0.23.8 on 2026-11-23 (from 0.23.4): the rewritten deploy over SSH went through (the
-          upload, `sudo`, the systemd units, the real images' checks); the database's container made anew on its
-          data (18.7, 48 MB of its 1 GB); the minecraft folder moved; the roles' limits; no error line in any log
-    - [x] Hosted Minecraft on live (2026-11-23, the user joined and left the session's Minecraft Dig): started by
-          the join through the tunnel, its server as its own user (uid 1200), the join and the leave recognised
-          (the player listed, then gone), checks sent while playing
-    - [ ] In a real browser, left after 2026-11-27 (the demo can't show them, or a browser driven from outside
-          can't): the map's full screen (the demo has no map); the file pickers (the system's own dialogs);
-          a phone's keyboard and its Go key; the spoiler page with only its first level and an item hint
-          while *next in playthrough* is hidden (the demo's seeds have every level); the logic's warning
-          on screen (no demo slot whose logic doesn't fit); the slot-only hint's line in a real game
-          client's chat
-    - [ ] Scripts: `publish-bridge.sh`'s comparison of an existing file (a second `--publish` of one version);
-          `measure.sh`; the Traefik overlay on a real Traefik; the build's refusals (a wrong hash in a lock, a
-          wrong wrapper checksum)
-- [ ] 0.23.11, the last build of Phase 23 (the user on 2026-11-27: Phase 23 is closed and 0.23.11 released;
-      what was still open of it goes to Phase 24). Branch `phase/twentythree-0.23.11`: to commit, merge,
-      tag, publish; then the phase's close (`phase/twentythree` into `main`)
-- [ ] The registry (not this repository's): its hourly warning that deleted image manifests can't be removed for
-      good; `BLOB_GC_ENABLED` is set on its server only, not where its compose file is kept
-- [ ] Standing chores since 0.23.7: `scripts/base-images.sh` and the audit before a phase's release;
-      `gradle/verification-metadata.xml` at each dependency change; the tooling lock at a Kotlin update; the
-      Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23
 
 ## Phase 24: what was noted for later (planned)
 
@@ -86,6 +44,24 @@ The parts:
 - [ ] Hosted Minecraft Dig (reported on 2026-11-23): a connected Minecraft Dig server doesn't seem to keep its
       session's game server awake (players had to reconnect so that it wakes up); and a hosted Minecraft server
       should shut down after a number of minutes without players that an Administrator sets, 5 by default
+- [ ] Left from Phase 23 (closed on 2026-11-28 with 0.23.11; the user: what was still open of it goes here).
+      To try on the live server and with real clients, nothing to build:
+    - [ ] In a real browser, left after 2026-11-27 (the demo can't show them, or a browser driven from outside
+          can't): the map's full screen (the demo has no map); the file pickers (the system's own dialogs);
+          a phone's keyboard and its Go key; the spoiler page with only its first level and an item hint
+          while *next in playthrough* is hidden (the demo's seeds have every level); the logic's warning
+          on screen (no demo slot whose logic doesn't fit); the slot-only hint's line in a real game
+          client's chat
+    - [ ] Scripts: `publish-bridge.sh`'s comparison of an existing file (a second `--publish` of one version);
+          `measure.sh`; the Traefik overlay on a real Traefik; the build's refusals (a wrong hash in a lock, a
+          wrong wrapper checksum)
+- [ ] The registry (not this repository's): its hourly warning that deleted image manifests can't be removed for
+      good: whether it still comes (`BLOB_GC_ENABLED` is in its compose file where that is kept since
+      2026-11-28, as on its server since 2026-11-22)
+- [ ] Standing chores since 0.23.7: `scripts/base-images.sh` and the audit before a phase's release;
+      `gradle/verification-metadata.xml` at each dependency change; the tooling lock at a Kotlin update; the
+      Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23;
+      its entry `PYSEC-2026-3447` is reported as unused since 2026-11-27
 - [ ] Left from 0.23.11 (2026-11-27): about a second remains between a key found and its slot open (the
       tracker looks once a second; one of six unlocks in the demo was refused once). Closing it means
       writing the unlock the moment the key arrives (the tracker's session state), not at the next look
@@ -93,6 +69,18 @@ The parts:
       while the page itself was shown (seen twice in the demo of 0.23.10)
 - [ ] Not tried from 0.23.11: the save's new wording in English; a server that gives up after five
       crashes (its count, 4)
+- [ ] The project's home is its own forge, no longer GitHub (the user on 2026-11-28: "only forge from now and
+      yes everything needs to be migrated to forge especially releases"). Branches, pull requests and tags go
+      there since 0.23.11. Still to do:
+    - [x] the 163 releases made on GitHub (v0.1.1 to v0.23.10, pre-releases without files) copied to the forge
+          on 2026-11-28, each dated by its tag; counted there (163), their texts not compared one by one
+    - [ ] `scripts/publish-bridge.sh` makes the release on the forge too, besides the one on GitHub with `gh`
+          (the user on 2026-11-28: pre-releases on both). The forge's address and token are the machine's
+          settings, as `IMAGES` is: not in the repository. The GitHub one needs the tag there, which the
+          mirror brings: the script has to wait for it or say that it isn't there yet. Until then the forge's
+          release is made by hand. With it `deploy.sh`'s wording, `DEVELOPMENT.md` and `OPERATIONS.md`
+    - The repository on GitHub stays, not archived: the forge pushes to it as a mirror (set up by the user,
+      said on 2026-11-28). Nothing is pushed there by hand
 - [ ] The bridge's page: a copy option for the slot's name (asked for on 2026-11-23)
 - [ ] The dashboard's players (asked for on 2026-11-23):
     - [ ] Sorting by: the player's name, the slot's name, progression of the player, progression of the slot,
