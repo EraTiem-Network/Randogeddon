@@ -115,6 +115,11 @@ phases (1 to 23) are in [DONE.md](DONE.md).
     - The repository on GitHub stays, not archived: the forge pushes to it as a mirror (set up by the user,
       said on 2026-11-28). Nothing is pushed there by hand
 - [ ] The bridge's page: a copy option for the slot's name (asked for on 2026-11-23)
+- [ ] The bridge's page: a copy option for the address as `127.0.0.1:{port}` besides `localhost:{port}` (asked for
+      on 2026-11-29). Found on live that day: a player's Minecraft on Windows got "connection refused" with
+      `localhost:{port}` and connected with `127.0.0.1:{port}`. The bridge listens on `127.0.0.1` only, so a PC
+      that takes `localhost` as the IPv6 address finds nothing there; the bridge itself reached the server
+      (its calls answered, no tunnel request ever arrived)
 - [ ] The dashboard's players (asked for on 2026-11-23):
     - [ ] Sorting by: the player's name, the slot's name, progression of the player, progression of the slot,
           last activity
