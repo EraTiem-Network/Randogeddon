@@ -77,6 +77,11 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 - [ ] Hosted Minecraft Dig (reported on 2026-11-23): a connected Minecraft Dig server doesn't seem to keep its
       session's game server awake (players had to reconnect so that it wakes up); and a hosted Minecraft server
       should shut down after a number of minutes without players that an Administrator sets, 5 by default
+- [ ] The map's line weights, to check on the real canvas (the owner on 2026-11-29: tune them): `TREE_LINE` 2 -> 2.5
+      and `OTHER_LINE` 1.25 -> 1.5 (`MapMeasures` in `web/WorldMap.kt`), chosen from the preview pages (the pictures
+      in `.docs/map-preview/` are made again with them), not on the canvas: `:webApp` can't be built where this was
+      done (the Wasm dependencies aren't in the offline cache). Left: build `:webApp`, look at a slot's map with
+      several branches in light, dark and at phone width, and tune the two if the thin lines are still too pale
 - [ ] Left from Phase 23 (closed on 2026-11-28 with 0.23.11; the user: what was still open of it goes here).
       To try on the live server and with real clients, nothing to build:
     - [ ] In a real browser, left after 2026-11-27 (the demo can't show them, or a browser driven from outside

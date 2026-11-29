@@ -1736,3 +1736,6 @@ games' real map images moved to Later.*
   Where more lines pass between two boxes than fit, the boxes move apart. Layout and lines are in `:shared`
   (`web/WorldMap.kt`, tested; its test writes preview pages to `shared/build/map-preview/`, pictures of them are in
   `.docs/map-preview/`).
+- [x] The map's line weights raised (the owner on 2026-11-29: tune them): `TREE_LINE` 2 -> 2.5, `OTHER_LINE`
+  1.25 -> 1.5, as thick as the 3 px between lines passing a box allows; chosen from the preview pages (pictures in
+  `.docs/map-preview/` made again), not checked on the real canvas or compiled in `:webApp` (see TODO.md)
