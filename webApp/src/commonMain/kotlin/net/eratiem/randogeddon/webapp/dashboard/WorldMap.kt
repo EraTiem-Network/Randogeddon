@@ -71,6 +71,7 @@ import net.eratiem.randogeddon.shared.web.MAP_COLOURS
 import net.eratiem.randogeddon.shared.web.layoutMap
 import net.eratiem.randogeddon.shared.web.mapBranchColour
 import net.eratiem.randogeddon.shared.web.mapMark
+import net.eratiem.randogeddon.shared.web.mapNeedGroups
 import net.eratiem.randogeddon.webapp.app.LocalFonts
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.ui.Dot
@@ -255,6 +256,18 @@ internal fun WorldMap(
         Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
           DrawnIcon(Icon.LOCK, p.muted, 11.dp)
           Txt("${t.dialogs.mapBlocked} (${t.number(blocked)})", size = 12.sp, color = p.muted)
+        }
+      }
+    }
+    // What opens the regions it can't reach, and where that is as far as it may be said: in text, so a small screen
+    // has it without hover
+    val needs = remember(map, t) { mapNeedGroups(map, t.dialogs) }
+    if (needs.isNotEmpty()) {
+      Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Txt(t.dialogs.mapNeedsTitle, size = 12.sp, weight = FontWeight.SemiBold)
+        for (group in needs) {
+          Txt(t.dialogs.mapNeedsRegion(group.region), size = 12.sp, color = p.warn)
+          for (line in group.items) Txt("• ${line.item}: ${line.source}", size = 12.sp, color = p.muted, modifier = Modifier.padding(start = 8.dp))
         }
       }
     }

@@ -383,7 +383,17 @@ data class MapView(
   val regions: List<MapRegionView> = emptyList(),
   val links: List<List<Int>> = emptyList(),
   val blocked: List<Int> = emptyList(),
+  /** What opens the [blocked] regions: see [MapNeedView]. */
+  val needs: List<MapNeedView> = emptyList(),
 )
+
+/**
+ * An item still to come that alone opens the blocked region [region] (its index in [MapView.regions]), and where it
+ * is as far as that may be said: [source] the slot that holds it and [location] its check, both only once the item
+ * is hinted (otherwise empty: unknown); [location] is empty too where only the slot was hinted.
+ */
+@Serializable
+data class MapNeedView(val region: Int, val item: String, val source: String = "", val location: String = "")
 
 @Serializable
 data class MapRegionView(val name: String, val locations: List<String> = emptyList())
