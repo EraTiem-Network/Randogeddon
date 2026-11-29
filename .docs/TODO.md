@@ -41,6 +41,15 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       its own beside World Locks (`apworlds/lockageddon/`, which the image brings as it copies all of
       `apworlds/`), World Locks and its hash stay for the seeds made with it; the names in Archipelago's tables
       are numbered (they can't depend on the seed), `Key to {slot}` is what the tracker shows
+    - Step 1 done (2026-11-29): **`/send_location` works for a slot nobody is connected to**: the item is queued for
+      its receiver (who gets it when connecting), the check is registered and saved, a second command for the same
+      location does nothing, also after a restart. Found in 0.6.8's `MultiServer.py` and proved by
+      `archipelago/tests/send_location_probe.py` (run by `test_send_location.py` where `AP_HOME` names a release: the
+      gateway image's Python tests; skipped in the sandbox, run by hand there with 20 checks ok). Step 5 has to send
+      the location by number (names are fuzzy-matched), can't read success from the console (a number the slot lacks
+      is dropped silently) and so reads the checked locations from the room, and makes its own feed line (the game
+      server's goes to connected clients only): [LOCKAGEDDON.md](LOCKAGEDDON.md), *Step 1: the finding*. The plan
+      goes on with step 2. The open questions below: none answered by then
     - Open: how many items a key hands out (one location per key, so the pool stays even; or a number per key).
       Recommended: one
     - Open: with several keys a world, what opens it (all of them, any one, a number of them). Recommended: all

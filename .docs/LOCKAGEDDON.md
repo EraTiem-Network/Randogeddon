@@ -58,7 +58,8 @@ Each step is one pull request into the phase branch, with its tests; a step ends
 `.docs/DONE.md` brought up to date. The checks the sandbox can run are named; what needs Docker, a browser or a real
 Archipelago is said, and is then the owner's (or the demo's) to try.
 
-1. **`/send_location` against a slot nobody is connected to**, the entry's *to try first*. Read Archipelago 0.6.8's
+1. **Done (2026-11-29): it works without a client, see *Step 1: the finding* below.
+   `/send_location` against a slot nobody is connected to**, the entry's *to try first*. Read Archipelago 0.6.8's
    `MultiServer.py` (`ServerCommandProcessor._cmd_send_location`, `register_location_checks`) for what it needs
    of the slot (a client? a `ctx.locations` entry?), and write down what it does: does the item go out, is the
    check saved, does a second command for the same location do nothing. Then a probe that proves it: a test in
@@ -96,9 +97,75 @@ Archipelago is said, and is then the owner's (or the demo's) to try.
 7. **Docs and the demo**: `FEATURES.md`, `OPERATIONS.md`, the demo's simulation with a Lockageddon slot. *Tested:*
    the demo (Docker), not here.
 
+## Step 1: the finding
+
+Done on 2026-11-29, from the source of Archipelago 0.6.8 (the tag the image pins) and a probe that runs it. **The
+game server's console `/send_location` works for a slot nobody is connected to; the plan goes on.**
+
+What the code does (`MultiServer.py`, `ServerCommandProcessor._cmd_send_location`, `register_location_checks`):
+
+- The command needs no client. It looks the slot up by name (`ctx.player_names`, fuzzy: `get_intended_text`), takes
+  the slot's game from the multidata (`ctx.games[slot]`) and the location by name or by number, and calls
+  `register_location_checks(ctx, team, slot, [location])`. Nothing in it reads `ctx.clients`; the only places that
+  touch clients are broadcasts (`broadcast_team`, `broadcast`), which with no client sent to nothing.
+- **The item goes out.** For a location the slot has and hasn't checked, `send_items_to` appends the item
+  (`NetworkItem(item, location, slot, flags)`) to the receiving slot's `received_items`, and `send_new_items` sends it
+  to every client of the receiver that is connected. A receiver with no client keeps it queued: a client that
+  connects later is sent its whole list (`get_received_items`) at its Connect. The send is also told to the team
+  as an `ItemSend` line (`json_format_send_event`), which only connected clients get.
+- **The check is saved.** `ctx.location_checks[team, slot]` takes the location and `ctx.save()` marks the save dirty,
+  written at the server's next autosave (`_save`: `location_checks` and `received_items` are in it). After a restart
+  (`set_save`) the checks and the queue are back.
+- **A second command for the same location does nothing.** `new_locations = set(locations) - ctx.location_checks[...]`
+  is empty then, so nothing is sent, nothing is changed and the command prints nothing. The same holds after a
+  restart that loaded the save.
+
+What it means for the plan (not changes of the product, only what step 5 has to allow for):
+
+- **Send by number, not by name.** A name is fuzzy-matched (`get_intended_text`): a close but wrong name is taken
+  (*Close Match*) or refused with a message, and the numbered names (`Key Location 1`, `Key Location 10`) are the
+  kind that come close. A number is exact. The player's name is fuzzy-matched too: `Locks` is the slot's whole name,
+  so it matches exactly (*Perfect Match*) and stays so as long as no other slot's name is close to it.
+- **The command can't be told to have worked.** A number the slot has no location for is dropped without a word
+  (`new_locations.intersection_update(slot_locations)`) and the command still returns success, and one that was
+  already checked prints nothing either. Whether the item went out is seen in the room's state (the tracker's
+  checked locations for the slot), not in the console's answer; this is also what makes sending it again after a
+  restart harmless.
+- **The console takes the words with shell rules** (`shlex.split`): a name with quotes or backslashes would be
+  mangled; numbers and the generated names are not affected.
+- **The recipient needs no client either**, and the item reaches it when it connects. Only the `ItemSend` feed line
+  is lost to the room when no client is connected to see it: the tracker has to make its own line for the handed-out
+  item (step 5), it can't rely on the game server's.
+- **A seed is needed that has the location**: the datapackage of the Lockageddon game must name it, so that
+  Archipelago's own tables know the location (a game's `location_name_to_id`).
+
+The probe, `archipelago/tests/send_location_probe.py`, builds a multidata of two slots by hand (slot 1 with two
+locations that hold Bob's items, slot 2 Bob), loads it into Archipelago's own `Context`, types console lines into
+its `ServerCommandProcessor` and checks all of the above: the item queued for its receiver, the check registered, the
+save file written and read back by a new server, a second command by name and by number sending nothing, a number the
+slot doesn't have dropped silently, a wrong name or player refused with a reason, the receiver's queue as a connecting
+client reads it. 20 checks, all ok on 2026-11-29 against the 0.6.8 tag with Python 3.13. `test_send_location.py` runs
+it as a test when `AP_HOME` names a release's directory, and skips otherwise: the sandbox has no Archipelago, so it
+runs where Archipelago is, the gateway image's `python-tests` stage (`AP_HOME` is set there; **not yet run there**,
+the image isn't built in the sandbox). By hand, on a machine with Python and network access:
+
+```
+curl -L -o ap.tgz https://github.com/ArchipelagoMW/Archipelago/archive/refs/tags/0.6.8.tar.gz
+mkdir ap && tar -xzf ap.tgz -C ap          # then Archipelago's requirements (requirements.txt) into a venv
+AP_HOME=$PWD/ap/Archipelago-0.6.8 SKIP_REQUIREMENTS_UPDATE=1 python archipelago/tests/send_location_probe.py
+```
+
+(Archipelago's requirements need not all be there: the worlds that can't import are skipped with a logged error.)
+The sandbox ran it that way, with the wheels the probe's imports need (colorama, websockets 13.1, PyYAML, jellyfish,
+Jinja2, schema, platformdirs, pathspec, orjson, bsdiff4, typing_extensions, certifi) put on `PYTHONPATH`.
+
+What the probe doesn't cover: a running session with the gateway (the gateway writing the line into the game server's
+console, its stdin) and a game client connected to the receiver: the owner's, or the demo's, when step 5 is built.
+
 ## What the sandbox lacks
 
-Seen on 2026-11-29: a JDK and Gradle with the cache (`:shared:jvmTest :server:test :gateway:test :database:test`),
+Seen on 2026-11-29 (Archipelago's source, which step 1 needed, is reachable from GitHub and its requirements from PyPI
+for a probe, though nothing of it is in the sandbox's build cache): a JDK and Gradle with the cache (`:shared:jvmTest :server:test :gateway:test :database:test`),
 Python 3.13 (the wrappers' tests with stand-ins) and a headless Chromium (`page-look`) are there. Not there: Docker
 (the images, Testcontainers' integration tests, the demo), Archipelago itself (a real generation, MultiServer), the
 web app's build (its Kotlin/Wasm dependencies aren't in the cache, so `page-look` has no form to look at), and the
@@ -106,7 +173,8 @@ Maven mirror's login (no new dependency).
 
 ## Open questions
 
-The same as in TODO.md's Lockageddon entry, with the recommendation first. Answers go there and here.
+The same as in TODO.md's Lockageddon entry, with the recommendation first. Answers go there and here. On 2026-11-29,
+when step 1 was done, none of the ten had been answered (TODO.md's entry still has each as `Open:`).
 
 1. **How many items a key hands out.** (a) one location per key, so the pool stays even; (b) a number per key that
    the form sets. Recommended: (a). With several keys a world, each key hands out one.
