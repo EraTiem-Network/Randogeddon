@@ -1723,3 +1723,10 @@ games' real map images moved to Later.*
       on; the repository on GitHub stays, fed by the forge's push mirror, and keeps getting each version's
       pre-release too. The 163 pre-releases made on GitHub (v0.1.1 to v0.23.10) copied to the forge, each dated
       by its tag (counted there; their texts not compared one by one)
+- [x] The map shows what opens its blocked regions and where that is (the user on 2026-11-29: the items that send
+      items to the slot and open ways that are blocked; may be shown once discovered or hinted, else *unknown*;
+      the slot alone where the check isn't known; API change allowed, Archipelago itself not touched): the logic
+      (`logic_run.py`, `needs`) names for each blocked region the items still to come of which one alone opens it;
+      the tracker adds the holder's slot and check only from an unfound hint (`MapView.needs`); a list under the
+      map says it in text, so a small screen has it without hover. Tests: `OpenersTest`, `MapNeedsTest`. Not
+      looked at in a browser (no web build here)

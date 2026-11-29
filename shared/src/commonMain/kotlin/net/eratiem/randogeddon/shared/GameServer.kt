@@ -132,7 +132,7 @@ data class MapRegion(val name: String, val locations: List<Long> = emptyList())
  * How many of each asked slot's unchecked locations its logic reaches (by slot; `null`: no answer for it), which they
  * are ([locations], their IDs), and the maps asked for ([maps]; none for a slot it has no answers for). [regions]:
  * which of each slot's map's regions its logic reaches now (their places in [SlotMap.regions]); a slot it doesn't
- * say that for (a logic before 0.23.2.6) isn't in it. [mismatches]: of the asked slots, those whose rebuilt worlds
+ * say that for (a logic before 0.23.2.6) isn't in it. [needs]: see the field. [mismatches]: of the asked slots, those whose rebuilt worlds
  * don't fit the seed's own order (its spheres), with one line of what didn't fit; they are answered all the same.
  */
 @Serializable
@@ -141,6 +141,8 @@ data class AvailableAnswer(
   val locations: Map<Int, List<Long>> = emptyMap(),
   val maps: Map<Int, SlotMap> = emptyMap(),
   val regions: Map<Int, List<Int>> = emptyMap(),
+  /** Per slot, for each of its map's blocked regions (their places), the item IDs still to come of which one opens it. */
+  val needs: Map<Int, Map<Int, List<Long>>> = emptyMap(),
   val mismatches: Map<Int, String> = emptyMap(),
 )
 

@@ -257,6 +257,15 @@ class Logic(
       val regions = reply["regions"]?.jsonObject?.entries?.mapNotNull { (slot, reached) ->
         (reached as? JsonArray)?.let { list -> slot.toInt() to list.mapNotNull { it.jsonPrimitive.intOrNull } }
       }?.toMap().orEmpty()
+      // What opens each slot's blocked regions (none from a logic before 0.23.12)
+      val needs = reply["needs"]?.jsonObject?.entries?.mapNotNull { (slot, byRegion) ->
+        (byRegion as? JsonObject)?.let { regionMap ->
+          slot.toInt() to regionMap.entries.mapNotNull { (region, items) ->
+            val codes = (items as? JsonArray)?.mapNotNull { it.jsonPrimitive.longOrNull }
+            region.toIntOrNull()?.let { at -> codes?.let { at to it } }
+          }.toMap()
+        }
+      }?.toMap().orEmpty()
       // The asked slots whose rebuild doesn't fit the seed: with every answer
       val asked = request.slots.map { it.slot }.toSet() + request.maps
       AvailableAnswer(
@@ -264,6 +273,7 @@ class Logic(
         locations,
         maps,
         regions,
+        needs,
         run.mismatches.filterKeys { it in asked },
       )
     }

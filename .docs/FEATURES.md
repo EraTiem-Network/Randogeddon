@@ -228,7 +228,7 @@ its start and keeps a snapshot of each dashboard (`session_snapshots`), so nothi
   big region's locations grouped by their names (`Area: Location`) into boxes of their own. Each location a dot:
   checked, open, available now; its name on hover (what it held once checked); filters by state. A region the
   slot's logic can't reach now (one that opens with an item still to come) is marked: a lock, a dashed edge, a
-  dashed line into it; not by whom or what. Only where the logic runs (as the available checks), kept with the slot
+  dashed line into it; not by whom or what. A list under the map names for each of them the items of which one opens it and where it is: the slot and its check once hinted (the slot alone for a slot-only hint), else *source unknown*. Only where the logic runs (as the available checks), kept with the slot
   while it sleeps.
 - **Live feed** (filterable, 50 at a time) and **hints** (filterable); the feed beside the players or below, or
   pinned: a window over the page on every view (moved, folded; its place remembered in the browser).
