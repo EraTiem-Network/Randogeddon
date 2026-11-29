@@ -35,6 +35,7 @@ import net.eratiem.randogeddon.shared.ItemFlags
 import net.eratiem.randogeddon.shared.LockInfo
 import net.eratiem.randogeddon.shared.LocksFound
 import net.eratiem.randogeddon.shared.MapRegionView
+import net.eratiem.randogeddon.shared.MapNeedView
 import net.eratiem.randogeddon.shared.MapView
 import net.eratiem.randogeddon.shared.PersonSummary
 import net.eratiem.randogeddon.shared.PlayerDetail
@@ -398,6 +399,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       p.available = answer.available[a.slot]
       answer.locations[a.slot]?.let { p.availableLocations = it.toSet() }
       answer.regions[a.slot]?.let { p.reachedRegions = it.toSet() }
+      p.regionNeeds = answer.needs[a.slot].orEmpty()
       p.logicMismatch = answer.mismatches[a.slot]
       p.availableAsked = Triple(a.items.size, a.checked.size, locks?.items?.size ?: 0)
     }
@@ -954,10 +956,26 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
           map.regions.map { region -> MapRegionView(region.name, region.locations.map { locationName(it, slot) }) }, map.links,
           // What its logic didn't reach when last asked
           blocked = p.reachedRegions?.let { reached -> map.regions.indices.filter { it !in reached } }.orEmpty(),
+          needs = mapNeeds(p),
         )
       },
       logicMismatch = p.logicMismatch,
     )
+  }
+
+  /**
+   * The items that open [p]'s blocked regions, each with where it is only as far as it is hinted (an unfound hint of
+   * its receiving slot: the finder's slot, and the check unless only the slot was hinted); else without: unknown.
+   */
+  private fun mapNeeds(p: Player): List<MapNeedView> {
+    val reached = p.reachedRegions ?: return emptyList()
+    val hinted = renderHints().filter { it.receivingPlayer == p.slot && !it.found }.groupBy { it.item }
+    return p.regionNeeds.filterKeys { it !in reached }.toSortedMap().flatMap { (region, codes) ->
+      codes.map { code ->
+        val hint = hinted[code]?.let { list -> list.firstOrNull { !it.slotOnly } ?: list.first() }
+        MapNeedView(region, displayItemName(code, p.slot), hint?.finderName.orEmpty(), hint?.locationName.orEmpty())
+      }
+    }
   }
 
   /**

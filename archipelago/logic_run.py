@@ -20,10 +20,11 @@ Then it answers on stdin / stdout, one JSON object a line. Asked:
      "locks": {"slot": 7, "items": [<item IDs the World Locks slot received: the keys found>]}}
 it answers with a line of its own that starts with PREFIX:
     {"available": {"3": [<location IDs>]}, "maps": {"3": {"regions": [...], "links": [[0, 1], ...]}},
-     "regions": {"3": [0, 1, 4]}}
+     "regions": {"3": [0, 1, 4]}, "needs": {"3": {"5": [<item IDs>]}}}
 which of the slot's unchecked locations its logic reaches with those items, the keys found and its starting inventory
 (`null`: no answer for that slot), for the slots in "maps" their map (see slot_map), and which of its map's regions it
-reaches (their places in the map; the others are blocked for now). Without "locks" (or `null`) no key is collected.
+reaches (their places in the map; the others are blocked for now), and for each blocked region the items still to come
+of which one alone opens it ("needs": region place -> item IDs; a region without an entry: none or too many alone). Without "locks" (or `null`) no key is collected.
 Ready: {"ready": true, "slots": [<the slots answered>], "mismatches": {"3": "<what didn't fit>"}}. Everything else it
 prints is its log.
 """
@@ -411,6 +412,50 @@ def reached_regions(multiworld, slot: int, state) -> list:
     return [at for at, region in enumerate(MAP_REGIONS[slot]) if region.can_reach(state)]
 
 
+# The openers worked out: (slot, reached regions, received items) -> the answer
+OPENERS = {}
+# The most items named for one region (more than that is "many ways": none is named)
+MOST_OPENERS = 8
+
+
+def openers(multiworld, slot: int, state, received: Counter, reached: list) -> dict:
+    """
+    What opens each of [slot]'s map's regions that [state] doesn't reach: the progression items of its own world, still
+    to come (more copies placed than [received]), of which one alone, collected, makes it reachable. Region place ->
+    item IDs (sorted). A region that no single item opens, or that very many open, is left out. Where the items are
+    is not said here (the tracker shows that only once it is hinted).
+    """
+    if slot not in MAP_REGIONS:
+        slot_map(multiworld, slot)
+    key = (slot, tuple(reached), tuple(sorted(received.items())))
+    if key in OPENERS:
+        return OPENERS[key]
+    regions = MAP_REGIONS[slot]
+    blocked = [at for at in range(len(regions)) if at not in set(reached)]
+    result = {}
+    if blocked:
+        placed, sample = Counter(), {}
+        # Depends on (Archipelago 0.6.8): multiworld.get_locations(), location.item, item.player, item.advancement,
+        # item.code; state.copy()
+        for location in multiworld.get_locations():
+            item = location.item
+            if item is not None and item.player == slot and item.advancement and type(item.code) is int:
+                placed[item.code] += 1
+                sample[item.code] = item
+        for code, item in sorted(sample.items()):
+            if placed[code] <= received[code]:
+                continue
+            trial = state.copy()
+            trial.collect(item, True)
+            for at in blocked:
+                if regions[at].can_reach(trial):
+                    result.setdefault(at, []).append(code)
+        result = {at: codes for at, codes in result.items() if len(codes) <= MOST_OPENERS}
+    OPENERS.clear() if len(OPENERS) > 200 else None
+    OPENERS[key] = result
+    return result
+
+
 def slot_map(multiworld, slot: int) -> dict:
     """
     [slot]'s map as its logic has it: its regions, each with its locations' IDs (its start first, then as they are
@@ -516,6 +561,7 @@ def main() -> None:
             locks = logic.locks(asked)
             answers = {}
             reached = {}
+            needs = {}
             for entry in asked.get("slots", []):
                 slot = int(entry["slot"])
                 answers[str(slot)] = None
@@ -526,6 +572,14 @@ def main() -> None:
                     answers[str(slot)] = logic.available(slot, state, set(entry.get("checked", [])))
                     try:  # its map's regions too; without them nothing on its map is marked
                         reached[str(slot)] = reached_regions(multiworld, slot, state)
+                        try:  # what opens the blocked ones; without it they are said to be unknown
+                            found = openers(multiworld, slot, state, Counter(entry.get("items", [])), reached[str(slot)])
+                            needs[str(slot)] = {str(at): codes for at, codes in found.items()}
+                        except Exception as error:
+                            if ("needs", slot) not in failing:
+                                failing.add(("needs", slot))
+                                print(f"Slot {slot} ({multiworld.player_name[slot]}): what opens its blocked regions "
+                                      f"can't be told: {error!r}", flush=True)
                     except Exception as error:
                         if ("regions", slot) not in failing:
                             failing.add(("regions", slot))
@@ -545,7 +599,7 @@ def main() -> None:
                     maps[str(slot)] = slot_map(multiworld, slot)
                 except Exception as error:
                     print(f"No map for slot {slot} ({multiworld.player_name[slot]}): {error!r}", flush=True)
-            say({"available": answers, "maps": maps, "regions": reached})
+            say({"available": answers, "maps": maps, "regions": reached, "needs": needs})
         except Exception as error:  # an answer for every question, also when one fails
             print(f"Could not answer: {error!r}", flush=True)
             say({"error": str(error)[:300]})

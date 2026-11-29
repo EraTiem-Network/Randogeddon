@@ -102,6 +102,14 @@ class State:
         self.stale[item.player] = True
         return changed
 
+    def copy(self):
+        other = object.__new__(State)
+        other.multiworld = self.multiworld
+        other.prog = Counter(self.prog)
+        other.stale = dict(self.stale)
+        other.reachable_regions = {p: set(r) for p, r in self.reachable_regions.items()}
+        return other
+
     def has(self, name, player, count=1) -> bool:
         return self.prog[name, player] >= count
 
@@ -176,6 +184,60 @@ class KeysTest(unittest.TestCase):
         self.assertEqual([], self.logic.available(1, state, set()))
         state = self.logic.state(1, [], self.logic.locks({"locks": {"slot": 7, "items": [7000]}}))
         self.assertEqual([10], self.logic.available(1, state, set()))
+
+
+class Region:
+    def __init__(self, name, rule):
+        self.name = name
+        self.rule = rule
+
+    def can_reach(self, state) -> bool:
+        return self.rule(state)
+
+
+class OpenersTest(unittest.TestCase):
+    """Which single item still to come opens each blocked region."""
+
+    def setUp(self):
+        logic_run.OPENERS.clear()
+        names = {100: "Sword", 101: "Boots", 102: "Wing", 103: "Rope"}
+        self.world = World(1, names, progression=list(names.values()))
+        place = lambda name, code, owner=1: Item(name, Flag.progression, code, owner)
+        locations = [
+            Location("A", 1, 10, item=place("Sword", 100)),
+            Location("B", 2, 11, item=place("Boots", 101)),
+            Location("C", 2, 12, item=place("Wing", 102)),
+            Location("D", 1, 13, item=place("Rope", 103, 2)),
+            Location("E", 1, 14, item=Item("Coin", Flag.filler, 104, 1)),
+        ]
+        self.multiworld = MultiWorld({1: self.world, 2: World(2, {})}, locations)
+        logic_run.MAP_REGIONS[1] = [
+            Region("Start", lambda state: True),
+            Region("Cave", lambda state: state.has("Sword", 1)),
+            Region("Sky", lambda state: state.has("Wing", 1) and state.has("Boots", 1)),
+            Region("Moat", lambda state: state.has("Sword", 1) or state.has("Rope", 1)),
+        ]
+
+    def ask(self, items):
+        logic = logic_run.Logic(self.multiworld, {})
+        state = logic.state(1, items)
+        reached = logic_run.reached_regions(self.multiworld, 1, state)
+        return logic_run.openers(self.multiworld, 1, state, Counter(items), reached)
+
+    def test_a_single_item_opens_a_region(self):
+        self.assertEqual({1: [100], 3: [100]}, self.ask([]))
+
+    def test_two_needed_together_name_none_alone(self):
+        self.assertNotIn(2, self.ask([]))
+
+    def test_the_second_of_two_is_named_once_the_first_is_there(self):
+        self.assertEqual({2: [101]}, self.ask([100, 102]))
+
+    def test_nothing_blocked_nothing_named(self):
+        self.assertEqual({}, self.ask([100, 101, 102]))
+
+    def test_another_worlds_item_does_not_count_for_the_slot(self):
+        self.assertNotIn(103, [code for codes in self.ask([]).values() for code in codes])
 
 
 class CollectTest(unittest.TestCase):

@@ -75,6 +75,8 @@ class Player(val slot: Int, val name: String, val game: String) {
   var mapAsked: Boolean = false
   /** Which of its map's regions its logic reached when last asked (their indices); `null`: not known. */
   var reachedRegions: Set<Int>? = null
+  /** For each of its blocked regions (their indices), the item IDs still to come of which one opens it, as the logic said. */
+  var regionNeeds: Map<Int, List<Long>> = emptyMap()
 
   val openSession: ConnectionSession? get() = sessions.lastOrNull()?.takeIf { it.end == null }
 
