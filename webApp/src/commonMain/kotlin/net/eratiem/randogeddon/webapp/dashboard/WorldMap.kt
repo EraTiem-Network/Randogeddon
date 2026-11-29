@@ -58,11 +58,15 @@ import net.eratiem.randogeddon.shared.web.MapMark
 import net.eratiem.randogeddon.shared.web.MapMeasures.DOT
 import net.eratiem.randogeddon.shared.web.MapMeasures.DOTS_PER_ROW
 import net.eratiem.randogeddon.shared.web.MapMeasures.DOT_STEP
+import net.eratiem.randogeddon.shared.web.MapMeasures.BLOCKED_LINE
 import net.eratiem.randogeddon.shared.web.MapMeasures.HEADER
+import net.eratiem.randogeddon.shared.web.MapMeasures.LINE_GROUND
 import net.eratiem.randogeddon.shared.web.MapMeasures.MARK
 import net.eratiem.randogeddon.shared.web.MapMeasures.MARK_BEFORE
 import net.eratiem.randogeddon.shared.web.MapMeasures.NODE_WIDTH
+import net.eratiem.randogeddon.shared.web.MapMeasures.OTHER_LINE
 import net.eratiem.randogeddon.shared.web.MapMeasures.SIDE
+import net.eratiem.randogeddon.shared.web.MapMeasures.TREE_LINE
 import net.eratiem.randogeddon.shared.web.MAP_COLOURS
 import net.eratiem.randogeddon.shared.web.layoutMap
 import net.eratiem.randogeddon.shared.web.mapBranchColour
@@ -92,11 +96,6 @@ internal enum class MapFilter { ALL, OPEN, AVAILABLE }
 private const val SCROLL_BAR = 10f
 /** The map's view at its tallest: a taller map scrolls in it, so its sideways bar stays in sight. */
 private const val MAP_VIEW = 600f
-
-/** How thick the lines are: the tree's, the other connections', and the ground left free around one that crosses. */
-private const val TREE_LINE = 1.75f
-private const val OTHER_LINE = 1.1f
-private const val LINE_GROUND = 2.5f
 
 /** A line of the map as a path, at [d] pixels a dp. */
 private fun MapLine.path(d: Float) = Path().apply {
@@ -147,7 +146,7 @@ private class NodeTexts(val name: TextLayoutResult, val count: TextLayoutResult?
  * reached from it, each branch in its colour and with its mark; a box's other connections thinner lines), each
  * location a dot in its box (checked, open, available now), its name on hover; filtered by state. Laid out by
  * `:shared`'s [layoutMap]. Drawn on one canvas: a slot can have a thousand locations. The map itself is drawn again
- * only when it or its filter changes; the pointer moves only the hovered box's lines and its text.
+ * only when it or its filter changes; the pointer moves only the hover's text.
  */
 @Composable
 internal fun WorldMap(
@@ -280,14 +279,14 @@ internal fun WorldMap(
             if (line.tree) continue
             val path = line.path(d)
             drawPath(path, p.panelAlt, style = stroke(OTHER_LINE + LINE_GROUND))
-            drawPath(path, lineColour(line).copy(alpha = if (line.blocked) 0.6f else 0.9f), style = stroke(OTHER_LINE, line.blocked))
+            drawPath(path, lineColour(line).copy(alpha = if (line.blocked) BLOCKED_LINE else 1f), style = stroke(OTHER_LINE, line.blocked))
           }
           // The tree over them (its ground first for all of it: where a branch leaves its line, the line stays whole),
           // and each branch's mark before the box its line leads into: a shape, for whoever can't tell the colours
           for (line in layout.lines) if (line.tree) drawPath(line.path(d), p.panelAlt, style = stroke(TREE_LINE + LINE_GROUND))
           for (line in layout.lines) {
             if (!line.tree) continue
-            val c = lineColour(line).copy(alpha = if (line.blocked) 0.6f else 1f)
+            val c = lineColour(line).copy(alpha = if (line.blocked) BLOCKED_LINE else 1f)
             drawPath(line.path(d), c, style = stroke(TREE_LINE, line.blocked))
             if (line.kind == MapLineKind.BRANCH) {
               val end = line.points.last()
@@ -329,8 +328,8 @@ internal fun WorldMap(
             }
           }
         }
-        // Over it, what the hover changes: the lines of the box under the pointer, thicker (which ones are its own)
-        Canvas(
+        // Over it, what follows the pointer: the box or the dot it is on (for the text below)
+        Box(
           Modifier.size(layout.width.dp, layout.height.dp).pointerInput(layout) {
             awaitPointerEventScope {
               while (true) {
@@ -351,20 +350,7 @@ internal fun WorldMap(
               }
             }
           },
-        ) {
-          val d = density
-          val over = hovered?.node
-          if (over != null) {
-            for (line in layout.lines) {
-              if (line.from != over && line.to != over) continue
-              val width = (if (line.tree) TREE_LINE else OTHER_LINE) + 1.5f
-              drawPath(
-                line.path(d), branchColours[line.branch % branchColours.size],
-                style = Stroke(width * d, cap = StrokeCap.Round, join = StrokeJoin.Round),
-              )
-            }
-          }
-        }
+        )
         // The name on hover, beside the pointer (kept inside the map); its states the current ones
         hovered?.let { h ->
           val node = layout.nodes[h.node]

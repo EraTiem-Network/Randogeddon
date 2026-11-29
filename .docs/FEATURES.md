@@ -225,8 +225,8 @@ its start and keeps a snapshot of each dashboard (`session_snapshots`), so nothi
 - **The map:** generated from the logic for every game: its regions as boxes, a tree from its start (one line from a
   box branching off to the boxes first reached from it; where the ways part, each branch in its own colour with its
   own mark, a shape before each of its boxes; a box's other connections as thinner lines in its branch's colour,
-  between the boxes and beside each other, passing over the lines they cross; no line across a box; the hovered
-  box's lines thicker), scrolled both ways by its bars or by dragging, sized up over the window and to full screen by its button; a
+  between the boxes and beside each other, passing over the lines they cross; no line across a box, the boxes moving apart
+  where more lines pass between two than fit), scrolled both ways by its bars or by dragging, sized up over the window and to full screen by its button; a
   big region's locations grouped by their names (`Area: Location`) into boxes of their own. Each location a dot:
   checked, open, available now; its name on hover (what it held once checked); filters by state. A region the
   slot's logic can't reach now (one that opens with an item still to come) is marked: a lock, a dashed edge, a

@@ -19,7 +19,8 @@ import net.eratiem.randogeddon.shared.palettes
 /**
  * The map's layout: every connection a line that crosses no box, the lines beside each other, the branches told
  * apart. It also writes each of its maps as a page to `build/map-preview/` (light and dark): a sketch of the layout
- * with the canvas's rules (`WorldMap.kt` in the web app draws the real one), to look at without the whole stack.
+ * with the canvas's rules (`WorldMap.kt` in the web app draws the real one), to look at without the whole stack; the
+ * pictures in `.docs/map-preview/` are these pages (see `.docs/DEVELOPMENT.md`).
  */
 class WorldMapTest {
   private fun region(name: String, locations: Int) = MapRegionView(name, List(locations) { "$name ${it + 1}" })
@@ -47,10 +48,22 @@ class WorldMapTest {
     val regions = List(48) { region("Region ${it + 1}", random.nextInt(0, 30)) }
     val tree = (1 until regions.size).map { listOf(random.nextInt(max(0, it - 9), it), it) }
     val more = List(40) { listOf(random.nextInt(regions.size), random.nextInt(regions.size)) }
-    MapView(regions, tree + more, blocked = listOf(40, 41, 45))
+    // A third of them not reached yet: those hang behind the open ones, so their connections span columns
+    MapView(regions, tree + more, blocked = (9 until regions.size).filter { it % 3 == 0 })
   }
 
-  private val maps = listOf("branching" to branching, "dense" to dense)
+  /**
+   * Three lines that all want the same way: a region not reached yet hangs at the start, and connects to three
+   * regions two columns on; the column between is full of tall boxes, with room for one line between two of them.
+   */
+  private val crowded = MapView(
+    regions = listOf(region("Start", 0), region("Hall", 0)) + List(4) { region("Tower ${it + 1}", 40) } +
+      List(3) { region("Vault ${it + 1}", 2) } + region("Cellar", 3),
+    links = listOf(0 to 1, 1 to 2, 1 to 3, 1 to 4, 1 to 5, 2 to 6, 2 to 7, 2 to 8, 0 to 9, 9 to 6, 9 to 7, 9 to 8).map { listOf(it.first, it.second) },
+    blocked = listOf(9),
+  )
+
+  private val maps = listOf("branching" to branching, "dense" to dense, "crowded" to crowded)
 
   /** The pieces of [line], each from one corner to the next. */
   private fun pieces(line: MapLine) = line.points.zipWithNext()
@@ -109,6 +122,23 @@ class WorldMapTest {
   }
 
   @Test
+  fun `lines across a column each have a way of their own between its boxes`() {
+    for ((name, map) in maps) {
+      val layout = layoutMap(map)
+      val across = layout.lines.filter { !it.tree }.flatMap { line ->
+        pieces(line).filter { (a, b) -> a.y == b.y && abs(a.x - b.x) >= MapMeasures.NODE_WIDTH }.map { (a, b) -> line to Triple(a.y, min(a.x, b.x), max(a.x, b.x)) }
+      }
+      assertTrue(across.isNotEmpty(), "$name: a map with lines across a column")
+      if (map === crowded) assertEquals(3, across.size, "the three lines each cross the towers' column once")
+      for ((i, first) in across.withIndex()) for (second in across.drop(i + 1)) {
+        val (a, b) = first.second to second.second
+        if (first.first === second.first || abs(a.first - b.first) >= MapMeasures.SLOT - 0.01f) continue
+        assertTrue(a.second >= b.third || b.second >= a.third, "$name: two lines on each other at y=${a.first}, ${a.second} to ${a.third}")
+      }
+    }
+  }
+
+  @Test
   fun `where the ways part, each branch has its own colour and mark, and keeps them`() {
     for ((name, map) in maps) {
       val layout = layoutMap(map)
@@ -124,7 +154,7 @@ class WorldMapTest {
         assertEquals(colours.size, colours.toSet().size, "$name: the branches' colours at ${node.name}")
         assertEquals(onward.size, onward.map { it.branch }.toSet().size, "$name: the branches at ${node.name}")
       }
-      assertTrue(splits >= 2, "$name: a map with branches")
+      if (map !== crowded) assertTrue(splits >= 2, "$name: a map with branches")
       // A line into a box has the box's branch; one out of it and down, its own
       for (line in layout.lines) {
         val of = if (line.kind == MapLineKind.BRANCH) line.to else line.from
@@ -184,12 +214,12 @@ class WorldMapTest {
     )
     fun colour(line: MapLine) = hex(mapBranchColour(line.branch, p.dark))
     for (line in layout.lines.filter { !it.tree }) {
-      stroke(line, hex(p.panelAlt), 1.1f + 2.5f, false)
-      stroke(line, colour(line), 1.1f, line.blocked, if (line.blocked) 0.6f else 0.9f)
+      stroke(line, hex(p.panelAlt), MapMeasures.OTHER_LINE + MapMeasures.LINE_GROUND, false)
+      stroke(line, colour(line), MapMeasures.OTHER_LINE, line.blocked, if (line.blocked) MapMeasures.BLOCKED_LINE else 1f)
     }
-    for (line in layout.lines.filter { it.tree }) stroke(line, hex(p.panelAlt), 1.75f + 2.5f, false)
+    for (line in layout.lines.filter { it.tree }) stroke(line, hex(p.panelAlt), MapMeasures.TREE_LINE + MapMeasures.LINE_GROUND, false)
     for (line in layout.lines.filter { it.tree }) {
-      stroke(line, colour(line), 1.75f, line.blocked, if (line.blocked) 0.6f else 1f)
+      stroke(line, colour(line), MapMeasures.TREE_LINE, line.blocked, if (line.blocked) MapMeasures.BLOCKED_LINE else 1f)
       if (line.kind != MapLineKind.BRANCH) continue
       val (x, y) = line.points.last().let { it.x - MapMeasures.MARK_BEFORE to it.y }
       val r = MapMeasures.MARK / 2

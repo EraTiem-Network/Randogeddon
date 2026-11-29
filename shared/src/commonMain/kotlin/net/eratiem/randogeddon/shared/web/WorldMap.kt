@@ -36,13 +36,22 @@ object MapMeasures {
   /** A branch's mark: its size, and how far before the box its line leads into. */
   const val MARK = 7f
   const val MARK_BEFORE = 6f
+  /** How thick the lines are: the tree's, the other connections', and the ground left free around one that crosses. */
+  const val TREE_LINE = 2f
+  const val OTHER_LINE = 1.25f
+  const val LINE_GROUND = 2.5f
+  /** How strong a line to or from a box that isn't reached now is drawn, of 1. */
+  const val BLOCKED_LINE = 0.7f
 }
 
 /** A region with this many locations or more is split into groups by their names, where they have groups. */
 private const val SPLIT_FROM = 16
 
-/** What a line that finds no free way between two boxes may go round for one, in dp, before it shares one. */
+/** What a line that finds no free way between two boxes may go round for one, in dp, before it asks for room there. */
 private const val CROWDED = 40f
+
+/** How often the boxes are moved apart for the lines that found no way of their own between them, at the most. */
+private const val GROWS = 4
 
 /**
  * What separates a location's group from the rest of its name, the first one found of these in their order:
@@ -149,8 +158,12 @@ fun nameGroups(locations: List<String>): Pair<List<String>, List<Pair<String, Li
   return if (groups.size < 2) null else rest to groups
 }
 
-/** The room between two boxes of a column (or above its first, below its last): the lines that pass through it. */
-private class Gap(val lo: Float, val hi: Float) {
+/**
+ * The room between two boxes of a column (or above its first, below its last): the lines that pass through it, each
+ * at a place of its own. [above]: the box over it (-1: none); [shared]: how many found no place of their own.
+ */
+private class Gap(val lo: Float, val hi: Float, val above: Int) {
+  var shared = 0
   val used = BooleanArray(max(1, ((hi - lo - 2 * MapMeasures.SLOT) / MapMeasures.SLOT).toInt() + 1))
   fun y(slot: Int) = lo + MapMeasures.SLOT + slot * MapMeasures.SLOT
 }
@@ -172,8 +185,8 @@ private class Way(val from: Int, val to: Int) {
  * Every connection is a line ([MapLayout.lines]). The tree's stay in the gap between two columns, beside the boxes
  * they join: none crosses a box or another of the tree. What a box connects to besides (a way back, a second way in)
  * goes out of its side, down the gap between the columns in a place of its own (the gap grows with them), and
- * across a column between two of its boxes: never through a box, and beside the others rather than on them (only
- * where more pass between two boxes than fit there, they share the way). Where the ways part at a box, each is a
+ * across a column between two of its boxes: never through a box, and beside the others rather than on them (where
+ * more pass between two boxes than fit there, the lower one moves down for them). Where the ways part at a box, each is a
  * branch with its own colour and mark ([MapNode.branch]).
  */
 fun layoutMap(map: MapView): MapLayout {
@@ -242,6 +255,8 @@ fun layoutMap(map: MapView): MapLayout {
   }
 
   // Each box at the top of its room; its children below each other in the next column, each with its own room
+  // (a box may have more room below it than the usual: for the lines that pass under it, see below)
+  val extra = FloatArray(nodes.size)
   var deepest = 0
   fun place(at: Int, column: Int, top: Float): Float {
     val node = nodes[at]
@@ -255,15 +270,11 @@ fun layoutMap(map: MapView): MapLayout {
       // One that leads on needs the columns behind it free; one that doesn't only its own place
       val y = if (nodes[child].children.isEmpty()) below else max(below, deep)
       val room = place(child, column + 1, y)
-      below = y + nodes[child].height + MapMeasures.ROW_GAP
+      below = y + nodes[child].height + extra[child] + MapMeasures.ROW_GAP
       deep = max(deep, y + room + MapMeasures.ROW_GAP)
     }
-    return max(node.height, max(below, deep) - top - if (node.children.isEmpty()) 0f else MapMeasures.ROW_GAP)
+    return max(node.height + extra[at], max(below, deep) - top - if (node.children.isEmpty()) 0f else MapMeasures.ROW_GAP)
   }
-  var y = MapMeasures.MARGIN
-  for (root in roots) y += place(root, 0, y) + MapMeasures.PART_GAP
-  val bottom = y - MapMeasures.PART_GAP
-
   // The branches: where two or more ways lead on from a box, each gets the next colour that isn't the box's own or
   // one of the others there (while there are colours left), and its mark with it
   var branch = 0
@@ -288,56 +299,72 @@ fun layoutMap(map: MapView): MapLayout {
   }
 
   // The other connections' ways, from the box nearer the start: across each column between, through the room
-  // between two of its boxes that takes it the least out of its way (a free place in it before a taken one)
-  val columns = List(deepest + 1) { column -> nodes.filter { it.column == column }.sortedBy { it.y } }
-  val gaps = columns.map { boxes ->
-    buildList {
-      var lo = boxes.first().y - MapMeasures.ROW_GAP
-      for (box in boxes) {
-        add(Gap(lo, box.y))
-        lo = box.y + box.height
-      }
-      add(Gap(lo, max(lo + MapMeasures.ROW_GAP, bottom)))
-    }
-  }
-  val routes = others.mapNotNull { (i, j) ->
-    val forward = nodes[i].column < nodes[j].column || (nodes[i].column == nodes[j].column && nodes[i].y <= nodes[j].y)
-    val route = if (forward) Way(i, j) else Way(j, i)
-    val from = nodes[route.from]
-    val to = nodes[route.to]
-    // Two boxes of the first column are two parts: nothing connects them
-    if (to.column == 0) return@mapNotNull null
-    // Out of a box above the tree's line where it goes up, below where it goes down; into one the other way round
-    var at = from.y + MapMeasures.HEADER / 2 + if (to.y >= from.y) MapMeasures.ATTACH else -MapMeasures.ATTACH
-    val end = to.y + MapMeasures.HEADER / 2 + if (to.y > from.y) -MapMeasures.ATTACH else MapMeasures.ATTACH
-    route.ys += at
-    for (column in from.column + 1 until to.column) {
-      var best: Gap? = null
-      var bestSlot = 0
-      var bestCost = Float.MAX_VALUE
-      for (gap in gaps[column]) {
-        val slots = gap.used.size
-        val ideal = ((at - gap.lo - MapMeasures.SLOT) / MapMeasures.SLOT).roundToInt().coerceIn(0, slots - 1)
-        var slot = -1
-        for (step in 0 until slots) {
-          val lower = ideal - step
-          val upper = ideal + step
-          if (lower >= 0 && !gap.used[lower]) { slot = lower; break }
-          if (upper < slots && !gap.used[upper]) { slot = upper; break }
-          if (lower < 0 && upper >= slots) break
+  // between two of its boxes that takes it the least out of its way (a free place in it before a taken one). The boxes are
+  // placed first; where more lines pass between two of them than fit, the lower one gets its room further down, and
+  // boxes and ways are laid out again (a few times at the most: then the lines left over share a way)
+  var bottom = 0f
+  var routes = emptyList<Way>()
+  for (pass in 0..GROWS) {
+    var y = MapMeasures.MARGIN
+    for (root in roots) y += place(root, 0, y) + MapMeasures.PART_GAP
+    bottom = y - MapMeasures.PART_GAP
+    val gaps = List(deepest + 1) { column ->
+      buildList {
+        val boxes = nodes.indices.filter { nodes[it].column == column }.sortedBy { nodes[it].y }
+        var lo = nodes[boxes.first()].y - MapMeasures.ROW_GAP
+        var above = -1
+        for (box in boxes) {
+          add(Gap(lo, nodes[box].y, above))
+          lo = nodes[box].y + nodes[box].height
+          above = box
         }
-        val full = slot < 0
-        if (full) slot = ideal
-        val cost = abs(gap.y(slot) - at) + abs(gap.y(slot) - end) + if (full) CROWDED else 0f
-        if (cost < bestCost) { best = gap; bestSlot = slot; bestCost = cost }
+        add(Gap(lo, max(lo + MapMeasures.ROW_GAP, bottom), above))
       }
-      val gap = best ?: break
-      gap.used[bestSlot] = true
-      at = gap.y(bestSlot)
-      route.ys += at
     }
-    route.ys += end
-    route
+    routes = others.mapNotNull { (i, j) ->
+      val forward = nodes[i].column < nodes[j].column || (nodes[i].column == nodes[j].column && nodes[i].y <= nodes[j].y)
+      val route = if (forward) Way(i, j) else Way(j, i)
+      val from = nodes[route.from]
+      val to = nodes[route.to]
+      // Two boxes of the first column are two parts: nothing connects them
+      if (to.column == 0) return@mapNotNull null
+      // Out of a box above the tree's line where it goes up, below where it goes down; into one the other way round
+      var at = from.y + MapMeasures.HEADER / 2 + if (to.y >= from.y) MapMeasures.ATTACH else -MapMeasures.ATTACH
+      val end = to.y + MapMeasures.HEADER / 2 + if (to.y > from.y) -MapMeasures.ATTACH else MapMeasures.ATTACH
+      route.ys += at
+      for (column in from.column + 1 until to.column) {
+        var best: Gap? = null
+        var bestSlot = 0
+        var bestCost = Float.MAX_VALUE
+        var bestFull = false
+        for (gap in gaps[column]) {
+          val slots = gap.used.size
+          val ideal = ((at - gap.lo - MapMeasures.SLOT) / MapMeasures.SLOT).roundToInt().coerceIn(0, slots - 1)
+          var slot = -1
+          for (step in 0 until slots) {
+            val lower = ideal - step
+            val upper = ideal + step
+            if (lower >= 0 && !gap.used[lower]) { slot = lower; break }
+            if (upper < slots && !gap.used[upper]) { slot = upper; break }
+            if (lower < 0 && upper >= slots) break
+          }
+          val full = slot < 0
+          if (full) slot = ideal
+          val cost = abs(gap.y(slot) - at) + abs(gap.y(slot) - end) + if (full) CROWDED else 0f
+          if (cost < bestCost) { best = gap; bestSlot = slot; bestCost = cost; bestFull = full }
+        }
+        val gap = best ?: break
+        gap.used[bestSlot] = true
+        if (bestFull) gap.shared++
+        at = gap.y(bestSlot)
+        route.ys += at
+      }
+      route.ys += end
+      route
+    }
+    val crowded = gaps.flatten().filter { it.shared > 0 && it.above >= 0 }
+    if (crowded.isEmpty() || pass == GROWS) break
+    for (gap in crowded) extra[gap.above] += gap.shared * MapMeasures.SLOT
   }
 
   // Where they run down a gap between two columns, each has a place of its own beside the others that run there at

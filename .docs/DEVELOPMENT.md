@@ -47,6 +47,10 @@ Gradle 9.8.2 (wrapper), Kotlin 2.4, JDK 25; a Maven mirror as `randogeddon.maven
 ./gradlew :shared:jvmTest :server:test :gateway:test :database:test  # unit tests (also in the Docker build)
 #   the web app's pure functions (routes, retry waits, ...) are in shared's package `web` and tested there: a test
 #   inside :webApp would need a browser (its binary doesn't load without one)
+#   the map's layout and lines are among them (web/WorldMap.kt): its test also writes each of its maps as a page to
+#   shared/build/map-preview/*.html, a sketch by the canvas's rules, not the canvas. The pictures in
+#   .docs/map-preview/ are those pages in a browser at the map's size (width and height in the page's <svg>): made
+#   again after a change to the layout or the lines' look
 python -m unittest discover -s archipelago/tests  # the wrappers' tests (also in the Docker build; Linux)
 ./gradlew :database:integrationTest             # against PostgreSQL (Testcontainers, Linux Docker)
 ./gradlew :server:integrationTest               # the tracker's classes on PostgreSQL, a fake gateway and mailer
