@@ -37,8 +37,8 @@ object MapMeasures {
   const val MARK = 7f
   const val MARK_BEFORE = 6f
   /** How thick the lines are: the tree's, the other connections', and the ground left free around one that crosses. */
-  const val TREE_LINE = 2f
-  const val OTHER_LINE = 1.25f
+  const val TREE_LINE = 2.5f
+  const val OTHER_LINE = 1.5f
   const val LINE_GROUND = 2.5f
   /** How strong a line to or from a box that isn't reached now is drawn, of 1. */
   const val BLOCKED_LINE = 0.7f
