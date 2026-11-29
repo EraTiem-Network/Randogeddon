@@ -34,6 +34,30 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       games' own words, `{X}, {Y} and {Z} for {slot names}`: each game's word, then the slots)
     - a YAML that could roll its game is refused, and a second slot of it (as for World Locks since 0.23.6)
     - the form's rework, the SyncLocks and several keys a world: the next point
+    - The plan (2026-11-29): [LOCKAGEDDON.md](LOCKAGEDDON.md), its scope, how it fits the code, seven steps in
+      order with their tests. Decided with it: each step is one pull request into the phase branch; the first
+      is `/send_location` tried against a slot nobody is connected to (Archipelago 0.6.8's MultiServer read and a
+      probe), and if that doesn't work without a client the plan goes back to the user; Lockageddon is a world of
+      its own beside World Locks (`apworlds/lockageddon/`, which the image brings as it copies all of
+      `apworlds/`), World Locks and its hash stay for the seeds made with it; the names in Archipelago's tables
+      are numbered (they can't depend on the seed), `Key to {slot}` is what the tracker shows
+    - Open: how many items a key hands out (one location per key, so the pool stays even; or a number per key).
+      Recommended: one
+    - Open: with several keys a world, what opens it (all of them, any one, a number of them). Recommended: all
+    - Open: the game clients' chat names the keys as Archipelago's tables do (`Lockageddon Key 3`), only
+      Randogeddon's pages say `Key to Alice`: accepted? Recommended: yes, no way around it was found
+    - Open: the key names in German too (`Schlüssel zu {slot}`, the games' words) or English everywhere.
+      Recommended: both languages, as every text
+    - Open: which games have their own word besides The Wind Waker's *Boat* (with its plural). Recommended: a
+      table in `shared` that starts with that one; each further word is the user's to give
+    - Open: with several keys a world, the key's name: `Key 2 to {slot}` or `Key to {slot} (2 of 3)`.
+      Recommended: the second
+    - Open: the feed's new line: its words, and whose line (the Lockageddon slot's, as in Archipelago, or the
+      finder's). Recommended: *{item} for {player}, handed out for the key to {slot}*, the Lockageddon slot's
+    - Open: the slot's name: `Locks`, as World Locks' (the refusal of a YAML with that name stays), or
+      `Lockageddon`. Recommended: `Locks`
+    - Open: World Locks' *early keys*: kept for Lockageddon or dropped (the form's entry doesn't name it).
+      Recommended: kept
 
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
@@ -108,6 +132,9 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       that loses all its slots is gone, and every higher one moves down a number (*SyncLock 2* becomes
       *SyncLock 1*): no gaps in the numbers (the user, 2026-11-23)
     - several keys a world: a fixed number or a range picked by chance, for all worlds or per slot
+    - Open (2026-11-29, with the plan): the range picked by chance once for all worlds or for each world.
+      Recommended: for each world, within the range set for it. The rework is step 6 of
+      [LOCKAGEDDON.md](LOCKAGEDDON.md)
 - [ ] What Archipelago's processes reach on the network, with the per-session users below (the user on
       2026-11-23): code of an uploaded APWorld can still open connections to the internet, the database's port
       and the tracker (0.23.4's D23, 0.23.6's S13, 0.23.7's C17 and C18); the gateway's internal API bound to
