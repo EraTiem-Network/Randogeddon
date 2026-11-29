@@ -53,8 +53,6 @@ interface DialogTexts {
   fun mapFound(item: String, receiver: String): String
   /** A box of the map: how many of its locations are checked. */
   fun mapRegion(checked: Int, total: Int): String
-  /** What a box connects to besides the boxes its lines go to. */
-  fun mapAlso(names: String): String
   /** A region the slot's logic can't reach now (its box, the map's legend with how many there are). */
   val mapBlocked: String
   /** The list under the map: what opens each region it can't reach now, one of these items is enough. */
@@ -187,7 +185,6 @@ internal object EnglishDialogs : DialogTexts {
   override val mapAvailable = "Available now"
   override fun mapFound(item: String, receiver: String) = "Held $item for $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "No locations: a way through" else "$checked of $total checked"
-  override fun mapAlso(names: String) = "Also connects to: $names"
   override val mapBlocked = "Not reachable yet"
   override val mapNeedsTitle = "What opens what is blocked (one item is enough)"
   override fun mapNeedsRegion(region: String) = "$region needs:"
@@ -253,7 +250,6 @@ internal object GermanDialogs : DialogTexts {
   override val mapAvailable = "Jetzt erreichbar"
   override fun mapFound(item: String, receiver: String) = "Enthielt $item für $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "Keine Orte: ein Durchgang" else "$checked von $total gecheckt"
-  override fun mapAlso(names: String) = "Auch verbunden mit: $names"
   override val mapBlocked = "Noch nicht erreichbar"
   override val mapNeedsTitle = "Was Gesperrtes öffnet (ein Gegenstand genügt)"
   override fun mapNeedsRegion(region: String) = "$region braucht:"

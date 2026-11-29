@@ -27,10 +27,12 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
@@ -50,6 +52,25 @@ import kotlin.math.max
 import net.eratiem.randogeddon.shared.MapView
 import net.eratiem.randogeddon.shared.SentItemView
 import net.eratiem.randogeddon.shared.i18n.number
+import net.eratiem.randogeddon.shared.web.MapLine
+import net.eratiem.randogeddon.shared.web.MapLineKind
+import net.eratiem.randogeddon.shared.web.MapMark
+import net.eratiem.randogeddon.shared.web.MapMeasures.DOT
+import net.eratiem.randogeddon.shared.web.MapMeasures.DOTS_PER_ROW
+import net.eratiem.randogeddon.shared.web.MapMeasures.DOT_STEP
+import net.eratiem.randogeddon.shared.web.MapMeasures.BLOCKED_LINE
+import net.eratiem.randogeddon.shared.web.MapMeasures.HEADER
+import net.eratiem.randogeddon.shared.web.MapMeasures.LINE_GROUND
+import net.eratiem.randogeddon.shared.web.MapMeasures.MARK
+import net.eratiem.randogeddon.shared.web.MapMeasures.MARK_BEFORE
+import net.eratiem.randogeddon.shared.web.MapMeasures.NODE_WIDTH
+import net.eratiem.randogeddon.shared.web.MapMeasures.OTHER_LINE
+import net.eratiem.randogeddon.shared.web.MapMeasures.SIDE
+import net.eratiem.randogeddon.shared.web.MapMeasures.TREE_LINE
+import net.eratiem.randogeddon.shared.web.MAP_COLOURS
+import net.eratiem.randogeddon.shared.web.layoutMap
+import net.eratiem.randogeddon.shared.web.mapBranchColour
+import net.eratiem.randogeddon.shared.web.mapMark
 import net.eratiem.randogeddon.shared.web.mapNeedGroups
 import net.eratiem.randogeddon.webapp.app.LocalFonts
 import net.eratiem.randogeddon.webapp.app.LocalTexts
@@ -72,178 +93,45 @@ internal enum class MapSize { PANEL, WINDOW, FULL_SCREEN }
 /** What the map shows: every location, or only the open ones, or only those available now. */
 internal enum class MapFilter { ALL, OPEN, AVAILABLE }
 
-/**
- * A box of the drawn map: a region, or a group of a big region's locations by their names; [x], [y] in dp. The map
- * is a tree from its start: [children] are the boxes first reached from this one (a line goes to each), [also] the
- * others it connects to (said on hover, without a line: lines for them would cross).
- */
-internal class MapNode(val name: String, val locations: List<String>) {
-  /** Its region isn't reached by the slot's logic now: its box and the line into it say so. */
-  var blocked = false
-  var column = 0
-  var x = 0f
-  var y = 0f
-  val children = mutableListOf<Int>()
-  val also = mutableListOf<Int>()
-  val rows get() = ceil(locations.size / DOTS_PER_ROW.toFloat()).toInt()
-  val height get() = HEADER + rows * DOT_STEP + if (locations.isEmpty()) 0f else PADDING
-}
-
-/** A map laid out: its boxes (each with the ones it leads to) and its size in dp. */
-internal class MapLayout(val nodes: List<MapNode>, val width: Float, val height: Float)
-
-private const val DOTS_PER_ROW = 12
-private const val DOT = 8f
-private const val DOT_STEP = 11f
-private const val HEADER = 22f
-private const val PADDING = 6f
-/** Beside a box's dots and its name. */
-private const val SIDE = 8f
-private const val NODE_WIDTH = 2 * SIDE + DOTS_PER_ROW * DOT_STEP - (DOT_STEP - DOT)
-/** Between two columns: room for the line that branches off to a box's targets, in its middle. */
-private const val COLUMN_GAP = 26f
-private const val ROW_GAP = 6f
-/** Between the parts of a map that aren't reached from each other. */
-private const val PART_GAP = 28f
 /** Left free beside the boxes for the bars that scroll the map. */
 private const val SCROLL_BAR = 10f
 /** The map's view at its tallest: a taller map scrolls in it, so its sideways bar stays in sight. */
 private const val MAP_VIEW = 600f
 
-/** A region with this many locations or more is split into groups by their names, where they have groups. */
-private const val SPLIT_FROM = 16
-
-/**
- * What separates a location's group from the rest of its name, the first one found of these in their order:
- * `Lake Desolation (Lower): Chicken chest`, `Grub-Crossroads_Acid`.
- */
-private val SEPARATORS = listOf(": ", " - ", " – ", "-")
-
-/**
- * A big region's locations in groups by their names: first by the part before a separator ([SEPARATORS]; groups of
- * two or more), then what is left by a first word, then by a last word they share (`Unbreakable_Heart`,
- * `Dirtmouth_Stag`; groups of three or more). Only where that makes two groups or more; the rest stay with the
- * region. `null`: it isn't split.
- */
-internal fun nameGroups(locations: List<String>): Pair<List<String>, List<Pair<String, List<String>>>>? {
-  if (locations.size < SPLIT_FROM) return null
-  val groups = mutableListOf<Pair<String, List<String>>>()
-  var rest = locations
-  fun take(least: Int, key: (String) -> String?) {
-    val found = rest.groupBy(key).filterKeys { it != null }.filterValues { it.size >= least }
-    found.forEach { (name, names) -> groups += name!! to names }
-    val grouped = found.values.flatten().toSet()
-    rest = rest.filter { it !in grouped }
-  }
-  take(2) { name -> SEPARATORS.firstNotNullOfOrNull { separator -> name.indexOf(separator).takeIf { it > 0 } }?.let { name.substring(0, it) } }
-  take(3) { name -> name.split(WORD).takeIf { it.size > 1 }?.first() }
-  take(3) { name -> name.split(WORD).takeIf { it.size > 1 }?.last() }
-  return if (groups.size < 2) null else rest to groups
+/** A line of the map as a path, at [d] pixels a dp. */
+private fun MapLine.path(d: Float) = Path().apply {
+  points.forEachIndexed { i, at -> if (i == 0) moveTo(at.x * d, at.y * d) else lineTo(at.x * d, at.y * d) }
 }
 
-/** What separates a name's words. */
-private val WORD = Regex("[ _]+")
-
-/**
- * [map] laid out as a tree from its start, left to right: a box's column is how far it is from the start, and the
- * boxes first reached from it (and a big region's name groups) stand in the next column, one below the other from
- * its own height on; whatever they lead to takes its room below them before the next one that leads on (one that
- * leads nowhere stands right below the box before it, beside what that one leads to). So every line stays in
- * the gap between two columns, beside the boxes it joins: none crosses a box or another line. What a box connects to
- * besides (a way back, a second way in) is kept as [MapNode.also]. Parts that can't be reached from the start follow
- * below it, each from its own first box. Where the logic says what it reaches ([MapView.blocked]), the tree follows
- * the open ways first.
- */
-internal fun layoutMap(map: MapView): MapLayout {
-  val nodes = mutableListOf<MapNode>()
-  val regionNode = IntArray(map.regions.size)
-  // The regions first, then the big ones' groups: a group is its region's first child
-  val groups = mutableListOf<Triple<Int, String, List<String>>>()
-  map.regions.forEachIndexed { i, region ->
-    val split = nameGroups(region.locations)
-    regionNode[i] = nodes.size
-    nodes += MapNode(region.name, split?.first ?: region.locations).also { it.blocked = i in map.blocked }
-    split?.second?.forEach { (name, locations) -> groups += Triple(regionNode[i], name, locations) }
+/** A branch's [mark] around [centre], [r] its half size, on a round piece of the [ground] (its line ends at it). */
+private fun DrawScope.drawMark(mark: MapMark, colour: Color, ground: Color, centre: Offset, r: Float) {
+  drawCircle(ground, r + 1.5f * density, centre)
+  when (mark) {
+    MapMark.CIRCLE -> drawCircle(colour, r, centre)
+    MapMark.RING -> drawCircle(colour, r - 0.8f * density, centre, style = Stroke(1.6f * density))
+    MapMark.SQUARE -> drawRect(colour, Offset(centre.x - r * 0.88f, centre.y - r * 0.88f), Size(r * 1.76f, r * 1.76f))
+    MapMark.BAR -> drawRect(colour, Offset(centre.x - r * 0.45f, centre.y - r * 1.1f), Size(r * 0.9f, r * 2.2f))
+    MapMark.DIAMOND -> drawPath(
+      Path().apply {
+        moveTo(centre.x, centre.y - r * 1.15f)
+        lineTo(centre.x + r * 1.15f, centre.y)
+        lineTo(centre.x, centre.y + r * 1.15f)
+        lineTo(centre.x - r * 1.15f, centre.y)
+        close()
+      },
+      colour,
+    )
+    MapMark.TRIANGLE -> drawPath(
+      Path().apply {
+        moveTo(centre.x, centre.y - r * 1.1f)
+        lineTo(centre.x + r * 1.1f, centre.y + r * 0.9f)
+        lineTo(centre.x - r * 1.1f, centre.y + r * 0.9f)
+        close()
+      },
+      colour,
+    )
   }
-  val regions = nodes.size
-  for ((parent, name, locations) in groups) {
-    nodes[parent].children += nodes.size
-    nodes += MapNode(name, locations).also { it.blocked = nodes[parent].blocked }
-  }
-  val neighbours = Array(regions) { mutableListOf<Int>() }
-  for (pair in map.links) {
-    val a = pair.getOrNull(0)?.let { regionNode.getOrNull(it) } ?: continue
-    val b = pair.getOrNull(1)?.let { regionNode.getOrNull(it) } ?: continue
-    if (a == b) continue
-    neighbours[a] += b
-    neighbours[b] += a
-  }
-
-  // The tree: breadth first from the start, then from each part that isn't reached from it. The open ways first:
-  // a region the logic reaches hangs under one it reaches where they connect, and what is blocked follows from there
-  // (so no open box stands behind a blocked one while an open way leads to it; a region that opens may move)
-  val parent = IntArray(nodes.size) { -1 }
-  val seen = BooleanArray(regions)
-  val roots = mutableListOf<Int>()
-  for (root in 0 until regions) {
-    if (seen[root]) continue
-    seen[root] = true
-    roots += root
-    val open = mutableListOf<Int>()
-    var queue = ArrayDeque(listOf(root))
-    while (queue.isNotEmpty()) {
-      val at = queue.removeFirst()
-      open += at
-      if (nodes[at].blocked) continue
-      for (next in neighbours[at]) if (!seen[next] && !nodes[next].blocked) {
-        seen[next] = true
-        parent[next] = at
-        nodes[at].children += next
-        queue += next
-      }
-    }
-    queue = ArrayDeque(open)
-    while (queue.isNotEmpty()) {
-      val at = queue.removeFirst()
-      for (next in neighbours[at]) if (!seen[next]) {
-        seen[next] = true
-        parent[next] = at
-        nodes[at].children += next
-        queue += next
-      }
-    }
-  }
-  for (a in 0 until regions) for (b in neighbours[a]) {
-    if (parent[b] != a && parent[a] != b && b !in nodes[a].also) nodes[a].also += b
-  }
-
-  // Each box at the top of its room; its children below each other in the next column, each with its own room
-  var deepest = 0
-  fun place(at: Int, column: Int, top: Float): Float {
-    val node = nodes[at]
-    node.column = column
-    node.x = MARGIN + column * (NODE_WIDTH + COLUMN_GAP)
-    node.y = top
-    deepest = max(deepest, column)
-    // Where the next column's next box goes at the earliest, and where everything the boxes before lead to ends
-    var below = top
-    var deep = top
-    for (child in node.children) {
-      // One that leads on needs the columns behind it free; one that doesn't only its own place
-      val y = if (nodes[child].children.isEmpty()) below else max(below, deep)
-      val room = place(child, column + 1, y)
-      below = y + nodes[child].height + ROW_GAP
-      deep = max(deep, y + room + ROW_GAP)
-    }
-    return max(node.height, max(below, deep) - top - if (node.children.isEmpty()) 0f else ROW_GAP)
-  }
-  var y = MARGIN
-  for (root in roots) y += place(root, 0, y) + PART_GAP
-  return MapLayout(nodes, 2 * MARGIN + (deepest + 1) * (NODE_WIDTH + COLUMN_GAP) - COLUMN_GAP, y - PART_GAP + MARGIN)
 }
-
-/** Around the map, inside its panel. */
-private const val MARGIN = 8f
 
 /**
  * What the pointer is over: a box ([node], its index in the layout), and in it a location ([location], its index in the
@@ -256,9 +144,10 @@ private class NodeTexts(val name: TextLayoutResult, val count: TextLayoutResult?
 
 /**
  * A slot's map: its regions as boxes, a tree from its start (a line from each box branching off to the ones first
- * reached from it; a box's other connections on hover), each location a dot in its box (checked, open, available
- * now), its name on hover; filtered by state. Drawn on one canvas: a slot can have a thousand locations. The map itself
- * is drawn again only when it or its filter changes; the pointer moves only the hover's outlines and its text.
+ * reached from it, each branch in its colour and with its mark; a box's other connections thinner lines), each
+ * location a dot in its box (checked, open, available now), its name on hover; filtered by state. Laid out by
+ * `:shared`'s [layoutMap]. Drawn on one canvas: a slot can have a thousand locations. The map itself is drawn again
+ * only when it or its filter changes; the pointer moves only the hover's text.
  */
 @Composable
 internal fun WorldMap(
@@ -274,6 +163,7 @@ internal fun WorldMap(
   val t = LocalTexts.current
   val fonts = LocalFonts.current
   val layout = remember(map) { layoutMap(map) }
+  val branchColours = remember(p.dark) { List(MAP_COLOURS) { Color(mapBranchColour(it, p.dark).toInt()) } }
   val found = remember(sent) { sent.associateBy { it.location } }
   // Each box's locations' states, worked out once for the checks known (also what the hover says)
   val states = remember(layout, missing, available) {
@@ -391,32 +281,29 @@ internal fun WorldMap(
         // The map: it doesn't read the hover, so the pointer doesn't draw it again
         Canvas(Modifier.size(layout.width.dp, layout.height.dp)) {
           val d = density
-          // One line from each box to what it leads to: out of its right edge into the gap, down the gap's middle,
-          // and off to each target's left edge (its first target stands at its own height: straight across)
-          val line = Stroke(1.5f * d, cap = StrokeCap.Round, join = StrokeJoin.Round)
           // The way into a box the logic doesn't reach now (and on from one): dashed
           val dashes = PathEffect.dashPathEffect(floatArrayOf(4f * d, 4f * d))
-          val closed = Stroke(1.5f * d, cap = StrokeCap.Butt, join = StrokeJoin.Round, pathEffect = dashes)
-          for (node in layout.nodes) {
-            if (node.children.isEmpty()) continue
-            val from = node.y + HEADER / 2
-            val trunk = node.x + NODE_WIDTH + COLUMN_GAP / 2
-            val targets = node.children.map { layout.nodes[it] }
-            drawPath(
-              Path().apply {
-                moveTo((node.x + NODE_WIDTH) * d, from * d)
-                lineTo(trunk * d, from * d)
-                lineTo(trunk * d, (targets.maxOf { it.y } + HEADER / 2) * d)
-              },
-              p.muted.copy(alpha = if (node.blocked) 0.4f else 0.55f), style = if (node.blocked) closed else line,
-            )
-            for (target in targets) {
-              val shut = node.blocked || target.blocked
-              drawLine(
-                p.muted.copy(alpha = if (shut) 0.4f else 0.55f), Offset(trunk * d, (target.y + HEADER / 2) * d),
-                Offset(target.x * d, (target.y + HEADER / 2) * d), 1.5f * d, StrokeCap.Butt,
-                pathEffect = if (shut) dashes else null,
-              )
+          fun lineColour(line: MapLine) = branchColours[line.branch % branchColours.size]
+          fun stroke(width: Float, dashed: Boolean = false) =
+            Stroke(width * d, cap = StrokeCap.Butt, join = StrokeJoin.Round, pathEffect = if (dashed) dashes else null)
+          // Every connection is a line, in its branch's colour. The ones besides the tree first, thinner: each on a
+          // strip of the ground, so one that crosses another passes over it and isn't taken for a turn
+          for (line in layout.lines) {
+            if (line.tree) continue
+            val path = line.path(d)
+            drawPath(path, p.panelAlt, style = stroke(OTHER_LINE + LINE_GROUND))
+            drawPath(path, lineColour(line).copy(alpha = if (line.blocked) BLOCKED_LINE else 1f), style = stroke(OTHER_LINE, line.blocked))
+          }
+          // The tree over them (its ground first for all of it: where a branch leaves its line, the line stays whole),
+          // and each branch's mark before the box its line leads into: a shape, for whoever can't tell the colours
+          for (line in layout.lines) if (line.tree) drawPath(line.path(d), p.panelAlt, style = stroke(TREE_LINE + LINE_GROUND))
+          for (line in layout.lines) {
+            if (!line.tree) continue
+            val c = lineColour(line).copy(alpha = if (line.blocked) BLOCKED_LINE else 1f)
+            drawPath(line.path(d), c, style = stroke(TREE_LINE, line.blocked))
+            if (line.kind == MapLineKind.BRANCH) {
+              val end = line.points.last()
+              drawMark(mapMark(line.branch), c, p.panelAlt, Offset((end.x - MARK_BEFORE) * d, end.y * d), MARK / 2 * d)
             }
           }
           layout.nodes.forEachIndexed { n, node ->
@@ -454,8 +341,8 @@ internal fun WorldMap(
             }
           }
         }
-        // Over it, what the hover changes: the outlines of what the box under the pointer connects to besides
-        Canvas(
+        // Over it, what follows the pointer: the box or the dot it is on (for the text below)
+        Box(
           Modifier.size(layout.width.dp, layout.height.dp).pointerInput(layout) {
             awaitPointerEventScope {
               while (true) {
@@ -476,17 +363,7 @@ internal fun WorldMap(
               }
             }
           },
-        ) {
-          val d = density
-          val also = hovered?.let { layout.nodes[it.node].also }.orEmpty()
-          for (i in also) {
-            val node = layout.nodes[i]
-            drawRoundRect(
-              p.accent, Offset(node.x * d, node.y * d), Size(NODE_WIDTH * d, node.height * d), CornerRadius(8 * d),
-              style = Stroke(2f * d),
-            )
-          }
-        }
+        )
         // The name on hover, beside the pointer (kept inside the map); its states the current ones
         hovered?.let { h ->
           val node = layout.nodes[h.node]
@@ -508,10 +385,6 @@ internal fun WorldMap(
             }
             Txt(detail, size = 12.sp, color = if (state == MapState.AVAILABLE) p.ok else p.muted)
             if (node.blocked) Txt(t.dialogs.mapBlocked, size = 12.sp, color = p.warn)
-            // A box's other connections, which have no line
-            if (location == null && node.also.isNotEmpty()) {
-              Txt(t.dialogs.mapAlso(node.also.joinToString(", ") { layout.nodes[it].name }), size = 12.sp, color = p.accent)
-            }
           }
         }
       }

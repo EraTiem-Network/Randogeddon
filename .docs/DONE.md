@@ -1730,3 +1730,9 @@ games' real map images moved to Later.*
       the tracker adds the holder's slot and check only from an unfound hint (`MapView.needs`); a list under the
       map says it in text, so a small screen has it without hover. Tests: `OpenersTest`, `MapNeedsTest`. Not
       looked at in a browser (no web build here)
+- [x] The map draws every connection as a line: the tree's with each branch in its own colour and mark where
+  the ways part, a box's other connections as thinner lines between the boxes (never across one, beside each other
+  down the gaps, which grow with them); the hover's note and outlines of the other connections are gone.
+  Where more lines pass between two boxes than fit, the boxes move apart. Layout and lines are in `:shared`
+  (`web/WorldMap.kt`, tested; its test writes preview pages to `shared/build/map-preview/`, pictures of them are in
+  `.docs/map-preview/`).
