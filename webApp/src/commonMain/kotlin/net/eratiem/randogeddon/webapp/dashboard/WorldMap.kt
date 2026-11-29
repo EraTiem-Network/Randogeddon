@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -137,6 +138,9 @@ private fun DrawScope.drawMark(mark: MapMark, colour: Color, ground: Color, cent
  * What the pointer is over: a box ([node], its index in the layout), and in it a location ([location], its index in the
  * box) or none (the box's name). Only this, so it changes when the pointer moves to another thing, not with every move.
  */
+/** How much thicker (dp) the lines of the hovered box are drawn. */
+private const val HOVER_LINE_EXTRA = 1.5f
+
 private data class Hovered(val node: Int, val location: Int?)
 
 /** A box's name and its count, laid out once (drawing them is all a frame does with them). */
@@ -179,6 +183,8 @@ internal fun WorldMap(
   }
   var filter by remember(map) { mutableStateOf(MapFilter.ALL) }
   var hovered by remember(map) { mutableStateOf<Hovered?>(null) }
+  // The box under the pointer: only a change of box (not of the dot in it) draws the lines again
+  val hoveredNode by remember(map) { derivedStateOf { hovered?.node } }
   // Where the pointer is (dp): read only where the hover's text is placed
   var pointer by remember(map) { mutableStateOf(Offset.Zero) }
   fun shown(state: MapState) = when (filter) {
@@ -278,9 +284,12 @@ internal fun WorldMap(
         .clip(RoundedCornerShape(12.dp)).background(p.panelAlt).scrollingBoth(),
     ) {
       Box(Modifier.size((layout.width + SCROLL_BAR).dp, (layout.height + SCROLL_BAR).dp)) {
-        // The map: it doesn't read the hover, so the pointer doesn't draw it again
+        // The map: it reads only the hovered box (its lines are stronger), so the pointer doesn't draw it again
         Canvas(Modifier.size(layout.width.dp, layout.height.dp)) {
           val d = density
+          val hoverNode = hoveredNode
+          fun MapLine.hot() = hoverNode != null && (from == hoverNode || to == hoverNode)
+          fun MapLine.extra() = if (hot()) HOVER_LINE_EXTRA else 0f
           // The way into a box the logic doesn't reach now (and on from one): dashed
           val dashes = PathEffect.dashPathEffect(floatArrayOf(4f * d, 4f * d))
           fun lineColour(line: MapLine) = branchColours[line.branch % branchColours.size]
@@ -291,16 +300,17 @@ internal fun WorldMap(
           for (line in layout.lines) {
             if (line.tree) continue
             val path = line.path(d)
-            drawPath(path, p.panelAlt, style = stroke(OTHER_LINE + LINE_GROUND))
-            drawPath(path, lineColour(line).copy(alpha = if (line.blocked) BLOCKED_LINE else 1f), style = stroke(OTHER_LINE, line.blocked))
+            val x = line.extra()
+            drawPath(path, p.panelAlt, style = stroke(OTHER_LINE + x + LINE_GROUND))
+            drawPath(path, lineColour(line).copy(alpha = if (line.blocked) BLOCKED_LINE else 1f), style = stroke(OTHER_LINE + x, line.blocked))
           }
           // The tree over them (its ground first for all of it: where a branch leaves its line, the line stays whole),
           // and each branch's mark before the box its line leads into: a shape, for whoever can't tell the colours
-          for (line in layout.lines) if (line.tree) drawPath(line.path(d), p.panelAlt, style = stroke(TREE_LINE + LINE_GROUND))
+          for (line in layout.lines) if (line.tree) drawPath(line.path(d), p.panelAlt, style = stroke(TREE_LINE + line.extra() + LINE_GROUND))
           for (line in layout.lines) {
             if (!line.tree) continue
             val c = lineColour(line).copy(alpha = if (line.blocked) BLOCKED_LINE else 1f)
-            drawPath(line.path(d), c, style = stroke(TREE_LINE, line.blocked))
+            drawPath(line.path(d), c, style = stroke(TREE_LINE + line.extra(), line.blocked))
             if (line.kind == MapLineKind.BRANCH) {
               val end = line.points.last()
               drawMark(mapMark(line.branch), c, p.panelAlt, Offset((end.x - MARK_BEFORE) * d, end.y * d), MARK / 2 * d)
