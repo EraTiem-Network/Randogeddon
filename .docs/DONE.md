@@ -1739,3 +1739,14 @@ games' real map images moved to Later.*
 - [x] The map's line weights raised (the owner on 2026-11-29: tune them): `TREE_LINE` 2 -> 2.5, `OTHER_LINE`
   1.25 -> 1.5, as thick as the 3 px between lines passing a box allows; chosen from the preview pages (pictures in
   `.docs/map-preview/` made again), not checked on the real canvas or compiled in `:webApp` (see TODO.md)
+- [x] Lockageddon step 2, the APWorld `apworlds/lockageddon/` (game `Lockageddon`, 1.0.0) with
+  `archipelago/tests/test_lockageddon.py`: per key an item (`Lockageddon Key N`, 128 at most) and a location
+  (`Key Location N`) in a region only that key reaches, so the pool stays even; the lock rule in `stage_pre_fill`;
+  `collect`/`remove` mark every world a key opens; options `locked_worlds`, `sync_locks`, `keys_min`/`keys_max` (picked
+  per world), `keys_per_slot`, `early_keys` (Archipelago's balancing and accessibility come with every slot); the
+  checks of `generate_early`; slot data `locks: {key: {slots, location, location_id}}`. Decided by the user on
+  2026-11-30: one location per key; any one of a world's keys opens it; the slot is called `Lockageddon`; early keys
+  kept; the number of keys picked per world. Tested with stand-ins (87 wrapper tests ok); the world also imported
+  into Archipelago 0.6.8 by hand (its tables: 129 items, 128 locations). Not a real generation (Archipelago isn't in
+  the sandbox's build: the gateway's `GeneratorTest` and the demo). Step 1's probe run again on 2026-11-30 against
+  0.6.8 on Python 3.13: all checks ok (the gateway image's `python-tests` stage needs Docker, not run)

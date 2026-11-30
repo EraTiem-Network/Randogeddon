@@ -173,6 +173,10 @@ Maven mirror's login (no new dependency).
 
 ## Open questions
 
+Answered by the user on 2026-11-30: 1 (a) one location per key; 2 (b) **any one** of a world's keys opens it; 8 (b) the
+slot's name is **`Lockageddon`**; 9 (a) early keys kept; 10 per world. Step 2 is built on these (`apworlds/lockageddon/`);
+the others (3 to 7) are for steps 4 and 5 and still open.
+
 The same as in TODO.md's Lockageddon entry, with the recommendation first. Answers go there and here. On 2026-11-29,
 when step 1 was done, none of the ten had been answered (TODO.md's entry still has each as `Open:`).
 
