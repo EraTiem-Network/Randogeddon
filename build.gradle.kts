@@ -16,7 +16,7 @@ plugins {
 
 group = "net.eratiem.randogeddon"
 // 0.<phase>.<step>: a PR's work is <step>-SNAPSHOT, its last commit before the merge the release (see README, versions)
-version = "0.22.4"
+version = "0.23.11"
 
 // The Maven mirror if there is one, as in settings.gradle.kts
 val mirror = providers.gradleProperty("randogeddon.maven").orElse(providers.environmentVariable("RANDOGEDDON_MAVEN"))
@@ -32,8 +32,14 @@ allprojects {
         url = uri(mirror)
       }
     } else {
-      mavenCentral()
-      google()
+      repositories {
+        maven {
+          name = "bit-build-public"
+          url = uri("https://pkg.bit-build.de/maven/public")
+        }
+      }
+      // Only for what Google publishes (androidx, com.google, com.android): every other group comes from Maven Central
+//      google { content { includeGroupByRegex("""androidx\..*|com\.google\..*|com\.android\..*""") } }
     }
   }
 }
@@ -87,6 +93,9 @@ fun Project.configureNativeImage() {
   val nativeOptimization = providers.gradleProperty("nativeOptimization")
     .orElse(if (version.toString().endsWith("-SNAPSHOT")) "quick" else "release")
     .get()
+  // native-image's own heap while it builds: by itself it takes up to three quarters of the machine's memory (12 GB
+  // of 16), which leaves a PC that does other things short; empty: its default
+  val nativeMaxHeap = providers.gradleProperty("nativeMaxHeap").getOrElse("6g")
   val nativeOptimizationArg = when (nativeOptimization) {
     "quick" -> "-Ob"
     "release" -> "-O3"
@@ -118,9 +127,11 @@ fun Project.configureNativeImage() {
           // save the game. Without this, a native image as PID 1 ignores SIGTERM and is killed after the grace period
           "--install-exit-handlers",
           // Flyway builds https help links when it starts. GraalVM 25.0.4 enables the URL handlers from the metadata
-          // by itself, but the Docker build image (native-image-community:25) is 25.0.2, which needs this
+          // by itself; 25.0.2 (the Docker build image, native-image-community:25, when this was written: it is pinned
+          // by digest in kotlin.Dockerfile) needs this
           "--enable-url-protocols=http,https",
         )
+        if (nativeMaxHeap.isNotBlank()) buildArgs.add("-J-Xmx$nativeMaxHeap")
       }
     }
     // `./gradlew -Pagent=standard :<module>:run`, then `:<module>:metadataCopy`

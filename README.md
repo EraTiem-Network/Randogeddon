@@ -85,15 +85,15 @@ DNS needs `randogeddon.eratiem.net` and `*.randogeddon.eratiem.net`; Traefik rou
 | Setting | What it is |
 |---|---|
 | `POSTGRES_PASSWORD`, `INTERNAL_TOKEN` | The database's superuser, and the token between tracker and gateway |
-| `TRACKER_DB_*`, `GATEWAY_DB_*` | Database logins of their own for tracker and gateway (recommended) |
+| `TRACKER_DB_*`, `GATEWAY_DB_*` | The tracker's and the gateway's own database logins (optional: made and derived without) |
 | `BASE_DOMAIN`, `TRAEFIK_*` | The public domain and Traefik's network, entrypoint and cert resolvers |
 | `OIDC_*` | Administrators through Authentik (single sign-on) |
 | `MAIL_*`, `TOTP_KEY` | The mail server for invitations, and the key of the two-factor secrets |
 | `AP_VERSION`, `AP_COMMIT` | The Archipelago release the gateway image brings |
 | `MINECRAFT_EULA` | `true`: the operator accepts Mojang's EULA, so hosted Minecraft Dig servers can run |
 
-A release is deployed from its signed tag with `scripts/deploy.sh` (build, push, dump, switch, check;
-`--rollback` goes back). The game servers save continuously; `docker compose down` and `up -d` keep the progress.
+A release is deployed from its signed tag with `scripts/deploy.sh` (build, audit, push, dump, switch, check;
+`--rollback` goes back to the last version that passed). The game servers save continuously; `docker compose down` and `up -d` keep the progress.
 Traefik, Authentik, the database logins, mail, the live server, backups and updating Archipelago:
 [running the server](.docs/OPERATIONS.md).
 
@@ -105,11 +105,14 @@ game connects to `localhost:<port>`, and the bridge takes it to the session over
 there and paste it into the bridge's page; a key is a login for 30 days. It listens on `127.0.0.1` only and belongs on
 a computer that is yours alone.
 
-The builds aren't signed by a bought certificate, so the systems warn. Check a download against Randogeddon's key
-(`bridge/signing-key.pub`, `SHA256:Y/hZRRTeTgoizXJ9CVzWCpIcr3RISfCy+STg3hp+v6w`), in the folder with *Checksums* and
-*Signature* from beside the downloads:
+The builds aren't signed by a bought certificate, so the systems warn. Check a download against Randogeddon's key,
+in the folder with *Checksums*, *Signature* and *Key* from beside the downloads. The key first: it comes from the
+same place as the builds, so it only proves something once its fingerprint is the one written here (and shown under
+*Your connection*, from the web app's own build), `SHA256:Y/hZRRTeTgoizXJ9CVzWCpIcr3RISfCy+STg3hp+v6w`; or take
+`bridge/signing-key.pub` from this repository instead:
 
 ```sh
+awk '{print $3, $4}' signing-key.pub | ssh-keygen -lf -     # must print the fingerprint above
 ssh-keygen -Y verify -f signing-key.pub -I bridge@randogeddon -n randogeddon-bridge -s SHA256SUMS.sig < SHA256SUMS
 sha256sum --ignore-missing -c SHA256SUMS     # macOS: shasum -a 256 --ignore-missing -c SHA256SUMS
 ```
@@ -120,7 +123,7 @@ The command line, the Minecraft tunnel and how it stays safe: [the bridge](.docs
 
 ```sh
 ./scripts/demo.sh                                    # the stack locally, two sessions played by simulated players
-./gradlew :server:test :gateway:test :database:test  # unit tests (also run in the Docker build)
+./gradlew :shared:jvmTest :server:test :gateway:test :database:test  # unit tests (also run in the Docker build)
 ./gradlew :webApp:wasmJsBrowserDistribution          # the web app
 cd bridge && go test -race ./...                     # the bridge
 ```

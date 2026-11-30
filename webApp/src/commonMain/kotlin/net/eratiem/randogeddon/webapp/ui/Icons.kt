@@ -26,6 +26,9 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -34,13 +37,35 @@ import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
 
-/** A small button with a drawn icon (the web build has no icon font). */
+/**
+ * A small button with a drawn icon (the web build has no icon font). [label]: what it does, for assistive tools, and
+ * its tip; inside a [Tip] it is that tip's text (and the tip is the only one). With a [label] and no [Tip] around it,
+ * the tip wraps it: a `weight` or `align` in [modifier] then no longer reaches the row or column it stands in (put a
+ * [Tip] around it yourself there).
+ */
 @Composable
-fun IconButton(onClick: () -> Unit, icon: Icon, modifier: Modifier = Modifier, tint: Color? = null, background: Color? = null) {
+fun IconButton(
+  onClick: () -> Unit,
+  icon: Icon,
+  modifier: Modifier = Modifier,
+  tint: Color? = null,
+  background: Color? = null,
+  label: String? = null,
+) {
+  val tipped = LocalTipLabel.current
+  if (label != null && tipped == null) Tip(label) { IconButtonBox(onClick, icon, modifier, tint, background, label) }
+  else IconButtonBox(onClick, icon, modifier, tint, background, label ?: tipped)
+}
+
+@Composable
+private fun IconButtonBox(onClick: () -> Unit, icon: Icon, modifier: Modifier, tint: Color?, background: Color?, label: String?) {
   val p = LocalPalette.current
+  val shape = RoundedCornerShape(10.dp)
   // 34 dp unless [modifier] gives a size; the icon is about half of it
   BoxWithConstraints(
-    modifier.size(34.dp).clip(RoundedCornerShape(10.dp)).background(background ?: p.panelAlt).hand().clickable(onClick = onClick),
+    modifier.size(34.dp).focusRing(shape).clip(shape).background(background ?: p.panelAlt).hand()
+      .clickable(onClickLabel = label, role = Role.Button, onClick = onClick)
+      .then(if (label != null) Modifier.semantics { contentDescription = label } else Modifier),
     contentAlignment = Alignment.Center,
   ) {
     DrawnIcon(icon, tint ?: p.text, minOf(16.dp, maxWidth * 0.47f))
@@ -49,7 +74,7 @@ fun IconButton(onClick: () -> Unit, icon: Icon, modifier: Modifier = Modifier, t
 
 /** [THEME]: half light, half dark, the automatic mode; [SUN] light, [MOON] dark. */
 enum class Icon { THEME, SUN, MOON, CLOSE, CHEVRON, LOCK, KEY, FLAG, FEED, BACK, LOGOUT, ADMIN, CHECK, USER, STAR, BULB, GIFT, LINK, CLOCK, HOURGLASS,
-  RELEASE, PAUSE, CIRCLE, SEARCH, TRAP, SKULL, POWER, SERVER, SIGNPOST, RECEIVED, SENT, COPY, EYE, EYE_OFF }
+  RELEASE, PAUSE, CIRCLE, SEARCH, TRAP, SKULL, POWER, SERVER, SIGNPOST, RECEIVED, SENT, COPY, EYE, EYE_OFF, EXPAND, SHRINK, PIN }
 
 @Composable
 fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
@@ -276,6 +301,35 @@ fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
           color, style = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round))
       }
 
+      // A pin: its head, its plate and its needle, leaning
+      Icon.PIN -> {
+        val line = Stroke(stroke * 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        drawPath(Path().apply {
+          moveTo(w * .56f, w * .1f); lineTo(w * .9f, w * .44f)       // the head's top
+          moveTo(w * .64f, w * .18f); lineTo(w * .4f, w * .42f)      // its sides, down to the plate
+          moveTo(w * .82f, w * .36f); lineTo(w * .58f, w * .6f)
+          moveTo(w * .26f, w * .36f); lineTo(w * .64f, w * .74f)     // the plate
+          moveTo(w * .45f, w * .55f); lineTo(w * .12f, w * .88f)     // the needle
+        }, color, style = line)
+      }
+
+      // Four corners pulled apart (larger) or pushed together (smaller)
+      Icon.EXPAND, Icon.SHRINK -> {
+        val line = Stroke(stroke * 1.1f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        // Each corner's bend: at the edge for larger, towards the middle for smaller
+        val at = if (icon == Icon.EXPAND) .14f else .38f
+        val arm = .24f
+        for ((sx, sy) in listOf(-1f to -1f, 1f to -1f, -1f to 1f, 1f to 1f)) {
+          val x = if (sx < 0) at else 1 - at
+          val y = if (sy < 0) at else 1 - at
+          // Its arms point inwards for larger (a frame's corner), outwards for smaller
+          val turn = if (icon == Icon.EXPAND) 1f else -1f
+          drawPath(Path().apply {
+            moveTo(w * (x - sx * arm * turn), w * y); lineTo(w * x, w * y); lineTo(w * x, w * (y - sy * arm * turn))
+          }, color, style = line)
+        }
+      }
+
       // Two sheets, one over the other: copy
       Icon.COPY -> {
         val line = Stroke(stroke, join = StrokeJoin.Round)
@@ -333,7 +387,8 @@ fun SmallButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier
   val p = LocalPalette.current
   Txt(
     text, size = 12.sp, weight = FontWeight.SemiBold, color = p.accent, maxLines = 1,
-    modifier = modifier.clip(CircleShape).background(p.accent.copy(alpha = 0.1f)).hand().clickable(onClick = onClick)
+    modifier = modifier.focusRing(CircleShape).clip(CircleShape).background(p.accent.copy(alpha = 0.1f)).hand()
+      .clickable(role = Role.Button, onClick = onClick)
       .padding(horizontal = 10.dp, vertical = 4.dp),
   )
 }

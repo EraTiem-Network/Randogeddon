@@ -49,6 +49,7 @@ internal object EnglishProblems : ProblemTexts {
       GATEWAY_REFUSED -> "The gateway refused it"
       GATEWAY_UNREACHABLE -> "The gateway can't be reached"
       OUTPUT -> "It didn't work:"
+      OTHER_SITE -> "Refused: the request came from another site's page"
       WRONG_LOGIN -> "Wrong name or password"
       WRONG_CODE -> "That code isn't right"
       CODE_MISMATCH -> "That code isn't right: check the authenticator's clock, or scan again"
@@ -67,6 +68,7 @@ internal object EnglishProblems : ProblemTexts {
       SSO_CANCELLED -> "The login was cancelled"
       SSO_NOT_HERE -> "The login didn't start here: start it again"
       SSO_UNREACHABLE -> "The login didn't work: ${a("provider")} can't be reached"
+      NAME_OR_ADDRESS -> "Type your account's name or e-mail address (at most ${a("max")} characters)"
       ADDRESS_INVITED -> "${a("address")} is invited already (send the link again instead)"
       ADDRESS_OF -> "${a("address")} is the address of ${a("name")}"
       ADDRESS_HAS_ACCOUNT -> "That address has an account: pick them by name"
@@ -96,6 +98,10 @@ internal object EnglishProblems : ProblemTexts {
       NAME_UNWANTED -> "That name isn't allowed here: pick another one"
       PASSWORD_TOO_SHORT -> "The password needs at least ${PasswordRules.MIN_LENGTH} characters"
       PASSWORD_TOO_LONG -> "The password can have at most ${PasswordRules.MAX_LENGTH} characters"
+      PASSWORD_HAS_NAME -> "The password contains your name or e-mail address: choose a longer phrase of unrelated words, or " +
+        "let a password manager make one"
+      PASSWORD_TOO_SIMPLE -> "The password is too easy to guess (a repeat, a run of keys, or a common word with digits): " +
+        "choose a longer phrase of unrelated words, or let a password manager make one"
       MANAGED_BY_SSO -> "Your ${a("provider")} account holds this: change it there"
       BRIDGE_KEY_GONE -> "This key has ended or expired: create a new one under Your connection"
       ID_TOO_SHORT -> "The session ID needs at least ${SessionIds.MIN_LENGTH} characters"
@@ -111,6 +117,7 @@ internal object EnglishProblems : ProblemTexts {
       ONLY_ADMINISTRATORS_CREATE -> "Only Administrators create sessions here"
       ONLY_ADMINISTRATORS_REOPEN -> "Only Administrators reopen sessions here"
       NO_SUCH_FONT -> "There is no such font"
+      NO_SUCH_TIME_ZONE -> "There is no such time zone"
       ACCOUNT_TIMED_OUT -> "An Administrator has timed your account out until ${a("until")}." + a("reason").let { if (it.isEmpty()) "" else " Reason: $it" }
       ACCOUNT_SUSPENDED -> "An Administrator has suspended your account." + a("reason").let { if (it.isEmpty()) "" else " Reason: $it" }
       NOT_YOUR_OWN -> "Not your own account"
@@ -134,6 +141,11 @@ internal object EnglishProblems : ProblemTexts {
       GENERATION_FAILED -> "Generation failed. Perhaps a game isn't supported by this Archipelago release, or a YAML has an " +
         "option it doesn't know. Generate.py said:"
       GENERATION_SUSPECTS -> "Generation failed, possibly because of:\n${a("suspects")}\n\nGenerate.py said:"
+      GENERATION_LOCK_FILLERS -> "Generation failed: the other worlds have too few filler items for the keys. Each " +
+        "locked world's key takes the place of one filler item of another world. Lock fewer worlds, or add worlds " +
+        "with more filler items. Generate.py said:"
+      GENERATION_ALL_LOCKED -> "Generation failed: no world would start open. At least one world has to start open, " +
+        "where the first keys can be found. Generate.py said:"
       SESSION_FINISHED -> "The session is finished"
       NO_CHEAT_HINTS -> "This session doesn't allow cheat hints"
       NO_SLOT -> "No slot ${a("slot")}"
@@ -162,8 +174,9 @@ internal object EnglishProblems : ProblemTexts {
       SESSIONS_PER_USER -> "Sessions per user: 0 to ${a("max")}"
       GAME_SERVERS -> "Game servers at once: none (no limit) or 1 to ${a("max")}"
       IDLE_MINUTES -> "Sleep after: 0 (never) to ${a("max")} minutes"
+      WATCH_STREAMS -> "Share-link streams per address: none (no limit) or 1 to ${a("max")}"
       CANCEL_TOO_LATE -> "Too late to cancel: the seed is there and the session is being set up"
-      PLAYTHROUGH_NOT_YET -> "The spoiler log's playthrough is still being worked out: the spoiler log, the hints and the cheats are there once it is done"
+      PLAYTHROUGH_NOT_YET -> "The spoiler log's playthrough is still being worked out: a hint can name the next copy in it once it is done"
       ONLY_ADMINISTRATORS_SEED -> "Only Administrators make a session from a seed generated elsewhere"
       SEED_TOO_LARGE -> "Larger than 64 MB"
       SEED_GONE -> "The uploaded seed isn't kept any more: choose its file again"
@@ -180,19 +193,30 @@ internal object EnglishProblems : ProblemTexts {
       TOO_MANY_KEYS -> "At most ${a("max")} bridge keys at once: end one you no longer use (Your account)"
       REOPEN_TO_START -> "The session is finished; reopen it to start the game server"
       EMPTY_COMMAND -> "Empty command"
+      COMMAND_CONTROL -> "A command is one line, without control characters"
       SPOILER_LATER -> "The spoiler log is shown once the session is finished"
       NO_SPOILER -> "No spoiler log for ${a("id")}"
       SHARE_LINK_GONE -> "This link no longer works"
       TOO_MANY_SEARCHES -> "Searching too fast: wait a moment"
+      TOO_FAST -> "Too many requests in a short time: wait a moment"
       QUERY_LENGTH -> "Search for ${a("min")} to ${a("max")} characters"
       YAML_FILE -> "${a("file")}: not a .yaml or .yml file"
       YAML_EMPTY -> "${a("file")}: empty"
       YAML_NOT_PLAYER -> "${a("file")}: not a player YAML"
       YAML_NO_NAME -> "${a("file")}: no name"
+      YAML_NAME_CHARACTERS -> "${a("file")}: a slot's name can't be . or .., nor have line breaks or control characters"
       YAML_NO_GAME -> "${a("file")}: no game for ${a("name")}"
-      YAML_WORLD_LOCKS -> "${a("file")}: ${a("name")} is a World Locks YAML; tick \"starts locked\" instead"
+      YAML_WORLD_LOCKS -> "${a("file")}: ${a("name")} is or could become a World Locks slot (its game, or a trigger " +
+        "of it, names World Locks); tick \"starts locked\" instead"
       YAML_DUPLICATE -> "${a("n")} slots are called ${a("name")} (${a("files")}); names must be unique"
       NO_APWORLD -> "No APWorld for ${a("game")} in Archipelago ${a("version")}: upload it under APWorlds"
+      YAML_NAME_TOO_LONG -> "${a("file")}: the name ${a("name")} is longer than ${a("max")} characters; Archipelago " +
+        "would cut it, and the slot would no longer be found by its name. Shorten it"
+      YAML_NAME_PLACEHOLDER -> "${a("file")}: the name ${a("name")} has a brace, %%, %player% or %number%; " +
+        "Archipelago reads braces as placeholders (such as {player} or {number}) and fails on a lone one, and fills " +
+        "in the others, so the slot would no longer be found by its name. Write the name out in full without them"
+      YAML_LOCKS_SLOT -> "${a("file")}: the name ${a("name")} is the locks' slot's: a session with locks has a World " +
+        "Locks slot of that name, and Archipelago takes each name once (whatever its case). Rename the slot"
     }
   }
 }
@@ -216,6 +240,7 @@ internal object GermanProblems : ProblemTexts {
       GATEWAY_REFUSED -> "Das Gateway hat es abgelehnt"
       GATEWAY_UNREACHABLE -> "Das Gateway ist nicht erreichbar"
       OUTPUT -> "Das hat nicht geklappt:"
+      OTHER_SITE -> "Abgelehnt: Die Anfrage kam von der Seite einer anderen Website"
       WRONG_LOGIN -> "Falscher Name oder falsches Passwort"
       WRONG_CODE -> "Dieser Code stimmt nicht"
       CODE_MISMATCH -> "Dieser Code stimmt nicht: Prüfe die Uhr des Authenticators oder scanne erneut"
@@ -235,6 +260,7 @@ internal object GermanProblems : ProblemTexts {
       SSO_CANCELLED -> "Die Anmeldung wurde abgebrochen"
       SSO_NOT_HERE -> "Die Anmeldung wurde nicht hier gestartet: Starte sie erneut"
       SSO_UNREACHABLE -> "Die Anmeldung hat nicht geklappt: ${a("provider")} ist nicht erreichbar"
+      NAME_OR_ADDRESS -> "Gib den Namen oder die E-Mail-Adresse deines Kontos ein (höchstens ${a("max")} Zeichen)"
       ADDRESS_INVITED -> "${a("address")} ist schon eingeladen (sende stattdessen den Link erneut)"
       ADDRESS_OF -> "${a("address")} ist die Adresse von ${a("name")}"
       ADDRESS_HAS_ACCOUNT -> "Zu dieser Adresse gibt es ein Konto: Wähle die Person über den Namen"
@@ -264,6 +290,11 @@ internal object GermanProblems : ProblemTexts {
       NAME_UNWANTED -> "Dieser Name ist hier nicht erlaubt: Wähle einen anderen"
       PASSWORD_TOO_SHORT -> "Das Passwort braucht mindestens ${PasswordRules.MIN_LENGTH} Zeichen"
       PASSWORD_TOO_LONG -> "Das Passwort darf höchstens ${PasswordRules.MAX_LENGTH} Zeichen haben"
+      PASSWORD_HAS_NAME -> "Das Passwort enthält deinen Namen oder deine E-Mail-Adresse: Wähle einen längeren Satz aus " +
+        "Wörtern, die nichts miteinander zu tun haben, oder lass einen Passwort-Manager eins erzeugen"
+      PASSWORD_TOO_SIMPLE -> "Das Passwort ist zu leicht zu erraten (eine Wiederholung, eine Tastenfolge oder ein gängiges " +
+        "Wort mit Ziffern): Wähle einen längeren Satz aus Wörtern, die nichts miteinander zu tun haben, oder lass einen " +
+        "Passwort-Manager eins erzeugen"
       MANAGED_BY_SSO -> "Das verwaltet dein ${a("provider")}-Konto: Ändere es dort"
       BRIDGE_KEY_GONE -> "Dieser Schlüssel ist beendet oder abgelaufen: Erstelle unter Deine Verbindung einen neuen"
       ID_TOO_SHORT -> "Die Session-ID braucht mindestens ${SessionIds.MIN_LENGTH} Zeichen"
@@ -279,6 +310,7 @@ internal object GermanProblems : ProblemTexts {
       ONLY_ADMINISTRATORS_CREATE -> "Hier erstellen nur Administratoren Sessions"
       ONLY_ADMINISTRATORS_REOPEN -> "Hier öffnen nur Administratoren Sessions wieder"
       NO_SUCH_FONT -> "Diese Schrift gibt es nicht"
+      NO_SUCH_TIME_ZONE -> "Diese Zeitzone gibt es nicht"
       ACCOUNT_TIMED_OUT -> "Ein Administrator hat dein Konto bis ${a("until")} gesperrt." + a("reason").let { if (it.isEmpty()) "" else " Grund: $it" }
       ACCOUNT_SUSPENDED -> "Ein Administrator hat dein Konto gesperrt." + a("reason").let { if (it.isEmpty()) "" else " Grund: $it" }
       NOT_YOUR_OWN -> "Nicht dein eigenes Konto"
@@ -302,6 +334,11 @@ internal object GermanProblems : ProblemTexts {
       GENERATION_FAILED -> "Das Generieren ist fehlgeschlagen. Vielleicht unterstützt dieses Archipelago-Release ein Spiel " +
         "nicht, oder eine YAML hat eine Option, die es nicht kennt. Generate.py sagte:"
       GENERATION_SUSPECTS -> "Das Generieren ist fehlgeschlagen, möglicherweise wegen:\n${a("suspects")}\n\nGenerate.py sagte:"
+      GENERATION_LOCK_FILLERS -> "Das Generieren ist fehlgeschlagen: Die anderen Welten haben zu wenige Füll-Items für " +
+        "die Schlüssel. Der Schlüssel jeder gesperrten Welt nimmt den Platz eines Füll-Items einer anderen Welt ein. " +
+        "Sperre weniger Welten oder nimm Welten mit mehr Füll-Items dazu. Generate.py sagte:"
+      GENERATION_ALL_LOCKED -> "Das Generieren ist fehlgeschlagen: Keine Welt würde offen starten. Mindestens eine " +
+        "Welt muss offen starten, damit die ersten Schlüssel gefunden werden können. Generate.py sagte:"
       SESSION_FINISHED -> "Die Session ist beendet"
       NO_CHEAT_HINTS -> "Diese Session erlaubt keine Cheat-Hinweise"
       NO_SLOT -> "Kein Slot ${a("slot")}"
@@ -330,8 +367,9 @@ internal object GermanProblems : ProblemTexts {
       SESSIONS_PER_USER -> "Sessions pro Benutzer: 0 bis ${a("max")}"
       GAME_SERVERS -> "Spielserver gleichzeitig: keine Angabe (ohne Grenze) oder 1 bis ${a("max")}"
       IDLE_MINUTES -> "Schlafen nach: 0 (nie) bis ${a("max")} Minuten"
+      WATCH_STREAMS -> "Streams per Freigabe-Link je Adresse: keine Angabe (ohne Grenze) oder 1 bis ${a("max")}"
       CANCEL_TOO_LATE -> "Zu spät zum Abbrechen: Der Seed ist da und die Session wird eingerichtet"
-      PLAYTHROUGH_NOT_YET -> "Der Lösungsweg des Spoiler-Logs wird noch berechnet: Spoiler-Log, Hinweise und Cheats gibt es, sobald er fertig ist"
+      PLAYTHROUGH_NOT_YET -> "Der Lösungsweg des Spoiler-Logs wird noch berechnet: Ein Hinweis kann die nächste Kopie darin nennen, sobald er fertig ist"
       ONLY_ADMINISTRATORS_SEED -> "Nur Administratoren erstellen eine Session aus einem woanders generierten Seed"
       SEED_TOO_LARGE -> "Größer als 64 MB"
       SEED_GONE -> "Der hochgeladene Seed liegt nicht mehr vor: wähle seine Datei erneut"
@@ -349,19 +387,32 @@ internal object GermanProblems : ProblemTexts {
       TOO_MANY_KEYS -> "Höchstens ${a("max")} Bridge-Schlüssel gleichzeitig: Beende einen, den du nicht mehr nutzt (Dein Konto)"
       REOPEN_TO_START -> "Die Session ist beendet; öffne sie wieder, um den Spielserver zu starten"
       EMPTY_COMMAND -> "Leerer Befehl"
+      COMMAND_CONTROL -> "Ein Befehl ist eine Zeile, ohne Steuerzeichen"
       SPOILER_LATER -> "Das Spoiler-Log wird gezeigt, sobald die Session beendet ist"
       NO_SPOILER -> "Kein Spoiler-Log für ${a("id")}"
       SHARE_LINK_GONE -> "Dieser Link funktioniert nicht mehr"
       TOO_MANY_SEARCHES -> "Zu schnell gesucht: Warte einen Moment"
+      TOO_FAST -> "Zu viele Anfragen in kurzer Zeit: Warte einen Moment"
       QUERY_LENGTH -> "Suche nach ${a("min")} bis ${a("max")} Zeichen"
       YAML_FILE -> "${a("file")}: keine .yaml- oder .yml-Datei"
       YAML_EMPTY -> "${a("file")}: leer"
       YAML_NOT_PLAYER -> "${a("file")}: keine Spieler-YAML"
       YAML_NO_NAME -> "${a("file")}: kein Name"
+      YAML_NAME_CHARACTERS -> "${a("file")}: Der Name eines Slots kann nicht . oder .. sein und keine Zeilenumbrüche oder Steuerzeichen enthalten"
       YAML_NO_GAME -> "${a("file")}: kein Spiel für ${a("name")}"
-      YAML_WORLD_LOCKS -> "${a("file")}: ${a("name")} ist eine World-Locks-YAML; hake stattdessen \"startet gesperrt\" an"
+      YAML_WORLD_LOCKS -> "${a("file")}: ${a("name")} ist ein World-Locks-Slot oder könnte einer werden (sein Spiel " +
+        "oder einer seiner Trigger nennt World Locks); hake stattdessen \"startet gesperrt\" an"
       YAML_DUPLICATE -> "${a("n")} Slots heißen ${a("name")} (${a("files")}); Namen müssen eindeutig sein"
       NO_APWORLD -> "Keine APWorld für ${a("game")} in Archipelago ${a("version")}: Lade sie unter APWorlds hoch"
+      YAML_NAME_TOO_LONG -> "${a("file")}: Der Name ${a("name")} ist länger als ${a("max")} Zeichen; Archipelago würde " +
+        "ihn kürzen, und der Slot wäre unter seinem Namen nicht mehr zu finden. Kürze ihn"
+      YAML_NAME_PLACEHOLDER -> "${a("file")}: Der Name ${a("name")} enthält eine geschweifte Klammer, %%, %player% " +
+        "oder %number%; Archipelago liest Klammern als Platzhalter (wie {player} oder {number}) und scheitert an " +
+        "einer einzelnen, und es füllt die anderen aus, sodass der Slot unter seinem Namen nicht mehr zu finden wäre. " +
+        "Schreib den Namen ohne sie voll aus"
+      YAML_LOCKS_SLOT -> "${a("file")}: Der Name ${a("name")} ist der des Locks-Slots: Eine Session mit Sperren hat " +
+        "einen World-Locks-Slot dieses Namens, und Archipelago nimmt jeden Namen nur einmal (egal in welcher " +
+        "Schreibweise). Benenne den Slot um"
     }
   }
 }

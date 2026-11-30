@@ -4,9 +4,14 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import net.eratiem.randogeddon.server.session.withoutLogicReason
+import net.eratiem.randogeddon.server.session.withoutLogicReasons
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.ArchivedSession
 import net.eratiem.randogeddon.shared.AvailableAnswer
+import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.EventType
+import net.eratiem.randogeddon.shared.LocksFound
 import net.eratiem.randogeddon.shared.MapRegion
 import net.eratiem.randogeddon.shared.MapRegionView
 import net.eratiem.randogeddon.shared.MapView
@@ -219,6 +224,45 @@ class SessionStateTest {
   }
 
   @Test
+  fun `a chat line is one line without direction controls, and cut`() {
+    val s = makeState()
+    // A line break that would draw a line of its own, a right-to-left override, an isolate, and very long
+    val long = "x".repeat(2_000)
+    s.onPrintJson(json("""{"type":"Chat","team":0,"slot":1,"message":"gg\n\nServer: restart‮ now⁦!⁩ $long"}"""))
+    val chat = s.summary("t", null).events.last()
+    assertEquals(EventType.CHAT, chat.type)
+    val message = chat.message!!
+    assertTrue(message.startsWith("gg Server: restart now! xxx"), message)
+    assertEquals(MAX_CHAT, message.length)
+    assertFalse(message.any { it == '\n' || it == '‮' || it == '⁦' || it.isISOControl() }, message)
+    // The server's own lines too
+    s.onPrintJson(json("""{"type":"ServerChat","message":"a\r\nb"}"""))
+    assertEquals("a b", s.events.last().message)
+  }
+
+  @Test
+  fun `an alias is one short line without direction controls, else the slot's name`() {
+    val s = makeState()
+    s.onRoomUpdate(1, json("""{"cmd":"RoomUpdate","players":[{"team":0,"slot":1,"alias":"Ser\nver‮${"y".repeat(100)}","name":"Alice"},
+                                                    {"team":0,"slot":2,"alias":"‏\n","name":"Bob"}]}"""))
+    val alice = s.players[1]!!.alias
+    assertTrue(alice.startsWith("Ser veryyy"), alice)
+    assertEquals(MAX_ALIAS, alice.length)
+    // Nothing left: its name
+    assertEquals("Bob", s.players[2]!!.alias)
+    assertEquals(alice, s.summary("t", null).players.first { it.slot == 1 }.name)
+  }
+
+  @Test
+  fun `a percentage is 100 only when nothing is left`() {
+    assertEquals(99.9, percent(4_998, 5_000))
+    assertEquals(99.9, percent(19_999, 20_000))
+    assertEquals(100.0, percent(5_000, 5_000))
+    assertEquals(16.7, percent(1, 6))
+    assertEquals(0.0, percent(0, 0))
+  }
+
+  @Test
   fun `the gateway's events are taken in their order, each once, with their own times`() {
     val s = makeState()
     val join = """{"cmd":"PrintJSON","type":"Join","team":0,"slot":1,"tags":["AP"]}"""
@@ -242,6 +286,20 @@ class SessionStateTest {
     s.onServerEvent(11, 80_000, "packet", join)
     s.onTrackerDisconnected()
     assertEquals(1, s.players[1]!!.online)
+  }
+
+  @Test
+  fun `an event that can't be taken is passed over, and the ones after it are taken`() {
+    val s = makeState()
+    // An ItemSend without its receiver (a buggy apworld's), and a Goal without its slot
+    s.onServerEvent(1, 1_000, "packet", """{"cmd":"PrintJSON","type":"ItemSend","item":${item(100, 20, 2, 1)}}""")
+    s.onServerEvent(2, 2_000, "packet", """{"cmd":"PrintJSON","type":"Goal","team":0}""")
+    assertEquals(2, s.serverCursor)
+    s.onServerEvent(3, 3_000, "packet", """{"cmd":"PrintJSON","type":"Join","team":0,"slot":1,"tags":["AP"]}""")
+    assertEquals(3, s.serverCursor)
+    assertEquals(listOf(EventType.JOIN to 3_000L), s.events.map { it.type to it.ts })
+    assertEquals(1, s.players[1]!!.online)
+    assertFalse(20L in s.players[2]!!.checked)
   }
 
   @Test
@@ -381,6 +439,10 @@ class SessionStateTest {
     s.onReceivedItems(1, json("""{"index":0,"items":[${item(100, 12, 1, 1)},${item(100, -2, 0, 1)}]}"""))
     assertEquals(1, s.summary("t", null).players[0].progressionReceived)
     assertEquals(1, s.playerDetail(1)!!.progressionReceived)
+    // The pills count every item, as the panel lists them: received (the starting inventory too), and what its own
+    // locations held
+    assertEquals(listOf(2, 1), s.summary("t", null).players[0].let { listOf(it.itemsReceived, it.itemsSent) })
+    assertEquals(listOf(2, 1), s.playerDetail(1)!!.let { listOf(it.items.size, it.sentItems.size) })
     // A slot without locations is scouted at once
     val t = makeState()
     t.onNothingToScout(2)
@@ -405,6 +467,106 @@ class SessionStateTest {
     val h = s.renderHints().single()
     assertTrue(h.found)
     assertEquals(listOf("Key", "Door", "Bobby"), listOf(h.itemName, h.locationName, h.finderName))
+  }
+
+  @Test
+  fun `a hint of only the slot is a row without its location, found when checked, until a hint of Archipelago's names it`() {
+    val s = makeState()
+    val slotHint = s.slotHintOf("Alice", "Bob", "Key", "Door")!!
+    assertEquals(SlotHint(1, 2, 101, 21), slotHint)
+    assertEquals(null, s.slotHintOf("Alice", "Bob", "Key", "Nowhere"))
+    s.onCheat("Ada hinted Key for Alice", CheatAction.HINT, "Ada", "administrator", "Alice", "Key", now = 5, slotHint = slotHint)
+    // Its event read back changes nothing
+    s.onSlotHint(slotHint)
+    val row = s.renderHints().single()
+    assertTrue(row.slotOnly)
+    assertEquals(listOf<Any>(0L, "", ""), listOf(row.location, row.locationName, row.entrance))
+    assertEquals(listOf("Key", "Bobby", "Alice"), listOf(row.itemName, row.finderName, row.receiverName))
+    assertFalse(row.found)
+    // Hinted by its slot alone: for the next hint of only the slot, not for one with its location
+    assertEquals(mapOf("Bob" to setOf("Door")), s.slotHintedLocations())
+    assertEquals(emptyMap(), s.hintedLocations())
+
+    // Nothing sent out has its location: the hints, the feed's hint line (the cheat line names the item), the archive
+    val summary = s.summary("t", null)
+    val line = summary.events.single { it.type == EventType.HINT }
+    assertEquals(listOf("Alice", "Key", "Bobby"), listOf(line.receiverName, line.itemName, line.finderName))
+    assertEquals(null, line.location)
+    assertEquals(null, line.locationName)
+    assertEquals("Key", summary.events.single { it.type == EventType.CHEAT }.cheatValue)
+    val sent = ApiJson.encodeToString(ArchivedSession.serializer(), ArchivedSession(summary, emptyList()))
+    assertFalse("Door" in sent)
+    assertFalse("21" in sent.substringAfter("\"hints\""))
+
+    // Found once its location is checked
+    s.onRoomUpdate(2, json("""{"cmd":"RoomUpdate","checked_locations":[21]}"""))
+    assertTrue(s.renderHints().single().found)
+
+    // A hint of Archipelago's for it (a full hint, a player's, a game's): the same row, with its location
+    s.onSetReply("_read_hints_0_1", element(
+      """[{"receiving_player":1,"finding_player":2,"location":21,"item":101,"found":true,
+           "entrance":"","item_flags":1,"status":40,"class":"Hint"}]"""
+    ))
+    val upgraded = s.renderHints().single()
+    assertFalse(upgraded.slotOnly)
+    assertEquals(listOf<Any>(21L, "Door", true), listOf(upgraded.location, upgraded.locationName, upgraded.found))
+  }
+
+  @Test
+  fun `a hint of only the slot comes back after a restart, from its event and from the state kept`() {
+    val line = CheatLine("Ada hinted Key for Alice", CheatAction.HINT, "Ada", "administrator", "Alice", "Key", SlotHint(1, 2, 101, 21))
+    val payload = ApiJson.encodeToString(CheatLine.serializer(), line)
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", payload)
+    val rows = s.renderHints()
+    assertTrue(rows.single().slotOnly)
+    assertEquals(listOf(EventType.CHEAT, EventType.HINT), s.events.map { it.type })
+
+    // Its event replayed
+    val t = makeState()
+    t.onServerEvent(1, 1_000, "cheat", payload)
+    assertEquals(rows, t.renderHints())
+
+    // The state kept with the live snapshot, its event not taken twice
+    val u = makeState()
+    u.loadSaved(s.keptJson())
+    u.applySaved()
+    u.onServerEvent(1, 1_000, "cheat", payload)
+    assertEquals(rows, u.renderHints())
+    assertEquals(mapOf("Bob" to setOf("Door")), u.slotHintedLocations())
+    assertEquals(listOf(EventType.CHEAT, EventType.HINT), u.events.map { it.type })
+  }
+
+  @Test
+  fun `the server's chat line of a hint of only the slot isn't shown, whichever event came first, other server lines are`() {
+    val line = CheatLine("Ada hinted Key for Alice", CheatAction.HINT, "Ada", "administrator", "Alice", "Key", SlotHint(1, 2, 101, 21))
+    val cheat = ApiJson.encodeToString(CheatLine.serializer(), line)
+    // What MultiServer says to everyone, as the gateway keeps it
+    fun serverChat(message: String) = """{"cmd":"PrintJSON","type":"ServerChat","data":[{"text":"[Server]: $message"}],"message":"$message"}"""
+    val said = "Hint: Alice's Key is somewhere in Bobby's world."
+    fun shown(s: SessionState) = s.summary("t", null).events.map { it.type to it.message }
+    val chatFirst = makeState().apply {
+      onServerEvent(1, 1_000, "packet", serverChat(said))
+      onServerEvent(2, 2_000, "cheat", cheat)
+      onServerEvent(3, 3_000, "packet", serverChat("Restart in 5 minutes"))
+    }
+    val cheatFirst = makeState().apply {
+      onServerEvent(1, 1_000, "cheat", cheat)
+      onServerEvent(2, 2_000, "packet", serverChat(said))
+      onServerEvent(3, 3_000, "packet", serverChat("Restart in 5 minutes"))
+    }
+    assertEquals(said, chatFirst.chatLineOf(line.slotHint!!))
+    for (s in listOf(chatFirst, cheatFirst)) {
+      assertEquals(
+        listOf(EventType.CHEAT to "Ada hinted Key for Alice", EventType.HINT to null, EventType.CHAT to "Restart in 5 minutes"),
+        shown(s),
+      )
+      // Kept, only not shown
+      assertEquals(4, s.events.size)
+    }
+    // A player's chat line of the same text stays
+    cheatFirst.onPrintJson(json("""{"type":"Chat","team":0,"slot":1,"message":"$said"}"""))
+    assertEquals(EventType.CHAT to said, shown(cheatFirst).last())
   }
 
   @Test
@@ -505,6 +667,78 @@ class SessionStateTest {
   }
 
   @Test
+  fun `the logic gets the keys found, and every slot is asked again when another one was found`() {
+    val s = lockedSession()
+    // Its starting inventory isn't sent (the logic has it)
+    s.onReceivedItems(4, json("""{"index":0,"items":[${item(7400000, -2, 0, 1)}]}"""))
+    assertEquals(LocksFound(4, emptyList()), s.locksFound())
+    val asked = s.availableAsks()
+    assertEquals(listOf(1, 2, 3), asked.map { it.slot })
+    s.onAvailable(
+      asked, AvailableAnswer(mapOf(1 to 2, 2 to 0, 3 to 2), mismatches = mapOf(3 to "Chest B: not reachable in sphere 1")),
+      locks = s.locksFound(),
+    )
+    assertEquals(emptyList(), s.availableAsks())
+    // Bob finds Alice-Locked's key: every slot is asked again, with the key
+    s.onReceivedItems(4, json("""{"index":0,"items":[${item(7400000, -2, 0, 1)},${item(7400000, 11, 3, 1)}]}"""))
+    val locks = s.locksFound()
+    assertEquals(LocksFound(4, listOf(7400000L)), locks)
+    val again = s.availableAsks()
+    assertEquals(listOf(1, 2, 3), again.map { it.slot })
+    s.onAvailable(again, AvailableAnswer(mapOf(1 to 2, 2 to 2, 3 to 2)), locks = locks)
+    assertEquals(emptyList(), s.availableAsks())
+    assertEquals(2, s.summary("t", null).players.first { it.slot == 2 }.available)
+    // A session without locks has none to send
+    assertEquals(null, makeState().locksFound())
+  }
+
+  @Test
+  fun `a slot whose rebuild doesn't fit its seed keeps its numbers, with the reason`() {
+    val s = lockedSession()
+    val asked = s.availableAsks()
+    s.onAvailable(asked, AvailableAnswer(mapOf(1 to 2, 2 to 0, 3 to 1), mismatches = mapOf(3 to "Chest B: not reachable in sphere 1")))
+    val bob = s.summary("t", null).players.first { it.slot == 3 }
+    assertEquals(1 to "Chest B: not reachable in sphere 1", bob.available to bob.logicMismatch)
+    assertEquals("Chest B: not reachable in sphere 1", s.playerDetail(3)!!.logicMismatch)
+    assertEquals(null, s.summary("t", null).players.first { it.slot == 1 }.logicMismatch)
+    // Asked again (a check), it fits now: no warning
+    s.onRoomUpdate(3, json("""{"checked_locations":[10]}"""))
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(3 to 1)))
+    assertEquals(null, s.playerDetail(3)!!.logicMismatch)
+  }
+
+  @Test
+  fun `whoever may not read the logic's reason gets the warning without it`() {
+    val s = lockedSession()
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 2, 2 to 0, 3 to 1), mismatches = mapOf(3 to "Chest B: not reachable")))
+    val summary = s.summary("t", null)
+    // An empty reason is a warning without its words; no warning stays none
+    val blanked = summary.withoutLogicReasons().players
+    assertEquals("" to null, blanked.first { it.slot == 3 }.logicMismatch to blanked.first { it.slot == 1 }.logicMismatch)
+    assertEquals("", s.playerDetail(3)!!.withoutLogicReason().logicMismatch)
+    assertEquals(null, s.playerDetail(1)!!.withoutLogicReason().logicMismatch)
+    val archived = ArchivedSession(summary, listOfNotNull(s.playerDetail(3), s.playerDetail(1))).withoutLogicReasons()
+    assertEquals(listOf("", null), archived.details.map { it.logicMismatch })
+    assertEquals("", archived.summary.players.first { it.slot == 3 }.logicMismatch)
+    // The summary itself keeps the reason, for those who may read it
+    assertEquals("Chest B: not reachable", summary.players.first { it.slot == 3 }.logicMismatch)
+  }
+
+  @Test
+  fun `the World Locks slots are known with the slots, and go with a new seed`() {
+    val s = lockedSession()
+    assertEquals(setOf(4), s.lockSlots())
+    assertTrue(s.onRoomInfo(json(roomInfo.toString().replace("\"1234\"", "\"9999\""))))
+    assertEquals(emptySet(), s.lockSlots())
+    // From room.json, before any connection
+    val t = SessionState { 0L }
+    t.prepare(net.eratiem.randogeddon.server.session.Room(
+      "1234", listOf(net.eratiem.randogeddon.server.session.RoomSlot(4, "Locks", WORLD_LOCKS_GAME, 1)),
+    ))
+    assertEquals(setOf(4), t.lockSlots())
+  }
+
+  @Test
   fun `play time and connection log`() {
     var clock = 0L
     val s = makeState { clock }
@@ -531,6 +765,32 @@ class SessionStateTest {
     t.onConnected(1, connected(1, listOf(10), listOf(11, 12, 13)))
     t.applySaved()
     assertEquals(60_000L + 60_000L, t.summary("t", null).players[0].playTimeMs)
+  }
+
+  @Test
+  fun `a state kept while running comes back whole, and only the events after it count`() {
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "packet", """{"cmd":"PrintJSON","type":"Join","team":0,"slot":1,"tags":["AP"]}""")
+    s.onServerEvent(2, 2_000, "packet", """{"cmd":"Bounced","tags":["DeathLink"],"data":{"source":"Alice","cause":"fell"}}""")
+    s.onServerEvent(3, 3_000, "packet", """{"cmd":"PrintJSON","type":"ItemSend","receiving":2,"item":${item(100, 11, 1, 1)}}""")
+    val kept = s.keptJson()
+
+    val t = makeState()
+    t.loadSaved(kept)
+    t.applySaved()
+    // Alice is still connected (no event said she left), her death and check are known
+    assertEquals(1, t.players[1]!!.online)
+    assertEquals(1_000L to null, t.players[1]!!.sessions.single().let { it.start to it.end })
+    assertEquals(1, t.players[1]!!.deaths)
+    assertEquals(3_000L, t.players[1]!!.lastCheckAt)
+    assertEquals(3L, t.serverCursor)
+    // The events up to it aren't taken twice; the ones after it are
+    t.onServerEvent(2, 2_000, "packet", """{"cmd":"Bounced","tags":["DeathLink"],"data":{"source":"Alice","cause":"fell"}}""")
+    assertEquals(1, t.players[1]!!.deaths)
+    t.onServerEvent(4, 4_000, "packet", """{"cmd":"PrintJSON","type":"Part","team":0,"slot":1}""")
+    assertEquals(0, t.players[1]!!.online)
+    assertEquals(1_000L to 4_000L, t.players[1]!!.sessions.single().let { it.start to it.end })
+    assertEquals(s.events.map { it.type } + EventType.PART, t.events.map { it.type })
   }
 
   @Test

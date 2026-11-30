@@ -1,15 +1,15 @@
 package net.eratiem.randogeddon.gateway
 
-import java.io.IOException
 import java.nio.file.Path
 import java.util.concurrent.CompletableFuture
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 import kotlin.io.path.absolutePathString
-import kotlin.io.path.createTempDirectory
 import kotlin.io.path.isRegularFile
+import kotlin.time.Duration
 import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
+import kotlin.time.TimeSource
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -52,9 +52,27 @@ private const val LOGIC_LOG_LINES = 5_000
 /** How long it stays after its game server ended, at least (with game servers that never sleep: after a stop). */
 private const val LINGER_MINUTES = 10
 
-/** How long a build may take, and an answer. */
+/** How long a build may take. */
 private val BUILD_TIME = 30.minutes
-private val ANSWER_TIME = 60.seconds
+
+/**
+ * The longest line of the logic's output that is read (characters): an answer with the maps of a large world is some
+ * MB; a longer line (a world that prints without a line end) is cut as it is read, and as an answer it fails.
+ */
+internal const val MAX_LOGIC_LINE = 64 * 1024 * 1024
+
+/** The longest reason a slot's mismatch is kept with (one line of the script's). */
+private const val MAX_MISMATCH = 500
+
+/**
+ * The slots whose rebuild doesn't fit the seed, from the script's ready line (`"mismatches": {"<slot>": "<why>"}`), each
+ * reason on one line; none from a script of before.
+ */
+internal fun mismatchesOf(ready: JsonObject): Map<Int, String> =
+  (ready["mismatches"] as? JsonObject).orEmpty().entries.mapNotNull { (slot, why) ->
+    val reason = (why as? JsonPrimitive)?.contentOrNull ?: return@mapNotNull null
+    slot.toIntOrNull()?.let { it to oneLine(reason).take(MAX_MISMATCH) }
+  }.toMap()
 
 /**
  * Each session's logic: its seed's worlds generated again up to the fill (`logic_run.py`, with the seed's number and
@@ -70,8 +88,11 @@ class Logic(
   private val scope: CoroutineScope,
   /** How many are built at once (each a short Generate.py without its fill). */
   atOnce: Int = 2,
+  /** The seeds' kept inputs (one for the gateway: the generator writes them). */
+  private val stages: SpoilerStages = SpoilerStages(dirs),
+  /** How long an answer may take. */
+  private val answerTime: Duration = 60.seconds,
 ) {
-  private val stages = SpoilerStages(dirs)
   private val builds = Semaphore(atOnce)
   private val runs = ConcurrentHashMap<String, Run>()
   private val logs = ConcurrentHashMap<String, LogBuffer>()
@@ -98,6 +119,22 @@ class Logic(
     val ready = CompletableFuture<Boolean>()
     val answers = Channel<JsonObject>(Channel.UNLIMITED)
     val asking = Mutex()
+
+    /** The last question's number (under [asking]): an answer that gives it back is taken for that question only. */
+    var asked = 0L
+
+    /**
+     * Answers still to come for questions whose wait ran out (under [asking]), from a script that doesn't give the
+     * number back: it answers in order, so the next question drops that many first, within its own wait.
+     */
+    var owed = 0
+
+    /**
+     * The slots whose rebuilt worlds don't fit the seed's own order (its spheres), with what didn't fit, as the script
+     * said when it was built: they are answered all the same, and every answer says so.
+     */
+    @Volatile
+    var mismatches: Map<Int, String> = emptyMap()
 
     fun to(status: LogicStatus, problem: String? = null) {
       this.status = status
@@ -150,20 +187,37 @@ class Logic(
   fun stop(id: String) {
     val run = runs.remove(id) ?: return
     run.stopping = true
-    run.process?.destroyForcibly()
+    // What a build waits for: its build place and the APWorld library are free at once
+    run.ready.complete(false)
+    run.process?.endTree()
     run.job?.cancel()
     run.answers.close()
   }
 
   fun stopAll() = runs.keys.toList().forEach(::stop)
 
-  /** How many of each asked slot's unchecked locations its logic reaches; `null`: it isn't running. */
+  /** Session [id] is deleted: its log and its game server's end are forgotten (after [stop]), for a new one of its ID. */
+  fun forget(id: String) {
+    logs.remove(id)
+    endedAt.remove(id)
+  }
+
+  /**
+   * How many of each asked slot's unchecked locations its logic reaches; `null`: it isn't running, or no answer came
+   * within [answerTime]. The question is passed on as it is (with the keys found, [AvailableRequest.locks]), with its
+   * number (`id`): an answer that gives it back is taken for it only, and a late one of a question before is dropped
+   * when it comes. A script that doesn't give it back answers in order: the late answers it owes are dropped as they
+   * come, within this question's one wait (not a wait of its own for each). Every question gets an answer line (one
+   * that can't be read counts as a failed one), so none is lost on the way.
+   */
   suspend fun available(id: String, request: AvailableRequest): AvailableAnswer? {
     val run = runs[id]?.takeIf { it.status == LogicStatus.RUNNING } ?: return null
     val process = run.process ?: return null
-    // One line, as the script reads it: {"slots": [{"slot": …, "items": […], "checked": […]}]}
-    val line = ApiJson.encodeToString(AvailableRequest.serializer(), request)
     return run.asking.withLock {
+      val number = ++run.asked
+      // One line, as the script reads it: {"slots": [{"slot": …, "items": […], "checked": […]}], …, "id": 7}
+      val question = ApiJson.encodeToJsonElement(AvailableRequest.serializer(), request).jsonObject
+      val line = JsonObject(question + ("id" to JsonPrimitive(number))).toString()
       val written = runCatching {
         withContext(Dispatchers.IO) {
           process.outputStream.write((line + "\n").toByteArray())
@@ -171,20 +225,56 @@ class Logic(
         }
       }.isSuccess
       if (!written) return@withLock null
-      val answer = withTimeoutOrNull(ANSWER_TIME) { run.answers.receiveCatching().getOrNull() } ?: return@withLock null
-      val answers = answer["available"]?.jsonObject ?: return@withLock null
+      val until = TimeSource.Monotonic.markNow() + answerTime
+      var answer: JsonObject? = null
+      while (answer == null) {
+        val left = -until.elapsedNow()
+        val received = if (left.isPositive()) withTimeoutOrNull(left) { run.answers.receiveCatching() } else null
+        if (received == null) {
+          run.owed++
+          return@withLock null
+        }
+        val message = received.getOrNull() ?: return@withLock null
+        val answered = (message["id"] as? JsonPrimitive)?.longOrNull
+        when {
+          answered != null -> if (answered == number) answer = message
+          // Without its number: the late ones come first
+          run.owed > 0 -> run.owed--
+          else -> answer = message
+        }
+      }
+      val reply = answer ?: return@withLock null
+      val answers = reply["available"]?.jsonObject ?: return@withLock null
       // Each slot's reachable locations (a number from a logic before 0.21.8: only how many)
       val locations = answers.entries.mapNotNull { (slot, found) ->
         (found as? JsonArray)?.let { list -> slot.toInt() to list.mapNotNull { it.jsonPrimitive.longOrNull } }
       }.toMap()
       // The maps asked for (none from a logic before 0.22.4)
-      val maps = answer["maps"]?.jsonObject?.entries?.mapNotNull { (slot, map) ->
+      val maps = reply["maps"]?.jsonObject?.entries?.mapNotNull { (slot, map) ->
         runCatching { slot.toInt() to ApiJson.decodeFromJsonElement(SlotMap.serializer(), map) }.getOrNull()
       }?.toMap().orEmpty()
+      // Which of each slot's map's regions it reaches (none from a logic before 0.23.2.6)
+      val regions = reply["regions"]?.jsonObject?.entries?.mapNotNull { (slot, reached) ->
+        (reached as? JsonArray)?.let { list -> slot.toInt() to list.mapNotNull { it.jsonPrimitive.intOrNull } }
+      }?.toMap().orEmpty()
+      // What opens each slot's blocked regions (none from a logic before 0.23.12)
+      val needs = reply["needs"]?.jsonObject?.entries?.mapNotNull { (slot, byRegion) ->
+        (byRegion as? JsonObject)?.let { regionMap ->
+          slot.toInt() to regionMap.entries.mapNotNull { (region, items) ->
+            val codes = (items as? JsonArray)?.mapNotNull { it.jsonPrimitive.longOrNull }
+            region.toIntOrNull()?.let { at -> codes?.let { at to it } }
+          }.toMap()
+        }
+      }?.toMap().orEmpty()
+      // The asked slots whose rebuild doesn't fit the seed: with every answer
+      val asked = request.slots.map { it.slot }.toSet() + request.maps
       AvailableAnswer(
         answers.entries.associate { (slot, found) -> slot.toInt() to ((found as? JsonArray)?.size ?: (found as? JsonPrimitive)?.intOrNull) },
         locations,
         maps,
+        regions,
+        needs,
+        run.mismatches.filterKeys { it in asked },
       )
     }
   }
@@ -199,7 +289,7 @@ class Logic(
         if (!run.stopping) {
           log.add("[gateway] Failed: ${e.message}")
           run.to(LogicStatus.FAILED, e.message)
-          run.process?.destroyForcibly()
+          run.process?.endTree()
         }
       }
     }
@@ -210,8 +300,7 @@ class Logic(
     val seed = dirs.seed(id) ?: error("it has no seed")
     val home = runCatching { archipelago.home(state.release) }.getOrElse { error("Archipelago ${state.release} is gone from the gateway") }
     // Only with the very APWorlds the seed was generated with: another version would build other worlds
-    state.apworlds.entries.firstOrNull { (file, hash) -> apworlds.fileOf(state.release, file)?.let(::sha256) != hash }
-      ?.let { error("${it.key} changed since the seed was generated") }
+    apworlds.changedSince(state.release, state.apworlds)?.let { error("$it changed since the seed was generated") }
     if (!home.resolve(LOGIC_RUN).isRegularFile()) error("$LOGIC_RUN isn't in this gateway's image")
     log.add("[gateway] Waiting for its turn to be built")
     builds.withPermit {
@@ -223,7 +312,7 @@ class Logic(
         }
         if (!built) {
           if (run.stopping) return@holding
-          run.process?.destroyForcibly()
+          run.process?.endTree()
           error(run.problem ?: "it wasn't built within ${BUILD_TIME.inWholeMinutes} min")
         }
       }
@@ -235,7 +324,7 @@ class Logic(
   }
 
   private fun launchScript(id: String, run: Run, log: LogBuffer, state: SpoilerStages.State, seed: Path, home: Path) {
-    val output = createTempDirectory("logic")
+    val output = processTempDir("logic")
     val command = listOf(
       archipelago.python, LOGIC_RUN, seed.absolutePathString(),
       "--player_files_path", dirs.generationDir(id).resolve("players").absolutePathString(),
@@ -244,33 +333,52 @@ class Logic(
     log.add("[gateway] Building: the seed's worlds up to the fill")
     log.add("$ cd ${home.absolutePathString()}")
     log.add("$ ${command.joinToString(" ")}")
-    val process = ProcessBuilder(command).withoutSecrets().directory(home.toFile()).redirectErrorStream(true).start()
+    // Its questions go to its standard input
+    val process = try {
+      startProcess(command, home, input = true, worlds = true)
+    } catch (e: Exception) {
+      deleteTree(output)
+      throw e
+    }
     run.process = process
-    if (run.stopping) process.destroyForcibly()
+    if (run.stopping) process.endTree()
     Thread {
-      try {
-        process.inputStream.bufferedReader().useLines { lines ->
-          lines.forEach { line ->
-            if (line.startsWith(PREFIX)) {
-              val message = runCatching { ApiJson.parseToJsonElement(line.removePrefix(PREFIX)).jsonObject }.getOrNull()
-              when {
-                message == null -> log.add(line.take(2000))
-                message.containsKey("ready") -> run.ready.complete(true)
-                else -> {
-                  message["error"]?.jsonPrimitive?.contentOrNull?.let { log.add("[gateway] An answer failed: $it") }
-                  run.answers.trySend(message)
-                }
-              }
-            } else {
-              log.add(line.take(2000))
+      // An answer is one line (a slot's map can make it long), each cut at MAX_LOGIC_LINE as it is read, never held
+      // longer; what a world printed before it on the same line (without a line end) is its log
+      process.eachLine(max = MAX_LOGIC_LINE) { line ->
+        // The script writes one before each answer (so no answer is glued to what a world printed): nothing to keep
+        if (line.isBlank()) return@eachLine
+        val at = line.indexOf(PREFIX)
+        if (at < 0) {
+          log.add(line.take(MAX_LOG_LINE))
+          return@eachLine
+        }
+        line.substring(0, at).takeIf { it.isNotBlank() }?.let { log.add(it.take(MAX_LOG_LINE)) }
+        val message = runCatching { ApiJson.parseToJsonElement(line.substring(at + PREFIX.length)).jsonObject }.getOrNull()
+        when {
+          message == null -> {
+            log.add("[gateway] An answer that can't be read (cut at ${MAX_LOGIC_LINE / 1024 / 1024} M characters, or no JSON): " +
+              line.substring(at).take(MAX_LOG_LINE))
+            // Its question gets no answer at once, not after its whole wait
+            if (run.ready.isDone) run.answers.trySend(JsonObject(mapOf("error" to JsonPrimitive("its answer can't be read"))))
+          }
+          message.containsKey("ready") -> {
+            run.mismatches = mismatchesOf(message)
+            // Each said once, in the logic's log
+            run.mismatches.toSortedMap().forEach { (slot, why) ->
+              log.add("[gateway] Slot $slot: its rebuilt worlds don't fit the seed's order (its numbers and map may be wrong): $why")
             }
+            run.ready.complete(true)
+          }
+          else -> {
+            message["error"]?.jsonPrimitive?.contentOrNull
+              ?.let { log.add("[gateway] An answer failed: ${it.take(MAX_LOG_LINE)}") }
+            run.answers.trySend(message)
           }
         }
-      } catch (_: IOException) {
-        // Ended
       }
       val code = process.waitFor()
-      output.toFile().deleteRecursively()
+      deleteTree(output)
       if (!run.stopping) {
         val why = "it ended with exit code $code${killedHint(code)}"
         log.add("[gateway] ${why.replaceFirstChar { it.uppercase() }}")
@@ -279,6 +387,8 @@ class Logic(
         run.answers.close()
         logger.warn("Logic of {}: {}", id, why)
       }
+      // Whatever ended it, its build doesn't wait any more
+      run.ready.complete(false)
     }.apply { isDaemon = true; name = "logic-$id" }.start()
   }
 }

@@ -32,7 +32,7 @@ data class Summary(
   val serverAsleep: Boolean = false,
   /** Its spoiler log is still being completed after the seed (the playthrough, the paths): the top panel says so. */
   val spoilerCompleting: Boolean = false,
-  /** Its spoiler log has its playthrough: it can be opened (by who may). */
+  /** Its spoiler log has its playthrough (the page's own tab, the hint's *next* copy); the log is there without. */
   val spoilerReady: Boolean = true,
   /**
    * Its logic, which counts the slots' available checks; `null`: it has none. While it isn't running, the counts are
@@ -45,7 +45,11 @@ data class Summary(
   val hintCost: Int? = null,
   /** Which hint systems are in play; the dashboard hides hints when neither is. */
   val hintSettings: HintSettings = HintSettings(),
-  /** When the tracker started, epoch milliseconds. */
+  /**
+   * When the tracker started following the session, epoch milliseconds: a new value with every start of the tracker.
+   * [version] counts from it (from 0 again after a restart), so two summaries are ordered by their versions only when
+   * their [startedAt] is the same; another [startedAt] is a new count, whatever its version.
+   */
   val startedAt: Long,
   /**
    * How long the game server has run for this seed since its first start, without the times it was stopped. Counted
@@ -67,7 +71,7 @@ data class Summary(
   val createdAt: Long? = null,
   /** Its release mode (`auto`, `goal`, …): with `auto`, a slot at its goal is released, so complete. */
   val releaseMode: String? = null,
-  /** Increases with every change of the session state. */
+  /** Increases with every change of the session state, from 0 at [startedAt]. */
   val version: Long,
   val totals: Totals,
   /** The people of `session.yaml` with their worlds; without that file, every world is its own person. */
@@ -188,6 +192,8 @@ data class PlayerSummary(
   /** Epoch milliseconds of the last check, goal or join; `null` if nothing happened yet. */
   val lastActivity: Long? = null,
   val itemsReceived: Int,
+  /** The items its checked locations held so far, for anyone (itself too): what its panel lists as sent. */
+  val itemsSent: Int = 0,
   /**
    * Progression items it received from a location (its own world's too; not the starting inventory). How many are
    * meant for it in all isn't said: that would tell its players how much is still missing.
@@ -225,6 +231,12 @@ data class PlayerSummary(
   val completedAt: Long? = null,
   /** For worlds that start locked: the key and what is known about it. */
   val lock: LockInfo? = null,
+  /**
+   * Why its logic's rebuild doesn't fit the seed (the logic's own words, one line): its [available] checks and its map
+   * may be wrong; `null`: it fits (or isn't known to differ). Only its Session-Managers, its support and Administrators
+   * get the words: for everyone else (players, watchers, a share link) it is empty, a warning without its reason.
+   */
+  val logicMismatch: String? = null,
 )
 
 @Serializable
@@ -308,6 +320,11 @@ data class FeedEvent(
   val locationName: String? = null,
 )
 
+/**
+ * One hint. [slotOnly]: a hint of the admin panel that names only the world the item is in ([HintDetail.SLOT]): no
+ * [location] (0), [locationName] or [entrance] (empty); [found] once that copy's location is checked. A hint of
+ * Archipelago's for the same copy later makes it an ordinary one.
+ */
 @Serializable
 data class HintView(
   val receivingPlayer: Int,
@@ -322,6 +339,7 @@ data class HintView(
   val receiverName: String,
   val itemName: String,
   val locationName: String,
+  val slotOnly: Boolean = false,
 )
 
 /** `GET /api/player/{slot}`: what one player received and what is left in their world. */
@@ -351,11 +369,31 @@ data class PlayerDetail(
   val sentItems: List<SentItemView> = emptyList(),
   /** Its map from the session's logic (the last known while it doesn't run); `null`: none known. */
   val map: MapView? = null,
+  /** As [PlayerSummary.logicMismatch]: its available checks and its map may be wrong, and why. */
+  val logicMismatch: String? = null,
 )
 
-/** A slot's map: its regions with their locations' names (its start first), and which connect (pairs of indices). */
+/**
+ * A slot's map: its regions with their locations' names (its start first), and which connect (pairs of indices).
+ * [blocked]: the regions its logic can't reach now (their indices; the last known while it doesn't run), e.g. one
+ * that opens with an item still to come; empty: none, or not known.
+ */
 @Serializable
-data class MapView(val regions: List<MapRegionView> = emptyList(), val links: List<List<Int>> = emptyList())
+data class MapView(
+  val regions: List<MapRegionView> = emptyList(),
+  val links: List<List<Int>> = emptyList(),
+  val blocked: List<Int> = emptyList(),
+  /** What opens the [blocked] regions: see [MapNeedView]. */
+  val needs: List<MapNeedView> = emptyList(),
+)
+
+/**
+ * An item still to come that alone opens the blocked region [region] (its index in [MapView.regions]), and where it
+ * is as far as that may be said: [source] the slot that holds it and [location] its check, both only once the item
+ * is hinted (otherwise empty: unknown); [location] is empty too where only the slot was hinted.
+ */
+@Serializable
+data class MapNeedView(val region: Int, val item: String, val source: String = "", val location: String = "")
 
 @Serializable
 data class MapRegionView(val name: String, val locations: List<String> = emptyList())

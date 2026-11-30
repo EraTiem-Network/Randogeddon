@@ -8,7 +8,13 @@ Trying it locally, building, testing and the API, as a compact reference. The RE
 ./scripts/demo.sh        # starts the stack, creates two sessions (demo/a, demo/b) through the API, plays both
 ./scripts/demo.sh loop   # again and again: once both rounds are finished, new sessions start
 ./scripts/demo.sh stop   # stops the simulated players; `docker compose down` stops everything
+DEMO_IMAGES=<version> ./scripts/demo.sh   # that version's published images, only the web app built here
 ```
+
+- The demo builds its images quickly (`NATIVE_OPTIMIZATION=quick`; `release` for what a release runs). With
+  `DEMO_IMAGES` nothing native is built: the images come from the registry (`IMAGES`, as `scripts/deploy.sh` has it)
+  and the web app from Gradle here, mounted over the tracker's (`docker-compose.web.yml`). For a change to the web
+  app alone: the tracker and the gateway are that version's.
 
 - **demo-a-…:** Alice three slots (two start locked), Bob two (one locked), and Risk of Rain 2 played by Bob and Carol
   together. **demo-b-…:** Dave and Erin, two slots each, mixed locks.
@@ -27,6 +33,9 @@ docker compose up -d
 docker compose exec tracker randogeddon admins --create Admin     # then ws://localhost:38281/<session-id>
 ```
 
+The local overlay sets `ADMIN_PASSWORD_LOGIN=true` (an Administrator by password and two-factor, without single
+sign-on); a tracker run without it (`./gradlew :server:run`) needs it in its environment for one.
+
 A test seed without a ROM or an installed game: YAMLs like `name: Alice` / `game: APQuest` / `APQuest: {}`.
 
 ## Building and testing
@@ -35,9 +44,17 @@ Gradle 9.8.2 (wrapper), Kotlin 2.4, JDK 25; a Maven mirror as `randogeddon.maven
 `RANDOGEDDON_MAVEN`), its login from your init script.
 
 ```sh
-./gradlew :server:test :gateway:test :database:test  # unit tests (also in the Docker build)
+./gradlew :shared:jvmTest :server:test :gateway:test :database:test  # unit tests (also in the Docker build)
+#   the web app's pure functions (routes, retry waits, ...) are in shared's package `web` and tested there: a test
+#   inside :webApp would need a browser (its binary doesn't load without one)
+#   the map's layout and lines are among them (web/WorldMap.kt): its test also writes each of its maps as a page to
+#   shared/build/map-preview/*.html, a sketch by the canvas's rules, not the canvas. The pictures in
+#   .docs/map-preview/ are those pages in a browser at the map's size (width and height in the page's <svg>): made
+#   again after a change to the layout or the lines' look
+python -m unittest discover -s archipelago/tests  # the wrappers' tests (also in the Docker build; Linux)
 ./gradlew :database:integrationTest             # against PostgreSQL (Testcontainers, Linux Docker)
-./gradlew :server:run                           # tracker on :8000 (builds the web app first)
+./gradlew :server:integrationTest               # the tracker's classes on PostgreSQL, a fake gateway and mailer
+./gradlew :server:run                           # tracker on :8000 (builds the web app first); DB_USER, DB_PASSWORD
 AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gateway on :38281
 ./gradlew :webApp:wasmJsBrowserDevelopmentRun   # the web app with hot reload, /api proxied to :8000
 ```
@@ -46,8 +63,25 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   overrides it.
 - A new migration in `database/src/main/resources/db/migration` is also listed in its `index.txt` (a native image
   can't scan the classpath; a test checks it).
-- `./scripts/audit.sh`: the dependencies (Go, JVM, the gateway's Python) looked up in OSV (osv-scanner, in Docker);
-  before a release and when a dependency changes. `GRADLE_DEPENDENCIES=<file>` where Gradle and Docker are apart.
+- **A changed dependency** (a library, a plugin, Gradle itself) needs `gradle/verification-metadata.xml` made
+  again, or the build stops naming what it doesn't know: `./gradlew --write-verification-metadata sha256 <the tasks
+  that resolve it>` (for everything: the unit and integration tests and `:webApp:wasmJsBrowserDistribution`, in
+  WSL and once on Windows for its own downloads; for the image build's exact set, the Dockerfile's
+  `verification-metadata` stage with `--build-arg GRADLE_VERIFICATION=sha256 --output type=local,dest=gradle`).
+  Review the diff. Gradle itself: `./gradlew wrapper --gradle-version <x> --distribution-type bin
+  --gradle-distribution-sha256-sum <sum>`.
+- **A Kotlin update** changes the plugin's npm tooling (webpack and the rest), and the image build stops naming its
+  new hash: build the web app once, copy `~/.kotlin/kotlin-npm-tooling/yarn/<hash>/yarn.lock` to
+  `kotlin-js-store/kotlin-npm-tooling/<hash>/`, review it against the old one and delete the old folder. The
+  project has no npm dependencies of its own (`kotlin-js-store/wasm/yarn.lock` is empty); if it gets one, the
+  build stops until the changed lock is committed.
+- `./scripts/audit.sh [--images <tracker> <gateway> <minecraft>]` (without: the local build's images): the
+  project's dependencies (Go, the JVM and Kotlin libraries, the gateway's Python) looked up in OSV (osv-scanner,
+  in Docker, pinned), the bridge's code and Go's standard library by govulncheck (in the bridge's build image),
+  and the four images' operating system packages (reported only). Exit 0: nothing in the project's dependencies;
+  1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
+  (`deploy.sh`); by hand when a dependency changes. `GRADLE_DEPENDENCIES=<file>` where Gradle and Docker are apart.
+- `./scripts/base-images.sh`: each pinned image's digest beside its tag's current one (exit 1: one has moved).
 - `./scripts/measure.sh [viewers] [seconds]` (WSL, the demo running): the page's sizes, the images, memory and CPU
   idle and with viewers, answer times, the first screen; `--build` times a build. Results: `MEASUREMENTS.md`.
 
@@ -56,7 +90,10 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
 GraalVM CE 25, in `kotlin.Dockerfile` with the root `build.gradle.kts`'s setup:
 
 - `-march=x86-64-v3` (AVX2; the live server's i7-8700 has no AVX-512); `NATIVE_MARCH=native` only on that machine.
-- `-Ob` for `-SNAPSHOT`, `-O3` for releases (`-PnativeOptimization=quick|release`).
+- `-Ob` for `-SNAPSHOT`, `-O3` for releases (`-PnativeOptimization=quick|release`; an image build:
+  `NATIVE_OPTIMIZATION`, which the demo sets to `quick`).
+- native-image's heap is capped at 6 GB (`-PnativeMaxHeap`, an image build: `NATIVE_MAX_HEAP`; empty: its default,
+  three quarters of the machine's memory).
 - `--static-nolibc`: only glibc linked dynamically (built on glibc 2.34, run on 2.36).
 - Not cross-compiled: in Docker, or in WSL with GraalVM 25 (`./gradlew :server:nativeCompile :gateway:nativeCompile`).
 - Reflection and resources the libraries don't cover: `*/src/main/resources/META-INF/native-image/`. After adding a
@@ -95,6 +132,7 @@ All under `/api`, JSON; without a login 401, for someone else's session 403. `GE
 |---|---|
 | Login | `POST /api/login` (name or address, password; with two-factor `{"next": "code"\|"setup"}` for `…/code`, `…/setup`, `…/setup/confirm`), `POST /api/logout`; single sign-on `GET /api/login/options`, `/api/login/oidc`, `…/callback`, `POST …/backchannel`, `…/updated`, `…/deleted`; `POST /api/login/link` (a CLI login) |
 | Sign-up | `GET /api/invitations/<token>`, `POST /api/signup`, `POST /api/email/confirm` |
+| A forgotten password | `POST /api/login/forgot` (the hidden address), `POST /api/login/forgot/send` (always 204), `GET /api/login/reset/<token>`, `POST /api/login/reset` |
 | Account | `GET /api/account`; `PUT …/name`, `…/password`, `…/auto-delete`; `POST …/email`, `…/2fa/setup`, `…/2fa/enable`, `…/2fa/disable`, `…/2fa/codes`; bridge keys `/api/account/bridge-keys` |
 | Sessions | `GET /api/me`, `/api/sessions`; per session `…/state`, `…/stream` (SSE), `…/player/<slot>`, `…/connection`, `…/archive`, `…/spoiler`, `…/spoiler/log?from=&count=` (≤ 400), `…/spoiler/search?q=` (one at a time per user), `…/files`, `…/files/<name>` |
 | Managing | `/api/manage`, `/api/sessions/new` (`/id?id=`), `POST /api/sessions`; `/api/sessions/<id>/manage/…`, `…/people`, `…/support`, `…/watchers`, `…/share`; Administrators `/api/admin/sessions`, `…/users`, `…/settings` |

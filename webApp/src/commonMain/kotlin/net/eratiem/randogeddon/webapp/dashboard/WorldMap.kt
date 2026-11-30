@@ -3,20 +3,21 @@ package net.eratiem.randogeddon.webapp.dashboard
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -27,195 +28,172 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.ceil
+import kotlin.math.max
 import net.eratiem.randogeddon.shared.MapView
 import net.eratiem.randogeddon.shared.SentItemView
 import net.eratiem.randogeddon.shared.i18n.number
+import net.eratiem.randogeddon.shared.web.MapLine
+import net.eratiem.randogeddon.shared.web.MapLineKind
+import net.eratiem.randogeddon.shared.web.MapMark
+import net.eratiem.randogeddon.shared.web.MapMeasures.DOT
+import net.eratiem.randogeddon.shared.web.MapMeasures.DOTS_PER_ROW
+import net.eratiem.randogeddon.shared.web.MapMeasures.DOT_STEP
+import net.eratiem.randogeddon.shared.web.MapMeasures.BLOCKED_LINE
+import net.eratiem.randogeddon.shared.web.MapMeasures.HEADER
+import net.eratiem.randogeddon.shared.web.MapMeasures.LINE_GROUND
+import net.eratiem.randogeddon.shared.web.MapMeasures.MARK
+import net.eratiem.randogeddon.shared.web.MapMeasures.MARK_BEFORE
+import net.eratiem.randogeddon.shared.web.MapMeasures.NODE_WIDTH
+import net.eratiem.randogeddon.shared.web.MapMeasures.OTHER_LINE
+import net.eratiem.randogeddon.shared.web.MapMeasures.SIDE
+import net.eratiem.randogeddon.shared.web.MapMeasures.TREE_LINE
+import net.eratiem.randogeddon.shared.web.MAP_COLOURS
+import net.eratiem.randogeddon.shared.web.layoutMap
+import net.eratiem.randogeddon.shared.web.mapBranchColour
+import net.eratiem.randogeddon.shared.web.mapMark
+import net.eratiem.randogeddon.shared.web.mapNeedGroups
 import net.eratiem.randogeddon.webapp.app.LocalFonts
 import net.eratiem.randogeddon.webapp.app.LocalTexts
-import net.eratiem.randogeddon.webapp.manage.PageButton
 import net.eratiem.randogeddon.webapp.ui.Dot
+import net.eratiem.randogeddon.webapp.ui.DrawnIcon
+import net.eratiem.randogeddon.webapp.ui.Icon
+import net.eratiem.randogeddon.webapp.ui.IconButton
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
+import net.eratiem.randogeddon.webapp.ui.PageButton
+import net.eratiem.randogeddon.webapp.ui.Tip
 import net.eratiem.randogeddon.webapp.ui.Txt
-import kotlin.math.ceil
-import kotlin.math.max
+import net.eratiem.randogeddon.webapp.ui.scrollingBoth
 
 /** A location on the map: checked, open, or open and reached by the logic now. */
 internal enum class MapState { CHECKED, OPEN, AVAILABLE }
 
+/** How large the map is shown: in its panel, over the whole window, or with the page in full screen. */
+internal enum class MapSize { PANEL, WINDOW, FULL_SCREEN }
+
 /** What the map shows: every location, or only the open ones, or only those available now. */
 internal enum class MapFilter { ALL, OPEN, AVAILABLE }
 
-/** A box of the drawn map: a region, or a group of a big region's locations by their names; [x], [y] in dp. */
-internal class MapNode(val name: String, val locations: List<String>) {
-  var column = 0
-  var x = 0f
-  var y = 0f
-  val rows get() = ceil(locations.size / DOTS_PER_ROW.toFloat()).toInt()
-  val height get() = HEADER + rows * DOT_STEP + if (locations.isEmpty()) 0f else PADDING
+/** Left free beside the boxes for the bars that scroll the map. */
+private const val SCROLL_BAR = 10f
+/** The map's view at its tallest: a taller map scrolls in it, so its sideways bar stays in sight. */
+private const val MAP_VIEW = 600f
+
+/** A line of the map as a path, at [d] pixels a dp. */
+private fun MapLine.path(d: Float) = Path().apply {
+  points.forEachIndexed { i, at -> if (i == 0) moveTo(at.x * d, at.y * d) else lineTo(at.x * d, at.y * d) }
 }
 
-/** A map laid out: its boxes, which connect (pairs of their indices), and its size in dp. */
-internal class MapLayout(val nodes: List<MapNode>, val links: List<Pair<Int, Int>>, val width: Float, val height: Float)
-
-private const val DOTS_PER_ROW = 10
-private const val DOT = 10f
-private const val DOT_STEP = 14f
-private const val HEADER = 28f
-private const val PADDING = 10f
-private const val NODE_WIDTH = 2 * 12f + DOTS_PER_ROW * DOT_STEP - (DOT_STEP - DOT)
-private const val COLUMN_GAP = 56f
-private const val ROW_GAP = 14f
-/** A column taller than this wraps into narrower ones beside it (a hub reaches many regions at once). */
-private const val COLUMN_HEIGHT = 560f
-private const val WRAP_GAP = 14f
-
-/** A region with this many locations or more is split into groups by their names, where they have groups. */
-private const val SPLIT_FROM = 16
-
-/**
- * What separates a location's group from the rest of its name, the first one found of these in their order:
- * `Lake Desolation (Lower): Chicken chest`, `Grub-Crossroads_Acid`.
- */
-private val SEPARATORS = listOf(": ", " - ", " – ", "-")
-
-/**
- * A big region's locations in groups by their names: first by the part before a separator ([SEPARATORS]; groups of
- * two or more), then what is left by a first word, then by a last word they share (`Unbreakable_Heart`,
- * `Dirtmouth_Stag`; groups of three or more). Only where that makes two groups or more; the rest stay with the
- * region. `null`: it isn't split.
- */
-internal fun nameGroups(locations: List<String>): Pair<List<String>, List<Pair<String, List<String>>>>? {
-  if (locations.size < SPLIT_FROM) return null
-  val groups = mutableListOf<Pair<String, List<String>>>()
-  var rest = locations
-  fun take(least: Int, key: (String) -> String?) {
-    val found = rest.groupBy(key).filterKeys { it != null }.filterValues { it.size >= least }
-    found.forEach { (name, names) -> groups += name!! to names }
-    val grouped = found.values.flatten().toSet()
-    rest = rest.filter { it !in grouped }
+/** A branch's [mark] around [centre], [r] its half size, on a round piece of the [ground] (its line ends at it). */
+private fun DrawScope.drawMark(mark: MapMark, colour: Color, ground: Color, centre: Offset, r: Float) {
+  drawCircle(ground, r + 1.5f * density, centre)
+  when (mark) {
+    MapMark.CIRCLE -> drawCircle(colour, r, centre)
+    MapMark.RING -> drawCircle(colour, r - 0.8f * density, centre, style = Stroke(1.6f * density))
+    MapMark.SQUARE -> drawRect(colour, Offset(centre.x - r * 0.88f, centre.y - r * 0.88f), Size(r * 1.76f, r * 1.76f))
+    MapMark.BAR -> drawRect(colour, Offset(centre.x - r * 0.45f, centre.y - r * 1.1f), Size(r * 0.9f, r * 2.2f))
+    MapMark.DIAMOND -> drawPath(
+      Path().apply {
+        moveTo(centre.x, centre.y - r * 1.15f)
+        lineTo(centre.x + r * 1.15f, centre.y)
+        lineTo(centre.x, centre.y + r * 1.15f)
+        lineTo(centre.x - r * 1.15f, centre.y)
+        close()
+      },
+      colour,
+    )
+    MapMark.TRIANGLE -> drawPath(
+      Path().apply {
+        moveTo(centre.x, centre.y - r * 1.1f)
+        lineTo(centre.x + r * 1.1f, centre.y + r * 0.9f)
+        lineTo(centre.x - r * 1.1f, centre.y + r * 0.9f)
+        close()
+      },
+      colour,
+    )
   }
-  take(2) { name -> SEPARATORS.firstNotNullOfOrNull { separator -> name.indexOf(separator).takeIf { it > 0 } }?.let { name.substring(0, it) } }
-  take(3) { name -> name.split(WORD).takeIf { it.size > 1 }?.first() }
-  take(3) { name -> name.split(WORD).takeIf { it.size > 1 }?.last() }
-  return if (groups.size < 2) null else rest to groups
 }
 
-/** What separates a name's words. */
-private val WORD = Regex("[ _]+")
-
 /**
- * [map] laid out: its boxes (a big region's name groups as boxes of their own, linked to it) in columns by how far
- * they are from its start (what can't be reached from it after), each column ordered by its links to the columns
- * before it, so that they cross less.
+ * What the pointer is over: a box ([node], its index in the layout), and in it a location ([location], its index in the
+ * box) or none (the box's name). Only this, so it changes when the pointer moves to another thing, not with every move.
  */
-internal fun layoutMap(map: MapView): MapLayout {
-  val nodes = mutableListOf<MapNode>()
-  val regionNode = IntArray(map.regions.size)
-  val parentOf = mutableMapOf<Int, Int>()
-  // The boxes; a group's column follows its region's, below
-  val pending = mutableListOf<Pair<String, List<String>>>()
-  val pendingParent = mutableListOf<Int>()
-  map.regions.forEachIndexed { i, region ->
-    val split = nameGroups(region.locations)
-    regionNode[i] = nodes.size
-    nodes += MapNode(region.name, split?.first ?: region.locations)
-    split?.second?.forEach { group -> pending += group; pendingParent += regionNode[i] }
-  }
-  pending.forEachIndexed { i, (name, locations) ->
-    parentOf[nodes.size] = pendingParent[i]
-    nodes += MapNode(name, locations)
-  }
-  val links = map.links.mapNotNull { pair ->
-    val a = pair.getOrNull(0)?.let { regionNode.getOrNull(it) } ?: return@mapNotNull null
-    val b = pair.getOrNull(1)?.let { regionNode.getOrNull(it) } ?: return@mapNotNull null
-    a to b
-  } + parentOf.map { (child, parent) -> parent to child }
-  val neighbours = Array(nodes.size) { mutableListOf<Int>() }
-  links.forEach { (a, b) -> neighbours[a] += b; neighbours[b] += a }
+/** How much thicker (dp) the lines of the hovered box are drawn. */
+private const val HOVER_LINE_EXTRA = 1.5f
 
-  // Columns: breadth first from the start, then from each part that can't be reached from it
-  val column = IntArray(nodes.size) { -1 }
-  var offset = 0
-  for (start in nodes.indices) {
-    if (column[start] >= 0) continue
-    var deepest = offset
-    val queue = ArrayDeque(listOf(start))
-    column[start] = offset
-    while (queue.isNotEmpty()) {
-      val at = queue.removeFirst()
-      deepest = max(deepest, column[at])
-      for (next in neighbours[at]) if (column[next] < 0) { column[next] = column[at] + 1; queue += next }
-    }
-    offset = deepest + 1
-  }
+private data class Hovered(val node: Int, val location: Int?)
 
-  // Each column ordered by where its neighbours in the columns before it are, then stacked; a tall one wraps
-  val columns = nodes.indices.groupBy { column[it] }.entries.sortedBy { it.key }
-  val rank = DoubleArray(nodes.size)
-  var height = 0f
-  var x = 8f
-  for ((c, members) in columns.map { it.key to it.value }) {
-    val ordered = members.sortedBy { n ->
-      val before = neighbours[n].filter { column[it] < c }
-      if (before.isEmpty()) n.toDouble() else before.map { rank[it] }.average()
-    }
-    var y = 8f
-    var wrapped = 0
-    ordered.forEachIndexed { i, n ->
-      if (y > 8f && y + nodes[n].height > COLUMN_HEIGHT) { wrapped++; y = 8f }
-      rank[n] = i.toDouble()
-      nodes[n].column = c
-      nodes[n].x = x + wrapped * (NODE_WIDTH + WRAP_GAP)
-      nodes[n].y = y
-      y += nodes[n].height + ROW_GAP
-      height = max(height, y)
-    }
-    x += (wrapped + 1) * (NODE_WIDTH + WRAP_GAP) - WRAP_GAP + COLUMN_GAP
-  }
-  return MapLayout(nodes, links, x - COLUMN_GAP + 8f, height)
-}
-
-/** What the pointer is over: a location (its name, its state) or a box (its name). */
-private data class Hovered(val name: String, val state: MapState?, val at: Offset, val node: MapNode)
+/** A box's name and its count, laid out once (drawing them is all a frame does with them). */
+private class NodeTexts(val name: TextLayoutResult, val count: TextLayoutResult?)
 
 /**
- * A slot's map: its regions as boxes in columns from its start, linked as its logic connects them, each location a
- * dot in its box (checked, open, available now), its name on hover; filtered by state. Drawn on one canvas: a slot can
- * have a thousand locations.
+ * A slot's map: its regions as boxes, a tree from its start (a line from each box branching off to the ones first
+ * reached from it, each branch in its colour and with its mark; a box's other connections thinner lines), each
+ * location a dot in its box (checked, open, available now), its name on hover; filtered by state. Laid out by
+ * `:shared`'s [layoutMap]. Drawn on one canvas: a slot can have a thousand locations. The map itself is drawn again
+ * only when it or its filter changes; the pointer moves only the hover's text.
  */
 @Composable
-internal fun WorldMap(map: MapView, missing: Set<String>, available: Set<String>, sent: List<SentItemView>) {
+internal fun WorldMap(
+  map: MapView,
+  missing: Set<String>,
+  available: Set<String>,
+  sent: List<SentItemView>,
+  /** [onSize]: asked for a size (its buttons); `null`: it has none. Larger than its panel, it takes all the room. */
+  size: MapSize = MapSize.PANEL,
+  onSize: ((MapSize) -> Unit)? = null,
+) {
   val p = LocalPalette.current
   val t = LocalTexts.current
   val fonts = LocalFonts.current
   val layout = remember(map) { layoutMap(map) }
+  val branchColours = remember(p.dark) { List(MAP_COLOURS) { Color(mapBranchColour(it, p.dark).toInt()) } }
   val found = remember(sent) { sent.associateBy { it.location } }
-  fun stateOf(location: String) = when {
-    location !in missing -> MapState.CHECKED
-    location in available -> MapState.AVAILABLE
-    else -> MapState.OPEN
+  // Each box's locations' states, worked out once for the checks known (also what the hover says)
+  val states = remember(layout, missing, available) {
+    layout.nodes.map { node ->
+      node.locations.map { location ->
+        when {
+          location !in missing -> MapState.CHECKED
+          location in available -> MapState.AVAILABLE
+          else -> MapState.OPEN
+        }
+      }
+    }
   }
   var filter by remember(map) { mutableStateOf(MapFilter.ALL) }
   var hovered by remember(map) { mutableStateOf<Hovered?>(null) }
+  // The box under the pointer: only a change of box (not of the dot in it) draws the lines again
+  val hoveredNode by remember(map) { derivedStateOf { hovered?.node } }
+  // Where the pointer is (dp): read only where the hover's text is placed
+  var pointer by remember(map) { mutableStateOf(Offset.Zero) }
   fun shown(state: MapState) = when (filter) {
     MapFilter.ALL -> true
     MapFilter.OPEN -> state != MapState.CHECKED
     MapFilter.AVAILABLE -> state == MapState.AVAILABLE
   }
-  val counts = remember(layout, missing, available) {
-    layout.nodes.flatMap { it.locations }.groupingBy { stateOf(it) }.eachCount()
-  }
+  val counts = remember(states) { states.flatten().groupingBy { it }.eachCount() }
+  val blocked = map.blocked.size
   val stateText = { state: MapState ->
     when (state) {
       MapState.CHECKED -> t.dialogs.mapChecked
@@ -230,12 +208,40 @@ internal fun WorldMap(map: MapView, missing: Set<String>, available: Set<String>
       MapState.AVAILABLE -> p.ok
     }
   }
-  val measurer = rememberTextMeasurer()
-  val nameStyle = TextStyle(color = p.text, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.text)
-  val countStyle = TextStyle(color = p.muted, fontSize = 11.sp, fontFamily = fonts.text)
+  // The boxes' texts are laid out once below (with its default cache of a few, every label was laid out again each
+  // frame): the measurer keeps none of its own
+  val measurer = rememberTextMeasurer(cacheSize = 0)
+  val nameStyle = TextStyle(color = p.text, fontSize = 11.5.sp, fontWeight = FontWeight.SemiBold, fontFamily = fonts.text)
+  val countStyle = TextStyle(color = p.muted, fontSize = 10.5.sp, fontFamily = fonts.text)
+  val pixels = LocalDensity.current.density
+  val texts = remember(layout, states, nameStyle, countStyle, pixels) {
+    layout.nodes.mapIndexed { i, node ->
+      val done = states[i].count { it == MapState.CHECKED }
+      val count = if (node.locations.isEmpty()) null else measurer.measure("$done/${node.locations.size}", countStyle)
+      val countWidth = count?.size?.width?.toFloat() ?: 0f
+      // A lock before its name: not reached now
+      val lock = if (node.blocked) 11f else 0f
+      val width = max(1f, (NODE_WIDTH - 2 * SIDE - lock) * pixels - countWidth - 6 * pixels)
+      val name = measurer.measure(
+        node.name, nameStyle, TextOverflow.Ellipsis, softWrap = false, maxLines = 1,
+        constraints = Constraints(maxWidth = ceil(width).toInt(), maxHeight = ceil(17 * pixels).toInt()),
+      )
+      NodeTexts(name, count)
+    }
+  }
 
-  Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+  val large = size != MapSize.PANEL
+  Column(if (large) Modifier.fillMaxSize() else Modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
     FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+      // A step larger (its panel, the window, full screen) and a step back
+      if (onSize != null) {
+        if (size != MapSize.FULL_SCREEN) {
+          Tip(if (size == MapSize.PANEL) t.dialogs.mapToWindow else t.dialogs.mapToFullScreen) {
+            IconButton({ onSize(MapSize.entries[size.ordinal + 1]) }, Icon.EXPAND, Modifier.size(30.dp))
+          }
+        }
+        if (large) Tip(t.dialogs.mapSmaller) { IconButton({ onSize(MapSize.entries[size.ordinal - 1]) }, Icon.SHRINK, Modifier.size(30.dp)) }
+      }
       MapFilter.entries.forEach { f ->
         val label = when (f) {
           MapFilter.ALL -> t.dialogs.mapAll
@@ -251,10 +257,102 @@ internal fun WorldMap(map: MapView, missing: Set<String>, available: Set<String>
           Txt("${stateText(state)} (${t.number(counts[state] ?: 0)})", size = 12.sp, color = p.muted)
         }
       }
+      // The regions its logic doesn't reach now, if any: a lock and a dashed edge
+      if (blocked > 0) {
+        Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+          DrawnIcon(Icon.LOCK, p.muted, 11.dp)
+          Txt("${t.dialogs.mapBlocked} (${t.number(blocked)})", size = 12.sp, color = p.muted)
+        }
+      }
     }
-    Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(p.panelAlt).horizontalScroll(rememberScrollState())) {
-      Box(Modifier.size(layout.width.dp, layout.height.dp)) {
-        Canvas(
+    // What opens the regions it can't reach, and where that is as far as it may be said: in text, so a small screen
+    // has it without hover
+    val needs = remember(map, t) { mapNeedGroups(map, t.dialogs) }
+    if (needs.isNotEmpty()) {
+      Column(Modifier.fillMaxWidth().padding(horizontal = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Txt(t.dialogs.mapNeedsTitle, size = 12.sp, weight = FontWeight.SemiBold)
+        for (group in needs) {
+          Txt(t.dialogs.mapNeedsRegion(group.region), size = 12.sp, color = p.warn)
+          for (line in group.items) Txt("• ${line.item}: ${line.source}", size = 12.sp, color = p.muted, modifier = Modifier.padding(start = 8.dp))
+        }
+      }
+    }
+    // A view onto the map, as tall as it at most: larger than it, the map is scrolled by the view's bars or by
+    // dragging it (room for the bars beside the boxes)
+    Box(
+      (if (large) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().heightIn(max = MAP_VIEW.dp))
+        .clip(RoundedCornerShape(12.dp)).background(p.panelAlt).scrollingBoth(),
+    ) {
+      Box(Modifier.size((layout.width + SCROLL_BAR).dp, (layout.height + SCROLL_BAR).dp)) {
+        // The map: it reads only the hovered box (its lines are stronger), so the pointer doesn't draw it again
+        Canvas(Modifier.size(layout.width.dp, layout.height.dp)) {
+          val d = density
+          val hoverNode = hoveredNode
+          fun MapLine.hot() = hoverNode != null && (from == hoverNode || to == hoverNode)
+          fun MapLine.extra() = if (hot()) HOVER_LINE_EXTRA else 0f
+          // The way into a box the logic doesn't reach now (and on from one): dashed
+          val dashes = PathEffect.dashPathEffect(floatArrayOf(4f * d, 4f * d))
+          fun lineColour(line: MapLine) = branchColours[line.branch % branchColours.size]
+          fun stroke(width: Float, dashed: Boolean = false) =
+            Stroke(width * d, cap = StrokeCap.Butt, join = StrokeJoin.Round, pathEffect = if (dashed) dashes else null)
+          // Every connection is a line, in its branch's colour. The ones besides the tree first, thinner: each on a
+          // strip of the ground, so one that crosses another passes over it and isn't taken for a turn
+          for (line in layout.lines) {
+            if (line.tree) continue
+            val path = line.path(d)
+            val x = line.extra()
+            drawPath(path, p.panelAlt, style = stroke(OTHER_LINE + x + LINE_GROUND))
+            drawPath(path, lineColour(line).copy(alpha = if (line.blocked) BLOCKED_LINE else 1f), style = stroke(OTHER_LINE + x, line.blocked))
+          }
+          // The tree over them (its ground first for all of it: where a branch leaves its line, the line stays whole),
+          // and each branch's mark before the box its line leads into: a shape, for whoever can't tell the colours
+          for (line in layout.lines) if (line.tree) drawPath(line.path(d), p.panelAlt, style = stroke(TREE_LINE + line.extra() + LINE_GROUND))
+          for (line in layout.lines) {
+            if (!line.tree) continue
+            val c = lineColour(line).copy(alpha = if (line.blocked) BLOCKED_LINE else 1f)
+            drawPath(line.path(d), c, style = stroke(TREE_LINE + line.extra(), line.blocked))
+            if (line.kind == MapLineKind.BRANCH) {
+              val end = line.points.last()
+              drawMark(mapMark(line.branch), c, p.panelAlt, Offset((end.x - MARK_BEFORE) * d, end.y * d), MARK / 2 * d)
+            }
+          }
+          layout.nodes.forEachIndexed { n, node ->
+            val nodeStates = states[n]
+            val anyShown = nodeStates.any { shown(it) } || filter == MapFilter.ALL
+            val dim = (if (anyShown) 1f else 0.35f) * if (node.blocked) 0.6f else 1f
+            val topLeft = Offset(node.x * d, node.y * d)
+            val size = Size(NODE_WIDTH * d, node.height * d)
+            drawRoundRect(p.panel.copy(alpha = dim), topLeft, size, CornerRadius(8 * d))
+            // Something available in it: its edge says so; not reached by the logic now: a dashed one
+            val edge = if (MapState.AVAILABLE in nodeStates) p.ok else if (node.blocked) p.muted else p.border
+            drawRoundRect(
+              edge.copy(alpha = dim), topLeft, size, CornerRadius(8 * d),
+              style = Stroke(1.2f * d, pathEffect = if (node.blocked) dashes else null),
+            )
+            val text = texts[n]
+            val countWidth = text.count?.size?.width?.toFloat() ?: 0f
+            // A lock before its name: not reached now (its body, and its shackle above)
+            val lock = if (node.blocked) 11f else 0f
+            if (node.blocked) {
+              val c = p.muted.copy(alpha = if (anyShown) 0.9f else 0.35f)
+              val left = (node.x + SIDE) * d
+              val top = (node.y + 6f) * d
+              drawRoundRect(c, Offset(left, top + 4f * d), Size(8f * d, 6f * d), CornerRadius(1.5f * d))
+              drawArc(c, 180f, 180f, false, Offset(left + 1.5f * d, top), Size(5f * d, 7f * d), style = Stroke(1.3f * d))
+            }
+            drawText(text.name, color = p.text.copy(alpha = dim), topLeft = Offset((node.x + SIDE + lock) * d, (node.y + 3f) * d))
+            text.count?.let { drawText(it, topLeft = Offset((node.x + NODE_WIDTH - SIDE) * d - countWidth, (node.y + 4f) * d)) }
+            nodeStates.forEachIndexed { i, state ->
+              val cx = node.x + SIDE + (i % DOTS_PER_ROW) * DOT_STEP + DOT / 2
+              val cy = node.y + HEADER + (i / DOTS_PER_ROW) * DOT_STEP + DOT / 2
+              val c = colour(state).copy(alpha = if (shown(state)) 1f else 0.15f)
+              if (state == MapState.OPEN) drawCircle(c, DOT / 2 * d - 0.7f * d, Offset(cx * d, cy * d), style = Stroke(1.4f * d))
+              else drawCircle(c, DOT / 2 * d, Offset(cx * d, cy * d))
+            }
+          }
+        }
+        // Over it, what follows the pointer: the box or the dot it is on (for the text below)
+        Box(
           Modifier.size(layout.width.dp, layout.height.dp).pointerInput(layout) {
             awaitPointerEventScope {
               while (true) {
@@ -263,70 +361,40 @@ internal fun WorldMap(map: MapView, missing: Set<String>, available: Set<String>
                 val at = event.changes.firstOrNull()?.position ?: continue
                 val x = at.x / density
                 val y = at.y / density
-                val node = layout.nodes.firstOrNull { x in it.x..(it.x + NODE_WIDTH) && y in it.y..(it.y + it.height) }
-                hovered = node?.let { n ->
-                  val i = ((y - n.y - HEADER) / DOT_STEP).toInt() * DOTS_PER_ROW + ((x - n.x - 12f) / DOT_STEP).toInt()
-                  val inDots = y >= n.y + HEADER && x >= n.x + 12f && x < n.x + 12f + DOTS_PER_ROW * DOT_STEP
-                  val location = n.locations.getOrNull(i)?.takeIf { inDots }
-                  if (location != null) Hovered(location, stateOf(location), Offset(x, y), n) else Hovered(n.name, null, Offset(x, y), n)
+                pointer = Offset(x, y)
+                val n = layout.nodes.indexOfFirst { x in it.x..(it.x + NODE_WIDTH) && y in it.y..(it.y + it.height) }
+                val next = if (n < 0) null else layout.nodes[n].let { node ->
+                  val i = ((y - node.y - HEADER) / DOT_STEP).toInt() * DOTS_PER_ROW + ((x - node.x - SIDE) / DOT_STEP).toInt()
+                  val inDots = y >= node.y + HEADER && x >= node.x + SIDE && x < node.x + SIDE + DOTS_PER_ROW * DOT_STEP
+                  Hovered(n, i.takeIf { inDots && it in node.locations.indices })
                 }
+                // Set only when it is something else: the same box or dot again draws nothing anew
+                if (next != hovered) hovered = next
               }
             }
           },
-        ) {
-          val d = density
-          // The links behind the boxes: from a box's right edge to the other's left (or between their middles)
-          for ((a, b) in layout.links) {
-            val from = layout.nodes[a]
-            val to = layout.nodes[b]
-            val (left, right) = if (from.x <= to.x) from to to else to to from
-            val start = Offset((left.x + if (left.x < right.x) NODE_WIDTH else NODE_WIDTH / 2) * d, (left.y + HEADER / 2) * d)
-            val end = Offset((right.x + if (left.x < right.x) 0f else NODE_WIDTH / 2) * d, (right.y + HEADER / 2) * d)
-            drawLine(p.border, start, end, strokeWidth = 1.5f * d)
-          }
-          for (node in layout.nodes) {
-            val states = node.locations.map { stateOf(it) }
-            val anyShown = states.any { shown(it) } || filter == MapFilter.ALL
-            val dim = if (anyShown) 1f else 0.35f
-            val topLeft = Offset(node.x * d, node.y * d)
-            val size = Size(NODE_WIDTH * d, node.height * d)
-            drawRoundRect(p.panel.copy(alpha = dim), topLeft, size, CornerRadius(10 * d))
-            // Something available in it: its edge says so
-            val edge = if (MapState.AVAILABLE in states) p.ok else p.border
-            drawRoundRect(edge.copy(alpha = dim), topLeft, size, CornerRadius(10 * d), style = Stroke(1.2f * d))
-            val done = states.count { it == MapState.CHECKED }
-            val count = if (node.locations.isEmpty()) "" else "$done/${node.locations.size}"
-            val countWidth = if (count.isEmpty()) 0f else measurer.measure(count, countStyle).size.width.toFloat()
-            drawText(
-              measurer, node.name, Offset((node.x + 10f) * d, (node.y + 6f) * d),
-              nameStyle.copy(color = p.text.copy(alpha = dim)), TextOverflow.Ellipsis, softWrap = false, maxLines = 1,
-              size = Size(max(1f, (NODE_WIDTH - 20f) * d - countWidth - 6 * d), 18 * d),
-            )
-            if (count.isNotEmpty()) drawText(measurer, count, Offset((node.x + NODE_WIDTH - 10f) * d - countWidth, (node.y + 7f) * d), countStyle)
-            states.forEachIndexed { i, state ->
-              val cx = node.x + 12f + (i % DOTS_PER_ROW) * DOT_STEP + DOT / 2
-              val cy = node.y + HEADER + (i / DOTS_PER_ROW) * DOT_STEP + DOT / 2
-              val c = colour(state).copy(alpha = if (shown(state)) 1f else 0.15f)
-              if (state == MapState.OPEN) drawCircle(c, DOT / 2 * d - 0.8f * d, Offset(cx * d, cy * d), style = Stroke(1.6f * d))
-              else drawCircle(c, DOT / 2 * d, Offset(cx * d, cy * d))
-            }
-          }
-        }
-        // The name on hover, beside the pointer (kept inside the map)
+        )
+        // The name on hover, beside the pointer (kept inside the map); its states the current ones
         hovered?.let { h ->
-          val x = (h.at.x + 14f).coerceAtMost(layout.width - 260f).coerceAtLeast(4f)
+          val node = layout.nodes[h.node]
+          val location = h.location?.let { node.locations[it] }
+          val state = h.location?.let { states[h.node].getOrNull(it) }
           Column(
-            Modifier.offset { IntOffset((x * density).toInt(), ((h.at.y + 14f) * density).toInt()) }
+            Modifier.offset {
+              val x = (pointer.x + 14f).coerceAtMost(layout.width - 260f).coerceAtLeast(4f)
+              IntOffset((x * density).toInt(), ((pointer.y + 14f) * density).toInt())
+            }
               .widthIn(max = 260.dp).clip(RoundedCornerShape(8.dp)).background(p.panel).border(1.dp, p.border, RoundedCornerShape(8.dp))
               .padding(horizontal = 10.dp, vertical = 6.dp),
           ) {
-            Txt(h.name, size = 12.5.sp, weight = FontWeight.SemiBold)
-            val detail = when (h.state) {
-              null -> t.dialogs.mapRegion(h.node.locations.count { it !in missing }, h.node.locations.size)
-              MapState.CHECKED -> found[h.name]?.let { t.dialogs.mapFound(it.item, it.to) } ?: stateText(MapState.CHECKED)
-              else -> stateText(h.state)
+            Txt(location ?: node.name, size = 12.5.sp, weight = FontWeight.SemiBold)
+            val detail = when (state) {
+              null -> t.dialogs.mapRegion(node.locations.count { it !in missing }, node.locations.size)
+              MapState.CHECKED -> location?.let { found[it] }?.let { t.dialogs.mapFound(it.item, it.to) } ?: stateText(MapState.CHECKED)
+              else -> stateText(state)
             }
-            Txt(detail, size = 12.sp, color = if (h.state == MapState.AVAILABLE) p.ok else p.muted)
+            Txt(detail, size = 12.sp, color = if (state == MapState.AVAILABLE) p.ok else p.muted)
+            if (node.blocked) Txt(t.dialogs.mapBlocked, size = 12.sp, color = p.warn)
           }
         }
       }

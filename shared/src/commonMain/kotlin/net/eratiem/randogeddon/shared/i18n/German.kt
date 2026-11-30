@@ -47,10 +47,12 @@ object German : Texts {
     override val save = "Speichern"
     override val cancel = "Abbrechen"
     override val copy = "Kopieren"
+    override val copied = "Kopiert"
     override val search = "Suchen…"
     override val nothingFound = "Nichts gefunden"
     override val logOut = "Abmelden"
     override val allYourSessions = "Alle deine Sessions"
+    override val yourSession = "Deine Session"
     override val serverUnreachable = "Der Server ist nicht erreichbar"
     override val unexpectedAnswer = "Unerwartete Antwort"
     override fun failed(status: Int) = "Fehlgeschlagen ($status)"
@@ -58,6 +60,7 @@ object German : Texts {
 
   override val frame = object : FrameTexts {
     override val cantReachServer = "Der Server ist nicht erreichbar – versuche erneut…"
+    override val notLoggedOut = "Der Server ist nicht erreichbar, du bist also noch angemeldet. Bitte versuch es erneut."
     override fun loggedInAs(name: String) =
       "Du bist als $name angemeldet. Um dich mit dieser Einladung zu registrieren, melde dich ab und öffne diesen Link erneut."
     override fun noSuchSession(id: String) = "Es gibt keine Session $id, oder du bist nicht dabei."
@@ -73,7 +76,7 @@ object German : Texts {
     override val spoilerCompleting = "Spoiler-Log wird vervollständigt"
     override val spoilerCompletingTip =
       "Der Seed läuft. Sein Spoiler-Log wird im Hintergrund noch einmal berechnet: zuerst der Lösungsweg, dann die " +
-        "Wege zu jedem Item. Spoiler-Log, Hinweise und Cheats warten auf den Lösungsweg."
+        "Wege zu jedem Item. Das Spoiler-Log bekommt je einen Tab; „Nächstes im Lösungsweg“ eines Hinweises wartet auf den Lösungsweg."
     override val finished = "beendet"
     override val live = "live"
     override val serverOffline = "Server offline"
@@ -127,6 +130,10 @@ object German : Texts {
     override val password = "Passwort"
     override val changePassword = "Passwort ändern"
     override val passwordChanged = "Geändert. Deine anderen Anmeldungen sind beendet."
+    override fun resetLoggedIn(name: String) =
+      "Du bist als $name angemeldet. Dieser Link setzt ein neues Passwort für ein Konto, abgemeldet; dein eigenes " +
+        "Passwort änderst du unter Dein Konto."
+    override val logOutToReset = "Abmelden und neues Passwort setzen"
     override val twoFactor = "Zwei-Faktor-Anmeldung"
     override val twoFactorSubtitleAdministrator = "Administratoren melden sich immer damit an"
     override val twoFactorSubtitle = "ein Code aus einer Authenticator-App nach deinem Passwort"

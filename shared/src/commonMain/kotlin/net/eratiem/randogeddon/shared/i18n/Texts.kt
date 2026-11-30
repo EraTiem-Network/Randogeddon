@@ -62,10 +62,14 @@ interface CommonTexts {
   val save: String
   val cancel: String
   val copy: String
+  /** On a copy's button for a moment after it copied. */
+  val copied: String
   val search: String
   val nothingFound: String
   val logOut: String
   val allYourSessions: String
+  /** In place of [allYourSessions] for someone with one session: the sessions' page opens it. */
+  val yourSession: String
   val serverUnreachable: String
   val unexpectedAnswer: String
   fun failed(status: Int): String
@@ -74,6 +78,8 @@ interface CommonTexts {
 /** Around every page: the top card, and what the page says when there is nothing to show. */
 interface FrameTexts {
   val cantReachServer: String
+  /** A logout that didn't reach the server: the login is still valid. */
+  val notLoggedOut: String
   fun loggedInAs(name: String): String
   fun noSuchSession(id: String): String
   val allSessions: String
@@ -135,6 +141,10 @@ interface AccountTexts {
   val password: String
   val changePassword: String
   val passwordChanged: String
+  /** A forgotten password's link (`#/reset/<token>`) opened while logged in as [name]: it is used logged out. */
+  fun resetLoggedIn(name: String): String
+  /** The button beside [resetLoggedIn]: logs out and opens the link's form. */
+  val logOutToReset: String
   // Two-factor login
   val twoFactor: String
   val twoFactorSubtitleAdministrator: String

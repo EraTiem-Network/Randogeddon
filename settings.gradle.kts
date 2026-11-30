@@ -16,9 +16,14 @@ pluginManagement {
         url = uri(mirror)
       }
     } else {
-      gradlePluginPortal()
-      mavenCentral()
-      google()
+      repositories {
+        maven {
+          name = "bit-build-public"
+          url = uri("https://pkg.bit-build.de/maven/public")
+        }
+      }
+      // Only for what Google publishes (androidx, com.google, com.android), as in build.gradle.kts
+//      google { content { includeGroupByRegex("""androidx\..*|com\.google\..*|com\.android\..*""") } }
     }
   }
 }

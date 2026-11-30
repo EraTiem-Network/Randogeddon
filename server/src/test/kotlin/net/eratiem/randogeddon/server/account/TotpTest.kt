@@ -82,7 +82,7 @@ class TotpTest {
     assertEquals(10, codes.distinct().size)
     assertTrue(codes.all { Regex("[a-z2-9]{4}-[a-z2-9]{4}").matches(it) })
     val code = codes.first()
-    assertEquals(RecoveryCodes.hash(code), RecoveryCodes.hash(" ${code.uppercase().replace("-", " ")} "))
+    assertEquals(RecoveryCodes.normalize(code), RecoveryCodes.normalize(" ${code.uppercase().replace("-", " ")} "))
     assertTrue(RecoveryCodes.looksLike(code))
     assertTrue(!RecoveryCodes.looksLike("123456"))
   }
@@ -105,13 +105,27 @@ class TotpTest {
   }
 
   @Test
+  fun `a new password forgets the pending logins of its account only`() {
+    val pending = PendingLogins()
+    val user = Uuid.random()
+    val other = Uuid.random()
+    val first = pending.create(user, now = 0)
+    val second = pending.create(user, now = 0)
+    val others = pending.create(other, now = 0)
+    pending.forget(user)
+    assertNull(pending.userOf(first, now = 1))
+    assertNull(pending.userOf(second, now = 1))
+    assertEquals(other, pending.userOf(others, now = 1))
+  }
+
+  @Test
   fun `a keyed hash needs the key, and differs by purpose`() {
     val box = SecretBox(ByteArray(32) { it.toByte() })
     val hash = box.mac("recovery codes", "abcdefgh")
     assertEquals(64, hash.length)
     assertEquals(hash, box.mac("recovery codes", "abcdefgh"))
     // Not the plain hash a database dump could be searched with, another under another key, purpose or text
-    assertTrue(hash != RecoveryCodes.hash("abcdefgh"))
+    assertTrue(hash != tokenHash("abcdefgh"))
     assertTrue(hash != SecretBox(ByteArray(32)).mac("recovery codes", "abcdefgh"))
     assertTrue(hash != box.mac("something else", "abcdefgh"))
     assertTrue(hash != box.mac("recovery codes", "abcdefgj"))

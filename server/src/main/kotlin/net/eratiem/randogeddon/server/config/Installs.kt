@@ -12,7 +12,6 @@ import io.ktor.server.plugins.compression.gzip
 import io.ktor.server.plugins.conditionalheaders.ConditionalHeaders
 import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
 import io.ktor.server.plugins.forwardedheaders.XForwardedHeaders
-import io.ktor.server.plugins.origin
 import io.ktor.server.plugins.ratelimit.RateLimit
 import io.ktor.server.plugins.ratelimit.RateLimitName
 import io.ktor.server.sse.SSE
@@ -25,6 +24,7 @@ import net.eratiem.randogeddon.database.GatewayRole
 import net.eratiem.randogeddon.database.InvitationStore
 import net.eratiem.randogeddon.database.LoginLinkStore
 import net.eratiem.randogeddon.database.LoginSessionStore
+import net.eratiem.randogeddon.database.PasswordResetStore
 import net.eratiem.randogeddon.database.RandogeddonDatabase
 import net.eratiem.randogeddon.database.SessionEventStore
 import net.eratiem.randogeddon.database.SessionSnapshotStore
@@ -40,6 +40,7 @@ import net.eratiem.randogeddon.database.UserStore
 import net.eratiem.randogeddon.server.RandogeddonTracker
 import net.eratiem.randogeddon.server.account.AccountCleanup
 import net.eratiem.randogeddon.server.account.LoginService
+import net.eratiem.randogeddon.server.account.PasswordResets
 import net.eratiem.randogeddon.server.account.SlotPasswords
 import net.eratiem.randogeddon.server.admin.SessionAdmin
 import net.eratiem.randogeddon.server.admin.SessionLifecycle
@@ -59,12 +60,25 @@ fun Application.installs(trackerConfig: TrackerConfig) {
       // Migrates on start; the gateway only reads
       single {
         RandogeddonDatabase.connect(trackerConfig.database, migrate = true).also { database ->
-          // The gateway's own role, with exactly its rights (after the migrations: the tables are there)
+          if (runBlocking { runCatching { database.superuser() }.getOrDefault(false) }) {
+            log.warn("The tracker logs in as a superuser of the database ({}): give it a role of its own (TRACKER_DB_USER)", trackerConfig.database.user)
+          }
+          val gateway = trackerConfig.gatewayDbUser
           if (trackerConfig.gatewayDbPassword.isNotBlank()) {
-            runBlocking { GatewayRole.ensure(database, trackerConfig.gatewayDbUser, trackerConfig.gatewayDbPassword) }
-            log.info("The gateway's database role {} has its rights", trackerConfig.gatewayDbUser)
+            // The gateway's own role, with exactly its rights (after the migrations: the tables are there); never the
+            // tracker's own login, whose rights it would take (GatewayRole refuses it, a superuser and the owner too)
+            check(gateway != trackerConfig.database.user) {
+              "GATEWAY_DB_USER is the tracker's own login ($gateway): the gateway needs a role of its own"
+            }
+            runBlocking { GatewayRole.ensure(database, gateway, trackerConfig.gatewayDbPassword) }
+            log.info("The gateway's database role {} has its rights", gateway)
           } else {
-            log.warn("No GATEWAY_DB_PASSWORD: the gateway uses the tracker's database login")
+            // Outside compose (which always sets one): the gateway logs in with whatever it is given, and a role made
+            // before can't log in any more
+            runCatching { runBlocking { GatewayRole.retire(database, gateway) } }
+              .onSuccess { if (it) log.warn("No GATEWAY_DB_PASSWORD: the gateway's database role {} can't log in any more", gateway) }
+              .onFailure { log.warn("Could not take the rights of the gateway's database role {} away: {}", gateway, it.message) }
+            log.warn("No GATEWAY_DB_PASSWORD: the tracker makes no database role for the gateway (it logs in as DB_USER says)")
           }
         }
       }
@@ -85,6 +99,7 @@ fun Application.installs(trackerConfig: TrackerConfig) {
       single { AppSettingsStore(get()) }
       single { ShareLinkStore(get()) }
       single { LoginLinkStore(get()) }
+      single { PasswordResetStore(get()) }
     })
     withConfiguration<RandogeddonTracker>()
   }
@@ -92,23 +107,33 @@ fun Application.installs(trackerConfig: TrackerConfig) {
   install(ContentNegotiation) { json(ApiJson) }
   install(SecurityHeaders) { secure = trackerConfig.cookieSecure }
   install(RequestLimits)
-  // Behind Traefik: the client's address (for the login rate limit) comes from X-Forwarded-For
+  // The login cookie's name; nothing changes from another site's page
+  val loginService by inject<LoginService>()
+  install(CrossSiteGuard) {
+    publicUrl = trackerConfig.publicUrl
+    secure = trackerConfig.cookieSecure
+    // A login cookie of before ends as a logout does
+    endLogin = { loginService.logoutCookie(it) }
+  }
+  // Behind Traefik: how the client reached it comes from the X-Forwarded headers
   install(XForwardedHeaders) {
     // The last address is the one Traefik saw; earlier ones in the header come from the client and can be made up
     useLastProxy()
   }
+  // The client's address (for the rate limits): from X-Forwarded-For only if Traefik sent it (TRUSTED_PROXIES)
+  install(ClientAddresses) { trusted = trackerConfig.trustedProxies }
   install(RateLimit) {
     register(LOGIN_RATE_LIMIT) {
       rateLimiter(limit = 5, refillPeriod = 1.minutes)
-      requestKey { addressKey(it.request.origin.remoteHost) }
+      requestKey { it.clientKey }
     }
     register(WATCH_RATE_LIMIT) {
       rateLimiter(limit = 60, refillPeriod = 1.minutes)
-      requestKey { addressKey(it.request.origin.remoteHost) }
+      requestKey { it.clientKey }
     }
     register(SSO_RATE_LIMIT) {
       rateLimiter(limit = 30, refillPeriod = 1.minutes)
-      requestKey { addressKey(it.request.origin.remoteHost) }
+      requestKey { it.clientKey }
     }
   }
   install(SSE)
@@ -134,6 +159,9 @@ fun Application.installs(trackerConfig: TrackerConfig) {
   slotPasswords.watch(this)
   val logins by inject<LoginService>()
   logins.cleanUp(this)
+  // The password reset links that ran out
+  val passwordResets by inject<PasswordResets>()
+  passwordResets.cleanUp(this)
   // Warns and deletes the accounts whose auto-deletion is due
   val accountCleanup by inject<AccountCleanup>()
   accountCleanup.watch(this)

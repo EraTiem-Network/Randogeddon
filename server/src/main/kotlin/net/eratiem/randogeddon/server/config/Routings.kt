@@ -1,11 +1,15 @@
 package net.eratiem.randogeddon.server.config
 
 import io.ktor.http.CacheControl
+import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
+import io.ktor.http.HttpHeaders
 import io.ktor.server.application.Application
+import io.ktor.server.application.ApplicationCall
 import io.ktor.server.http.content.CompressedFileType
 import io.ktor.server.http.content.preCompressed
 import io.ktor.server.http.content.staticFiles
+import io.ktor.server.response.header
 import io.ktor.server.response.respondText
 import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
@@ -17,6 +21,7 @@ import net.eratiem.randogeddon.server.account.AccountService
 import net.eratiem.randogeddon.server.account.BridgeKeys
 import net.eratiem.randogeddon.server.account.LoginAttempts
 import net.eratiem.randogeddon.server.account.LoginService
+import net.eratiem.randogeddon.server.account.PasswordResets
 import net.eratiem.randogeddon.server.account.PendingLogins
 import net.eratiem.randogeddon.server.account.SingleSignOn
 import net.eratiem.randogeddon.server.account.SlotPasswords
@@ -72,12 +77,15 @@ fun Application.routings(trackerConfig: TrackerConfig) {
   val spoilerRuns by inject<SpoilerRuns>()
   val logicRuns by inject<LogicRuns>()
   val minecraftRuns by inject<MinecraftRuns>()
+  val resets by inject<PasswordResets>()
 
   routing {
-    loginRoutes(logins, twoFactor, pending, sso, attempts, trackerConfig.publicUrl, trackerConfig.cookieSecure)
+    loginRoutes(logins, twoFactor, pending, sso, attempts, trackerConfig.publicUrl, trackerConfig.cookieSecure, resets.offered)
     signupRoutes(accounts, trackerConfig.cookieSecure)
+    // A forgotten password, by a mail to the account's address
+    passwordResetRoutes(resets)
     // A session by its share link, without a login
-    publicWatchRoutes(shareLinks, archives)
+    publicWatchRoutes(shareLinks, archives, settings)
     // Randogeddon Bridge: its downloads, and with a key what the app needs
     bridgeRoutes(trackerConfig, bridgeKeys, logins, sessions, list, slotPasswords)
 
@@ -85,7 +93,7 @@ fun Application.routings(trackerConfig: TrackerConfig) {
     route("/api") {
       install(RequireLogin) { this.logins = logins }
       meRoute(list, sessionLimit)
-      accountRoutes(accounts, twoFactor, bridgeKeys, trackerConfig.cookieSecure)
+      accountRoutes(accounts, twoFactor, bridgeKeys, attempts, trackerConfig.cookieSecure)
       sessionRoutes(trackerConfig, logins, sessions, list, archives, slotPasswords, spoilers, downloads, spoilerSearches)
       newSessionRoutes(sessionAdmin, people)
       peopleRoutes(people, logins)
@@ -111,6 +119,12 @@ fun Application.routings(trackerConfig: TrackerConfig) {
     webApp(trackerConfig.webDir.toFile())
   }
 }
+
+/** The answer is a download, saved as [name]. */
+internal fun ApplicationCall.attachment(name: String) = response.header(
+  HttpHeaders.ContentDisposition,
+  ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, name).toString(),
+)
 
 /**
  * The web app from [dir]. The .wasm files are named after their content hash and never change; everything else is

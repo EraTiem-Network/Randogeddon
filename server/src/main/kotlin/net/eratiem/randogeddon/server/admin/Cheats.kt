@@ -5,17 +5,19 @@ import java.lang.invoke.MethodHandles
 import java.time.Instant
 import kotlin.random.asKotlinRandom
 import kotlin.random.Random
-import java.security.SecureRandom
 import net.eratiem.randogeddon.server.session.Placement
 import net.eratiem.randogeddon.database.CheatEntry
 import net.eratiem.randogeddon.database.CheatLogStore
 import net.eratiem.randogeddon.server.session.LiveSession
 import net.eratiem.randogeddon.server.session.LiveSessions
+import net.eratiem.randogeddon.server.session.require
 import net.eratiem.randogeddon.server.session.Spoilers
-import net.eratiem.randogeddon.server.session.placements
 import net.eratiem.randogeddon.server.util.logger
+import net.eratiem.randogeddon.server.util.secureRandom
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.server.session.stepLocation
+import net.eratiem.randogeddon.server.state.SlotHint
+import net.eratiem.randogeddon.shared.HintDetail
 import net.eratiem.randogeddon.shared.HintPick
 import net.eratiem.randogeddon.shared.CheatLogEntry
 import net.eratiem.randogeddon.shared.CheatNames
@@ -36,9 +38,13 @@ private val NEEDS_VALUE = setOf(CheatAction.ITEM, CheatAction.LOCATION, CheatAct
 
 /**
  * A word for MultiServer's console, which splits most commands like a shell (shlex): in double quotes, `\` and `"`
- * escaped. `/release` and `/collect` take the rest of the line as it is instead, so the name goes there unquoted.
+ * escaped, without control characters (a line break would start another command). `/release` and `/collect` take
+ * the rest of the line as it is instead, so the name goes there unquoted ([consoleText]).
  */
-internal fun consoleWord(text: String): String = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+internal fun consoleWord(text: String): String = "\"" + consoleText(text).replace("\\", "\\\\").replace("\"", "\\\"") + "\""
+
+/** [text] for the console as it is, without control characters. */
+internal fun consoleText(text: String): String = text.filterNot { it.isISOControl() }
 
 /** The server console command of a cheat. */
 internal fun cheatCommand(action: CheatAction, slot: String, value: String?): String {
@@ -47,8 +53,8 @@ internal fun cheatCommand(action: CheatAction, slot: String, value: String?): St
   return when (action) {
     CheatAction.ITEM -> "/send $target $what"
     CheatAction.LOCATION -> "/send_location $target $what"
-    CheatAction.RELEASE -> "/release $slot"
-    CheatAction.COLLECT -> "/collect $slot"
+    CheatAction.RELEASE -> "/release ${consoleText(slot)}"
+    CheatAction.COLLECT -> "/collect ${consoleText(slot)}"
     CheatAction.HINT -> "/hint $target $what"
     CheatAction.HINT_LOCATION -> "/hint_location $target $what"
     // [slot]: the world the key's location is in (Unlock without the placements is a /send, see runLock)
@@ -60,9 +66,10 @@ internal fun cheatCommand(action: CheatAction, slot: String, value: String?): St
 
 /**
  * One copy of [item] for the slot [slot] to hint: a placement of it whose location is neither checked ([checked]) nor
- * hinted ([hinted]) in its world; `null` when none is left. Archipelago's `/hint` would name every copy. [pick]: by
- * chance, or the first in [playthrough] (its steps' locations in order, as world to location); a copy the
- * playthrough doesn't have comes after those, in the spoiler log's order.
+ * hinted ([hinted]) in its world; `null` when none is left. Archipelago's `/hint` would name every copy. The copies at
+ * [first] (by world) come first, if one of them is left (a hint with its location names a copy hinted by its slot
+ * alone first). [pick]: by chance, or the first in [playthrough] (its steps' locations in order, as world to
+ * location); a copy the playthrough doesn't have comes after those, in the spoiler log's order.
  */
 internal fun pickHint(
   placed: List<Placement>,
@@ -73,18 +80,35 @@ internal fun pickHint(
   random: Random,
   pick: HintPick = HintPick.RANDOM,
   playthrough: List<Pair<String, String>> = emptyList(),
+  first: Map<String, Set<String>> = emptyMap(),
 ): Placement? {
-  val copies = unhinted(placed, slot, checked, hinted).filter { it.item == item }
+  val left = unhinted(placed, slot, checked, hinted).filter { it.item == item }
+  val copies = left.filter { it.location in first[it.finder].orEmpty() }.ifEmpty { left }
   if (pick == HintPick.RANDOM) return copies.randomOrNull(random)
   val order = playthrough.withIndex().associate { (n, step) -> step to n }
   return copies.minByOrNull { order[it.finder to it.location] ?: Int.MAX_VALUE }
 }
+
+/** The locations of [a] and of [b], by world. */
+internal fun both(a: Map<String, Set<String>>, b: Map<String, Set<String>>): Map<String, Set<String>> =
+  (a.keys + b.keys).associateWith { a[it].orEmpty() + b[it].orEmpty() }
 
 /** The placements of the slot's items that are neither checked nor hinted yet. */
 internal fun unhinted(placed: List<Placement>, slot: String, checked: Map<String, Set<String>>, hinted: Map<String, Set<String>>) =
   placed.filter {
     it.receiver == slot && it.location !in checked[it.finder].orEmpty() && it.location !in hinted[it.finder].orEmpty()
   }
+
+/**
+ * The placements of [slot]'s items that a hint can name: one of [items] (its game's item names) at a location of
+ * Archipelago's, one its world has ([locations]: each world's locations, checked or not, by its name). The spoiler log
+ * places a seed's events too (Hollow Knight's rooms and transitions, say), with neither an item nor a location of
+ * Archipelago's: a hint can't name those.
+ */
+internal fun hintable(placed: List<Placement>, slot: String, items: Collection<String>, locations: Map<String, Set<String>>): List<Placement> {
+  val known = items.toSet()
+  return placed.filter { it.receiver == slot && it.item in known && it.location in locations[it.finder].orEmpty() }
+}
 
 /** For the live feed: "Alice gave Mantis Claw to Alice-HK", "Bob (support) …" for anyone but an Administrator. */
 internal fun cheatText(admin: String, action: CheatAction, slot: String, value: String?, byRole: String = "administrator"): String =
@@ -103,7 +127,8 @@ internal fun cheatText(admin: String, action: CheatAction, slot: String, value: 
 /**
  * Cheats from the admin panel: items, checks, release and collect, and free hints if the session allows them. They
  * go to the session's server console; every one is logged with the admin's name and shown in its live feed. A hint
- * names one place: a location not hinted yet, or one copy of an item that is neither checked nor hinted.
+ * names one place: a location not hinted yet, or one copy of an item that is neither checked nor hinted (with its
+ * location, or only the world it is in: [itemHint]).
  */
 @Single
 class Cheats(
@@ -113,7 +138,7 @@ class Cheats(
   private val spoilers: Spoilers,
 ) {
   suspend fun view(id: String): CheatView {
-    val session = session(id).withPlaythrough()
+    val session = sessions.require(id)
     val tracker = session.tracker
     val running = runCatching { gameServer.state(id).status == GameServerStatus.RUNNING }.getOrDefault(false)
     return CheatView(
@@ -144,9 +169,9 @@ class Cheats(
    * location not checked yet (none without the spoiler log's placements).
    */
   private suspend fun keyPlacements(session: LiveSession, locked: List<Triple<String, String, String>>): Map<String, Placement> {
-    val text = runCatching { spoilers.of(session.id, session.seedName)?.text }.getOrNull() ?: return emptyMap()
+    val log = runCatching { spoilers.of(session.id, session.seedName) }.getOrNull() ?: return emptyMap()
     val open = session.tracker.read { openLocations() }
-    val placed = placements(text, open.keys + locked.map { it.third }.toSet())
+    val placed = log.placements(open.keys + locked.map { it.third }.toSet())
     return locked.mapNotNull { (slot, key, lockSlot) ->
       placed.firstOrNull { it.item == key && it.receiver == lockSlot && it.location in open[it.finder].orEmpty() }?.let { slot to it }
     }.toMap()
@@ -157,7 +182,7 @@ class Cheats(
    * lock says the server did it; without the placements the key given to the World Locks slot), or hinted. Logged and
    * shown under the locked slot, with where the key was.
    */
-  private suspend fun runLock(id: String, session: LiveSession, action: CheatAction, slot: String, admin: String, byRole: String) {
+  private suspend fun runLock(session: LiveSession, action: CheatAction, slot: String, admin: String, byRole: String) {
     val tracker = session.tracker
     val lock = tracker.read { lockedSlots() }.firstOrNull { it.first == slot }
       ?: throw SessionProblem(HttpStatusCode.Conflict, Problem.NO_SLOT, "slot" to slot)
@@ -169,10 +194,29 @@ class Cheats(
       action == CheatAction.UNLOCK -> "/send ${consoleWord(lockSlot)} ${consoleWord(key)}" to null
       else -> throw SessionProblem(HttpStatusCode.Conflict, Problem.NOT_A_LOCATION, "value" to key, "slot" to slot)
     }
-    if (!gameServer.command(id, command)) throw SessionProblem(HttpStatusCode.Conflict, Problem.SERVER_NOT_RUNNING)
-    logger.info("{} cheated in {} for {}: {}", admin, id, slot, command)
+    carryOut(session, command, action, slot, shown, admin, byRole, about = slot)
+  }
+
+  /**
+   * Runs [command] on [session]'s console and records it as [action] on [slot] with [shown] by [admin] ([byRole]): in
+   * the log (for the slot [about], if it is said), its cheat log and its live feed; an item hint of only the slot with
+   * the copy it named ([slotHint], whose location none of these has). Refused when no server runs.
+   */
+  private suspend fun carryOut(
+    session: LiveSession,
+    command: String,
+    action: CheatAction,
+    slot: String,
+    shown: String?,
+    admin: String,
+    byRole: String,
+    about: String? = null,
+    slotHint: SlotHint? = null,
+  ) {
+    if (!gameServer.command(session.id, command)) throw SessionProblem(HttpStatusCode.Conflict, Problem.SERVER_NOT_RUNNING)
+    logger.info("{} cheated in {}{}: {}", admin, session.id, about?.let { " for $it" }.orEmpty(), command)
     log.add(session.seedName, CheatEntry(Instant.now(), admin, action.name, slot, shown, byRole))
-    tracker.cheat(cheatText(admin, action, slot, shown, byRole), action, admin, byRole, slot, shown)
+    session.tracker.cheat(cheatText(admin, action, slot, shown, byRole), action, admin, byRole, slot, shown, slotHint)
   }
 
   /**
@@ -180,8 +224,7 @@ class Cheats(
    * spoiler log's placements, if it has them; checking one of those sends the item to the slot).
    */
   suspend fun names(id: String, slot: String): CheatNames {
-    session(id).withPlaythrough()
-    val session = session(id)
+    val session = sessions.require(id)
     val found = session.tracker.read { cheatNames(slot) } ?: throw SessionProblem(HttpStatusCode.NotFound, Problem.NO_SLOT, "slot" to slot)
     val hinted = session.tracker.read { hintedLocations() }
     // A hinted location isn't hinted again
@@ -193,15 +236,21 @@ class Cheats(
     val incoming = placed.filter { it.receiver == slot && it.finder != slot && it.location in open[it.finder].orEmpty() }
       .map { IncomingCheck(it.location, it.finder, it.item) }
       .sortedWith(compareBy({ it.item.lowercase() }, { it.world.lowercase() }, { it.location.lowercase() }))
-    // An item is hinted while a copy of it is neither checked nor hinted
-    val hintItems = unhinted(placed, slot, checked, hinted).map { it.item }.distinct().sortedBy { it.lowercase() }
-    return names.copy(incoming = incoming, placementsKnown = true, hintItems = hintItems)
+    // An item is hinted while a copy of it is neither checked nor hinted; by its slot alone while one isn't that either.
+    // Only the slot's items at real locations ([hintable]): the log's events aren't offered
+    val mine = hintable(placed, slot, found.items, both(open, checked))
+    fun items(hinted: Map<String, Set<String>>) =
+      unhinted(mine, slot, checked, hinted).map { it.item }.distinct().sortedBy { it.lowercase() }
+    val slotHinted = session.tracker.read { slotHintedLocations() }
+    return names.copy(
+      incoming = incoming, placementsKnown = true, hintItems = items(hinted), slotHintItems = items(both(hinted, slotHinted)),
+    )
   }
 
   /** The seed's placements from its spoiler log; empty without them (or without a log). */
   private suspend fun placed(session: LiveSession): List<Placement> {
-    val text = runCatching { spoilers.of(session.id, session.seedName)?.text }.getOrNull() ?: return emptyList()
-    return placements(text, session.tracker.read { openLocations() }.keys)
+    val log = runCatching { spoilers.of(session.id, session.seedName) }.getOrNull() ?: return emptyList()
+    return log.placements(session.tracker.read { openLocations() }.keys)
   }
 
   /**
@@ -209,14 +258,13 @@ class Cheats(
    * session's cheat hints (support gives them).
    */
   suspend fun run(id: String, request: CheatRequest, admin: String, byRole: String = "administrator", freeHints: Boolean = false) {
-    val session = session(id).withPlaythrough()
+    val session = sessions.require(id)
     val tracker = session.tracker
-    val seed = session.seedName
     if (session.finished) throw SessionProblem(HttpStatusCode.Conflict, Problem.SESSION_FINISHED)
     if (request.action in HINTS && !freeHints && session.options?.cheatHints != true) {
       throw SessionProblem(HttpStatusCode.Forbidden, Problem.NO_CHEAT_HINTS)
     }
-    if (request.action in LOCK_CHEATS) return runLock(id, session, request.action, request.slot, admin, byRole)
+    if (request.action in LOCK_CHEATS) return runLock(session, request.action, request.slot, admin, byRole)
     val names = tracker.read { cheatNames(request.slot) } ?: throw SessionProblem(HttpStatusCode.BadRequest, Problem.NO_SLOT, "slot" to request.slot)
     if (request.slot !in tracker.read { cheatSlots() }) {
       throw SessionProblem(HttpStatusCode.Conflict, Problem.SLOT_ALL_CHECKED, "slot" to request.slot)
@@ -230,10 +278,7 @@ class Cheats(
         throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_A_LOCATION, "value" to (value ?: "–"), "slot" to from)
       }
       val command = cheatCommand(CheatAction.LOCATION, from, value)
-      if (!gameServer.command(id, command)) throw SessionProblem(HttpStatusCode.Conflict, Problem.SERVER_NOT_RUNNING)
-      logger.info("{} cheated in {} for {}: {}", admin, id, request.slot, command)
-      log.add(seed, CheatEntry(Instant.now(), admin, request.action.name, from, value, byRole))
-      tracker.cheat(cheatText(admin, request.action, from, value, byRole), request.action, admin, byRole, from, value)
+      carryOut(session, command, request.action, from, value, admin, byRole, about = request.slot)
       return
     }
     if (request.action in NEEDS_VALUE) {
@@ -248,43 +293,59 @@ class Cheats(
     if (request.action == CheatAction.HINT_LOCATION && value in tracker.read { hintedLocations() }[request.slot].orEmpty()) {
       throw SessionProblem(HttpStatusCode.Conflict, Problem.ALREADY_HINTED, "value" to value!!, "slot" to request.slot)
     }
-    val command = if (request.action == CheatAction.HINT) itemHint(session, request.slot, value!!, request.pick) else cheatCommand(request.action, request.slot, value)
-    if (!gameServer.command(id, command)) throw SessionProblem(HttpStatusCode.Conflict, Problem.SERVER_NOT_RUNNING)
-    logger.info("{} cheated in {}: {}", admin, id, command)
-    val shown = value.takeIf { request.action in NEEDS_VALUE }
-    log.add(seed, CheatEntry(Instant.now(), admin, request.action.name, request.slot, shown, byRole))
-    tracker.cheat(cheatText(admin, request.action, request.slot, shown, byRole), request.action, admin, byRole, request.slot, shown)
+    if (request.action == CheatAction.HINT) {
+      val (command, slotHint) = itemHint(session, request.slot, value!!, names.items, request.pick, request.detail)
+      carryOut(session, command, request.action, request.slot, value, admin, byRole, slotHint = slotHint)
+      return
+    }
+    val command = cheatCommand(request.action, request.slot, value)
+    carryOut(session, command, request.action, request.slot, value.takeIf { request.action in NEEDS_VALUE }, admin, byRole)
   }
 
   /**
-   * The command of a hint for [item] of [slot]: one copy of it ([pick]), neither checked nor hinted, by its location
-   * (`/hint_location` in the world that holds it); Archipelago's own `/hint`, which names every copy, only without
-   * the spoiler log's placements.
+   * The command of a hint for [item] of [slot], with the copy it hints by its slot alone if it does: one copy of it
+   * ([pick]), neither checked nor hinted. With its location ([HintDetail.LOCATION]): Archipelago's hint of that
+   * location (`/hint_location` in the world that holds it), a copy hinted by its slot alone first (the hint names its
+   * location now, its row becomes Archipelago's). Only the slot ([HintDetail.SLOT]): a copy not hinted by its slot
+   * alone either, and a server message for every client's chat (`SessionState.chatLineOf`); the copy is recorded
+   * with the cheat. Without the spoiler log's placements the tracker can't know where a copy is: Archipelago's own `/hint`, which
+   * names every copy with its location, whichever [detail] is asked for (the page offers neither choice then).
+   * [items]: the slot's game's item names; a copy is one of the spoiler log's placements a hint can name ([hintable]).
    */
-  private suspend fun itemHint(session: LiveSession, slot: String, item: String, pick: HintPick): String {
-    val placed = placed(session)
-    if (placed.isEmpty()) return cheatCommand(CheatAction.HINT, slot, item)
+  private suspend fun itemHint(
+    session: LiveSession,
+    slot: String,
+    item: String,
+    items: Collection<String>,
+    pick: HintPick,
+    detail: HintDetail,
+  ): Pair<String, SlotHint?> {
+    val all = placed(session)
+    if (all.isEmpty()) return cheatCommand(CheatAction.HINT, slot, item) to null
+    // The next copy is the playthrough's: not before the spoiler log has it (the page doesn't offer it until then)
+    if (pick == HintPick.NEXT && !session.playthroughReady) throw SessionProblem(HttpStatusCode.Conflict, Problem.PLAYTHROUGH_NOT_YET)
     val checked = session.tracker.read { checkedLocations() }
+    val placed = hintable(all, slot, items, both(session.tracker.read { openLocations() }, checked))
     val hinted = session.tracker.read { hintedLocations() }
+    val slotHinted = session.tracker.read { slotHintedLocations() }
     // The playthrough's steps in order, sphere by sphere (world to location)
     val playthrough = if (pick != HintPick.NEXT) emptyList() else runCatching {
       spoilers.of(session.id, session.seedName)?.spoiler?.spheres.orEmpty()
         .flatMap { sphere -> sphere.entries.mapNotNull { stepLocation(it)?.let { (location, world) -> world to location } } }
     }.getOrDefault(emptyList())
-    val copy = pickHint(placed, slot, item, checked, hinted, random, pick, playthrough)
-      ?: throw SessionProblem(HttpStatusCode.Conflict, Problem.NO_UNHINTED_COPY, "value" to item, "slot" to slot)
-    return cheatCommand(CheatAction.HINT_LOCATION, copy.finder, copy.location)
+    val copy = when (detail) {
+      HintDetail.LOCATION -> pickHint(placed, slot, item, checked, hinted, random, pick, playthrough, first = slotHinted)
+      HintDetail.SLOT -> pickHint(placed, slot, item, checked, both(hinted, slotHinted), random, pick, playthrough)
+    } ?: throw SessionProblem(HttpStatusCode.Conflict, Problem.NO_UNHINTED_COPY, "value" to item, "slot" to slot)
+    if (detail == HintDetail.LOCATION) return cheatCommand(CheatAction.HINT_LOCATION, copy.finder, copy.location) to null
+    val (slotHint, line) = session.tracker.read {
+      slotHintOf(copy.receiver, copy.finder, copy.item, copy.location)?.let { it to chatLineOf(it) }
+    } ?: throw SessionProblem(HttpStatusCode.Conflict, Problem.NO_UNHINTED_COPY, "value" to item, "slot" to slot)
+    return line to slotHint
   }
 
   /** Which copy a hint names. */
-  private val random: Random = SecureRandom().asKotlinRandom()
-
-  /** The cheats (hints among them) wait for the spoiler log's playthrough, completed after the seed. */
-  private fun LiveSession.withPlaythrough(): LiveSession =
-    takeIf { it.playthroughReady } ?: throw SessionProblem(HttpStatusCode.Conflict, Problem.PLAYTHROUGH_NOT_YET)
-
-  private fun session(id: String): LiveSession =
-    sessions.get(id) ?: throw SessionProblem(HttpStatusCode.NotFound, Problem.NO_SESSION, "id" to id)
+  private val random: Random = secureRandom.asKotlinRandom()
 }
 
 /** Who ran a cheat as the log and the feed show it: an Administrator by name, the others with their role. */

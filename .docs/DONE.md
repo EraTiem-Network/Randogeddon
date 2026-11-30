@@ -1073,3 +1073,669 @@ games' real map images moved to Later.*
 - [x] The Overview's *Slots* tile counts locked slots as not started (0.22.3)
 - [x] A slot's panel in tabs: *Checks* (available, remaining), *Map*, *Transported items* (sent, received),
       *Connections* (0.22.3; the map 0.22.4)
+
+## Phase 23: Full Code Review & Security Check (done)
+
+*Asked for on 2026-11-21, started on 2026-11-22, closed on 2026-11-28 with 0.23.11. What was left of it is in
+[TODO.md](TODO.md) under Phase 24.*
+
+- [x] The map and the available checks failed on live for a session with a game whose regions aren't named with
+      text (reported by the user on 2026-11-22: "the map does not work"): fixed, and a map that fails no longer
+      takes the available checks with it (0.22.4.1)
+- [x] `scripts/deploy.sh --switch`: the server switched to a version's images as published, nothing built (asked
+      for on 2026-11-22, after 0.22.4 went live by a rebuild of what was in the registry already) (0.22.4.1)
+- [x] 0.23.1: the tracker (logins, roles, the API, its limits, share links, bridge keys, mails, the CLI, the session
+      state). Scanned: no high finding, 11 medium, 41 low (52 in all, some found by both scanners)
+    - Decided by the user (2026-11-22), each a change of behaviour:
+        - Whoever loses their last slot in a session loses the open-to-all slots' passwords too (renewed); timing
+          out, suspending or deleting an account renews the passwords of the slots only they played
+        - Forwarded headers are believed only from configured proxies (a new setting, `TRUSTED_PROXIES`; unset: as
+          before)
+        - No e-mail addresses in the tracker's log: accounts by ID or name
+        - Support can no longer restart a stopped spoiler-log run (Session-Managers and Administrators can); the
+          panel never offered it to support, only the route did
+        - A Session-Manager's invitation whose mail fails leaves no half-made account: the retry works
+        - The new-session routes (overview, ID check, YAML inspection) paced per user
+        - Administrators only through Authentik ("never allow password logins"): an Administrator by password exists
+          only with an opt-in setting, which the demo and local testing set; without Authentik and without it,
+          nobody is an Administrator and `admins --create` refuses. Where it's on: granting the flag or resetting
+          two-factor ends the account's other logins
+    - The findings (F: the review's, O: the security scan's), all fixed and tested unless said below:
+        - Security, medium:
+            - [x] F1/O2: the 96 MB seed upload is read before the Administrator check (any login can exhaust memory)
+            - [x] F2/O4: the mail limit counts by name: a rename resets it
+            - [x] F3/O5: e-mail addresses can be probed for accounts without limit (invite, address change)
+            - [x] F4/O3: a share link's streams aren't counted (no cap as logged-in ones have)
+            - [x] O1: a login that never passed a second factor can become an Administrator's (see the decision above)
+            - [x] F7: an open slot keeps its password when a player leaves the session; a kept-out account's too
+        - Correctness, medium:
+            - [x] F5: one malformed session event stops a session's tracker for good
+            - [x] F6: a failed database read wipes a session's setup, finish state and time until the next read
+        - Security, low:
+            - [x] F8/O9: three Administrator-only checks ask the account, not the login (logic and Minecraft logs,
+                  direct hosting)
+            - [x] F9: a session stream keeps the Administrator flag from when it opened
+            - [x] F10/O10: the gateway's error text (its internal address) reaches players and watchers
+            - [x] F17: the provider's webhook resets two-factor of accounts no longer Administrators
+            - [x] F18: OIDC hardening (the discovery's issuer compared, key reloads paced, visibility of the keys)
+            - [x] F19: two-factor codes on the account routes aren't counted per account
+            - [x] F20/O7: the current password can be guessed without limit on the password change
+            - [x] O8: wrong passwords counted by what was typed (name and address count apart)
+            - [x] F21/O12: a console line can carry line breaks (forged log lines, extra commands)
+            - [x] F22/O6: `X-Forwarded-For` is believed from any peer (see the decision above)
+            - [x] F23/O12: e-mail addresses in the log (see the decision above)
+            - [x] F24/O11: the address pattern lets `<`, `>` and control characters through; a provider's address is
+                  stored unchecked
+            - [x] O13: support can restart the spoiler run (see the decision above)
+            - [x] O14: the new-session routes are costly and unpaced (see the decision above)
+        - Correctness, low:
+            - [x] F11: two error wrappers miss each other's exceptions (500 instead of 404 on some routes)
+            - [x] F12: two guards may answer the same call
+            - [x] F13: another user's failed create removes a running creation's stage
+            - [x] F14: two creates of the same ID at once can both pass the check
+            - [x] F15: a sign-up that loses the name race burns its invitation
+            - [x] F16: a Session-Manager's failed invitation blocks the retry (see the decision above)
+            - [x] F25: smaller ones (a leaked socket on a failed TLS handshake, `@Volatile` on the tracker's last
+                  error, the refresh skipped when a disconnect fails, no keepalive on the manage stream, the CLI
+                  printing a refusal object, one account's failure ending the cleanup's pass, two managers removing
+                  each other at once)
+        - Optimisation:
+            - [x] F26: an HTTP client per session that is never closed
+            - [x] F27: seven database queries per session every 10 s, finished ones too; `room.json` read again and
+                  again
+            - [x] F28: the summary's hot path (`lockSlots`, the progression checks, `total`, `people()`)
+            - [x] F29: the spoiler log parsed again per request
+            - [x] F30: smaller ones (every account's activity loaded for one, Argon2 on the request thread, the
+                  bridge's directory listed per request, the limits' map)
+        - Duplication:
+            - [x] F31: hex encoding and `SecureRandom` in several places
+            - [x] F32: the session lookup, nine times
+            - [x] F33: `GameServerClient`'s answer handling, sixteen times
+            - [x] F34: route helpers (the user ID, `?since=`, the attachment header, the webhook's token check)
+            - [x] F35: session predicates (still locked slots, "manages", the pick list of users)
+            - [x] F36: inside single files (the cheats' carrying out, the feed's append, the OIDC key retry, the
+                  login-check loop)
+            - [x] F37: four hand-made expiring maps: one `ExpiringMap` (0.23.2.9)
+            - [x] F38: misplaced KDoc
+    - Not as the finding said, or only in part:
+        - F6: the by-name match stays for seeds from before Phase 4 (a setup without options and members), since
+          every session has a setup row; a session made in the panel is matched by its members only
+        - F22: only the client address follows `TRUSTED_PROXIES` (see TODO, left from 0.23.1)
+        - F27: finished sessions aren't skipped in the refresh: batched, they cost nothing more, and their roles
+          stay current
+        - F30: Argon2 stays where it is in the CLI (it has no request thread)
+        - O1: as the user decided (the opt-in setting), not a second factor per login
+- [x] The top panel's status pills say what they are: `<icon> Game server: <state>`, `<icon> Logic: <state>` (asked
+      for on 2026-11-22) (0.23.1)
+- [x] The check maps are cut off to the right: scrollable (reported by the user on 2026-11-22): a bar along the
+      map's bottom, and the map dragged with the mouse (0.23.1.1)
+- [x] The share links' streams per address set by Administrators like the other settings (asked for on
+      2026-11-22) (0.23.1.1)
+- [x] `GET /api/me` says `administrator` by whether this login may act as one, not by the account's flag (left from
+      0.23.1; decided by the user on 2026-11-22: "WebApp and BE are ours") (0.23.1.1)
+- [x] The map's lines (asked for on 2026-11-22): they don't cross boxes or each other, run straight with tight
+      turns, and a box with several targets sends one line that branches off to them (0.23.1.1)
+    - Done as a tree from the start; a box's other connections have no line and are marked on hover
+- [x] 0.23.1 checked end to end (2026-11-22): its published images started and logged the demo's admin in before it
+      went live; the demo ran on it with 0.23.1.1 (both sessions created and played, every slot's map, no errors)
+    - Found by it: the demo's three logins met the login limit, which counts by address since 0.23.1 (by host
+      name before: in Docker a container's own name); the demo's admin keeps its login now (0.23.1.1)
+- [x] 0.23.2: the gateway and its tunnel, the findings fixed without the user (0.23.2; nine more wait for the
+      user's decision, see TODO):
+        - Security:
+            - [x] G1 (high): MultiServer's output kept at any line length; any packet passed on before a `Connect`
+            - [x] G2 (high, the size part) / S7: chat lines and link events kept whole (1 MiB each) in memory, the
+                  log and the database
+            - [x] G3/S3 (high): before its `Connect` a frame may hold tens of thousands of `GetDataPackage`
+                  packets, each answered with megabytes; the wake waits outside the limit
+            - [x] G13: taking someone off a slot can miss their connection
+            - [x] G14/S10: the slot's password compared with `!=`
+            - [x] G15: the slot locks fail open at the first read
+            - [x] G16: a release's name becomes a path without being an installed release
+            - [x] G17: parts of a seed zip and of an APWorld read whole into memory
+            - [x] G25: names and console lines logged as they came
+            - [x] S12: every anonymous `Connect` costs a file read (and a database query without passwords)
+        - Correctness:
+            - [x] G4: ending a logic while it is built blocks a build place and the APWorld library for 30 minutes
+            - [x] G5: a killed game server, or one whose process can't start, leaves its state behind
+            - [x] G6: deleting a session deletes the Minecraft worlds of other sessions whose ID starts the same
+            - [x] G7: after one late answer of the logic, every later answer belongs to the question before
+            - [x] G12: the game servers' `stop` events get lost when the gateway stops or kills one
+            - [x] G19: sleep and wake look at the state before they take the lock
+            - [x] G20: the tunnel's and the minecraft service's errors aren't caught where they are expected
+            - [x] G21: a deleted session leaves its generation running and its logs to the next of the same ID
+            - [x] G22: two generations for one session at once; a cancelled one that still waits
+            - [x] G23: a cut-off seed upload answers 500
+            - [x] G24 (the rest): a process without a time limit, what a kill leaves
+            - [x] G26: the game servers end one after the other when the gateway stops
+            - [x] G27: a client's own fault logged as "MultiServer not reachable"
+        - Optimisation and duplication:
+            - [x] G28: the relay decodes and encodes every frame twice
+            - [x] G29: six places start a Python process, each its own way
+            - [x] G30: the whole APWorld library copied at every first generation
+            - [x] G31: an uploaded APWorld unpacked up to four times
+            - [x] G32, G33: `stages.json` and `room.json` read again and again
+            - [x] G34, G35: small things twice, smaller needless work
+    - How: three fixers at once, each in its own files (the public side, the processes, the files and the internal
+      API), then one that connected what they left for each other's files
+    - Chosen by the fixers: 32 packets before a `Connect`; 2,000 characters a log line, 1,000 a kept text; a
+      spoiler log of 64 MB and an APWorld of 1 GB unpacked at most
+- [x] 0.23.2.1: the gateway's findings that waited for the user, built as decided on 2026-11-22 (asked one by one):
+    - [x] S1/G8 (high): Archipelago's Python as a user of its own in the gateway's image, so APWorld code can't
+          read the gateway's secrets
+    - [x] S2/G10 (high): the minecraft service gets a token of its own (`MINECRAFT_TOKEN`) that only its own
+          routes accept, and only `data/minecraft/` mounted
+    - [x] G9/S6: a room password per game server that only the gateway and the tracker know (the user chose it
+          over listening on localhost only)
+    - [x] G11/S4/S5: at most 32 connections that haven't joined yet per address (an IPv6 network as one); a
+          sleeping game server is woken only by a `Connect` with a slot's right password
+    - [x] G18/S8: the gateway's database role may insert only the kinds of events it writes itself (a migration)
+    - [x] S11: `!admin` removed: no server password is passed to a game server any more (`AP_ADMIN_PASSWORD`
+          goes); remote commands only through the panel's console
+    - [x] G24: `init: true` for the gateway's and the minecraft service's containers
+    - [x] Game servers and generations marked for the kernel, so that one of them is ended when the gateway's
+          container runs out of memory, not the gateway with every session
+    - Decided to stay as they are (the user, 2026-11-22):
+        - G2 (the rate part): no cap on how many chat lines and link events are kept (the size cut is enough)
+        - S9: refusals keep Archipelago's answers (`InvalidSlot`, `InvalidPassword`): clients show them to players
+    - Checked end to end in the demo (2026-11-22), with 0.23.2: the processes' users, capabilities and out-of-memory
+      scores; the gateway's environment closed to Archipelago's user; the simulated players through the new rules
+      before a `Connect`; the tracker with the room password; a direct connection to a game server refused; a
+      sleeping session answering from what was kept and waking only for a right password (2 s)
+    - Found by the image's build: a test took a killed process that nobody collected (a zombie, where no init runs)
+      for a running one; it passed outside the image
+- [x] The map sized up by a button: over the whole window, then to full screen (asked for on 2026-11-22)
+      (0.23.2.2)
+- [x] The live feed pinned (asked for on 2026-11-22): a pin on the feed keeps it on every view (Management panel,
+      spoiler log, account), there as a floating window that can be moved and folded (the user's choice) (0.23.2.3)
+- [x] Every copy says that it copied (asked for on 2026-11-22: users were confused without): the dashboard's copy
+      buttons and menus, the panel's, the bridge's page (0.23.2.3)
+- [x] The spoiler page and the hints without waiting for the playthrough (asked for on 2026-11-22, the user's
+      frame): with level 1 the page shows the whole log (Archipelago's level 1 has no spheres). Once level 2
+      finished: a tab for the playthrough as it was (tab 1 everything, tab 2 the playthrough, opened first); level
+      3: another tab for the paths. The hint's *next* is offered only with a playthrough, otherwise only by chance;
+      hints and cheats don't wait for level 2 any more. Levels 2 and 3 run in the background as before (0.23.2.4)
+- [x] Lighter builds (asked for on 2026-11-22: the demo's builds were stopped for low memory, the IDE can't be
+      closed while a session runs; the user chose): native-image's heap capped (6 GB), the demo's builds quick,
+      and a demo on published images with only the web app built (`DEMO_IMAGES`) (0.23.2.5)
+- [x] The map marks what is blocked (asked for on 2026-11-22): a region the slot's logic can't reach now (and the
+      line into it) is shown as blocked, e.g. an area without checks that opens with an item still to come. Not
+      by whom. For sure: from the logic run's own state (the regions it reaches with the items received), with the
+      available checks (0.23.2.6)
+- [x] The map more compact (asked for on 2026-11-22: "currently it's crazy spread out") (0.23.2.6)
+- [x] The sent and received pills count all items (asked for on 2026-11-22: they showed progression only and
+      didn't match the slot's lists) (0.23.2.6)
+- [x] The pinned live feed moves on the dashboard too (asked for on 2026-11-22: "I cannot move it around in
+      dashboard"): pinned, it is the floating window on every view; where it was moved to is remembered (0.23.2.7)
+- [x] The spoiler page's full log and paths as views like the playthrough's (asked for on 2026-11-22) instead of
+      plain text; the text keeps a tab of its own (0.23.2.8)
+- [x] What the reviews of the tracker and the gateway and the steps of 2026-11-22 left (0.23.2.9; the user on
+      2026-11-23: "let's continue fixing/checking every point in TODO"):
+    - [x] The map's tree prefers the open ways (the user's choice): an open region hangs under an open box
+    - [x] A copy says *Copied* only when the browser took it
+    - [x] A Minecraft Dig patch is read as a stream with a limit, not whole
+    - [x] Whether a Minecraft server's session is finished: asked once per session every 30 s, not every 3 s
+          per server
+    - [x] The tracker's tests against a database: a harness (`:server:integrationTest`) and ten tests for the
+          mail limit's probes, the failed invitation, the provider's sync, the logins ended when an
+          Administrator's rights change, a creation's reserved ID
+    - [x] Seen in the demo: the hover text of a blocked box, the map in its small panel, the *received* and
+          *sent* pills against the slot's lists (39 and 55, as listed), the pinned feed moved on the dashboard
+          and in its place after a reload, the spoiler page's views and their search, a copy on `localhost`
+          with the clipboard allowed
+    - Decided by the user on 2026-11-23: the pinned feed stays the top panel's session's (also while the
+      Management panel shows another); one user per session for Archipelago's processes: later (see TODO)
+    - As decided on 2026-11-22: `v0.23.2` keeps its tag and pre-release without images (0.23.2.1 has everything
+      in it)
+    - Dropped by the user on 2026-11-22: a slot's lists and map with the checks in other worlds that hold its
+      items; saying who blocks a region (the map only says that it is blocked)
+- [x] 0.23.3: Randogeddon Bridge reviewed (0.23.3) (the key, the relays, the tunnel, its page, the downloads' signing). Scanned on
+      2026-11-23: no high, 7 medium, 24 low (31 in all, some found by both; B: the review's, S: the security
+      scan's)
+    - Decided by the user on 2026-11-23: the key is tied to its server, and nothing goes out over plain http or
+      ws but to localhost (B2, S3, B7, S6); sessions with only open-to-all or hosted slots are offered too (B3);
+      the bridge stays while a game is connected and says so on its page (B10); the signing key's fingerprint in
+      the web app and the docs (B12, S2: the cheap variant); `/bridge/info` carries the name, old bridges may
+      break (B17); a session's title with its ID as a detail (B21); a release refuses unsigned builds (B11, S8)
+    - [x] B1, S1 (medium): closing a relay, logging out or an ended key doesn't end the games connected through it
+    - [x] B2, S3 (medium): the saved key is sent to whatever `-server` names, also over plain http; that
+          server's 401 then wipes it
+    - [x] B3 (medium): a player whose slots are only open-to-all or hosted ones isn't offered the session
+    - [x] B4 (medium): any 401 counts as "the key is gone": an outage wipes the key and closes every relay
+    - [x] B5 (medium): a refused tunnel shows "Connected", loses the gateway's reason, never fetches a renewed key
+    - [x] S2, B12 (medium): the download check is circular (builds, checksums, signature and key from one place)
+    - [x] B6: answers that arrive late are applied to a login they don't belong to
+    - [x] B7, S6: a slot's password or the tunnel key goes wherever the connection answer says, also over ws
+    - [x] B8, S4, S5: the page's token is a cookie for all of 127.0.0.1 and on the browser opener's command line
+    - [x] B9: a second start empties the running bridge's log; the lock file stays after a failure
+    - [x] B10: the bridge quits ten seconds after its tab is gone, also when the browser only discarded it
+    - [x] B11, S8: a release can go out with unsigned builds; publishing never checks the signature
+    - [x] B13: `check` throws the account's look away whenever `/bridge/info` fails once
+    - [x] B14: `BridgeKeys.make` counts, then inserts: two requests at once pass the limit of ten
+    - [x] B15: every refusal with `InvalidPassword` or `InvalidSlot` starts a dashboard call of its own
+    - [x] B16: the relay parses every frame from the server in full to find two packet names
+    - [x] B17: an idle bridge costs the tracker two requests and six database statements every 15 s
+    - [x] B18: after one side ends, the close code for the other races with the context's cancel
+    - [x] B19: the same things written twice in the bridge
+    - [x] B20: what a build's file is called is decided in three places
+    - [x] B21: smaller ones (the title that is the ID, bodies without a limit, the font cache, the log filled by
+          refused origins, Ctrl+C waiting for a hanging check, two starts in the same instant)
+    - [x] S7: redirects can carry the tunnel key or the bearer key along
+    - [x] S9: no cap on a relay's or tunnel's connections, refetches without a bound
+    - [x] S10: the Go build image pinned by tag, not digest; no vulnerability scan of the Go dependencies
+    - Fixed by three Opus fixers (the bridge; the tracker, database, shared code and web app; the scripts and the
+      build stage), each finding with its test where one could be written; the Go image's digest by the main
+      session. Not as the finding said, or only in part: S5 (the code on the command line: once, five minutes);
+      B3 needed nothing in the tracker; B16 without a benchmark; S10's scan in `audit.sh`, not in the image build
+    - Tried: `gofmt`, `go vet`, `go test -race` in the bridge's build image; the tracker's tests and its tests
+      on PostgreSQL (the key limit with twenty requests at once); the publish check with an unsigned build, a
+      signed one, a key ID without its key, an `http://` registry, a wrong version
+- [x] 0.23.4: the database reviewed (0.23.4). Scanned on 2026-11-23: no high, 9 medium, 26
+      low (35 in all, some found by both; D: the review's, S: the security scan's). Live was checked for D1 / S1:
+      both its programs have roles of their own, neither is a superuser
+    - Decided by the user on 2026-11-23: roles of their own by default, a password derived where none is set
+      (D1, S1, D24); the gateway's event inserts tightened by a migration (S2, D13); a connection limit on its
+      role and timeouts on both programs' connections (S3, D5); a restart replays events from the snapshot's
+      position, old events pruned (D4); foreign keys from events and snapshots to their session (D10, S10, D15);
+      unique indexes for invitations and pending addresses (D11); the old recovery codes deleted (S6); login
+      links pruned, a deleted account's name and preferences cleared (D20); UTC pinned in code, no change of the
+      columns (D21); dumps written to a temporary name, the restore stopping at an error, no encryption (S7, S8,
+      D22); a network of its own for the database (S9, D23)
+    - [x] D1, S1, D24 (medium): without its own role's password the gateway is the database's superuser; the
+          default role names differ between the service that makes a role and the one that logs in
+    - [x] D2 (medium): `SessionSetupStore.create` takes over an existing session that has the same seed
+    - [x] D3 (medium): `GatewayRole.ensure` on the tracker's own role takes the tracker's rights away
+    - [x] D4 (medium): nothing prunes `session_events`, and every tracker start replays all of it
+    - [x] D5, S3 (medium): no time limits in the pool; the gateway's role without a connection limit, able to
+          hold locks the tracker waits on
+    - [x] D6 (medium): every tracker start re-creates the policy and re-grants everything (a lock the gateway's
+          inserts queue behind)
+    - [x] S2, D13 (medium): the gateway's inserts into `session_events` are bounded only by their kind
+    - [x] D7: events can be passed over for good (read by ID, IDs given before the commit)
+    - [x] D8: `saveLive` can write a live snapshot over the archive
+    - [x] D9: the session time's count reads, then writes
+    - [x] D10, S10, D15: deleting a session is four transactions; leftovers show in the next session of that ID;
+          three stores make a session row on their own
+    - [x] D11: one invitation and one pending address per user is kept by code only
+    - [x] D12: `EmailChangeStore.take` selects, then deletes (noted by the tracker's scan)
+    - [x] D14: a gateway role no longer used keeps its login and its rights
+    - [x] D16: check-then-insert where the database could decide
+    - [x] D17, S4: the gateway role's password travels as SQL text at every start
+    - [x] D18: the gateway can meet a schema older than its code
+    - [x] D19: reads fetch password hashes and TOTP secrets they don't use, every 10 seconds
+    - [x] D20: used login links and deleted accounts' rows are never removed
+    - [x] D21: the times are `timestamp` without a zone, written in the JVM's zone
+    - [x] D22, S8: a dump that failed looks like one that worked; the restore doesn't notice errors
+    - [x] D23, S9: the database listens to every container of the project; the superuser may log in over the
+          network
+    - [x] D25: what the tests don't cover
+    - [x] S5: SQL with its values in the tracker's log
+    - [x] S6: recovery codes from before the keyed hash can be cracked from a dump
+    - [x] S7: the dumps lie beside the key that unlocks their secrets (decided: no encryption)
+    - The gateway's default password is derived from `INTERNAL_TOKEN`, not from `POSTGRES_PASSWORD` as first
+      decided (the fixer's reason: a suffix can be taken off, so the gateway would hold the superuser's password;
+      the user on 2026-11-23: keep it)
+    - Fixed by two Opus fixers (the code of the database, the tracker and the gateway with the migration V29;
+      the compose files and the dumps), the web app's part of the time zone by the main session. Not as the
+      finding said, or only in part: S6 deletes the recovery codes of every account with two-factor login from
+      before 2026-11-17 (the table can't tell the old form); D19 in part; D4 prunes with the session, not by age
+    - Tried: all unit tests; 54 tests of the database module and 15 of the tracker on PostgreSQL (V29 on data in
+      the old shape; the gateway's role and what it is refused; writers at once; a restore without rights); the
+      demo on its database from before (schema 28, all the superuser's): both roles made, the tables given to
+      the tracker's, V29 run, the gateway with ten connections at most, the minecraft service without a way to
+      the database, the superuser refused over the network, a time zone kept by the native tracker; a dump
+      taken as the script does and restored into a scratch database with the documented command
+- [x] Dates and times in the user's time zone (asked for on 2026-11-23, with D21): the web app's views already
+      show them in the browser's zone; the mails said UTC. Decided by the user: a time zone per account (the
+      browser's, stored at login), used in the mails; an address without an account and the command line keep UTC (0.23.4)
+- [x] 0.23.5: the web app reviewed (0.23.5). Scanned on 2026-11-23: 1 high, 15 medium, 28 low (44 in all, some found by both; W: the
+      review's, S: the security scan's)
+    - Decided by the user on 2026-11-23: the tracker checks a request's origin and the login cookie gets the
+      `__Host-` prefix, everyone logged out once (S1); a running session's spoiler log asks before it shows,
+      by a direct link and in the support's panel too (S3); the spoiler page opens on its first tab; a logout
+      that didn't go through says so and stays (W3, S4); unsafe characters removed from chat lines and names so
+      nobody can fake messages (W6, S7); complete by counts, the panel's session info with them (W4); with one
+      session, straight to it and no session switch (W21); labels, Enter to submit, Tab consistent with a
+      clearly visible focus, a text selection staying in its panel (W30); file pickers with a limit and a
+      message, each kind of file remembering its folder (W11, S10); a sphere's steps a page at a time (W13); a
+      person's panel on the share-link page (W25)
+    - [x] W1 (high): after a tracker restart an open dashboard stays on its old state until reloaded
+    - [x] W2 (medium): after a login that ended, logging in again leaves the dashboard empty
+    - [x] W3, S4 (medium): logging out shows the login form even when the server never heard of it
+    - [x] W4 (medium): "complete" is decided from a rounded percentage
+    - [x] W5 (medium): a creation the tracker no longer knows keeps the form in "generating" for ever
+    - [x] W6, S7 (medium): a chat line reaches the feed as it was sent (any length, line breaks, bidi controls)
+    - [x] W7 (medium): the slot and person panels load every slot's whole detail again on every summary push
+    - [x] W8 (medium): the map redraws everything, and lays out every label again, on each pointer move
+    - [x] W9 (medium): the panel's sections poll every 3 s for ever
+    - [x] W10 (medium): overlapping YAML checks: a late answer overwrites a newer one
+    - [x] W11, S10 (medium): the file picker reads whatever is picked into memory and fails silently
+    - [x] W12, S9 (medium): the service worker stores every GET it sees and never removes anything; under a path
+          prefix it would keep API answers
+    - [x] W13 (medium): the playthrough filters every step on each recomposition; "Unfold all" composes all
+    - [x] S1 (medium): only the cookie's SameSite protects against forged cross-site requests
+    - [x] S2 (medium): no npm lock file is committed; every image build resolves webpack's dependencies afresh
+    - [x] S3 (medium): a direct link shows a running session's spoiler log without the panel's confirmation
+    - [x] W14, S6: IDs and tokens from the URL's hash go into request paths as they are (`..` among them)
+    - [x] W15: filters and a shown password survive a change of session
+    - [x] W16: the map's hover uses the checks of when it was first drawn
+    - [x] W17: the login forms have no `method`
+    - [x] W18, S8: the content policy allows more than the page uses; the provider's link opened unchecked
+    - [x] W19: failures that are ignored or shown wrongly
+    - [x] W20: buttons that can be pressed twice while their request runs
+    - [x] W21: "All sessions" does nothing for someone with exactly one running session
+    - [x] W22: while the tracker is away each open dashboard asks four things every 2 s
+    - [x] W23: what a logout leaves behind in the browser and the page
+    - [x] W24: two of the five log pollers don't notice a log that starts again
+    - [x] W25: on the share-link page a person's header looks clickable and isn't
+    - [x] W26: where the app hides or shows by role, and what guards it in the tracker
+    - [x] W27: the same patterns written several times
+    - [x] W28: texts no code reads, dead code, small leftovers
+    - [x] W29: files that grew too large to follow
+    - [x] W30: keyboard and screen-reader basics
+    - [x] W31: smaller things in hot paths
+    - [x] W32: the web app has no tests
+    - [x] W33: small leftovers in `index.html` and `page.js`
+    - [x] S5: a login link or an invitation opened while logged in stays unused in the URL; a malformed `%`
+          stops the login form
+    - [x] S11: share and e-mail tokens stay in the URL (by design; noted)
+    - Fixed in two waves by five Opus fixers (the UI helpers and the tracker's side first; then the app's core,
+      the dashboard, the panel and account pages), three call sites and the focus ring's colour on the top panel
+      by the main session. Not as the finding said, or only in part: S2 (see TODO); W29 for two files; W32
+    - Tried: all unit tests, the tracker's 16 tests on PostgreSQL; in the demo: the dashboard, the Management
+      panel, the new session's form, the map after its rewrite (blocked regions, the hover's marks, enlarged),
+      the spoiler page asking and opening on *Everything*, Tab's ring through the panel, no complaint of the
+      content policy in the browser's console
+- [x] 0.23.6: Archipelago's wrappers and World Locks reviewed (0.23.6). Scanned on 2026-11-23: 3 high, 17 medium, 25 low
+      (45 in all, some found by both; A: the review's, S: the security scan's)
+    - Decided by the user on 2026-11-23: an opened world's keys reach the logic, and the rebuild is checked
+      against the seed's own order: a slot that doesn't fit keeps its numbers, with a warning nobody overlooks
+      (A1, A5, A6); a YAML that could roll the locks' game is refused, a second locks slot too (S3); a slot's name
+      Archipelago would change is refused (A10); a save that can't be read stops the game server with a reason,
+      a copy of the last readable one kept, cleaned up with the session (A7); `!getitem` off for everyone (A30).
+      World Locks itself is only mended (the filler it chose, not another of its name: A2): its successor comes
+      in Phase 24
+    - [x] A1 (high): the logic never has a World Key: an opened world shows 0 available and a blocked map
+    - [x] A2 (high): World Locks removes pool items by equality: a progression copy instead of the filler
+    - [x] S1 (high): the gateway follows symbolic links Archipelago's user can plant in the folders both write
+    - [x] S2, A15 (medium): Archipelago's directory belongs to its processes' user (its code replaced for good)
+    - [x] S3 (medium): a player can add a World Locks slot by a weighted `game:`
+    - [x] S4 (medium): no limit on processes or disk for Archipelago's user
+    - [x] S5 (medium): Python start-up files in that user's own folder run at every start
+    - [x] A3 (medium): `spoiler_run.py`'s fallback runs on a multiworld Archipelago left damaged
+    - [x] A4, S9 (medium): the room password in plain in Archipelago's own log file
+    - [x] A5 (medium): what "available" can get wrong (twelve ways)
+    - [x] A6 (medium): the rebuild is trusted when the location IDs match
+    - [x] A7 (medium): a save that can't be read makes MultiServer start anew and overwrite it
+    - [x] A8 (medium): nothing fixes Python's hash order: the runs of one seed can build different worlds
+    - [x] A9 (medium): a seed doesn't record which World Locks built it
+    - [x] A10 (medium): a slot's name over 16 characters or with a placeholder is another name in the seed
+    - [x] A11, S11 (medium): a chat line can add or remove a "player" of a hosted Minecraft server
+    - [x] A12 (medium): World Locks' `remove` leaves the locked world's regions reachable
+    - [x] A13 (medium): the logic's answer glued to a half-written line is lost; later questions wait a minute
+    - [x] A14 (medium): `minecraft_host.py` starts, prepares and deletes a server without a lock per server
+    - [x] A16: early keys that find no early location are silently not early; all worlds locked fails late
+    - [x] A17: the lock lives in rules on the origin's exits and locations (set again later, it is gone)
+    - [x] A18: `logic_run.py` patches one of the two fill functions
+    - [x] A19: the monkey patches and private names the wrappers depend on
+    - [x] A20: `serve.py` waits for its first line for ever
+    - [x] A21, S6: `seed_info.py` holds the multidata three times; one seed can take several GB
+    - [x] A22, S12: `minecraft_host.py`'s HTTP server: no timeouts, waiting connections without a bound
+    - [x] A23, S10: the token stays readable beside the Java process
+    - [x] A24: a console line may carry a carriage return
+    - [x] A25: hosted Minecraft: what has no limit
+    - [x] A26: the slot's password typed into a console whose log may be kept
+    - [x] A27: three scripts find and read the multidata, each its own way
+    - [x] A28: `logic_run.py` builds a state from nothing for every slot of every question
+    - [x] A29: the APWorld as an Archipelago world
+    - [x] A30: `!getitem` is open to every player
+    - [x] A31: the demo doesn't exercise what this review found, and hides A2
+    - [x] S7: a YAML's option name crashes the progress parser and leaves Generate.py running
+    - [x] S8: the logic's output lines are read into the gateway's memory without a limit
+    - [x] S13: Archipelago's user reaches the internet, the proxy's network and the internal ports
+    - [x] S14: Python's dependencies and the base images aren't pinned by hash (with 0.23.7)
+    - Fixed by three Opus fixers (the Python and the APWorld; the gateway with its images; the tracker and the
+      web app). Decided by the main session: A8 and A9 done, S14 to 0.23.7, S13 noted
+    - Tried: 59 Python tests, the unit tests of the shared module, the gateway and the tracker, the tracker's
+      on PostgreSQL; the demo on the new images: both sessions generated at the first attempt, no error in any
+      log; an opened Celeste 64 with 9 available checks (0 before); the self-check run at the logic's build
+      (9 spheres, no mismatch); Archipelago's code not replaceable by its user, a file added there not loaded
+      for `json`; a game server with its limits, `--disable_item_cheat` and no token in its environment; a
+      game server started over a cut save in the image: exit 3, its line, the save kept and copied
+- [x] 0.23.7: the scripts, the containers and the dependencies reviewed (0.23.7). Scanned on 2026-11-23:
+      1 high, 21 medium, 31 low (53 in two reports, several found by both; C: the review's, S: the security scan's)
+    - Decided by the user on 2026-11-23: the switch pulls first, stops, dumps, then writes `.env` and starts, and
+      refuses when the database isn't running (C2); everything pinned by content, with a script that shows what
+      is newer (C6 to C9); a release's tag must be signed by a key listed in the committed `release-signers`,
+      the server keeps pulling by tag (C5 yes, S6 no: "only the signer check"); the audit fixed and a release
+      gated on it (C11); `TRUSTED_PROXIES` required with the proxy overlays, and a `PUBLISH_ADDRESS` (C12); limits
+      for the database and a read-only tracker (C14); the demo on 127.0.0.1 (S8); the minecraft folder out of
+      `data/` (S7); the newest dump's age said at a deploy (C22)
+    - [x] C1 (high): a rollback keeps the new compose files; a deploy after a failed one forgets the last good version
+    - [x] C2 (medium): the switch writes `.env` before the pull, dumps minutes before the stop, and switches a
+          stopped database without a dump
+    - [x] C3 (medium): the deploy's check proves only that the tracker listens
+    - [x] C4 (medium): a `.env` in the checkout or shell variables change what a release is built from
+    - [x] C5, S11 (medium): a release's tag is accepted when any key in the keyring signed it; ignored files
+          (`__pycache__`) can reach the image
+    - [x] C6, S1 (medium): Archipelago's Python packages aren't pinned by hash (was S14 of 0.23.6)
+    - [x] C7, S2, S3, S10 (medium): the base images and the Dockerfile's frontend are moving tags, never pulled anew
+    - [x] C8, S4 (medium): no npm lock committed, the image build wouldn't use one (was S2 of 0.23.5)
+    - [x] C9, S5 (medium): Gradle verifies nothing it downloads (no dependency verification, no wrapper checksum)
+    - [x] C10 (medium): tests the docs say run in the image build don't; the Python tests run nowhere
+    - [x] C11, S9 (medium): `audit.sh` covers less than it says, with tools at `latest`, and gates nothing
+    - [x] C12, S18 (medium): with the proxy overlay both ports are open on every interface, and an empty
+          `TRUSTED_PROXIES` believes every peer
+    - [x] C13 (medium): a first set-up by the README ends with a gateway that can't write
+    - [x] C14, S19 (medium): what the compose file doesn't limit (the database, the file systems, mailpit)
+    - [x] S6, C19 (medium): the server runs images by tag, not by digest
+    - [x] S7 (medium): `data/minecraft` swapped for a link gives the minecraft container any host folder
+    - [x] S8 (medium): the local overlay and the demo publish everything on all interfaces, mailpit without a login
+    - [x] C15, S12: `/tmp/randogeddon-deploy` is a fixed name read by root; the root command built from strings
+    - [x] C16: a release that fails on the server is left half-published
+    - [x] C17: the minecraft service's third-party code reaches the internet and the tracker
+    - [x] C18: with the Traefik overlay the gateway's internal API is on Traefik's shared network
+    - [x] C20: `deploy.sh`'s smaller gaps
+    - [x] C21: `publish-bridge.sh`: an existing file isn't compared, a container can be left
+    - [x] C22: a failed nightly dump tells nobody
+    - [x] C23, S20: `demo.sh` goes on when the tracker never came up; a `DEMO_IMAGES` run leaves the checkout
+          changed; the demo's password files
+    - [x] C24: `measure.sh`: an old browser image, `--build` empties the machine's build cache
+    - [x] C25: `.env.example` against what the compose files read
+    - [x] C26: commands in the documents that don't match the files
+    - [x] C27, S17: the project's own domain is the default in seven places
+    - [x] C28: the same thing written several times across the scripts
+    - [x] C29: `.dockerignore`, `.gitattributes`, `.gitignore`
+    - [x] C30: what the final images carry that they don't need
+    - [x] C31: the Gradle build's smaller points
+    - [x] C32: versions to look at
+    - [x] C33: the Traefik overlay gives the dashboard's router nothing but the route
+    - [x] S13: the server's `.env` is never restricted to its owner
+    - [x] S14: build code can read the Maven login; the kept Gradle cache carries a bad build forward
+    - [x] S15: the bridge signing key must be without a passphrase
+    - [x] S16: the prompt before a build reads files outside the repository is switched off
+    - Decided later by the user (2026-11-23): the audit stops a release only on a finding in the project's own
+      dependencies, the images' are reported; the two findings in setuptools accepted until 2027-02-23
+    - Fixed by three Opus fixers (the deploy's scripts; the images and the build; compose, the audit and the
+      demo). Made by the main session: the Python locks, Gradle's checksum and verification metadata, the npm
+      tooling lock (the plugin ships none: found by building), `osv-scanner.toml`, the digests
+    - Tried: the image build with every pin (its unit tests, the 59 Python tests, Gradle's verification, the
+      tooling installed from its lock, Archipelago's updater finding nothing to install; the gateway's Python
+      packages the same as 0.23.6's); the demo on it (both sessions at the first attempt, all five services
+      healthy, the tracker read-only, postgres with its limits on the existing data, everything on 127.0.0.1);
+      each overlay's `docker compose config` with and without its required settings; `base-images.sh`; the
+      audit on the built images; the deploy's switch against a scratch folder in ten cases (a first deploy, a
+      missing version, a missing setting, a link, a stopped database, a switch with its dump and the folder's
+      move, a version that fails its check, two rollbacks each with its own compose files, none left)
+- [x] The review's leftovers gone through with the user (2026-11-23). Settled since they were written: the npm
+      lock and the pinning by hash (0.23.7); a release's build through the signer check, the release cache and
+      the audit gate, and the bridge's signing-key check (v0.23.7's publish). **Accepted as they are:**
+    - Three narrow races in the gateway's handling of links (a file swapped for a pipe between check and open,
+      a seed's zip opened by its path after the check, a folder made through a link put there in that moment):
+      each needs an APWorld's code winning the race at that instant, and gains a denial of service or an old
+      seed's entries
+    - The lock stays in rules on the origin's exits (A17): a region of its own would change how existing seeds
+      rebuild; Lockageddon replaces World Locks in Phase 24
+    - The server pulls images by tag, not by digest (S6, C19: the user's decision, "only the signer check")
+    - The bridge's signing key has no passphrase (S15: a release is built without anyone at the keyboard); the
+      list of release signers is read from the tagged commit itself
+    - The bridge: its page's one-time code is on the browser opener's command line until the page takes it; two
+      starts that find a stale lock in the same instant can both run
+    - Large uploads go as base64 (W11); `AdminUsers.kt` and `AdminApworlds.kt` aren't split (W29); chat lines
+      from before 0.23.5 stay as they were
+    - `X-Forwarded-Proto` and `X-Forwarded-Host` are taken from any peer (nothing in the tracker reads them)
+    - `host.yaml` stays writable by Archipelago's user (settings only); a hosted server's folder has no size
+      limit (A25); pip, setuptools and cython stay in the gateway's image (the audit reads them, Archipelago
+      imports `pkg_resources`); the build's question before reading files outside the repository is off (S16)
+- [x] 0.23.8: what the review's parts left, gone through with the user on 2026-11-23 (0.23.8):
+    - [x] The gateway writes a stop event at its start for every session folder, also for one whose session is
+          gone from the database (refused since 0.23.4: an error line each)
+    - [x] The in-place confirmations take Enter and Escape; a tip opens when its button gets the focus by keyboard
+    - [x] Polling pauses while the tab is hidden
+    - [x] The deploy's switch puts the minecraft folder back if it fails between its move and the new settings
+    - [x] `measure.sh`'s browser image pinned by digest
+    - [x] The web app's first tests (`Summary.replaces`, `retryDelay`, `homeTarget`, `Route.parse`, `pathSegment`)
+    - [x] An old login cookie's login (the name before 0.23.5) is ended on the server, not left to run out
+    - [x] Decided: a slot's name is refused only where Archipelago would change it or fail on it (its
+          placeholders `%player%`, `%number%`, `%%` and anything in braces: a lone brace ends a generation
+          with an error); a single `%` is allowed again
+    - [x] Decided: the reason of a slot's logic warning is shown to Session-Managers, Support and
+          Administrators only; everyone else sees the warning without it
+    - [x] Decided: a slot named like the locks' slot is refused while the session uses locks
+    - [x] Decided: no temporary tables for the tracker's and the gateway's database roles, and a connection
+          limit on each
+    - Fixed by three Opus fixers (the tracker with shared and the database; the web app; the gateway and the
+      scripts, with the roles' script). The web app's tests were first put into the web app: their binary
+      doesn't load without a browser (skiko's wasm), so the functions moved into `shared`
+    - Tried: all unit tests and the database-backed ones; the demo: the YAML check's answers for nine names
+      with and without locks, the roles' limits (12 and 6) and both refused a temporary table, the gateway's
+      start with leftover session folders (one line, no error in the database's log); the deploy's switch
+      against the scratch folder again, eleven cases, with a move that fails
+- [x] 0.23.9: a forgotten password (asked for on 2026-11-23; 0.23.9). Decided by the user: they type their name or
+      address, are shown the account's address partly hidden (as `m•••@p•••.me`) and type the whole address to
+      prove they know it (names are public, on share links for example); the mail's link works 15 minutes and
+      once, 3 mails an account an hour; two-factor login stays; every password field gets the eye that shows it.
+      By the main session: nothing tells whether an account exists (a made-up hidden address for an unknown
+      one, always the same answer after the address); every login of the account ended and a mail about the
+      change; not offered without a mail server or for accounts of single sign-on
+    - [x] With it (the user on 2026-11-23, asked what a password needs today: its length, 12 to 256, nothing
+          else): a new password that is obvious is refused (the account's name or address in it, a repeated
+          character or pattern, a run, a common word with only digits or symbols around it); no character
+          types required (length does more: the guidance since 2017)
+    - Built by two Opus subagents (the tracker with the database, the mails and the rule; the web app: the login
+      page's forms are plain HTML, so the new steps and the eye are too)
+    - Tried: all unit tests and the database-backed ones (seven new for the reset); in the demo, in a browser
+      with its mail catcher: the eye, a made-up hidden address for an unknown name (the same twice), the real
+      one for an account, a wrong address (the same answer after 1.3 s, no mail), the right one in capitals (the
+      mail), the link's page, three obvious passwords refused each with its sentence, a phrase accepted, the
+      second mail, the link gone afterwards, the new password logging in
+- [x] Web pages that connect as a client can't reach a session (0.23.10; reported on 2026-11-24 with the Skyward Sword HD
+      tracker page): their library (archipelago.js) replaces the port of `wss://{session}.{domain}:443` with 38281,
+      because a browser's URL drops a default port; a plain `ws://` is blocked on an `https://` page, and the bridge
+      refuses web pages (an `Origin` header) on purpose. Decided on 2026-11-24, as 0.23.10: the session host names on a second
+      TLS port, 38281 (a Traefik entry point, the firewall, the router's entry points; `TRAEFIK_AP_ENTRYPOINTS`
+      for the labels' overlay). On the live host since 2026-11-24 (Traefik restarted on the user's word); the user
+      connected the page to a real slot
+- [x] The bridge doesn't offer a session to someone of its support (or a watcher) who also plays a slot in it
+      (0.23.10; reported on 2026-11-24: someone with support and one slot): it went by the part alone. For 0.23.10: also
+      offered to whoever has slots of their own.
+    - Found from the page's script (its library's `connect`) and, for the bridge, from the live database and
+      Traefik's access log (the session list fetched, never a connection); made by the main session (a label,
+      a line of the bridge's rule, the docs)
+    - Tried: compose's rendering of the label with and without `TRAEFIK_AP_ENTRYPOINTS`; on live from outside,
+      38281 with the wildcard certificate and the same answer as 443 for an unknown session, the dashboard not
+      on it; the bridge's tests (three new cases). Not tried: the new bridge with a support's slot on live
+- [x] Left from 0.23.9, fixed on the user's word (0.23.10; 2026-11-24): a new password (by a reset link or in the
+      settings) ends the logins begun with the old one that wait for their code; the forgotten-password page's
+      limit per network address answers "too many mails in a short time" instead of "too many wrong attempts
+      for this account"
+    - Tried: the tracker's unit tests (a new one: only that account's pending logins go) and the reset's
+      database-backed ones (a pending login gone after the reset, someone else's kept; the limit's problem)
+- [x] Cheats, an item's hint: an option whether it names only the slot the item is on or its location too; only
+      the slot unless chosen otherwise (0.23.10; asked for on 2026-11-23). For 0.23.10 (the user on 2026-11-24), decided:
+      a toggle in the cheat panel beside the item, only the slot by default, the browser remembering it; only the
+      slot is a server message in every client's chat, a feed line and a row in the hint log without a location
+      (Archipelago's hints always name one); the copy it named is remembered (the next names another); a full
+      hint for it later updates the row; its location never leaves the tracker before that.
+    - Built by two Opus subagents (the tracker and the shared types; the web app). No schema change: the copy is
+      kept in the cheat's own session event. The toggle is a picker of two, as the copy picker beside it (the
+      web app has no switch). A hint with the location takes a slot-hinted copy first. The server's chat line is
+      left out of the feed (the hint line says it). Without the placements there is no choice (as before)
+    - Left: the cheat log doesn't tell the two kinds apart; a later change of a slot's alias brings the chat
+      line back into the feed; two such hints at the very same moment could name the same copy
+    - Tried: the unit tests (new ones for the pick, the row, the upgrade, the replay, the feed); in the demo by
+      its API: the row without a location, the item gone from the only-the-slot list and refused then, the
+      upgrade to one ordinary row, the chat line in the game server's log and not in the feed, a location's
+      name nowhere in the state, the cheat view or the logs before the upgrade, the rows there after a tracker
+      restart; in a browser: the picker in the cheat panel and the feed's line. Not seen: the hint log's row on
+      screen, the person's panel, German, a phone's width, a real game client's chat
+- [x] The live checklist, the user's word on 2026-11-27 (nothing built):
+    - Left from 0.23.9 (the forgotten password's page with two-factor on, the reset link opened while logged in,
+      German on the new pages): checked by the user
+    - Left from 0.23.8 (Enter and Escape in a confirmation, a tip on keyboard focus, polling paused in a hidden
+      tab, the warning without its reason for a player, the old cookie's login ended; the deploy putting back a
+      folder it had already moved): checked by the user
+    - The bridge of 0.23.10 offers the session to someone of its support who plays a slot: works on live (with
+      it, the bridge against a live session)
+    - `!getitem` refused: closed on the user's word, their own check comes later
+    - A mail's time in the account's zone: not checked, taken as working
+    - A client taking a `RoomUpdate` right before `Connected`: not checked, taken as working
+- [x] The live checklist's browser and client points, tried on 2026-11-27 in the local demo of 0.23.10 (the
+      published images) with a real Chrome driven through its extension (nothing built):
+    - The feed's page arrows and its slot filter; a person's panel, on the dashboard and on a share-link page; a
+      text selection kept in the panel while its activity list moves on; Tab showing a button's tip and Space
+      pressing it; Enter in the login, the two-factor and the bridge's key form, and in a confirmation; someone
+      with one session lands on it; the page at a phone's width
+    - The slot-only item hint (0.23.10) on screen: the picker in the cheat panel (only the slot by default), the
+      hint log's row, the feed's line and a person's open hints, all without a location, in German, also narrow
+    - A broken save through the panel: a session's save cut short on purpose; its game server stays stopped, the
+      panel gives the reason and the copy's name (`.broken-<time>`), the save is left as it was; with the
+      readable save put back it starts, and that start makes the copy of the last readable one (`.bak`)
+    - The bridge's page in a browser (the bridge run from source against the demo): the login by a key, the
+      sessions (one where the login has no slot says so), a slot opened on a local address, a test client let
+      in through it with any name and no password
+- [x] 0.23.11, the three findings of the demo's browser run (2026-11-27; the user: fix them as 0.23.11). Built by
+      three Opus subagents, each in its own files:
+    - [x] A slot just unlocked was refused (`SlotLocked`) for up to about 15 s: the tracker wrote an unlock only
+          every 5 s (`SlotPasswords.watch`) and the gateway read the locks at most every 10 s. Now the tracker
+          looks every second (only when the session changed), writes, and then tells the gateway
+          (`POST /internal/sessions/{id}/slots/locks`: the locks read anew, nobody disconnected); a failed call
+          leaves the 10 s reading, a lock never opens early. The simulator tries a `SlotLocked` again for a slot
+          whose key it saw (8 times, 2 s apart). Tried in the demo: six unlocks in two sessions, no simulated
+          player quit, one refused once (0.2 s before the write) and in at its next try
+    - [x] Cheats, the item list for a hint held the spoiler log's events (Hollow Knight: 1189 names for 249
+          items): only placements of the slot's real items at locations its world has are offered and picked
+          (`hintable`). Tried in the demo: 86 names, all of them items; a hint for an offered item taken with
+          only the slot and with the location; an event's name refused
+    - [x] A save that can't be read on the panel: its own wording, told by the exit code serve.py ends with (3;
+          no new field), in the badge, the head line and the session picker; no restart counted for an end
+          that isn't started again (a server that gave up shows 4, not 5); the head line and the picker take
+          the picked session's game server from its live state (they were up to 25 s behind, for every
+          change). Tried in the demo in Chrome, in German: the badge, the head line at once, no restart
+          counted, the reason line as before; running again with the save put back
+    - Tests: the shared, the tracker's and the gateway's unit tests (new ones for each fix), the web app compiled
+- [x] 0.23.11 released on 2026-11-28, the last build of Phase 23 (the user on 2026-11-27: "so we close 23 and
+      release 0.23.11 afterwards"): the base images' pins raised before it (`scripts/base-images.sh`: Debian, Go
+      and Python had moved), a full rebuild and the demo on them, the audit clean; the signed tag, the images and
+      the bridge's builds published, the pre-release on the forge and on GitHub. Not switched live
+- [x] The project's home moved to its own forge (the user on 2026-11-28: "only forge from now and yes everything
+      needs to be migrated to forge especially releases"): branches, pull requests and tags go there from 0.23.11
+      on; the repository on GitHub stays, fed by the forge's push mirror, and keeps getting each version's
+      pre-release too. The 163 pre-releases made on GitHub (v0.1.1 to v0.23.10) copied to the forge, each dated
+      by its tag (counted there; their texts not compared one by one)
+- [x] The map shows what opens its blocked regions and where that is (the user on 2026-11-29: the items that send
+      items to the slot and open ways that are blocked; may be shown once discovered or hinted, else *unknown*;
+      the slot alone where the check isn't known; API change allowed, Archipelago itself not touched): the logic
+      (`logic_run.py`, `needs`) names for each blocked region the items still to come of which one alone opens it;
+      the tracker adds the holder's slot and check only from an unfound hint (`MapView.needs`); a list under the
+      map says it in text, so a small screen has it without hover. Tests: `OpenersTest`, `MapNeedsTest`. Not
+      looked at in a browser (no web build here)
+- [x] The map draws every connection as a line: the tree's with each branch in its own colour and mark where
+  the ways part, a box's other connections as thinner lines between the boxes (never across one, beside each other
+  down the gaps, which grow with them); the hover's note and outlines of the other connections are gone.
+  Where more lines pass between two boxes than fit, the boxes move apart. Layout and lines are in `:shared`
+  (`web/WorldMap.kt`, tested; its test writes preview pages to `shared/build/map-preview/`, pictures of them are in
+  `.docs/map-preview/`).
+- [x] The map's line weights raised (the owner on 2026-11-29: tune them): `TREE_LINE` 2 -> 2.5, `OTHER_LINE`
+  1.25 -> 1.5, as thick as the 3 px between lines passing a box allows; chosen from the preview pages (pictures in
+  `.docs/map-preview/` made again), not checked on the real canvas or compiled in `:webApp` (see TODO.md)

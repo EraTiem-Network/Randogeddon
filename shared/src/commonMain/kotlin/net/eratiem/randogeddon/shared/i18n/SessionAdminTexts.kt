@@ -19,6 +19,8 @@ interface SessionAdminTexts {
   fun releaseMode(mode: String): String
   fun sessionsRunning(running: Int, inUse: Int, capacity: Int): String
   fun server(status: GameServerStatus): String
+  /** In place of [server]'s failed one: it stays stopped because its save can't be read (`GameServerState.saveUnreadable`). */
+  val serverSaveUnreadable: String
   val autoDeletionDisabled: String
   fun deletedAutomaticallyOn(date: String): String
   // Its players
@@ -104,6 +106,8 @@ interface SessionAdminTexts {
   val lockMixed: String
   val startOpen: String
   fun openOf(open: Int, n: Int): String
+  /** Where locks are chosen: the [keys] filler items the keys take from the other worlds (one a locked world). */
+  fun fillersTaken(keys: Int): String
   val startsLocked: String
   val stepOptions: String
   val pointHintsCheck: String
@@ -140,6 +144,11 @@ interface SessionAdminTexts {
   val logicSectionSubtitle: String
   fun logicState(status: LogicStatus, problem: String?): String
   val logicRebuild: String
+  /**
+   * Its [n] slots whose logic couldn't be rebuilt exactly as the seed was made: what that means (their numbers are
+   * shown, but may be wrong), above one line for each, its name and the logic's reason.
+   */
+  fun logicMismatches(n: Int): String
   /** The session's hosted Minecraft servers (Minecraft Dig): each one's state, start and stop, its log (Administrators). */
   val minecraftSection: String
   val minecraftSectionSubtitle: String
@@ -196,8 +205,6 @@ interface SessionAdminTexts {
   /** A hosted slot not open: the players named for it get it (its patch files, the bridge's tunnel). */
   val hostedPlayersLine: String
   /** A running session's slots: who plays each, changed; taking someone off one asks once more. */
-  val slotsSection: String
-  val slotsSectionSubtitle: String
   val slotSave: String
   val slotLosesQuestion: String
   val slotLosesYes: String
@@ -219,6 +226,15 @@ interface SessionAdminTexts {
   val lockOpen: String
   val lockChance: String
   val lockLocked: String
+  /** A picked file left out: larger than the [limit] (`8.0 MB`) the tracker takes for it, or unreadable. */
+  fun fileTooLarge(file: String, limit: String): String
+  fun fileUnreadable(file: String): String
+  /** YAMLs picked that, with the ones chosen already, would be more than a new session's request may bring. */
+  fun yamlsTooLarge(files: String, limit: String): String
+  /** The tracker no longer knows the generation the form waits for (it was restarted meanwhile). */
+  val generationLost: String
+  /** The label of a chip's ×: a YAML's, a player's. */
+  fun removeItem(name: String): String
 }
 
 internal object EnglishSessionAdmin : SessionAdminTexts {
@@ -242,6 +258,7 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
     GameServerStatus.STOPPED -> "server stopped"
     GameServerStatus.NO_SEED -> "no seed"
   }
+  override val serverSaveUnreadable = "server stopped (save can't be read)"
   override val autoDeletionDisabled = "auto-deletion disabled"
   override fun deletedAutomaticallyOn(date: String) = "deleted automatically on $date"
   override val patchFiles = "Patch files"
@@ -324,6 +341,9 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val lockMixed = "Mixed"
   override val startOpen = "Start open"
   override fun openOf(open: Int, n: Int) = "$open of $n slots"
+  override fun fillersTaken(keys: Int) =
+    if (keys == 1) "The key takes the place of 1 filler item of the other worlds (one for each locked world)."
+    else "The keys take the place of $keys filler items of the other worlds (one for each locked world)."
   override val startsLocked = "starts locked"
   override val stepOptions = "3. Options"
   override val pointHintsCheck = "Point hints"
@@ -357,7 +377,7 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val spoilerSectionSubtitle = "completed in the background, after the seed"
   override fun spoilerLevel(level: Int) = when (level) {
     1 -> "Level 1 of 3: the seed's spoiler log, without the playthrough"
-    2 -> "Level 2 of 3: with the playthrough (the spoiler log, the hints and the cheats are there)"
+    2 -> "Level 2 of 3: with the playthrough (its tab in the spoiler log, a hint's next copy)"
     else -> "Level $level of 3: complete"
   }
   override fun spoilerWorking(level: Int) =
@@ -375,6 +395,10 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
     LogicStatus.FAILED -> "Couldn't be built: ${problem ?: "see its log"}"
   }
   override val logicRebuild = "Build again"
+  override fun logicMismatches(n: Int) =
+    (if (n == 1) "The available checks and the map of 1 slot may be wrong: its logic couldn't be rebuilt "
+    else "The available checks and the maps of $n slots may be wrong: their logic couldn't be rebuilt ") +
+      "exactly as the seed was made. They are shown with a warning. Why, as the logic says:"
   override val minecraftSection = "Minecraft"
   override val minecraftSectionSubtitle = "the Minecraft Dig slots' servers, reached through Randogeddon Bridge"
   override fun minecraftState(status: MinecraftStatus, players: String) = when (status) {
@@ -384,7 +408,8 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
       else "Running: $players on it"
     MinecraftStatus.CRASHED -> "Ended on its own (see its log): it starts again when a player joins"
   }
-  override val minecraftNotHosted = "Not hosted here: the operator hasn't accepted Mojang's EULA (MINECRAFT_EULA)"
+  override val minecraftNotHosted =
+    "Not hosted here: the operator hasn't accepted Mojang's EULA (MINECRAFT_EULA) or hasn't set MINECRAFT_TOKEN"
   override val minecraftStart = "Start"
   override val minecraftStop = "Stop"
   override val minecraftNotDirect = "Not hosted here: its Session-Managers run its server themselves"
@@ -448,8 +473,6 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val openLine = "Every player of the session plays it."
   override val openHostedLine = "Every player of the session joins its game's server."
   override val hostedPlayersLine = "Only these players join its game's server (no password: they don't play it):"
-  override val slotsSection = "Slots"
-  override val slotsSectionSubtitle = "who plays each one; someone new is invited by e-mail"
   override val slotSave = "Save"
   override val slotLosesQuestion = "Someone loses this slot: it gets a new password, and whoever is connected to it is " +
     "disconnected (its players connect again with the new one)."
@@ -476,6 +499,14 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val lockOpen = "open"
   override val lockChance = "random"
   override val lockLocked = "locked"
+  override fun fileTooLarge(file: String, limit: String) = "$file wasn't added: it is larger than $limit."
+  override fun fileUnreadable(file: String) =
+    "$file wasn't added: it couldn't be read (moved, deleted, or no permission to read it)."
+  override fun yamlsTooLarge(files: String, limit: String) =
+    "$files weren't added: together with the others the YAMLs would be larger than $limit, more than a session takes."
+  override val generationLost =
+    "The generation was lost: the tracker was restarted meanwhile and no longer knows it. Generate the session again."
+  override fun removeItem(name: String) = "Remove $name"
 }
 
 internal object GermanSessionAdmin : SessionAdminTexts {
@@ -499,6 +530,7 @@ internal object GermanSessionAdmin : SessionAdminTexts {
     GameServerStatus.STOPPED -> "Server gestoppt"
     GameServerStatus.NO_SEED -> "kein Seed"
   }
+  override val serverSaveUnreadable = "Server gestoppt (Spielstand nicht lesbar)"
   override val autoDeletionDisabled = "automatisches Löschen aus"
   override fun deletedAutomaticallyOn(date: String) = "wird am $date automatisch gelöscht"
   override val patchFiles = "Patch-Dateien"
@@ -584,6 +616,9 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val lockMixed = "Gemischt"
   override val startOpen = "Offen starten"
   override fun openOf(open: Int, n: Int) = "$open von $n Slots"
+  override fun fillersTaken(keys: Int) =
+    if (keys == 1) "Der Schlüssel nimmt den Platz von 1 Füll-Item der anderen Welten ein (eines je gesperrter Welt)."
+    else "Die Schlüssel nehmen den Platz von $keys Füll-Items der anderen Welten ein (eines je gesperrter Welt)."
   override val startsLocked = "startet gesperrt"
   override val stepOptions = "3. Optionen"
   override val pointHintsCheck = "Punkte-Hinweise"
@@ -617,7 +652,7 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val spoilerSectionSubtitle = "im Hintergrund vervollständigt, nach dem Seed"
   override fun spoilerLevel(level: Int) = when (level) {
     1 -> "Stufe 1 von 3: das Spoiler-Log des Seeds, ohne Lösungsweg"
-    2 -> "Stufe 2 von 3: mit Lösungsweg (Spoiler-Log, Hinweise und Cheats sind da)"
+    2 -> "Stufe 2 von 3: mit Lösungsweg (sein Tab im Spoiler-Log, die nächste Kopie eines Hinweises)"
     else -> "Stufe $level von 3: vollständig"
   }
   override fun spoilerWorking(level: Int) =
@@ -635,6 +670,11 @@ internal object GermanSessionAdmin : SessionAdminTexts {
     LogicStatus.FAILED -> "Konnte nicht aufgebaut werden: ${problem ?: "siehe ihr Log"}"
   }
   override val logicRebuild = "Neu aufbauen"
+  override fun logicMismatches(n: Int) =
+    (if (n == 1) "Die verfügbaren Checks und die Karte von 1 Slot können falsch sein: Seine Logik konnte nicht "
+    else "Die verfügbaren Checks und die Karten von $n Slots können falsch sein: Ihre Logik konnte nicht ") +
+      "genau so nachgebaut werden, wie der Seed erstellt wurde. Sie werden mit einer Warnung gezeigt. Warum, wie die " +
+      "Logik sagt:"
   override val minecraftSection = "Minecraft"
   override val minecraftSectionSubtitle = "die Server der Minecraft-Dig-Slots, erreichbar über Randogeddon Bridge"
   override fun minecraftState(status: MinecraftStatus, players: String) = when (status) {
@@ -644,7 +684,8 @@ internal object GermanSessionAdmin : SessionAdminTexts {
       else "Läuft: $players darauf"
     MinecraftStatus.CRASHED -> "Von selbst beendet (siehe sein Log): Er startet wieder, wenn jemand beitritt"
   }
-  override val minecraftNotHosted = "Hier nicht gehostet: Der Betreiber hat Mojangs EULA nicht akzeptiert (MINECRAFT_EULA)"
+  override val minecraftNotHosted =
+    "Hier nicht gehostet: Der Betreiber hat Mojangs EULA nicht akzeptiert (MINECRAFT_EULA) oder MINECRAFT_TOKEN nicht gesetzt"
   override val minecraftStart = "Starten"
   override val minecraftStop = "Stoppen"
   override val minecraftNotDirect = "Nicht hier gehostet: Seine Session-Manager betreiben den Server selbst"
@@ -708,8 +749,6 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val openLine = "Jeder Spieler der Session spielt ihn."
   override val openHostedLine = "Jeder Spieler der Session tritt dem Server seines Spiels bei."
   override val hostedPlayersLine = "Nur diese Spieler treten dem Server seines Spiels bei (ohne Passwort: Sie spielen ihn nicht):"
-  override val slotsSection = "Slots"
-  override val slotsSectionSubtitle = "wer jeden spielt; jemand Neues wird per E-Mail eingeladen"
   override val slotSave = "Speichern"
   override val slotLosesQuestion = "Jemand verliert diesen Slot: Er bekommt ein neues Passwort, und wer mit ihm verbunden " +
     "ist, wird getrennt (seine Spieler verbinden sich mit dem neuen wieder)."
@@ -738,4 +777,14 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val lockOpen = "offen"
   override val lockChance = "zufällig"
   override val lockLocked = "gesperrt"
+  override fun fileTooLarge(file: String, limit: String) = "$file wurde nicht hinzugefügt: Die Datei ist größer als $limit."
+  override fun fileUnreadable(file: String) =
+    "$file wurde nicht hinzugefügt: Die Datei konnte nicht gelesen werden (verschoben, gelöscht oder ohne Leserecht)."
+  override fun yamlsTooLarge(files: String, limit: String) =
+    "$files wurden nicht hinzugefügt: Zusammen mit den anderen wären die YAMLs größer als $limit, mehr als eine Session " +
+      "annimmt."
+  override val generationLost =
+    "Die Generierung ging verloren: Der Tracker wurde inzwischen neu gestartet und kennt sie nicht mehr. Generiere die " +
+      "Session noch einmal."
+  override fun removeItem(name: String) = "$name entfernen"
 }

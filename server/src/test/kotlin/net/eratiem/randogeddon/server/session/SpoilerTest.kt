@@ -3,6 +3,7 @@ package net.eratiem.randogeddon.server.session
 import kotlinx.coroutines.async
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertSame
 import kotlin.test.assertTrue
 
 class SpoilerTest {
@@ -46,6 +47,8 @@ class SpoilerTest {
       ),
       seedSlots(text),
     )
+    // The same from a log as it was read
+    assertEquals(seedSlots(text), SpoilerLog("1", text).slots)
   }
 
   @Test
@@ -53,12 +56,53 @@ class SpoilerTest {
     val text = "Playthrough:\n\n0: {\n  A (X)\n}\n1: {\n  L (X): I (Y)\n}\n\nPaths:\n\n  I (Y): [...]\n"
     val spoiler = parseSpoiler("1", text)
     assertEquals(listOf(listOf("A (X)"), listOf("L (X): I (Y)")), spoiler.spheres.map { it.entries })
+    // Where the paths start: their part of the log has a tab of its own
+    assertEquals(9, spoiler.pathsFrom)
+    assertEquals(null, parseSpoiler("1", "Playthrough:\n\n0: {\n  A (X)\n}\n").pathsFrom)
+  }
+
+  @Test
+  fun `the settings are the seed's, each slot's options, and what worlds wrote besides`() {
+    val text = listOf(
+      "\uFEFFArchipelago Version 0.6.8  -  Seed: 1", "", "Filling Algorithm:               balanced", "Players:                         2", "",
+      "Player 1: Dave-Timespinner", "Game:                            Timespinner", "Death Link:                      No",
+      "Excluded Locations:              ", "", "Player 2: Erin-HK", "Game:                            Hollow Knight", "", "",
+      "Shop Prices:", "Erin-HK", "", "Sly_1 (Erin-HK): King's_Idol (Erin-HK) costing 3 Geo", "", "Locations:", "", "L (Erin-HK): I (Erin-HK)",
+    ).joinToString("\n")
+    val settings = SpoilerLog("1", text).settings
+    assertEquals(listOf("Filling Algorithm" to "balanced", "Players" to "2"), settings.general.map { it.name to it.value })
+    assertEquals(listOf("Dave-Timespinner" to "Timespinner", "Erin-HK" to "Hollow Knight"), settings.slots.map { it.name to it.game })
+    // An option without a value is one still (it is padded behind its colon), not a heading
+    assertEquals(listOf("Death Link" to "No", "Excluded Locations" to ""), settings.slots[0].options.map { it.name to it.value })
+    assertEquals(listOf("Shop Prices"), settings.sections.map { it.title })
+    assertEquals(listOf("Erin-HK", "", "Sly_1 (Erin-HK): King's_Idol (Erin-HK) costing 3 Geo"), settings.sections[0].lines)
+  }
+
+  @Test
+  fun `the paths are each location's regions from the start`() {
+    val text = listOf(
+      "Player 1: Bob (2)", "Game:   G", "", "Player 2: X", "Game:   G", "",
+      "Playthrough:", "", "0: {", "  A (X)", "}", "", "Paths:", "",
+      "Castle Basement: Just an egg (Bob (2))", "        Menu -> Tutorial", "   =>   Tutorial -> Start Game",
+      "   =>   Lake desolation -> Lake desolation -> Lower lake desolation", "   =>   Lower lake desolation",
+      "Start (X)", "        Menu", "", PLAYTHROUGH_NOT_REDUCED,
+    ).joinToString("\n")
+    val log = SpoilerLog("1", text)
+    assertEquals(
+      listOf(
+        PathEntry("Castle Basement: Just an egg", "Bob (2)", listOf("Menu", "Tutorial", "Lake desolation", "Lower lake desolation")),
+        PathEntry("Start", "X", listOf("Menu")),
+      ),
+      log.paths,
+    )
+    assertEquals(emptyList(), SpoilerLog("1", "Playthrough:\n\n0: {\n  A (X)\n}\n").paths)
   }
 
   @Test
   fun `without a playthrough only the text is there`() {
     val spoiler = parseSpoiler("1", "Archipelago Version 0.6.8\n\nLocations:\n\n  L (X): I (Y)\n")
     assertTrue(spoiler.spheres.isEmpty())
+    assertEquals(null, spoiler.pathsFrom)
     assertEquals(6, spoiler.lines)
   }
 
@@ -83,6 +127,12 @@ class SpoilerTest {
     )
     // A spoiler log without placements
     assertEquals(emptyList(), placements("Playthrough:\n", listOf("Alice-HK")))
+    // A log as it was read: the same, read once for the same slots, again for others
+    val log = SpoilerLog("1", text)
+    val placed = log.placements(listOf("Alice-HK", "Bob-SM64"))
+    assertEquals(placements(text, listOf("Alice-HK", "Bob-SM64")), placed)
+    assertSame(placed, log.placements(setOf("Alice-HK", "Bob-SM64")))
+    assertEquals(listOf(Placement("Lake", "Alice-HK", "Geo", "Alice-HK")), log.placements(listOf("Alice-HK")))
   }
 
   @Test

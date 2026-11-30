@@ -34,6 +34,7 @@ import net.eratiem.randogeddon.server.session.Room
 import net.eratiem.randogeddon.server.state.CheatLine
 import net.eratiem.randogeddon.server.state.LINK_TAGS
 import net.eratiem.randogeddon.server.state.SessionState
+import net.eratiem.randogeddon.server.state.SlotHint
 import net.eratiem.randogeddon.server.util.array
 import net.eratiem.randogeddon.server.util.int
 import net.eratiem.randogeddon.server.util.longs
@@ -43,6 +44,7 @@ import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableSlot
+import net.eratiem.randogeddon.shared.LocksFound
 import java.lang.invoke.MethodHandles
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -56,6 +58,18 @@ private const val ITEMS_ALL = 0b111
 private const val MAX_BACKOFF_SECONDS = 5L
 
 class ConnectionRefused(val errors: List<String>) : Exception(errors.joinToString())
+
+/**
+ * The WebSocket client of the trackers' connections to the game servers: one for every session's (see
+ * `LiveSessions`), closed when the tracker stops.
+ */
+fun trackerClient(): HttpClient = HttpClient(CIO) {
+  install(WebSockets) {
+    maxFrameSize = Long.MAX_VALUE // the data package can be several MB
+    pingIntervalMillis = 30_000
+    extensions { install(WebSocketDeflateExtension) }
+  }
+}
 
 /**
  * Follows the room through the Archipelago network protocol and feeds [SessionState].
@@ -73,7 +87,10 @@ class ConnectionRefused(val errors: List<String>) : Exception(errors.joinToStrin
  * too.
  *
  * All access to [SessionState] goes through [read] and the private `update`, so the connections and the web layer
- * never see it half-updated. [serverUrl] is where its MultiServer runs (`null` while it doesn't).
+ * never see it half-updated. [serverUrl] is where its MultiServer runs (`null` while it doesn't), [roomPassword] the
+ * room password of its current start, which each of its connections gives (the gateway makes one per start and says
+ * it with the game server's state). Its connections go through [http], the client shared by every session's tracker
+ * ([trackerClient]), which it doesn't close.
  */
 class TrackerService(
   /** The history file of before 0.19.10: imported once as the baseline, then not read any more. */
@@ -83,33 +100,39 @@ class TrackerService(
   private val sessionId: String = "",
   private val events: SessionEventStore? = null,
   private val snapshots: SessionSnapshotStore? = null,
+  private val http: HttpClient,
+  private val roomPassword: () -> String? = { null },
   private val serverUrl: () -> String?,
 ) {
   private val state = SessionState()
   private val mutex = Mutex()
 
-  /** Why the tracker is not connected, for the dashboard; `null` while connected. */
+  /**
+   * Why the tracker is not connected, for the dashboard (what the connection said last time it failed); `null` while
+   * connected.
+   */
   @Volatile
-  /** What the connection said last time it failed; [lastErrorRefused]: the game server turned the tracker away. */
   var lastError: String? = null
+
+  /** The game server turned the tracker away ([lastError] says how). */
+  @Volatile
   var lastErrorRefused: Boolean = false
     private set
-
-  private val http = HttpClient(CIO) {
-    install(WebSockets) {
-      maxFrameSize = Long.MAX_VALUE // the data package can be several MB
-      pingIntervalMillis = 30_000
-      extensions { install(WebSocketDeflateExtension) }
-    }
-  }
 
   suspend fun <T> read(block: SessionState.() -> T): T = mutex.withLock { state.block() }
 
   private suspend fun update(block: SessionState.() -> Unit) = mutex.withLock { state.block() }
 
-  /** The session logic's answer about the slots in [asked] and the maps of [maps] (see [SessionState.onAvailable]). */
-  suspend fun onAvailable(asked: List<AvailableSlot>, answer: AvailableAnswer, maps: List<Int> = emptyList()) =
-    update { onAvailable(asked, answer, maps) }
+  /**
+   * The session logic's answer about the slots in [asked] with the keys found [locks], and the maps of [maps] (see
+   * [SessionState.onAvailable]).
+   */
+  suspend fun onAvailable(
+    asked: List<AvailableSlot>,
+    answer: AvailableAnswer,
+    maps: List<Int> = emptyList(),
+    locks: LocksFound? = null,
+  ) = update { onAvailable(asked, answer, maps, locks) }
 
   /** Its logic was built again: every slot is asked anew. */
   suspend fun forgetAvailableAsks() = update { forgetAvailableAsks() }
@@ -172,9 +195,10 @@ class TrackerService(
   }
 
   /**
-   * Replays every event of the session, in its order (from the baseline's end on), then reads the new ones about
-   * once a second. Slots not known yet (no `room.json` at the start: the game server hadn't run) are taken from it as
-   * soon as it is there, before an event needs them.
+   * Replays the session's events in their order from the baseline's end on (the state kept with its last live
+   * snapshot, so only what came after it), in batches of a bounded size, then reads the new ones about once a second.
+   * Slots not known yet (no `room.json` at the start: the game server hadn't run) are taken from it as soon as it is
+   * there, before an event needs them.
    */
   private suspend fun follow(events: SessionEventStore) {
     while (true) {
@@ -188,7 +212,8 @@ class TrackerService(
       val next = runCatching { events.after(sessionId, read { serverCursor }) }
         .onFailure { logger.warn("Could not read {}'s events: {}", sessionId, it.message) }.getOrDefault(emptyList())
       if (next.isNotEmpty()) update { next.forEach { onServerEvent(it.id, it.atMs, it.kind, it.packet) } }
-      if (next.size < 1000) delay(1.seconds)
+      // A batch may end before its 1,000 (its bytes): the next is read at once until none is left
+      if (next.isEmpty()) delay(1.seconds)
     }
   }
 
@@ -207,20 +232,30 @@ class TrackerService(
   }
 
   /**
-   * A cheat for the live feed: [message] in English, and its parts. Kept among the session's events (and taken from
-   * there, as every event); without them, or if that fails, straight into the feed.
+   * A cheat for the live feed: [message] in English, and its parts; for an item hint of only the slot, the copy it
+   * named ([slotHint]). Kept among the session's events (and taken from there, as every event); without them, or if
+   * that fails, straight into the feed. Kept the moment it happens: a hint of only the slot is a hint from then on,
+   * also after a restart.
    */
-  suspend fun cheat(message: String, action: CheatAction, by: String, role: String, slot: String, value: String?) {
+  suspend fun cheat(
+    message: String,
+    action: CheatAction,
+    by: String,
+    role: String,
+    slot: String,
+    value: String?,
+    slotHint: SlotHint? = null,
+  ) {
     val store = events
     val written = store != null && runCatching {
       store.append(sessionId, System.currentTimeMillis(), SessionEventStore.CHEAT,
-        ApiJson.encodeToString(CheatLine.serializer(), CheatLine(message, action, by, role, slot, value)))
+        ApiJson.encodeToString(CheatLine.serializer(), CheatLine(message, action, by, role, slot, value, slotHint)))
     }.onFailure { logger.warn("Could not keep {}'s cheat: {}", sessionId, it.message) }.isSuccess
-    if (!written) update { onCheat(message, action, by, role, slot, value) }
-  }
-
-  fun close() {
-    http.close()
+    when {
+      !written -> update { onCheat(message, action, by, role, slot, value, slotHint = slotHint) }
+      // Hinted at once, not only once its event is read back: the next hint of only the slot names another copy
+      slotHint != null -> update { onSlotHint(slotHint) }
+    }
   }
 
   private fun error(detail: String, refused: Boolean) {
@@ -359,8 +394,8 @@ class TrackerService(
       val roomInfo = expect("RoomInfo")
       send(buildJsonObject {
         put("cmd", "Connect")
-        // MultiServer has no password: only the gateway is reachable from outside, and it checks the game clients
-        put("password", "")
+        // The room's password (the gateway's and the tracker's alone); game clients give their slot's to the gateway
+        put("password", roomPassword().orEmpty())
         put("game", "") // trackers may connect without a game
         put("name", slotName)
         put("uuid", "randogeddon-$slotName")

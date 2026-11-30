@@ -28,6 +28,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import net.eratiem.randogeddon.database.AppSettingsStore
@@ -42,8 +43,10 @@ import net.eratiem.randogeddon.database.SessionStore
 import net.eratiem.randogeddon.database.SessionTimeStore
 import net.eratiem.randogeddon.database.SlotPasswordStore
 import net.eratiem.randogeddon.database.legacySessionId
+import net.eratiem.randogeddon.shared.AddressRange
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.GameServerStatus
+import net.eratiem.randogeddon.shared.trustedProxies
 import org.slf4j.LoggerFactory
 import java.nio.file.Path
 import kotlin.time.Duration.Companion.seconds
@@ -61,6 +64,8 @@ data class GatewayConfig(
   val internalPort: Int,
   val internalToken: String,
   val gameServer: GameServerSettings,
+  /** Whose `X-Forwarded-For` is believed for a game client's address (`TRUSTED_PROXIES`); empty: every peer's. */
+  val trustedProxies: List<AddressRange> = emptyList(),
 ) {
   companion object {
     fun from(config: ApplicationConfig): GatewayConfig {
@@ -77,12 +82,17 @@ data class GatewayConfig(
           python = server("python"),
           dataDir = Path.of(server("dataDir")),
           customWorlds = Path.of(server("customWorlds")),
-          adminPassword = server("adminPassword"),
+          // Unset in an application.yaml of before: as the gateway
+          runAs = config.propertyOrNull("gateway.gameServer.runAs")?.getString().orEmpty(),
           generationMinutes = server("generationMinutes").toInt(),
           generationsAtOnce = generationsAtOnce(server("generationsAtOnce").toIntOrNull() ?: 0),
           minecraftApi = server("minecraftApi").trim().trimEnd('/'),
+          // Never the internal token: that one controls the gateway, this one only the minecraft service
+          minecraftToken = server("minecraftToken").trim().takeIf { it != value("internal.token") }.orEmpty(),
           minecraftEula = server("minecraftEula").trim().equals("true", ignoreCase = true),
         ),
+        // Like the tracker's (the same setting); unset in an application.yaml of before: every peer's, as then
+        trustedProxies = trustedProxies(config.propertyOrNull("gateway.trustedProxies")?.getString().orEmpty()),
       )
     }
   }
@@ -95,13 +105,22 @@ data class GameServerSettings(
   val dataDir: Path,
   /** The apworlds put on the server by hand, for every release (read-only). */
   val customWorlds: Path,
-  val adminPassword: String,
+  /**
+   * The user Archipelago's processes run as (`AP_RUN_AS`, set by the image's start: [ProcessUser]); empty: the
+   * gateway's own.
+   */
+  val runAs: String = "",
   /** How long a generation may take before it is stopped. */
   val generationMinutes: Int,
   /** How many Generate.py run at once (seeds and spoiler logs' later levels together). */
   val generationsAtOnce: Int,
   /** The minecraft service's API (`http://minecraft:8002`); empty: no Minecraft Dig server is hosted. */
   val minecraftApi: String = "",
+  /**
+   * Between the gateway and the minecraft service only (`MINECRAFT_TOKEN`); empty (unset, or the same as
+   * `INTERNAL_TOKEN`): no Minecraft Dig server is hosted.
+   */
+  val minecraftToken: String = "",
   /** The operator accepted Mojang's EULA for every hosted Minecraft server (`MINECRAFT_EULA=true`); else none runs. */
   val minecraftEula: Boolean = false,
 )
@@ -116,9 +135,22 @@ private val DATABASE_WAIT = 2.minutes
 fun main() {
   val config = GatewayConfig.from(ApplicationConfig("application.yaml"))
   val options = config.gameServer
+  // `!admin` is gone (0.23.2.1): remote commands go through the admin panel's console alone
+  if (!System.getenv("AP_ADMIN_PASSWORD").isNullOrBlank()) {
+    logger.warn("AP_ADMIN_PASSWORD is ignored: `!admin` is gone, a game server's console is the admin panel's")
+  }
+  // The players' YAMLs and outputs a killed gateway's processes left (nothing of this gateway's runs yet)
+  clearProcessTemp()
+  // Archipelago's Python (APWorld code, third-party) as a user of its own, in the image
+  processUser = ProcessUser.from(options.runAs)
+  processUser?.let { logger.info("Archipelago's processes run as {}, not as the gateway", it.name) }
+    ?: logger.warn("Archipelago's processes run as the gateway's own user (no AP_RUN_AS): they could read its secrets")
   // Only reads (and counts the session time); the tracker migrates and makes this login. On a new database that
   // happens a moment after both started: wait for it instead of failing and starting again
   val database = RandogeddonDatabase.connect(config.database, migrate = false, poolSize = 3, waitFor = DATABASE_WAIT)
+  if (runBlocking { runCatching { database.superuser() }.getOrDefault(false) }) {
+    logger.warn("The gateway logs in as a superuser of the database ({}): give it its own role (GATEWAY_DB_USER)", config.database.user)
+  }
   val passwordStore = SlotPasswordStore(database)
   val http = HttpClient(CIO) {
     install(ClientWebSockets) {
@@ -143,37 +175,47 @@ fun main() {
   val dirs = SessionDirs(options.dataDir)
   // The files of one session at a time, from before, into sessions/<id>/
   dirs.migrate { seed -> runBlocking { runCatching { sessionStore.idOf(seed) }.getOrNull() } ?: legacySessionId(seed) }
+  // What of the data directory Archipelago's user needs is given to it, the rest closed to it: also what a gateway
+  // before this one made as its own (the first start after the update), and what was just moved
+  processUser?.prepare(options.dataDir)
   val setups = SessionSetupStore(database)
-  val launcher = Launcher(archipelago, setups, options.adminPassword)
+  val launcher = Launcher(archipelago, setups)
   // How many game servers may run at once and when one sleeps (the Administrators' settings), read at most every 30 s
   val settings = AppSettingsStore(database)
   val gameServers = Cached(30.seconds) { runCatching { settings.gameServers() }.getOrDefault(DEFAULT_GAME_SERVERS) }
   val idleMinutes = Cached(30.seconds) { runCatching { settings.idleMinutes() }.getOrDefault(DEFAULT_IDLE_MINUTES) }
   // A session's: kept running, its hosted slots. Unknown (the database didn't answer): it keeps running
   suspend fun rulesOf(session: SessionGameServer): SleepRules =
-    readSeedName(session.roomJson)?.let { seed -> runCatching { setups.idleRules(seed) }.getOrElse { return SleepRules(keepRunning = true) } }
+    session.room.seedName()?.let { seed -> runCatching { setups.idleRules(seed) }.getOrElse { return SleepRules(keepRunning = true) } }
       ?.let { SleepRules(it.keepRunning, it.hosted, it.direct) } ?: SleepRules()
   // What happens on the game servers, heard here and kept for the tracker
-  val events = SessionEvents(SessionEventStore(database), http, background)
+  val eventStore = SessionEventStore(database)
+  val events = SessionEvents(eventStore, http, background)
+  // How far each seed's spoiler log is, and its kept inputs: written by the generator, read by the logic too
+  val stages = SpoilerStages(dirs)
   // Each session's logic (the available checks), running with its game server and a while after
-  val logic = Logic(archipelago, dirs, apworlds, background)
+  val logic = Logic(archipelago, dirs, apworlds, background, stages = stages)
   val sessions = Sessions(
     dirs, gameServers::get,
-    create = { id, dir, port ->
-      val roomJson = dir.resolve("room.json")
-      GameServer(
+    create = { id, dir, room, port ->
+      // Its listener gives the room password of the start that runs
+      lateinit var server: GameServer
+      server = GameServer(
         GameServerConfig(
           dataDir = dir,
-          launch = { seed -> launcher.launch(seed, roomJson, port()) },
-          prepare = { seed -> launcher.prepare(seed, roomJson) },
+          launch = { seed -> launcher.launch(seed, room, port()) },
+          prepare = { seed -> launcher.prepare(seed, room.path) },
           // Counted under the seed's name from room.json (written right before the start), like the tracker reads it
-          onRunning = { _ ->
-            readSeedName(roomJson)?.let { seed -> count { times.started(seed) } }
-            events.started(id, port(), roomJson)
+          onRunning = { seedFile ->
+            room.seedName()?.let { seed -> count { times.started(seed) } }
+            events.started(id, port(), room) { server.roomPassword }
             logic.serverRunning(id)
+            // What a client needs before its Connect, for the next time it sleeps: only a Connect wakes it then
+            val url = "ws://localhost:${port()}"
+            background.launch { KeptRoom.of(dir).capture(http, url, seedFile) }
           },
           onEnded = { _ ->
-            readSeedName(roomJson)?.let { seed -> count { times.stopped(seed) } }
+            room.seedName()?.let { seed -> count { times.stopped(seed) } }
             events.ended(id)
             logic.serverEnded(id)
           },
@@ -184,8 +226,9 @@ fun main() {
         ),
         background,
       )
+      server
     },
-    passwords = { roomJson -> SlotPasswordCache(passwordStore, roomJson) },
+    passwords = { room -> SlotPasswordCache(passwordStore, room) },
   )
   // MultiServer and Generate.py load the apworlds from each release's custom_worlds/
   runBlocking { apworlds.syncAll() }
@@ -197,7 +240,7 @@ fun main() {
     while (true) {
       delay(30.seconds)
       sessions.all().filter { it.server.state.status == GameServerStatus.RUNNING }.forEach { session ->
-        readSeedName(session.roomJson)?.let { seed -> count { times.tick(seed) } }
+        session.room.seedName()?.let { seed -> count { times.tick(seed) } }
       }
     }
   }
@@ -215,17 +258,18 @@ fun main() {
   }
   // The Minecraft Dig slots' servers, run by the minecraft service
   val minecraft = Minecraft(
-    http, options.minecraftApi, config.internalToken, dirs, eula = { options.minecraftEula },
+    http, options.minecraftApi, options.minecraftToken, dirs, eula = { options.minecraftEula },
     passwords = { id -> sessions.get(id)?.passwords?.current().orEmpty() }, idleMinutes = { idleMinutes.get() },
     rules = { id -> sessions.get(id)?.let { rulesOf(it) } ?: SleepRules() },
     finished = { id ->
-      sessions.get(id)?.let { readSeedName(it.roomJson) }
+      sessions.get(id)?.room?.seedName()
         ?.let { seed -> runCatching { finishes.of(seed)?.finishedAt != null }.getOrDefault(false) } == true
     },
     scope = background,
   )
   // Seeds are generated with a part of their spoiler log; the rest is completed in the background, after them
-  val generator = Generator(archipelago, dirs, apworlds, options.generationMinutes, options.generationsAtOnce)
+  val generator =
+    Generator(archipelago, dirs, apworlds, options.generationMinutes, options.generationsAtOnce, stages = stages)
   val uploadedSeeds = UploadedSeeds(archipelago, dirs, options.dataDir)
   apworlds.beforeChange = generator::yieldBackground
   background.launch { generator.completeSpoilers() }
@@ -282,31 +326,47 @@ fun main() {
           }
           val id = sessionIdOf(call.request.origin.serverHost, path, config.baseDomain)
           val session = if (id != null) sessions.get(id) else sessions.onlyActive()
-          // A sleeping game server starts for its player (if there's room), who waits meanwhile
-          if (session != null && session.server.state.status in setOf(GameServerStatus.IDLE, GameServerStatus.STARTING)) {
-            val woke = try {
-              sessions.wake(session.id)
-            } catch (_: ServersBusy) {
-              close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "Every game server is in use: try again later"))
-              return@webSocket
-            }
-            if (!woke) {
-              close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "The game server didn't start: try again in a moment"))
-              return@webSocket
-            }
-          }
-          val port = session?.port?.takeIf { session.active }
-          if (session == null || port == null) {
-            val why = if (id == null) "Which session? Connect to <session>.<domain>" else "Session $id isn't running"
-            close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, why))
+          val notRunning = if (id == null) "Which session? Connect to <session>.<domain>" else "Session $id isn't running"
+          if (session == null) {
+            close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, notRunning))
             return@webSocket
           }
-          // The gateway listens before a player is in, so the tracker hears of this one too
-          events.awaitListening(session.id)
           // A player keeps it awake; a hosted slot's connection doesn't
           serve(
-            http, "ws://localhost:$port", session.passwords::current, session.passwords::locked, connections,
+            http,
+            // Asked once the connection has its place among the waiting ones: a wake counts against their limits.
+            // Asleep with its room kept, only after a Connect with a slot's password; else for the connection itself
+            upstreamUrl = upstream@{
+              // A sleeping game server starts for its player (if there's room), who waits meanwhile
+              if (session.server.state.status in setOf(GameServerStatus.IDLE, GameServerStatus.STARTING)) {
+                val woke = try {
+                  sessions.wake(session.id)
+                } catch (_: ServersBusy) {
+                  close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "Every game server is in use: try again later"))
+                  return@upstream null
+                }
+                if (!woke) {
+                  close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "The game server didn't start: try again in a moment"))
+                  return@upstream null
+                }
+              }
+              val port = session.port?.takeIf { session.active }
+              if (port == null) {
+                close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, notRunning))
+                return@upstream null
+              }
+              // The gateway listens before a player is in, so the tracker hears of this one too
+              events.awaitListening(session.id)
+              "ws://localhost:$port"
+            },
+            passwords = session.passwords::current, locked = session.passwords::locked, connections = connections,
             joined = { slot -> if (slot in rulesOf(session).hosted) null else session.joined() }, clients = session.clients,
+            address = call.gameClientAddress(config.trustedProxies),
+            // Nothing kept yet (a seed whose game server didn't run since the gateway keeps rooms, as every session
+            // right after the update): its connection wakes it, as before; that ends once each one ran
+            kept = session::keptWhileAsleep,
+            // MultiServer lets in only who gives its room password: the gateway, for a client that gave its slot's
+            roomPassword = { session.server.roomPassword },
           )
         }
       }
@@ -319,13 +379,23 @@ fun main() {
       // MultiServer saves on /exit; a container stop gives the gateway the time for that. Then the last counts.
       logic.stopAll()
       runBlocking {
-        sessions.stopAll()
+        // All at once: each may take its stop time to save, and the container's stop time is for all of them together
+        sessions.all().map { session -> launch { runCatching { session.server.stop() } } }.joinAll()
+        // Their stops, so the tracker doesn't show their players as connected
+        events.flush()
         counts.coroutineContext[Job]?.children?.forEach { it.join() }
       }
       http.close()
       database.close()
     }
-  }.also { runBlocking { sessions.sleepAll() } }.start(wait = true)
+  }.also {
+    runBlocking {
+      sessions.sleepAll()
+      // Nobody is connected to a game server now; the stops a killed gateway didn't write (its players would show as
+      // connected until their session's next start); none for a folder whose session the database no longer has
+      events.stoppedAll(sessions.all().map { it.id }) { sessionStore.all().mapTo(HashSet()) { it.id } }
+    }
+  }.start(wait = true)
 }
 
 /**

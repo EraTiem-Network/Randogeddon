@@ -1,9 +1,13 @@
 package net.eratiem.randogeddon.gateway
 
 import java.io.IOException
+import java.io.OutputStream
+import java.io.Reader
 import java.nio.file.Files
+import java.nio.file.LinkOption
 import java.nio.file.Path
-import java.nio.file.StandardCopyOption
+import java.nio.file.attribute.BasicFileAttributes
+import java.security.DigestInputStream
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.time.Instant
@@ -20,10 +24,11 @@ import kotlin.io.path.isDirectory
 import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
-import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.streams.asSequence
 import kotlin.time.Duration
+import kotlin.time.Duration.Companion.milliseconds
+import kotlin.time.Duration.Companion.minutes
 import kotlin.time.Duration.Companion.seconds
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.coroutineScope
@@ -31,7 +36,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Semaphore
-import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.JsonPrimitive
 import net.eratiem.randogeddon.database.SessionSetupStore
@@ -61,12 +65,13 @@ class Archipelago(private val root: Path, val python: String) {
 
   val newest: String get() = versions().firstOrNull() ?: error("No Archipelago release in $root")
 
+  /** The directory of [version], one of [versions] only: the name becomes a path. */
   fun home(version: String): Path {
-    val home = root.resolve(version)
-    require(home.resolve("MultiServer.py").exists()) {
-      "Archipelago $version is not installed in this gateway (it has ${versions().joinToString().ifEmpty { "none" }})"
+    val installed = versions()
+    require(version in installed) {
+      "Archipelago ${printable(version)} is not installed in this gateway (it has ${installed.joinToString().ifEmpty { "none" }})"
     }
-    return home
+    return root.resolve(version)
   }
 }
 
@@ -81,9 +86,6 @@ internal fun compareVersions(a: String, b: String): Int {
   return 0
 }
 
-/** A word for MultiServer's console, which splits its commands like a shell: in double quotes, `\` and `"` escaped. */
-internal fun consoleWord(text: String): String = "\"" + text.replace("\\", "\\\\").replace("\"", "\\\"") + "\""
-
 /**
  * What Archipelago's processes keep of the gateway's environment: what Python and the release need, nothing else (the
  * last ones are what a process needs on Windows, where the tests run).
@@ -94,35 +96,252 @@ private val KEPT = setOf(
 )
 
 /**
- * Archipelago's Python (Generate.py, MultiServer, the worlds and apworlds) runs without the gateway's secrets: its
- * environment (the database login, the internal token, the admin password) isn't passed on.
+ * Archipelago's Python (Generate.py, MultiServer, the worlds and apworlds) gets nothing of the gateway's environment
+ * (the database login, the internal token) but [KEPT]. That alone doesn't keep the secrets from it: a process of the
+ * gateway's user could read them in `/proc/<gateway>/environ`; in the image it runs as a user of its own
+ * ([ProcessUser]), which can't.
  */
 internal fun ProcessBuilder.withoutSecrets(): ProcessBuilder = apply { environment().keys.removeIf { it.uppercase() !in KEPT } }
 
 /**
+ * How long a line of a process's output is kept at most (the game server's, a generation's, the logic's): a longer one
+ * is cut as it is read, before its passwords are masked.
+ */
+internal const val MAX_LOG_LINE = 2000
+
+/**
+ * The hash seed of every run that builds a seed's worlds (the generation, the spoiler log's later levels, the logic):
+ * Python's string hashes, and with them the order of a set of names, are the same in each, so an APWorld that walks
+ * such a set builds the same worlds every time. Not for the game servers, whose dictionaries hold what clients send.
+ */
+internal const val WORLDS_HASH_SEED = "0"
+
+/**
+ * Starts one of Archipelago's processes: [command] in [home], without the gateway's secrets ([withoutSecrets]) and
+ * with [extra] variables added, its errors in its output, as [user] (the image's [processUser]; `null`: the gateway's
+ * own user). Its standard input is closed unless [input] (MultiServer's console, the logic's questions): after an error
+ * Generate.py waits for Enter (an atexit input()), which the closed input makes an end. Its out-of-memory score is
+ * raised to [oomScore] ([OOM_FIRST], a game server [OOM_GAME_SERVER]): when the container's memory is full, the kernel
+ * ends it before the gateway, which then sees it end as any other end (a crash, a failed generation). [worlds]: it
+ * builds a seed's worlds ([WORLDS_HASH_SEED]); [memory]: its address space's bound in bytes (as its user only).
+ *
+ * Python never reads the user's own site-packages or start-up files (`PYTHONNOUSERSITE`: that user's home is its own
+ * to write, so code put there once would run in every later process), and never writes byte code (Archipelago's
+ * directory is compiled in the image, and not that user's to write). As its own user (the image) it doesn't put its
+ * script's directory first on its path either (`PYTHONSAFEPATH`): Archipelago's directory, which that user may add
+ * files to, comes after Python's own modules instead (the image's `randogeddon.pth`), so a file put there can't stand in
+ * for one of them. `-I` would be stricter, but it drops the script's directory without putting it back, and every
+ * `PYTHON…` variable, this one's hash seed among them.
+ */
+internal fun startProcess(
+  command: List<String>, home: Path?, extra: Map<String, String> = emptyMap(), input: Boolean = false,
+  oomScore: Int = OOM_FIRST, user: ProcessUser? = processUser, worlds: Boolean = false, memory: Long? = null,
+): Process {
+  val proc = ProcessBuilder(user?.command(command, oomScore, memory) ?: command)
+    .withoutSecrets()
+    .apply {
+      home?.let { directory(it.toFile()) }
+      val environment = environment()
+      // Its own home, not the gateway's (which it can't write)
+      user?.let {
+        environment["HOME"] = it.home
+        environment["PYTHONSAFEPATH"] = "1"
+      }
+      environment["PYTHONNOUSERSITE"] = "1"
+      environment["PYTHONDONTWRITEBYTECODE"] = "1"
+      if (worlds) environment["PYTHONHASHSEED"] = WORLDS_HASH_SEED
+      environment.putAll(extra)
+    }
+    .redirectErrorStream(true)
+    .start()
+  // As its own user it raised its score itself (choom): the gateway may not write another user's
+  if (user == null) raiseOomScore(proc.pid(), oomScore)
+  if (!input) proc.outputStream.close()
+  return proc
+}
+
+/**
+ * Process [pid]'s out-of-memory score raised to [score] (a process may raise its own user's); nothing where there is
+ * no `/proc` (Windows).
+ */
+internal fun raiseOomScore(pid: Long, score: Int) {
+  runCatching { Path.of("/proc/$pid/oom_score_adj").takeIf { it.exists() }?.writeText(score.toString()) }
+}
+
+/**
+ * Ends the process and every process it started, and theirs (a world's own patcher): none of them runs on. Also as
+ * Archipelago's own user ([ProcessUser]): the gateway holds `CAP_KILL` there.
+ */
+internal fun Process.endTree() {
+  runCatching { toHandle().descendants().forEach { it.destroyForcibly() } }
+  destroyForcibly()
+}
+
+/**
+ * Ends the process ([endTree]) once it ran longer than [limit], without the seconds [paused] says it was held; the
+ * answer becomes `true` then. Reading its output blocks until the output ends: the limit has to end it from outside.
+ */
+internal fun Process.endAfter(limit: Duration, paused: () -> Boolean = { false }): AtomicBoolean {
+  val stopped = AtomicBoolean(false)
+  Thread {
+    var ran = 0L
+    while (!waitFor(1, TimeUnit.SECONDS)) {
+      if (!paused()) ran++
+      if (ran > limit.inWholeSeconds) {
+        stopped.set(true)
+        endTree()
+        break
+      }
+    }
+  }.apply { isDaemon = true; name = "limit-${pid()}" }.start()
+  return stopped
+}
+
+/**
+ * Hands the process's output to [onLine], line by line, each cut to [max] characters as it is read, until it ends. A
+ * kill closes the output (Java's "Stream closed"): a read error is its end, it is ended ([endTree]) if it isn't yet,
+ * and the error goes on unless [killed] says the gateway ended it on purpose.
+ */
+internal fun Process.eachLine(max: Int = MAX_LOG_LINE, killed: () -> Boolean = { true }, onLine: (String) -> Unit) {
+  try {
+    inputStream.reader().use { reader -> reader.cutLines(max).forEach(onLine) }
+  } catch (e: IOException) {
+    endTree()
+    if (!killed()) throw e
+  }
+}
+
+/**
+ * The reader's lines as [java.io.BufferedReader.readLine] ends them (`\n`, `\r` or both), each cut to [max] characters
+ * while it is read: a longer one is never held whole.
+ */
+internal fun Reader.cutLines(max: Int): Sequence<String> = sequence {
+  val buffer = CharArray(8192)
+  val line = StringBuilder()
+  // A line has begun (an empty last line without its end isn't one); the last character was a `\r`
+  var open = false
+  var afterCr = false
+  while (true) {
+    val n = read(buffer)
+    if (n < 0) break
+    for (i in 0 until n) {
+      val c = buffer[i]
+      if (afterCr && c == '\n') {
+        afterCr = false
+        continue
+      }
+      afterCr = c == '\r'
+      if (c == '\n' || c == '\r') {
+        yield(line.toString())
+        line.setLength(0)
+        open = false
+      } else {
+        if (line.length < max) line.append(c)
+        open = true
+      }
+    }
+  }
+  if (open) yield(line.toString())
+}
+
+/** Where Archipelago's processes get their temporary directories (the players' YAMLs, Generate.py's output). */
+private val PROCESS_TEMP: Path = Path.of(System.getProperty("java.io.tmpdir"), "randogeddon")
+
+/**
+ * A new temporary directory for one of Archipelago's processes, removed by its caller after it ([deleteTree]); its
+ * user's ([processUser]) to read and write, what is made in it too (its parent it only passes through). The parent
+ * must be the gateway's own directory, not a link: the system's temporary directory is everybody's to write into.
+ */
+internal fun processTempDir(prefix: String): Path {
+  val parent = PROCESS_TEMP.createDirectories()
+  processUser?.passThrough(parent)
+  val dir = createTempDirectory(parent, prefix)
+  // Its parent belongs to whoever made this one (the gateway), and is no link
+  val own = runCatching {
+    val attributes = Files.readAttributes(parent, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS)
+    attributes.isDirectory && Files.getOwner(parent, LinkOption.NOFOLLOW_LINKS) == Files.getOwner(dir, LinkOption.NOFOLLOW_LINKS)
+  }.getOrElse { it is UnsupportedOperationException }
+  if (!own) {
+    runCatching { Files.delete(dir) }
+    error("$parent isn't the gateway's own directory")
+  }
+  if (processUser?.share(dir) == false) logger.warn("{} can't be given to Archipelago's user", dir)
+  return dir
+}
+
+/** What a gateway before this one left in the processes' temporary directories (a killed one removes nothing). */
+fun clearProcessTemp() {
+  runCatching { deleteTree(PROCESS_TEMP) }
+    .onFailure { logger.warn("Could not empty {}: {}", PROCESS_TEMP, it.message) }
+}
+
+/** The most a script's answer file is read of (room_info.py's, list_games.py's, seed_info.py's: a few hundred KB). */
+internal const val MAX_ANSWER_FILE = 64L * 1024 * 1024
+
+/**
+ * The most a spoiler log is read of (a level-3 run's output, `spoiler.txt`): one with the paths of a multiworld of 250
+ * slots is some dozens of MB.
+ */
+internal const val MAX_SPOILER_FILE = 512L * 1024 * 1024
+
+/** The most a generated seed may be (copied from Generate.py's output): an uploaded one may unpack to 512 MB. */
+private const val MAX_GENERATED_SEED = 2L * 1024 * 1024 * 1024
+
+/** How long room_info.py may take (it reads the seed's slots and passwords). */
+private val ROOM_INFO_TIME = 2.minutes
+
+/**
  * Starts MultiServer for a seed with its session's Archipelago version and options (from the database, as the admin
- * panel created it). A seed from before without them runs on the newest release with the default options.
+ * panel created it: [launchOf] gives a seed's version and options as JSON). A seed from before without them runs on the
+ * newest release with the default options.
  */
 class Launcher(
   private val archipelago: Archipelago,
-  private val setups: SessionSetupStore,
-  /** For `!admin` remote commands; empty: disabled. */
-  private val adminPassword: String,
+  private val launchOf: suspend (seedName: String) -> Pair<String?, String?>?,
 ) {
-  /** The slot list for the tracker and the slot passwords (room_info.py, next to serve.py) into [roomJson]. */
+  constructor(archipelago: Archipelago, setups: SessionSetupStore) : this(archipelago, setups::launchOf)
+
+  private val random = SecureRandom()
+
+  /**
+   * The slot list for the tracker and the slot passwords (room_info.py, next to serve.py) into [roomJson]: written by
+   * the script into a temporary directory and by the gateway from there, so it stays the gateway's file (the tracker
+   * reads it as the same user; Archipelago's own user only reads it). Both directories are that user's to write too:
+   * only a regular file is taken, and room.json is written anew ([SharedFolder]), never through a link put there.
+   */
   fun prepare(seed: Path, roomJson: Path) {
-    val proc = ProcessBuilder(archipelago.python, "room_info.py", seed.absolutePathString(), roomJson.absolutePathString())
-      .withoutSecrets().directory(archipelago.home(archipelago.newest).toFile()).redirectErrorStream(true).start()
-    val output = proc.inputStream.bufferedReader().readText()
-    check(proc.waitFor() == 0) { "room_info.py failed: ${output.trim().lines().lastOrNull()}" }
+    val work = processTempDir("room")
+    var proc: Process? = null
+    try {
+      val written = work.resolve("room.json")
+      val command = listOf(archipelago.python, "room_info.py", seed.absolutePathString(), written.absolutePathString())
+      proc = startProcess(command, archipelago.home(archipelago.newest))
+      // A hung one would hold its game server's start, and with it every other session's
+      val stopped = proc.endAfter(ROOM_INFO_TIME)
+      var last = ""
+      proc.eachLine { if (it.isNotBlank()) last = it.trimEnd() }
+      val code = proc.waitFor()
+      check(!stopped.get()) { "room_info.py took longer than $ROOM_INFO_TIME" }
+      check(code == 0) { "room_info.py failed: $last" }
+      val room = SharedFolder(work).read(written.name, MAX_ANSWER_FILE)
+      // Beside it, then in its place at once: a reader has the one before or this one, never half of it
+      SharedFolder(roomJson.parent).write(roomJson.name, room)
+    } finally {
+      proc?.takeIf { it.isAlive }?.endTree()
+      deleteTree(work)
+    }
   }
 
   /**
    * serve.py = MultiServer plus the hint switches (AP_POINT_HINTS, AP_AUTO_HINTS in its environment), on [port]; the
-   * seed's name comes from [roomJson].
+   * seed's name comes from [room]. Each start gets a room password of its own ([Launch.roomPassword]), as the first
+   * line of its console (serve.py reads it there, never from the command line, which every process can read): only
+   * the gateway and the tracker know it, so a client that reaches MultiServer's port past the gateway gets nowhere. No
+   * server password: `!admin` is off, the admin panel's console is the only one. Archipelago's item cheat (`!getitem`)
+   * is off on every game server: the panel's cheats are the Session-Managers' and the support's, noted with who.
    */
-  fun launch(seed: Path, roomJson: Path, port: Int): Launch {
-    val setup = readSeedName(roomJson)?.let { name -> runBlocking { setups.launchOf(name) } }
+  fun launch(seed: Path, room: RoomJson, port: Int): Launch {
+    val setup = room.seedName()?.let { name -> runBlocking { launchOf(name) } }
     val version = setup?.first ?: archipelago.newest
     val options = setup?.second?.let { ApiJson.decodeFromString(SessionOptions.serializer(), it) } ?: SessionOptions()
     val command = buildList {
@@ -130,12 +349,11 @@ class Launcher(
       addAll(listOf("--hint_cost", options.hintCost.toString(), "--location_check_points", options.locationCheckPoints.toString()))
       addAll(listOf("--release_mode", options.releaseMode, "--collect_mode", options.collectMode))
       addAll(listOf("--remaining_mode", options.remainingMode, "--countdown_mode", options.countdownMode))
-      addAll(listOf("--auto_shutdown", "0", "--logtime"))
+      addAll(listOf("--auto_shutdown", "0", "--logtime", "--disable_item_cheat"))
     }
     val environment = mapOf("AP_POINT_HINTS" to options.pointHints.toString(), "AP_AUTO_HINTS" to options.autoHints.toString())
-    // The password for `!admin` goes in over the console, not on the command line (every process here can read that)
-    val first = if (adminPassword.isBlank()) emptyList() else listOf("/option server_password ${consoleWord(adminPassword)}")
-    return Launch(command, environment, archipelago.home(version), first)
+    val password = ByteArray(16).also(random::nextBytes).joinToString("") { "%02x".format(it) }
+    return Launch(command, environment, archipelago.home(version), firstLines = listOf(password), roomPassword = password)
   }
 }
 
@@ -188,9 +406,50 @@ fun generationsAtOnce(configured: Int = 0, cores: Int = Runtime.getRuntime().ava
 internal fun killedHint(code: Int): String =
   if (code == 137) " (killed: probably out of memory; fewer generations at once need less: GENERATIONS_AT_ONCE)" else ""
 
-/** [file]'s SHA-256, in hex. */
-internal fun sha256(file: Path): String =
-  MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(file)).joinToString("") { "%02x".format(it) }
+/** [file]'s SHA-256, in hex (read a part at a time: an APWorld can be large). */
+internal fun sha256(file: Path): String {
+  val digest = MessageDigest.getInstance("SHA-256")
+  DigestInputStream(Files.newInputStream(file), digest).use { it.transferTo(OutputStream.nullOutputStream()) }
+  return digest.digest().joinToString("") { "%02x".format(it) }
+}
+
+/**
+ * The first of the APWorlds a seed was generated with ([hashes]: file name to SHA-256, and the bundled World Locks
+ * under [BUNDLED_WORLD_LOCKS]) that is another in [release] now; `null`: none changed. A seed of before that has no
+ * World Locks in it counts as made with the one there is.
+ */
+internal fun Apworlds.changedSince(release: String, hashes: Map<String, String>): String? =
+  hashes.entries.firstOrNull { (file, hash) -> hashOf(release, file) != hash }?.key
+
+/**
+ * Where a seed's state keeps the World Locks APWorld the image brings (`apworlds/world_locks`, among the release's own
+ * worlds): it has no file of its own in the library, and changes with the image, under the same release.
+ */
+internal const val BUNDLED_WORLD_LOCKS = "World Locks (bundled with the gateway)"
+
+/** The bundled World Locks' folder in a release's directory. */
+private const val WORLD_LOCKS_FOLDER = "worlds/world_locks"
+
+/**
+ * A SHA-256 of [home]'s bundled World Locks: its Python files and its manifest by their paths in it (not its compiled
+ * files, which every image build makes anew, nor its docs); `null`: the release has none.
+ */
+internal fun bundledWorldLocks(home: Path): String? {
+  val folder = home.resolve(WORLD_LOCKS_FOLDER).takeIf { it.isDirectory() } ?: return null
+  val digest = MessageDigest.getInstance("SHA-256")
+  Files.walk(folder).use { paths ->
+    paths.filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }
+      .map { folder.relativize(it).joinToString("/") }
+      .filter { (it.endsWith(".py") || it == "archipelago.json") && "__pycache__" !in it.split('/') }
+      .sorted().toList()
+  }.forEach { name ->
+    digest.update(name.toByteArray())
+    digest.update(0)
+    digest.update(Files.readAllBytes(folder.resolve(name)))
+    digest.update(0)
+  }
+  return digest.digest().joinToString("") { "%02x".format(it) }
+}
 
 /** How many lines of a generation's output are kept, and how long after its end. */
 private const val GENERATION_LOG_LINES = 20_000
@@ -212,6 +471,8 @@ class Generator(
   private val atOnce: Int = generationsAtOnce(),
   /** How often the background looks for a spoiler log to complete (or a paused run to let go on). */
   private val lookEvery: Duration = 5.seconds,
+  /** The spoiler logs completed after their seeds (one for the gateway: the logic reads them too). */
+  private val stages: SpoilerStages = SpoilerStages(dirs),
 ) {
   /** A place for each Generate.py that runs. */
   private val places = Semaphore(atOnce)
@@ -229,8 +490,6 @@ class Generator(
   /** The last look at each running Generate.py's CPU time: (its CPU time, when), both in nanoseconds. */
   private val cpuSeen = ConcurrentHashMap<String, Pair<Long, Long>>()
 
-  /** The spoiler logs completed after their seeds. */
-  private val stages = SpoilerStages(dirs)
   /** New sessions waiting for a place: no background run starts (or goes on) meanwhile. */
   private val foregroundWaiting = AtomicInteger()
   /** The background runs going now (paused ones too), by session. */
@@ -302,15 +561,22 @@ class Generator(
     return true
   }
 
-  /** Session [id] goes (deleted): its background run ends. */
+  /**
+   * Session [id] goes (deleted): its generation (also one that waits for its turn) and its background run end, and
+   * its logs are forgotten, so a new session of the same ID doesn't get them. Its progress goes once its generation
+   * has ended (until then another generation of the ID is refused).
+   */
   fun dropSpoiler(id: String) {
+    cancel(id)
     background[id]?.let { end(id, it) }
+    logs.remove(id)
+    logs.remove(stageKey(id))
   }
 
   /** The run ends now, and starts over later (if its session is still there). */
   private fun end(id: String, run: BackgroundRun) {
     run.yields = true
-    processes[stageKey(id)]?.destroyForcibly()
+    processes[stageKey(id)]?.endTree()
   }
 
   /** No place is free for a new session: a spoiler's level-3 run (the paths) is paused and gives its place. */
@@ -349,7 +615,7 @@ class Generator(
   private fun signal(key: String, signal: String): Boolean {
     val pid = processes[key]?.takeIf { it.isAlive }?.pid() ?: return false
     return runCatching {
-      val kill = ProcessBuilder("sh", "-c", "kill -$signal $pid").redirectErrorStream(true).start()
+      val kill = ProcessBuilder("sh", "-c", "kill -$signal $pid").withoutSecrets().redirectErrorStream(true).start()
       kill.waitFor(5, TimeUnit.SECONDS) && kill.exitValue() == 0
     }.getOrDefault(false)
   }
@@ -396,8 +662,8 @@ class Generator(
       return
     }
     // Only with the very APWorlds the seed was generated with: another version would place differently
-    state.apworlds.entries.firstOrNull { (file, hash) -> apworlds.fileOf(state.release, file)?.let(::sha256) != hash }?.let {
-      stages.save(id, state.copy(stopped = "${it.key} changed since the seed was generated"))
+    apworlds.changedSince(state.release, state.apworlds)?.let {
+      stages.save(id, state.copy(stopped = "$it changed since the seed was generated"))
       return
     }
     val log = GenerationLog(state.release).also { logs[stageKey(id)] = it }
@@ -410,10 +676,8 @@ class Generator(
         stages.save(id, state.copy(stopped = "the placements differ from the seed's (an APWorld that doesn't place the same with the same seed)"))
         return
       }
-      val file = dirs.spoilerFile(id)
-      val written = file.resolveSibling("spoiler.txt.new")
-      written.writeText(text)
-      Files.move(written, file, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE)
+      // Beside it, then in its place at once (never through a link put there)
+      SharedFolder(dirs.dir(id)).writeText(dirs.spoilerFile(id).name, text)
       stages.save(id, state.copy(level = level))
       log.lines.add("[gateway] The spoiler log is at level $level now")
       logger.info("Spoiler log of {} at level {}", id, level)
@@ -427,39 +691,23 @@ class Generator(
   /** Generate.py once more for session [id], only its spoiler log at [run]'s level; its text, or `null` (ended, failed). */
   private fun runSpoiler(id: String, state: SpoilerStages.State, run: BackgroundRun, home: Path, log: GenerationLog): String? {
     val level = run.level
-    val output = createTempDirectory("spoiler")
+    val output = processTempDir("spoiler")
+    var started: Process? = null
     try {
       // Generate.py with a playthrough that doesn't give up (spoiler_run.py, next to it in the image)
       val script = SpoilerStages.SPOILER_RUN.takeIf { home.resolve(it).isRegularFile() } ?: "Generate.py"
-      val command = listOf(
-        archipelago.python, script, "--player_files_path", dirs.generationDir(id).resolve("players").absolutePathString(),
-        "--outputpath", output.absolutePathString(), "--seed", state.seed.toString(), "--spoiler", level.toString(), "--spoiler_only",
-      ) + state.arguments
+      val command = generateCommand(script, dirs.generationDir(id).resolve("players"), output, state.seed) +
+        listOf("--spoiler", level.toString(), "--spoiler_only") + state.arguments
       log.lines.add("$ cd ${home.absolutePathString()}")
       log.lines.add("$ ${shown(command)}")
-      val proc = ProcessBuilder(command).withoutSecrets().directory(home.toFile()).redirectErrorStream(true).start()
+      val proc = startProcess(command, home, worlds = true)
+      started = proc
       processes[stageKey(id)] = proc
-      if (run.yields) proc.destroyForcibly()
-      proc.outputStream.close()
+      if (run.yields) proc.endTree()
       val limit = minutes.toLong() * BACKGROUND_TIME_FACTOR
-      val stopped = AtomicBoolean(false)
-      Thread {
-        // Its time, without the time it is paused
-        var ran = 0L
-        while (!proc.waitFor(1, TimeUnit.SECONDS)) {
-          if (!run.paused) ran++
-          if (ran > limit * 60) {
-            stopped.set(true)
-            proc.destroyForcibly()
-            break
-          }
-        }
-      }.apply { isDaemon = true }.start()
-      try {
-        proc.inputStream.bufferedReader().useLines { lines -> lines.forEach { log.lines.add(it.take(MAX_LOG_LINE)) } }
-      } catch (e: IOException) {
-        if (!run.yields && !stopped.get()) throw e
-      }
+      // Its time, without the time it is paused
+      val stopped = proc.endAfter(limit.minutes) { run.paused }
+      proc.eachLine(killed = { run.yields || stopped.get() }) { log.lines.add(it) }
       val code = proc.waitFor()
       if (run.yields) {
         log.lines.add("[gateway] Ended (a change of the APWorlds, or its session is gone): it starts over later")
@@ -470,17 +718,26 @@ class Generator(
         stages.save(id, state.copy(stopped = "it took longer than $limit minutes"))
         return null
       }
-      val spoiler = output.listDirectoryEntries("*_Spoiler.txt").firstOrNull()
+      // Its output folder is Archipelago's user's to write: only a regular file is read, never through a link
+      val outputs = SharedFolder(output)
+      val spoiler = outputs.files().keys.sorted().firstOrNull { it.endsWith("_Spoiler.txt") }
       if (spoiler == null) {
         log.lines.add("[gateway] Generate.py ended with exit code $code, without a spoiler log${killedHint(code)}")
         stages.save(id, state.copy(stopped = "Generate.py ended with exit code $code (see its log)${killedHint(code)}"))
         return null
       }
-      return spoiler.readText()
+      return outputs.readText(spoiler, MAX_SPOILER_FILE)
     } finally {
-      output.toFile().deleteRecursively()
+      started?.takeIf { it.isAlive }?.endTree()
+      deleteTree(output)
     }
   }
+
+  /** Generate.py's (or [script]'s, which takes the same) command: the players' YAMLs, the output, the seed number. */
+  private fun generateCommand(script: String, players: Path, output: Path, seed: Long): List<String> = listOf(
+    archipelago.python, script, "--player_files_path", players.absolutePathString(),
+    "--outputpath", output.absolutePathString(), "--seed", seed.toString(),
+  )
 
   private fun stageKey(id: String) = "$id spoiler"
 
@@ -494,26 +751,38 @@ class Generator(
   fun cancel(id: String): Boolean {
     if (!progress.containsKey(id)) return false
     cancelled += id
-    processes[id]?.destroyForcibly()
+    processes[id]?.endTree()
     logger.info("Generating {}: cancelled", id)
     return true
   }
 
-  /** Throws [IllegalStateException] if session [id] has a seed already. */
+  /** Throws [IllegalStateException] if session [id] has a seed already, or generates one now. */
   suspend fun generate(id: String, request: GenerateRequest): GenerateResult {
+    // Until a place is free it says that it waits; a spoiler's level-3 run is paused to make one
+    check(progress.putIfAbsent(id, GenerationProgress(GenerationStage.WAITING, 0)) == null) {
+      "Session $id is generating already"
+    }
     val now = System.currentTimeMillis()
     logs.entries.removeIf { (_, log) -> log.endedAt?.let { now - it > GENERATION_LOG_KEPT } == true }
     val log = GenerationLog(request.apVersion).also { logs[id] = it }
     cancelled -= id
-    // Until a place is free it says that it waits; a spoiler's level-3 run is paused to make one
-    progress[id] = GenerationProgress(GenerationStage.WAITING, 0)
     val waiting = AtomicBoolean(true)
     foregroundWaiting.incrementAndGet()
     return try {
       makeRoom()
-      places.withPermit {
+      // Looked for again and again rather than queued for: a cancel ends the wait at once
+      while (!places.tryAcquire()) {
+        if (id in cancelled) {
+          log.lines.add("[gateway] Cancelled before its turn")
+          return GenerateResult(cancelled = true)
+        }
+        delay(PLACE_LOOK)
+      }
+      try {
         if (waiting.getAndSet(false)) foregroundWaiting.decrementAndGet()
         generateNow(id, request, log)
+      } finally {
+        places.release()
       }
     } finally {
       if (waiting.getAndSet(false)) foregroundWaiting.decrementAndGet()
@@ -535,10 +804,16 @@ class Generator(
     }
     val release = apworlds.release(request.apVersion)
     progress[id] = GenerationProgress(GenerationStage.STARTING, 0)
-    // The APWorlds of its games, kept by their checksum: the later runs of its spoiler need the very same
+    // The APWorlds of its games, kept by their checksum: the later runs of its spoiler need the very same. With locks,
+    // the World Locks the image brings too (a later image may bring another under the same release)
     val used = release.games.filter { it.game in request.games }.mapNotNull { it.apworld }.toSet()
     val result = apworlds.holding(request.apVersion) {
-      val hashes = withContext(Dispatchers.IO) { used.associateWith { file -> apworlds.fileOf(request.apVersion, file)?.let(::sha256).orEmpty() } }
+      val hashes = withContext(Dispatchers.IO) {
+        buildMap {
+          used.forEach { file -> put(file, apworlds.fileOf(request.apVersion, file)?.let(::sha256).orEmpty()) }
+          if (request.locked.isNotEmpty()) bundledWorldLocks(home)?.let { put(BUNDLED_WORLD_LOCKS, it) }
+        }
+      }
       withContext(Dispatchers.IO) { run(id, request, home, dirs.dir(id), log, hashes) { progress[id] = it } }
     }
     // Stopped for its time or cancelled: no game is to blame
@@ -550,12 +825,22 @@ class Generator(
     id: String, request: GenerateRequest, home: Path, target: Path, log: GenerationLog, apworldHashes: Map<String, String>,
     onProgress: (GenerationProgress) -> Unit,
   ): GenerateResult {
-    val work = createTempDirectory("generate")
+    val work = processTempDir("generate")
+    var started: Process? = null
     try {
-      val players = work.resolve("players").createDirectories()
-      val output = work.resolve("output").createDirectories()
-      request.yamls.forEachIndexed { i, yaml -> players.resolve(fileName(yaml.fileName, i)).writeText(yaml.content) }
-      if (request.locked.isNotEmpty()) players.resolve("zz-world-locks.yaml").writeText(locksYaml(request.locked, request.earlyKeys))
+      // Its folder is Archipelago's user's to write too (other sessions' processes run meanwhile): each file written
+      // new, never through a link put there
+      val shared = SharedFolder(work)
+      shared.folder("players")
+      shared.folder("output")
+      val players = work.resolve("players")
+      val output = work.resolve("output")
+      // What it is generated from, by file name: written here, and kept as it is (not read back from here)
+      val yamls = buildMap {
+        request.yamls.forEachIndexed { i, yaml -> put(fileName(yaml.fileName, i), yaml.content) }
+        if (request.locked.isNotEmpty()) put("zz-world-locks.yaml", locksYaml(request.locked, request.earlyKeys))
+      }
+      yamls.forEach { (name, content) -> shared.writeText("players/$name", content) }
 
       logger.info("Generating a seed from {} YAMLs with Archipelago {}", request.yamls.size, request.apVersion)
       // A seed number of its own, kept: its spoiler log's later levels are generated with it again. The seed itself only
@@ -564,42 +849,25 @@ class Generator(
       val settings = generatorArguments(request)
       // Race mode: nobody can reproduce the seed, and it has no spoiler log (so nothing to complete after)
       val spoiler = if (request.race) listOf("--race", "--spoiler", "0") else listOf("--spoiler", "1")
-      val command = listOf(
-        archipelago.python, "Generate.py", "--player_files_path", players.absolutePathString(),
-        "--outputpath", output.absolutePathString(), "--seed", seed.toString(),
-      ) + spoiler + settings
+      val command = generateCommand("Generate.py", players, output, seed) + spoiler + settings
       // What ran, so it can be run again by hand
       log.lines.add("$ cd ${home.absolutePathString()}")
       log.lines.add("$ ${shown(command)}")
-      log.lines.add("[gateway] YAMLs: ${players.listDirectoryEntries().map { it.name }.sorted().joinToString()}")
-      val proc = ProcessBuilder(command).withoutSecrets().directory(home.toFile()).redirectErrorStream(true).start()
+      log.lines.add("[gateway] YAMLs: ${yamls.keys.sorted().joinToString()}")
+      val proc = startProcess(command, home, worlds = true)
+      started = proc
       processes[id] = proc
       // Cancelled while it started
-      if (id in cancelled) proc.destroyForcibly()
-      // After an error Generate.py waits for Enter (an atexit input()); no stdin makes that an EOF, so it ends
-      proc.outputStream.close()
-      // Reading blocks until the output ends: the time limit has to end the process from outside
-      val stopped = AtomicBoolean(false)
-      Thread {
-        if (!proc.waitFor(minutes.toLong(), TimeUnit.MINUTES)) {
-          stopped.set(true)
-          proc.destroyForcibly()
-        }
-      }.apply { isDaemon = true }.start()
+      if (id in cancelled) proc.endTree()
+      val stopped = proc.endAfter(minutes.minutes)
       // Only its end is of use (the error, the seed's name): the rest of a long output isn't kept
       val lines = ArrayDeque<String>()
-      try {
-        proc.inputStream.bufferedReader().useLines { output ->
-          output.forEach { line ->
-            lines += line.take(MAX_LOG_LINE)
-            if (lines.size > MAX_LOG_LINES) lines.removeFirst()
-            log.lines.add(line.take(MAX_LOG_LINE))
-            generationProgress(line)?.let(onProgress)
-          }
-        }
-      } catch (e: IOException) {
-        // Ended from outside (cancelled, or over its time): Java closes its output then ("Stream closed")
-        if (id !in cancelled && !stopped.get()) throw e
+      // Ended from outside (cancelled, or over its time): its output ends then
+      proc.eachLine(killed = { id in cancelled || stopped.get() }) { line ->
+        lines += line
+        if (lines.size > MAX_LOG_LINES) lines.removeFirst()
+        log.lines.add(line)
+        generationProgress(line)?.let(onProgress)
       }
       val code = proc.waitFor()
       processes.remove(id)
@@ -612,7 +880,8 @@ class Generator(
         log.lines.add("[gateway] Stopped: it took longer than $minutes minutes")
         return GenerateResult(log = lines.takeLast(20), stoppedAfterMinutes = minutes)
       }
-      val zip = output.listDirectoryEntries("AP_*.zip").firstOrNull()
+      // Only a regular file of its output is taken (copied, never through a link), into the session's directory
+      val zip = shared.files("output").keys.sorted().firstOrNull { it.startsWith("AP_") && it.endsWith(".zip") }
       if (zip == null) log.lines.add("[gateway] Generate.py ended with exit code $code, without a seed${killedHint(code)}")
       zip ?: return GenerateResult(
         // The error from its traceback on, not the list of every world it prints first
@@ -620,20 +889,24 @@ class Generator(
           listOfNotNull(killedHint(code).trim().ifEmpty { null })).ifEmpty { listOf("Generate.py ended without a seed") },
       )
 
-      Files.move(zip, target.createDirectories().resolve(zip.name), StandardCopyOption.REPLACE_EXISTING)
+      target.createDirectories()
+      val session = SharedFolder(target)
+      session.write(zip) { out -> shared.copyTo("output/$zip", out, MAX_GENERATED_SEED) }
       // What it was generated from, for its spoiler log's later levels (a race has none)
       if (!request.race) {
-        val kept = dirs.generationDir(id).resolve("players").createDirectories()
-        players.listDirectoryEntries().forEach { Files.copy(it, kept.resolve(it.name), StandardCopyOption.REPLACE_EXISTING) }
+        session.folder("generation/players")
+        yamls.forEach { (name, content) -> session.writeText("generation/players/$name", content) }
         stages.save(id, SpoilerStages.State(seed, request.apVersion, level = 1, apworlds = apworldHashes, arguments = settings))
       }
-      val seedName = zip.name.removePrefix("AP_").removeSuffix(".zip")
+      val seedName = zip.removePrefix("AP_").removeSuffix(".zip")
       logger.info("Generated seed {}", seedName)
       log.lines.add("[gateway] Seed $seedName")
-      return GenerateResult(seedName = seedName, seedFile = zip.name, log = lines.takeLast(10))
+      return GenerateResult(seedName = seedName, seedFile = zip, log = lines.takeLast(10))
     } finally {
       processes.remove(id)
-      work.toFile().deleteRecursively()
+      // One the gateway stopped reading (an exception from a line) runs no longer than this
+      started?.takeIf { it.isAlive }?.endTree()
+      deleteTree(work)
     }
   }
 
@@ -674,9 +947,11 @@ private val STAGES = listOf(
   "Done." to GenerationProgress(GenerationStage.DONE, 100),
 )
 
-/** How much of Generate.py's output is kept: its last lines, each cut. */
+/** How much of Generate.py's output is kept for its result: its last lines (each cut to [MAX_LOG_LINE]). */
 private const val MAX_LOG_LINES = 2000
-private const val MAX_LOG_LINE = 2000
+
+/** How often a generation that waits for its place looks for one (and for its cancel). */
+private val PLACE_LOOK = 200.milliseconds
 
 private val OUTPUT_FILES = Regex("""Generating output files \((\d+)/(\d+)\)""")
 private val FILL_STEP = Regex("""Current fill step \(.+\) at (\d+)/(\d+) items placed""")
@@ -685,14 +960,22 @@ private val FILL_STEP = Regex("""Current fill step \(.+\) at (\d+)/(\d+) items p
  * The stage a line of Generate.py's output starts, if it starts one. The output files count themselves up, and so
  * does the fill (30 to 50 %; it only logs every 1000 items, so a small multiworld waits at its start). The playthrough
  * (66 to 97 %) says nothing until it is done: with Archipelago's spoiler level 3 (paths to every item) it can take
- * longer than all the rest.
+ * longer than all the rest. A player's YAML can put any text into a line (an option's name it repeats): numbers too
+ * large, or more done than all, give no stage of their own.
  */
 internal fun generationProgress(line: String): GenerationProgress? {
   FILL_STEP.find(line)?.destructured?.let { (placed, all) ->
-    return GenerationProgress(GenerationStage.FILLING, 30 + 20 * placed.toInt() / all.toInt().coerceAtLeast(1))
+    share(placed, all)?.let { return GenerationProgress(GenerationStage.FILLING, 30 + 20 * it / 100) }
   }
   OUTPUT_FILES.find(line)?.destructured?.let { (done, all) ->
-    return GenerationProgress(GenerationStage.OUTPUT, 58 + 8 * done.toInt() / all.toInt().coerceAtLeast(1))
+    share(done, all)?.let { return GenerationProgress(GenerationStage.OUTPUT, 58 + 8 * it / 100) }
   }
   return STAGES.firstOrNull { (marker, _) -> marker in line }?.second
+}
+
+/** [done] of [all] in percent (0 to 100); `null`: not numbers a line of Generate.py has. */
+private fun share(done: String, all: String): Int? {
+  val x = done.toLongOrNull() ?: return null
+  val y = all.toLongOrNull()?.coerceAtLeast(1) ?: return null
+  return (x.coerceAtMost(y).toDouble() * 100 / y).toInt()
 }

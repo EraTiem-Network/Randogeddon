@@ -44,10 +44,12 @@ object English : Texts {
     override val save = "Save"
     override val cancel = "Cancel"
     override val copy = "Copy"
+    override val copied = "Copied"
     override val search = "Search…"
     override val nothingFound = "Nothing found"
     override val logOut = "Log out"
     override val allYourSessions = "All your sessions"
+    override val yourSession = "Your session"
     override val serverUnreachable = "The server can't be reached"
     override val unexpectedAnswer = "Unexpected answer"
     override fun failed(status: Int) = "Failed ($status)"
@@ -55,6 +57,7 @@ object English : Texts {
 
   override val frame = object : FrameTexts {
     override val cantReachServer = "Can't reach the server – trying again…"
+    override val notLoggedOut = "The server can't be reached, so you are still logged in. Please try again."
     override fun loggedInAs(name: String) =
       "You're logged in as $name. To sign up with this invitation, log out and open this link again."
     override fun noSuchSession(id: String) = "There is no session $id, or you aren't part of it."
@@ -70,7 +73,7 @@ object English : Texts {
     override val spoilerCompleting = "spoiler log being completed"
     override val spoilerCompletingTip =
       "The seed runs. Its spoiler log is worked out once more in the background: first the playthrough, then the " +
-        "paths to every item. The spoiler log, the hints and the cheats wait for the playthrough."
+        "paths to every item. The spoiler log gets a tab for each; a hint's \"next in playthrough\" waits for the playthrough."
     override val finished = "finished"
     override val live = "live"
     override val serverOffline = "server offline"
@@ -124,6 +127,10 @@ object English : Texts {
     override val password = "Password"
     override val changePassword = "Change password"
     override val passwordChanged = "Changed. Your other logins have ended."
+    override fun resetLoggedIn(name: String) =
+      "You're logged in as $name. This link sets a new password for an account while logged out; your own password " +
+        "you can change in Your account."
+    override val logOutToReset = "Log out and set a new password"
     override val twoFactor = "Two-factor login"
     override val twoFactorSubtitleAdministrator = "Administrators always log in with it"
     override val twoFactorSubtitle = "a code from an authenticator app after your password"

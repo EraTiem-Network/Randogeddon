@@ -61,17 +61,40 @@ actual object Platform {
 
   actual fun setPageLanguage(code: String) = jsSetPageLanguage(code)
 
-  actual fun pickFiles(accept: String, binary: Boolean, onPicked: (String) -> Unit) = jsPickFiles(accept, binary, onPicked)
+  // Its own kind for each ending (`.apworld`: `apworld`), so it remembers its folder too
+  actual fun pickFiles(accept: String, binary: Boolean, onPicked: (String) -> Unit) =
+    pickFiles(accept.filter { it.isLetterOrDigit() }.take(32), accept, binary, Long.MAX_VALUE, true, { _, _ -> }, onPicked)
 
-  actual fun copy(text: String) = jsCopy(text)
+  actual fun pickFiles(
+    kind: String,
+    accept: String,
+    binary: Boolean,
+    maxBytes: Long,
+    multiple: Boolean,
+    onProblem: (fileName: String, problem: PickProblem) -> Unit,
+    onPicked: (String) -> Unit,
+  ) = jsPickFiles(
+    kind, accept, binary, if (maxBytes == Long.MAX_VALUE) Double.POSITIVE_INFINITY else maxBytes.toDouble(), multiple,
+    { name, code -> onProblem(name, PickProblem.of(code)) }, onPicked,
+  )
 
-  actual fun openLink(url: String) = jsOpenLink(url)
+  actual fun copy(text: String, onDone: (Boolean) -> Unit) = jsCopy(text, onDone)
+
+  actual fun openLink(url: String) {
+    if (url.startsWith("https://", ignoreCase = true) || url.startsWith("http://", ignoreCase = true)) jsOpenLink(url)
+  }
 
   actual fun download(path: String) = jsDownload(path)
 
   actual fun systemDarkMode(): Boolean = jsDarkMode()
 
+  actual fun timeZone(): String? = jsTimeZone()
+
   actual fun onSystemDarkModeChange(onChange: (Boolean) -> Unit) = jsOnDarkModeChange(onChange)
+
+  actual fun pageVisible(): Boolean = jsPageVisible()
+
+  actual fun onVisibilityChange(onChange: (Boolean) -> Unit) = jsOnVisibilityChange(onChange)
 
   actual fun setPageTheme(json: String) = jsSetPageTheme(json)
 
@@ -86,6 +109,13 @@ actual object Platform {
   actual fun onHashChange(onChange: (String) -> Unit): () -> Unit {
     val listener = jsOnHashChange(onChange)
     return { jsOffHashChange(listener) }
+  }
+
+  actual fun fullScreen(on: Boolean) = jsFullScreen(on)
+
+  actual fun onFullScreenChange(onChange: (Boolean) -> Unit): () -> Unit {
+    val listener = jsOnFullScreenChange(onChange)
+    return { jsOffFullScreenChange(listener) }
   }
 
   actual fun loadSetting(key: String): String? = jsLoadSetting(key)
@@ -133,22 +163,53 @@ private fun jsHideLogin(): Unit = js("window.randogeddonLogin.hide()")
 private fun jsShowPasswordChange(name: String, onDone: (Boolean) -> Unit): Unit =
   js("window.randogeddonLogin.password(name, onDone)")
 
-// A hidden file input; every chosen file is read as text, or as base64 (from a data: URL)
-private fun jsPickFiles(accept: String, binary: Boolean, onPicked: (String) -> Unit): Unit = js(
-  """{ const input = document.createElement('input');
-       input.type = 'file'; input.multiple = true; input.accept = accept;
-       const read = f => binary
-         ? new Promise(done => { const r = new FileReader();
-             r.onload = () => done(r.result.substring(r.result.indexOf(',') + 1)); r.readAsDataURL(f); })
-         : f.text();
-       input.addEventListener('change', () => {
-         Promise.all(Array.from(input.files).map(f => read(f).then(t => ({ fileName: f.name, content: t }))))
-           .then(files => onPicked(JSON.stringify(files)));
+// The File System Access API's dialog where there is one (its `id` makes the browser remember each kind's folder),
+// else a hidden file input. Each chosen file's size is checked first; then it is read as text, or as base64 (from a
+// data: URL). A file too large or unreadable is reported and left out; nothing is kept (no object URLs, no handles)
+private fun jsPickFiles(
+  kind: String,
+  accept: String,
+  binary: Boolean,
+  maxBytes: Double,
+  multiple: Boolean,
+  onProblem: (String, String) -> Unit,
+  onPicked: (String) -> Unit,
+): Unit = js(
+  """{ const read = f => new Promise(done => {
+         const fail = () => { onProblem(f.name, 'unreadable'); done(null); };
+         if (f.size > maxBytes) { onProblem(f.name, 'too-large'); done(null); return; }
+         const r = new FileReader();
+         r.onload = () => done(binary ? r.result.substring(r.result.indexOf(',') + 1) : r.result);
+         r.onerror = fail; r.onabort = fail;
+         try { if (binary) r.readAsDataURL(f); else r.readAsText(f); } catch (e) { fail(); }
        });
-       input.click(); }"""
+       const deliver = files => {
+         if (!files.length) return;
+         Promise.all(files.map(f => read(f).then(t => t === null ? null : ({ fileName: f.name, content: t }))))
+           .then(all => { const ok = all.filter(x => x !== null); if (ok.length) onPicked(JSON.stringify(ok)); });
+       };
+       const input = () => {
+         const i = document.createElement('input');
+         i.type = 'file'; i.multiple = multiple; i.accept = accept;
+         i.addEventListener('change', () => { const files = Array.from(i.files || []); i.value = ''; deliver(files); });
+         i.click();
+       };
+       if (typeof window.showOpenFilePicker !== 'function') { input(); return; }
+       const id = kind.replace(/[^A-Za-z0-9_-]/g, '').slice(0, 32);
+       const endings = accept.split(',').map(s => s.trim()).filter(s => /^\.[A-Za-z0-9]{1,16}$/.test(s));
+       const options = { multiple: multiple };
+       if (id) options.id = id;
+       if (endings.length) options.types = [{ description: endings.join(', '), accept: { 'application/octet-stream': endings } }];
+       window.showOpenFilePicker(options)
+         .then(handles => Promise.all(handles.map(h => h.getFile().catch(() => { onProblem(h.name, 'unreadable'); return null; }))))
+         .then(files => deliver(files.filter(f => f !== null)),
+               e => { if (!e || e.name !== 'AbortError') input(); }); }"""
 )
 
-private fun jsCopy(text: String): Unit = js("{ try { navigator.clipboard.writeText(text); } catch (e) {} }")
+// The browser's answer: taken, or refused (no clipboard on a page without HTTPS, no permission)
+private fun jsCopy(text: String, onDone: (Boolean) -> Unit): Unit = js(
+  "{ try { navigator.clipboard.writeText(text).then(() => onDone(true), () => onDone(false)); } catch (e) { onDone(false); } }"
+)
 
 private fun jsOpenLink(url: String): Unit = js("{ window.open(url, '_blank', 'noopener'); }")
 
@@ -182,8 +243,17 @@ private fun jsCloseStream(source: JsAny): Unit = js("source.close()")
 
 private fun jsDarkMode(): Boolean = js("window.matchMedia('(prefers-color-scheme: dark)').matches")
 
+private fun jsTimeZone(): String? =
+  js("{ try { return Intl.DateTimeFormat().resolvedOptions().timeZone || null; } catch (e) { return null; } }")
+
 private fun jsOnDarkModeChange(onChange: (Boolean) -> Unit): Unit =
   js("window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', e => onChange(e.matches))")
+
+// Only `hidden` counts as hidden (a browser without the API, or a state of the future: shown)
+private fun jsPageVisible(): Boolean = js("document.visibilityState !== 'hidden'")
+
+private fun jsOnVisibilityChange(onChange: (Boolean) -> Unit): Unit =
+  js("document.addEventListener('visibilitychange', () => onChange(document.visibilityState !== 'hidden'))")
 
 // index.html applies it to its login form and keeps it (window.randogeddonTheme)
 private fun jsSetPageTheme(json: String): Unit = js("window.randogeddonTheme(json)")
@@ -213,3 +283,18 @@ private fun jsOnHashChange(onChange: (String) -> Unit): JsAny = js(
 )
 
 private fun jsOffHashChange(listener: JsAny): Unit = js("window.removeEventListener('hashchange', listener)")
+
+// A browser that refuses (no click behind it, an embedding page's policy) leaves the page as it is
+private fun jsFullScreen(on: Boolean): Unit = js(
+  """{ const page = document.documentElement;
+       if (on) { if (!document.fullscreenElement && page.requestFullscreen) page.requestFullscreen().catch(() => {}); }
+       else if (document.fullscreenElement && document.exitFullscreen) document.exitFullscreen().catch(() => {}); }"""
+)
+
+private fun jsOnFullScreenChange(onChange: (Boolean) -> Unit): JsAny = js(
+  """{ const listener = () => onChange(!!document.fullscreenElement);
+       document.addEventListener('fullscreenchange', listener);
+       return listener; }"""
+)
+
+private fun jsOffFullScreenChange(listener: JsAny): Unit = js("document.removeEventListener('fullscreenchange', listener)")

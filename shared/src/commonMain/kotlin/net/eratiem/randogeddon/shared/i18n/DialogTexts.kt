@@ -53,9 +53,26 @@ interface DialogTexts {
   fun mapFound(item: String, receiver: String): String
   /** A box of the map: how many of its locations are checked. */
   fun mapRegion(checked: Int, total: Int): String
+  /** A region the slot's logic can't reach now (its box, the map's legend with how many there are). */
+  val mapBlocked: String
+  /** The list under the map: what opens each region it can't reach now, one of these items is enough. */
+  val mapNeedsTitle: String
+  fun mapNeedsRegion(region: String): String
+  /** Where such an item is, once hinted: the slot, and the check where known. */
+  fun mapNeedFrom(slot: String, location: String): String
+  fun mapNeedFromSlot(slot: String): String
+  /** Not hinted yet (or not known): not said, to give no spoilers. */
+  val mapNeedUnknown: String
+  /** The map's size: up to the whole window, then to full screen, and back a step. */
+  val mapToWindow: String
+  val mapToFullScreen: String
+  val mapSmaller: String
   /** No map known for the slot. */
   val mapNone: String
   val allDone: String
+  /** A dialog's buttons at its top right: closes it, or goes back to the view it was opened from (a page too). */
+  val close: String
+  val back: String
 }
 
 /** *Your connection* on the dashboard: where to connect, the user's slots, their passwords and files. */
@@ -94,6 +111,8 @@ interface ConnectionTexts {
   /** The buttons for the checksums' signature and the key it is checked with. */
   val signature: String
   val signingKey: String
+  /** Under the signing key's fingerprint (from the web app's own build): a download's key must have it. */
+  val fingerprintHint: String
   /** The bridge's ⓘ, in parts: what it is, what it does, how to use it, then starting it on each system. */
   val bridgeWhatTitle: String
   val bridgeWhat: String
@@ -166,9 +185,20 @@ internal object EnglishDialogs : DialogTexts {
   override val mapAvailable = "Available now"
   override fun mapFound(item: String, receiver: String) = "Held $item for $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "No locations: a way through" else "$checked of $total checked"
+  override val mapBlocked = "Not reachable yet"
+  override val mapNeedsTitle = "What opens what is blocked (one item is enough)"
+  override fun mapNeedsRegion(region: String) = "$region needs:"
+  override fun mapNeedFrom(slot: String, location: String) = "from $slot, $location"
+  override fun mapNeedFromSlot(slot: String) = "from $slot, check unknown"
+  override val mapNeedUnknown = "source unknown"
+  override val mapToWindow = "Fill the window"
+  override val mapToFullScreen = "Full screen"
+  override val mapSmaller = "Smaller"
   override val mapNone =
     "No map yet: it comes from the session's logic while that runs (not for a seed from elsewhere or a race)."
   override val allDone = "All done!"
+  override val close = "Close"
+  override val back = "Back"
 }
 
 internal object GermanDialogs : DialogTexts {
@@ -220,9 +250,20 @@ internal object GermanDialogs : DialogTexts {
   override val mapAvailable = "Jetzt erreichbar"
   override fun mapFound(item: String, receiver: String) = "Enthielt $item für $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "Keine Orte: ein Durchgang" else "$checked von $total gecheckt"
+  override val mapBlocked = "Noch nicht erreichbar"
+  override val mapNeedsTitle = "Was Gesperrtes öffnet (ein Gegenstand genügt)"
+  override fun mapNeedsRegion(region: String) = "$region braucht:"
+  override fun mapNeedFrom(slot: String, location: String) = "von $slot, $location"
+  override fun mapNeedFromSlot(slot: String) = "von $slot, Check unbekannt"
+  override val mapNeedUnknown = "Quelle unbekannt"
+  override val mapToWindow = "Fenster füllen"
+  override val mapToFullScreen = "Vollbild"
+  override val mapSmaller = "Kleiner"
   override val mapNone =
     "Noch keine Karte: Sie kommt von der Logik der Session, solange diese läuft (nicht bei einem Seed von anderswo oder einem Race)."
   override val allDone = "Alles erledigt!"
+  override val close = "Schließen"
+  override val back = "Zurück"
 }
 
 internal object EnglishConnection : ConnectionTexts {
@@ -257,6 +298,8 @@ internal object EnglishConnection : ConnectionTexts {
   override val checksums = "Checksums"
   override val signature = "Signature"
   override val signingKey = "Key"
+  override val fingerprintHint = "The fingerprint of the key that signs the bridge, built into this dashboard: check " +
+    "a download only with a key that has exactly this one, else don't trust it."
   override val bridgeWhatTitle = "What it is"
   override val bridgeWhat = "A small app for your PC, for games whose client can't connect securely (TLS). Randogeddon " +
     "only lets secure connections in."
@@ -315,6 +358,8 @@ internal object GermanConnection : ConnectionTexts {
   override val checksums = "Prüfsummen"
   override val signature = "Signatur"
   override val signingKey = "Schlüssel"
+  override val fingerprintHint = "Der Fingerabdruck des Schlüssels, der die Bridge signiert, fest in dieses Dashboard " +
+    "eingebaut: Prüfe einen Download nur mit einem Schlüssel, der genau diesen hat, sonst vertraue ihm nicht."
   override val bridgeWhatTitle = "Was sie ist"
   override val bridgeWhat = "Eine kleine App für deinen PC, für Spiele, deren Client sich nicht sicher (TLS) verbinden " +
     "kann. Randogeddon lässt nur sichere Verbindungen herein."

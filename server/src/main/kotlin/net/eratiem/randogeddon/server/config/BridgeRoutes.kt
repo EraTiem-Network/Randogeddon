@@ -1,10 +1,7 @@
 package net.eratiem.randogeddon.server.config
 
-import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
-import io.ktor.http.HttpHeaders
 import io.ktor.http.HttpStatusCode
-import io.ktor.server.response.header
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondFile
 import io.ktor.server.response.respondText
@@ -25,6 +22,7 @@ import net.eratiem.randogeddon.server.account.LoginCheck
 import net.eratiem.randogeddon.server.account.SlotPasswords
 import net.eratiem.randogeddon.server.session.LiveSessions
 import net.eratiem.randogeddon.server.session.SessionList
+import net.eratiem.randogeddon.server.util.hex
 import net.eratiem.randogeddon.shared.BridgeDownload
 import net.eratiem.randogeddon.shared.BridgeDownloads
 import net.eratiem.randogeddon.shared.BridgeInfo
@@ -55,6 +53,17 @@ fun bridgeDownloads(dir: Path): BridgeDownloads {
   return BridgeDownloads(version.takeIf { files.isNotEmpty() }, files, signed = dir.resolve("SHA256SUMS.sig").isRegularFile())
 }
 
+/**
+ * The build served for the file name [asked]: the build of that name, or for one asked for by another name than it has
+ * here (without its version, or with another one: a bridge from before that updates) the build for the same system;
+ * `null`: not a build's name, or none for its system.
+ */
+fun BridgeDownloads.buildFor(asked: String): BridgeDownload? {
+  val match = BRIDGE_FILE.matchEntire(asked) ?: return null
+  return downloads.firstOrNull { it.file == asked }
+    ?: downloads.firstOrNull { it.os == match.groupValues[1] && it.arch == match.groupValues[2] }
+}
+
 /** What is served beside the builds to check them: the checksums, their signature and the key it is checked with. */
 private val CHECK_FILES = setOf("SHA256SUMS", "SHA256SUMS.sig", "signing-key.pub")
 
@@ -64,7 +73,7 @@ private val CHECK_FILES = setOf("SHA256SUMS", "SHA256SUMS.sig", "signing-key.pub
  */
 fun bridgeChecksums(dir: Path): String = runCatching { dir.resolve("SHA256SUMS").readText() }.getOrNull()?.takeIf { it.isNotBlank() }
   ?: bridgeDownloads(dir).downloads.joinToString("") { build ->
-  val hash = MessageDigest.getInstance("SHA-256").digest(dir.resolve(build.file).readBytes()).joinToString("") { "%02x".format(it) }
+  val hash = MessageDigest.getInstance("SHA-256").digest(dir.resolve(build.file).readBytes()).hex()
   "$hash  ${build.file}\n"
 }
 
@@ -84,9 +93,9 @@ fun ThemeColors.css(): Map<String, String> {
 
 /**
  * Randogeddon Bridge, outside `/api` (whose cookie login doesn't take a key): `GET /downloads/bridge` (the builds, no
- * login) and `.../{file}`; with a key ([RequireBridgeKey]) `GET /bridge/info` (the version offered, the user's colours,
- * mode and language), `/bridge/me`, `/bridge/sessions`, `/bridge/sessions/{id}/connection`, and `DELETE /bridge/key`
- * (the app's logout).
+ * login) and `.../{file}`; with a key ([RequireBridgeKey]) `GET /bridge/info` (the version offered, the user's name,
+ * colours, mode and language: the bridge's regular check), `/bridge/me`, `/bridge/sessions`,
+ * `/bridge/sessions/{id}/connection`, and `DELETE /bridge/key` (the app's logout).
  */
 fun Route.bridgeRoutes(
   config: TrackerConfig,
@@ -96,26 +105,23 @@ fun Route.bridgeRoutes(
   list: SessionList,
   slotPasswords: SlotPasswords,
 ) {
-  // The builds don't change while the tracker runs: hashed once, when first asked for
+  // The builds don't change while the tracker runs: listed and hashed once, when first asked for
+  val downloads = lazy { bridgeDownloads(config.bridgeDir) }
   val checksums = lazy { bridgeChecksums(config.bridgeDir) }
   route("/downloads/bridge") {
-    get { call.respond(bridgeDownloads(config.bridgeDir)) }
+    get { call.respond(downloads.value) }
     // To check a download against: sha256sum -c SHA256SUMS; and that the checksums are ours: their signature
     // (SHA256SUMS.sig, if the build was signed) against signing-key.pub, with ssh-keygen -Y verify
     get("/SHA256SUMS") {
-      call.response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, "SHA256SUMS").toString())
+      call.attachment("SHA256SUMS")
       call.respondText(checksums.value, ContentType.Text.Plain)
     }
     get("/{file}") {
       val asked = call.parameters["file"].orEmpty()
-      // A build asked for by another name than it has here (without its version, or with another one): the build
-      // for the same system
-      val name = BRIDGE_FILE.matchEntire(asked)?.takeIf { !config.bridgeDir.resolve(asked).isRegularFile() }?.let { match ->
-        bridgeDownloads(config.bridgeDir).downloads.firstOrNull { it.os == match.groupValues[1] && it.arch == match.groupValues[2] }?.file
-      } ?: asked
-      val file = config.bridgeDir.resolve(name)
-      if ((!BRIDGE_FILE.matches(name) && name !in CHECK_FILES) || !file.isRegularFile()) return@get call.refuse(HttpStatusCode.NotFound, Refusal(Problem.NO_FILE))
-      call.response.header(HttpHeaders.ContentDisposition, ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, name).toString())
+      val name = downloads.value.buildFor(asked)?.file ?: asked.takeIf { it in CHECK_FILES }
+      val file = name?.let { config.bridgeDir.resolve(it) }?.takeIf { it.isRegularFile() }
+      if (name == null || file == null) return@get call.refuse(HttpStatusCode.NotFound, Refusal(Problem.NO_FILE))
+      call.attachment(name)
       // The signature and the key are text; by their endings they would be something else (.pub: a Publisher file)
       if (name in CHECK_FILES) call.respondText(file.readText(), ContentType.Text.Plain) else call.respondFile(file.toFile())
     }
@@ -126,11 +132,11 @@ fun Route.bridgeRoutes(
       val user = call.loggedIn.user
       val theme = Theme.of(user.theme) ?: Theme.DEFAULT
       val (light, dark) = palettes(theme)
-      val offered = bridgeDownloads(config.bridgeDir)
+      val offered = downloads.value
       call.respond(
         BridgeInfo(
           offered.version, offered.downloads, light.css(), dark.css(), ThemeMode.of(user.themeMode) ?: ThemeMode.AUTO,
-          Language.of(user.language)?.code, bridgeFont(theme, user.font, FontScope.of(user.fontScope)),
+          Language.of(user.language)?.code, bridgeFont(theme, user.font, FontScope.of(user.fontScope)), name = user.name,
         )
       )
     }

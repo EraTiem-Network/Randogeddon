@@ -15,27 +15,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.BasicText
-import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import kotlinx.coroutines.launch
+import net.eratiem.randogeddon.shared.BRIDGE_SIGNING_KEY_FINGERPRINT
 import net.eratiem.randogeddon.shared.BridgeDownloads
 import net.eratiem.randogeddon.shared.BridgeKey
 import net.eratiem.randogeddon.shared.Connection
@@ -50,6 +46,7 @@ import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.app.Platform
 import net.eratiem.randogeddon.webapp.app.date
 import net.eratiem.randogeddon.webapp.ui.AppPopup
+import net.eratiem.randogeddon.webapp.ui.CopyIconButton
 import net.eratiem.randogeddon.webapp.ui.GameChip
 import net.eratiem.randogeddon.webapp.ui.Icon
 import net.eratiem.randogeddon.webapp.ui.IconButton
@@ -64,7 +61,10 @@ import net.eratiem.randogeddon.webapp.ui.SmallHeading
 import net.eratiem.randogeddon.webapp.ui.Tip
 import net.eratiem.randogeddon.webapp.ui.Txt
 import net.eratiem.randogeddon.webapp.ui.card
+import net.eratiem.randogeddon.webapp.ui.focusRing
 import net.eratiem.randogeddon.webapp.ui.hand
+import net.eratiem.randogeddon.webapp.ui.rememberAction
+import net.eratiem.randogeddon.webapp.ui.rememberCopying
 
 /**
  * How the logged-in player joins the game: the server address and, for one of their worlds, the slot name and its
@@ -206,20 +206,24 @@ internal object BridgeFold {
 /**
  * Randogeddon Bridge: its heading with its ⓘ (what it is, what it does, how to use it, starting it on each system),
  * *Create key* and the fold button; open, the new key (shown once, like a password, until it is closed) and the
- * downloads (once the dashboard offers them), a row per system.
+ * downloads (once the dashboard offers them), a row per system, with what to check them by: the checksums, their
+ * signature and key, and the key's fingerprint as this build knows it.
  */
 @Composable
 private fun BridgePart() {
   val p = LocalPalette.current
   val t = LocalTexts.current
   val c = t.connection
-  val scope = rememberCoroutineScope()
   var offered by remember { mutableStateOf<BridgeDownloads?>(null) }
+  var offeredProblem by remember { mutableStateOf<String?>(null) }
   var key by remember { mutableStateOf<BridgeKey?>(null) }
-  var problem by remember { mutableStateOf<String?>(null) }
+  // A key is made once a press, however often it is pressed meanwhile
+  val making = rememberAction()
   LaunchedEffect(Unit) {
-    (call("GET", "downloads/bridge", null, BridgeDownloads.serializer()) as? Answer.Ok)
-      ?.let { offered = it.value }
+    when (val answer = call("GET", "downloads/bridge", null, BridgeDownloads.serializer())) {
+      is Answer.Ok -> offered = answer.value
+      is Answer.Failed -> offeredProblem = answer.message
+    }
   }
   val open = BridgeFold.open
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -245,16 +249,18 @@ private fun BridgePart() {
   // A key: a row of its own
   Row(verticalAlignment = Alignment.CenterVertically) {
     SmallButton(c.makeKey, {
-      scope.launch {
+      making.run {
         when (val r = call("POST", "api/account/bridge-keys", null, BridgeKey.serializer())) {
-          is Answer.Ok -> { key = r.value; problem = null }
-          is Answer.Failed -> problem = r.message
+          is Answer.Ok -> { key = r.value; null }
+          is Answer.Failed -> r.message
         }
       }
     })
   }
   key?.let { made -> KeyField(made) { key = null } }
-  problem?.let { Txt(it, size = 12.5.sp, color = p.trap) }
+  making.problem?.let { Txt(it, size = 12.5.sp, color = p.trap) }
+  // The downloads couldn't be had: said where they would be
+  offeredProblem?.let { Txt(it, size = 12.5.sp, color = p.trap) }
   offered?.downloads?.takeIf { it.isNotEmpty() }?.let { downloads ->
     SmallHeading(c.downloads(offered?.version.orEmpty()), Modifier.padding(top = 2.dp))
     // Windows, macOS, Linux; each with its architectures, x86 first
@@ -274,6 +280,9 @@ private fun BridgePart() {
         SmallButton(c.signingKey, { Platform.download("downloads/bridge/signing-key.pub") })
       }
     }
+    // The key's fingerprint from this build, not from the tracker that serves the key: what a download's key must have
+    Field(c.signingKey, BRIDGE_SIGNING_KEY_FINGERPRINT)
+    Txt(c.fingerprintHint, size = 12.5.sp, color = p.muted)
   }
 }
 
@@ -286,9 +295,9 @@ private fun KeyField(made: BridgeKey, onClose: () -> Unit) {
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     ReadOnlyField(if (shown) made.key else "•".repeat(12), Modifier.weight(1f), tip = made.key.takeIf { shown }) {
       ShowButton(shown) { shown = !shown }
-      CopyButton { Platform.copy(made.key) }
+      CopyIconButton { made.key }
     }
-    IconButton(onClose, Icon.CLOSE, Modifier.size(26.dp))
+    IconButton(onClose, Icon.CLOSE, Modifier.size(26.dp), label = t.dialogs.close)
   }
   Txt(c.keyMade(t.date(made.expiresAt)), size = 12.5.sp, color = LocalPalette.current.muted)
 }
@@ -300,12 +309,11 @@ private fun PasswordField(slot: MySlot) {
     Label(LocalTexts.current.connection.password)
     ReadOnlyField(if (shown) slot.password else "•".repeat(12), Modifier.weight(1f), tip = slot.password.takeIf { shown }) {
       ShowButton(shown) { shown = !shown }
-      CopyButton { Platform.copy(slot.password) }
+      CopyIconButton { slot.password }
     }
   }
 }
 
-/** How a slot's file is used: on the download's tip. */
 /** One of the slot's files from the seed: its name and size, and the download. */
 @Composable
 private fun FileField(sessionId: String, file: SlotFile) {
@@ -315,7 +323,10 @@ private fun FileField(sessionId: String, file: SlotFile) {
     Box(Modifier.weight(1f).padding(end = 2.dp)) { Tip(file.name) { Mono(file.name, size = 13.sp, oneLine = true) } }
     Txt(t.fileSize(file.size), size = 12.sp, color = LocalPalette.current.muted, maxLines = 1)
     InfoTip(LocalTexts.current.connection.patchHowTo)
-    SmallButton(LocalTexts.current.connection.download, { Platform.download(slotFilePath(sessionId, file.name)) })
+    // A name the browser would resolve as a path (`..`) can't be asked for: no button
+    if (!dotSegment(file.name)) {
+      SmallButton(LocalTexts.current.connection.download, { Platform.download(slotFilePath(sessionId, file.name)) })
+    }
   }
 }
 
@@ -339,7 +350,7 @@ private fun archName(os: String, arch: String) = when {
 private fun Field(label: String, value: String) {
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Label(label)
-    ReadOnlyField(value, Modifier.weight(1f)) { CopyButton { Platform.copy(value) } }
+    ReadOnlyField(value, Modifier.weight(1f)) { CopyIconButton { value } }
   }
 }
 
@@ -353,17 +364,20 @@ private fun ServerField(label: String, server: String) {
   val t = LocalTexts.current
   val c = t.connection
   var menu by remember { mutableStateOf(false) }
+  // The menu's choice copies; its button says so
+  val copying = rememberCopying()
   val parts = serverParts(server)
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
     Label(label)
     ReadOnlyField(server, Modifier.weight(1f)) {
       Box {
-        CopyButton { menu = !menu }
+        CopyIconButton(copying, onClick = { menu = !menu })
         if (menu) AppPopup(offset = IntOffset(0, with(LocalDensity.current) { 26.dp.roundToPx() }), onDismissRequest = { menu = false }) {
           Column(Modifier.card(p).padding(4.dp)) {
             listOf(c.copyAsShown to server, c.copyHost to parts.host, c.copyPort to parts.port, c.copyWss to parts.wss).forEach { (what, text) ->
               Row(
-                Modifier.clip(RoundedCornerShape(6.dp)).hand().clickable { Platform.copy(text); menu = false }.padding(horizontal = 10.dp, vertical = 6.dp),
+                Modifier.focusRing(RoundedCornerShape(6.dp), gap = (-2).dp).clip(RoundedCornerShape(6.dp)).hand()
+                  .clickable(role = Role.Button) { copying.copy(text); menu = false }.padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
               ) {
                 Txt(what, size = 12.5.sp, weight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.width(110.dp))
@@ -387,12 +401,6 @@ internal fun serverParts(server: String): ServerParts {
   val host = hostPort.substringBefore(':')
   val port = hostPort.substringAfter(':', "").ifEmpty { if (scheme == "ws") "80" else "443" }
   return ServerParts(host, port, if (scheme != null) server else "wss://$server")
-}
-
-/** Copy, as an icon with its word as the tip. */
-@Composable
-private fun CopyButton(onClick: () -> Unit) {
-  Tip(LocalTexts.current.common.copy) { IconButton(onClick, Icon.COPY, Modifier.size(28.dp)) }
 }
 
 /** Show or hide a secret: an eye, struck through while it is shown (a click hides it). */

@@ -1,18 +1,21 @@
 """The demo's admin, through the admin API like the admin panel (scripts/demo.sh runs it in the gateway image).
 
     admin.py create <id> <group>   creates session <id> from demo/<group>/ (its YAMLs and session.json); its players
-                                   need a login already (scripts/demo.sh makes them). About one in three random demo
-                                   seeds can't be generated ("Game appears as unbeatable"): up to 5 attempts, then
-                                   exit 3
+                                   need a login already (scripts/demo.sh makes them). A random seed may still fail to
+                                   generate (before 0.23.6 about one in three did, "Game appears as unbeatable": World
+                                   Locks took a progression copy instead of the filler it chose): up to 5 attempts,
+                                   each failure's reason printed and their number in the last line, then exit 3
     admin.py prune <id>...         deletes the demo sessions (demo-...) other than these, finished or not (one left
                                    running by an earlier demo has no players any more)
     admin.py check                 only logs in (exit 1 if that fails)
     admin.py measure <s> <n>       the API's answer times, then n live streams held open for s seconds
                                    (scripts/measure.sh)
 
-The admin's name and password come from DEMO_ADMIN and DEMO_PASSWORD, the tracker from DEMO_TRACKER
-(http://tracker:8000 inside the compose network). Admins log in with two-factor login: on the first login this sets it
-up and keeps the secret in /out/admin.totp (output/demo/), later logins compute the code from it.
+The admin's name comes from DEMO_ADMIN, the password from /out/admin.password (output/demo/, written by scripts/demo.sh;
+DEMO_PASSWORD instead if set), the tracker from DEMO_TRACKER (http://tracker:8000 inside the compose network). Admins
+log in with two-factor login: on the first login this sets it up and keeps the secret in /out/admin.totp, later logins
+compute the code from it. The login itself is kept in /out/admin.cookies and used again by the next step while it
+holds. What it writes there is readable by its owner alone from the start.
 """
 import base64
 import collections
@@ -28,9 +31,14 @@ import time
 import urllib.error
 import urllib.request
 
+os.umask(0o077)
 TRACKER = os.environ.get("DEMO_TRACKER", "http://tracker:8000").rstrip("/")
+PASSWORD_FILE = pathlib.Path("/out/admin.password")
 TOTP_FILE = pathlib.Path("/out/admin.totp")
-cookies = http.cookiejar.CookieJar()
+# The login is kept between the demo's steps (output/demo/): they come from one address, and the tracker lets an
+# address log in 5 times a minute
+COOKIE_FILE = pathlib.Path("/out/admin.cookies")
+cookies = http.cookiejar.LWPCookieJar(str(COOKIE_FILE))
 opener = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(cookies))
 
 
@@ -76,7 +84,33 @@ def second_factor(pending: str):
 
 
 def login():
-    status, answer = call("POST", "/api/login", {"username": os.environ["DEMO_ADMIN"], "password": os.environ["DEMO_PASSWORD"]})
+    """Logged in as the demo's admin: with the login kept from the step before while it still holds, else anew."""
+    if COOKIE_FILE.exists():
+        try:
+            cookies.load(ignore_discard=True)
+        except (OSError, http.cookiejar.LoadError):
+            cookies.clear()
+        status, me = call("GET", "/api/me")
+        if status == 200 and me.get("name", "").lower() == os.environ["DEMO_ADMIN"].lower() and me.get("administrator"):
+            return
+        cookies.clear()
+    log_in()
+    cookies.save(ignore_discard=True)
+    COOKIE_FILE.chmod(0o600)
+
+
+def password() -> str:
+    """The demo admin's password: from the file scripts/demo.sh keeps (not on a command line, where `ps` shows it)."""
+    if "DEMO_PASSWORD" in os.environ:
+        return os.environ["DEMO_PASSWORD"]
+    try:
+        return PASSWORD_FILE.read_text().strip()
+    except OSError as e:
+        sys.exit(f"No password in output/demo/admin.password ({e.strerror}): ./scripts/demo.sh makes it")
+
+
+def log_in():
+    status, answer = call("POST", "/api/login", {"username": os.environ["DEMO_ADMIN"], "password": password()})
     if status == 200 and answer.get("next") == "code":
         second_factor(answer["pending"])
     elif status == 200 and answer.get("next") == "setup":
@@ -111,6 +145,7 @@ def create(id_: str, group: str):
     worlds = [{**{k: v for k, v in w.items() if k != "users"}, "userIds": [ids[n.lower()] for n in w.get("users", [])]}
               for w in setup["worlds"]]
     request = {"id": id_, "yamls": yamls, "worlds": worlds, "options": setup.get("options", {})}
+    failed = 0
     for attempt in range(1, 6):
         status, answer = call("POST", "/api/sessions", request)
         if status != 202:
@@ -124,12 +159,15 @@ def create(id_: str, group: str):
         call("DELETE", f"/api/sessions/new/creation/{id_}")
         if answer["state"] == "done":
             break
+        failed += 1
         message = (answer.get("error") or {}).get("message", answer["state"])
-        print(f"{id_}: no seed (attempt {attempt}): {message.splitlines()[0]}", file=sys.stderr)
+        print(f"{id_}: no seed (attempt {attempt}): {message.splitlines()[0]}", flush=True)
     else:
+        print(f"{id_}: no seed in {failed} attempts", flush=True)
         sys.exit(3)
     created = answer["created"]
-    print(f"Session {id_} (seed {created['seedName']}); locked: {', '.join(created['locked']) or 'none'}")
+    print(f"Session {id_} (seed {created['seedName']}); locked: {', '.join(created['locked']) or 'none'}; "
+          f"failed attempts before: {failed}")
 
 
 def prune(keep: list[str]):

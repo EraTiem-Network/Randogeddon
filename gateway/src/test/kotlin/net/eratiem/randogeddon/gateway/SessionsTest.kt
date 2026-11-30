@@ -89,11 +89,14 @@ class SessionsTest {
     val dirs = SessionDirs(data)
     val sessions = Sessions(
       dirs, { limit },
-      create = { id, dir, port ->
+      create = { id, dir, _, port ->
         GameServer(
           GameServerConfig(
             dataDir = dir,
-            launch = { Launch(listOf("sh", fake.toString(), port().toString())) },
+            // A room password of each start, as the Launcher gives it (the script reads it as a console line)
+            launch = {
+              Launch(listOf("sh", fake.toString(), port().toString()), firstLines = listOf("room-$id"), roomPassword = "room-$id")
+            },
             refuse = { if (id in finished) "its session is finished" else null },
             seedPoll = 50.milliseconds, backoff = 50.milliseconds, stopTimeout = 2.seconds,
           ),
@@ -122,6 +125,8 @@ class SessionsTest {
     assertTrue(sessions.wake("brave-otter"))
     assertTrue(sessions.wake("friday-chaos"))
     assertEquals(listOf(40001, 40002, null), sessions.list().sessions.map { it.port })
+    // The tracker gets each running one's room password with its port, for its own connections
+    assertEquals(listOf("room-brave-otter", "room-friday-chaos", null), sessions.list().sessions.map { it.roomPassword })
     assertFailsWith<ServersBusy> { sessions.wake("quiet-fox") }
     assertEquals(GameServerStatus.IDLE, sessions.get("quiet-fox")?.server?.state?.status)
     assertFailsWith<ServersBusy> { sessions.start("quiet-fox") }
@@ -132,6 +137,7 @@ class SessionsTest {
     sessions.await("quiet-fox", GameServerStatus.RUNNING)
     assertEquals(40001, sessions.get("quiet-fox")?.port)
     assertNull(sessions.list().sessions.first { it.id == "brave-otter" }.port)
+    assertNull(sessions.list().sessions.first { it.id == "brave-otter" }.roomPassword)
     assertNull(sessions.onlyActive())
     sessions.remove("friday-chaos", purge = true)
     assertEquals("quiet-fox", sessions.onlyActive()?.id)
@@ -192,6 +198,31 @@ class SessionsTest {
     assertEquals(GameServerStatus.STOPPED, sessions.get("brave-otter")?.server?.state?.status)
     assertFalse(sessions.wake("brave-otter"))
     assertEquals(GameServerStatus.STOPPED, sessions.get("brave-otter")?.server?.state?.status)
+    sessions.stopAll()
+  }
+
+  @Test
+  fun `a stop or a player between the sweep's look and its sleep is kept`() = runBlocking {
+    val (sessions, _) = sessions(listOf("brave-otter", "friday-chaos", "quiet-fox"), limit = 0)
+    sessions.sleepAll()
+    for (id in listOf("brave-otter", "friday-chaos", "quiet-fox")) assertTrue(sessions.wake(id))
+    for (session in sessions.all()) session.idleSince = TimeSource.Monotonic.markNow() - 60.minutes
+    // While the sweep asks the database: an Administrator stops one, a player joins another
+    var leave: (() -> Unit)? = null
+    val meanwhile: suspend (SessionGameServer) -> SleepRules = { s ->
+      when (s.id) {
+        "brave-otter" -> sessions.stop(s.id)
+        "friday-chaos" -> leave = s.joined()
+      }
+      SleepRules()
+    }
+    assertEquals(listOf("quiet-fox"), sessions.sweep(30, meanwhile))
+    assertEquals(GameServerStatus.STOPPED, sessions.get("brave-otter")?.server?.state?.status)
+    assertEquals(GameServerStatus.RUNNING, sessions.get("friday-chaos")?.server?.state?.status)
+    // The stopped one doesn't wake for the next player
+    assertFalse(sessions.wake("brave-otter"))
+    assertEquals(GameServerStatus.STOPPED, sessions.get("brave-otter")?.server?.state?.status)
+    leave?.invoke()
     sessions.stopAll()
   }
 }

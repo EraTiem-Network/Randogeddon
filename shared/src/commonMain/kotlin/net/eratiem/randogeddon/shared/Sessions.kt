@@ -72,6 +72,11 @@ data class InspectRequest(
   val yamls: List<UploadedYaml>,
   /** `null`: the gateway's newest release. */
   val apVersion: String? = null,
+  /**
+   * The session uses locks (a slot starts locked or is left to chance): it gets a World Locks slot, whose name no
+   * other slot may have then ([Problem.YAML_LOCKS_SLOT]).
+   */
+  val locks: Boolean = false,
 )
 
 /** The slots of the uploaded YAMLs, and what's wrong with them (a game the release has no apworld for, too). */
@@ -163,8 +168,11 @@ data class SessionInfo(
   val keepRunning: Boolean = false,
   /** Once it is a past session, it is deleted then; `null`: never (kept, or no auto-deletion). */
   val deletesAt: Long? = null,
-  /** How far its slots got, live (or as it finished). */
+  /** How far its slots got, live (or as it finished); 100 only when [checked] is [total]. */
   val percent: Double = 0.0,
+  /** Its slots' checked locations and all of them: it is complete when they are the same (and [total] isn't 0). */
+  val checked: Int = 0,
+  val total: Int = 0,
 )
 
 /** A session in the lists: of the sessions a player is part of, of every session for admins. */
@@ -172,7 +180,7 @@ data class SessionInfo(
 data class SessionEntry(
   val id: String,
   val seedName: String,
-  /** Its spoiler log has its playthrough (completed after the seed): until then no spoiler log, no hints, no cheats. */
+  /** Its spoiler log has its playthrough (completed after the seed): until then a hint can't name the *next* copy. */
   val spoilerReady: Boolean = true,
   val title: String,
   val status: SessionStatus = SessionStatus.LIVE,
@@ -187,7 +195,11 @@ data class SessionEntry(
   /** What the one asking is in it; `null` for an Administrator without a role there. */
   val myRole: SessionRole? = null,
   val slots: Int = 0,
+  /** 100 only when [checked] is [total]. */
   val percent: Double = 0.0,
+  /** Its slots' checked locations and all of them: it is complete when they are the same (and [total] isn't 0). */
+  val checked: Int = 0,
+  val total: Int = 0,
   val goals: Int = 0,
   /** Players with a game client connected now. */
   val online: Int = 0,

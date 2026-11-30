@@ -1,5 +1,6 @@
 package net.eratiem.randogeddon.database
 
+import java.sql.SQLException
 import java.time.Instant
 import kotlin.uuid.Uuid
 import org.jetbrains.exposed.v1.core.ResultRow
@@ -56,6 +57,8 @@ data class User(
   val block: Block? = null,
   /** How many running sessions of their own they may have at once; `null`: the default. */
   val sessionLimit: Int? = null,
+  /** Their time zone (an IANA name, from their browser): the mails' times are in it; `null`: not known, UTC. */
+  val timeZone: String? = null,
 ) {
   /** They can't log in at [now]: timed out or suspended. */
   fun keptOut(now: Instant = Instant.now()): Boolean = block?.holds(now) == true
@@ -83,6 +86,8 @@ data class Account(
   val sessionLimit: Int? = null,
   /** Whether the single sign-on provider calls their address verified; `null`: not its address, or it didn't say. */
   val emailVerifiedByProvider: Boolean? = null,
+  /** Their time zone (an IANA name): the mails' times are in it; `null`: not known, UTC. */
+  val timeZone: String? = null,
 )
 
 /** What the automatic deletion of [user]'s account goes by. */
@@ -125,12 +130,18 @@ class UserStore(private val db: RandogeddonDatabase) {
     UsersTable.selectAll().where { (UsersTable.oidcSubject eq subject) and signedUp() }.singleOrNull()?.let(::user)
   }
 
-  /** Links [id] to the Authentik user [subject]; `false` if another account has it, or [id] is linked to another. */
-  suspend fun linkSubject(id: Uuid, subject: String): Boolean = db.query {
-    val taken = UsersTable.selectAll().where { (UsersTable.oidcSubject eq subject) and (UsersTable.id neq id) }.any()
-    !taken && UsersTable.update({ (UsersTable.id eq id) and (UsersTable.oidcSubject.isNull() or (UsersTable.oidcSubject eq subject)) }) {
-      it[oidcSubject] = subject
-    } == 1
+  /**
+   * Links [id] to the Authentik user [subject]; `false` if another account has it (the column's unique index decides,
+   * also for two at once), or [id] is linked to another.
+   */
+  suspend fun linkSubject(id: Uuid, subject: String): Boolean = try {
+    db.query {
+      UsersTable.update({ (UsersTable.id eq id) and (UsersTable.oidcSubject.isNull() or (UsersTable.oidcSubject eq subject)) }) {
+        it[oidcSubject] = subject
+      } == 1
+    }
+  } catch (e: SQLException) {
+    if (e.uniqueViolation()) false else throw e
   }
 
   /** A signed-up user right away (the host's commands, tests); the others are [invite]d. */
@@ -191,16 +202,36 @@ class UserStore(private val db: RandogeddonDatabase) {
    * Their name goes into the sessions they were put in meanwhile.
    */
   suspend fun signUp(id: Uuid, name: String, passwordHash: String, autoDelete: String, now: Instant = Instant.now()): Boolean =
+    db.query { signUpIn(id, name, passwordHash, autoDelete, now) }
+
+  /**
+   * The invited user [id] signs up with the invitation link [invitation] (its token's hash): the link is used and the
+   * account gets its name and password ([signUp]) in one transaction, so a sign-up that doesn't happen leaves the link
+   * as it was. [SignUp.NAME_TAKEN]: another account took [name] a moment before (the unique index decided).
+   */
+  suspend fun signUpInvited(
+    invitation: String,
+    id: Uuid,
+    name: String,
+    passwordHash: String,
+    autoDelete: String,
+    now: Instant = Instant.now(),
+  ): SignUp = try {
     db.query {
-      val updated = UsersTable.update({ (UsersTable.id eq id) and UsersTable.signedUpAt.isNull() and UsersTable.deletedAt.isNull() }) {
-        it[UsersTable.name] = name
-        it[UsersTable.passwordHash] = passwordHash
-        it[UsersTable.autoDelete] = autoDelete
-        it[signedUpAt] = now
+      val used = InvitationsTable.update({ (InvitationsTable.tokenHash eq invitation) and InvitationsTable.usedAt.isNull() }) {
+        it[InvitationsTable.usedAt] = now
+      } > 0
+      when {
+        !used -> SignUp.LINK_USED
+        // The link stays used: it is no good for an account that has signed up
+        signUpIn(id, name, passwordHash, autoDelete, now) -> SignUp.DONE
+        else -> SignUp.SIGNED_UP_ALREADY
       }
-      if (updated > 0) nameInRunningSessions(id, name)
-      updated > 0
     }
+  } catch (e: SQLException) {
+    // Only the name's unique index (the transaction was rolled back, the link with it); anything else goes on
+    if (e.uniqueViolation()) SignUp.NAME_TAKEN else throw e
+  }
 
   /** A new name: it shows in the sessions that aren't finished; finished ones keep the old one. */
   suspend fun rename(id: Uuid, name: String) = db.query {
@@ -214,6 +245,8 @@ class UserStore(private val db: RandogeddonDatabase) {
       // What the provider said was about the address before
       it[emailVerifiedByProvider] = null
     }
+    // A reset link went to the address before: it doesn't set the password of an account that isn't at it any more
+    PasswordResetsTable.deleteWhere { userId eq id }
     Unit
   }
 
@@ -248,6 +281,12 @@ class UserStore(private val db: RandogeddonDatabase) {
     Unit
   }
 
+  /** The time zone [id]'s mails give their times in (an IANA name, checked by the caller); `null`: not known, UTC. */
+  suspend fun setTimeZone(id: Uuid, zone: String?) = db.query {
+    UsersTable.update({ UsersTable.id eq id }) { it[timeZone] = zone }
+    Unit
+  }
+
   suspend fun setAutoDelete(id: Uuid, autoDelete: String) = db.query {
     UsersTable.update({ UsersTable.id eq id }) {
       it[UsersTable.autoDelete] = autoDelete
@@ -262,12 +301,22 @@ class UserStore(private val db: RandogeddonDatabase) {
   }
 
   /**
-   * Deletes the account: its password, e-mail address, settings and link to Authentik go, its logins, invitations and
-   * pending addresses too. The row stays (marked deleted), so the sessions keep its UUID, with the name it had in each of them; the name
-   * is free again.
+   * Deletes the account: its name, password, e-mail address, settings and link to Authentik go, its logins,
+   * invitations, pending addresses, login links and password reset links too. The row stays (marked deleted) while a session names it (as a
+   * player, in a role, as its creator), so the sessions keep its UUID, with the name it had in each of them; one no
+   * session ever named goes for good. The name is free again.
    */
   suspend fun delete(id: Uuid, now: Instant = Instant.now()) = db.query {
     UsersTable.update({ UsersTable.id eq id }) {
+      it[name] = null
+      it[language] = null
+      it[theme] = null
+      it[themeMode] = null
+      it[font] = null
+      it[fontScope] = null
+      it[sessionLimit] = null
+      it[emailVerifiedByProvider] = null
+      it[timeZone] = null
       it[passwordHash] = null
       it[email] = null
       it[isAdmin] = false
@@ -287,6 +336,12 @@ class UserStore(private val db: RandogeddonDatabase) {
     RecoveryCodesTable.deleteWhere { userId eq id }
     InvitationsTable.deleteWhere { userId eq id }
     EmailChangesTable.deleteWhere { userId eq id }
+    LoginLinksTable.deleteWhere { userId eq id }
+    PasswordResetsTable.deleteWhere { userId eq id }
+    val named = SessionWorldsTable.select(SessionWorldsTable.userId).where { SessionWorldsTable.userId eq id }.limit(1).any() ||
+      SessionRolesTable.select(SessionRolesTable.userId).where { SessionRolesTable.userId eq id }.limit(1).any() ||
+      SessionsTable.select(SessionsTable.id).where { SessionsTable.createdBy eq id }.limit(1).any()
+    if (!named) UsersTable.deleteWhere { UsersTable.id eq id }
     Unit
   }
 
@@ -323,21 +378,41 @@ class UserStore(private val db: RandogeddonDatabase) {
   }
 
   /** The signed-up accounts with an auto-deletion period, and what it counts from. */
-  suspend fun activity(): List<AccountActivity> = db.query {
-    val users = UsersTable.selectAll().where { signedUp() and (UsersTable.autoDelete neq "never") }.toList()
-    if (users.isEmpty()) return@query emptyList()
+  suspend fun activity(): List<AccountActivity> = db.query { activity(null) }
+
+  /** [id]'s [activity]; `null` if it isn't signed up or has no auto-deletion period. */
+  suspend fun activityOf(id: Uuid): AccountActivity? = db.query { activity(id).singleOrNull() }
+
+  /** [activity] of every account, or only of [id]. */
+  private fun activity(id: Uuid?): List<AccountActivity> {
+    val users = UsersTable.selectAll().where {
+      val periods = signedUp() and (UsersTable.autoDelete neq "never")
+      if (id == null) periods else periods and (UsersTable.id eq id)
+    }.toList()
+    if (users.isEmpty()) return emptyList()
     val ids = users.map { it[UsersTable.id] }
-    val played = (SessionWorldsTable innerJoin SessionsTable).selectAll()
+    val played = (SessionWorldsTable innerJoin SessionsTable).select(SessionWorldsTable.userId, SessionsTable.finishedAt)
       .where { SessionWorldsTable.userId inList ids }
       .map { it[SessionWorldsTable.userId] to it[SessionsTable.finishedAt] } +
-      (SessionRolesTable innerJoin SessionsTable).selectAll()
+      (SessionRolesTable innerJoin SessionsTable).select(SessionRolesTable.userId, SessionsTable.finishedAt)
         .where { SessionRolesTable.userId inList ids }
         .map { it[SessionRolesTable.userId] to it[SessionsTable.finishedAt] }
     val byUser = played.groupBy({ it.first }, { it.second })
-    users.map { row ->
+    return users.map { row ->
       val ends = byUser[row[UsersTable.id]].orEmpty()
       AccountActivity(account(row), ends.filterNotNull().maxOrNull(), ends.any { it == null }, row[UsersTable.deleteWarnedAt])
     }
+  }
+
+  private fun signUpIn(id: Uuid, name: String, passwordHash: String, autoDelete: String, now: Instant): Boolean {
+    val updated = UsersTable.update({ (UsersTable.id eq id) and UsersTable.signedUpAt.isNull() and UsersTable.deletedAt.isNull() }) {
+      it[UsersTable.name] = name
+      it[UsersTable.passwordHash] = passwordHash
+      it[UsersTable.autoDelete] = autoDelete
+      it[signedUpAt] = now
+    }
+    if (updated > 0) nameInRunningSessions(id, name)
+    return updated > 0
   }
 
   private fun nameInRunningSessions(id: Uuid, name: String) {
@@ -361,7 +436,7 @@ class UserStore(private val db: RandogeddonDatabase) {
       twoFactor = row[UsersTable.totpEnabledAt] != null, language = row[UsersTable.language],
       theme = row[UsersTable.theme], themeMode = row[UsersTable.themeMode],
       font = row[UsersTable.font], fontScope = row[UsersTable.fontScope], block = block(row),
-      sessionLimit = row[UsersTable.sessionLimit],
+      sessionLimit = row[UsersTable.sessionLimit], timeZone = row[UsersTable.timeZone],
     )
   }
 
@@ -374,9 +449,26 @@ class UserStore(private val db: RandogeddonDatabase) {
     row[UsersTable.signedUpAt], row[UsersTable.autoDelete], language = row[UsersTable.language],
     hasPassword = row[UsersTable.passwordHash] != null, linked = row[UsersTable.oidcSubject] != null,
     twoFactor = row[UsersTable.totpEnabledAt] != null, block = block(row), sessionLimit = row[UsersTable.sessionLimit],
-    emailVerifiedByProvider = row[UsersTable.emailVerifiedByProvider],
+    emailVerifiedByProvider = row[UsersTable.emailVerifiedByProvider], timeZone = row[UsersTable.timeZone],
   )
 }
+
+/** What a sign-up with an invitation link came to ([UserStore.signUpInvited]). */
+enum class SignUp {
+  DONE,
+  /** The link was used already (a second sign-up with it at the same time). */
+  LINK_USED,
+  SIGNED_UP_ALREADY,
+  /** Another account has the name. */
+  NAME_TAKEN,
+}
+
+/** PostgreSQL's SQLSTATE for a unique index that refused a row. */
+private const val UNIQUE_VIOLATION = "23505"
+
+/** A unique index refused a row (here, or in a cause). */
+internal fun SQLException.uniqueViolation(): Boolean =
+  generateSequence<Throwable>(this) { it.cause }.any { (it as? SQLException)?.sqlState == UNIQUE_VIOLATION }
 
 /** A user's TOTP: the encrypted secret, since when it counts (`null`: being set up), the newest step used. */
 data class TotpState(val secret: String, val enabledAt: Instant?, val lastStep: Long?)
@@ -471,6 +563,8 @@ class InvitationStore(private val db: RandogeddonDatabase) {
     expiresAt: Instant,
     now: Instant = Instant.now(),
   ) = db.query {
+    // One at a time per user (and at most one row: V29's unique index)
+    lockUser(userId)
     InvitationsTable.deleteWhere { InvitationsTable.userId eq userId }
     InvitationsTable.insert {
       it[InvitationsTable.tokenHash] = tokenHash
@@ -493,6 +587,11 @@ class InvitationStore(private val db: RandogeddonDatabase) {
     InvitationsTable.selectAll().where { InvitationsTable.userId eq userId }.singleOrNull()?.let(::invitation)
   }
 
+  /** Every user's current invitation, by the user. */
+  suspend fun all(): Map<Uuid, Invitation> = db.query {
+    InvitationsTable.selectAll().map(::invitation).associateBy { it.userId }
+  }
+
   /** Marks the link used; `false` if it was used already (a second sign-up with it at the same time). */
   suspend fun use(tokenHash: String, now: Instant = Instant.now()): Boolean = db.query {
     InvitationsTable.update({ (InvitationsTable.tokenHash eq tokenHash) and InvitationsTable.usedAt.isNull() }) {
@@ -513,6 +612,8 @@ data class EmailChange(val userId: Uuid, val email: String, val expiresAt: Insta
 class EmailChangeStore(private val db: RandogeddonDatabase) {
   suspend fun create(tokenHash: String, userId: Uuid, email: String, expiresAt: Instant, now: Instant = Instant.now()) =
     db.query {
+      // One at a time per user (and at most one row: V29's unique index)
+      lockUser(userId)
       EmailChangesTable.deleteWhere { EmailChangesTable.userId eq userId }
       EmailChangesTable.insert {
         it[EmailChangesTable.tokenHash] = tokenHash
@@ -524,13 +625,16 @@ class EmailChangeStore(private val db: RandogeddonDatabase) {
       Unit
     }
 
-  /** The change of [tokenHash] if it hasn't expired; it's gone afterwards (a link works once). */
+  /**
+   * The change of [tokenHash] if it hasn't expired; it's gone afterwards (a link works once: of two takes at once, the
+   * one whose delete removed the row gets it).
+   */
   suspend fun take(tokenHash: String, now: Instant = Instant.now()): EmailChange? = db.query {
     val row = EmailChangesTable.selectAll().where { EmailChangesTable.tokenHash eq tokenHash }.singleOrNull()
       ?: return@query null
-    EmailChangesTable.deleteWhere { EmailChangesTable.tokenHash eq tokenHash }
+    val taken = EmailChangesTable.deleteWhere { EmailChangesTable.tokenHash eq tokenHash } > 0
     EmailChange(row[EmailChangesTable.userId], row[EmailChangesTable.email], row[EmailChangesTable.expiresAt])
-      .takeIf { it.expiresAt > now }
+      .takeIf { taken && it.expiresAt > now }
   }
 
   /** [userId]'s address waiting for confirmation. */
@@ -550,7 +654,38 @@ class LoginSessionStore(private val db: RandogeddonDatabase) {
     now: Instant = Instant.now(),
     method: String = "password",
     providerSession: String? = null,
-  ) = db.query {
+  ) = db.query { insertLogin(tokenHash, userId, expiresAt, now, method, providerSession) }
+
+  /**
+   * As [create], unless [userId] has [most] logins of [method] already that haven't expired: `false` then, and none is
+   * made. Counted and made in one transaction with the user's row locked, so logins made at the same moment can't
+   * pass [most] together.
+   */
+  suspend fun createWithin(
+    most: Int,
+    tokenHash: String,
+    userId: Uuid,
+    expiresAt: Instant,
+    now: Instant = Instant.now(),
+    method: String = "password",
+  ): Boolean = db.query {
+    UsersTable.select(UsersTable.id).where { UsersTable.id eq userId }.forUpdate().singleOrNull()
+    val has = LoginSessionsTable.selectAll()
+      .where { (LoginSessionsTable.userId eq userId) and (LoginSessionsTable.method eq method) and (LoginSessionsTable.expiresAt greater now) }
+      .count()
+    if (has >= most) return@query false
+    insertLogin(tokenHash, userId, expiresAt, now, method, null)
+    true
+  }
+
+  private fun insertLogin(
+    tokenHash: String,
+    userId: Uuid,
+    expiresAt: Instant,
+    now: Instant,
+    method: String,
+    providerSession: String?,
+  ) {
     LoginSessionsTable.insert {
       it[LoginSessionsTable.tokenHash] = tokenHash
       it[LoginSessionsTable.userId] = userId
@@ -559,7 +694,6 @@ class LoginSessionStore(private val db: RandogeddonDatabase) {
       it[LoginSessionsTable.method] = method
       it[LoginSessionsTable.providerSession] = providerSession
     }
-    Unit
   }
 
   /**
@@ -571,6 +705,17 @@ class LoginSessionStore(private val db: RandogeddonDatabase) {
       val ofSession = (LoginSessionsTable.method eq method) and (LoginSessionsTable.providerSession eq providerSession)
       if (userId == null) ofSession
       else ofSession or ((LoginSessionsTable.method eq method) and (LoginSessionsTable.userId eq userId) and LoginSessionsTable.providerSession.isNull())
+    }
+  }
+
+  /**
+   * Ends [userId]'s logins made by one of [methods], all but [keep] (a token's hash; `null`: all of them). How many
+   * ended.
+   */
+  suspend fun deleteOthers(userId: Uuid, methods: Collection<String>, keep: String? = null): Int = db.query {
+    LoginSessionsTable.deleteWhere {
+      val theirs = (LoginSessionsTable.userId eq userId) and (LoginSessionsTable.method inList methods)
+      if (keep == null) theirs else theirs and (LoginSessionsTable.tokenHash neq keep)
     }
   }
 
@@ -639,9 +784,13 @@ class LoginSessionStore(private val db: RandogeddonDatabase) {
 /** A login as a list shows it: by the hash of its token. */
 data class LoginRow(val tokenHash: String, val createdAt: Instant, val expiresAt: Instant, val lastUsedAt: Instant?)
 
-/** One-time login links (`randogeddon admins --login`), by the SHA-256 of their token. */
+/**
+ * One-time login links (`randogeddon admins --login`), by the SHA-256 of their token. A used one is gone at once, the
+ * expired ones go when the next is made.
+ */
 class LoginLinkStore(private val db: RandogeddonDatabase) {
   suspend fun create(tokenHash: String, userId: Uuid, expiresAt: Instant, now: Instant = Instant.now()) = db.query {
+    LoginLinksTable.deleteWhere { (LoginLinksTable.expiresAt less now) or LoginLinksTable.usedAt.isNotNull() }
     LoginLinksTable.insert {
       it[LoginLinksTable.tokenHash] = tokenHash
       it[LoginLinksTable.userId] = userId
@@ -656,9 +805,62 @@ class LoginLinkStore(private val db: RandogeddonDatabase) {
     val row = LoginLinksTable.selectAll()
       .where { (LoginLinksTable.tokenHash eq tokenHash) and LoginLinksTable.usedAt.isNull() and (LoginLinksTable.expiresAt greater now) }
       .singleOrNull() ?: return@query null
-    val used = LoginLinksTable.update({ (LoginLinksTable.tokenHash eq tokenHash) and LoginLinksTable.usedAt.isNull() }) {
-      it[usedAt] = now
-    }
+    // The delete decides: of two uses at once, only one removes it
+    val used = LoginLinksTable.deleteWhere { (LoginLinksTable.tokenHash eq tokenHash) and LoginLinksTable.usedAt.isNull() }
     row[LoginLinksTable.userId].takeIf { used == 1 }
   }
+}
+
+/**
+ * The links of a forgotten password, by the SHA-256 of their token: one per account (a new one replaces it), working
+ * until it runs out, and once: using it sets the password and takes it away.
+ */
+class PasswordResetStore(private val db: RandogeddonDatabase) {
+  suspend fun create(tokenHash: String, userId: Uuid, expiresAt: Instant, now: Instant = Instant.now()) = db.query {
+    // One at a time per user (and at most one row: V30's unique index); the older link stops working
+    lockUser(userId)
+    PasswordResetsTable.deleteWhere { PasswordResetsTable.userId eq userId }
+    PasswordResetsTable.insert {
+      it[PasswordResetsTable.tokenHash] = tokenHash
+      it[PasswordResetsTable.userId] = userId
+      it[createdAt] = now
+      it[PasswordResetsTable.expiresAt] = expiresAt
+    }
+    Unit
+  }
+
+  /** The account of the link [tokenHash] while it works; `null`: no such link (used, replaced) or it ran out. */
+  suspend fun find(tokenHash: String, now: Instant = Instant.now()): Uuid? = db.query {
+    PasswordResetsTable.selectAll()
+      .where { (PasswordResetsTable.tokenHash eq tokenHash) and (PasswordResetsTable.expiresAt greater now) }
+      .singleOrNull()?.get(PasswordResetsTable.userId)
+  }
+
+  /**
+   * Uses the link [tokenHash]: its account (signed up, not deleted) gets [passwordHash] as its password and every login
+   * of it ends, in one transaction, and the link is gone. The account; `null` if the link didn't work (none, ran out,
+   * used a moment before: of two uses at once, the one whose delete removed it gets it) or the account is gone.
+   */
+  suspend fun use(tokenHash: String, passwordHash: String, now: Instant = Instant.now()): Uuid? = db.query {
+    val userId = PasswordResetsTable.selectAll()
+      .where { (PasswordResetsTable.tokenHash eq tokenHash) and (PasswordResetsTable.expiresAt greater now) }
+      .singleOrNull()?.get(PasswordResetsTable.userId) ?: return@query null
+    if (PasswordResetsTable.deleteWhere { PasswordResetsTable.tokenHash eq tokenHash } != 1) return@query null
+    val set = UsersTable.update({
+      (UsersTable.id eq userId) and UsersTable.deletedAt.isNull() and UsersTable.signedUpAt.isNotNull()
+    }) { it[UsersTable.passwordHash] = passwordHash } > 0
+    if (!set) return@query null
+    LoginSessionsTable.deleteWhere { LoginSessionsTable.userId eq userId }
+    userId
+  }
+
+  /** Removes the links that ran out. How many. */
+  suspend fun deleteExpired(now: Instant = Instant.now()): Int = db.query {
+    PasswordResetsTable.deleteWhere { expiresAt less now }
+  }
+}
+
+/** Locks [userId]'s row until the transaction ends (inside one): what is done for one user is done one at a time. */
+private fun lockUser(userId: Uuid) {
+  UsersTable.select(UsersTable.id).where { UsersTable.id eq userId }.forUpdate().singleOrNull()
 }

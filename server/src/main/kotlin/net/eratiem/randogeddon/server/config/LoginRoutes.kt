@@ -52,16 +52,34 @@ import net.eratiem.randogeddon.shared.ThemeMode
 import net.eratiem.randogeddon.shared.i18n.Language
 
 /**
- * HttpOnly, Secure, SameSite=Strict: unreachable for scripts, never sent over plain HTTP or from other sites. Secure
- * can be switched off for a local demo ([TrackerConfig.cookieSecure]).
+ * The login cookie: HttpOnly, Secure, SameSite=Strict: unreachable for scripts, never sent over plain HTTP or from
+ * other sites. Secure can be switched off for a local demo ([TrackerConfig.cookieSecure]): this is its name then (and
+ * was everywhere before 0.23.5); a Secure one is [SECURE_SESSION_COOKIE].
  */
 const val SESSION_COOKIE = "randogeddon_session"
 
-/** The `state` of a login through the provider, for its callback (only on those two paths, 10 minutes). */
+/**
+ * The login cookie's name where it is Secure. A browser takes a `__Host-` cookie only over HTTPS, from this host, with
+ * `Path=/` and without a `Domain`: no other host under the same domain can set it or put its own login in its place.
+ */
+const val SECURE_SESSION_COOKIE = "__Host-$SESSION_COOKIE"
+
+/** The `__Host-` prefix where a cookie is Secure (it requires that); a plain name over plain HTTP (a local demo). */
+internal fun cookieName(name: String, secure: Boolean) = if (secure) "__Host-$name" else name
+
+/** The login cookie's name: [SECURE_SESSION_COOKIE] where it is Secure, [SESSION_COOKIE] otherwise. */
+fun sessionCookieName(secure: Boolean) = cookieName(SESSION_COOKIE, secure)
+
+/** The `state` of a login through the provider, for its callback (10 minutes). */
 private const val OIDC_COOKIE = "randogeddon_oidc"
 
+/**
+ * [OIDC_COOKIE] by [cookieName]: with the prefix on every path (which the prefix requires), without it (a local demo)
+ * only on the provider's two paths.
+ */
 private fun oidcCookie(value: String, maxAge: Int, secure: Boolean) = Cookie(
-  OIDC_COOKIE, value, maxAge = maxAge, path = "/api/login/oidc", secure = secure, httpOnly = true,
+  cookieName(OIDC_COOKIE, secure), value, maxAge = maxAge, path = if (secure) "/" else "/api/login/oidc", secure = secure,
+  httpOnly = true,
   // Lax: the provider's redirect back is a top-level navigation from another site
   extensions = mapOf("SameSite" to "Lax"),
 )
@@ -69,11 +87,13 @@ private fun oidcCookie(value: String, maxAge: Int, secure: Boolean) = Cookie(
 /**
  * Why a login through the provider didn't work, for the login form: the page reads it at `#/login-problem` and takes
  * it away. In a cookie, because a link could carry anyone's words onto the form (only this server sets cookies here).
+ * Named by [cookieName] (`__Host-randogeddon_login_problem` where it is Secure), so no other host under the domain can
+ * set it either.
  */
 const val LOGIN_PROBLEM_COOKIE = "randogeddon_login_problem"
 
 internal fun problemCookie(text: String, secure: Boolean) = Cookie(
-  LOGIN_PROBLEM_COOKIE, text, maxAge = 60, path = "/", secure = secure, httpOnly = false,
+  cookieName(LOGIN_PROBLEM_COOKIE, secure), text, maxAge = 60, path = "/", secure = secure, httpOnly = false,
   extensions = mapOf("SameSite" to "Lax"),
 )
 
@@ -82,7 +102,8 @@ internal fun problemCookie(text: String, secure: Boolean) = Cookie(
  * `POST /api/login/setup` and `.../setup/confirm`; `POST /api/logout`. With single sign-on: `GET /api/login/options`
  * (whether the login form shows its button), `GET /api/login/oidc` (to the provider) and `.../callback` (back from it),
  * `POST /api/login/oidc/deleted` and `.../updated` (its webhooks: a person was deleted or changed there) and `POST /api/login/link` (a CLI login
- * link). `GET /api/me` ([meRoute]) is in the protected routes.
+ * link). `GET /api/me` ([meRoute]) is in the protected routes. [passwordReset]: the form offers to reset a forgotten
+ * password ([passwordResetRoutes]).
  */
 fun Route.loginRoutes(
   logins: LoginService,
@@ -92,13 +113,16 @@ fun Route.loginRoutes(
   attempts: LoginAttempts,
   publicUrl: String,
   secure: Boolean = true,
+  passwordReset: Boolean = false,
 ) {
   suspend fun RoutingContext.loggedIn(user: User, method: String = LoginMethods.PASSWORD, providerSession: String? = null) {
     call.response.cookies.append(sessionCookie(logins.start(user, method, providerSession), loginDuration(method).inWholeSeconds, secure))
   }
   // A rate limit of their own; outside it (or the login's) they would be under /api's login check
   rateLimit(SSO_RATE_LIMIT) {
-    get("/api/login/options") { call.respond(LoginOptions(singleSignOn = sso.name.takeIf { sso.enabled })) }
+    get("/api/login/options") {
+      call.respond(LoginOptions(singleSignOn = sso.name.takeIf { sso.enabled }, passwordReset = passwordReset))
+    }
     get("/api/login/oidc") {
       if (!sso.enabled) return@get call.refuse(HttpStatusCode.NotFound, Refusal(Problem.NO_SSO))
       val (state, url) = try {
@@ -113,7 +137,7 @@ fun Route.loginRoutes(
     get("/api/login/oidc/callback") {
       val state = call.request.queryParameters["state"].orEmpty()
       val code = call.request.queryParameters["code"]
-      val cookie = call.request.cookies[OIDC_COOKIE]
+      val cookie = call.request.cookies[cookieName(OIDC_COOKIE, secure)]
       call.response.cookies.append(oidcCookie("", 0, secure))
       // The state must be this browser's (no logins slipped in from elsewhere)
       val problem = when {
@@ -145,11 +169,13 @@ fun Route.loginRoutes(
       }
       call.respond(HttpStatusCode.OK)
     }
+    /** Whether the call is the provider's webhook (its token); answered 401 if not. */
+    suspend fun RoutingContext.fromProvider(): Boolean =
+      sso.deletionAllowed(call.request.headers[HttpHeaders.Authorization])
+        .also { if (!it) call.refuse(HttpStatusCode.Unauthorized, Refusal(Problem.WRONG_TOKEN)) }
     // The provider's webhook: it deleted a person (`{"subject": "<their sub>"}`), their account here goes too
     post("/api/login/oidc/deleted") {
-      if (!sso.deletionAllowed(call.request.headers[HttpHeaders.Authorization])) {
-        return@post call.refuse(HttpStatusCode.Unauthorized, Refusal(Problem.WRONG_TOKEN))
-      }
+      if (!fromProvider()) return@post
       val subject = runCatching {
         Json.parseToJsonElement(call.receiveText()).jsonObject["subject"]?.jsonPrimitive?.contentOrNull
       }.getOrNull()?.takeIf { it.isNotBlank() }
@@ -159,15 +185,19 @@ fun Route.loginRoutes(
     }
     // The provider's webhook: it changed a person (`{"subject", "username", "name", "email"}`), their account follows
     post("/api/login/oidc/updated") {
-      if (!sso.deletionAllowed(call.request.headers[HttpHeaders.Authorization])) {
-        return@post call.refuse(HttpStatusCode.Unauthorized, Refusal(Problem.WRONG_TOKEN))
-      }
+      if (!fromProvider()) return@post
       val fields = runCatching { Json.parseToJsonElement(call.receiveText()).jsonObject }.getOrNull()
       fun field(key: String) = fields?.get(key)?.jsonPrimitive?.contentOrNull?.takeIf { it.isNotBlank() }
       val subject = field("subject") ?: return@post call.refuse(HttpStatusCode.BadRequest, Refusal(Problem.NO_SUBJECT))
       sso.updated(subject, field("username"), field("name"), field("email"))
       call.respond(HttpStatusCode.NoContent)
     }
+  }
+  /** The pending login's user, or an answer that it's gone. */
+  suspend fun RoutingContext.pendingUser(token: String): User? {
+    val user = pending.userOf(token)?.let { logins.user(it) }
+    if (user == null) call.refuse(HttpStatusCode.Unauthorized, Refusal(Problem.LOGIN_EXPIRED))
+    return user
   }
   rateLimit(LOGIN_RATE_LIMIT) {
     post("/api/login/link") {
@@ -179,22 +209,16 @@ fun Route.loginRoutes(
       loggedIn(user, LoginMethods.LINK)
       call.respond(HttpStatusCode.NoContent)
     }
-  }
-  /** The pending login's user, or an answer that it's gone. */
-  suspend fun RoutingContext.pendingUser(token: String): User? {
-    val user = pending.userOf(token)?.let { logins.user(it) }
-    if (user == null) call.refuse(HttpStatusCode.Unauthorized, Refusal(Problem.LOGIN_EXPIRED))
-    return user
-  }
-  rateLimit(LOGIN_RATE_LIMIT) {
     post("/api/login") {
       val request = call.receive<LoginRequest>()
-      // Wrong passwords are counted per name too (the rate limit only counts per address)
-      val key = LoginAttempts.password(request.username)
-      if (attempts.blocked(key)) return@post call.refuse(HttpStatusCode.TooManyRequests, Refusal(Problem.TOO_MANY_ATTEMPTS))
-      val user = logins.verify(request.username, request.password)
+      // Wrong passwords are counted per name as typed and per account (the rate limit only counts per address), so a
+      // name and an address of one account share a count
+      val account = logins.account(request.username)
+      val keys = listOfNotNull(LoginAttempts.password(request.username), account?.let { LoginAttempts.accountPassword(it.id) })
+      if (keys.any { attempts.blocked(it) }) return@post call.refuse(HttpStatusCode.TooManyRequests, Refusal(Problem.TOO_MANY_ATTEMPTS))
+      val user = account.takeIf { logins.verify(it, request.password) }
       if (user == null) {
-        attempts.failed(key)
+        keys.forEach { attempts.failed(it) }
         // Slows down guessing on top of the rate limit
         delay(1.seconds)
         return@post call.refuse(HttpStatusCode.Unauthorized, Refusal(Problem.WRONG_LOGIN))
@@ -202,8 +226,9 @@ fun Route.loginRoutes(
       logins.passwordLoginProblem(user)?.let { return@post call.refuse(HttpStatusCode.Forbidden, it) }
       when {
         user.twoFactor -> call.respond(LoginStep(LoginNext.CODE, pending.create(user.id)))
-        // Admins can cheat and delete sessions: they set up two-factor login before anything else
-        user.administrator -> call.respond(LoginStep(LoginNext.SETUP, pending.create(user.id)))
+        // Admins can cheat and delete sessions: they set up two-factor login before anything else (where a password
+        // login can act as one at all)
+        user.administrator && logins.passwordAdministrators -> call.respond(LoginStep(LoginNext.SETUP, pending.create(user.id)))
         else -> {
           loggedIn(user)
           call.respond(HttpStatusCode.NoContent)
@@ -229,13 +254,14 @@ fun Route.loginRoutes(
     }
     post("/api/login/setup") {
       val user = pendingUser(call.receive<PendingRequest>().pending) ?: return@post
-      accountCall { call.respond(twoFactor.setUp(user)) }
+      apiCall { call.respond(twoFactor.setUp(user)) }
     }
     post("/api/login/setup/confirm") {
       val request = call.receive<CodeRequest>()
       val token = request.pending.orEmpty()
       val user = pendingUser(token) ?: return@post
-      accountCall {
+      apiCall {
+        // The Administrator's logins of before end: the new one is the one that passed the code
         val codes = twoFactor.enable(user, request.code)
         pending.finish(token)
         loggedIn(user)
@@ -244,16 +270,20 @@ fun Route.loginRoutes(
     }
   }
   post("/api/logout") {
-    call.request.cookies[SESSION_COOKIE]?.let { logins.logout(it) }
+    call.sessionToken?.let { logins.logout(it) }
     call.response.cookies.append(sessionCookie("", 0, secure))
     call.respond(HttpStatusCode.NoContent)
   }
 }
 
-/** Under the protected `/api` branch: who is logged in, an Administrator, and which sessions they manage. */
+/**
+ * Under the protected `/api` branch: who is logged in, an Administrator, and which sessions they manage. An
+ * Administrator only as this login may act as one ([actor]), as every route decides it: the panel shows what the
+ * login can do, not what the account could with another login.
+ */
 fun Route.meRoute(list: SessionList, limit: SessionLimit? = null) {
   get("/me") {
-    val user = call.loggedIn.user
+    val user = call.actor
     call.respond(
       Me(
         name = user.name, administrator = user.administrator, manages = list.managedBy(user),
@@ -261,13 +291,14 @@ fun Route.meRoute(list: SessionList, limit: SessionLimit? = null) {
         font = user.font.takeIf(FontChoice::valid), fontScope = FontScope.of(user.fontScope),
         // [limit]: only the app asks (a bridge key creates nothing)
         createsSessions = user.administrator || limit?.of(user.id)?.let { it.unlimited || it.limit > 0 } == true,
+        timeZone = user.timeZone,
       )
     )
   }
 }
 
 internal fun sessionCookie(value: String, maxAgeSeconds: Long, secure: Boolean) = Cookie(
-  name = SESSION_COOKIE,
+  name = sessionCookieName(secure),
   value = value,
   maxAge = maxAgeSeconds.toInt(),
   path = "/",

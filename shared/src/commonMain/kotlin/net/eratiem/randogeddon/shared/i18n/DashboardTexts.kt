@@ -67,9 +67,26 @@ interface DashboardTexts {
   /** The checks a slot can make now (its logic's count), as a pill; its tooltip, and while the logic doesn't run. */
   val availableTip: String
   val availableLastKnown: String
+  /**
+   * A slot whose logic couldn't be rebuilt exactly as its seed was made (its numbers are still shown): the available
+   * pill's tip, and the banner above its checks and its map in its panel; [reason]: the logic's own words (for several
+   * slots, one line each, by name).
+   */
+  /** A blank [reason] (for whoever may not read it) leaves out the logic's words. */
+  fun availableMismatch(reason: String): String
+  fun mismatchBanner(reason: String): String
   /** The session's logic in the top panel: its name, and its state as the tooltip. */
   val logic: String
   fun logicTip(status: LogicStatus): String
+  /** The top panel's pills: what it is and its state, `Game server: live`, `Logic: running`. */
+  fun statusPill(what: String, state: String): String
+  val gameServer: String
+  val pillLive: String
+  val pillAsleep: String
+  val pillOffline: String
+  val pillReconnecting: String
+  /** The logic's state in a word, for its pill. */
+  fun logicShort(status: LogicStatus): String
   fun unlockedBy(name: String): String
   /** Added to it when the key's location was checked by a cheat. */
   val byServer: String
@@ -108,6 +125,10 @@ interface DashboardTexts {
   val hintItem: String
   /** `{location} · in {finder}`. */
   val hintWhere: String
+  /** A hint that names only the slot, in place of its location: `somewhere in {finder}'s world`. */
+  val hintSomewhere: String
+  /** Likewise in a person's open hints: `somewhere in {finder}'s world · for {receiver}`. */
+  val hintSomewhereFor: String
   val pillFound: String
   val pillPriority: String
   val pillAvoid: String
@@ -144,6 +165,8 @@ interface FeedTexts {
   val hint: String
   /** `{receiver}'s {item} is at {location} in {finder}`. */
   val hintLine: String
+  /** A hint that names only the slot: `{receiver}'s {item} is somewhere in {finder}'s world`. */
+  val hintSomewhereLine: String
   val found: String
   /** `{player} completed their goal!` */
   val goal: String
@@ -168,6 +191,14 @@ interface FeedTexts {
   fun eventsOf(from: String, to: String, total: String): String
   val newer: String
   val older: String
+  /** The feed's pin (kept on every view), and its floating window's fold. */
+  val pin: String
+  val unpin: String
+  val fold: String
+  val unfold: String
+  /** The top panel's button that shows the feed on the dashboard, and the feed's own that hides it. */
+  val show: String
+  val hide: String
 }
 
 /** Under the top card while a session finishes, and once it has. */
@@ -246,7 +277,25 @@ internal object EnglishDashboard : DashboardTexts {
   override val availableTip = "Available"
   override val availableLastKnown =
     "Available, the last known count: the logic isn't running. It starts with the game server; the counts come once it runs completely."
+  override fun availableMismatch(reason: String) =
+    "Available, but this count and the map may be wrong: the logic couldn't rebuild this world exactly as the seed " +
+      "was made." + (if (reason.isBlank()) "" else "\nThe logic says: $reason")
+  override fun mismatchBanner(reason: String) =
+    "The available checks and the map of this slot may be wrong: the logic couldn't rebuild this world exactly as " +
+      "the seed was made." + (if (reason.isBlank()) "" else " The logic says: $reason")
   override val logic = "Logic"
+  override fun statusPill(what: String, state: String) = "$what: $state"
+  override val gameServer = "Game server"
+  override val pillLive = "live"
+  override val pillAsleep = "asleep"
+  override val pillOffline = "offline"
+  override val pillReconnecting = "reconnecting…"
+  override fun logicShort(status: LogicStatus) = when (status) {
+    LogicStatus.STARTING -> "building"
+    LogicStatus.RUNNING -> "running"
+    LogicStatus.STOPPED -> "stopped"
+    LogicStatus.FAILED -> "failed"
+  }
   override fun logicTip(status: LogicStatus) = when (status) {
     LogicStatus.STARTING -> "The logic is being built: the available checks come once it runs completely"
     LogicStatus.RUNNING -> "The logic runs: it counts each slot's available checks"
@@ -286,6 +335,8 @@ internal object EnglishDashboard : DashboardTexts {
   override val columnInSlot = "In slot"
   override val hintItem = "{receiver}'s {item}"
   override val hintWhere = "{location} · in {finder}"
+  override val hintSomewhere = "somewhere in {finder}'s world"
+  override val hintSomewhereFor = "somewhere in {finder}'s world · for {receiver}"
   override val pillFound = "found"
   override val pillPriority = "priority"
   override val pillAvoid = "avoid"
@@ -354,7 +405,25 @@ internal object GermanDashboard : DashboardTexts {
   override val availableTip = "Verfügbar"
   override val availableLastKnown =
     "Verfügbar, die zuletzt bekannte Zahl: Die Logik läuft nicht. Sie startet mit dem Spielserver; die Zahlen kommen, sobald sie vollständig läuft."
+  override fun availableMismatch(reason: String) =
+    "Verfügbar, aber diese Zahl und die Karte können falsch sein: Die Logik konnte diese Welt nicht genau so " +
+      "nachbauen, wie der Seed erstellt wurde." + (if (reason.isBlank()) "" else "\nDie Logik sagt: $reason")
+  override fun mismatchBanner(reason: String) =
+    "Die verfügbaren Checks und die Karte dieses Slots können falsch sein: Die Logik konnte diese Welt nicht genau " +
+      "so nachbauen, wie der Seed erstellt wurde." + (if (reason.isBlank()) "" else " Die Logik sagt: $reason")
   override val logic = "Logik"
+  override fun statusPill(what: String, state: String) = "$what: $state"
+  override val gameServer = "Spielserver"
+  override val pillLive = "live"
+  override val pillAsleep = "schläft"
+  override val pillOffline = "offline"
+  override val pillReconnecting = "verbinde neu…"
+  override fun logicShort(status: LogicStatus) = when (status) {
+    LogicStatus.STARTING -> "wird aufgebaut"
+    LogicStatus.RUNNING -> "läuft"
+    LogicStatus.STOPPED -> "gestoppt"
+    LogicStatus.FAILED -> "fehlgeschlagen"
+  }
   override fun logicTip(status: LogicStatus) = when (status) {
     LogicStatus.STARTING -> "Die Logik wird aufgebaut: Die verfügbaren Checks kommen, sobald sie vollständig läuft"
     LogicStatus.RUNNING -> "Die Logik läuft: Sie zählt die verfügbaren Checks jedes Slots"
@@ -394,6 +463,8 @@ internal object GermanDashboard : DashboardTexts {
   override val columnInSlot = "In Slot"
   override val hintItem = "{item} von {receiver}"
   override val hintWhere = "{location} · in {finder}"
+  override val hintSomewhere = "irgendwo in der Welt von {finder}"
+  override val hintSomewhereFor = "irgendwo in der Welt von {finder} · für {receiver}"
   override val pillFound = "gefunden"
   override val pillPriority = "Priorität"
   override val pillAvoid = "vermeiden"
@@ -422,6 +493,7 @@ internal object EnglishFeed : FeedTexts {
   override val aSlot = "a slot"
   override val hint = "Hint: "
   override val hintLine = "{receiver}'s {item} is at {location} in {finder}"
+  override val hintSomewhereLine = "{receiver}'s {item} is somewhere in {finder}'s world"
   override val found = " (found)"
   override val goal = "{player} completed their goal!"
   override val released = "{player} released their remaining items"
@@ -438,6 +510,12 @@ internal object EnglishFeed : FeedTexts {
   override fun eventsOf(from: String, to: String, total: String) = "Events $from–$to of $total"
   override val newer = "Newer events"
   override val older = "Older events"
+  override val pin = "Pin: keep the feed on every view"
+  override val unpin = "Unpin"
+  override val fold = "Fold"
+  override val unfold = "Unfold"
+  override val show = "Show the live feed"
+  override val hide = "Hide the live feed"
 }
 
 internal object GermanFeed : FeedTexts {
@@ -461,6 +539,7 @@ internal object GermanFeed : FeedTexts {
   override val aSlot = "ein Slot"
   override val hint = "Hinweis: "
   override val hintLine = "{item} von {receiver} liegt bei {location} in {finder}"
+  override val hintSomewhereLine = "{item} von {receiver} liegt irgendwo in der Welt von {finder}"
   override val found = " (gefunden)"
   override val goal = "{player} hat das Ziel erreicht!"
   override val released = "{player} hat die restlichen Items freigegeben"
@@ -477,6 +556,12 @@ internal object GermanFeed : FeedTexts {
   override fun eventsOf(from: String, to: String, total: String) = "Ereignisse $from–$to von $total"
   override val newer = "Neuere Ereignisse"
   override val older = "Ältere Ereignisse"
+  override val pin = "Anheften: Feed in jeder Ansicht behalten"
+  override val unpin = "Lösen"
+  override val fold = "Einklappen"
+  override val unfold = "Ausklappen"
+  override val show = "Live-Feed zeigen"
+  override val hide = "Live-Feed ausblenden"
 }
 
 internal object EnglishFinish : FinishTexts {

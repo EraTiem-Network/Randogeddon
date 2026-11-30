@@ -1,6 +1,7 @@
 package net.eratiem.randogeddon.webapp.dashboard
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.hoverable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -35,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -54,7 +56,8 @@ import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.i18n.number
 import net.eratiem.randogeddon.shared.i18n.texts
-import net.eratiem.randogeddon.webapp.api.running
+import net.eratiem.randogeddon.shared.web.mismatches
+import net.eratiem.randogeddon.shared.web.running
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.ui.AppPopup
 import net.eratiem.randogeddon.webapp.ui.Avatar
@@ -74,6 +77,7 @@ import net.eratiem.randogeddon.webapp.ui.Tip
 import net.eratiem.randogeddon.webapp.ui.Txt
 import net.eratiem.randogeddon.webapp.ui.card
 import net.eratiem.randogeddon.webapp.ui.dimmedIf
+import net.eratiem.randogeddon.webapp.ui.focusRing
 import net.eratiem.randogeddon.webapp.ui.hand
 
 private enum class PeopleSort { PLAYER, PROGRESS, ACTIVITY }
@@ -83,21 +87,24 @@ internal fun People(s: Summary, now: Long, width: Dp, onOpen: (Int) -> Unit, onO
   val p = LocalPalette.current
   val d = LocalTexts.current.dashboard
   var sort by remember { mutableStateOf(PeopleSort.PLAYER) }
-  // By name first, so equal ones (the same progress, nothing done yet) always come in the same order
-  val byName = s.people.sortedBy { it.name.lowercase() }
-  val people = when (sort) {
-    PeopleSort.PLAYER -> byName
-    PeopleSort.PROGRESS -> byName.sortedByDescending { it.percent }
-    PeopleSort.ACTIVITY -> byName.sortedByDescending { it.lastActivity ?: 0 }
-  }
-  val worlds = s.players.associateBy { it.slot }
-  // A person's slots in the same order as the people: by name, by progress or by what happened last
-  fun slotsOf(person: PersonSummary): List<PlayerSummary> {
-    val own = person.slots.mapNotNull { worlds[it] }.sortedBy { it.name.lowercase() }
-    return when (sort) {
-      PeopleSort.PLAYER -> own
-      PeopleSort.PROGRESS -> own.sortedByDescending { it.percent }
-      PeopleSort.ACTIVITY -> own.sortedByDescending { it.lastActivity ?: 0 }
+  // Each person with their slots, sorted when they or the sort change (not on the clock's tick)
+  val sorted = remember(s.people, s.players, sort) {
+    val worlds = s.players.associateBy { it.slot }
+    // By name first, so equal ones (the same progress, nothing done yet) always come in the same order
+    val byName = s.people.sortedBy { it.name.lowercase() }
+    val people = when (sort) {
+      PeopleSort.PLAYER -> byName
+      PeopleSort.PROGRESS -> byName.sortedByDescending { it.percent }
+      PeopleSort.ACTIVITY -> byName.sortedByDescending { it.lastActivity ?: 0 }
+    }
+    // A person's slots in the same order as the people: by name, by progress or by what happened last
+    people.map { person ->
+      val own = person.slots.mapNotNull { worlds[it] }.sortedBy { it.name.lowercase() }
+      person to when (sort) {
+        PeopleSort.PLAYER -> own
+        PeopleSort.PROGRESS -> own.sortedByDescending { it.percent }
+        PeopleSort.ACTIVITY -> own.sortedByDescending { it.lastActivity ?: 0 }
+      }
     }
   }
   Section(
@@ -115,12 +122,13 @@ internal fun People(s: Summary, now: Long, width: Dp, onOpen: (Int) -> Unit, onO
       )
     },
   ) {
-    if (people.isEmpty()) {
+    if (sorted.isEmpty()) {
       Panel(Modifier.fillMaxWidth()) { Txt(d.waitingForServer, color = p.muted, modifier = Modifier.padding(16.dp)) }
     } else {
       // As many columns as fit, each card into the shortest one: no gaps, no stretched cards, the sort's order kept
-      Masonry(people.size, 330.dp) { i ->
-        PersonCard(people[i], slotsOf(people[i]), now, s.hintSettings.pointHints, Modifier.fillMaxWidth(), onOpen, onOpenPerson)
+      Masonry(sorted.size, 330.dp) { i ->
+        val (person, worlds) = sorted[i]
+        PersonCard(person, worlds, now, s.hintSettings.pointHints, Modifier.fillMaxWidth(), onOpen, onOpenPerson)
       }
     }
   }
@@ -230,10 +238,11 @@ private fun LockBadge(lock: LockInfo, now: Long, modifier: Modifier = Modifier) 
   val hovered by interaction.collectIsHoveredAsState()
   var tapped by remember { mutableStateOf(false) }
   Box(
-    modifier.width(34.dp).heightIn(min = 18.dp).clip(RoundedCornerShape(8.dp)).background(color.copy(alpha = 0.18f))
+    modifier.width(34.dp).heightIn(min = 18.dp).focusRing(RoundedCornerShape(8.dp), gap = 1.dp).clip(RoundedCornerShape(8.dp))
+      .background(color.copy(alpha = 0.18f))
       .hoverable(interaction)
-      // Its own click: a tap shows the text instead of opening the world
-      .hand().clickable(interactionSource = interaction, indication = null) { tapped = !tapped },
+      // Its own click: a tap (or Enter) shows the text instead of opening the world
+      .hand().clickable(interactionSource = interaction, indication = null, role = Role.Button) { tapped = !tapped },
     contentAlignment = Alignment.Center,
   ) {
     DrawnIcon(if (lock.unlocked) Icon.KEY else Icon.LOCK, color, 11.dp)
@@ -315,8 +324,8 @@ private fun WorldRow(world: PlayerSummary, now: Long, hintsByPoints: Boolean, on
 
 /**
  * A slot's (or several slots' together) numbers: checked of its locations, and of the progression locations among
- * them (`null` until scouted); progression received, and sent to others (no totals: its players would learn how much
- * is still missing).
+ * them (`null` until scouted); the items it received, and those its locations held (as its panel lists them; no
+ * totals: its players would learn how much is still missing).
  */
 internal data class Progress(
   val checked: Int,
@@ -324,22 +333,30 @@ internal data class Progress(
   val progressionChecked: Int,
   val progressionChecks: Int?,
   val received: Int,
-  val sent: Int?,
+  val sent: Int,
   /** Its checks available now (the session's logic counts them); `null`: not known. */
   val available: Int? = null,
   /** The deaths and traps it passed on (DeathLink, TrapLink). */
   val deaths: Int = 0,
   val trapLinks: Int = 0,
+  /**
+   * Why its logic's rebuild doesn't fit the seed (its available checks may be wrong); for several slots together, each
+   * one that doesn't by its name, one a line. `null`: they fit; empty: they don't, without why (only Session-Managers,
+   * Support and Administrators get the reason).
+   */
+  val logicMismatch: String? = null,
 ) {
   companion object {
     fun of(w: PlayerSummary) =
       Progress(
-        w.checked, w.total, w.progressionChecked, w.progressionChecks, w.progressionReceived, w.sent, w.available, w.deaths, w.trapLinks,
+        w.checked, w.total, w.progressionChecked, w.progressionChecks, w.itemsReceived, w.itemsSent, w.available, w.deaths, w.trapLinks,
+        w.logicMismatch,
       )
 
     fun of(d: PlayerDetail) =
       Progress(
-        d.checked, d.total, d.progressionChecked, d.progressionChecks, d.progressionReceived, d.sent, d.available, d.deaths, d.trapLinks,
+        d.checked, d.total, d.progressionChecked, d.progressionChecks, d.items.size, d.sentItems.size, d.available, d.deaths, d.trapLinks,
+        d.logicMismatch,
       )
 
     /** Summed over [worlds]; what is known only once for each of them (a slot not scouted yet). */
@@ -347,10 +364,11 @@ internal data class Progress(
       fun known(of: (PlayerSummary) -> Int?) = worlds.map(of).takeIf { all -> all.none { it == null } }?.sumOf { it ?: 0 }
       return Progress(
         worlds.sumOf { it.checked }, worlds.sumOf { it.total }, worlds.sumOf { it.progressionChecked }, known { it.progressionChecks },
-        worlds.sumOf { it.progressionReceived }, known { it.sent },
+        worlds.sumOf { it.itemsReceived }, worlds.sumOf { it.itemsSent },
         // Those of its slots that are known (a slot the logic has no answer for adds none)
         worlds.mapNotNull { it.available }.takeIf { it.isNotEmpty() }?.sum(),
         worlds.sumOf { it.deaths }, worlds.sumOf { it.trapLinks },
+        mismatches(worlds),
       )
     }
   }
@@ -388,9 +406,10 @@ internal fun WithLogic(s: Summary?, content: @Composable () -> Unit) =
 internal fun TipPill(icon: Icon, text: String, tip: String, color: Color) = Tip(tip) { Pill(text, color, icon) }
 
 /**
- * Progression received, and sent to others (once scouted), as pills: counts only. Then the checks available now (once
- * the logic counted them), greyed out with the last known count while it doesn't run; the deaths and traps it passed
- * on, from the first one.
+ * The items received, and those its locations held, as pills: counts only. Then the checks available now (once
+ * the logic counted them), greyed out with the last known count while it doesn't run; in the warning's colour, with a
+ * warning sign and the reason as its tip, where the logic's rebuild doesn't fit the seed (the count may be wrong). The
+ * deaths and traps it passed on, from the first one.
  */
 @Composable
 internal fun ProgressPills(progress: Progress) {
@@ -398,13 +417,54 @@ internal fun ProgressPills(progress: Progress) {
   val t = LocalTexts.current
   val d = t.dashboard
   TipPill(Icon.RECEIVED, t.number(progress.received), d.tipReceived, p.progression)
-  progress.sent?.let { TipPill(Icon.SENT, t.number(it), d.tipSent, p.useful) }
+  TipPill(Icon.SENT, t.number(progress.sent), d.tipSent, p.useful)
   progress.available?.let { available ->
     val running = LocalLogicRunning.current
-    TipPill(Icon.SIGNPOST, t.number(available), if (running) d.availableTip else d.availableLastKnown, if (running) p.ok else p.muted)
+    val mismatch = progress.logicMismatch
+    if (mismatch != null) MismatchPill(t.number(available), d.availableMismatch(mismatch))
+    else TipPill(Icon.SIGNPOST, t.number(available), if (running) d.availableTip else d.availableLastKnown, if (running) p.ok else p.muted)
   }
   if (progress.deaths > 0) TipPill(Icon.SKULL, t.number(progress.deaths), d.tipDeaths, p.trap)
   if (progress.trapLinks > 0) TipPill(Icon.TRAP, t.number(progress.trapLinks), d.tipTraps, p.warn)
+}
+
+/**
+ * The available pill of a slot whose logic's rebuild doesn't fit its seed: framed in the warning's colour, a warning
+ * sign before the signpost, what it means and why as its tip ([tip], wide: the logic's reason can be long).
+ */
+@Composable
+private fun MismatchPill(text: String, tip: String) {
+  val p = LocalPalette.current
+  Tip(tip, wide = true) {
+    Row(
+      Modifier.clip(CircleShape).background(p.warn.copy(alpha = 0.22f)).border(1.dp, p.warn, CircleShape)
+        .padding(horizontal = 9.dp, vertical = 3.dp),
+      verticalAlignment = Alignment.CenterVertically,
+      horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+      DrawnIcon(Icon.TRAP, p.warn, 11.dp)
+      DrawnIcon(Icon.SIGNPOST, p.warn, 11.dp)
+      Txt(text, size = 11.5.sp, color = p.warn, weight = FontWeight.SemiBold, maxLines = 1)
+    }
+  }
+}
+
+/**
+ * A warning nobody overlooks, in the warning's colour with its sign: [text] (several lines if need be), e.g. that a
+ * slot's available checks and its map may be wrong, above them.
+ */
+@Composable
+internal fun WarningBanner(text: String, modifier: Modifier = Modifier) {
+  val p = LocalPalette.current
+  val shape = RoundedCornerShape(12.dp)
+  Row(
+    modifier.fillMaxWidth().clip(shape).background(p.warn.copy(alpha = 0.18f)).border(1.dp, p.warn, shape)
+      .padding(horizontal = 14.dp, vertical = 10.dp),
+    horizontalArrangement = Arrangement.spacedBy(10.dp),
+  ) {
+    DrawnIcon(Icon.TRAP, p.warn, 18.dp)
+    Txt(text, size = 13.sp, modifier = Modifier.weight(1f))
+  }
 }
 
 /** Connected time of [world] so far, including the running session. */

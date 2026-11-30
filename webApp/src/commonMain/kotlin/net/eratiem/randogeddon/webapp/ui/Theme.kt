@@ -22,7 +22,6 @@ import net.eratiem.randogeddon.shared.ThemeColors
 import net.eratiem.randogeddon.shared.ThemeMode
 import net.eratiem.randogeddon.shared.itemKind
 import net.eratiem.randogeddon.shared.palettes
-import net.eratiem.randogeddon.webapp.api.running
 import net.eratiem.randogeddon.webapp.app.FONT_CHANGE_TURNS
 import net.eratiem.randogeddon.webapp.app.FONT_CHANGE_TURN_MS
 import net.eratiem.randogeddon.webapp.app.FontChange
@@ -31,7 +30,6 @@ import net.eratiem.randogeddon.webapp.app.LocalFontChange
 import net.eratiem.randogeddon.webapp.app.LocalFonts
 import net.eratiem.randogeddon.webapp.app.PageFonts
 import net.eratiem.randogeddon.webapp.app.Platform
-import net.eratiem.randogeddon.webapp.app.hash
 
 /** The page's colours: one palette of a theme (`:shared`'s [ThemeColors], as Compose colours). */
 data class Palette(
@@ -130,16 +128,21 @@ object Themes {
     Platform.onSystemDarkModeChange { systemDark = it; tellPage() }
   }
 
+  // Each palette made once: the app reads [palette] on every recomposition of its frame (each push of the session)
+  private val made = mutableMapOf<Pair<Theme, Boolean>, Palette>()
+
   /** The palette that shows now. */
   val palette: Palette
     get() {
-      val (light, dark) = palettes(theme)
       val isDark = when (mode) {
         ThemeMode.LIGHT -> false
         ThemeMode.DARK -> true
         ThemeMode.AUTO -> systemDark
       }
-      return (if (isDark) dark else light).palette()
+      return made.getOrPut(theme to isDark) {
+        val (light, dark) = palettes(theme)
+        (if (isDark) dark else light).palette()
+      }
     }
 
   /** The fonts that show now: the chosen one (or the theme's), once it is loaded. */

@@ -7,7 +7,10 @@ import net.eratiem.randogeddon.shared.GenerateResult
 import net.eratiem.randogeddon.shared.Suspect
 import net.eratiem.randogeddon.shared.WorldPlan
 import net.eratiem.randogeddon.shared.YamlWorld
+import net.eratiem.randogeddon.database.SessionSetup
+import java.time.Instant
 import kotlin.random.Random
+import kotlin.uuid.Uuid
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -81,6 +84,60 @@ class SessionAdminTest {
     val stopped = failure(GenerateResult(log = listOf("Current fill step (Progression) at 4000/5086 items placed."), stoppedAfterMinutes = 60))
     assertEquals(Problem.GENERATION_TOO_LONG, stopped.problem)
     assertTrue(stopped.english().startsWith("Generating took longer than 60 minutes and was stopped"), stopped.english())
+  }
+
+  @Test
+  fun `World Locks' refusals are said in plain words, before the suspects`() {
+    val suspects = listOf(Suspect("World Locks", "named in the error", null, null))
+    val fillers = failure(
+      GenerateResult(
+        log = listOf("Traceback (most recent call last):", "Options.OptionError: Not enough filler items in the " +
+          "multiworld to make room for 3 world keys"),
+        suspects = suspects,
+      )
+    )
+    assertEquals(Problem.GENERATION_LOCK_FILLERS, fillers.problem)
+    assertTrue(fillers.english().startsWith("Generation failed: the other worlds have too few filler items"), fillers.english())
+    assertTrue(fillers.detail!!.endsWith("3 world keys"), fillers.detail)
+    val allLocked = failure(GenerateResult(log = listOf("Options.OptionError: Locks: no world would stay open"), suspects = suspects))
+    assertEquals(Problem.GENERATION_ALL_LOCKED, allLocked.problem)
+    assertEquals(Problem.GENERATION_ALL_LOCKED, worldLocksRefusal(listOf("OptionError: at least one world must stay open")))
+    // Other failures as before
+    assertEquals(null, worldLocksRefusal(listOf("Game appears as unbeatable. Aborting.", "No more spots to place")))
+  }
+
+  private val ann = Uuid.random()
+  private val ben = Uuid.random()
+
+  /** Ann and Ben play together, Ben alone; Team is open to all, Hollow hosted elsewhere, Dig hosted here. */
+  private val setup = SessionSetup(
+    "seed", "0.6.8", "{}", Instant.EPOCH,
+    worlds = mapOf("Pair" to listOf("Ann", "Ben"), "Ben-HK" to listOf("Ben"), "Hollow" to listOf("Ben"), "Dig" to listOf("Ben")),
+    members = mapOf(ann to "Ann", ben to "Ben"),
+    hosted = setOf("Hollow", "Dig", "Open-Hollow"),
+    direct = setOf("Dig"),
+    open = setOf("Team", "Open-Hollow"),
+  )
+
+  @Test
+  fun `whoever is left without a slot loses the open slots' passwords too`() {
+    // Ann loses her last slot: Team gets a new password, the hosted open slot whose server runs elsewhere has none
+    assertEquals(setOf("Team"), openSlotsToRenew(setup, "Pair", setOf("Ben"), open = false, hosted = false, direct = false))
+    // Ben still plays others; nobody loses anything when a slot gets more players
+    assertEquals(emptySet(), openSlotsToRenew(setup, "Ben-HK", emptySet(), open = false, hosted = false, direct = false))
+    assertEquals(emptySet(), openSlotsToRenew(setup, "Ben-HK", setOf("Ben", "Ann"), open = false, hosted = false, direct = false))
+    // The slot becomes open to all, and Ann has no other one: it is among the open ones renewed
+    assertEquals(setOf("Team", "Pair"), openSlotsToRenew(setup, "Pair", emptySet(), open = true, hosted = false, direct = false))
+  }
+
+  @Test
+  fun `an account kept out or deleted renews only the slots nobody else plays`() {
+    // Ben's own (Dig's server runs here, its tunnel comes from the password); Pair is Ann's too, Hollow's server elsewhere
+    assertEquals(setOf("Ben-HK", "Dig"), slotsOnlyOf(setup, ben))
+    assertEquals(emptySet(), slotsOnlyOf(setup, ann))
+    assertEquals(emptySet(), slotsOnlyOf(setup, Uuid.random()))
+    // With Ann's account gone, the open slot is Ben's alone
+    assertEquals(setOf("Ben-HK", "Dig", "Team"), slotsOnlyOf(setup.copy(deleted = setOf(ann)), ben))
   }
 
   @Test

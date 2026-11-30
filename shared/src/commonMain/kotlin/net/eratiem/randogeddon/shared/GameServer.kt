@@ -14,7 +14,10 @@ enum class GameServerStatus {
   @SerialName("stopped") STOPPED,
   /** Ended on its own; the gateway starts it again after a pause. */
   @SerialName("crashed") CRASHED,
-  /** Ended on its own again and again, each soon after its start: stays stopped until started again. */
+  /**
+   * Ended on its own again and again, each soon after its start, or once because its save can't be read
+   * ([GameServerState.saveUnreadable]): stays stopped until started again.
+   */
   @SerialName("failed") FAILED,
   /** Stopped while nobody played (or not started since the gateway's start): starts when a player connects. */
   @SerialName("idle") IDLE,
@@ -27,10 +30,30 @@ data class GameServerState(
   val seed: String? = null,
   /** Epoch milliseconds of the current start, while starting or running. */
   val since: Long? = null,
+  /**
+   * The exit code of its last end on its own (a crash, or one that gave up); kept across starts, until it ends on its
+   * own again.
+   */
   val lastExitCode: Int? = null,
-  /** Restarts after crashes since the last start by an admin. */
+  /**
+   * Restarts after crashes since the last start by an admin: the starts the gateway made by itself (the end it gives up
+   * after, [GameServerStatus.FAILED], isn't followed by one).
+   */
   val restarts: Int = 0,
 )
+
+/**
+ * The exit code of `archipelago/serve.py` when the save can't be read: it keeps the save (and a copy) and ends, its last
+ * line says why. It ends so for no other reason (Python's own codes are 1 and 2), and the gateway doesn't start it again.
+ */
+const val SAVE_UNREADABLE_EXIT = 3
+
+/**
+ * It stays stopped because its save can't be read ([SAVE_UNREADABLE_EXIT]), at the first start: not a server that
+ * crashed again and again.
+ */
+val GameServerState.saveUnreadable: Boolean
+  get() = status == GameServerStatus.FAILED && lastExitCode == SAVE_UNREADABLE_EXIT
 
 /** One line of the game server's output; [n] counts up from 1 over the gateway's lifetime. */
 @Serializable
@@ -50,6 +73,11 @@ data class SessionServer(
   val spoiler: SpoilerProgress? = null,
   /** Its logic (the available checks); `null`: it has none (a seed from elsewhere, a race, from before 0.19.3). */
   val logic: LogicProgress? = null,
+  /**
+   * The room password of its MultiServer's current start (since 0.23.2.1), made by the gateway; only the tracker's own
+   * connections give it in their `Connect`, it is never shown or passed on. `null`: none runs (or a gateway of before).
+   */
+  val roomPassword: String? = null,
 )
 
 /**
@@ -75,9 +103,19 @@ data class LogicProgress(val status: LogicStatus, val since: Long? = null, val p
 @Serializable
 data class AvailableSlot(val slot: Int, val items: List<Long>, val checked: List<Long>)
 
-/** Tracker → gateway: `POST /internal/sessions/{id}/logic/available`; [maps]: the slots whose map it wants too. */
+/**
+ * The World Locks slot ([slot]) and the item IDs it received so far ([items]: its keys), the same for every asked slot:
+ * the logic collects them through the locks' world, so a world whose key was found is open in its rules too.
+ */
 @Serializable
-data class AvailableRequest(val slots: List<AvailableSlot>, val maps: List<Int> = emptyList())
+data class LocksFound(val slot: Int, val items: List<Long>)
+
+/**
+ * Tracker → gateway: `POST /internal/sessions/{id}/logic/available`; [maps]: the slots whose map it wants too; [locks]:
+ * the keys found (`null`: the session has no locks; a logic of before ignores it).
+ */
+@Serializable
+data class AvailableRequest(val slots: List<AvailableSlot>, val maps: List<Int> = emptyList(), val locks: LocksFound? = null)
 
 /**
  * A slot's map as its logic has it (`logic_run.py`'s `slot_map`): its regions, its start first and then as they are
@@ -92,13 +130,20 @@ data class MapRegion(val name: String, val locations: List<Long> = emptyList())
 
 /**
  * How many of each asked slot's unchecked locations its logic reaches (by slot; `null`: no answer for it), which they
- * are ([locations], their IDs), and the maps asked for ([maps]; none for a slot it has no answers for).
+ * are ([locations], their IDs), and the maps asked for ([maps]; none for a slot it has no answers for). [regions]:
+ * which of each slot's map's regions its logic reaches now (their places in [SlotMap.regions]); a slot it doesn't
+ * say that for (a logic before 0.23.2.6) isn't in it. [needs]: see the field. [mismatches]: of the asked slots, those whose rebuilt worlds
+ * don't fit the seed's own order (its spheres), with one line of what didn't fit; they are answered all the same.
  */
 @Serializable
 data class AvailableAnswer(
   val available: Map<Int, Int?> = emptyMap(),
   val locations: Map<Int, List<Long>> = emptyMap(),
   val maps: Map<Int, SlotMap> = emptyMap(),
+  val regions: Map<Int, List<Int>> = emptyMap(),
+  /** Per slot, for each of its map's blocked regions (their places), the item IDs still to come of which one opens it. */
+  val needs: Map<Int, Map<Int, List<Long>>> = emptyMap(),
+  val mismatches: Map<Int, String> = emptyMap(),
 )
 
 /** `GET /api/sessions/{id}/manage/logic`: its logic; `null`: it has none. */
