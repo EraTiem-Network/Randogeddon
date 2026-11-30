@@ -32,9 +32,14 @@ allprojects {
         url = uri(mirror)
       }
     } else {
-      mavenCentral()
+      repositories {
+        maven {
+          name = "bit-build-public"
+          url = uri("https://pkg.bit-build.de/maven/public")
+        }
+      }
       // Only for what Google publishes (androidx, com.google, com.android): every other group comes from Maven Central
-      google { content { includeGroupByRegex("""androidx\..*|com\.google\..*|com\.android\..*""") } }
+//      google { content { includeGroupByRegex("""androidx\..*|com\.google\..*|com\.android\..*""") } }
     }
   }
 }
