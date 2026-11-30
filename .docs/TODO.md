@@ -50,9 +50,11 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       is dropped silently) and so reads the checked locations from the room, and makes its own feed line (the game
       server's goes to connected clients only): [LOCKAGEDDON.md](LOCKAGEDDON.md), *Step 1: the finding*. The plan
       goes on with step 2. The open questions below: none answered by then
-    - Open: how many items a key hands out (one location per key, so the pool stays even; or a number per key).
-      Recommended: one
-    - Open: with several keys a world, what opens it (all of them, any one, a number of them). Recommended: all
+    - Step 2 done (2026-11-30): the APWorld `apworlds/lockageddon/` with its tests (see DONE.md). Answered by the
+      user on 2026-11-30: one location per key, so the pool stays even; with several keys a world **any one of them
+      opens it**; the slot is named **`Lockageddon`** (not `Locks`: step 3/4 must refuse a YAML that could roll
+      Lockageddon under that name, and World Locks' `Locks` refusal stays for it); early keys kept; the number of
+      keys picked per world within its range. The slot data's `locks` is `{key: {slots, location, location_id}}`
     - Open: the game clients' chat names the keys as Archipelago's tables do (`Lockageddon Key 3`), only
       Randogeddon's pages say `Key to Alice`: accepted? Recommended: yes, no way around it was found
     - Open: the key names in German too (`Schlüssel zu {slot}`, the games' words) or English everywhere.
@@ -60,13 +62,10 @@ phases (1 to 23) are in [DONE.md](DONE.md).
     - Open: which games have their own word besides The Wind Waker's *Boat* (with its plural). Recommended: a
       table in `shared` that starts with that one; each further word is the user's to give
     - Open: with several keys a world, the key's name: `Key 2 to {slot}` or `Key to {slot} (2 of 3)`.
-      Recommended: the second
+      Recommended: the second (any one key opens the world, so *2 of 3* is only a count: the wording may need a
+      second look)
     - Open: the feed's new line: its words, and whose line (the Lockageddon slot's, as in Archipelago, or the
       finder's). Recommended: *{item} for {player}, handed out for the key to {slot}*, the Lockageddon slot's
-    - Open: the slot's name: `Locks`, as World Locks' (the refusal of a YAML with that name stays), or
-      `Lockageddon`. Recommended: `Locks`
-    - Open: World Locks' *early keys*: kept for Lockageddon or dropped (the form's entry doesn't name it).
-      Recommended: kept
 
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
