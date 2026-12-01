@@ -32,6 +32,10 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       form in a browser (light, dark, phone width; `NewSession.kt` and `SlotRows.kt` were written without a build); the
       demo (`scripts/demo.sh`, group b has a SyncLock and a random slot with two keys); a running World Locks session
       still works after the deploy
+- [ ] The new session's form, to decide (found on 2026-12-01 when it was first compiled): loading a seed or removing
+      all YAMLs used to reset each slot's lock setting; since the rework the SyncLock numbers and the keys per slot
+      (`sync`, `slotKeys` in `NewSession.kt`) are not cleared there, so a slot added again under the same name gets
+      its old SyncLock and keys back. Either clear both at those places (and where the seed is removed), or keep it
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
 - [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols;

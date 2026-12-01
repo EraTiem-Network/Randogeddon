@@ -7,6 +7,45 @@ it the release, and the merge is tagged `v<version>`. Each release also publishe
 Artifact Keeper (`pkg.example.org`, `randogeddon-bridge/<version>/`) and is a GitHub release with its part of this file
 as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds.
 
+## Phase 24: What Was Noted for Later
+
+### 0.24.1: Lockageddon
+No schema change. The first build since 0.23.11, so it also holds the map's changes merged after that tag. A session
+made with World Locks keeps running as it is (its slot `Locks`, one key a world); a new session with locks is
+generated with Lockageddon.
+
+New:
+- Lockageddon, the locks' own APWorld (its slot is called `Lockageddon`), in place of World Locks for new sessions.
+  Every key is an item of that slot with a location of its own, and the location holds an ordinary item of the pool:
+  no other game gives up a filler for a key any more.
+- Handed-out items: when a key is found (or given by *Unlock*), the tracker has the game server check the key's
+  location once, which sends the item in it to its player. The feed says it in a line of its own: *{item} for
+  {player}, handed out for the key to {slot}*. A game server that was down gets it when it starts.
+- Several keys to a slot: the session's least and most (1 to 16, picked per slot by chance in that range) and a
+  slot's own number. Any one of a slot's keys opens it.
+- SyncLocks: slots that open together with one key (*SyncLock 1, 2, …*, a drop-down per slot that grows by itself).
+  *Generate* waits while a SyncLock has a single slot.
+- Keys are named with a game's own word where it has one: *Boat* for The Wind Waker (`Boat 3` in the game clients,
+  else `Lockageddon Key 3`); on the pages *Key to …*, *Key 2 to …* with several keys, *Keys to A and B* for a
+  SyncLock.
+- The map lists under it what opens each blocked region and where that is: the slot and its check once hinted (the
+  slot alone for a slot-only hint), else *source unknown*.
+- The map draws every connection as a line: the tree's with each branch in its own colour and mark where the ways
+  part, a box's other connections as thinner lines between the boxes. Hovering a box draws its lines stronger.
+
+Changed:
+- The new session's form: a checkbox *Use locks* instead of the locks' drop-down; each slot is still set open,
+  locked or left to chance. The bar says how many slots start open at least: the session picks a number from the
+  bar's value up to the most, or, ticked, from the bar's start. The locks' progression balancing and accessibility
+  are set there too. The note that keys take fillers is gone.
+- An uploaded seed with a Lockageddon slot is refused as one with World Locks is, and so is a player's YAML that
+  could roll Lockageddon; a slot can't be named `Lockageddon`, as it can't be named `Locks`.
+- The map's lines are thicker, and the boxes move apart where more lines pass between two than fit. The hover's
+  note of a box's other connections is gone (they are lines now).
+- The demo's second group plays with Lockageddon: a SyncLock, a slot with two keys.
+- Building: without a mirror set, dependencies and Gradle plugins come from the package registry's public Maven
+  repository, not from Maven Central and the plugin portal.
+
 ## Phase 23: Full Code Review & Security Check
 The whole code reviewed and its security checked, part by part in the order of risk: two scanners per part (a full
 review and an independent security scan, both read-only), the fixes made from their findings. A fix keeps what users

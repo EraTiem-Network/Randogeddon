@@ -1825,3 +1825,10 @@ games' real map images moved to Later.*
   slots (`logic_run.py` was generic). The demo needs Docker: the owner's to run. **Lockageddon is done** (steps 1 to 7,
   the plan in [LOCKAGEDDON.md](LOCKAGEDDON.md)); what only Docker, a browser or a real Archipelago can check is in
   TODO.md, *Lockageddon, to try*.
+- [x] 0.24.1, the first build with Lockageddon and the map's changes of 2026-11-29 (the user on 2026-12-01: "docs and
+  lockageddon are merged so this is our 0.24.1 release"). The Wasm targets were compiled for the first time on that
+  code and didn't build: `toSortedMap` (JVM only) in `LockForm.kt` and `MapNeeds.kt`, now sorted by key with what
+  common code has; in `NewSession.kt` two clears of the removed `locked` map, and the keys of a slot read from the
+  wrong `it`. Compile fixes only, the behaviour as written. Built in WSL: `:shared:jvmTest` (59), `:server:test`
+  (213), `:gateway:test` (173), `:database:test` (11) and `:webApp:compileKotlinWasmJs`. The form's open point from
+  it is in TODO.md
