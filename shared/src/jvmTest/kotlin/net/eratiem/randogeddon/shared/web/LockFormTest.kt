@@ -48,6 +48,19 @@ class LockFormTest {
   }
 
   @Test
+  fun `a slot of a group of two is offered no other number, one of three is offered every other`() {
+    val groups = mapOf<String, Int?>("A" to 1, "B" to 1, "C" to 2, "D" to 2, "E" to null)
+    assertEquals(listOf(1), SyncLocks.offered(groups, "A"))
+    assertEquals(listOf(2), SyncLocks.offered(groups, "D"))
+    // A slot in none: every number, and the next one (the highest has two)
+    assertEquals(listOf(1, 2, 3), SyncLocks.offered(groups, "E"))
+    // A third slot in SyncLock 1: its slots may go to SyncLock 2 (two stay) or the next one
+    val three = groups + ("E" to 1)
+    assertEquals(listOf(1, 2, 3), SyncLocks.offered(three, "A"))
+    assertEquals(listOf(2), SyncLocks.offered(three, "C"))
+  }
+
+  @Test
   fun `taking a slot out of a SyncLock closes the numbers up, and a single slot is named`() {
     val assignments = mapOf<String, Int?>("A" to 1, "B" to 1, "C" to 2, "D" to 2, "E" to null)
     assertEquals(emptyList(), SyncLocks.lonely(assignments))

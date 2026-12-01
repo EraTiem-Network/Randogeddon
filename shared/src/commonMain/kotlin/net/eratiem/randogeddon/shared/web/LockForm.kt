@@ -40,13 +40,17 @@ object SyncLocks {
     assignments.entries.mapNotNull { (slot, n) -> n?.let { it to slot } }.groupBy({ it.first }, { it.second })
       .toSortedMap()
 
-  /** The numbers [slot]'s drop-down offers (besides none): every number there is, and the next one if it may. */
+  /**
+   * The numbers [slot]'s drop-down offers (besides none): a slot in a group of exactly two is offered only its own (any
+   * other would leave that group with one); else every number there is, and the next one if the highest has two slots.
+   */
   fun offered(assignments: Map<String, Int?>, slot: String): List<Int> {
     val groups = groups(assignments)
     val highest = groups.keys.maxOrNull() ?: 0
     val own = assignments[slot]
     val leavesLonely = own != null && (groups[own]?.size ?: 0) <= 2
-    val next = highest == 0 || ((groups[highest]?.size ?: 0) >= 2 && !leavesLonely)
+    if (leavesLonely) return listOf(own!!)
+    val next = highest == 0 || (groups[highest]?.size ?: 0) >= 2
     return (1..highest).toList() + if (next) listOf(highest + 1) else emptyList()
   }
 
