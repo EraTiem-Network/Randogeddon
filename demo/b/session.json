@@ -1,11 +1,11 @@
 {
-  "_comment": "Who plays which slot of group b (scripts/demo.sh), with mixed locks: Dave-Yacht starts open, Erin-HK locked, the other two are left to chance with 2 slots open in all.",
+  "_comment": "Who plays which slot of group b (scripts/demo.sh), with Lockageddon's mixed locks: Dave-Yacht starts open, Erin-HK is left to chance (at least 1 slot is open in all, so it starts open or locked; locked, it has 2 keys, any one opens it), and Dave-Timespinner and Erin-DLC are a SyncLock: one key opens both.",
   "worlds": [
     {"name": "Dave-Yacht", "users": ["Dave"]},
-    {"name": "Dave-Timespinner", "users": ["Dave"], "random": true},
-    {"name": "Erin-DLC", "users": ["Erin"], "random": true},
-    {"name": "Erin-HK", "users": ["Erin"], "locked": true}
+    {"name": "Dave-Timespinner", "users": ["Dave"], "syncLock": 1},
+    {"name": "Erin-DLC", "users": ["Erin"], "syncLock": 1},
+    {"name": "Erin-HK", "users": ["Erin"], "random": true, "keys": {"min": 2, "max": 2}}
   ],
-  "options": {"pointHints": false, "autoHints": true, "earlyKeys": true, "openSlots": 2},
+  "options": {"pointHints": false, "autoHints": true, "earlyKeys": true, "openSlots": 1},
   "finisher": "Dave-Yacht"
 }

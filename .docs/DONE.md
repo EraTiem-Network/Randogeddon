@@ -1816,3 +1816,12 @@ games' real map images moved to Later.*
   and the pick by chance; `GeneratorTest` the YAML with balancing and accessibility. Every new text is in English and
   German. Not tried: the page itself (the web app can't be built here: `NewSession.kt` and `SlotRows.kt` are written
   without a compiler, so the first Wasm build may name a slip), nor a real generation with SyncLocks and several keys
+- [x] Lockageddon step 7, docs and the demo: `FEATURES.md` (the form's locks, SyncLocks, keys, the locked slots and the
+  handed-out items) and `OPERATIONS.md` (a *Lockageddon* section: the hash a seed keeps, the tracker's `/send_location`
+  every 3 s and how a restart is handled, uploaded seeds, old World Locks sessions); `demo/simulate.py` reads both lock
+  slots (`Lockageddon`, or `Locks` of an older session) and both slot data shapes (any one key opens a world, a
+  SyncLock's key several); demo group b has a SyncLock (Dave-Timespinner and Erin-DLC), a random slot with two keys
+  (Erin-HK) and "at least 1" open; `scripts/demo.sh` waits for either lock slot; the logic's wording knows both lock
+  slots (`logic_run.py` was generic). The demo needs Docker: the owner's to run. **Lockageddon is done** (steps 1 to 7,
+  the plan in [LOCKAGEDDON.md](LOCKAGEDDON.md)); what only Docker, a browser or a real Archipelago can check is in
+  TODO.md, *Lockageddon, to try*.
