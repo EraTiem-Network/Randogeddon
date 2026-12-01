@@ -1717,7 +1717,12 @@ games' real map images moved to Later.*
 - [x] 0.23.11 released on 2026-11-28, the last build of Phase 23 (the user on 2026-11-27: "so we close 23 and
       release 0.23.11 afterwards"): the base images' pins raised before it (`scripts/base-images.sh`: Debian, Go
       and Python had moved), a full rebuild and the demo on them, the audit clean; the signed tag, the images and
-      the bridge's builds published, the pre-release on the forge and on GitHub. Not switched live
+      the bridge's builds published, the pre-release on the forge and on GitHub. Not switched live then
+- [x] 0.23.11 is live since 2026-12-01 (the user that day: "update live to 0.23.11"): the tag's images, switched
+      with `scripts/deploy.sh --switch` while nobody was connected (the session's game server and its Minecraft
+      server asleep), the database dumped before, the schema unchanged. Checked after: the three services healthy
+      on 0.23.11, the health check answering, nothing in their logs but the sleeping game server. What was merged
+      after the tag (the map's points below) has no build and is not live
 - [x] The project's home moved to its own forge (the user on 2026-11-28: "only forge from now and yes everything
       needs to be migrated to forge especially releases"): branches, pull requests and tags go there from 0.23.11
       on; the repository on GitHub stays, fed by the forge's push mirror, and keeps getting each version's
