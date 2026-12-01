@@ -9,6 +9,17 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.2: The map's locks
+No schema change.
+
+Changed:
+- The list above the map of what opens each blocked region is gone: on a real session it ran to over a hundred lines
+  and pushed the map off the screen.
+- A blocked region's box has one more entry after its dots, a lock, where the items that open it are known: on hover
+  (or a tap) it names the item, or the items of which one is enough. A box whose dots fill their last row grows by a
+  row for it.
+- Where such an item is, its slot or its check, is no longer sent for the map, hinted or not.
+
 ### 0.24.1: Lockageddon
 No schema change. The first build since 0.23.11, so it also holds the map's changes merged after that tag. A session
 made with World Locks keeps running as it is (its slot `Locks`, one key a world); a new session with locks is

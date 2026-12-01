@@ -1878,6 +1878,27 @@ games' real map images moved to Later.*
   its words, as the app has no icon that says everyone. A wide screen is as before. Looked at in the browser with
   the page held to 500 px by a script (the window wouldn't be made narrower from outside): the full names, the
   icon's box asking the hosted question; and at desktop width, unchanged
+- [x] 0.24.1 released and live on 2026-12-01 (the user that day: "merged", then "update live to 0.24.1"): the signed
+  tag on the merge, the images and the bridge's builds published, the audit clean, the pre-release on the forge and
+  on GitHub. Switched with `scripts/deploy.sh --switch` while nobody was connected (the session's game server and
+  its Minecraft server asleep), the database dumped before, the schema unchanged (30). Checked after: the three
+  services healthy on 0.24.1, the health check answering, nothing in their logs but the sleeping game server; the
+  running World Locks session's lock slot is among its locked slots from the tracker's first sync. Not seen on
+  live: that session's logic, which starts with its game server when a player connects (tried before on sessions
+  made with 0.23.11). What was merged after the tag (the key hint below) has no build and is not live
+- [x] The map without its list of what opens the blocked regions, in 0.24.2 (the user on 2026-12-01, seeing it on
+  live with 0.24.1: "In map view there is a list of blocked checks! This should not be. I'd more like a lock icon in
+  the map as extra entry which JUST shows the missing item/check, but never slot or location"; on a slot there it
+  ran to over a hundred lines above the map). The list is gone. A blocked region's box has a lock as an entry of
+  its own after its dots where the items that open it are known (one lock a box, in the warning's colour; the grey
+  one before the name stays the mark of a blocked region): on hover or a tap it names the item, or the items of
+  which one is enough, and nothing else. `MapNeedView` is a region and an item's name: the tracker no longer reads
+  the hints for the map, so an item's slot or check is never sent for it, hinted or not. The layout (`layoutMap`)
+  gives the entry its cell: a box whose dots fill their last row, or that has none, grows by a row. The entry
+  counts in no number; it fades with *Available now* only. Tests: the layout's (the entry's room, no entry without
+  needs or when not blocked, the grouping), the tracker's (a hinted item: neither the finder nor the check in the
+  map's view); shared 59, tracker 224, the web app compiled. Not looked at on the canvas (the demo has no map): in
+  TODO.md, for live
 - [x] Management cheats: the key hint (`KEY_HINT`) has the item hints' *only the slot* / *slot and location* toggle
   (`CheatRequest.detail` applies to key hints too; the owner was told). *Only the slot* says in every client's chat
   "Hint: the key to <worlds> is somewhere in <finder>'s world." (the wording the owner chose on 2026-12-01) and shows
