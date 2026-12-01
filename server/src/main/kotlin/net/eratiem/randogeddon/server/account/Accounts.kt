@@ -33,8 +33,10 @@ import net.eratiem.randogeddon.server.session.LiveSessions
 import net.eratiem.randogeddon.server.session.Room
 import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.lockedSlots
+import net.eratiem.randogeddon.server.state.LOCK_GAMES
 import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.MySlot
+import net.eratiem.randogeddon.shared.PlayerSummary
 import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.shared.Refusal
 import net.eratiem.randogeddon.shared.SessionRole
@@ -242,8 +244,36 @@ internal class RoomFiles {
 }
 
 /**
- * The game passwords of each session's seed: every slot a client can connect as gets one (the World Locks slot too,
- * for the host's hints from there). The gateway checks them; players see their own on the dashboard.
+ * [room]'s slots of a lock game ([LOCK_GAMES]: Lockageddon's, or World Locks' `Locks` of an older session): the slot
+ * whose locations hold the keys. Nobody plays it: it is always locked at the gateway ([gatewayLocks]), and nobody is
+ * given its password ([withoutLockSlots]).
+ */
+internal fun lockSlotsOf(room: Room): Set<String> = room.players.filter { it.game in LOCK_GAMES }.map { it.name }.toSet()
+
+/** [passwords] without [room]'s lock slots ([lockSlotsOf]): no one is handed the password of a slot nobody plays. */
+internal fun withoutLockSlots(passwords: Map<String, String>, room: Room): Map<String, String> =
+  lockSlotsOf(room).let { lockSlots -> passwords.filterKeys { it !in lockSlots } }
+
+/**
+ * The slots the gateway refuses even with their password: the ones whose key isn't found yet, as [players] (the
+ * session's summary) have them once it knows the locks, until then the ones the session was created with ([created]);
+ * and always its [lockSlots], which no key opens: no game client checks its key locations or declares its goal.
+ * `null`: a session without locks, nothing to keep in step.
+ */
+internal suspend fun gatewayLocks(
+  players: List<PlayerSummary>,
+  lockSlots: Set<String>,
+  created: suspend () -> Set<String>,
+): Set<String>? = when {
+  players.any { it.lock != null } -> players.filter { it.lock?.unlocked == false }.map { it.name }.toSet() + lockSlots
+  lockSlots.isEmpty() -> null
+  else -> created() + lockSlots
+}
+
+/**
+ * The game passwords of each session's seed: every slot a client can connect as gets one, the lock slot too (the
+ * host's CLI lists it; the gateway refuses it all the same, see [gatewayLocks]). The gateway checks them; players see
+ * their own on the dashboard.
  */
 @Single
 class SlotPasswords(
@@ -265,7 +295,8 @@ class SlotPasswords(
    */
   suspend fun of(session: LiveSession, person: String?, manages: Boolean = false): List<MySlot> {
     val room = room(session) ?: return emptyList()
-    val passwords = current(session)
+    // The lock slot is nobody's, whatever its setup says
+    val passwords = withoutLockSlots(current(session), room)
     val games = room.players.associate { it.name to it.game }
     val hosted = session.setup?.hosted.orEmpty()
     // A locked slot has no password until its key is found
@@ -308,15 +339,18 @@ class SlotPasswords(
   }
 
   /**
-   * Keeps the gateway's locks in step with [session]'s summary: a slot opens once its key has turned up. Only once the
-   * summary knows the locks (the tracker has read World Locks' slot data: until then no slot has lock info, and the
-   * locks of the session's creation stay); a session without locks needs nothing. Once written, the gateway is told
-   * to read them at once ([writeLocks]). Whether they are in step (`false`: to be tried again).
+   * Keeps the gateway's locks in step with [session]'s summary: a slot opens once its key has turned up. Until the
+   * summary knows the locks (the tracker has read the lock slot's slot data: until then no slot has lock info) the
+   * locks of the session's creation stay; a session without locks needs nothing. Its lock slot is locked from the
+   * first look on and stays so ([gatewayLocks]), in a session that ran before this too: its password row is made
+   * first ([current]), so the lock reaches it. Once written, the gateway is told to read them at once ([writeLocks]).
+   * Whether they are in step (`false`: to be tried again).
    */
   private suspend fun syncLocks(session: LiveSession, seed: String): Boolean {
     val players = runCatching { session.summary().players }.getOrNull() ?: return false
-    if (players.none { it.lock != null }) return true
-    val locked = players.filter { it.lock?.unlocked == false }.map { it.name }.toSet()
+    val lockSlots = room(session)?.let(::lockSlotsOf).orEmpty()
+    if (lockSlots.isNotEmpty() && runCatching { current(session) }.isFailure) return false
+    val locked = runCatching { gatewayLocks(players, lockSlots) { store.locked(seed) } }.getOrElse { return false } ?: return true
     if (synced[seed] == locked) return true
     return writeLocks(session.id, { store.setLocked(seed, locked) }, { gameServer.locksChanged(session.id) })
       .onSuccess { synced[seed] = locked; logger.info("Locked slots of {}: {}", session.id, locked.ifEmpty { setOf("none") }.joinToString()) }

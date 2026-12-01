@@ -40,6 +40,7 @@ import net.eratiem.randogeddon.server.session.Spoilers
 import net.eratiem.randogeddon.server.session.completed
 import net.eratiem.randogeddon.server.session.deletesAt
 import net.eratiem.randogeddon.server.session.reopenUntil
+import net.eratiem.randogeddon.server.state.LOCK_GAMES
 import net.eratiem.randogeddon.server.util.ExpiringMap
 import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.server.util.secureRandom
@@ -531,16 +532,18 @@ class SessionAdmin(
         runCatching { gameServer.delete(id, true) }
         throw SessionProblem(HttpStatusCode.Conflict, Problem.SEED_IN_USE)
       }
-      slotPasswords.ensure(seed, plans.keys + listOfNotNull(PlayerYamls.LOCKS_SLOT.takeIf { locked.isNotEmpty() }), { PasswordGenerator.generate() })
-      // No one connects a locked slot until its key is found (the tracker opens it then)
-      slotPasswords.setLocked(seed, locked.toSet())
+      // The worlds'; the lock slot's comes with the seed's room.json, locked from the tracker's first look at it on
+      // (SlotPasswords.syncLocks)
+      slotPasswords.ensure(seed, plans.keys, { PasswordGenerator.generate() })
+      // No one connects a locked slot until its key is found (the tracker opens it then); a SyncLock's slots too
+      slotPasswords.setLocked(seed, (locked + syncGroups.flatten()).toSet())
       stages[id] = GenerationProgress(GenerationStage.SERVER, 97)
       gameServer.control(id, "start")
       sessions.refresh()
       roles.add(id, creator.id, SessionRole.MANAGER.code, creator.name, creator.name)
       sessions.refresh()
       logger.info("{} created session {} (seed {}) and manages it", admin, id, seed)
-      CreateSessionResult(id, seed, locked)
+      CreateSessionResult(id, seed, locked + syncGroups.flatten())
     }
   }
 
@@ -641,11 +644,12 @@ class SessionAdmin(
    * Who plays session [id]'s slot [slot] now: [request]'s accounts, or every player of it (open); and whether it is
    * hosted. Whoever loses the slot loses its connection: it gets a new password and the gateway closes its connections
    * (they connect again with the new one). A slot no longer hosted loses its direct switch, its Minecraft server stops.
+   * The lock slot is nobody's: it is refused ([requireGivable]).
    */
   suspend fun setSlotPlayers(id: String, slot: String, request: SlotPlayersRequest, actor: String) {
     val live = sessions.require(id)
     val setup = live.setup ?: throw SessionProblem(HttpStatusCode.Conflict, Problem.NOT_POSSIBLE)
-    if (Room.read(live.roomJson)?.players?.none { it.name == slot } != false) throw SessionProblem(HttpStatusCode.NotFound, Problem.NOT_POSSIBLE)
+    requireGivable(Room.read(live.roomJson), slot)
     val wasHosted = slot in setup.hosted
     val wasDirect = slot in setup.direct
     val hosted = request.hosted ?: wasHosted
@@ -731,6 +735,15 @@ internal fun pickLocked(slots: List<String>, open: Int, random: Random): List<St
   }
   val openSlots = slots.shuffled(random).take(open).toSet()
   return slots.filter { it !in openSlots }
+}
+
+/**
+ * [slot] is one of [room]'s players (404 otherwise, as without a room.json) that can be given to someone: not the
+ * lock slot (a lock game's, [LOCK_GAMES]), which nobody plays, is opened to all or hosted (400).
+ */
+internal fun requireGivable(room: Room?, slot: String) {
+  val game = room?.players?.firstOrNull { it.name == slot }?.game ?: throw SessionProblem(HttpStatusCode.NotFound, Problem.NOT_POSSIBLE)
+  if (game in LOCK_GAMES) throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_POSSIBLE)
 }
 
 /** What the locks of a new session come to: who starts locked, the SyncLocks, the keys (see [planLocks]). */

@@ -6,6 +6,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import net.eratiem.randogeddon.database.SlotPasswordStore
 import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.server.TrackerHarness
 import net.eratiem.randogeddon.shared.CreateSessionRequest
@@ -144,6 +145,28 @@ class CreationTest {
     }
     assertEquals(HttpStatusCode.Forbidden, switched.status)
     assertEquals(Problem.ONLY_ADMINISTRATORS, switched.refusal.problem)
+  }
+
+  @Test
+  fun `a new session with locks has passwords for its worlds alone, no stray Locks row`() = runBlocking<Unit> {
+    val ann = tracker.user("Ann")
+    val request = CreateSessionRequest(
+      "locked-otter",
+      listOf(
+        UploadedYaml("open.yaml", "name: Ann-HK\ngame: Hollow Knight\n"),
+        UploadedYaml("locked.yaml", "name: Ann-Celeste\ngame: Celeste\n"),
+      ),
+      listOf(
+        WorldPlan("Ann-HK", userIds = listOf(ann.id.toString())),
+        WorldPlan("Ann-Celeste", userIds = listOf(ann.id.toString()), locked = true),
+      ),
+    )
+    tracker.admin.create(request, ann)
+    assertEquals(CreationState.DONE, ended("locked-otter", ann).state)
+    // The lock slot's row comes with the seed's room.json (the tracker locks it then), World Locks' Locks never
+    val passwords = SlotPasswordStore(tracker.db)
+    assertEquals(setOf("Ann-HK", "Ann-Celeste"), passwords.passwords("seed-locked-otter").keys)
+    assertEquals(setOf("Ann-Celeste"), passwords.locked("seed-locked-otter"))
   }
 
   @Test
