@@ -102,7 +102,7 @@ interface SessionAdminTexts {
   val playersHint: String
   /** The checkbox that turns the locks on. */
   val locks: String
-  /** The bar of the slots left to chance: how many of them start open. */
+  /** The bar: how many slots start open in all at least. */
   val startOpen: String
   fun openOf(open: Int, n: Int): String
   /** The number of slots that start open is picked by chance within the bar's range. */
@@ -346,7 +346,7 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
     "One slot per YAML. A slot can have several players (they play it together). Someone without an account is " +
       "invited by e-mail."
   override val locks = "Use locks"
-  override val startOpen = "Random slots that start open"
+  override val startOpen = "At least open at the start"
   override fun openOf(open: Int, n: Int) = "$open of $n slots"
   override val openByChance = "Pick that number by chance"
   override val locksBalancing = "Locks' progression balancing"
@@ -624,7 +624,7 @@ internal object GermanSessionAdmin : SessionAdminTexts {
     "Ein Slot pro YAML. Ein Slot kann mehrere Spieler haben (sie spielen ihn zusammen). Wer noch kein Konto hat, " +
       "wird per E-Mail eingeladen."
   override val locks = "Sperren verwenden"
-  override val startOpen = "Zufällige Slots, die offen starten"
+  override val startOpen = "Mindestens offen am Start"
   override fun openOf(open: Int, n: Int) = "$open von $n Slots"
   override val openByChance = "Diese Zahl zufällig wählen"
   override val locksBalancing = "Progression Balancing der Sperren"

@@ -45,10 +45,11 @@ internal object EnglishSessionTips : SessionTips {
     "The name you give is only a suggestion; until they sign up, sessions show them by it."
   override val locks = "A locked slot can't be played until one of its keys is found, somewhere in another slot " +
     "(Lockageddon). At least one slot starts open. Each slot's switch: open, left to chance, or locked."
-  override val openSlots = "How many of the slots left to chance start open; at least one slot starts open in all. " +
-    "Which ones is picked at random when the session is generated."
-  override val openByChance = "The number of slots left to chance that start open is itself picked by chance, " +
-    "anywhere in the slider's range."
+  override val openSlots = "At least this many slots start open in all: from 1, or from the slots you set open, up to " +
+    "all but the ones set locked. The session picks a number from here up to the right end, and which of the slots " +
+    "left to chance are open, when it is generated; the right end makes it exact."
+  override val openByChance = "The number is picked by chance anywhere in the bar's range, from its left end, " +
+    "whatever the slider says."
   override val locksBalancing = "Archipelago's progression balancing for the locks' slot (0 to 99, 50 is its " +
     "default): how much it moves progression items to earlier spheres."
   override val locksAccessibility = "Archipelago's accessibility for the locks' slot: full needs every location " +
@@ -131,10 +132,11 @@ internal object GermanSessionTips : SessionTips {
   override val locks = "Ein gesperrter Slot kann erst gespielt werden, wenn einer seiner Schlüssel gefunden ist, " +
     "irgendwo in einem anderen Slot (Lockageddon). Mindestens ein Slot startet offen. Der Schalter jedes Slots: " +
     "offen, dem Zufall überlassen oder gesperrt."
-  override val openSlots = "Wie viele der dem Zufall überlassenen Slots offen starten; insgesamt startet mindestens " +
-    "ein Slot offen. Welche, wird beim Generieren der Session zufällig gewählt."
-  override val openByChance = "Die Zahl der dem Zufall überlassenen Slots, die offen starten, wird selbst zufällig " +
-    "gewählt, irgendwo im Bereich des Reglers."
+  override val openSlots = "Mindestens so viele Slots starten insgesamt offen: ab 1 oder ab den Slots, die du auf " +
+    "offen gestellt hast, bis alle außer den gesperrten. Beim Generieren wird eine Zahl von hier bis zum rechten Ende " +
+    "gewählt, ebenso welche der dem Zufall überlassenen Slots offen sind; das rechte Ende macht es genau."
+  override val openByChance = "Die Zahl wird zufällig irgendwo im Bereich des Reglers gewählt, ab seinem linken Ende, " +
+    "egal wo der Regler steht."
   override val locksBalancing = "Archipelagos Progression Balancing für den Slot der Sperren (0 bis 99, 50 ist der " +
     "Standard): wie stark er Progression-Items in frühere Sphären verschiebt."
   override val locksAccessibility = "Archipelagos Erreichbarkeit für den Slot der Sperren: full verlangt, dass jeder " +

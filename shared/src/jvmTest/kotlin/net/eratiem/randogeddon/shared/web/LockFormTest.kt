@@ -9,14 +9,17 @@ import kotlin.test.assertTrue
 
 class LockFormTest {
   @Test
-  fun `the bar starts at 1, or 0 once a slot is open for sure, and stops short of all of them`() {
+  fun `the bar starts at 1 or at the slots set open, and stops short of all of them`() {
     assertNull(LockForm.openBar(0, 2, 1))
     // Nothing is locked for sure: all open would leave nothing to lock
     assertEquals(1..2, LockForm.openBar(3, 0, 0))
-    assertEquals(0..2, LockForm.openBar(3, 1, 0))
+    // One set open: 1 stays the start, all but one of the random ones open on top of it at most
+    assertEquals(1..3, LockForm.openBar(3, 1, 0))
+    // Two set open: the bar starts at 2
+    assertEquals(2..4, LockForm.openBar(3, 2, 0))
     // Something is locked for sure: all the random ones may start open
     assertEquals(1..3, LockForm.openBar(3, 0, 1))
-    assertEquals(0..3, LockForm.openBar(3, 2, 2))
+    assertEquals(2..5, LockForm.openBar(3, 2, 2))
     // A lone random slot with nothing else open or locked: no way to lock anything
     assertTrue(LockForm.openBar(1, 0, 0)!!.isEmpty())
   }

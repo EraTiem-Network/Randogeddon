@@ -43,14 +43,15 @@ data class SessionOptions(
   /** Lockageddon: keys reachable from the start, so locked slots open early. */
   val earlyKeys: Boolean = false,
   /**
-   * Random locks: this many slots start open in all, and all others start locked. Which ones is picked at random:
-   * among every slot, or, once a slot is [WorldPlan.random], among those (the others start as [WorldPlan.locked] says).
-   * `null`: the locks are chosen per slot ([WorldPlan.locked]).
+   * Random locks: at least this many slots start open in all, and all others start locked; the number itself is picked
+   * at random from here up to the most the form's bar allows (see `LockForm.openBar`), which slots at random too: among
+   * the slots set [WorldPlan.random] (the others start as [WorldPlan.locked] says). Without a random slot (the API
+   * only) exactly this many start open, among every slot. `null`: the locks are chosen per slot ([WorldPlan.locked]).
    */
   val openSlots: Int? = null,
   /**
-   * With [openSlots]: the number of slots that start open is itself picked by chance, between the least the form's bar
-   * allows (one open slot in all) and the most (one less than every slot that isn't locked for sure).
+   * With [openSlots]: the number of slots that start open is picked by chance from the bar's start (one open slot in
+   * all, or the slots set open) up to its most, not from [openSlots] on.
    */
   val openByChance: Boolean = false,
   /** The locks' (the Lockageddon slot's) progression balancing, 0 to 99 (Archipelago's default is 50). */

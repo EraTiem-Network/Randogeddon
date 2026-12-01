@@ -1739,6 +1739,11 @@ games' real map images moved to Later.*
 - [x] The map's line weights raised (the owner on 2026-11-29: tune them): `TREE_LINE` 2 -> 2.5, `OTHER_LINE`
   1.25 -> 1.5, as thick as the 3 px between lines passing a box allows; chosen from the preview pages (pictures in
   `.docs/map-preview/` made again), not checked on the real canvas or compiled in `:webApp` (see TODO.md)
+
+## Phase 24: what was noted for later (in progress)
+
+*Lockageddon so far (the plan is [LOCKAGEDDON.md](LOCKAGEDDON.md)); the open points are in [TODO.md](TODO.md).*
+
 - [x] Lockageddon step 2, the APWorld `apworlds/lockageddon/` (game `Lockageddon`, 1.0.0) with
   `archipelago/tests/test_lockageddon.py`: per key an item (`Lockageddon Key N`, 128 at most) and a location
   (`Key Location N`) in a region only that key reaches, so the pool stays even; the lock rule in `stage_pre_fill`;
@@ -1788,12 +1793,14 @@ games' real map images moved to Later.*
   tracker's own line covers it), the feed on the page (not built here)
 - [x] Lockageddon step 6, the new session's form reworked (asked for on 2026-11-23): the locks' drop-down is gone, a
   checkbox turns the locks on and each slot's three-stop switch (open, left to chance, locked) stays; the bar is the
-  number of the slots left to chance that start open (least 1, or 0 once a slot is open for sure; most one less than
-  they are, unless a slot is locked for sure or in a SyncLock: then all of them may), with a checkbox to have that number
-  itself picked by chance within the bar's range (the tracker picks it, `pickMixed`); the locks' progression balancing
+  number of slots that start open at least in all (the owner on 2026-12-01: "At least: any number from the bar's value up
+  to the most", the left side 1, or more if slots are set open; the most is the slots set open plus all but one of the
+  random ones, unless a slot is locked for sure or in a SyncLock: then all of them): the tracker picks a number from the
+  bar's value up to the most (`pickMixed`; the bar's end is exact), with a checkbox to pick it from the bar's start
+  instead; the locks' progression balancing
   (0 to 99) and accessibility (`full`/`minimal`) go to the Lockageddon slot's YAML; SyncLocks: a drop-down per slot
   (*No SyncLock*, *SyncLock 1*, …) that grows by itself as the owner described (a new number once the highest has two
-  slots, not offered to a slot that would leave a group of two; numbers closed up; *Generate* waits while a SyncLock has
+  slots; a slot of a group of two is offered no other number, one of three or more every number; numbers closed up; *Generate* waits while a SyncLock has
   one slot); keys: the session's least and most for every locked slot (the number is picked per world within it, Q10) and
   a drop-down per locked or SyncLock slot for its own (`1`, `2`, `3`, `4`, `1-2`, `1-3`, `2-4`). The "keys take fillers"
   note is gone (they don't any more). API: `SessionOptions` `openByChance`, `locksProgressionBalancing`,

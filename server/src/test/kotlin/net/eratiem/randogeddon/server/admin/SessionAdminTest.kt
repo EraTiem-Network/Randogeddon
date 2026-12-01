@@ -50,14 +50,16 @@ class SessionAdminTest {
       WorldPlan("Open"), WorldPlan("Locked", locked = true),
       WorldPlan("R1", random = true), WorldPlan("R2", random = true), WorldPlan("R3", random = true),
     )
-    repeat(50) { seed ->
+    // At least 2 open in all: 2 to 4 (the bar's most is "Open" and all three random ones), picked at random
+    val counts = (0 until 100).map { seed ->
       val locked = pickMixed(plans, 2, Random(seed))
-      // "Open" and one of the random ones start open
       assertTrue("Open" !in locked && "Locked" in locked, locked.toString())
-      assertEquals(3, locked.size)
-    }
+      5 - locked.size
+    }.toSet()
+    assertEquals(setOf(2, 3, 4), counts)
+    // At the bar's end it is exact
     assertEquals(listOf("Locked"), pickMixed(plans, 4, Random(1)))
-    assertEquals(listOf("Locked", "R1", "R2", "R3"), pickMixed(plans, 1, Random(1)))
+    assertTrue((0 until 20).all { "Locked" in pickMixed(plans, 1, Random(it)) })
     // Fewer than the sure ones, or more than can be open
     assertFailsWith<SessionProblem> { pickMixed(plans, 0, Random(1)) }
     assertFailsWith<SessionProblem> { pickMixed(plans, 5, Random(1)) }

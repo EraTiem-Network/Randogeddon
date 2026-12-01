@@ -8,20 +8,21 @@ import net.eratiem.randogeddon.shared.KeyRange
  */
 object LockForm {
   /**
-   * The bar of the slots left to chance: how many of the [randomSlots] start open. Its least is 1 (someone has to
-   * start), or 0 once a slot is open for sure ([openForSure]); its most is one less than [randomSlots] (all of them
-   * open would make random pointless), unless a slot is locked for sure ([lockedForSure], a SyncLock's too): then all
-   * of them may start open. `null`: nothing is left to chance; an empty range: there is no way to lock anything.
+   * The bar of how many slots start open at least, in all: from 1, or from the slots set open for sure
+   * ([openForSure]) if there are more, to the most, [openForSure] and all of the [randomSlots] (left to chance) but one
+   * (all of them open would make random pointless), unless a slot is locked for sure ([lockedForSure], a SyncLock's
+   * too): then all of them may start open. The generation picks a number from the bar's value up to the most. `null`:
+   * nothing is left to chance; an empty range: there is no way to lock anything.
    */
   fun openBar(randomSlots: Int, openForSure: Int, lockedForSure: Int): IntRange? {
     if (randomSlots <= 0) return null
-    val least = if (openForSure >= 1) 0 else 1
-    val most = if (lockedForSure == 0) randomSlots - 1 else randomSlots
+    val least = maxOf(1, openForSure)
+    val most = openForSure + randomSlots - if (lockedForSure == 0) 1 else 0
     return least..most
   }
 
-  /** The number the bar shows: [chosen] (`null`: about half of the slots left to chance), kept within [bar]. */
-  fun openShown(chosen: Int?, randomSlots: Int, bar: IntRange): Int = (chosen ?: (randomSlots / 2)).coerceIn(bar)
+  /** The number the bar shows: [chosen] (`null`: about half of the [slots]), kept within [bar]. */
+  fun openShown(chosen: Int?, slots: Int, bar: IntRange): Int = (chosen ?: (slots / 2)).coerceIn(bar)
 
   /** The keys' range of a slot, as the form's drop-down offers them: the session's own, then these. */
   val KEY_CHOICES: List<KeyRange?> = listOf(

@@ -782,7 +782,9 @@ private val LOCKS_ACCESSIBILITY = setOf("full", "minimal")
 
 /**
  * Mixed locks: the slots that aren't [WorldPlan.random] start open or locked as they say; of the random ones, as many
- * start open as make [open] in all, picked at random, and the rest are locked. At least one slot starts open.
+ * start open as make a number in all that is picked at random from [openAsked] (at least) up to the most the form's bar
+ * allows (so [openAsked] at the bar's end is exact), or with [byChance] from the bar's start; the rest are locked. At
+ * least one slot starts open.
  */
 internal fun pickMixed(
   plans: List<WorldPlan>, openAsked: Int, random: Random, byChance: Boolean = false, lockedElsewhere: Int = 0,
@@ -790,22 +792,19 @@ internal fun pickMixed(
   val sure = plans.count { !it.random && !it.locked }
   val pool = plans.filter { it.random }.map { it.name }
   val least = maxOf(1, sure)
-  // By chance: anywhere in the form's bar, whose most is one less than all of the slots left to chance unless
-  // another slot is locked for sure (a SyncLock's too)
+  // The form's bar: from [least] (one open slot at least, or those set open) to its most, one less than all of the
+  // slots left to chance unless another slot is locked for sure (a SyncLock's too)
   val lockedForSure = plans.count { !it.random && it.locked } + lockedElsewhere
-  val open = if (byChance) {
-    val most = sure + pool.size - if (lockedForSure == 0) 1 else 0
-    if (most < least) throw SessionProblem(
-      HttpStatusCode.BadRequest, Problem.MIXED_RANGE, "sure" to sure, "chance" to pool.size, "least" to least, "most" to most,
-    )
-    least + random.nextInt(most - least + 1)
-  } else openAsked
-  if (open < least || open > sure + pool.size) {
+  val most = sure + pool.size - if (lockedForSure == 0) 1 else 0
+  if (byChance && most < least || !byChance && (openAsked < least || openAsked > sure + pool.size)) {
     throw SessionProblem(
       HttpStatusCode.BadRequest, Problem.MIXED_RANGE,
-      "sure" to sure, "chance" to pool.size, "least" to least, "most" to sure + pool.size,
+      "sure" to sure, "chance" to pool.size, "least" to least, "most" to maxOf(most, if (byChance) least else sure + pool.size),
     )
   }
+  // At least the bar's value: any number from it up to the most, picked at random (by chance: from the bar's start)
+  val from = if (byChance) least else openAsked
+  val open = from + random.nextInt(maxOf(most, from) - from + 1)
   val picked = pool.shuffled(random).take(open - sure).toSet()
   return plans.filter { if (it.random) it.name !in picked else it.locked }.map { it.name }
 }

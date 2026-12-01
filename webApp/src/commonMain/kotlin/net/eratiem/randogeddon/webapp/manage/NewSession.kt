@@ -631,8 +631,8 @@ private fun CreateSession(
       val bar = LockForm.openBar(chance, sureOpen, sureLocked)
       val outcome = when {
         bar == null || bar.isEmpty() || bar.first < bar.last -> null
-        bar.last == 0 -> LockChoice.LOCKED
-        bar.first == chance -> LockChoice.OPEN
+        bar.last == sureOpen -> LockChoice.LOCKED
+        bar.first == sureOpen + chance -> LockChoice.OPEN
         else -> null
       }
       if (outcome == null) chosen else chosen.mapValues { (_, c) -> if (c == LockChoice.RANDOM) outcome else c }
@@ -642,12 +642,12 @@ private fun CreateSession(
     val lockedNow = if (on) plain.filter { choice(it) == LockChoice.LOCKED }.map { it.name }.toSet() else emptySet()
     val pool = if (on) plain.count { choice(it) == LockChoice.RANDOM } else 0
     val sureOpen = plain.size - lockedNow.size - pool
-    // The bar of the slots left to chance: how many of them start open; nothing left to chance: every slot says open or
-    // locked. The server wants the number of slots that start open in all
+    // The bar: how many slots start open in all at least (from 1, or the slots set open), up to the most; the session
+    // picks a number from the bar's value up. Nothing left to chance: every slot says open or locked
     val bar = if (on) LockForm.openBar(pool, sureOpen, lockedNow.size + syncSlots.size) else null
     val barOk = bar == null || !bar.isEmpty()
-    val shown = if (bar != null && barOk) LockForm.openShown(openCount, pool, bar) else null
-    val open = shown?.let { sureOpen + it }
+    val shown = if (bar != null && barOk) LockForm.openShown(openCount, n, bar) else null
+    val open = shown
     // A slot can be locked while another one can still start open
     val canLock = plain.size - lockedNow.size > 1
     val lonely = SyncLocks.lonely(syncs)
@@ -684,7 +684,7 @@ private fun CreateSession(
             Spacer(Modifier.weight(1f))
           }
           Txt(
-            if (options.openByChance) "${bar.first}–${bar.last}" else t.sessionAdmin.openOf(shown, pool),
+            if (options.openByChance) "${bar.first}–${bar.last}" else t.sessionAdmin.openOf(shown, n),
             size = 13.sp, weight = FontWeight.SemiBold, maxLines = 1,
           )
         }
