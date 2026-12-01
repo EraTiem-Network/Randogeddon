@@ -14,6 +14,7 @@ import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.EventType
 import net.eratiem.randogeddon.shared.LocksFound
+import net.eratiem.randogeddon.shared.MapNeedView
 import net.eratiem.randogeddon.shared.MapRegion
 import net.eratiem.randogeddon.shared.MapRegionView
 import net.eratiem.randogeddon.shared.MapView
@@ -157,6 +158,30 @@ class SessionStateTest {
     assertEquals(null, s.playerDetail(2)!!.map)
     s.forgetAvailableAsks()
     assertEquals(listOf(2), s.mapsWanted())
+  }
+
+  @Test
+  fun `a blocked region's needs name the items that open it, and nothing of where they are, hinted or not`() {
+    val s = makeState()
+    // Alice's Key is hinted: in Bob's world, at his Door
+    s.onSetReply("_read_hints_0_1", element(
+      """[{"receiving_player":1,"finding_player":2,"location":21,"item":101,"found":false,
+           "entrance":"","item_flags":1,"status":30,"class":"Hint"}]"""
+    ))
+    assertEquals(listOf("Key", "Door", "Bobby"), s.renderHints().single().let { listOf(it.itemName, it.locationName, it.finderName) })
+    val map = SlotMap(listOf(MapRegion("Menu"), MapRegion("Cave", listOf(10, 11))), listOf(listOf(0, 1)))
+    s.onAvailable(
+      s.availableAsks(),
+      AvailableAnswer(maps = mapOf(1 to map), regions = mapOf(1 to listOf(0)), needs = mapOf(1 to mapOf(1 to listOf(101L, 100L)))),
+      maps = listOf(1),
+    )
+    val view = s.playerDetail(1)!!.map!!
+    assertEquals(listOf(1), view.blocked)
+    assertEquals(listOf(MapNeedView(1, "Key"), MapNeedView(1, "Sword")), view.needs)
+    // Neither the finder (by name or alias) nor the check
+    val sent = ApiJson.encodeToString(MapView.serializer(), view)
+    assertFalse("Bob" in sent)
+    assertFalse("Door" in sent)
   }
 
   @Test
