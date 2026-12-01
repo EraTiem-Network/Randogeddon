@@ -94,7 +94,7 @@ Archipelago is said, and is then the owner's (or the demo's) to try.
    `WorldPlan`, the request), the form in `webApp`, the logic of the bar and the SyncLocks in `shared`'s package
    `web` with its tests. *Tested:* `:shared:jvmTest`, `:server:test`; the page itself in a browser (the web app's
    build isn't in the sandbox's cache: the owner's, or the demo's).
-7. **Docs and the demo**: `FEATURES.md`, `OPERATIONS.md`, the demo's simulation with a Lockageddon slot. *Tested:*
+7. **Done (2026-12-01): docs and the demo**: `FEATURES.md`, `OPERATIONS.md`, the demo's simulation with a Lockageddon slot. *Tested:*
    the demo (Docker), not here.
 
 ## Step 1: the finding

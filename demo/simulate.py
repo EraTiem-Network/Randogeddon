@@ -228,7 +228,8 @@ async def main():
     # Locks' slot, called Locks, instead
     for attempt in range(30):
         try:
-            http, ws, recv, connected = await session(lock_slot, "", tags=("Tracker",))
+            # connect(), not session(): a refusal (no slot of that name in an older session) is the answer here
+            http, ws, recv, connected = await connect(lock_slot, "", ("Tracker",))
             break
         except Refused:
             if lock_slot == LOCK_SLOTS[-1]:
