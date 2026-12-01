@@ -17,7 +17,7 @@ names it with the first thing that didn't fit, and the log says so.
 
 Then it answers on stdin / stdout, one JSON object a line. Asked:
     {"slots": [{"slot": 3, "items": [<item IDs it received>], "checked": [<its checked location IDs>]}], "maps": [3],
-     "locks": {"slot": 7, "items": [<item IDs the World Locks slot received: the keys found>]}}
+     "locks": {"slot": 7, "items": [<item IDs the World Locks or Lockageddon slot received: the keys found>]}}
 it answers with a line of its own that starts with PREFIX:
     {"available": {"3": [<location IDs>]}, "maps": {"3": {"regions": [...], "links": [[0, 1], ...]}},
      "regions": {"3": [0, 1, 4]}, "needs": {"3": {"5": [<item IDs>]}}}
@@ -368,7 +368,7 @@ class Logic:
 
     def state(self, slot: int, items: list, locks: tuple = None):
         """
-        [slot]'s state with the [items] it received, the keys found ([locks]: the World Locks slot and the item IDs it
+        [slot]'s state with the [items] it received, the keys found ([locks]: the World Locks or Lockageddon slot and the item IDs it
         received, collected through its world, which opens the worlds they lock) and its starting inventory, and its
         events as far as that reaches. Kept for its next question: one with as many of each item and key or more
         collects only what is new.
@@ -393,7 +393,7 @@ class Logic:
                 if location.address not in checked and location.can_reach(state)]
 
     def locks(self, asked: dict):
-        """The keys found of question [asked] (its "locks"): (the World Locks slot, its received item IDs); `None`:
+        """The keys found of question [asked] (its "locks"): (the lock slot, its received item IDs); `None`:
         none asked, or a slot this multiworld hasn't."""
         locks = asked.get("locks")
         if not isinstance(locks, dict) or locks.get("slot") is None:

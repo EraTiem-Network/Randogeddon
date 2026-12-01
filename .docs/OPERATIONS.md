@@ -125,6 +125,24 @@ http:
   `-u randogeddon` or `-u archipelago` for one of the two. Before going back to a version before 0.23.2.1:
   `chown -R 1000:1000 data/`.
 
+## Lockageddon
+
+New sessions with locks are made with the Lockageddon APWorld (`apworlds/lockageddon/`, which the gateway image brings
+beside World Locks as it copies all of `apworlds/`). Its slot is called `Lockageddon`; nobody plays it.
+
+- **Seeds keep what they were made with.** A seed's state keeps the bundled Lockageddon's hash
+  (`Lockageddon (bundled with the gateway)`), or World Locks' for a session made before; a later image that changes the
+  bundled APWorld is named when the spoiler log or the logic needs the seed again.
+- **Handed-out items** are the tracker's work, every 3 s: it has the gateway write `/send_location "Lockageddon"
+  "<location number>"` to the game server's console for each key the slot has received whose location the room doesn't
+  show checked. The command is kept as a `handout` event of the session (and in its baseline), so a tracker restart
+  doesn't send it again; a game server that started again meanwhile gets it again if it isn't shown checked. Nothing to
+  configure; if an item doesn't reach its player, the room's checked locations of the `Lockageddon` slot say whether the
+  server took it.
+- **An uploaded seed** with a Lockageddon (or World Locks) slot is refused: its locks are made when a seed is generated
+  here.
+- **Old sessions** with World Locks run as before: its APWorld stays in the image, unchanged.
+
 ## Administrators
 
 - **Without single sign-on** nobody is an Administrator, unless `ADMIN_PASSWORD_LOGIN=true` is set: for local

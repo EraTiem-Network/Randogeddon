@@ -49,8 +49,13 @@ In the Management panel (the gear button), *New session*; whoever creates it is 
     Session-Managers get its whole connection. A hosted Minecraft Dig slot can have its server run here (an
     Administrator's tick, *its server here*).
   - Every slot is played by someone, hosted or open to all.
-- **Locks:** per slot, *Random* (a number start open) or *Mixed* (per slot open, locked or chance); at least one slot
-  starts open. See *Locked slots*.
+- **Locks:** a checkbox *Use locks*; each slot is set open, locked or left to chance. A bar says how many slots start
+  open *at least* in all (from 1, or from the slots set open, up to all the random ones but one; up to all of them when a
+  slot is locked for sure): the session picks a number from the bar's value up to its end, or, ticked, from the bar's
+  start. *SyncLock 1, 2, …* (a drop-down per slot that grows by itself) lets slots open together with one key; a slot of
+  a group of two keeps its group, and *Generate* waits while a SyncLock has a single slot. *Keys*: the least and most per
+  locked slot (1–16, picked per slot by chance in the range; any one key opens the slot), and a slot's own number.
+  The locks' progression balancing and accessibility; *Early keys*. At least one slot starts open. See *Locked slots*.
 - **Options:** hints and release mode; *Plando* (which kinds of a YAML's hand-made plans are used; the rest ignored);
   *Generation*: *No progression balancing*, *Race mode* (no spoiler log).
 - **A seed generated elsewhere** (Administrators): the Launcher's `AP_<seed>.zip`, up to 64 MB. Checked before use
@@ -127,9 +132,16 @@ refused. Replacing asks first. An APWorld of another release can be tried (*unte
 - **Point hints:** *Points per check* (1), a hint costs *Hint cost* % of the slot's locations (10 %, 0: free).
   **Automatic hints:** games that hint by themselves. Both switched per session (`archipelago/serve.py`); with both off
   the dashboard hides hints.
-- **Locked slots** (the World Locks APWorld): a key per locked slot is generated into the seed, so every seed stays
-  completable. A locked slot can't connect (`SlotLocked`), has no password and no files until its key turns up;
-  the gateway sees that within 10 s. Keys show as "Key to …".
+- **Locked slots** (the Lockageddon APWorld, slot `Lockageddon`): every key is an item of the Lockageddon slot with a
+  location of its own, which holds an ordinary item of the pool, so no other game gives up a filler and every seed stays
+  completable. Any one of a slot's keys opens it; a SyncLock's key opens all its slots. A locked slot can't connect
+  (`SlotLocked`), has no password and no files until a key turns up; the gateway sees that within 10 s. Keys show as
+  "Key to …", with a game's own word where it has one (*Boat* for The Wind Waker; *Keys to A and B* for a SyncLock;
+  *Key 2 to A* with several keys); the game clients see `Lockageddon Key 3` (`Boat 3`).
+- **Handed-out items:** when a key is found (or given by *Unlock*) the tracker has the game server check the key's
+  location (`/send_location` by number, once; a game server that was down gets it again when it starts), which sends
+  the item in it to its player. The feed shows it as *{item} for {player}, handed out for the key to {slot}*, the
+  Lockageddon slot's own line. Sessions made with World Locks before keep it (its slot `Locks`, a key per world).
 
 ## Logins and roles
 

@@ -26,7 +26,10 @@ import aiohttp
 URL = sys.argv[1] if len(sys.argv) > 1 else "ws://localhost:38281"
 # Slot name -> password, from `randogeddon slots --json`
 PASSWORDS = json.load(open(sys.argv[2]))["slots"] if len(sys.argv) > 2 else {}
-LOCK_SLOT = "Locks"
+# The locks' slot: Lockageddon's for a new session, World Locks' `Locks` for one made before it
+LOCK_SLOTS = ("Lockageddon", "Locks")
+LOCK_GAMES = ("Lockageddon", "World Locks")
+lock_slot = LOCK_SLOTS[0]
 # When each key (sorted by key name) may be picked up, in seconds after start; None = only hinted. The last one is
 # found late, so a world stays locked for a while (and its key is hinted first), but every world can finish.
 KEY_SCHEDULE = [25, 75, 180]
@@ -48,8 +51,9 @@ random.seed(4)
 loop = asyncio.get_event_loop
 start = 0.0
 unlocked: set[str] = set()      # slot names whose key has been found
-key_of: dict[str, str] = {}     # locked slot -> key item name
-key_items: dict[int, str] = {}  # World Locks item id -> key name
+key_of: dict[str, set[str]] = {}  # locked slot -> the names of its keys (any one opens it; a SyncLock's key several slots)
+key_items: dict[int, str] = {}    # the lock game's key item id -> key name
+lock_game = LOCK_GAMES[0]
 
 
 def elapsed() -> float:
@@ -118,22 +122,30 @@ async def connect(name: str, game: str, tags):
     return http, ws, recv, connected
 
 
+def read_locks(slot_data: dict):
+    """The slot data's locks: World Locks' `{key: slot}`, Lockageddon's `{key: {"slots": [...], ...}}`."""
+    for key, opened in slot_data["locks"].items():
+        for world in [opened] if isinstance(opened, str) else opened["slots"]:
+            key_of.setdefault(world, set()).add(key)
+
+
 async def watch_keys():
-    """The Locks slot: learns which key opens which world and sees keys arrive."""
-    _, ws, recv, connected = await session(LOCK_SLOT, "", tags=("Tracker",))
-    key_of.update({world: key for key, world in connected["slot_data"]["locks"].items()})
-    names = {v: k for k, v in key_of.items()}
-    await ws.send_json([{"cmd": "GetDataPackage", "games": ["World Locks"]}])
+    """The locks' slot: learns which keys open which world and sees keys arrive (any one key opens its world)."""
+    _, ws, recv, connected = await session(lock_slot, "", tags=("Tracker",))
+    read_locks(connected["slot_data"])
+    every_key = set().union(*key_of.values())
+    await ws.send_json([{"cmd": "GetDataPackage", "games": [lock_game]}])
     while True:
         packet = await recv()
         if packet["cmd"] == "DataPackage":
-            key_items.update({v: k for k, v in packet["data"]["games"]["World Locks"]["item_name_to_id"].items()
-                              if k.startswith("World Key ")})
+            key_items.update({v: k for k, v in packet["data"]["games"][lock_game]["item_name_to_id"].items()
+                              if k in every_key})
         elif packet["cmd"] == "ReceivedItems":
             for item in packet["items"]:
                 key = key_items.get(item["item"])
-                if key in names:
-                    unlocked.add(names[key])
+                for world, keys in key_of.items():
+                    if key in keys:
+                        unlocked.add(world)
 
 
 async def play(name: str, game: str, finisher: bool):
@@ -154,7 +166,7 @@ async def play(name: str, game: str, finisher: bool):
     my_keys = {}
     for info in scouted:
         if info["player"] == lock_player and info["item"] in key_items:
-            index = int(key_items[info["item"]].rsplit(" ", 1)[1]) - 1  # "World Key 3" -> 2
+            index = int(key_items[info["item"]].rsplit(" ", 1)[1]) - 1  # "World Key 3", "Boat 3" -> 2
             my_keys[info["location"]] = KEY_SCHEDULE[index] if index < len(KEY_SCHEDULE) else None
     hinted = False
 
@@ -210,19 +222,26 @@ async def play(name: str, game: str, finisher: bool):
 async def main():
     global start, lock_player
     start = loop().time()
-    # Learn the slots from the Locks slot's Connected packet. The game server may still be starting (the gateway
-    # closes the connection until it listens): try again for a minute
+    global lock_slot, lock_game
+    # Learn the slots from the locks' slot's Connected packet. The game server may still be starting (the gateway
+    # closes the connection until it listens): try again for a minute. A session made before Lockageddon has World
+    # Locks' slot, called Locks, instead
     for attempt in range(30):
         try:
-            http, ws, recv, connected = await session(LOCK_SLOT, "", tags=("Tracker",))
+            http, ws, recv, connected = await session(lock_slot, "", tags=("Tracker",))
             break
+        except Refused:
+            if lock_slot == LOCK_SLOTS[-1]:
+                raise
+            lock_slot = LOCK_SLOTS[-1]
         except (ConnectionError, aiohttp.ClientError):
             if attempt == 29:
                 raise
             await asyncio.sleep(2)
     start = loop().time()
     slots = {int(s): info for s, info in connected["slot_info"].items()}
-    lock_player = next(s for s, info in slots.items() if info["game"] == "World Locks")
+    lock_player = next(s for s, info in slots.items() if info["game"] in LOCK_GAMES)
+    lock_game = slots[lock_player]["game"]
     await ws.close()
     await http.close()
 
@@ -230,7 +249,7 @@ async def main():
     while not key_items or not key_of:
         await asyncio.sleep(0.2)
 
-    worlds = [(info["name"], info["game"]) for s, info in sorted(slots.items()) if info["game"] != "World Locks"]
+    worlds = [(info["name"], info["game"]) for s, info in sorted(slots.items()) if info["game"] not in LOCK_GAMES]
     # The world that finishes during the demo: a small one that starts open
     finisher = os.environ.get("DEMO_FINISHER", "Team-RoR2")
     tasks = [asyncio.create_task(play(name, game, name == finisher)) for name, game in worlds]
