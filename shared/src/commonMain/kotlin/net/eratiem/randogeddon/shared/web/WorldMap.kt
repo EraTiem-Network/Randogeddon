@@ -13,6 +13,8 @@ object MapMeasures {
   const val DOT = 8f
   const val DOT_STEP = 11f
   const val HEADER = 22f
+  /** A lock panel's further items, each a line below the one before ([MapNode.opens]). */
+  const val LOCK_LINE = 15f
   const val PADDING = 6f
   /** Beside a box's dots and its name. */
   const val SIDE = 8f
@@ -46,6 +48,9 @@ object MapMeasures {
 
 /** A region with this many locations or more is split into groups by their names, where they have groups. */
 private const val SPLIT_FROM = 16
+
+/** How many boxes of its name groups a region gets at the most ([nameGroups]). */
+const val MAX_GROUPS = 12
 
 /** What a line that finds no free way between two boxes may go round for one, in dp, before it asks for room there. */
 private const val CROWDED = 40f
@@ -85,10 +90,14 @@ enum class MapMark { CIRCLE, SQUARE, DIAMOND, TRIANGLE, RING, BAR }
 fun mapMark(branch: Int): MapMark = MapMark.entries[branch % MapMark.entries.size]
 
 /**
- * A box of the drawn map: a region, or a group of a big region's locations by their names; [x], [y] in dp. The map
- * is a tree from its start: [children] are the boxes first reached from this one.
+ * A box of the drawn map: a region, a group of a big region's locations by their names, or a lock panel ([lock]);
+ * [x], [y] in dp. The map is a tree from its start: [children] are the boxes first reached from this one.
+ *
+ * A lock panel stands in the tree between a box and the blocked regions behind it that the same items open: [opens]
+ * are those items still to come, of which one is enough ([MapView.needs]), each once and by name only; it has no
+ * locations, and its [name] is its items'. It counts as [blocked].
  */
-class MapNode(val name: String, val locations: List<String>) {
+class MapNode(val name: String, val locations: List<String>, val opens: List<String> = emptyList()) {
   /** Its region isn't reached by the slot's logic now: its box and the lines into it say so. */
   var blocked: Boolean = false
   var column: Int = 0
@@ -101,16 +110,14 @@ class MapNode(val name: String, val locations: List<String>) {
    */
   var branch: Int = 0
   val children: MutableList<Int> = mutableListOf()
-  /**
-   * The items still to come of which one opens its region (a blocked region's own box; [MapView.needs]), each once:
-   * an entry of its own after its dots, a lock ([lock]). Empty: none known, or not blocked.
-   */
-  var opens: List<String> = emptyList()
+  /** A lock panel: what opens the regions behind it, not a region. */
   val lock: Boolean get() = opens.isNotEmpty()
-  /** Its dots, and its lock after them. */
-  val entries: Int get() = locations.size + if (lock) 1 else 0
-  val rows: Int get() = ceil(entries / MapMeasures.DOTS_PER_ROW.toFloat()).toInt()
-  val height: Float get() = MapMeasures.HEADER + rows * MapMeasures.DOT_STEP + if (entries == 0) 0f else MapMeasures.PADDING
+  val rows: Int get() = ceil(locations.size / MapMeasures.DOTS_PER_ROW.toFloat()).toInt()
+  /** A lock panel: its header with the first item, and a line for each further one. */
+  val height: Float get() = when {
+    lock -> MapMeasures.HEADER + (opens.size - 1) * MapMeasures.LOCK_LINE
+    else -> MapMeasures.HEADER + rows * MapMeasures.DOT_STEP + if (locations.isEmpty()) 0f else MapMeasures.PADDING
+  }
 }
 
 /** A corner of a line, in dp. */
@@ -149,10 +156,15 @@ class MapLayout(val nodes: List<MapNode>, val lines: List<MapLine>, val width: F
  * two or more), then what is left by a first word, then by a last word they share (`Unbreakable_Heart`,
  * `Dirtmouth_Stag`; groups of three or more). Only where that makes two groups or more; the rest stay with the
  * region. `null`: it isn't split.
+ *
+ * A region gets [MAX_GROUPS] at the most, not a wall of small boxes: where there are more, the groups by a separator
+ * are merged by the first word of their part before it, where two or more share one (`Vending Dust: …` and
+ * `Vending Fridge: …` into `Vending`, each one's locations next to each other); then, while there are still too many,
+ * the smallest go back to the region (after its own, each together). A split within the cap stays as it is.
  */
 fun nameGroups(locations: List<String>): Pair<List<String>, List<Pair<String, List<String>>>>? {
   if (locations.size < SPLIT_FROM) return null
-  val groups = mutableListOf<Pair<String, List<String>>>()
+  var groups = mutableListOf<Pair<String, List<String>>>()
   var rest = locations
   fun take(least: Int, key: (String) -> String?) {
     val found = rest.groupBy(key).filterKeys { it != null }.filterValues { it.size >= least }
@@ -161,8 +173,23 @@ fun nameGroups(locations: List<String>): Pair<List<String>, List<Pair<String, Li
     rest = rest.filter { it !in grouped }
   }
   take(2) { name -> SEPARATORS.firstNotNullOfOrNull { separator -> name.indexOf(separator).takeIf { it > 0 } }?.let { name.substring(0, it) } }
+  val bySeparator = groups.size
   take(3) { name -> name.split(WORD).takeIf { it.size > 1 }?.first() }
   take(3) { name -> name.split(WORD).takeIf { it.size > 1 }?.last() }
+  if (groups.size > MAX_GROUPS) {
+    // The groups by a separator that share a first word as one, in the place of the first of them; then any of the
+    // same name as one
+    val first = { group: Pair<String, List<String>> -> group.first.split(WORD).first() }
+    val shared = groups.take(bySeparator).groupingBy(first).eachCount().filterValues { it >= 2 }.keys
+    groups = groups.mapIndexed { i, group -> if (i < bySeparator && first(group) in shared) first(group) to group.second else group }
+      .groupBy({ it.first }, { it.second }).map { (name, parts) -> name to parts.flatten() }.toMutableList()
+    // The smallest back to the region, while there are too many (of the same size, the later first)
+    if (groups.size > MAX_GROUPS) {
+      val back = groups.withIndex().sortedWith(compareBy({ it.value.second.size }, { -it.index })).take(groups.size - MAX_GROUPS).map { it.index }.toSet()
+      rest = rest + groups.filterIndexed { i, _ -> i in back }.flatMap { it.second }
+      groups = groups.filterIndexed { i, _ -> i !in back }.toMutableList()
+    }
+  }
   return if (groups.size < 2) null else rest to groups
 }
 
@@ -185,10 +212,15 @@ private class Way(val from: Int, val to: Int) {
 /**
  * [map] laid out as a tree from its start, left to right: a box's column is how far it is from the start, and the
  * boxes first reached from it (and a big region's name groups) stand in the next column, one below the other from
- * its own height on; whatever they lead to takes its room below them before the next one that leads on (one that
- * leads nowhere stands right below the box before it, beside what that one leads to). Parts that can't be reached
+ * its own height on; the next one stands as high as each column it and what it leads to take is free there (one
+ * that leads nowhere right below the box before it; one that leads on below what the ones before lead to in its own
+ * columns only, so a short branch goes up beside a long one's far columns). A big region's name groups are a dozen
+ * boxes at the most ([nameGroups]). Parts that can't be reached
  * from the start follow below it, each from its own first box. Where the logic says what it reaches
- * ([MapView.blocked]), the tree follows the open ways first.
+ * ([MapView.blocked]), the tree follows the open ways first. Where it knows what opens a blocked region
+ * ([MapView.needs]), a lock panel stands before it ([MapNode.lock]): one for all the regions of a box that the same
+ * items open, none where the panel above already stands for them; it is a box of the tree like the others, its lines
+ * blocked, and a connection besides the tree from a box that is reached to a region behind it ends at the panel.
  *
  * Every connection is a line ([MapLayout.lines]). The tree's stay in the gap between two columns, beside the boxes
  * they join: none crosses a box or another of the tree. What a box connects to besides (a way back, a second way in)
@@ -202,15 +234,10 @@ fun layoutMap(map: MapView): MapLayout {
   val regionNode = IntArray(map.regions.size)
   // The regions first, then the big ones' groups: a group is its region's first child
   val groups = mutableListOf<Triple<Int, String, List<String>>>()
-  // What opens each blocked region, by its place: a lock in its own box (not in its groups')
-  val opens = map.needs.groupBy({ it.region }, { it.item })
   map.regions.forEachIndexed { i, region ->
     val split = nameGroups(region.locations)
     regionNode[i] = nodes.size
-    nodes += MapNode(region.name, split?.first ?: region.locations).also {
-      it.blocked = i in map.blocked
-      if (it.blocked) it.opens = opens[i].orEmpty().distinct()
-    }
+    nodes += MapNode(region.name, split?.first ?: region.locations).also { it.blocked = i in map.blocked }
     split?.second?.forEach { (name, locations) -> groups += Triple(regionNode[i], name, locations) }
   }
   val regions = nodes.size
@@ -267,26 +294,88 @@ fun layoutMap(map: MapView): MapLayout {
     if (a < b && parent[b] != a && parent[a] != b) others += a to b
   }
 
-  // Each box at the top of its room; its children below each other in the next column, each with its own room
-  // (a box may have more room below it than the usual: for the lines that pass under it, see below)
+  // The lock panels: before a blocked region whose opening items are known, between it and the box the tree reaches
+  // it from, unless the nearest panel above already stands for the same items (a building and its rooms that one key
+  // opens). The regions of one box that the same items open share a panel, in the place of the first of them
+  val opens = map.needs.filter { it.region in regionNode.indices }.groupBy({ regionNode[it.region] }, { it.item })
+  // A region right behind a panel: that panel
+  val behind = mutableMapOf<Int, Int>()
+  val lockParent = mutableMapOf<Int, Int>()
+  fun locks(at: Int, above: Set<String>) {
+    val node = nodes[at]
+    val panels = mutableMapOf<Set<String>, Int>()
+    val children = node.children.toList()
+    node.children.clear()
+    for (child in children) {
+      val items = if (child < regions && nodes[child].blocked) opens[child].orEmpty().distinct() else emptyList()
+      if (items.isEmpty() || items.toSet() == above) {
+        node.children += child
+        locks(child, above)
+        continue
+      }
+      val panel = panels.getOrPut(items.toSet()) {
+        node.children += nodes.size
+        lockParent[nodes.size] = at
+        nodes += MapNode(items.joinToString(" / "), emptyList(), items).also { it.blocked = true }
+        nodes.size - 1
+      }
+      nodes[panel].children += child
+      behind[child] = panel
+    }
+    for ((items, panel) in panels) for (child in nodes[panel].children) locks(child, items)
+  }
+  for (root in roots) locks(root, emptySet())
+  // A connection besides the tree from a box that is reached to a region right behind a panel ends at the panel: the
+  // lines into what one item opens run through its panel (once for each box; none beside the tree's own line)
+  val bundled = linkedSetOf<Pair<Int, Int>>()
+  for ((a, b) in others) {
+    val (i, j) = when {
+      !nodes[a].blocked && b in behind -> a to behind.getValue(b)
+      !nodes[b].blocked && a in behind -> b to behind.getValue(a)
+      else -> a to b
+    }
+    if (lockParent[j] == i || lockParent[i] == j) continue
+    bundled += min(i, j) to max(i, j)
+  }
+  others.clear()
+  others += bundled
+
+  // Each box at the top of its room; its children below each other in the next column from its own height on (a box
+  // may have more room below it than the usual: for the lines that pass under it, see below). A child stands as high
+  // as each column its own boxes and what they lead to take is free there: below the boxes before it in every one of
+  // them, not below all that the ones before it lead to (a short branch goes up beside a long one's far columns). So a
+  // column's boxes keep the tree's order, and a box's children all stand before the next box's
   val extra = FloatArray(nodes.size)
+  // Where each box stands below the one it is reached from
+  val offset = FloatArray(nodes.size)
   var deepest = 0
-  fun place(at: Int, column: Int, top: Float): Float {
+  // A box's room, column by column from its own: where its first box there starts and its last ends, from its top
+  class Room(val top: MutableList<Float>, val bottom: MutableList<Float>)
+  fun shape(at: Int, column: Int): Room {
     val node = nodes[at]
     node.column = column
-    node.y = top
     deepest = max(deepest, column)
-    // Where the next column's next box goes at the earliest, and where everything the boxes before lead to ends
-    var below = top
-    var deep = top
+    val room = Room(mutableListOf(0f), mutableListOf(node.height + extra[at]))
     for (child in node.children) {
-      // One that leads on needs the columns behind it free; one that doesn't only its own place
-      val y = if (nodes[child].children.isEmpty()) below else max(below, deep)
-      val room = place(child, column + 1, y)
-      below = y + nodes[child].height + extra[child] + MapMeasures.ROW_GAP
-      deep = max(deep, y + room + MapMeasures.ROW_GAP)
+      val own = shape(child, column + 1)
+      // Its first box at the box's height at the earliest, and below what stands before it in each of its columns
+      var y = if (room.bottom.size > 1) room.bottom[1] + MapMeasures.ROW_GAP else 0f
+      for (d in 1 until own.top.size) if (d + 1 < room.bottom.size) y = max(y, room.bottom[d + 1] + MapMeasures.ROW_GAP - own.top[d])
+      offset[child] = y
+      for (d in own.top.indices) {
+        if (d + 1 < room.top.size) {
+          room.bottom[d + 1] = max(room.bottom[d + 1], y + own.bottom[d])
+        } else {
+          room.top += y + own.top[d]
+          room.bottom += y + own.bottom[d]
+        }
+      }
     }
-    return max(node.height + extra[at], max(below, deep) - top - if (node.children.isEmpty()) 0f else MapMeasures.ROW_GAP)
+    return room
+  }
+  fun place(at: Int, top: Float) {
+    nodes[at].y = top
+    for (child in nodes[at].children) place(child, top + offset[child])
   }
   // The branches: where two or more ways lead on from a box, each gets the next colour that isn't the box's own or
   // one of the others there (while there are colours left), and its mark with it
@@ -319,7 +408,11 @@ fun layoutMap(map: MapView): MapLayout {
   var routes = emptyList<Way>()
   for (pass in 0..GROWS) {
     var y = MapMeasures.MARGIN
-    for (root in roots) y += place(root, 0, y) + MapMeasures.PART_GAP
+    for (root in roots) {
+      val room = shape(root, 0)
+      place(root, y)
+      y += room.bottom.max() + MapMeasures.PART_GAP
+    }
     bottom = y - MapMeasures.PART_GAP
     val gaps = List(deepest + 1) { column ->
       buildList {

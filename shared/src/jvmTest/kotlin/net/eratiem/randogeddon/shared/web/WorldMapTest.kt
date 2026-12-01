@@ -65,7 +65,37 @@ class WorldMapTest {
     blocked = listOf(9),
   )
 
-  private val maps = listOf("branching" to branching, "dense" to dense, "crowded" to crowded)
+  /** A station's checks named `{Kind} {Area}: {Thing}`: five kinds in two dozen areas, each two to six things. */
+  private val stationChecks = Random(5).let { random ->
+    listOf("Chest", "Vending", "Totem", "Lamp", "Crate").flatMap { kind ->
+      (1..24).flatMap { area -> List(random.nextInt(2, 7)) { "$kind Zone$area: Thing ${it + 1}" } }
+    } + List(6) { "Lever ${it + 1}" }
+  }
+
+  /** A game whose most locations are in one region, split by their names into many small groups. */
+  private val grouped = MapView(
+    regions = listOf(region("Gate", 0), MapRegionView("Station", stationChecks)) + listOf(
+      "Yard", "Tunnel", "Depot", "Tower", "Roof", "Cellar", "Bridge", "Canal", "Market", "Garden", "Office", "Vault", "Archive", "Lab", "Core",
+    ).mapIndexed { i, name -> region(name, 2 + i % 7) },
+    links = listOf(
+      0 to 1, 0 to 2, 2 to 3, 2 to 4, 3 to 5, 5 to 6, 4 to 7, 7 to 8, 8 to 9, 1 to 10, 10 to 11, 11 to 12, 4 to 13, 13 to 14,
+      14 to 15, 15 to 16,
+      // Besides the tree
+      6 to 9, 12 to 3, 16 to 5,
+    ).map { listOf(it.first, it.second) },
+    blocked = listOf(15, 16),
+    needs = listOf(MapNeedView(15, "Lab Pass")),
+  )
+
+  /** Long chains and many boxes that lead nowhere, by chance (always the same ones). */
+  private val chains = Random(11).let { random ->
+    val regions = List(60) { region("Place ${it + 1}", random.nextInt(0, 15)) }
+    val tree = (1 until regions.size).map { listOf(if (random.nextFloat() < 0.45f) it - 1 else random.nextInt(max(0, it - 20), it), it) }
+    val more = List(12) { listOf(random.nextInt(regions.size), random.nextInt(regions.size)) }
+    MapView(regions, tree + more, blocked = (20 until regions.size).filter { it % 7 == 0 })
+  }
+
+  private val maps = listOf("branching" to branching, "dense" to dense, "crowded" to crowded, "grouped" to grouped, "chains" to chains)
 
   /** The pieces of [line], each from one corner to the next. */
   private fun pieces(line: MapLine) = line.points.zipWithNext()
@@ -74,9 +104,20 @@ class WorldMapTest {
   fun `every connection is a line, once`() {
     for ((name, map) in maps) {
       val layout = layoutMap(map)
-      val drawn = layout.lines.filter { it.kind != MapLineKind.TRUNK && it.to < map.regions.size }.map { setOf(it.from, it.to) }
+      val nodes = layout.nodes
+      val parentOf = nodes.indices.flatMap { p -> nodes[p].children.map { it to p } }.toMap()
+      fun group(i: Int) = i >= map.regions.size && !nodes[i].lock
+      // A lock panel stands for the regions behind it; the tree's line out of it, for the one from the box before it
+      fun ends(i: Int) = if (nodes[i].lock) nodes[i].children.toSet() else setOf(i)
+      val lines = layout.lines.filter { it.kind != MapLineKind.TRUNK && !group(it.from) && !group(it.to) }
+      val carried = lines.filter { !(it.kind == MapLineKind.BRANCH && nodes[it.to].lock) }.map { line ->
+        val from = if (line.kind == MapLineKind.BRANCH && nodes[line.from].lock) setOf(parentOf.getValue(line.from)) else ends(line.from)
+        from.flatMap { a -> ends(line.to).map { b -> setOf(a, b) } }.toSet()
+      }
       val links = map.links.filter { it[0] != it[1] }.map { it.toSet() }.toSet()
-      assertEquals(links, drawn.toSet(), name)
+      for (link in links) assertTrue(carried.any { link in it }, "$name: $link is drawn")
+      for (pairs in carried) assertTrue(pairs.any { it in links }, "$name: a line for a connection")
+      val drawn = lines.map { setOf(it.from, it.to) }
       assertEquals(drawn.size, drawn.toSet().size, "$name: no connection twice")
     }
   }
@@ -130,7 +171,8 @@ class WorldMapTest {
       val across = layout.lines.filter { !it.tree }.flatMap { line ->
         pieces(line).filter { (a, b) -> a.y == b.y && abs(a.x - b.x) >= MapMeasures.NODE_WIDTH }.map { (a, b) -> line to Triple(a.y, min(a.x, b.x), max(a.x, b.x)) }
       }
-      assertTrue(across.isNotEmpty(), "$name: a map with lines across a column")
+      // The chains' other connections (by chance) join boxes of one column or the next
+      if (map !== chains) assertTrue(across.isNotEmpty(), "$name: a map with lines across a column")
       if (map === crowded) assertEquals(3, across.size, "the three lines each cross the towers' column once")
       for ((i, first) in across.withIndex()) for (second in across.drop(i + 1)) {
         val (a, b) = first.second to second.second
@@ -174,58 +216,176 @@ class WorldMapTest {
     for (line in layout.lines) {
       assertEquals(layout.nodes[line.from].blocked || layout.nodes[line.to].blocked, line.blocked)
     }
-    assertEquals(setOf("Sunken Temple", "Temple Vault"), layout.nodes.filter { it.blocked }.map { it.name }.toSet())
+    assertEquals(setOf("Sunken Temple", "Temple Vault"), layout.nodes.filter { it.blocked && !it.lock }.map { it.name }.toSet())
+    // Their lock panels too: before each, its items
+    assertEquals(setOf(listOf("Diving Helmet", "Gills"), listOf("Vault Key")), layout.nodes.filter { it.lock }.map { it.opens }.toSet())
+    assertTrue(layout.nodes.filter { it.lock }.all { it.blocked })
+  }
+
+  private fun links(vararg pairs: Pair<Int, Int>) = pairs.map { listOf(it.first, it.second) }
+
+  @Test
+  fun `a blocked region with what opens it has a lock panel between it and the box before it, a column further`() {
+    val map = MapView(listOf(region("Start", 1), region("Gate", 3)), links(0 to 1), blocked = listOf(1), needs = listOf(MapNeedView(1, "Key")))
+    val layout = layoutMap(map)
+    assertEquals(3, layout.nodes.size)
+    val (start, gate, panel) = layout.nodes
+    assertTrue(panel.lock)
+    assertEquals(listOf("Key"), panel.opens)
+    assertTrue(panel.locations.isEmpty())
+    assertEquals(listOf(2), start.children)
+    assertEquals(listOf(1), panel.children)
+    assertEquals(listOf(0, 1, 2), listOf(start.column, panel.column, gate.column))
+    assertEquals(MapMeasures.HEADER, panel.height)
+    assertFalse(gate.lock)
+    // The tree's lines into it and out of it are blocked ones
+    assertTrue(layout.lines.filter { it.tree && (it.from == 2 || it.to == 2) }.all { it.blocked })
   }
 
   @Test
-  fun `a blocked region's box has a lock entry with the items of which one opens it, each once`() {
+  fun `the regions of a box that the same items open share a panel, other items have one each`() {
     val map = MapView(
-      regions = listOf(region("Start", 1), region("Cave", 2), region("Sky", 1)),
-      links = listOf(listOf(0, 1), listOf(0, 2)),
-      blocked = listOf(1, 2),
-      needs = listOf(MapNeedView(2, "Wing"), MapNeedView(1, "Sword"), MapNeedView(1, "Torch"), MapNeedView(1, "Sword"), MapNeedView(9, "X")),
+      regions = listOf(region("Start", 1), region("Cave", 2), region("Pit", 1), region("Sky", 1), region("Field", 2), region("Den", 1)),
+      links = links(0 to 1, 0 to 2, 0 to 3, 0 to 4, 0 to 5),
+      blocked = listOf(1, 2, 3, 5),
+      needs = listOf(
+        MapNeedView(1, "Hook"), MapNeedView(1, "Claw"), MapNeedView(1, "Hook"), MapNeedView(2, "Wing"),
+        MapNeedView(3, "Claw"), MapNeedView(3, "Hook"), MapNeedView(5, "Wing"), MapNeedView(9, "Nothing"),
+      ),
     )
-    val nodes = layoutMap(map).nodes.associateBy { it.name }
-    assertEquals(listOf("Sword", "Torch"), nodes.getValue("Cave").opens)
-    assertEquals(listOf("Wing"), nodes.getValue("Sky").opens)
-    assertEquals(emptyList(), nodes.getValue("Start").opens)
-    assertEquals(3, nodes.getValue("Cave").entries)
+    val nodes = layoutMap(map).nodes
+    val panels = nodes.indices.filter { nodes[it].lock }
+    assertEquals(2, panels.size)
+    val (several, one) = panels
+    // The open one first, then the panels in the place of the first region each opens
+    assertEquals(listOf(4, several, one), nodes[0].children)
+    // Each item once, in the tracker's order (of the first region): one of them is enough
+    assertEquals(listOf("Hook", "Claw"), nodes[several].opens)
+    assertEquals(listOf(1, 3), nodes[several].children)
+    assertEquals(MapMeasures.HEADER + MapMeasures.LOCK_LINE, nodes[several].height)
+    assertEquals(listOf("Wing"), nodes[one].opens)
+    assertEquals(listOf(2, 5), nodes[one].children)
   }
 
   @Test
-  fun `a lock entry that starts a row makes its box a row taller, one with room in its last row keeps its height`() {
-    val step = MapMeasures.DOT_STEP
-    fun heights(locations: Int): Pair<Float, Float> {
-      val regions = listOf(region("Start", 1), region("Gate", locations))
-      val links = listOf(listOf(0, 1))
-      val without = layoutMap(MapView(regions, links, blocked = listOf(1))).nodes[1].height
-      val with = layoutMap(MapView(regions, links, blocked = listOf(1), needs = listOf(MapNeedView(1, "Key")))).nodes[1].height
-      return without to with
-    }
-    // A full row of dots: the lock starts the next one
-    heights(MapMeasures.DOTS_PER_ROW).let { (without, with) -> assertEquals(without + step, with) }
-    heights(2 * MapMeasures.DOTS_PER_ROW).let { (without, with) -> assertEquals(without + step, with) }
-    // Room left in the last row: the same height
-    heights(5).let { (without, with) -> assertEquals(without, with) }
-    heights(MapMeasures.DOTS_PER_ROW + 1).let { (without, with) -> assertEquals(without, with) }
-    // No locations: a row for the lock, and the padding under it as under dots
-    heights(0).let { (without, with) ->
-      assertEquals(MapMeasures.HEADER, without)
-      assertEquals(MapMeasures.HEADER + step + MapMeasures.PADDING, with)
-    }
+  fun `a region behind the panel of the same items has none of its own`() {
+    val map = MapView(
+      regions = listOf(region("Start", 1), region("Hall", 2), region("Room", 1), region("Attic", 1)),
+      links = links(0 to 1, 1 to 2, 1 to 3),
+      blocked = listOf(1, 2, 3),
+      needs = listOf(MapNeedView(1, "Key"), MapNeedView(2, "Key"), MapNeedView(3, "Torch")),
+    )
+    val nodes = layoutMap(map).nodes
+    assertEquals(listOf(listOf("Key"), listOf("Torch")), nodes.filter { it.lock }.map { it.opens })
+    // The room right behind the hall; the attic behind a panel of its own
+    assertEquals(listOf(2, 5), nodes[1].children)
+    assertEquals(listOf(3), nodes[5].children)
   }
 
   @Test
-  fun `no lock entry without what opens it, or where the region isn't blocked`() {
+  fun `no lock panel without what opens it, or where the region isn't blocked, and a region's box counts its locations only`() {
     val regions = listOf(region("Start", 1), region("Gate", MapMeasures.DOTS_PER_ROW))
-    val links = listOf(listOf(0, 1))
-    val plain = layoutMap(MapView(regions, links)).nodes[1]
-    val blockedOnly = layoutMap(MapView(regions, links, blocked = listOf(1))).nodes[1]
-    val open = layoutMap(MapView(regions, links, needs = listOf(MapNeedView(1, "Key")))).nodes[1]
-    for (node in listOf(blockedOnly, open)) {
-      assertFalse(node.lock)
-      assertEquals(plain.height, node.height)
+    val links = links(0 to 1)
+    val plain = layoutMap(MapView(regions, links))
+    for (map in listOf(MapView(regions, links, blocked = listOf(1)), MapView(regions, links, needs = listOf(MapNeedView(1, "Key"))))) {
+      val layout = layoutMap(map)
+      assertEquals(2, layout.nodes.size)
+      assertTrue(layout.nodes.none { it.lock })
     }
+    // A full row of dots: no row more for what opens it, that stands on its panel
+    val locked = layoutMap(MapView(regions, links, blocked = listOf(1), needs = listOf(MapNeedView(1, "Key"))))
+    assertEquals(plain.nodes[1].height, locked.nodes[1].height)
+    assertEquals(MapMeasures.HEADER + MapMeasures.DOT_STEP + MapMeasures.PADDING, locked.nodes[1].height)
+  }
+
+  @Test
+  fun `a connection besides the tree from a box that is reached to a region behind a panel ends at the panel, once`() {
+    val map = MapView(
+      regions = listOf(region("Start", 1), region("Hub", 1), region("Gate", 1), region("Door", 1), region("Cellar", 1)),
+      links = links(0 to 1, 0 to 2, 0 to 3, 1 to 4, 1 to 2, 1 to 3, 4 to 2),
+      blocked = listOf(2, 3, 4),
+      needs = listOf(MapNeedView(2, "Key"), MapNeedView(3, "Key")),
+    )
+    val layout = layoutMap(map)
+    val panel = layout.nodes.indexOfFirst { it.lock }
+    assertEquals(listOf(2, 3), layout.nodes[panel].children)
+    val others = layout.lines.filter { !it.tree }.map { setOf(it.from, it.to) }
+    // The hub's two to the gate and the door: one to their panel; the cellar isn't reached, its own stays
+    assertEquals(setOf(setOf(1, panel), setOf(4, 2)), others.toSet())
+    assertEquals(2, others.size)
+  }
+
+  @Test
+  fun `no box on another, and a column's boxes lead on in their order`() {
+    for ((name, map) in maps) {
+      val layout = layoutMap(map)
+      for (column in layout.nodes.groupBy { it.column }.values) {
+        val boxes = column.sortedBy { it.y }
+        for ((a, b) in boxes.zipWithNext()) {
+          assertTrue(b.y >= a.y + a.height + MapMeasures.ROW_GAP - 0.01f, "$name: ${a.name} and ${b.name} apart")
+        }
+        // A box's children all stand before the next box's: the tree's lines down the gap don't run on each other
+        val parents = boxes.filter { it.children.isNotEmpty() }
+        for ((a, b) in parents.zipWithNext()) {
+          val last = a.children.maxOf { layout.nodes[it].y }
+          assertTrue(last < b.children.minOf { layout.nodes[it].y } && last < b.y, "$name: ${a.name}'s children before ${b.name}'s")
+        }
+        for (box in parents) assertEquals(box.y, box.children.minOf { layout.nodes[it].y }, "$name: ${box.name}'s first child at its height")
+      }
+    }
+  }
+
+  @Test
+  fun `a short branch goes up beside a long one's far columns`() {
+    // From the start a hall with a stair to eight rooms, and a yard with a shed
+    val map = MapView(
+      regions = listOf(region("Start", 1), region("Hall", 1), region("Yard", 1), region("Stair", 1)) + List(8) { region("Room ${it + 1}", 1) } +
+        region("Shed", 1),
+      links = links(0 to 1, 0 to 2, 1 to 3, *(4..11).map { 3 to it }.toTypedArray(), 2 to 12),
+    )
+    val layout = layoutMap(map)
+    val (hall, yard, shed) = listOf(1, 2, 12).map { layout.nodes[it] }
+    val h = MapMeasures.HEADER + MapMeasures.DOT_STEP + MapMeasures.PADDING
+    // The yard right below the hall, not below the rooms two columns on; its shed beside it
+    assertEquals(hall.y + h + MapMeasures.ROW_GAP, yard.y)
+    assertEquals(yard.y, shed.y)
+    // As tall as the rooms: before, the yard stood below them (a box and a gap more)
+    assertEquals(2 * MapMeasures.MARGIN + 8 * h + 7 * MapMeasures.ROW_GAP, layout.height)
+  }
+
+  @Test
+  fun `a region of many small name groups gets a dozen boxes at the most, each location once and each group together`() {
+    val (rest, groups) = nameGroups(stationChecks)!!
+    assertTrue(groups.size <= MAX_GROUPS)
+    // The groups by `{Kind} {Area}` merged by their kind; the levers by their first word as before
+    assertEquals(listOf("Chest", "Vending", "Totem", "Lamp", "Crate", "Lever"), groups.map { it.first })
+    assertEquals(emptyList(), rest)
+    assertEquals(stationChecks.sorted(), (rest + groups.flatMap { it.second }).sorted())
+    for ((name, names) in groups) {
+      val areas = names.map { it.substringBefore(": ") }
+      assertEquals(areas.distinct().size, areas.zipWithNext().count { (a, b) -> a != b } + 1, "$name: each area's together")
+    }
+    // On the map: the station and its six boxes
+    assertEquals(1 + 6, layoutMap(grouped).nodes.count { it.name == "Station" || it.name in groups.map { g -> g.first } })
+  }
+
+  @Test
+  fun `where merging isn't enough, the smallest name groups go back to the region`() {
+    val names = (1..20).flatMap { i -> List(if (i <= 4) 3 else 2) { "Room$i: Thing ${it + 1}" } }
+    val (rest, groups) = nameGroups(names)!!
+    assertEquals((1..12).map { "Room$it" }, groups.map { it.first })
+    assertEquals(names.drop(4 * 3 + 8 * 2), rest)
+  }
+
+  @Test
+  fun `a region within the cap is split as before`() {
+    val names = List(6) { "Cave: Thing $it" } + List(6) { "Lake: Thing $it" } + List(4) { "Peak: Thing $it" } + listOf("Lever", "Torch")
+    assertEquals(
+      listOf("Lever", "Torch") to listOf("Cave" to names.subList(0, 6), "Lake" to names.subList(6, 12), "Peak" to names.subList(12, 16)),
+      nameGroups(names),
+    )
+    val twelve = (1..MAX_GROUPS).flatMap { i -> List(2) { "Area$i: Thing $it" } }
+    assertEquals((1..MAX_GROUPS).map { "Area$it" }, nameGroups(twelve)?.second?.map { it.first })
   }
 
   @Test
@@ -289,26 +449,31 @@ class WorldMapTest {
         },
       )
     }
+    // A lock (8 by 10) at its top left: its body, and its shackle above
+    fun lock(x: Float, y: Float, colour: String) {
+      append("""<rect x="$x" y="${y + 4f}" width="8" height="6" rx="1.5" fill="$colour"/>""")
+      append("""<path d="M${x + 1.5f} ${y + 3.5f}A2.5 3.5 0 0 1 ${x + 6.5f} ${y + 3.5f}" fill="none" stroke="$colour" stroke-width="1.3"/>""")
+    }
     for (node in layout.nodes) {
       val edge = if (node.blocked) hex(p.muted) else hex(p.border)
-      append("""<g opacity="${if (node.blocked) 0.6 else 1.0}">""")
+      // A lock panel at full strength: a blocked region's box fainter
+      append("""<g opacity="${if (node.blocked && !node.lock) 0.6 else 1.0}">""")
       append(
         """<rect x="${node.x}" y="${node.y}" width="${MapMeasures.NODE_WIDTH}" height="${node.height}" rx="8" fill="${hex(p.panel)}" """ +
           """stroke="$edge" stroke-width="1.2"${if (node.blocked) """ stroke-dasharray="4 4"""" else ""}/>""",
       )
-      append("""<text x="${node.x + MapMeasures.SIDE}" y="${node.y + 15}" font-size="11.5" font-weight="600" fill="${hex(p.text)}">${node.name}</text>""")
+      // A lock panel: a lock, then its items one below the other; a box: its name
+      if (node.lock) lock(node.x + MapMeasures.SIDE, node.y + 6f, hex(p.warn))
+      val names = if (node.lock) node.opens else listOf(node.name)
+      names.forEachIndexed { i, text ->
+        val x = node.x + MapMeasures.SIDE + if (node.lock) 11f else 0f
+        val y = node.y + 15 + i * MapMeasures.LOCK_LINE
+        append("""<text x="$x" y="$y" font-size="11.5" font-weight="600" fill="${hex(p.text)}">$text</text>""")
+      }
       node.locations.indices.forEach { i ->
         val cx = node.x + MapMeasures.SIDE + (i % MapMeasures.DOTS_PER_ROW) * MapMeasures.DOT_STEP + MapMeasures.DOT / 2
         val cy = node.y + MapMeasures.HEADER + (i / MapMeasures.DOTS_PER_ROW) * MapMeasures.DOT_STEP + MapMeasures.DOT / 2
         append("""<circle cx="$cx" cy="$cy" r="3.3" fill="none" stroke="${hex(p.muted)}" stroke-width="1.4" opacity="0.6"/>""")
-      }
-      // Its lock entry after the dots: a lock in a dot's cell
-      if (node.lock) {
-        val i = node.locations.size
-        val x = node.x + MapMeasures.SIDE + (i % MapMeasures.DOTS_PER_ROW) * MapMeasures.DOT_STEP + 0.8f
-        val y = node.y + MapMeasures.HEADER + (i / MapMeasures.DOTS_PER_ROW) * MapMeasures.DOT_STEP
-        append("""<rect x="$x" y="${y + 3.2f}" width="6.4" height="4.8" rx="1.2" fill="${hex(p.warn)}"/>""")
-        append("""<path d="M${x + 1.2f} ${y + 4.6f}A2 2.8 0 0 1 ${x + 5.2f} ${y + 4.6f}" fill="none" stroke="${hex(p.warn)}" stroke-width="1"/>""")
       }
       append("</g>")
     }

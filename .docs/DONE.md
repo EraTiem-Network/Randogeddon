@@ -1909,3 +1909,47 @@ games' real map images moved to Later.*
   World Locks and Lockageddon. Tests: `CheatsTest` (`keyHintPlacement`, `keyHintLine`), `SessionStateTest` (rows,
   locks, SyncLock, restart). Not looked at in a browser (the web app can't be built here: `AdminCheats.kt` and
   `Players.kt` changed without a compiler)
+- [x] 0.24.2 released on 2026-12-01 (the user that day: "merged"): the signed tag on the merge, the images and the
+  bridge's builds published, the audit clean, the pre-release on the forge and on GitHub. Not switched live with
+  it: live ran 0.24.1 until the point below
+- [x] 0.24.2 live since 2026-12-01, 21:50 UTC (the user that day: "update live to 0.24.2"). Nobody was connected
+  (the last players had left three minutes before; only the tracker's own connections and the hosted Minecraft
+  server's were left), the database dumped before, the schema unchanged (30), the three services healthy, no
+  errors in their logs, the game server asleep until a player connects
+- [x] The map's lock entry, looked at on live in a browser on 2026-12-01 (0.24.2, a slot of the running session,
+  dark, a wide window): the list above the map is gone and the map starts under its filters; the request for a
+  slot carries a need's region and item and nothing else; a blocked box has the muted lock before its name, and
+  the orange lock entry in its row where the logic knows an item that opens it (six of nine blocked boxes of the
+  slot looked at; the three without have none); the note on hover and on a click names the item, with "Missing:
+  opens this region" under it; with *Open* the boxes with a lock entry keep their strength and the others fade,
+  with *Available now* the lock entries are faint; full screen works. What was found and what was not seen is
+  in TODO.md
+- [x] The key hint's *only the slot*, looked at in a browser on 2026-12-01 (the user that day: "can you check the
+  slot lock hint option? I don't see an option for only hinting the slot it's in": live ran 0.24.1, and the option
+  was merged after that tag, so it is in 0.24.2 first). In the demo on the published 0.24.2 images, in German:
+  the action *Hinweis auf seinen Schlüssel*, and once a locked slot is picked the drop-down *Nur der Slot* /
+  slot and location beside it (before a slot is picked there is none, as for an item hint), set to only the slot.
+  Sent for a slot of a session nobody plays in: done without a location in its note, the cheats' list says the
+  world alone, the game server's chat "Hint: the key to <slot> is somewhere in <finder>'s world.", the dashboard's
+  hint row *irgendwo in der Welt von <finder>* with no check. For a key hinted already (the demo's players had
+  hinted it, location and all) it is refused, as it should be; that refusal's wording is in TODO.md
+- [x] The map's locks as panels of their own, in 0.24.3 (the user on 2026-12-01, having seen 0.24.2's lock entry
+  inside the blocked box on live: "I wanted the locks to be their own panels, if anything is locked behind we can
+  bundle the lines through the lock panel"; asked what a panel shows, they chose the lock and the item's name over
+  a lock alone with the name on hover). A lock is a box of its own between the box the way comes from and what
+  the item opens from there: the lock and the item's name, several items below each other where one of them is
+  enough. Regions under one box that the same items open share a panel; a region behind the panel of the same
+  items gets none; a second way in from an open box ends at the panel. The entry inside the blocked box is gone;
+  the note says "Missing: opens what lies behind". Seen on the layout's preview picture only
+- [x] The map's notes at its lower edge, in 0.24.3 (seen on live on 2026-12-01 with 0.24.2: the note of the
+  lowest box cut off by the map's edge): a note opens above the pointer where it doesn't fit below. Within the
+  map's height, not the scrolled view's: a map taller than its view can still cut one at the view's edge
+- [x] The map less spread out, in 0.24.3 (the user on 2026-12-01: "also if can get this all little less spread
+  out would be nice"; of three things seen on live they chose the long columns of small boxes and the empty room
+  between branches, not the boxes' and gaps' own measures). A region gets twelve name-group boxes at the most:
+  more than that are merged by the first word of their names, and what is still too many goes back into the
+  region's own box, each former group's checks kept together. A branch that leads on starts as soon as the
+  columns its own boxes need are free, not below everything the branches before it lead to. On the preview maps:
+  one region of 558 checks in some 120 groups from 5680 dp tall to 945, a map of 60 regions in chains from 1072 to
+  825, the older ones the same or a little shorter. A gap stays where a branch's deeper boxes must come after
+  another's in their column (the order in a column is the tree's)

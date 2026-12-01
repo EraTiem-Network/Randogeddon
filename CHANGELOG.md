@@ -9,6 +9,27 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.3: The map's lock panels
+No schema change.
+
+Changed:
+- The lock is a panel of its own on the map, no longer an entry after a blocked region's dots: it stands in the tree
+  between the box the way comes from and what it opens, with a lock and the item's name (a long one cut, in full on
+  hover or a tap), or each of the items of which one is enough on a line of its own. The regions of one box that the
+  same items open share a panel; a region behind the panel of the same items (a room in a building that one key
+  opens) has none of its own. The lines to what it opens run through it: also a connection from a box that is
+  reached to a region behind it ends at the panel.
+- A lock panel names only the items, never a slot, a player or a check.
+- The map is less spread out: a big region split by its locations' names gets a dozen boxes at the most, not a
+  column of a hundred small ones (`{Kind} {Area}: …` merged by the kind, each area's dots still together; the
+  smallest groups back in the region's own box where that isn't enough).
+- A branch no longer waits below everything the branches before it lead to: it goes up as far as its own columns
+  are free, so there is no empty room between a long branch and a short one after it.
+
+Fixed:
+- A name shown on hover in the map's lowest box was cut off by the map's lower edge: where it doesn't fit below the
+  pointer, it opens above it.
+
 ### 0.24.2: The map's locks
 No schema change.
 
