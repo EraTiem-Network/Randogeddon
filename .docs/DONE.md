@@ -1825,6 +1825,59 @@ games' real map images moved to Later.*
   slots (`logic_run.py` was generic). The demo needs Docker: the owner's to run. **Lockageddon is done** (steps 1 to 7,
   the plan in [LOCKAGEDDON.md](LOCKAGEDDON.md)); what only Docker, a browser or a real Archipelago can check is in
   TODO.md, *Lockageddon, to try*.
+- [x] 0.24.1, the first build with Lockageddon and the map's changes of 2026-11-29 (the user on 2026-12-01: "docs and
+  lockageddon are merged so this is our 0.24.1 release"). The Wasm targets were compiled for the first time on that
+  code and didn't build: `toSortedMap` (JVM only) in `LockForm.kt` and `MapNeeds.kt`, now sorted by key with what
+  common code has; in `NewSession.kt` two clears of the removed `locked` map, and the keys of a slot read from the
+  wrong `it`. Compile fixes only, the behaviour as written. Built in WSL: `:shared:jvmTest` (59), `:server:test`
+  (213), `:gateway:test` (173), `:database:test` (11) and `:webApp:compileKotlinWasmJs`. Found with it and decided by the user that day ("clear both there"):
+  loading a seed, removing the seed or removing all YAMLs also clears each slot's SyncLock number and keys (`sync`,
+  `slotKeys`), as it cleared the slots' lock setting before the rework; a slot added again under the same name got
+  them back
+- [x] The lock slot secured, in 0.24.1 (the user on 2026-12-01: "since Lockageddon then contains items we should have
+  the slot secured, so nobody can release them even tho they shouldn't"; a running World Locks session too). A
+  read-only review first: the slot had a working password and was never locked at the gateway, so a game client
+  connected as it could check the key locations or declare the goal (release and collect: every slot open); a
+  Session-Manager could assign it, open it to all or host it through the API (the pages never offered it), which
+  handed its password to players and the bridge. Decided by the user: the gateway refuses every connection as the
+  lock slot, also with its password, in new and running sessions, both lock games; the console stays as it is for
+  Session-Managers and Administrators. Built: the tracker keeps the lock slot in the gateway's locked set from its
+  first look at a session on (`gatewayLocks`, `syncLocks`), no key opens it; `setSlotPlayers` refuses it
+  (`requireGivable`); `SlotPasswords.of` leaves it out; a new session gets no password named `Locks` any more
+  (found in the demo); a SyncLock's slots are locked from the creation on (they were only once the tracker had read
+  the locks, about 8 s later, seen in the demo) and the creation's answer names them; the demo's players read the
+  locks as a tracker on an open slot instead of connecting as the lock slot. Tests: `SlotPasswordsTest`,
+  `SessionAdminTest`, `CreationTest`
+- [x] 0.24.1 tried on 2026-12-01, in WSL with Docker: the unit tests (shared 59, tracker 219, gateway 173, database
+  11), `:database:integrationTest` and `:server:integrationTest`, the images' build; the demo with Lockageddon (both
+  groups generated at the first attempt, a SyncLock and a slot with two keys; keys found, slots opened, each key's
+  item handed out once; the logic running with every slot's available checks); a connection as `Lockageddon` with
+  its password refused (`SlotLocked`), before and during play. A running World Locks session over the update: two
+  sessions made on the published 0.23.11 images, the same data switched to this build: `Locks` locked at the
+  tracker's first look and refused with its password, a world slot connecting as before, the logic running without
+  a mismatch, a locked slot opening when its key was found, no `/send_location` sent into them. A first try said
+  "World Locks changed since the seed was generated": that build was copied from a Windows working tree, where
+  `archipelago.json` had CRLF line endings and so another hash; an image built from git's files is not affected.
+  In a browser the same day (the user: "you could test the demo through my browser"; Chrome, German, the demo on
+  localhost, the file picker stood in for by a script): the feed's unlock line and the handed-out item's line, a
+  locked and an opened slot in the players' cards, no lock slot among the worlds, the slot pickers and the Unlock
+  cheat without it; the new session's form with the locks' checkbox, the bar, the three-stop switch, the SyncLock
+  drop-down growing (*SyncLock 2* once the first has two slots) and its warning with one slot, the keys' drop-down,
+  the reset after *Remove all*; two sessions generated from it (a SyncLock with two keys each; a slot locked for
+  sure), *Unlock* then showing the cheat's, the unlock's and the handed-out item's lines; light and dark, and the
+  form at 500 px. Found there and fixed: after generating, the form stayed as it was with its ID marked taken
+  (the last step of `ended` ran in the effect that `busy` going off cancels: now `NonCancellable`; the code was
+  the same in 0.23.11), then tried again: the page goes on to the new session. Found and left in TODO.md: the
+  slot's name at phone width. `Lockageddon` in the admin panel's list of supported games stays (the user that day:
+  only Administrators see it, and it shows the world was loaded). Not tried: the map (the demo has none)
+- [x] The new session's form on a narrow screen, in 0.24.1 (seen in the browser on 2026-12-01 at 500 px: the slot's
+  switch and its two checkboxes left the slot's name three letters; the user that day: "1 and 3 now", and no
+  minimum width for the page). Below 600 px of page width (`NARROW`, handed down as `LocalPageWidth`) a slot's
+  name has its own line, and under it, wrapping, the lock switch without its word (the word stays its state for
+  assistive technology, its tip stays) and the two checkboxes, *hosted* as the server icon; *open to all* keeps
+  its words, as the app has no icon that says everyone. A wide screen is as before. Looked at in the browser with
+  the page held to 500 px by a script (the window wouldn't be made narrower from outside): the full names, the
+  icon's box asking the hosted question; and at desktop width, unchanged
 - [x] Management cheats: the key hint (`KEY_HINT`) has the item hints' *only the slot* / *slot and location* toggle
   (`CheatRequest.detail` applies to key hints too; the owner was told). *Only the slot* says in every client's chat
   "Hint: the key to <worlds> is somewhere in <finder>'s world." (the wording the owner chose on 2026-12-01) and shows

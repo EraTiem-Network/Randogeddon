@@ -128,7 +128,9 @@ http:
 ## Lockageddon
 
 New sessions with locks are made with the Lockageddon APWorld (`apworlds/lockageddon/`, which the gateway image brings
-beside World Locks as it copies all of `apworlds/`). Its slot is called `Lockageddon`; nobody plays it.
+beside World Locks as it copies all of `apworlds/`). Its slot is called `Lockageddon`; nobody plays it, and nobody can
+connect as it: the tracker keeps it locked at the gateway (`SlotLocked` even with its password, which only
+`randogeddon slots` lists), World Locks' `Locks` of an older session too, from the tracker's first look after a start.
 
 - **Seeds keep what they were made with.** A seed's state keeps the bundled Lockageddon's hash
   (`Lockageddon (bundled with the gateway)`), or World Locks' for a session made before; a later image that changes the

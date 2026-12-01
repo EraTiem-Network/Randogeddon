@@ -50,7 +50,9 @@ import net.eratiem.randogeddon.webapp.ui.DrawnIcon
 import net.eratiem.randogeddon.webapp.ui.DropdownSearch
 import net.eratiem.randogeddon.webapp.ui.GameChip
 import net.eratiem.randogeddon.webapp.ui.Icon
+import net.eratiem.randogeddon.webapp.ui.LocalPageWidth
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
+import net.eratiem.randogeddon.webapp.ui.NARROW
 import net.eratiem.randogeddon.webapp.ui.Txt
 import net.eratiem.randogeddon.webapp.ui.card
 import net.eratiem.randogeddon.webapp.ui.focusRing
@@ -60,7 +62,8 @@ import net.eratiem.randogeddon.webapp.ui.scrolling
 
 /**
  * One slot of the new session: its players (chips; type to search the accounts, Enter or a click picks one) and its
- * [lock] control (nothing with random locks, or a single slot). [users] are account IDs.
+ * [lock] control (nothing with random locks, or a single slot). [users] are account IDs. On a narrow page the name has
+ * its line, the controls a line below it, smaller ([lock] gets `compact`; the hosted box shows an icon).
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -82,7 +85,7 @@ internal fun WorldRow(
   inviteProblem: String?,
   /** Invites an address from here: the new account, or `null` (why: [inviteProblem]). */
   onInvite: suspend (String) -> UserRef?,
-  lock: @Composable () -> Unit,
+  lock: @Composable (compact: Boolean) -> Unit,
   onUsers: (List<String>) -> Unit,
   /** More of the locks' settings of the slot (its SyncLock, its keys), on a line below its name, if [hasLockExtras]. */
   hasLockExtras: Boolean = false,
@@ -91,16 +94,31 @@ internal fun WorldRow(
   val p = LocalPalette.current
   val t = LocalTexts.current
   var asking by remember { mutableStateOf(false) }
+  val narrow = LocalPageWidth.current < NARROW
   Divider()
   Row(verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
     GameChip(world.game)
     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+      if (narrow) {
+        Column {
+          Txt(world.name, size = 13.5.sp, weight = FontWeight.SemiBold, maxLines = 1)
+          Txt("${world.game} · ${world.fileName}", size = 11.5.sp, color = p.muted, maxLines = 1)
+        }
+        // The app has no icon for "all of them" (USER is one person): that box keeps its word
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp),
+          itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+          lock(true)
+          Check(t.sessionAdmin.openCheck, open, t.sessionAdmin.openTip) { onOpen(it) }
+          Check(hostedLabel, hosted, t.sessionAdmin.hostedTip, icon = Icon.SERVER) { yes -> if (yes) asking = true else onHosted(false) }
+        }
+      } else Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         Column(Modifier.weight(1f)) {
           Txt(world.name, size = 13.5.sp, weight = FontWeight.SemiBold, maxLines = 1)
           Txt("${world.game} · ${world.fileName}", size = 11.5.sp, color = p.muted, maxLines = 1)
         }
-        lock()
+        lock(false)
         Check(t.sessionAdmin.openCheck, open, t.sessionAdmin.openTip) { onOpen(it) }
         Check(hostedLabel, hosted, t.sessionAdmin.hostedTip) { yes -> if (yes) asking = true else onHosted(false) }
       }

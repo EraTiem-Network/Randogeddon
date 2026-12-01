@@ -23,15 +23,10 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 
 *The user on 2026-11-23: the new locks' APWorld "done in Phase 24 as all the currently Later will be as well".*
 
-- [ ] Lockageddon, to try (all its steps are in DONE.md and [LOCKAGEDDON.md](LOCKAGEDDON.md); what only Docker, a browser
-      or a real Archipelago can check): the gateway image builds with it (`kotlin.Dockerfile` copies all of
-      `apworlds/`); a real generation (`GeneratorTest` with Archipelago) with a locked slot, a SyncLock and several keys;
-      the gateway image's `python-tests` stage (`test_send_location.py`, `test_lockageddon.py`); a running session: a key
-      found and its item handed out once (also after a tracker restart and a game server restart), whether the game
-      server's own item-sent packet reaches the tracker, the unlock and handed-out lines in the feed; the new session's
-      form in a browser (light, dark, phone width; `NewSession.kt` and `SlotRows.kt` were written without a build); the
-      demo (`scripts/demo.sh`, group b has a SyncLock and a random slot with two keys); a running World Locks session
-      still works after the deploy
+- [ ] Lockageddon, still to try (its steps and what was tried on 2026-12-01 are in DONE.md): the handed-out item
+      after a tracker restart and after a game server restart (once, not again); whether the game server's own
+      item-sent packet reaches the tracker; the map's lines and its list of what opens a region in a browser (the
+      demo has no map)
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
 - [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols;

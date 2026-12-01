@@ -3,6 +3,11 @@ package net.eratiem.randogeddon.server.admin
 import net.eratiem.randogeddon.server.config.english
 import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.server.session.PlayerYamls
+import net.eratiem.randogeddon.server.session.Room
+import net.eratiem.randogeddon.server.session.RoomSlot
+import net.eratiem.randogeddon.server.state.LOCKAGEDDON_GAME
+import net.eratiem.randogeddon.server.state.WORLD_LOCKS_GAME
+import io.ktor.http.HttpStatusCode
 import net.eratiem.randogeddon.shared.GenerateResult
 import net.eratiem.randogeddon.shared.Suspect
 import net.eratiem.randogeddon.shared.KeyRange
@@ -208,5 +213,26 @@ class SessionAdminTest {
     // Balancing and accessibility the form doesn't offer
     assertEquals(Problem.NOT_POSSIBLE, refused(SessionOptions(locksProgressionBalancing = 100), WorldPlan("A"), WorldPlan("B", locked = true)))
     assertEquals(Problem.NOT_POSSIBLE, refused(SessionOptions(locksAccessibility = "items"), WorldPlan("A"), WorldPlan("B", locked = true)))
+  }
+
+  @Test
+  fun `the lock slot of either game can't be given to anyone, opened to all or hosted`() {
+    val room = Room(
+      "1234",
+      listOf(
+        RoomSlot(1, "Alice-HK", "Hollow Knight", 1), RoomSlot(2, "Lockageddon", LOCKAGEDDON_GAME, 1),
+        RoomSlot(3, "Locks", WORLD_LOCKS_GAME, 1),
+      ),
+    )
+    requireGivable(room, "Alice-HK")
+    for (slot in listOf("Lockageddon", "Locks")) {
+      val refused = assertFailsWith<SessionProblem> { requireGivable(room, slot) }
+      assertEquals(HttpStatusCode.BadRequest to Problem.NOT_POSSIBLE, refused.status to refused.refusal.problem)
+    }
+    // No such slot, or no room.json yet: as before
+    for (none in listOf(room, null)) {
+      val missing = assertFailsWith<SessionProblem> { requireGivable(none, "Carol-Celeste") }
+      assertEquals(HttpStatusCode.NotFound to Problem.NOT_POSSIBLE, missing.status to missing.refusal.problem)
+    }
   }
 }

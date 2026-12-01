@@ -39,7 +39,7 @@ object SyncLocks {
   /** Slot names by SyncLock number, in the numbers' order. */
   fun groups(assignments: Map<String, Int?>): Map<Int, List<String>> =
     assignments.entries.mapNotNull { (slot, n) -> n?.let { it to slot } }.groupBy({ it.first }, { it.second })
-      .toSortedMap()
+      .entries.sortedBy { it.key }.associate { it.key to it.value }
 
   /**
    * The numbers [slot]'s drop-down offers (besides none): a slot in a group of exactly two is offered only its own (any
