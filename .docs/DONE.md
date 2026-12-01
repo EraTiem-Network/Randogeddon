@@ -1825,3 +1825,13 @@ games' real map images moved to Later.*
   slots (`logic_run.py` was generic). The demo needs Docker: the owner's to run. **Lockageddon is done** (steps 1 to 7,
   the plan in [LOCKAGEDDON.md](LOCKAGEDDON.md)); what only Docker, a browser or a real Archipelago can check is in
   TODO.md, *Lockageddon, to try*.
+- [x] Management cheats: the key hint (`KEY_HINT`) has the item hints' *only the slot* / *slot and location* toggle
+  (`CheatRequest.detail` applies to key hints too; the owner was told). *Only the slot* says in every client's chat
+  "Hint: the key to <worlds> is somewhere in <finder>'s world." (the wording the owner chose on 2026-12-01) and shows
+  as a hint row without a location, the lock saying "somewhere in <world>'s world"; it survives a restart. With
+  several keys to a world each hint picks one neither found nor hinted (any one opens it); a SyncLock's key is hinted
+  once, naming every world it opens, in one row. Without the spoiler log's placements *only the slot* is refused and
+  never reveals a location; *slot and location* works as before (a key hinted by its slot alone first). Works for
+  World Locks and Lockageddon. Tests: `CheatsTest` (`keyHintPlacement`, `keyHintLine`), `SessionStateTest` (rows,
+  locks, SyncLock, restart). Not looked at in a browser (the web app can't be built here: `AdminCheats.kt` and
+  `Players.kt` changed without a compiler)

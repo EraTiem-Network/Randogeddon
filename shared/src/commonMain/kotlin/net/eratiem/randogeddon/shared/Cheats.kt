@@ -20,7 +20,12 @@ enum class CheatAction {
   @SerialName("hint_location") HINT_LOCATION,
   /** Until 0.21.7 (not offered since, still taken): the location that holds a locked slot's key checked, as [UNLOCK] now. */
   @SerialName("key_location") KEY_LOCATION,
-  /** A locked slot: a free hint for the location that holds its key (`/hint_location` in that world). */
+  /**
+   * A locked slot: a free hint for one of its keys not found or hinted yet (any one opens it; a SyncLock's key, once,
+   * names every world it opens). [CheatRequest.detail] says what it names: the location that holds it (`/hint_location`
+   * in that world), or only that world (a server message to every client's chat, a hint row without the location;
+   * only with the spoiler log's placements, refused without them).
+   */
   @SerialName("key_hint") KEY_HINT,
   /**
    * A locked slot: the location that holds its key is checked (`/send_location` in that world), so the key comes from
@@ -52,11 +57,14 @@ data class CheatRequest(
   val from: String? = null,
   /** An item hint: which of its copies it names. */
   val pick: HintPick = HintPick.RANDOM,
-  /** An item hint: whether it names only the slot whose world holds the copy, or its location there too. */
+  /**
+   * An item or key hint ([CheatAction.HINT], [CheatAction.KEY_HINT], since 0.24 for keys): whether it names only the
+   * slot whose world holds the copy or key, or its location there too.
+   */
   val detail: HintDetail = HintDetail.SLOT,
 )
 
-/** What an item hint names: only the slot whose world holds the item, or its location there too. */
+/** What an item or key hint names: only the slot whose world holds the item or key, or its location there too. */
 @Serializable
 enum class HintDetail {
   /**

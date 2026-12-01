@@ -253,7 +253,9 @@ private fun LockBadge(lock: LockInfo, now: Long, modifier: Modifier = Modifier) 
             lock.unlocked -> t.dashboard.unlockedBy(lock.foundBy.orEmpty()) + (lock.foundAt?.let { " · ${t.ago(it, now)}" } ?: "") +
               (if (lock.byServer) " · ${t.dashboard.byServer}" else "")
             lock.hintedAt != null -> t.dashboard.keyHinted(
-              lock.hintLocation?.let { t.dashboard.hintPlace(it, lock.hintSlot.orEmpty()) } ?: lock.hintedAt.orEmpty()
+              lock.hintLocation?.let { t.dashboard.hintPlace(it, lock.hintSlot.orEmpty()) }
+                // Hinted by its slot alone: the world, never a location
+                ?: lock.hintSlot?.let { t.dashboard.hintWorld(it) } ?: lock.hintedAt.orEmpty()
             )
             else -> t.dashboard.waitingForKey(lock.key)
           },
