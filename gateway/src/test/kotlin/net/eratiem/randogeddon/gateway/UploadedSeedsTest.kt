@@ -10,6 +10,7 @@ import java.util.zip.ZipOutputStream
 import kotlin.io.path.createDirectories
 import kotlin.io.path.createFile
 import kotlin.io.path.deleteIfExists
+import kotlin.io.path.writeText
 import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -121,5 +122,27 @@ class UploadedSeedsTest {
       val problem = assertFailsWith<SeedProblem>(release) { seeds.take(SeedUpload("AP_1.zip", bytes, release)) }
       assertTrue("isn't here" in problem.message.orEmpty(), release)
     }
+  }
+
+  @Test
+  fun `a seed with a Lockageddon or a World Locks slot is refused, any other is taken`() {
+    val root = Files.createTempDirectory("archipelago")
+    val home = root.resolve("0.6.8").createDirectories()
+    home.resolve("MultiServer.py").createFile()
+    val data = Files.createTempDirectory("data")
+    val seeds = UploadedSeeds(Archipelago(root, "sh"), SessionDirs(data), data)
+    val bytes = Base64.getEncoder().encodeToString(zip("AP_1.archipelago" to "m"))
+    // What seed_info.py would answer, written by a stand-in
+    fun slotsAre(game: String) = home.resolve("seed_info.py").writeText(
+      """echo '{"seed_name":"123","version":"0.6.8","slots":[{"slot":1,"name":"Alice","game":"APQuest"},""" +
+        """{"slot":2,"name":"Locks","game":"$game"}]}' > "${'$'}2"""",
+    )
+    for (game in listOf("Lockageddon", "World Locks")) {
+      slotsAre(game)
+      val problem = assertFailsWith<SeedProblem>(game) { seeds.take(SeedUpload("AP_1.zip", bytes, "0.6.8")) }
+      assertTrue("it has a $game slot (Locks): locks only work for a seed generated here" == problem.message, problem.message)
+    }
+    slotsAre("Hollow Knight")
+    assertEquals(listOf("Alice", "Locks"), seeds.take(SeedUpload("AP_1.zip", bytes, "0.6.8")).slots.map { it.name })
   }
 }

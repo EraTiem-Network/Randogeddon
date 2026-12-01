@@ -53,8 +53,8 @@ private const val SEED_INFO_LINES = 20
  */
 private const val SEED_INFO_MEMORY = 3L * 1024 * 1024 * 1024
 
-/** The game of the World Locks slot: its locks are set up when a seed is generated here, so not for one from elsewhere. */
-private const val WORLD_LOCKS_GAME = "World Locks"
+/** The games of the lock slots (World Locks, Lockageddon): their locks are set up when a seed is generated here, so not for one from elsewhere. */
+private val LOCK_GAMES = setOf("World Locks", "Lockageddon")
 
 /** Why an uploaded seed isn't taken, as the form shows it. */
 class SeedProblem(message: String) : Exception(message)
@@ -185,8 +185,8 @@ class UploadedSeeds(
       read.problem?.let { throw SeedProblem(it) }
       if (!SEED_NAME.matches(read.seedName)) throw SeedProblem("its seed has no name Archipelago gives one")
       if (read.slots.isEmpty()) throw SeedProblem("it has no slot for a player")
-      read.slots.firstOrNull { it.game == WORLD_LOCKS_GAME }?.let {
-        throw SeedProblem("it has a World Locks slot (${printable(it.name)}): locks only work for a seed generated here")
+      read.slots.firstOrNull { it.game in LOCK_GAMES }?.let {
+        throw SeedProblem("it has a ${it.game} slot (${printable(it.name)}): locks only work for a seed generated here")
       }
       val info = SeedInfo(
         token, read.seedName, release, read.version, read.slots.map { SeedSlot(it.name, it.game) },

@@ -5,6 +5,8 @@ import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.server.session.PlayerYamls
 import net.eratiem.randogeddon.shared.GenerateResult
 import net.eratiem.randogeddon.shared.Suspect
+import net.eratiem.randogeddon.shared.KeyRange
+import net.eratiem.randogeddon.shared.SessionOptions
 import net.eratiem.randogeddon.shared.WorldPlan
 import net.eratiem.randogeddon.shared.YamlWorld
 import net.eratiem.randogeddon.database.SessionSetup
@@ -48,14 +50,16 @@ class SessionAdminTest {
       WorldPlan("Open"), WorldPlan("Locked", locked = true),
       WorldPlan("R1", random = true), WorldPlan("R2", random = true), WorldPlan("R3", random = true),
     )
-    repeat(50) { seed ->
+    // At least 2 open in all: 2 to 4 (the bar's most is "Open" and all three random ones), picked at random
+    val counts = (0 until 100).map { seed ->
       val locked = pickMixed(plans, 2, Random(seed))
-      // "Open" and one of the random ones start open
       assertTrue("Open" !in locked && "Locked" in locked, locked.toString())
-      assertEquals(3, locked.size)
-    }
+      5 - locked.size
+    }.toSet()
+    assertEquals(setOf(2, 3, 4), counts)
+    // At the bar's end it is exact
     assertEquals(listOf("Locked"), pickMixed(plans, 4, Random(1)))
-    assertEquals(listOf("Locked", "R1", "R2", "R3"), pickMixed(plans, 1, Random(1)))
+    assertTrue((0 until 20).all { "Locked" in pickMixed(plans, 1, Random(it)) })
     // Fewer than the sure ones, or more than can be open
     assertFailsWith<SessionProblem> { pickMixed(plans, 0, Random(1)) }
     assertFailsWith<SessionProblem> { pickMixed(plans, 5, Random(1)) }
@@ -149,5 +153,60 @@ class SessionAdminTest {
     )
     assertEquals(listOf("Celeste"), PlayerYamls.missingGames(worlds, setOf("Hollow Knight", "Timespinner")))
     assertEquals(emptyList(), PlayerYamls.missingGames(worlds, setOf("Hollow Knight", "Celeste")))
+  }
+
+  private fun plans(vararg plan: WorldPlan) = plan.associateBy { it.name }
+
+  @Test
+  fun `the number of open slots picked by chance stays in the bar's range`() {
+    // Nothing locked for sure, one open for sure, three left to chance: the bar is 0..2 of them, 1..3 open in all
+    val withSure = listOf(WorldPlan("Open"), WorldPlan("R1", random = true), WorldPlan("R2", random = true), WorldPlan("R3", random = true))
+    val counts = (0 until 300).map { seed -> withSure.size - pickMixed(withSure, 1, Random(seed), byChance = true).size }.toSet()
+    assertEquals(setOf(1, 2, 3), counts)
+    // Nothing open for sure: at least one of the random ones, and not all of them
+    val none = listOf(WorldPlan("R1", random = true), WorldPlan("R2", random = true), WorldPlan("R3", random = true))
+    assertEquals(setOf(1, 2), (0 until 300).map { 3 - pickMixed(none, 1, Random(it), byChance = true).size }.toSet())
+    // With a slot locked for sure (a SyncLock's too) all of them may start open
+    assertEquals(
+      setOf(1, 2, 3),
+      (0 until 300).map { 3 - pickMixed(none, 1, Random(it), byChance = true, lockedElsewhere = 2).size }.toSet(),
+    )
+    // A lone random slot with nothing to lock: no way
+    assertFailsWith<SessionProblem> { pickMixed(listOf(WorldPlan("R", random = true)), 1, Random(1), byChance = true) }
+  }
+
+  @Test
+  fun `SyncLocks are locked slots left out of the picking, the keys are the form's`() {
+    val plan = planLocks(
+      plans(
+        WorldPlan("Open"), WorldPlan("Locked", locked = true), WorldPlan("A", syncLock = 1), WorldPlan("B", syncLock = 1, keys = KeyRange(2, 3)),
+        WorldPlan("C", syncLock = 2), WorldPlan("D", syncLock = 2, keys = KeyRange(1, 2)), WorldPlan("E", syncLock = 2, keys = KeyRange(4)),
+      ),
+      SessionOptions(keysMin = 1, keysMax = 2), Random(1),
+    )
+    assertEquals(listOf("Locked"), plan.locked)
+    assertEquals(listOf(listOf("A", "B"), listOf("C", "D", "E")), plan.syncGroups)
+    assertEquals(KeyRange(1, 2), plan.keys)
+    // A SyncLock's first slot with keys of its own names it; a plain locked slot without any has none
+    assertEquals(mapOf("B" to KeyRange(2, 3), "D" to KeyRange(1, 2)), plan.keysPerSlot)
+  }
+
+  @Test
+  fun `the locks of a session without any are empty, and the form's mistakes are refused`() {
+    assertEquals(LockPlan(), planLocks(plans(WorldPlan("A"), WorldPlan("B")), SessionOptions(), Random(1)))
+    fun refused(options: SessionOptions, vararg plan: WorldPlan): Problem? =
+      assertFailsWith<SessionProblem> { planLocks(plans(*plan), options, Random(1)) }.refusal.problem
+    // A SyncLock with a single slot
+    assertEquals(Problem.SYNC_LOCK_ALONE, refused(SessionOptions(), WorldPlan("A"), WorldPlan("B", syncLock = 3)))
+    // Everything locked
+    assertEquals(Problem.ONE_OPEN, refused(SessionOptions(), WorldPlan("A", syncLock = 1), WorldPlan("B", syncLock = 1)))
+    // Keys out of range
+    assertEquals(Problem.KEYS_RANGE, refused(SessionOptions(keysMin = 3, keysMax = 2), WorldPlan("A"), WorldPlan("B", locked = true)))
+    assertEquals(
+      Problem.KEYS_RANGE, refused(SessionOptions(), WorldPlan("A"), WorldPlan("B", locked = true, keys = KeyRange(1, 17))),
+    )
+    // Balancing and accessibility the form doesn't offer
+    assertEquals(Problem.NOT_POSSIBLE, refused(SessionOptions(locksProgressionBalancing = 100), WorldPlan("A"), WorldPlan("B", locked = true)))
+    assertEquals(Problem.NOT_POSSIBLE, refused(SessionOptions(locksAccessibility = "items"), WorldPlan("A"), WorldPlan("B", locked = true)))
   }
 }

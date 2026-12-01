@@ -40,14 +40,27 @@ data class SessionOptions(
   val collectMode: String = "auto",
   val remainingMode: String = "goal",
   val countdownMode: String = "auto",
-  /** World Locks: keys reachable from the start, so locked slots open early. */
+  /** Lockageddon: keys reachable from the start, so locked slots open early. */
   val earlyKeys: Boolean = false,
   /**
-   * Random locks: this many slots start open in all, and all others start locked. Which ones is picked at random:
-   * among every slot, or, once a slot is [WorldPlan.random], among those (the others start as [WorldPlan.locked] says).
-   * `null`: the locks are chosen per slot ([WorldPlan.locked]).
+   * Random locks: at least this many slots start open in all, and all others start locked; the number itself is picked
+   * at random from here up to the most the form's bar allows (see `LockForm.openBar`), which slots at random too: among
+   * the slots set [WorldPlan.random] (the others start as [WorldPlan.locked] says). Without a random slot (the API
+   * only) exactly this many start open, among every slot. `null`: the locks are chosen per slot ([WorldPlan.locked]).
    */
   val openSlots: Int? = null,
+  /**
+   * With [openSlots]: the number of slots that start open is picked by chance from the bar's start (one open slot in
+   * all, or the slots set open) up to its most, not from [openSlots] on.
+   */
+  val openByChance: Boolean = false,
+  /** The locks' (the Lockageddon slot's) progression balancing, 0 to 99 (Archipelago's default is 50). */
+  val locksProgressionBalancing: Int = 50,
+  /** The locks' accessibility: `full` or `minimal`. */
+  val locksAccessibility: String = "full",
+  /** The keys a locked world (or SyncLock) gets: any one opens it; the number is picked by chance per world within this. */
+  val keysMin: Int = 1,
+  val keysMax: Int = 1,
   /** Admins may give free hints from the admin panel (cheats). */
   val cheatHints: Boolean = false,
   /** The generation: the plando modules its YAMLs may use. */
@@ -102,6 +115,13 @@ data class WorldPlan(
   val userIds: List<String> = emptyList(),
   val locked: Boolean = false,
   val random: Boolean = false,
+  /**
+   * The slot opens together with the others of the same number (a SyncLock: one key opens all of them), 1, 2, …
+   * without gaps; it is locked, whatever [locked] and [random] say. `null`: not in one.
+   */
+  val syncLock: Int? = null,
+  /** This slot's own number of keys instead of [SessionOptions.keysMin] to [SessionOptions.keysMax]; `null`: those. */
+  val keys: KeyRange? = null,
   /** A hosted slot: the game runs as a server of its own, which its players join with their games; nobody plays it. */
   val hosted: Boolean = false,
   /**
@@ -263,12 +283,41 @@ data class AdminOverview(
   val left: Int? = null,
 )
 
-/** Tracker → gateway: generate a seed from these YAMLs; World Locks is added from [locked]. */
+/** How many keys a locked world gets: a fixed number (both the same) or a range picked by chance, 1 to 16. */
+@Serializable
+data class KeyRange(val min: Int, val max: Int = min) {
+  /** Between 1 and [MAX_KEYS_A_WORLD], the least not above the most. */
+  val isValid: Boolean get() = min in 1..MAX_KEYS_A_WORLD && max in min..MAX_KEYS_A_WORLD
+
+  /** As the Lockageddon YAML and the form write it: `3` or `1-3`. */
+  override fun toString(): String = if (min == max) "$min" else "$min-$max"
+
+  companion object {
+    /** The most keys one locked world gets (the APWorld's `MAX_KEYS_A_WORLD`). */
+    const val MAX_KEYS_A_WORLD = 16
+  }
+}
+
+/**
+ * Tracker → gateway: generate a seed from these YAMLs; a Lockageddon slot (`apworlds/lockageddon`) is added from
+ * [locked], [syncLocks] and the keys' settings. The gateway writes it as Lockageddon's YAML; World Locks is only
+ * read for seeds made with it before.
+ */
 @Serializable
 data class GenerateRequest(
   val yamls: List<UploadedYaml>,
+  /** The slots that start locked, each with keys of its own. */
   val locked: List<String> = emptyList(),
   val earlyKeys: Boolean = false,
+  /** Groups of slots that one key opens together (each group has at least two; not also in [locked]). */
+  val syncLocks: List<List<String>> = emptyList(),
+  /** The keys a locked world gets, for all worlds: any one of them opens it. */
+  val keys: KeyRange = KeyRange(1),
+  /** Per slot (of a SyncLock: one of its slots) its own keys, instead of [keys]. */
+  val keysPerSlot: Map<String, KeyRange> = emptyMap(),
+  /** The Lockageddon slot's own progression balancing (0 to 99) and accessibility (`full` or `minimal`). */
+  val progressionBalancing: Int = 50,
+  val accessibility: String = "full",
   val apVersion: String,
   /** The games of the YAMLs, to point at the one that failed. */
   val games: List<String> = emptyList(),

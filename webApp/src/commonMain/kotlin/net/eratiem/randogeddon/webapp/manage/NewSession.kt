@@ -73,6 +73,7 @@ import net.eratiem.randogeddon.shared.GenerationStage
 import net.eratiem.randogeddon.shared.GenerationStep
 import net.eratiem.randogeddon.shared.InspectRequest
 import net.eratiem.randogeddon.shared.InspectResult
+import net.eratiem.randogeddon.shared.KeyRange
 import net.eratiem.randogeddon.shared.LogLine
 import net.eratiem.randogeddon.shared.LogLines
 import net.eratiem.randogeddon.shared.PlandoModule
@@ -87,6 +88,8 @@ import net.eratiem.randogeddon.shared.WorldPlan
 import net.eratiem.randogeddon.shared.YamlWorld
 import net.eratiem.randogeddon.shared.i18n.fileSize
 import net.eratiem.randogeddon.shared.i18n.text
+import net.eratiem.randogeddon.shared.web.LockForm
+import net.eratiem.randogeddon.shared.web.SyncLocks
 import net.eratiem.randogeddon.webapp.api.Answer
 import net.eratiem.randogeddon.webapp.api.call
 import net.eratiem.randogeddon.webapp.api.load
@@ -117,11 +120,11 @@ import net.eratiem.randogeddon.webapp.ui.hand
 private val RELEASE_MODES = listOf("auto", "enabled", "disabled", "goal", "auto-enabled")
 private val REMAINING_MODES = listOf("enabled", "disabled", "goal")
 
+/** The locks' accessibility (Archipelago's `full` and `minimal`). */
+private val LOCKS_ACCESSIBILITY = listOf("full", "minimal")
+
 /** After this many answers in a row (half a second apart) that the tracker doesn't know a creation, it is lost. */
 private const val LOST_AFTER = 3
-
-/** How the locks of a new session are chosen. */
-private enum class LockMode { CHOOSE, RANDOM, MIXED }
 
 /** A slot's lock with mixed locks: the switch's three stops, left to right. */
 private enum class LockChoice { OPEN, RANDOM, LOCKED }
@@ -256,9 +259,12 @@ private fun CreateSession(
   // The slots open to all of the session's players (a hosted one starts so)
   val openToAll = remember { mutableStateMapOf<String, Boolean>() }
   val people = remember { mutableStateListOf<UserRef>().apply { addAll(view.people) } }
-  val locked = remember { mutableStateMapOf<String, Boolean>() }
-  var lockMode by remember { mutableStateOf(LockMode.CHOOSE) }
-  // Mixed locks: each slot's switch (left to chance until moved)
+  // The locks are off until switched on
+  var locksOn by remember { mutableStateOf(false) }
+  // Each slot's SyncLock number (absent: in none), and its own number of keys (absent: the session's)
+  val sync = remember { mutableStateMapOf<String, Int>() }
+  val slotKeys = remember { mutableStateMapOf<String, KeyRange>() }
+  // Each slot's switch (left to chance until moved)
   val choices = remember { mutableStateMapOf<String, LockChoice>() }
   // How many slots start open with random or mixed locks; `null`: about half
   var openCount by remember { mutableStateOf<Int?>(null) }
@@ -602,46 +608,52 @@ private fun CreateSession(
     val n = usable.size
     // A seed from elsewhere has no locks: they are generated in
     val lockable = n > 1 && seed == null
-    val mode = if (lockable) lockMode else LockMode.CHOOSE
+    val on = lockable && locksOn
+    // SyncLocks: their slots are locked (whatever their switch says) and open together; the numbers have no gaps
+    val names = usable.map { it.name }.toSet()
+    val syncs: Map<String, Int?> = if (on) SyncLocks.compact(sync.filterKeys { it in names }) else emptyMap()
+    val syncSlots = syncs.filterValues { it != null }.keys
+    fun setSync(name: String, number: Int?) {
+      if (number == null) sync.remove(name) else sync[name] = number
+      val closed = SyncLocks.compact(sync.filterKeys { it in names })
+      sync.clear()
+      closed.forEach { (slot, at) -> if (at != null) sync[slot] = at }
+    }
+    // The slots outside the SyncLocks: each says open, left to chance or locked
+    val plain = usable.filter { it.name !in syncSlots }
     // A switch left to chance whose outcome is already given by the others shows that outcome: e.g. of two slots,
     // one open, the other has to be locked
-    val chosen = usable.associate { it.name to (choices[it.name] ?: LockChoice.RANDOM) }
-    val settled = run {
+    val chosen = plain.associate { it.name to (choices[it.name] ?: LockChoice.RANDOM) }
+    val settled = if (!on) chosen else run {
       val chance = chosen.values.count { it == LockChoice.RANDOM }
-      val sureLocked = chosen.values.count { it == LockChoice.LOCKED }
-      val sure = n - sureLocked - chance
-      val least = maxOf(1, sure)
-      val most = if (sureLocked == 0) minOf(sure + chance, n - 1) else sure + chance
+      val sureLocked = chosen.values.count { it == LockChoice.LOCKED } + syncSlots.size
+      val sureOpen = plain.size - chosen.values.count { it == LockChoice.LOCKED } - chance
+      val bar = LockForm.openBar(chance, sureOpen, sureLocked)
       val outcome = when {
-        chance == 0 || least < most -> null
-        least - sure == 0 -> LockChoice.LOCKED
-        least - sure == chance -> LockChoice.OPEN
+        bar == null || bar.isEmpty() || bar.first < bar.last -> null
+        bar.last == sureOpen -> LockChoice.LOCKED
+        bar.first == sureOpen + chance -> LockChoice.OPEN
         else -> null
       }
       if (outcome == null) chosen else chosen.mapValues { (_, c) -> if (c == LockChoice.RANDOM) outcome else c }
     }
-    fun choice(world: YamlWorld) = settled.getValue(world.name)
-    // Locked for sure, and how many are left to chance
-    val lockedNow = when (mode) {
-      LockMode.CHOOSE -> usable.filter { lockable && locked[it.name] == true }
-      LockMode.RANDOM -> emptyList()
-      LockMode.MIXED -> usable.filter { choice(it) == LockChoice.LOCKED }
-    }.map { it.name }.toSet()
-    val pool = when (mode) {
-      LockMode.CHOOSE -> 0
-      LockMode.RANDOM -> n
-      LockMode.MIXED -> usable.count { choice(it) == LockChoice.RANDOM }
-    }
-    val sureOpen = n - lockedNow.size - pool
-    // How many start open in all: at least one; with nothing locked for sure, one of the random ones is. Nothing left
-    // to chance: every slot says open or locked, as when they are chosen
-    val openRange = if (pool == 0) null else maxOf(1, sureOpen)..(if (lockedNow.isEmpty()) minOf(sureOpen + pool, n - 1) else sureOpen + pool)
-    val open = openRange?.let { (openCount ?: (n / 2)).coerceIn(it) }
+    fun choice(world: YamlWorld) = settled[world.name] ?: LockChoice.OPEN
+    // Locked for sure (the SyncLocks' slots aside), and how many are left to chance
+    val lockedNow = if (on) plain.filter { choice(it) == LockChoice.LOCKED }.map { it.name }.toSet() else emptySet()
+    val pool = if (on) plain.count { choice(it) == LockChoice.RANDOM } else 0
+    val sureOpen = plain.size - lockedNow.size - pool
+    // The bar: how many slots start open in all at least (from 1, or the slots set open), up to the most; the session
+    // picks a number from the bar's value up. Nothing left to chance: every slot says open or locked
+    val bar = if (on) LockForm.openBar(pool, sureOpen, lockedNow.size + syncSlots.size) else null
+    val barOk = bar == null || !bar.isEmpty()
+    val shown = if (bar != null && barOk) LockForm.openShown(openCount, n, bar) else null
+    val open = shown
     // A slot can be locked while another one can still start open
-    val canLock = n - lockedNow.size > 1
+    val canLock = plain.size - lockedNow.size > 1
+    val lonely = SyncLocks.lonely(syncs)
     // With locks (one locked for sure, or some left to chance: the tracker locks at least one of them then), the YAMLs
     // are checked again for a slot named like the locks' slot; without, again without that check
-    val locks = lockable && (pool > 0 || lockedNow.isNotEmpty())
+    val locks = on && (pool > 0 || lockedNow.isNotEmpty() || syncSlots.isNotEmpty())
     LaunchedEffect(locks) {
       if (locks != usesLocks) {
         usesLocks = locks
@@ -654,39 +666,34 @@ private fun CreateSession(
     }
     Txt(t.sessionAdmin.playersHint, size = 12.sp, color = p.muted)
     if (lockable) {
-      Labeled(t.sessionAdmin.locks, t.tips.locks, t.tips.lockModes) {
-        Select(
-          LockMode.entries.map {
-            it to when (it) {
-              LockMode.CHOOSE -> t.sessionAdmin.lockChoose
-              LockMode.RANDOM -> t.sessionAdmin.lockRandom
-              LockMode.MIXED -> t.sessionAdmin.lockMixed
-            }
-          },
-          mode, { lockMode = it }, minHeight = FIELD_HEIGHT)
-      }
+      Check(t.sessionAdmin.locks, locksOn, t.tips.locks) { locksOn = it }
       // On a line of its own: room for the slider on a phone
-      if (open != null && openRange != null) {
+      if (shown != null && bar != null) {
         Row(
           Modifier.widthIn(max = 480.dp).fillMaxWidth().heightIn(min = FIELD_HEIGHT),
           verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
           Txt(t.sessionAdmin.startOpen, size = 12.5.sp, color = p.muted, maxLines = 1)
           InfoTip(t.tips.openSlots)
-          if (openRange.first < openRange.last) {
+          if (bar.first < bar.last && !options.openByChance) {
             // The slider's own ends, then what it is set to
-            Txt("${openRange.first}", size = 12.sp, color = p.muted, maxLines = 1)
-            StepSlider(open, openRange, { openCount = it }, Modifier.weight(1f))
-            Txt("${openRange.last}", size = 12.sp, color = p.muted, maxLines = 1)
+            Txt("${bar.first}", size = 12.sp, color = p.muted, maxLines = 1)
+            StepSlider(shown, bar, { openCount = it }, Modifier.weight(1f))
+            Txt("${bar.last}", size = 12.sp, color = p.muted, maxLines = 1)
           } else {
             Spacer(Modifier.weight(1f))
           }
-          Txt(t.sessionAdmin.openOf(open, n), size = 13.sp, weight = FontWeight.SemiBold, maxLines = 1)
+          Txt(
+            if (options.openByChance) "${bar.first}–${bar.last}" else t.sessionAdmin.openOf(shown, n),
+            size = 13.sp, weight = FontWeight.SemiBold, maxLines = 1,
+          )
+        }
+        // The number itself picked by chance within the bar's range
+        if (bar.first < bar.last) {
+          Check(t.sessionAdmin.openByChance, options.openByChance, t.tips.openByChance) { options = options.copy(openByChance = it) }
         }
       }
-      // What the keys cost the other worlds: one filler item each (World Locks puts a key in its place)
-      val keys = if (open != null) n - open else lockedNow.size
-      if (keys > 0) Txt(t.sessionAdmin.fillersTaken(keys), size = 12.sp, color = p.muted)
+      lonely.forEach { Txt(t.sessionAdmin.syncLockAlone(it), size = 12.sp, color = p.trap) }
     }
     usable.forEach { world ->
       val isLocked = world.name in lockedNow
@@ -712,16 +719,23 @@ private fun CreateSession(
           }
         },
         lock = {
-          when (mode) {
-            // The last open slot stays open
-            LockMode.CHOOSE -> if (lockable) {
-              val enabled = isLocked || canLock
-              Check(t.sessionAdmin.startsLocked, isLocked, if (enabled) t.tips.startsLocked else t.tips.lastOpen, enabled = enabled) {
-                locked[world.name] = it
-              }
+          // A SyncLock's slot is locked: no switch
+          if (on && world.name !in syncSlots) LockSwitch(choice(world), lockAllowed = isLocked || canLock) { choices[world.name] = it }
+        },
+        hasLockExtras = on,
+        lockExtras = {
+          // The SyncLock drop-down grows by itself; the slot's own number of keys (a locked slot or a SyncLock's)
+          val syncChoices = listOf<Pair<Int?, String>>(null to t.sessionAdmin.syncLockNone) +
+            SyncLocks.offered(syncs, world.name).map { number -> number to t.sessionAdmin.syncLockName(number) }
+          Select(syncChoices, syncs[world.name], { setSync(world.name, it) }, minHeight = FIELD_HEIGHT)
+          if (isLocked || world.name in syncSlots) {
+            val keyChoices = LockForm.KEY_CHOICES.map { range ->
+              range to (if (range == null) t.sessionAdmin.keysDefault else "${t.sessionAdmin.keysOfSlot} $range")
             }
-            LockMode.RANDOM -> {}
-            LockMode.MIXED -> LockSwitch(choice(world), lockAllowed = isLocked || canLock) { choices[world.name] = it }
+            Select(
+              keyChoices, slotKeys[world.name], { if (it == null) slotKeys.remove(world.name) else slotKeys[world.name] = it },
+              minHeight = FIELD_HEIGHT,
+            )
           }
         },
         onUsers = { users[world.name] = it },
@@ -732,10 +746,30 @@ private fun CreateSession(
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Check(t.sessionAdmin.pointHintsCheck, options.pointHints, t.tips.pointHints) { options = options.copy(pointHints = it) }
       Check(t.sessionAdmin.automaticHintsCheck, options.autoHints, t.tips.autoHints) { options = options.copy(autoHints = it) }
-      if (pool > 0 || lockedNow.isNotEmpty()) {
+      if (locks) {
         Check(t.sessionAdmin.keysEarly, options.earlyKeys, t.tips.earlyKeys) { options = options.copy(earlyKeys = it) }
       }
       Check(t.sessionAdmin.cheatHints, options.cheatHints, t.tips.cheatHints) { options = options.copy(cheatHints = it) }
+    }
+    // The locks: the keys a locked slot gets (any one opens it; the number is picked by chance in the range), and
+    // Archipelago's progression balancing and accessibility for the locks' slot
+    if (locks) FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+      LabeledNumber(t.sessionAdmin.keysLeast, options.keysMin, t.tips.keys) {
+        val least = it.coerceIn(1, KeyRange.MAX_KEYS_A_WORLD)
+        options = options.copy(keysMin = least, keysMax = maxOf(options.keysMax, least))
+      }
+      LabeledNumber(t.sessionAdmin.keysMost, options.keysMax) {
+        options = options.copy(keysMax = it.coerceIn(options.keysMin, KeyRange.MAX_KEYS_A_WORLD))
+      }
+      LabeledNumber(t.sessionAdmin.locksBalancing, options.locksProgressionBalancing, t.tips.locksBalancing) {
+        options = options.copy(locksProgressionBalancing = it.coerceIn(0, 99))
+      }
+      Labeled(t.sessionAdmin.locksAccessibility, t.tips.locksAccessibility) {
+        Select(
+          LOCKS_ACCESSIBILITY.map { it to it }, options.locksAccessibility,
+          { options = options.copy(locksAccessibility = it) }, minHeight = FIELD_HEIGHT,
+        )
+      }
     }
     FlowRow(horizontalArrangement = Arrangement.spacedBy(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       if (options.pointHints) {
@@ -779,7 +813,8 @@ private fun CreateSession(
       }
     }
     if (view.apVersions.isEmpty()) Txt(t.apworlds.noRelease, size = 12.5.sp, color = p.trap)
-    val openOk = lockedNow.size < n
+    // Someone has to start, and no SyncLock has a single slot
+    val openOk = lockedNow.size + syncSlots.size < n && barOk && lonely.isEmpty()
     // Every slot played by someone, hosted, or open to all
     val unplayed = usable.filter { hosted[it.name] != true && openToAll[it.name] != true && users[it.name].isNullOrEmpty() }.map { it.name }
     if (unplayed.isNotEmpty()) Txt(t.sessionAdmin.slotsWithoutPlayer(unplayed.joinToString(", ")), size = 12.5.sp, color = p.warn)
@@ -807,13 +842,15 @@ private fun CreateSession(
           worlds = usable.map {
             WorldPlan(
               it.name, userIds = if (openToAll[it.name] == true) emptyList() else users[it.name].orEmpty(),
-              locked = it.name in lockedNow, random = mode == LockMode.MIXED && choice(it) == LockChoice.RANDOM,
+              locked = it.name in lockedNow, random = on && it.name !in syncSlots && choice(it) == LockChoice.RANDOM,
+              syncLock = syncs[it.name].takeIf { on },
+              keys = slotKeys[it.name].takeIf { on && (it.name in lockedNow || it.name in syncSlots) },
               hosted = hosted[it.name] == true,
               direct = hosted[it.name] == true && direct[it.name] == true,
               open = openToAll[it.name] == true,
             )
           },
-          options = options.copy(openSlots = open),
+          options = (if (locks) options else options.copy(earlyKeys = false, openByChance = false)).copy(openSlots = open),
           apVersion = version,
           seed = seed?.token,
         )

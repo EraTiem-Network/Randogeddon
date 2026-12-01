@@ -297,7 +297,7 @@ RUN groupadd --gid 1100 archipelago \
  && setpriv --version && choom --version && prlimit --version
 COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py archipelago/spoiler_run.py archipelago/logic_run.py \
      archipelago/seed_info.py ./
-# Our own apworlds (World Locks), next to the bundled worlds
+# Our own apworlds (World Locks, Lockageddon), next to the bundled worlds
 COPY apworlds/ worlds/
 # Compiled now: Archipelago's user can't write __pycache__ here, so every listing of the games, generation and game
 # server start compiled all of Archipelago again (listing the games: 5 s, compiled 2 s; the image grows by about 40 MB).

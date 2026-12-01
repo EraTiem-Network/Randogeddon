@@ -1739,6 +1739,11 @@ games' real map images moved to Later.*
 - [x] The map's line weights raised (the owner on 2026-11-29: tune them): `TREE_LINE` 2 -> 2.5, `OTHER_LINE`
   1.25 -> 1.5, as thick as the 3 px between lines passing a box allows; chosen from the preview pages (pictures in
   `.docs/map-preview/` made again), not checked on the real canvas or compiled in `:webApp` (see TODO.md)
+
+## Phase 24: what was noted for later (in progress)
+
+*Lockageddon so far (the plan is [LOCKAGEDDON.md](LOCKAGEDDON.md)); the open points are in [TODO.md](TODO.md).*
+
 - [x] Lockageddon step 2, the APWorld `apworlds/lockageddon/` (game `Lockageddon`, 1.0.0) with
   `archipelago/tests/test_lockageddon.py`: per key an item (`Lockageddon Key N`, 128 at most) and a location
   (`Key Location N`) in a region only that key reaches, so the pool stays even; the lock rule in `stage_pre_fill`;
@@ -1750,3 +1755,59 @@ games' real map images moved to Later.*
   into Archipelago 0.6.8 by hand (its tables: 129 items, 128 locations). Not a real generation (Archipelago isn't in
   the sandbox's build: the gateway's `GeneratorTest` and the demo). Step 1's probe run again on 2026-11-30 against
   0.6.8 on Python 3.13: all checks ok (the gateway image's `python-tests` stage needs Docker, not run)
+- [x] Lockageddon steps 3 and 4, one pull request (the gateway generates with it, the tracker reads it). Decided by
+  the owner on 2026-12-01: key names in the game clients from a fixed table per game word (`Boat 3` for a key to a
+  The Wind Waker world, else `Lockageddon Key 3`: `KEY_WORDS` in the APWorld); English everywhere, like all item
+  names; only *Boat*/*Boats* as a game's own word for now, more later; with several keys to a world `Key 2 to
+  {slot}`, no total, and `Key to {slot}` when it has one. Step 3: `GenerateRequest` carries `syncLocks`, `keys`
+  (a `KeyRange`), `keysPerSlot` and `earlyKeys`; the gateway writes `zz-lockageddon.yaml` (slot `Lockageddon`, names
+  as JSON strings, keys per slot as `"3"` or `"1-3"`) instead of World Locks'; a seed's state keeps the bundled
+  Lockageddon's hash (`BUNDLED_LOCKAGEDDON`), World Locks' hash is read as before for old seeds; an uploaded seed with
+  a Lockageddon slot is refused as one with World Locks; `kotlin.Dockerfile` needed no change (it copies all of
+  `apworlds/`). Step 4: both games are lock games (`LOCK_GAMES`); the slot data's `locks` is read in both shapes
+  (a slot name, or `{slots, ...}`); a world is open once any one of its keys is in; a SyncLock's key opens several
+  slots (one unlock event naming them all); `KeyNames` (shared) makes the names with the games' words, the plural
+  (`Keys to A and B`) and `Key and Boat for A and B` for mixed games; a YAML that could roll Lockageddon is refused
+  as World Locks' (`YAML_WORLD_LOCKS`, texts name both), and the slot name `Lockageddon` is refused beside `Locks`.
+  The new form's fields (SessionOptions) come in step 6: until then the tracker sends one key a world and no
+  SyncLocks. Tests: `:gateway:test` (the YAML with quotes and non-ASCII names, the hash kept and a change named,
+  the refusal), `:server:test` (`SessionStateTest` with a Lockageddon room, `PlayerYamlsTest`), `:shared:jvmTest`
+  (`KeyNamesTest`), the wrapper tests (88 ok). Not run here: a real generation (`GeneratorTest` with Archipelago),
+  the image, the page (the web app's key styling now uses `KeyNames.isKey`; not built here)
+- [x] Lockageddon step 5, the handed-out item. Decided by the owner on 2026-12-01 (Q7): its feed line is *{item} for
+  {player}, handed out for the key to {slot}*, the Lockageddon slot's line (`EventType.HANDOUT`, its own kind; German
+  *{item} für {player}, herausgegeben für den Schlüssel zu {slot}*). When the Lockageddon slot has received a key (found,
+  or given by *Unlock*) whose location the room doesn't show checked, the tracker has the gateway send
+  `/send_location "Lockageddon" "<location number>"` (every 3 s with the logic's look, `LiveSession.handOutKeys`):
+  once per location, written down as an event of kind `handout` the moment the game server took the command (also in
+  the baseline: `SavedState.handoutsSent`), so a restart doesn't repeat it; not written when no game server runs, so
+  sent again when one does; a game server start (its `start` event) makes what was sent and isn't shown checked due
+  again, as the command may have been lost with it. Success is read from the lock slot's checked locations: the
+  console only says the line was taken. The line
+  is made by the tracker from the scouting (what lies at the lock slot's locations) when it records the send, and by
+  the game server's ItemSend packet if that comes first: one line per location (`handoutsShown`). No migration (the
+  kind has no constraint). Tests: `:server:test` (`SessionStateTest`: due once, not again when sent, checked or after
+  a restart; the commands out once, again after a downtime; one feed line either way), `:shared:jvmTest`
+  (`TextsTest`). `:gateway:test` is unchanged (the console command and its route existed). Not run here: a running
+  session, whether the game server's ItemSend packet reaches the tracker with no client connected as the slot (the
+  tracker's own line covers it), the feed on the page (not built here)
+- [x] Lockageddon step 6, the new session's form reworked (asked for on 2026-11-23): the locks' drop-down is gone, a
+  checkbox turns the locks on and each slot's three-stop switch (open, left to chance, locked) stays; the bar is the
+  number of slots that start open at least in all (the owner on 2026-12-01: "At least: any number from the bar's value up
+  to the most", the left side 1, or more if slots are set open; the most is the slots set open plus all but one of the
+  random ones, unless a slot is locked for sure or in a SyncLock: then all of them): the tracker picks a number from the
+  bar's value up to the most (`pickMixed`; the bar's end is exact), with a checkbox to pick it from the bar's start
+  instead; the locks' progression balancing
+  (0 to 99) and accessibility (`full`/`minimal`) go to the Lockageddon slot's YAML; SyncLocks: a drop-down per slot
+  (*No SyncLock*, *SyncLock 1*, …) that grows by itself as the owner described (a new number once the highest has two
+  slots; a slot of a group of two is offered no other number, one of three or more every number; numbers closed up; *Generate* waits while a SyncLock has
+  one slot); keys: the session's least and most for every locked slot (the number is picked per world within it, Q10) and
+  a drop-down per locked or SyncLock slot for its own (`1`, `2`, `3`, `4`, `1-2`, `1-3`, `2-4`). The "keys take fillers"
+  note is gone (they don't any more). API: `SessionOptions` `openByChance`, `locksProgressionBalancing`,
+  `locksAccessibility`, `keysMin`, `keysMax`; `WorldPlan` `syncLock`, `keys`; `GenerateRequest` `progressionBalancing`,
+  `accessibility`; problems `SYNC_LOCK_ALONE` and `KEYS_RANGE` (EN/DE); the server's `planLocks` makes the locked slots,
+  SyncLock groups and keys of a creation (a SyncLock's slots are locked and outside the picking). Pure logic in
+  `shared/.../web/LockForm.kt` (`LockForm`, `SyncLocks`) with `LockFormTest`; `SessionAdminTest` covers `planLocks`
+  and the pick by chance; `GeneratorTest` the YAML with balancing and accessibility. Every new text is in English and
+  German. Not tried: the page itself (the web app can't be built here: `NewSession.kt` and `SlotRows.kt` are written
+  without a compiler, so the first Wasm build may name a slip), nor a real generation with SyncLocks and several keys

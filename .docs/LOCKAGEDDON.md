@@ -78,19 +78,19 @@ Archipelago is said, and is then the owner's (or the demo's) to try.
    test_lockageddon.py` with stand-ins, as `test_world_locks.py` does (`python -m unittest discover -s
    archipelago/tests`): the checks, the pool stays even, the rules, several keys, SyncLocks. A real generation
    needs Archipelago: the gateway's `GeneratorTest` and the demo, not here.
-3. **The gateway generates with it**: the image brings it (`kotlin.Dockerfile` copies all of `apworlds/`), the request carries the new
+3. **Done (2026-12-01, with step 4): the gateway generates with it**: the image brings it (`kotlin.Dockerfile` copies all of `apworlds/`), the request carries the new
    settings, the YAML is written (names as JSON strings), the seed's state keeps its hash, an uploaded seed with
    it is refused. World Locks stays for the seeds made with it. *Tested:* `:gateway:test` (the YAML written,
    the hash kept, the refusal). The image: Docker, not here.
-4. **The tracker reads it**: both games are lock games; a slot opens once all its keys are in (several keys, a
+4. **Done (2026-12-01, with step 3): the tracker reads it**: both games are lock games; a slot opens once any one of its keys is in (several keys, a
    SyncLock key opening several slots); the names with the games' words and the plural; the YAML refusal;
    *Unlock* in the admin panel. *Tested:* `:server:test`, `:shared:jvmTest` (`SessionStateTest` with a
    Lockageddon room as the World Locks one has, `PlayerYamlsTest`, `TextsTest`).
-5. **The handed-out item**: when a key is found (or given by *Unlock*), the tracker has the gateway send
+5. **Done (2026-12-01): the handed-out item**: when a key is found (or given by *Unlock*), the tracker has the gateway send
    `/send_location` for its location once; written down so a restart or a second look doesn't send it again, and
-   sent again if the game server was down. The feed's line of its own kind. *Tested:* `:server:test`,
+   sent again if the game server was down or restarted before the room showed it checked. The feed's line of its own kind. *Tested:* `:server:test`,
    `:gateway:test` (the command sent once, after a restart not again); in a running session by the demo.
-6. **The form's rework** (the form's entry in TODO.md): the API's new fields in `shared` (`SessionOptions`,
+6. **Done (2026-12-01): the form's rework** (the form's entry in TODO.md): the API's new fields in `shared` (`SessionOptions`,
    `WorldPlan`, the request), the form in `webApp`, the logic of the bar and the SyncLocks in `shared`'s package
    `web` with its tests. *Tested:* `:shared:jvmTest`, `:server:test`; the page itself in a browser (the web app's
    build isn't in the sandbox's cache: the owner's, or the demo's).
@@ -174,8 +174,13 @@ Maven mirror's login (no new dependency).
 ## Open questions
 
 Answered by the user on 2026-11-30: 1 (a) one location per key; 2 (b) **any one** of a world's keys opens it; 8 (b) the
-slot's name is **`Lockageddon`**; 9 (a) early keys kept; 10 per world. Step 2 is built on these (`apworlds/lockageddon/`);
-the others (3 to 7) are for steps 4 and 5 and still open.
+slot's name is **`Lockageddon`**; 9 (a) early keys kept; 10 per world. Step 2 is built on these (`apworlds/lockageddon/`).
+Answered on 2026-12-01 (steps 3 and 4 are built on them): 3 **a fixed table of names per game word** in the APWorld
+(`Boat 3` for a key to a The Wind Waker world, else `Lockageddon Key 3`; `KEY_WORDS`, with `KeyNames` in `shared` the
+same table); 4 **English everywhere**, like all item names (keys aren't translated: the server builds the name, the API
+carries it as a string); 5 only *Boat* and *Boats* for now, more later; 6 **`Key 2 to {slot}`**, the key's own number
+and no total, and `Key to {slot}` for a world with one key (a SyncLock's: `Keys 2 to A and B`; mixed games `Key and Boat
+for A and B`). 7 **{item} for {player}, handed out for the key to {slot}**, the Lockageddon slot's line (step 5 is built on it). All ten are answered.
 
 The same as in TODO.md's Lockageddon entry, with the recommendation first. Answers go there and here. On 2026-11-29,
 when step 1 was done, none of the ten had been answered (TODO.md's entry still has each as `Open:`).

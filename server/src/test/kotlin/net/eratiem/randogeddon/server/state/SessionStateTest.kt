@@ -4,6 +4,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import net.eratiem.randogeddon.database.SessionEventStore
+import net.eratiem.randogeddon.server.session.handOut
 import net.eratiem.randogeddon.server.session.withoutLogicReason
 import net.eratiem.randogeddon.server.session.withoutLogicReasons
 import net.eratiem.randogeddon.shared.ApiJson
@@ -624,6 +626,200 @@ class SessionStateTest {
       ))
       onSetReply("_read_slot_data_4", element("""{"locks":{"World Key 1":"Alice-Locked"}}"""))
     }
+  }
+
+  /**
+   * A Lockageddon room: slot 5 is the Lockageddon slot. Alice-Locked has two keys (any one opens it), Bob (The Wind
+   * Waker) one, and one key opens Carol (APQuest) and Dave (The Wind Waker) together.
+   */
+  private fun lockageddonSession(): SessionState {
+    val slotInfo = """{"1":{"name":"Alice-Locked","game":"APQuest","type":1},
+                       "2":{"name":"Bob","game":"The Wind Waker","type":1},
+                       "3":{"name":"Carol","game":"APQuest","type":1},
+                       "4":{"name":"Dave","game":"The Wind Waker","type":1},
+                       "5":{"name":"Lockageddon","game":"Lockageddon","type":1}}"""
+    fun connected(slot: Int) = json(
+      """{"cmd":"Connected","team":0,"slot":$slot,"players":[],"slot_info":$slotInfo,
+         "checked_locations":[],"missing_locations":[]}"""
+    )
+    return SessionState { 0L }.apply {
+      onRoomInfo(roomInfo)
+      (1..5).forEach { onConnected(it, connected(it)) }
+      onDataPackage(json(
+        """{"data":{"games":{"APQuest":{"item_name_to_id":{"Sword":100},"location_name_to_id":{}},
+             "The Wind Waker":{"item_name_to_id":{},"location_name_to_id":{}},
+             "Lockageddon":{"item_name_to_id":{"Lockageddon Key 1":7500000,"Lockageddon Key 2":7500001,
+               "Boat 3":7501002,"Lockageddon Key 4":7500003},"location_name_to_id":{}}}}}"""
+      ))
+      onSetReply(
+        "_read_slot_data_5",
+        element(
+          """{"locks":{"Lockageddon Key 1":{"slots":["Alice-Locked"],"location":"Key Location 1","location_id":7600000},
+                        "Lockageddon Key 2":{"slots":["Alice-Locked"],"location":"Key Location 2","location_id":7600001},
+                        "Boat 3":{"slots":["Bob"],"location":"Key Location 3","location_id":7600002},
+                        "Lockageddon Key 4":{"slots":["Carol","Dave"],"location":"Key Location 4","location_id":7600003}}}"""
+        ),
+      )
+    }
+  }
+
+  /** [finder] finds the key [item] (the [index]th the Lockageddon slot receives) at [ts]. */
+  private fun SessionState.keyReceived(item: Long, finder: Int, ts: Long, index: Int) {
+    onPrintJson(json("""{"type":"ItemSend","receiving":5,"item":${item(item.toInt(), 11, finder, 1)}}"""), now = ts)
+    onReceivedItems(5, json("""{"index":$index,"items":[${item(item.toInt(), 11, finder, 1)}]}"""))
+  }
+
+  @Test
+  fun `a Lockageddon room names its keys with the games' words and the number, and any one key opens a world`() {
+    val s = lockageddonSession()
+    assertEquals(setOf(5), s.lockSlots())
+    val summary = s.summary("t", null, emptyMap())
+    assertEquals(listOf("Alice-Locked", "Bob", "Carol", "Dave"), summary.players.map { it.name }) // no Lockageddon slot
+    assertEquals(4 to 4, summary.totals.lockable to summary.totals.lockable)
+    assertEquals(4, summary.totals.locked)
+    // Several keys: numbered; The Wind Waker's own word; a SyncLock's key names both worlds, with the games' words
+    assertEquals("Key 1 to Alice-Locked", s.displayItemName(7500000, 5))
+    assertEquals("Key 2 to Alice-Locked", s.displayItemName(7500001, 5))
+    assertEquals("Boat to Bob", s.displayItemName(7501002, 5))
+    assertEquals("Key and Boat for Carol and Dave", s.displayItemName(7500003, 5))
+    assertEquals("Sword", s.displayItemName(100, 1))
+    // For the Unlock cheat: the first key of each locked world
+    assertEquals(
+      listOf("Alice-Locked" to "Lockageddon Key 1", "Bob" to "Boat 3", "Carol" to "Lockageddon Key 4", "Dave" to "Lockageddon Key 4"),
+      s.lockedSlots().map { it.first to it.second },
+    )
+    assertTrue(s.lockedSlots().all { it.third == "Lockageddon" })
+    // The second of Alice-Locked's keys alone opens it
+    s.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    val open = s.summary("t", null, emptyMap()).players
+    assertTrue(open[0].lock!!.unlocked)
+    assertEquals("Lockageddon Key 2", open[0].lock!!.key)
+    assertEquals(listOf("Bob", "Carol", "Dave"), s.lockedSlots().map { it.first })
+    // One key opens two worlds together
+    s.keyReceived(7500003, finder = 2, ts = 20, index = 1)
+    val after = s.summary("t", null, emptyMap())
+    assertEquals(listOf(true, false, true, true), after.players.map { it.lock!!.unlocked })
+    assertEquals(1, after.totals.locked)
+    val unlock = after.events.last()
+    assertEquals(EventType.UNLOCK, unlock.type)
+    assertEquals("Carol and Dave", unlock.playerName)
+    assertEquals("Key and Boat for Carol and Dave", unlock.itemName)
+    assertEquals(3, unlock.slot)
+  }
+
+  @Test
+  fun `a key found makes its location due once, and not again once sent, checked or after a restart`() {
+    val s = lockageddonSession()
+    assertEquals(emptyList(), s.handoutsDue())
+    s.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    s.keyReceived(7500003, finder = 2, ts = 11, index = 1)
+    // The locations of the keys found (numbers, in order), for the Lockageddon slot
+    assertEquals(
+      listOf(SessionState.Handout("Lockageddon", 7600001), SessionState.Handout("Lockageddon", 7600003)),
+      s.handoutsDue(),
+    )
+    // Sent: not due, until a restart that kept nothing
+    s.markHandoutSent(7600001)
+    assertEquals(listOf(7600003L), s.handoutsDue().map { it.location })
+    // The room shows it checked (read from the room, not the console): not due either
+    s.onRoomUpdate(5, json("""{"cmd":"RoomUpdate","checked_locations":[7600003]}"""))
+    assertEquals(emptyList(), s.handoutsDue())
+
+    // A restart: what was kept comes back with the baseline, the keys are received again when it reconnects
+    val kept = s.keptJson()
+    val again = lockageddonSession()
+    again.loadSaved(kept)
+    again.applySaved()
+    again.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    assertEquals(emptyList(), again.handoutsDue())
+    // The event that wrote it down, replayed on a state that has the baseline of before it
+    val before = lockageddonSession()
+    before.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    assertEquals(1, before.handoutsDue().size)
+    before.onServerEvent(5, 20, SessionEventStore.HANDOUT, """{"location":7600001}""")
+    assertEquals(emptyList(), before.handoutsDue())
+    assertEquals(5L, before.serverCursor)
+    // The game server started again before the room showed it checked: the command may be lost, due again
+    before.onServerEvent(6, 30, SessionEventStore.START, "{}")
+    assertEquals(listOf(7600001L), before.handoutsDue().map { it.location })
+    // Checked by then (the tracker read the room): not again
+    before.onRoomUpdate(5, json("""{"cmd":"RoomUpdate","checked_locations":[7600001]}"""))
+    assertEquals(emptyList(), before.handoutsDue())
+  }
+
+  @Test
+  fun `a key that lies at a key's location is a key found, with no handed-out line besides`() {
+    val s = lockageddonSession().apply {
+      // Key 2's location holds Lockageddon Key 4 for the lock slot itself
+      onLocationInfo(5, json("""{"cmd":"LocationInfo","locations":[${item(7500003, 7600001, 5, 1)}]}"""))
+      keyReceived(7500001, finder = 2, ts = 10, index = 0)
+      onHandout(7600001, now = 20)
+      onPrintJson(json("""{"type":"ItemSend","receiving":5,"item":${item(7500003, 7600001, 5, 1)}}"""), now = 21)
+    }
+    val events = s.summary("t", null, emptyMap()).events
+    assertEquals(0, events.count { it.type == EventType.HANDOUT })
+    assertEquals(2, events.count { it.type == EventType.UNLOCK })
+  }
+
+  @Test
+  fun `the commands go out once, again when no game server took them, and not after a restart`() = kotlinx.coroutines.runBlocking {
+    val sent = mutableListOf<String>()
+    var running = false
+    fun loop(s: SessionState) = kotlinx.coroutines.runBlocking {
+      handOut(s.handoutsDue(), { line -> running.also { if (it) sent += line } }) { s.markHandoutSent(it) }
+    }
+    val s = lockageddonSession()
+    s.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    // No game server runs: nothing is taken, nothing is written down
+    loop(s)
+    assertEquals(emptyList(), sent)
+    assertEquals(1, s.handoutsDue().size)
+    // It runs: the location's number, the slot's name quoted for the console
+    running = true
+    loop(s)
+    loop(s)
+    assertEquals(listOf("""/send_location "Lockageddon" "7600001""""), sent)
+    // A restart: the baseline brings back what was sent
+    val again = lockageddonSession()
+    again.loadSaved(s.keptJson())
+    again.applySaved()
+    again.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    loop(again)
+    assertEquals(1, sent.size)
+  }
+
+  @Test
+  fun `a key's handed-out item has one feed line, its own kind, the Lockageddon slot's`() {
+    fun lineSession() = lockageddonSession().apply {
+      // What the scouting said lies at the location of Lockageddon Key 2: a Sword for Alice-Locked (slot 1)
+      onLocationInfo(5, json("""{"cmd":"LocationInfo","locations":[${item(100, 7600001, 1, 1)}]}"""))
+      keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    }
+    val packet = """{"type":"ItemSend","receiving":1,"item":${item(100, 7600001, 5, 1)}}"""
+    // The tracker's own line first (it has the item handed out), the game server's packet after: one line
+    val first = lineSession()
+    first.onHandout(7600001, now = 30)
+    first.onPrintJson(json(packet), now = 31)
+    val lines = first.summary("t", null, emptyMap()).events.filter { it.type == EventType.HANDOUT }
+    val line = lines.single()
+    assertEquals(
+      listOf("Sword", "Alice-Locked", "Lockageddon", "Alice-Locked"),
+      listOf(line.itemName, line.receiverName, line.senderName, line.playerName),
+    )
+    assertEquals(30L, line.ts)
+    assertEquals(1, line.slot)
+    assertEquals(0, first.summary("t", null, emptyMap()).events.count { it.type == EventType.ITEM })
+    // The packet first, the tracker's record after: still one
+    val second = lineSession()
+    second.onPrintJson(json(packet), now = 31)
+    second.onHandout(7600001, now = 32)
+    assertEquals(1, second.summary("t", null, emptyMap()).events.count { it.type == EventType.HANDOUT })
+    // The packet marks it handed out: not due
+    assertEquals(emptyList(), second.handoutsDue())
+    // Nothing scouted for a location and no packet: no line (the packet makes it when it comes), but it is sent
+    val none = lockageddonSession()
+    none.onHandout(7600002, now = 40)
+    assertEquals(0, none.summary("t", null, emptyMap()).events.count { it.type == EventType.HANDOUT })
   }
 
   @Test

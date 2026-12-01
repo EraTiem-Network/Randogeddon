@@ -25,6 +25,12 @@ object SlotType {
 /** The game of the World Locks apworld (apworlds/world_locks); its slot holds the keys of the locked worlds. */
 const val WORLD_LOCKS_GAME = "World Locks"
 
+/** The game of the Lockageddon apworld (apworlds/lockageddon); its slot holds the keys of the locked worlds. */
+const val LOCKAGEDDON_GAME = "Lockageddon"
+
+/** The games whose slot holds keys: a session made before Lockageddon has World Locks', a new one Lockageddon's. */
+val LOCK_GAMES = setOf(WORLD_LOCKS_GAME, LOCKAGEDDON_GAME)
+
 const val MAX_SESSIONS = 200
 
 /** A session cut by a tracker restart continues if the world is seen again within this time. */

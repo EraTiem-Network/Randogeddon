@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import net.eratiem.randogeddon.shared.GenerateRequest
 import net.eratiem.randogeddon.shared.GenerationProgress
 import net.eratiem.randogeddon.shared.GenerationStage
+import net.eratiem.randogeddon.shared.KeyRange
 import net.eratiem.randogeddon.shared.UploadedYaml
 import org.junit.Assume.assumeFalse
 import java.nio.file.Files
@@ -136,7 +137,7 @@ class GeneratorTest {
   }
 
   @Test
-  fun `the locked worlds become a World Locks slot, the file names are made safe`() = runBlocking {
+  fun `the locked worlds become a Lockageddon slot, the file names are made safe`() = runBlocking {
     generator.generate(
       "brave-otter",
       GenerateRequest(
@@ -144,24 +145,66 @@ class GeneratorTest {
       )
     )
     val seen = root.resolve("seen-0.6.8.txt").readText()
-    assertTrue("game: World Locks" in seen, seen)
+    assertTrue("game: Lockageddon" in seen, seen)
     assertTrue("""locked_worlds: ["Al\"ice", "Bob"]""" in seen, seen)
     assertTrue("early_keys: false" in seen, seen)
     val files = root.resolve("files-0.6.8.txt").readText().lines().filter { it.isNotBlank() }
-    assertEquals(listOf("000-Alice_HK.yaml", "zz-world-locks.yaml"), files)
+    assertEquals(listOf("000-Alice_HK.yaml", "zz-lockageddon.yaml"), files)
   }
 
   @Test
-  fun `with locks, the bundled World Locks is kept with the seed, and a change of it is named`() = runBlocking {
-    val locks = root.resolve("0.6.8/worlds/world_locks").createDirectories()
-    locks.resolve("__init__.py").writeText("# 1.2.0")
-    locks.resolve("archipelago.json").writeText("""{"world_version": "1.2.0"}""")
+  fun `Lockageddon's YAML carries every setting, names as JSON strings`() {
+    val yaml = lockageddonYaml(
+      GenerateRequest(
+        yamls = emptyList(), locked = listOf("Al\"ice", "Bö\\b"), earlyKeys = true,
+        syncLocks = listOf(listOf("Carol", "Dä: ve"), listOf("Eve", "Fay")),
+        keys = KeyRange(1, 3), keysPerSlot = mapOf("Bö\\b" to KeyRange(2), "Carol" to KeyRange(1, 2)),
+        apVersion = "0.6.8",
+      )
+    )
+    assertEquals(
+      """
+      name: Lockageddon
+      game: Lockageddon
+      Lockageddon:
+        locked_worlds: ["Al\"ice", "Bö\\b"]
+        sync_locks: [["Carol", "Dä: ve"], ["Eve", "Fay"]]
+        keys_min: 1
+        keys_max: 3
+        keys_per_slot:
+          "Bö\\b": "2"
+          "Carol": "1-2"
+        early_keys: true
+        progression_balancing: 50
+        accessibility: full
+
+      """.trimIndent(),
+      yaml,
+    )
+    val set = lockageddonYaml(GenerateRequest(emptyList(), progressionBalancing = 0, accessibility = "minimal", apVersion = "0.6.8"))
+    assertTrue("  progression_balancing: 0\n  accessibility: minimal\n" in set, set)
+    // Only SyncLocks: the locked list is empty but the request still has locks
+    val only = GenerateRequest(emptyList(), syncLocks = listOf(listOf("A", "B")), apVersion = "0.6.8")
+    assertTrue(only.hasLocks())
+    assertFalse(GenerateRequest(emptyList(), apVersion = "0.6.8").hasLocks())
+    assertTrue("locked_worlds: []" in lockageddonYaml(only))
+    assertTrue("keys_per_slot: {}" in lockageddonYaml(only))
+  }
+
+  @Test
+  fun `with locks, the bundled Lockageddon is kept with the seed, and a change of it is named`() = runBlocking {
+    val locks = root.resolve("0.6.8/worlds/lockageddon").createDirectories()
+    locks.resolve("__init__.py").writeText("# 1.0.0")
+    locks.resolve("archipelago.json").writeText("""{"world_version": "1.0.0"}""")
+    // World Locks stays for the seeds made with it: its hash is read as before, but a new seed doesn't keep it
+    val old = root.resolve("0.6.8/worlds/world_locks").createDirectories()
+    old.resolve("__init__.py").writeText("# 1.2.0")
     locks.resolve("__pycache__").createDirectories().resolve("__init__.cpython-312.pyc").writeText("compiled")
     generator.generate("brave-otter", GenerateRequest(listOf(UploadedYaml("a.yaml", "name: A")), locked = listOf("A"), apVersion = "0.6.8"))
     generator.generate("quiet-fox", GenerateRequest(listOf(UploadedYaml("a.yaml", "name: A")), apVersion = "0.6.8"))
     val stages = SpoilerStages(SessionDirs(data))
     val kept = stages.read("brave-otter")!!.apworlds
-    assertEquals(setOf(BUNDLED_WORLD_LOCKS), kept.keys)
+    assertEquals(setOf(BUNDLED_LOCKAGEDDON), kept.keys)
     // Without locks it isn't part of the seed
     assertEquals(emptyMap(), stages.read("quiet-fox")!!.apworlds)
     val apworlds = Apworlds(archipelago, data.resolve("apworlds"), null)
@@ -170,8 +213,13 @@ class GeneratorTest {
     locks.resolve("__pycache__/__init__.cpython-312.pyc").writeText("compiled again")
     locks.resolve("docs").createDirectories().resolve("setup_en.md").writeText("docs")
     assertNull(apworlds.changedSince("0.6.8", kept))
-    locks.resolve("__init__.py").writeText("# 1.3.0")
-    assertEquals(BUNDLED_WORLD_LOCKS, apworlds.changedSince("0.6.8", kept))
+    locks.resolve("__init__.py").writeText("# 1.1.0")
+    assertEquals(BUNDLED_LOCKAGEDDON, apworlds.changedSince("0.6.8", kept))
+    // A seed made with World Locks: its own hash, until its APWorld changes
+    val before = mapOf(BUNDLED_WORLD_LOCKS to bundledWorldLocks(root.resolve("0.6.8"))!!)
+    assertNull(apworlds.changedSince("0.6.8", before))
+    old.resolve("__init__.py").writeText("# 1.3.0")
+    assertEquals(BUNDLED_WORLD_LOCKS, apworlds.changedSince("0.6.8", before))
     // A seed of before keeps none: allowed
     assertNull(apworlds.changedSince("0.6.8", emptyMap()))
   }

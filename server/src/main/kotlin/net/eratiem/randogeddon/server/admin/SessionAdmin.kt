@@ -62,6 +62,7 @@ import net.eratiem.randogeddon.shared.YamlWorld
 import net.eratiem.randogeddon.shared.InspectResult
 import net.eratiem.randogeddon.shared.LogLines
 import net.eratiem.randogeddon.shared.NewSessionView
+import net.eratiem.randogeddon.shared.KeyRange
 import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.shared.SlotPlayersRequest
 import net.eratiem.randogeddon.server.session.Room
@@ -484,14 +485,11 @@ class SessionAdmin(
       throw SessionProblem(HttpStatusCode.BadRequest, Problem.RELEASE_UNSUPPORTED, "version" to version, "versions" to versions.joinToString())
     }
 
-    val locked = if (uploaded != null) emptyList() else when (val open = request.options.openSlots) {
-      null -> plans.values.filter { it.locked }.map { it.name }
-      else -> if (plans.values.any { it.random }) pickMixed(plans.values.toList(), open, random) else pickLocked(plans.keys.toList(), open, random)
-    }
-    // Someone has to start: the keys are found in the open slots
-    if (locked.size >= plans.size) throw SessionProblem(HttpStatusCode.BadRequest, Problem.ONE_OPEN)
-    // With locks the seed gets a World Locks slot of its own name, and Archipelago takes each name once
-    if (locked.isNotEmpty()) found.firstOrNull { PlayerYamls.isLocksSlot(it.name) }?.let {
+    val plan = if (uploaded != null) LockPlan() else planLocks(plans, request.options, random)
+    val (locked, syncGroups, keys, keysPerSlot) = plan
+    val options = request.options
+    // With locks the seed gets a Lockageddon slot of its own name, and Archipelago takes each name once
+    if (locked.isNotEmpty() || syncGroups.isNotEmpty()) found.firstOrNull { PlayerYamls.isLocksSlot(it.name) }?.let {
       throw SessionProblem(HttpStatusCode.BadRequest, Problem.YAML_LOCKS_SLOT, "file" to it.fileName, "name" to it.name)
     }
     logger.info("{} creates session {}: {} slots, {} players, Archipelago {}", admin, id, plans.size, people.size, version)
@@ -507,7 +505,9 @@ class SessionAdmin(
         val generated = gameServer.generate(
           id,
           GenerateRequest(
-            request.yamls, locked, request.options.earlyKeys, version, games,
+            request.yamls, locked, request.options.earlyKeys, syncLocks = syncGroups, keys = keys, keysPerSlot = keysPerSlot,
+            progressionBalancing = options.locksProgressionBalancing, accessibility = options.locksAccessibility,
+            apVersion = version, games = games,
             plando = request.options.plando, skipBalancing = request.options.skipBalancing, race = request.options.race,
           ),
         )
@@ -733,20 +733,78 @@ internal fun pickLocked(slots: List<String>, open: Int, random: Random): List<St
   return slots.filter { it !in openSlots }
 }
 
+/** What the locks of a new session come to: who starts locked, the SyncLocks, the keys (see [planLocks]). */
+internal data class LockPlan(
+  val locked: List<String> = emptyList(),
+  val syncGroups: List<List<String>> = emptyList(),
+  val keys: KeyRange = KeyRange(1),
+  val keysPerSlot: Map<String, KeyRange> = emptyMap(),
+)
+
+/**
+ * The locks of a new session from the form's [plans] and [options]: the SyncLock groups (the slots of one number: at
+ * least two each; they are locked and left out of the picking), which of the others start locked (as the plans say, or
+ * picked by chance), and the keys: the session's number for every locked world, a slot's own for it (for a SyncLock
+ * the first of its slots that has one: the APWorld takes one name for it).
+ */
+internal fun planLocks(plans: Map<String, WorldPlan>, options: SessionOptions, random: Random): LockPlan {
+  val syncGroups = plans.values.filter { it.syncLock != null }.groupBy { it.syncLock!! }.toSortedMap().map { (number, group) ->
+    if (group.size < 2) throw SessionProblem(HttpStatusCode.BadRequest, Problem.SYNC_LOCK_ALONE, "n" to number)
+    group.map { it.name }
+  }
+  val syncSlots = syncGroups.flatten().toSet()
+  val pickable = plans.filterKeys { it !in syncSlots }
+  val locked = when (val open = options.openSlots) {
+    null -> pickable.values.filter { it.locked }.map { it.name }
+    else -> if (pickable.values.any { it.random }) {
+      pickMixed(pickable.values.toList(), open, random, options.openByChance, lockedElsewhere = syncSlots.size)
+    } else pickLocked(pickable.keys.toList(), open, random)
+  }
+  // Someone has to start: the keys are found in the open slots
+  if (locked.size + syncSlots.size >= plans.size) throw SessionProblem(HttpStatusCode.BadRequest, Problem.ONE_OPEN)
+  val keys = KeyRange(options.keysMin, options.keysMax)
+  val keysPerSlot = (locked.map { listOf(it) } + syncGroups).mapNotNull { group ->
+    group.firstNotNullOfOrNull { name -> plans.getValue(name).keys?.let { name to it } }
+  }.toMap()
+  (listOf(keys) + plans.values.mapNotNull { it.keys }).firstOrNull { !it.isValid }?.let {
+    throw SessionProblem(
+      HttpStatusCode.BadRequest, Problem.KEYS_RANGE, "least" to it.min, "most" to it.max, "max" to KeyRange.MAX_KEYS_A_WORLD,
+    )
+  }
+  if (options.locksProgressionBalancing !in 0..99 || options.locksAccessibility !in LOCKS_ACCESSIBILITY) {
+    throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_POSSIBLE)
+  }
+  return LockPlan(locked, syncGroups, keys, keysPerSlot)
+}
+
+/** The locks' accessibility values the form offers (Archipelago's `full` and `minimal`). */
+private val LOCKS_ACCESSIBILITY = setOf("full", "minimal")
+
 /**
  * Mixed locks: the slots that aren't [WorldPlan.random] start open or locked as they say; of the random ones, as many
- * start open as make [open] in all, picked at random, and the rest are locked. At least one slot starts open.
+ * start open as make a number in all that is picked at random from [openAsked] (at least) up to the most the form's bar
+ * allows (so [openAsked] at the bar's end is exact), or with [byChance] from the bar's start; the rest are locked. At
+ * least one slot starts open.
  */
-internal fun pickMixed(plans: List<WorldPlan>, open: Int, random: Random): List<String> {
+internal fun pickMixed(
+  plans: List<WorldPlan>, openAsked: Int, random: Random, byChance: Boolean = false, lockedElsewhere: Int = 0,
+): List<String> {
   val sure = plans.count { !it.random && !it.locked }
   val pool = plans.filter { it.random }.map { it.name }
   val least = maxOf(1, sure)
-  if (open < least || open > sure + pool.size) {
+  // The form's bar: from [least] (one open slot at least, or those set open) to its most, one less than all of the
+  // slots left to chance unless another slot is locked for sure (a SyncLock's too)
+  val lockedForSure = plans.count { !it.random && it.locked } + lockedElsewhere
+  val most = sure + pool.size - if (lockedForSure == 0) 1 else 0
+  if (byChance && most < least || !byChance && (openAsked < least || openAsked > sure + pool.size)) {
     throw SessionProblem(
       HttpStatusCode.BadRequest, Problem.MIXED_RANGE,
-      "sure" to sure, "chance" to pool.size, "least" to least, "most" to sure + pool.size,
+      "sure" to sure, "chance" to pool.size, "least" to least, "most" to maxOf(most, if (byChance) least else sure + pool.size),
     )
   }
+  // At least the bar's value: any number from it up to the most, picked at random (by chance: from the bar's start)
+  val from = if (byChance) least else openAsked
+  val open = from + random.nextInt(maxOf(most, from) - from + 1)
   val picked = pool.shuffled(random).take(open - sure).toSet()
   return plans.filter { if (it.random) it.name !in picked else it.locked }.map { it.name }
 }

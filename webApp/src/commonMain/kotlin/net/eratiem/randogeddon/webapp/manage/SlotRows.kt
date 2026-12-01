@@ -84,6 +84,9 @@ internal fun WorldRow(
   onInvite: suspend (String) -> UserRef?,
   lock: @Composable () -> Unit,
   onUsers: (List<String>) -> Unit,
+  /** More of the locks' settings of the slot (its SyncLock, its keys), on a line below its name, if [hasLockExtras]. */
+  hasLockExtras: Boolean = false,
+  lockExtras: @Composable () -> Unit = {},
 ) {
   val p = LocalPalette.current
   val t = LocalTexts.current
@@ -100,6 +103,9 @@ internal fun WorldRow(
         lock()
         Check(t.sessionAdmin.openCheck, open, t.sessionAdmin.openTip) { onOpen(it) }
         Check(hostedLabel, hosted, t.sessionAdmin.hostedTip) { yes -> if (yes) asking = true else onHosted(false) }
+      }
+      if (hasLockExtras) {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) { lockExtras() }
       }
       if (asking) {
         Confirm(t.sessionAdmin.hostedQuestion, t.sessionAdmin.yesHosted, danger = false,

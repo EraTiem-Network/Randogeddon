@@ -154,12 +154,14 @@ class Apworlds(private val archipelago: Archipelago, private val library: Path, 
     uploads(version).firstOrNull { it.name == name } ?: manualFiles().firstOrNull { it.name == name }
 
   /**
-   * What a seed's state keeps of the APWorld [name] for [version] now: its file's SHA-256, or of the World Locks the
-   * image brings ([BUNDLED_WORLD_LOCKS]) its own hash; `null`: there is none.
+   * What a seed's state keeps of the APWorld [name] for [version] now: its file's SHA-256, or of the World Locks or
+   * Lockageddon the image brings ([BUNDLED_WORLD_LOCKS], [BUNDLED_LOCKAGEDDON]) its own hash; `null`: there is none.
    */
-  internal fun hashOf(version: String, name: String): String? =
-    if (name == BUNDLED_WORLD_LOCKS) runCatching { bundledWorldLocks(archipelago.home(version)) }.getOrNull()
-    else fileOf(version, name)?.let(::sha256)
+  internal fun hashOf(version: String, name: String): String? = when (name) {
+    BUNDLED_WORLD_LOCKS -> runCatching { bundledWorldLocks(archipelago.home(version)) }.getOrNull()
+    BUNDLED_LOCKAGEDDON -> runCatching { bundledLockageddon(archipelago.home(version)) }.getOrNull()
+    else -> fileOf(version, name)?.let(::sha256)
+  }
 
   suspend fun upload(upload: ApworldUpload): ApworldResults {
     beforeChange()

@@ -100,15 +100,25 @@ interface SessionAdminTexts {
   fun notAdded(problem: String): String
   val stepPlayers: String
   val playersHint: String
+  /** The checkbox that turns the locks on. */
   val locks: String
-  val lockChoose: String
-  val lockRandom: String
-  val lockMixed: String
+  /** The bar: how many slots start open in all at least. */
   val startOpen: String
   fun openOf(open: Int, n: Int): String
-  /** Where locks are chosen: the [keys] filler items the keys take from the other worlds (one a locked world). */
-  fun fillersTaken(keys: Int): String
-  val startsLocked: String
+  /** The number of slots that start open is picked by chance within the bar's range. */
+  val openByChance: String
+  val locksBalancing: String
+  val locksAccessibility: String
+  /** The SyncLock drop-down's entries: none, and `SyncLock n`. */
+  val syncLockNone: String
+  fun syncLockName(n: Int): String
+  /** The form's refusal: SyncLock [n] has a single slot. */
+  fun syncLockAlone(n: Int): String
+  val keysLeast: String
+  val keysMost: String
+  /** A slot's own number of keys: the entry that uses the session's. */
+  val keysDefault: String
+  val keysOfSlot: String
   val stepOptions: String
   val pointHintsCheck: String
   val automaticHintsCheck: String
@@ -335,16 +345,19 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val playersHint =
     "One slot per YAML. A slot can have several players (they play it together). Someone without an account is " +
       "invited by e-mail."
-  override val locks = "Locks"
-  override val lockChoose = "Choose per slot"
-  override val lockRandom = "Random"
-  override val lockMixed = "Mixed"
-  override val startOpen = "Start open"
+  override val locks = "Use locks"
+  override val startOpen = "At least open at the start"
   override fun openOf(open: Int, n: Int) = "$open of $n slots"
-  override fun fillersTaken(keys: Int) =
-    if (keys == 1) "The key takes the place of 1 filler item of the other worlds (one for each locked world)."
-    else "The keys take the place of $keys filler items of the other worlds (one for each locked world)."
-  override val startsLocked = "starts locked"
+  override val openByChance = "Pick that number by chance"
+  override val locksBalancing = "Locks' progression balancing"
+  override val locksAccessibility = "Locks' accessibility"
+  override val syncLockNone = "No SyncLock"
+  override fun syncLockName(n: Int) = "SyncLock $n"
+  override fun syncLockAlone(n: Int) = "SyncLock $n has only one slot: give it a second one or take it out."
+  override val keysLeast = "Keys per locked slot, at least"
+  override val keysMost = "at most"
+  override val keysDefault = "Keys: as set above"
+  override val keysOfSlot = "Keys"
   override val stepOptions = "3. Options"
   override val pointHintsCheck = "Point hints"
   override val automaticHintsCheck = "Automatic hints"
@@ -610,16 +623,19 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val playersHint =
     "Ein Slot pro YAML. Ein Slot kann mehrere Spieler haben (sie spielen ihn zusammen). Wer noch kein Konto hat, " +
       "wird per E-Mail eingeladen."
-  override val locks = "Sperren"
-  override val lockChoose = "Je Slot wählen"
-  override val lockRandom = "Zufällig"
-  override val lockMixed = "Gemischt"
-  override val startOpen = "Offen starten"
+  override val locks = "Sperren verwenden"
+  override val startOpen = "Mindestens offen am Start"
   override fun openOf(open: Int, n: Int) = "$open von $n Slots"
-  override fun fillersTaken(keys: Int) =
-    if (keys == 1) "Der Schlüssel nimmt den Platz von 1 Füll-Item der anderen Welten ein (eines je gesperrter Welt)."
-    else "Die Schlüssel nehmen den Platz von $keys Füll-Items der anderen Welten ein (eines je gesperrter Welt)."
-  override val startsLocked = "startet gesperrt"
+  override val openByChance = "Diese Zahl zufällig wählen"
+  override val locksBalancing = "Progression Balancing der Sperren"
+  override val locksAccessibility = "Erreichbarkeit der Sperren"
+  override val syncLockNone = "Keine SyncLock"
+  override fun syncLockName(n: Int) = "SyncLock $n"
+  override fun syncLockAlone(n: Int) = "SyncLock $n hat nur einen Slot: gib ihr einen zweiten oder nimm sie heraus."
+  override val keysLeast = "Schlüssel je gesperrtem Slot, mindestens"
+  override val keysMost = "höchstens"
+  override val keysDefault = "Schlüssel: wie oben"
+  override val keysOfSlot = "Schlüssel"
   override val stepOptions = "3. Optionen"
   override val pointHintsCheck = "Punkte-Hinweise"
   override val automaticHintsCheck = "Automatische Hinweise"

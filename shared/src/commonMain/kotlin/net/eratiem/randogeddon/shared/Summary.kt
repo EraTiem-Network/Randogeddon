@@ -268,6 +268,12 @@ enum class EventType {
   @SerialName("countdown") COUNTDOWN,
   /** A world's key was found; [FeedEvent.slot] is the unlocked world, [FeedEvent.sender] who found it. */
   @SerialName("unlock") UNLOCK,
+  /**
+   * What a key hands out: the item at the Lockageddon slot's location that the game server checked once the key was
+   * found. [FeedEvent.sender] is the Lockageddon slot (it is its location), [FeedEvent.receiver] who gets the item,
+   * [FeedEvent.slot] and [FeedEvent.playerName] the world(s) of the key.
+   */
+  @SerialName("handout") HANDOUT,
   /** An admin cheated from the admin panel; [FeedEvent.message] says who and what. */
   @SerialName("cheat") CHEAT,
   /**
