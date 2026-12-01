@@ -138,6 +138,8 @@ internal object EnglishProblems : ProblemTexts {
       RANDOM_MAX_OPEN -> "With ${a("slots")} slots, at most ${a("max")} can start open for random locks"
       MIXED_RANGE -> "With ${a("sure")} slots open for sure and ${a("chance")} left to chance, between ${a("least")} and " +
         "${a("most")} can start open"
+      SYNC_LOCK_ALONE -> "SyncLock ${a("n")} has only one slot: a SyncLock needs at least two, or none"
+      KEYS_RANGE -> "${a("least")} to ${a("most")} keys isn't possible: between 1 and ${a("max")}, the least not above the most"
       GENERATION_FAILED -> "Generation failed. Perhaps a game isn't supported by this Archipelago release, or a YAML has an " +
         "option it doesn't know. Generate.py said:"
       GENERATION_SUSPECTS -> "Generation failed, possibly because of:\n${a("suspects")}\n\nGenerate.py said:"
@@ -331,6 +333,8 @@ internal object GermanProblems : ProblemTexts {
       RANDOM_MAX_OPEN -> "Bei ${a("slots")} Slots können mit zufälligen Sperren höchstens ${a("max")} offen starten"
       MIXED_RANGE -> "Mit ${a("sure")} sicher offenen Slots und ${a("chance")} dem Zufall überlassenen können zwischen " +
         "${a("least")} und ${a("most")} offen starten"
+      SYNC_LOCK_ALONE -> "SyncLock ${a("n")} hat nur einen Slot: Eine SyncLock braucht mindestens zwei oder keinen"
+      KEYS_RANGE -> "${a("least")} bis ${a("most")} Schlüssel gehen nicht: zwischen 1 und ${a("max")}, der kleinste nicht über dem größten"
       GENERATION_FAILED -> "Das Generieren ist fehlgeschlagen. Vielleicht unterstützt dieses Archipelago-Release ein Spiel " +
         "nicht, oder eine YAML hat eine Option, die es nicht kennt. Generate.py sagte:"
       GENERATION_SUSPECTS -> "Das Generieren ist fehlgeschlagen, möglicherweise wegen:\n${a("suspects")}\n\nGenerate.py sagte:"

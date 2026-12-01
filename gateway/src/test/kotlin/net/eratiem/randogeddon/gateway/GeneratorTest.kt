@@ -175,10 +175,14 @@ class GeneratorTest {
           "Bö\\b": "2"
           "Carol": "1-2"
         early_keys: true
+        progression_balancing: 50
+        accessibility: full
 
       """.trimIndent(),
       yaml,
     )
+    val set = lockageddonYaml(GenerateRequest(emptyList(), progressionBalancing = 0, accessibility = "minimal", apVersion = "0.6.8"))
+    assertTrue("  progression_balancing: 0\n  accessibility: minimal\n" in set, set)
     // Only SyncLocks: the locked list is empty but the request still has locks
     val only = GenerateRequest(emptyList(), syncLocks = listOf(listOf("A", "B")), apVersion = "0.6.8")
     assertTrue(only.hasLocks())

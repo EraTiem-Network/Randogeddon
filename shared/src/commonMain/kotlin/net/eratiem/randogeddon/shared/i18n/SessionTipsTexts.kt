@@ -5,11 +5,12 @@ interface SessionTips {
   val players: String
   val invite: String
   val locks: String
-  /** The lock modes' names with what they mean. */
-  val lockModes: List<Pair<String, String>>
   val openSlots: String
-  val startsLocked: String
-  val lastOpen: String
+  val openByChance: String
+  val locksBalancing: String
+  val locksAccessibility: String
+  val syncLock: String
+  val keys: String
   val lockSwitch: String
   val pointHints: String
   val autoHints: String
@@ -42,18 +43,21 @@ internal object EnglishSessionTips : SessionTips {
     "slot password. Someone without an account: type their e-mail address to invite them."
   override val invite = "An invitation mail with a link, valid for 7 days: they choose their name and password themselves. " +
     "The name you give is only a suggestion; until they sign up, sessions show them by it."
-  override val locks = "A locked slot can't be played until its key is found, somewhere in another slot (World Locks). " +
-    "At least one slot starts open."
-  override val lockModes = listOf(
-    "Choose" to "Tick \"starts locked\" for each slot that waits for its key.",
-    "Random" to "The given number of slots, picked at random, start open; all others start locked.",
-    "Mixed" to "Each slot starts open, starts locked, or is left to chance (its switch: left, right, middle). The " +
-      "slider says how many slots start open in all.",
-  )
-  override val openSlots = "How many slots start open in all; at least one. Which of the slots left to chance is " +
-    "picked at random when the session is generated."
-  override val startsLocked = "This slot waits for its key, which lies somewhere in another slot."
-  override val lastOpen = "The last slot that starts open: someone has to start, and the keys lie in the open slots."
+  override val locks = "A locked slot can't be played until one of its keys is found, somewhere in another slot " +
+    "(Lockageddon). At least one slot starts open. Each slot's switch: open, left to chance, or locked."
+  override val openSlots = "How many of the slots left to chance start open; at least one slot starts open in all. " +
+    "Which ones is picked at random when the session is generated."
+  override val openByChance = "The number of slots left to chance that start open is itself picked by chance, " +
+    "anywhere in the slider's range."
+  override val locksBalancing = "Archipelago's progression balancing for the locks' slot (0 to 99, 50 is its " +
+    "default): how much it moves progression items to earlier spheres."
+  override val locksAccessibility = "Archipelago's accessibility for the locks' slot: full needs every location " +
+    "reachable, minimal only what the goal needs."
+  override val syncLock = "Slots with the same SyncLock open together: one key opens all of them. A SyncLock needs " +
+    "at least two slots. A SyncLock slot is locked."
+  override val keys = "Several keys a locked slot: any one of them opens it. The number is picked by chance for " +
+    "each slot between the least and the most; a slot's own entry replaces it for that slot (for a SyncLock, name " +
+    "one of its slots)."
   override val lockSwitch = "Left: starts open. Middle: left to chance. Right: starts locked, as long as another slot " +
     "can still start open."
   override val pointHints = "Players buy hints with !hint in their client and pay with points they earn by checking " +
@@ -124,19 +128,22 @@ internal object GermanSessionTips : SessionTips {
     "und sein Slot-Passwort. Jemand ohne Konto: Gib die E-Mail-Adresse ein, um die Person einzuladen."
   override val invite = "Eine Einladungsmail mit einem Link, 7 Tage gültig: Namen und Passwort wählt die Person selbst. " +
     "Der Name, den du angibst, ist nur ein Vorschlag; bis zur Registrierung zeigen Sessions sie damit."
-  override val locks = "Ein gesperrter Slot kann erst gespielt werden, wenn sein Schlüssel gefunden ist, irgendwo in " +
-    "einem anderen Slot (World Locks). Mindestens ein Slot startet offen."
-  override val lockModes = listOf(
-    "Wählen" to "Hake \"startet gesperrt\" bei jedem Slot an, der auf seinen Schlüssel wartet.",
-    "Zufällig" to "Die angegebene Zahl an Slots, zufällig gewählt, startet offen; alle anderen starten gesperrt.",
-    "Gemischt" to "Jeder Slot startet offen, startet gesperrt oder bleibt dem Zufall überlassen (sein Schalter: " +
-      "links, rechts, Mitte). Der Regler sagt, wie viele Slots insgesamt offen starten.",
-  )
-  override val openSlots = "Wie viele Slots insgesamt offen starten; mindestens einer. Welche der dem Zufall " +
-    "überlassenen das sind, wird beim Generieren der Session zufällig gewählt."
-  override val startsLocked = "Dieser Slot wartet auf seinen Schlüssel, der irgendwo in einem anderen Slot liegt."
-  override val lastOpen = "Der letzte Slot, der offen startet: Jemand muss anfangen, und die Schlüssel liegen in den " +
-    "offenen Slots."
+  override val locks = "Ein gesperrter Slot kann erst gespielt werden, wenn einer seiner Schlüssel gefunden ist, " +
+    "irgendwo in einem anderen Slot (Lockageddon). Mindestens ein Slot startet offen. Der Schalter jedes Slots: " +
+    "offen, dem Zufall überlassen oder gesperrt."
+  override val openSlots = "Wie viele der dem Zufall überlassenen Slots offen starten; insgesamt startet mindestens " +
+    "ein Slot offen. Welche, wird beim Generieren der Session zufällig gewählt."
+  override val openByChance = "Die Zahl der dem Zufall überlassenen Slots, die offen starten, wird selbst zufällig " +
+    "gewählt, irgendwo im Bereich des Reglers."
+  override val locksBalancing = "Archipelagos Progression Balancing für den Slot der Sperren (0 bis 99, 50 ist der " +
+    "Standard): wie stark er Progression-Items in frühere Sphären verschiebt."
+  override val locksAccessibility = "Archipelagos Erreichbarkeit für den Slot der Sperren: full verlangt, dass jeder " +
+    "Ort erreichbar ist, minimal nur, was das Ziel braucht."
+  override val syncLock = "Slots mit derselben SyncLock öffnen sich zusammen: Ein Schlüssel öffnet alle. Eine " +
+    "SyncLock braucht mindestens zwei Slots. Ein SyncLock-Slot ist gesperrt."
+  override val keys = "Mehrere Schlüssel je gesperrtem Slot: Jeder einzelne öffnet ihn. Die Zahl wird für jeden Slot " +
+    "zufällig zwischen dem Kleinsten und dem Größten gewählt; der eigene Eintrag eines Slots ersetzt sie für ihn " +
+    "(bei einer SyncLock nenne einen ihrer Slots)."
   override val lockSwitch = "Links: startet offen. Mitte: dem Zufall überlassen. Rechts: startet gesperrt, solange " +
     "noch ein anderer Slot offen starten kann."
   override val pointHints = "Spieler kaufen Hinweise mit !hint in ihrem Client und zahlen mit Punkten, die sie fürs " +

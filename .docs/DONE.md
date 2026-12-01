@@ -1786,3 +1786,21 @@ games' real map images moved to Later.*
   (`TextsTest`). `:gateway:test` is unchanged (the console command and its route existed). Not run here: a running
   session, whether the game server's ItemSend packet reaches the tracker with no client connected as the slot (the
   tracker's own line covers it), the feed on the page (not built here)
+- [x] Lockageddon step 6, the new session's form reworked (asked for on 2026-11-23): the locks' drop-down is gone, a
+  checkbox turns the locks on and each slot's three-stop switch (open, left to chance, locked) stays; the bar is the
+  number of the slots left to chance that start open (least 1, or 0 once a slot is open for sure; most one less than
+  they are, unless a slot is locked for sure or in a SyncLock: then all of them may), with a checkbox to have that number
+  itself picked by chance within the bar's range (the tracker picks it, `pickMixed`); the locks' progression balancing
+  (0 to 99) and accessibility (`full`/`minimal`) go to the Lockageddon slot's YAML; SyncLocks: a drop-down per slot
+  (*No SyncLock*, *SyncLock 1*, …) that grows by itself as the owner described (a new number once the highest has two
+  slots, not offered to a slot that would leave a group of two; numbers closed up; *Generate* waits while a SyncLock has
+  one slot); keys: the session's least and most for every locked slot (the number is picked per world within it, Q10) and
+  a drop-down per locked or SyncLock slot for its own (`1`, `2`, `3`, `4`, `1-2`, `1-3`, `2-4`). The "keys take fillers"
+  note is gone (they don't any more). API: `SessionOptions` `openByChance`, `locksProgressionBalancing`,
+  `locksAccessibility`, `keysMin`, `keysMax`; `WorldPlan` `syncLock`, `keys`; `GenerateRequest` `progressionBalancing`,
+  `accessibility`; problems `SYNC_LOCK_ALONE` and `KEYS_RANGE` (EN/DE); the server's `planLocks` makes the locked slots,
+  SyncLock groups and keys of a creation (a SyncLock's slots are locked and outside the picking). Pure logic in
+  `shared/.../web/LockForm.kt` (`LockForm`, `SyncLocks`) with `LockFormTest`; `SessionAdminTest` covers `planLocks`
+  and the pick by chance; `GeneratorTest` the YAML with balancing and accessibility. Every new text is in English and
+  German. Not tried: the page itself (the web app can't be built here: `NewSession.kt` and `SlotRows.kt` are written
+  without a compiler, so the first Wasm build may name a slip), nor a real generation with SyncLocks and several keys

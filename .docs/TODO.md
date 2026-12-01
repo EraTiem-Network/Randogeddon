@@ -64,7 +64,9 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       item), step 6 (the form), step 7 (docs and the demo)
     - Decided by the owner on 2026-12-01 (Q7): the feed's new line for the item a key hands out is
       *{item} for {player}, handed out for the key to {slot}*, the Lockageddon slot's line
-    - Step 5 done (2026-12-01): see DONE.md. Left of the plan: step 6 (the form), step 7 (docs and the demo)
+    - Step 5 done (2026-12-01): see DONE.md
+    - Step 6 done (2026-12-01): the form's rework, see DONE.md; the page itself isn't tried (no web build here): to
+      look at in a browser, in light and dark and at phone width. Left of the plan: step 7 (docs and the demo)
 
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
@@ -128,30 +130,12 @@ phases (1 to 23) are in [DONE.md](DONE.md).
           last activity
     - [ ] A button with which someone pins themselves to the top
 - [ ] Avatars (asked for on 2026-11-23): for slots and games, and for users
-- [ ] The locks in the new session's form, reworked for Lockageddon (asked for on 2026-11-23): the locks' drop-down goes, only the
-      mixed mode stays:
-    - a checkbox that turns locking on
-    - the mixed mode as it is (each world set locked, unlocked or random)
-    - a bar for the random ones: how many of them start unlocked at least. Its least: 1, or 0 if at least one world
-      is set unlocked; its most: the number of random worlds minus 1 (all of them open would make random pointless)
-    - an option to have that number itself picked by chance within the bar's range
-    - settings for the locks' progression balancing and accessibility (shown when locks are used)
-    - (added on 2026-11-23, after a look at SlotLock, which is not used:) the keys without removing other games'
-      fillers: the Locks slot with locations of its own that hold ordinary pool items, handed out by the game
-      server itself (its console's `/send_location`, which the gateway can send: no client that has to run); until
-      then the form says how many fillers the keys take, and a generation without enough of them is refused with
-      that reason
-    - worlds that open together, a SyncLock: a drop-down *SyncLock 1*, *SyncLock 2*, … per slot, which grows by
-      itself. Once *SyncLock 1* is set on two slots, *SyncLock 2* is offered, to the other slots only (not to the
-      two that make up *SyncLock 1*). With a third slot in it, all of its slots are offered every other SyncLock
-      there is (one of them switching still leaves two). A SyncLock with a single slot can't be generated: taking
-      one of a SyncLock's last two slots out of it blocks *Generate* until it has two again or none. A SyncLock
-      that loses all its slots is gone, and every higher one moves down a number (*SyncLock 2* becomes
-      *SyncLock 1*): no gaps in the numbers (the user, 2026-11-23)
-    - several keys a world: a fixed number or a range picked by chance, for all worlds or per slot
-    - Open (2026-11-29, with the plan): the range picked by chance once for all worlds or for each world.
-      Recommended: for each world, within the range set for it. The rework is step 6 of
-      [LOCKAGEDDON.md](LOCKAGEDDON.md)
+- [ ] World Locks packed as a sealed `.apworld` in the image's `worlds/` (the owner on 2026-12-01: "Pack it as a .apworld
+      in worlds/ as its own step after the form (round 3)"): `kotlin.Dockerfile` zips `apworlds/world_locks/` into
+      `worlds/world_locks.apworld`; the seeds' bundled hash (`bundledWorldLocks`) must read the zip's entries by the same
+      relative paths (without the top-level folder) so that it stays the same for every seed already made, and a running
+      World Locks session must be tried after the deploy. The Dockerfile step and Archipelago loading it can't be tried
+      in the sandbox
 - [ ] What Archipelago's processes reach on the network, with the per-session users below (the user on
       2026-11-23): code of an uploaded APWorld can still open connections to the internet, the database's port
       and the tracker (0.23.4's D23, 0.23.6's S13, 0.23.7's C17 and C18); the gateway's internal API bound to

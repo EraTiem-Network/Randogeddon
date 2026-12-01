@@ -90,7 +90,7 @@ Archipelago is said, and is then the owner's (or the demo's) to try.
    `/send_location` for its location once; written down so a restart or a second look doesn't send it again, and
    sent again if the game server was down or restarted before the room showed it checked. The feed's line of its own kind. *Tested:* `:server:test`,
    `:gateway:test` (the command sent once, after a restart not again); in a running session by the demo.
-6. **The form's rework** (the form's entry in TODO.md): the API's new fields in `shared` (`SessionOptions`,
+6. **Done (2026-12-01): the form's rework** (the form's entry in TODO.md): the API's new fields in `shared` (`SessionOptions`,
    `WorldPlan`, the request), the form in `webApp`, the logic of the bar and the SyncLocks in `shared`'s package
    `web` with its tests. *Tested:* `:shared:jvmTest`, `:server:test`; the page itself in a browser (the web app's
    build isn't in the sandbox's cache: the owner's, or the demo's).

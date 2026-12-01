@@ -959,6 +959,9 @@ internal fun lockageddonYaml(request: GenerateRequest): String = buildString {
     request.keysPerSlot.forEach { (slot, r) -> appendLine("    ${yamlString(slot)}: ${yamlString(range(r))}") }
   }
   appendLine("  early_keys: ${request.earlyKeys}")
+  // Archipelago's own options of every slot; the numbers and the two words are the form's choices
+  appendLine("  progression_balancing: ${request.progressionBalancing.coerceIn(0, 99)}")
+  appendLine("  accessibility: ${if (request.accessibility == "minimal") "minimal" else "full"}")
 }
 
 /** Generate.py's stages by what it logs at their start, with about how far along that is in all (filling takes longest). */
