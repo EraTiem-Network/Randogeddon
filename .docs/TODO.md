@@ -23,51 +23,15 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 
 *The user on 2026-11-23: the new locks' APWorld "done in Phase 24 as all the currently Later will be as well".*
 
-- [ ] **Lockageddon**, the locks' new APWorld (the name chosen by the user; World Locks stays as it is for the
-      sessions made with it, a new session uses Lockageddon):
-    - the keys take no other game's fillers: the Lockageddon slot has locations of its own that hold ordinary
-      items of the pool, handed out by the game server when a key is found (its console's `/send_location`, sent
-      by the gateway: no client that has to run; to try first against a slot nobody is connected to). What is
-      handed out that way is no cheat: a line of its own kind in the feed
-    - a key is `Key to {slot}`; a known game may have its own word (`Boat to {slot}` for The Wind Waker), which
-      then needs its plural too: one key for worlds that open together is `Keys to {A} and {B}` (or, with the
-      games' own words, `{X}, {Y} and {Z} for {slot names}`: each game's word, then the slots)
-    - a YAML that could roll its game is refused, and a second slot of it (as for World Locks since 0.23.6)
-    - the form's rework, the SyncLocks and several keys a world: the next point
-    - The plan (2026-11-29): [LOCKAGEDDON.md](LOCKAGEDDON.md), its scope, how it fits the code, seven steps in
-      order with their tests. Decided with it: each step is one pull request into the phase branch; the first
-      is `/send_location` tried against a slot nobody is connected to (Archipelago 0.6.8's MultiServer read and a
-      probe), and if that doesn't work without a client the plan goes back to the user; Lockageddon is a world of
-      its own beside World Locks (`apworlds/lockageddon/`, which the image brings as it copies all of
-      `apworlds/`), World Locks and its hash stay for the seeds made with it; the names in Archipelago's tables
-      are numbered (they can't depend on the seed), `Key to {slot}` is what the tracker shows
-    - Step 1 done (2026-11-29): **`/send_location` works for a slot nobody is connected to**: the item is queued for
-      its receiver (who gets it when connecting), the check is registered and saved, a second command for the same
-      location does nothing, also after a restart. Found in 0.6.8's `MultiServer.py` and proved by
-      `archipelago/tests/send_location_probe.py` (run by `test_send_location.py` where `AP_HOME` names a release: the
-      gateway image's Python tests; skipped in the sandbox, run by hand there with 20 checks ok). Step 5 has to send
-      the location by number (names are fuzzy-matched), can't read success from the console (a number the slot lacks
-      is dropped silently) and so reads the checked locations from the room, and makes its own feed line (the game
-      server's goes to connected clients only): [LOCKAGEDDON.md](LOCKAGEDDON.md), *Step 1: the finding*. The plan
-      goes on with step 2. The open questions below: none answered by then
-    - Step 2 done (2026-11-30): the APWorld `apworlds/lockageddon/` with its tests (see DONE.md). Answered by the
-      user on 2026-11-30: one location per key, so the pool stays even; with several keys a world **any one of them
-      opens it**; the slot is named **`Lockageddon`** (not `Locks`: step 3/4 must refuse a YAML that could roll
-      Lockageddon under that name, and World Locks' `Locks` refusal stays for it); early keys kept; the number of
-      keys picked per world within its range. The slot data's `locks` is `{key: {slots, location, location_id}}`
-    - Decided by the owner on 2026-12-01: the key names in the game clients are a fixed table of names per game word
-      (`Boat 3` for a key to a The Wind Waker world, else `Lockageddon Key 3`; `KEY_WORDS` in the APWorld, the same
-      table as `KeyNames` in `shared`); English everywhere, like all item names; only *Boat*/*Boats* as a game's own
-      word for now (more later: each is the owner's to give); with several keys to a world `Key 2 to {slot}` (the
-      key's own number, no total), a world with one key `Key to {slot}`
-    - Steps 3 and 4 done (2026-12-01, one pull request): see DONE.md. Left of the plan: step 5 (the handed-out
-      item), step 6 (the form), step 7 (docs and the demo)
-    - Decided by the owner on 2026-12-01 (Q7): the feed's new line for the item a key hands out is
-      *{item} for {player}, handed out for the key to {slot}*, the Lockageddon slot's line
-    - Step 5 done (2026-12-01): see DONE.md
-    - Step 6 done (2026-12-01): the form's rework, see DONE.md; the page itself isn't tried (no web build here): to
-      look at in a browser, in light and dark and at phone width. Left of the plan: step 7 (docs and the demo)
-
+- [ ] Lockageddon, to try (all its steps are in DONE.md and [LOCKAGEDDON.md](LOCKAGEDDON.md); what only Docker, a browser
+      or a real Archipelago can check): the gateway image builds with it (`kotlin.Dockerfile` copies all of
+      `apworlds/`); a real generation (`GeneratorTest` with Archipelago) with a locked slot, a SyncLock and several keys;
+      the gateway image's `python-tests` stage (`test_send_location.py`, `test_lockageddon.py`); a running session: a key
+      found and its item handed out once (also after a tracker restart and a game server restart), whether the game
+      server's own item-sent packet reaches the tracker, the unlock and handed-out lines in the feed; the new session's
+      form in a browser (light, dark, phone width; `NewSession.kt` and `SlotRows.kt` were written without a build); the
+      demo (`scripts/demo.sh`, group b has a SyncLock and a random slot with two keys); a running World Locks session
+      still works after the deploy
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
 - [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols;
