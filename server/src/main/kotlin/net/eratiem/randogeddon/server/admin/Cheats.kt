@@ -89,6 +89,46 @@ internal fun pickHint(
   return copies.minByOrNull { order[it.finder to it.location] ?: Int.MAX_VALUE }
 }
 
+/**
+ * The key for a key hint of a locked world: a placement of one of its [keys] for [lockSlot] at a location still open
+ * ([open], by world) and not hinted ([hinted]); any one of them opens the world. The ones at [first] (by world) come
+ * first, if one is left (a hint with its location names a key hinted by its slot alone first). `null` when none is
+ * left: a SyncLock's key hinted for one of its worlds is hinted for all of them.
+ */
+internal fun pickKeyHint(
+  placed: List<Placement>,
+  lockSlot: String,
+  keys: Collection<String>,
+  open: Map<String, Set<String>>,
+  hinted: Map<String, Set<String>>,
+  first: Map<String, Set<String>> = emptyMap(),
+): Placement? {
+  val left = placed.filter {
+    it.receiver == lockSlot && it.item in keys && it.location in open[it.finder].orEmpty() && it.location !in hinted[it.finder].orEmpty()
+  }
+  return left.firstOrNull { it.location in first[it.finder].orEmpty() } ?: left.firstOrNull()
+}
+
+/**
+ * The key a key hint names, as [pickKeyHint] picks it ([hinted]: Archipelago's hints, [slotHinted]: those of only the
+ * slot). Only the slot ([HintDetail.SLOT]): a key hinted neither way; `null` without the spoiler log's placements, so
+ * such a hint never names a location. With its location: a key hinted by its slot alone first, else one not hinted,
+ * else [fallback] (the lock's own key, as before 0.24).
+ */
+internal fun keyHintPlacement(
+  detail: HintDetail,
+  placed: List<Placement>,
+  lockSlot: String,
+  keys: Collection<String>,
+  open: Map<String, Set<String>>,
+  hinted: Map<String, Set<String>>,
+  slotHinted: Map<String, Set<String>>,
+  fallback: Placement? = null,
+): Placement? = when (detail) {
+  HintDetail.SLOT -> pickKeyHint(placed, lockSlot, keys, open, both(hinted, slotHinted))
+  HintDetail.LOCATION -> pickKeyHint(placed, lockSlot, keys, open, hinted, first = slotHinted) ?: fallback
+}
+
 /** The locations of [a] and of [b], by world. */
 internal fun both(a: Map<String, Set<String>>, b: Map<String, Set<String>>): Map<String, Set<String>> =
   (a.keys + b.keys).associateWith { a[it].orEmpty() + b[it].orEmpty() }
@@ -182,11 +222,19 @@ class Cheats(
    * lock says the server did it; without the placements the key given to the World Locks slot), or hinted. Logged and
    * shown under the locked slot, with where the key was.
    */
-  private suspend fun runLock(session: LiveSession, action: CheatAction, slot: String, admin: String, byRole: String) {
+  private suspend fun runLock(
+    session: LiveSession,
+    action: CheatAction,
+    slot: String,
+    admin: String,
+    byRole: String,
+    detail: HintDetail = HintDetail.LOCATION,
+  ) {
     val tracker = session.tracker
     val lock = tracker.read { lockedSlots() }.firstOrNull { it.first == slot }
       ?: throw SessionProblem(HttpStatusCode.Conflict, Problem.NO_SLOT, "slot" to slot)
     val (_, key, lockSlot) = lock
+    if (action == CheatAction.KEY_HINT) return keyHint(session, lock, admin, byRole, detail)
     val at = keyPlacements(session, listOf(lock))[slot]
     val (command, shown) = when {
       at != null -> cheatCommand(action, at.finder, at.location) to "${at.location} (in ${at.finder})"
@@ -195,6 +243,40 @@ class Cheats(
       else -> throw SessionProblem(HttpStatusCode.Conflict, Problem.NOT_A_LOCATION, "value" to key, "slot" to slot)
     }
     carryOut(session, command, action, slot, shown, admin, byRole, about = slot)
+  }
+
+  /**
+   * A key hint for the locked slot of [lock] (its name, key and lock slot): one of the keys to its world, at a location
+   * neither checked nor hinted (any key opens it; a SyncLock's key hinted once names every world it opens). With its
+   * location ([HintDetail.LOCATION]): Archipelago's hint of that location, a key hinted by its slot alone first, else
+   * the key the lock names as today. Only the slot ([HintDetail.SLOT]): a server message for every client's chat
+   * naming the world that holds it, recorded with the cheat as a hint row without its location. Without the spoiler
+   * log's placements neither can say where a key is: refused, so no location is ever revealed.
+   */
+  private suspend fun keyHint(session: LiveSession, lock: Triple<String, String, String>, admin: String, byRole: String, detail: HintDetail) {
+    val (slot, key, lockSlot) = lock
+    val tracker = session.tracker
+    val log = runCatching { spoilers.of(session.id, session.seedName) }.getOrNull()
+    val open = tracker.read { openLocations() }
+    val placed = log?.placements(open.keys + lockSlot).orEmpty()
+    val keys = tracker.read { keysTo(slot) }.ifEmpty { listOf(key) }
+    val hinted = tracker.read { hintedLocations() }
+    val slotHinted = tracker.read { slotHintedLocations() }
+    if (detail == HintDetail.LOCATION) {
+      val at = keyHintPlacement(detail, placed, lockSlot, keys, open, hinted, slotHinted, keyPlacements(session, listOf(lock))[slot])
+        ?: throw SessionProblem(HttpStatusCode.Conflict, Problem.NOT_A_LOCATION, "value" to key, "slot" to slot)
+      val command = cheatCommand(CheatAction.KEY_HINT, at.finder, at.location)
+      return carryOut(session, command, CheatAction.KEY_HINT, slot, "${at.location} (in ${at.finder})", admin, byRole, about = slot)
+    }
+    // Without the placements: refused as a key hint with its location is (nothing to name, no location revealed)
+    if (placed.isEmpty()) throw SessionProblem(HttpStatusCode.Conflict, Problem.NOT_A_LOCATION, "value" to key, "slot" to slot)
+    val shownKey = tracker.read { keyDisplayName(key, lockSlot) }
+    val none = { SessionProblem(HttpStatusCode.Conflict, Problem.NO_UNHINTED_COPY, "value" to shownKey, "slot" to slot) }
+    val at = keyHintPlacement(detail, placed, lockSlot, keys, open, hinted, slotHinted) ?: throw none()
+    val (slotHint, line) = tracker.read {
+      slotHintOf(at.receiver, at.finder, at.item, at.location)?.let { it to chatLineOf(it) }
+    } ?: throw none()
+    carryOut(session, line, CheatAction.KEY_HINT, slot, "in ${at.finder}", admin, byRole, about = slot, slotHint = slotHint)
   }
 
   /**
@@ -264,7 +346,7 @@ class Cheats(
     if (request.action in HINTS && !freeHints && session.options?.cheatHints != true) {
       throw SessionProblem(HttpStatusCode.Forbidden, Problem.NO_CHEAT_HINTS)
     }
-    if (request.action in LOCK_CHEATS) return runLock(session, request.action, request.slot, admin, byRole)
+    if (request.action in LOCK_CHEATS) return runLock(session, request.action, request.slot, admin, byRole, request.detail)
     val names = tracker.read { cheatNames(request.slot) } ?: throw SessionProblem(HttpStatusCode.BadRequest, Problem.NO_SLOT, "slot" to request.slot)
     if (request.slot !in tracker.read { cheatSlots() }) {
       throw SessionProblem(HttpStatusCode.Conflict, Problem.SLOT_ALL_CHECKED, "slot" to request.slot)

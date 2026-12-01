@@ -167,6 +167,15 @@ fun slotHintLine(receiver: String, item: String, finder: String): String {
 }
 
 /**
+ * The server message of a key hint of only the slot ([slotHintLine]'s kind): [worlds], every world the key opens (a
+ * SyncLock's several), [finder] the world that holds it. Never the location.
+ */
+fun keyHintLine(worlds: List<String>, finder: String): String {
+  fun text(name: String) = name.filterNot { it.isISOControl() }
+  return "Hint: the key to ${KeyNames.list(worlds.map(::text))} is somewhere in ${text(finder)}'s world."
+}
+
+/**
  * The aggregated session, fed with the packets of the Archipelago network protocol.
  *
  * Pure logic apart from the JSON persistence, so it can be tested with recorded packets. Not thread-safe: the caller
@@ -729,8 +738,13 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * The server message of [hint] for every client's chat ([slotHintLine]): the names as the chat has them (the
    * worlds' aliases, the item in its receiver's game).
    */
-  fun chatLineOf(hint: SlotHint): String =
-    slotHintLine(playerName(hint.receiver), itemName(hint.item, hint.receiver), playerName(hint.finder))
+  fun chatLineOf(hint: SlotHint): String {
+    if (hint.receiver in lockSlots()) {
+      val worlds = lockedSlots(itemName(hint.item, hint.receiver))
+      if (worlds.isNotEmpty()) return keyHintLine(worlds.map(::playerName), playerName(hint.finder))
+    }
+    return slotHintLine(playerName(hint.receiver), itemName(hint.item, hint.receiver), playerName(hint.finder))
+  }
 
   /** [hint]'s copy is hinted by its slot alone (once: its cheat's event read back later changes nothing). */
   fun onSlotHint(hint: SlotHint) {
@@ -799,10 +813,10 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   /**
    * The copy of [item] for [receiver] at [location] of [finder] (slot names, as the spoiler log has them) by slots and
    * IDs, for a hint of only its slot; `null` when one of them isn't known (the location among the finder's own, the
-   * item among the receiver's game's).
+   * item among the receiver's game's). A key's receiver is the lock slot (World Locks or Lockageddon).
    */
   fun slotHintOf(receiver: String, finder: String, item: String, location: String): SlotHint? {
-    val to = players.values.firstOrNull { it.name == receiver && it.game !in LOCK_GAMES } ?: return null
+    val to = players.values.firstOrNull { it.name == receiver } ?: return null
     val from = players.values.firstOrNull { it.name == finder && it.game !in LOCK_GAMES } ?: return null
     val at = (from.missing + from.checked).firstOrNull { locationName(it, from.slot) == location } ?: return null
     val id = listOfNotNull(gameOf(to.slot), "Archipelago")
@@ -823,6 +837,16 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     return players.values.filter { it.game !in LOCK_GAMES }.sortedBy { it.slot }.mapNotNull { p ->
       lockOf(p.slot)?.takeIf { !it.unlocked }?.let { Triple(p.name, it.key, lockSlot) }
     }
+  }
+
+  /** The keys that open [slotName]'s world (raw names, as the lock slot's data has them); any one of them opens it. */
+  fun keysTo(slotName: String): List<String> = locks.entries.filter { slotName in it.value }.map { it.key }
+
+  /** The names of the worlds that [keyName] opens, for a key hint's refusal ([KeyNames]'s "Key to …"). */
+  fun keyDisplayName(keyName: String, lockSlotName: String): String {
+    val lockSlot = players.values.firstOrNull { it.name == lockSlotName }?.slot ?: return keyName
+    val id = itemNames[gameOf(lockSlot)]?.entries?.firstOrNull { it.value == keyName }?.key ?: return keyName
+    return displayItemName(id, lockSlot)
   }
 
   /** A key location the tracker has the game server check: the lock slot's name and the location's ID. */
@@ -886,6 +910,15 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       }
     }
     val hint = hints.values.firstOrNull { it.receivingPlayer in lockSlots() && itemName(it.item, it.receivingPlayer) in keys }
+    if (hint == null) {
+      // A key hinted by its slot alone: the world that holds it, never its location
+      val bySlot = slotHints.filterKeys { it !in hints }.values
+        .firstOrNull { it.receiver in lockSlots() && itemName(it.item, it.receiver) in keys }
+      if (bySlot != null) {
+        val world = playerName(bySlot.finder)
+        return LockInfo(itemName(bySlot.item, bySlot.receiver), unlocked = false, hintedAt = world, hintSlot = world)
+      }
+    }
     val key = hint?.let { itemName(it.item, it.receivingPlayer) } ?: keys.first()
     val location = hint?.let { locationName(it.location, it.findingPlayer) }
     val slot = hint?.let { playerName(it.findingPlayer) }
@@ -1155,11 +1188,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       itemFlags = h.itemFlags,
       status = h.status,
       finderName = playerName(h.findingPlayer),
-      // A key is "for" the world it unlocks, not for the World Locks slot that technically receives it
-      receiverName = if (h.receivingPlayer in lockSlots()) {
-        lockedSlots(itemName(h.item, h.receivingPlayer)).takeIf { it.isNotEmpty() }?.let { KeyNames.list(it.map(::playerName)) }
-          ?: playerName(h.receivingPlayer)
-      } else playerName(h.receivingPlayer),
+      receiverName = receiverNameOf(h.item, h.receivingPlayer),
       itemName = displayItemName(h.item, h.receivingPlayer),
       locationName = locationName(h.location, h.findingPlayer),
     )
@@ -1173,12 +1202,18 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       found = players[h.finder]?.checked?.contains(h.location) == true,
       itemFlags = slotHintFlags(h),
       finderName = playerName(h.finder),
-      receiverName = playerName(h.receiver),
+      receiverName = receiverNameOf(h.item, h.receiver),
       itemName = displayItemName(h.item, h.receiver),
       locationName = "",
       slotOnly = true,
     )
   }).sortedWith(compareBy<HintView> { it.found }.thenBy { it.receiverName }.thenBy { it.itemName })
+
+  /** A key is "for" the worlds it unlocks, not for the World Locks slot that technically receives it. */
+  private fun receiverNameOf(item: Long, receiver: Int): String =
+    if (receiver in lockSlots()) {
+      lockedSlots(itemName(item, receiver)).takeIf { it.isNotEmpty() }?.let { KeyNames.list(it.map(::playerName)) } ?: playerName(receiver)
+    } else playerName(receiver)
 
   // ------------------------------------------------------------------------------------------------------ baseline
 
