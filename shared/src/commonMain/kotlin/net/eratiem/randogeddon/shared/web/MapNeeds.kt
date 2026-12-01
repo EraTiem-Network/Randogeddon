@@ -15,7 +15,7 @@ data class MapNeedLine(val item: String, val source: String)
  * a slot without its check says so.
  */
 fun mapNeedGroups(map: MapView, t: DialogTexts): List<MapNeedGroup> =
-  map.needs.groupBy { it.region }.toSortedMap().mapNotNull { (region, needs) ->
+  map.needs.groupBy { it.region }.entries.sortedBy { it.key }.mapNotNull { (region, needs) ->
     val name = map.regions.getOrNull(region)?.name ?: return@mapNotNull null
     MapNeedGroup(
       name,

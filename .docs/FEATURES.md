@@ -142,6 +142,8 @@ refused. Replacing asks first. An APWorld of another release can be tried (*unte
   location (`/send_location` by number, once; a game server that was down gets it again when it starts), which sends
   the item in it to its player. The feed shows it as *{item} for {player}, handed out for the key to {slot}*, the
   Lockageddon slot's own line. Sessions made with World Locks before keep it (its slot `Locks`, a key per world).
+- **The lock slot** (`Lockageddon`, or `Locks`) is nobody's: no client connects as it, not even with its password
+  (`SlotLocked`), and it can't be given to a player, opened to all or hosted.
 
 ## Logins and roles
 

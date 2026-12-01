@@ -56,8 +56,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import kotlinx.serialization.builtins.ListSerializer
 import net.eratiem.randogeddon.shared.MINECRAFT_DIG
 import net.eratiem.randogeddon.shared.AdminOverview
@@ -316,12 +318,16 @@ private fun CreateSession(
     }
   }
 
-  /** The creation ended: the session, or why not (the log stays), or cancelled; it is forgotten once seen. */
+  /**
+   * The creation ended: the session, or why not (the log stays), or cancelled; it is forgotten once seen. `busy`
+   * going off ends the effect that follows the creation, which this runs in: what comes after the request that
+   * forgets it is done all the same ([NonCancellable]), or the form would stay as it was with its session made.
+   */
   suspend fun ended(creation: Creation) {
     busy = false
     cancelling = false
     when (creation.state) {
-      CreationState.DONE -> {
+      CreationState.DONE -> withContext(NonCancellable) {
         post("api/sessions/new/creation/${creation.id}", null, method = "DELETE")
         creation.created?.let(onCreated)
       }
@@ -330,7 +336,7 @@ private fun CreateSession(
         error = Answer.Failed(e?.let { t.word(it) } ?: t.common.failed(500), e?.detail)
         failedId = creation.id
       }
-      CreationState.CANCELLED -> {
+      CreationState.CANCELLED -> withContext(NonCancellable) {
         post("api/sessions/new/creation/${creation.id}", null, method = "DELETE")
         cancelledNote = true
       }
@@ -531,7 +537,7 @@ private fun CreateSession(
               seedFile = file.fileName
               version = answer.value.release
               worlds = answer.value.slots.map { YamlWorld(file.fileName, it.name, it.game) }
-              users.clear(); hosted.clear(); locked.clear(); choices.clear()
+              users.clear(); hosted.clear(); choices.clear(); sync.clear(); slotKeys.clear()
             }
             is Answer.Failed -> problems = listOf(ApiError(listOfNotNull(answer.message, answer.detail).joinToString(": ")))
           }
@@ -547,6 +553,7 @@ private fun CreateSession(
       scope.launch { post("api/sessions/new/seed/${info.token}", null, method = "DELETE") }
       seed = null
       worlds = emptyList(); problems = emptyList(); users.clear(); hosted.clear()
+      sync.clear(); slotKeys.clear()
     }
     Txt(t.sessionAdmin.seedFound(info.seedName, info.generatedWith, info.slots.size, info.files), size = 12.5.sp)
     Txt(t.sessionAdmin.seedNotes, size = 12.sp, color = p.muted)
@@ -563,7 +570,8 @@ private fun CreateSession(
       if (yamls.isEmpty()) {
         // A check still under way is of no interest now
         checks.n++
-        worlds = emptyList(); problems = emptyList(); users.clear(); locked.clear(); choices.clear()
+        worlds = emptyList(); problems = emptyList(); users.clear(); choices.clear()
+        sync.clear(); slotKeys.clear()
       } else {
         inspect()
       }
@@ -718,9 +726,11 @@ private fun CreateSession(
             is Answer.Failed -> { inviteProblems[world.name] = r.message; null }
           }
         },
-        lock = {
+        lock = { compact ->
           // A SyncLock's slot is locked: no switch
-          if (on && world.name !in syncSlots) LockSwitch(choice(world), lockAllowed = isLocked || canLock) { choices[world.name] = it }
+          if (on && world.name !in syncSlots) {
+            LockSwitch(choice(world), lockAllowed = isLocked || canLock, word = !compact) { choices[world.name] = it }
+          }
         },
         hasLockExtras = on,
         lockExtras = {
@@ -844,7 +854,7 @@ private fun CreateSession(
               it.name, userIds = if (openToAll[it.name] == true) emptyList() else users[it.name].orEmpty(),
               locked = it.name in lockedNow, random = on && it.name !in syncSlots && choice(it) == LockChoice.RANDOM,
               syncLock = syncs[it.name].takeIf { on },
-              keys = slotKeys[it.name].takeIf { on && (it.name in lockedNow || it.name in syncSlots) },
+              keys = if (on && (it.name in lockedNow || it.name in syncSlots)) slotKeys[it.name] else null,
               hosted = hosted[it.name] == true,
               direct = hosted[it.name] == true && direct[it.name] == true,
               open = openToAll[it.name] == true,
@@ -897,10 +907,11 @@ private fun Created(locked: List<String>, onDone: () -> Unit) {
 
 /**
  * A slot's lock with mixed locks: a switch with three stops, open, left to chance, locked. Tap a stop or drag the
- * knob; locked only while [lockAllowed].
+ * knob; locked only while [lockAllowed]. Without its [word] (a narrow page's), the stop's word is still the switch's
+ * state for assistive tools, and its tip stays.
  */
 @Composable
-private fun LockSwitch(choice: LockChoice, lockAllowed: Boolean, onChange: (LockChoice) -> Unit) {
+private fun LockSwitch(choice: LockChoice, lockAllowed: Boolean, word: Boolean = true, onChange: (LockChoice) -> Unit) {
   val p = LocalPalette.current
   val t = LocalTexts.current
   val current by rememberUpdatedState(choice)
@@ -918,7 +929,7 @@ private fun LockSwitch(choice: LockChoice, lockAllowed: Boolean, onChange: (Lock
   }
   Tip(t.tips.lockSwitch) {
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-      Txt(label, size = 12.5.sp, weight = FontWeight.SemiBold, color = color, maxLines = 1)
+      if (word) Txt(label, size = 12.5.sp, weight = FontWeight.SemiBold, color = color, maxLines = 1)
       BoxWithConstraints(
         Modifier.width(78.dp).height(28.dp).focusRing(CircleShape).clip(CircleShape).background(color.copy(alpha = 0.16f))
           .border(1.dp, color.copy(alpha = 0.5f), CircleShape).hand()

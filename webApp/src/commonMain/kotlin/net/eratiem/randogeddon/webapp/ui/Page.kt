@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.remember
@@ -32,6 +34,9 @@ import net.eratiem.randogeddon.webapp.app.Platform
 
 /** The page's margin at each side: 2 % of the window, at least this. */
 private val MIN_MARGIN = 16.dp
+
+/** The page's width ([PageFrame]'s), for a part deep in it that lays itself out tighter below [NARROW]; outside a frame: wide. */
+val LocalPageWidth = compositionLocalOf { Dp.Infinity }
 
 /**
  * The frame of the dashboard and of a share link's page: the page colour with the brand's tint on top, one scrolling
@@ -56,7 +61,7 @@ fun PageFrame(spacing: Dp, content: @Composable ColumnScope.(maxWidth: Dp, conte
       // What is outside the panels; each [Section], [Panel] and dialog part has a selection of its own
       Selectable {
         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(spacing)) {
-          content(pageWidth, contentWidth)
+          CompositionLocalProvider(LocalPageWidth provides pageWidth) { content(pageWidth, contentWidth) }
         }
       }
     }
