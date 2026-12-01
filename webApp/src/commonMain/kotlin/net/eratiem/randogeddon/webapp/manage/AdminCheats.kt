@@ -251,7 +251,10 @@ fun CheatSection(
               )
             }
           }
-          val picksDetail = action == CheatAction.HINT && names?.placementsKnown == true
+          // A key hint: likewise, while the spoiler log says where its key is (refused without, never a location revealed)
+          val keySlotOnly = action == CheatAction.KEY_HINT && lock?.keyLocation != null && hintDetail == HintDetail.SLOT
+          val picksDetail = (action == CheatAction.HINT && names?.placementsKnown == true) ||
+            (action == CheatAction.KEY_HINT && lock?.keyLocation != null)
           val slotOnlyHint = slotOnly(names)
           val picksCopy = action == CheatAction.HINT && names?.placementsKnown == true && playthrough
           val needsValue = action in WITH_ITEM || action in WITH_LOCATION
@@ -293,12 +296,13 @@ fun CheatSection(
                 // The toggle as shown; without it (no placements) the hint is Archipelago's, with the location
                 val request = CheatRequest(
                   action, slot!!, value, world, if (playthrough) hintPick else HintPick.RANDOM,
-                  detail = if (slotOnlyHint) HintDetail.SLOT else HintDetail.LOCATION,
+                  detail = if (slotOnlyHint || keySlotOnly) HintDetail.SLOT else HintDetail.LOCATION,
                 )
                 val body = ApiJson.encodeToString(CheatRequest.serializer(), request)
                 outcome = when (val answer = call("POST", path, body) { }) {
                   // Only the slot: said without a location
                   is Answer.Ok -> if (slotOnlyHint) true to t.cheats.doneSlotOnly(slot.orEmpty(), value.orEmpty())
+                  else if (keySlotOnly) true to t.cheats.doneKeySlotOnly(slot.orEmpty())
                   // A key's location as the log says it: "Location (in World)"
                   else true to t.cheats.done(
                     action, world ?: slot.orEmpty(),

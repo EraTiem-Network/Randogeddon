@@ -113,8 +113,10 @@ In the Management panel (the gear button), *New session*; whoever creates it is 
   location*: only the slot is the tracker's own (a server message in every client's chat, a feed line and a row in
   the hint log without a location; the copy is remembered, its location never sent out), and a hint with the
   location, which takes such a copy first, turns that row into the full one. For a locked
-  slot: *Unlock* (its key's location checked in its world; the lock says the server did) and *Hint its key's
-  location*. Every cheat is logged with who did it and shown in the feed. Support has items, checks and hints, and
+  slot: *Unlock* (its key's location checked in its world; the lock says the server did) and *Hint its key*, with
+  the same toggle: one of its keys neither found nor hinted (any one opens it; a SyncLock's key is hinted once, naming
+  every world it opens), only the slot ("Hint: the key to … is somewhere in …'s world.", a hint row and the lock
+  without a location; refused without the spoiler log's placements) or slot and location (Archipelago's hint). Every cheat is logged with who did it and shown in the feed. Support has items, checks and hints, and
   sees the spoiler log's run (restarting it is the Session-Managers').
 - **The console:** MultiServer's commands (`/players`, `/send <slot> <item>`, `/hint`, `/release`, `/collect`); a
   line that would set a password isn't passed on. There is no `!admin` from a game client.

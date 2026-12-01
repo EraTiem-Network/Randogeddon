@@ -93,6 +93,8 @@ interface DashboardTexts {
   fun keyHinted(where: String): String
   /** Where a hinted key is: `Crossroads (in Bob-HK)`. */
   fun hintPlace(location: String, slot: String): String
+  /** Where a key hinted by its slot alone is: `somewhere in Bob-HK's world`. */
+  fun hintWorld(slot: String): String
   fun waitingForKey(key: String): String
   fun points(n: Int): String
   val hintsFree: String
@@ -308,6 +310,7 @@ internal object EnglishDashboard : DashboardTexts {
   override val byServer = "unlocked by the server"
   override fun keyHinted(where: String) = "Locked · key hinted: $where"
   override fun hintPlace(location: String, slot: String) = "$location (in $slot)"
+  override fun hintWorld(slot: String) = "somewhere in $slot's world"
   override fun waitingForKey(key: String) = "Locked · waiting for $key"
   override fun points(n: Int) = "$n pts"
   override val hintsFree = "free hints"
@@ -436,6 +439,7 @@ internal object GermanDashboard : DashboardTexts {
   override val byServer = "vom Server entsperrt"
   override fun keyHinted(where: String) = "Gesperrt · Schlüssel-Hinweis: $where"
   override fun hintPlace(location: String, slot: String) = "$location (in $slot)"
+  override fun hintWorld(slot: String) = "irgendwo in der Welt von $slot"
   override fun waitingForKey(key: String) = "Gesperrt · wartet auf $key"
   override fun points(n: Int) = "$n Pkt."
   override val hintsFree = "Hinweise gratis"

@@ -632,7 +632,7 @@ class SessionStateTest {
    * A Lockageddon room: slot 5 is the Lockageddon slot. Alice-Locked has two keys (any one opens it), Bob (The Wind
    * Waker) one, and one key opens Carol (APQuest) and Dave (The Wind Waker) together.
    */
-  private fun lockageddonSession(): SessionState {
+  private fun lockageddonSession(aliceMissing: List<Int> = emptyList()): SessionState {
     val slotInfo = """{"1":{"name":"Alice-Locked","game":"APQuest","type":1},
                        "2":{"name":"Bob","game":"The Wind Waker","type":1},
                        "3":{"name":"Carol","game":"APQuest","type":1},
@@ -640,13 +640,13 @@ class SessionStateTest {
                        "5":{"name":"Lockageddon","game":"Lockageddon","type":1}}"""
     fun connected(slot: Int) = json(
       """{"cmd":"Connected","team":0,"slot":$slot,"players":[],"slot_info":$slotInfo,
-         "checked_locations":[],"missing_locations":[]}"""
+         "checked_locations":[],"missing_locations":${if (slot == 1) aliceMissing else emptyList()}}"""
     )
     return SessionState { 0L }.apply {
       onRoomInfo(roomInfo)
       (1..5).forEach { onConnected(it, connected(it)) }
       onDataPackage(json(
-        """{"data":{"games":{"APQuest":{"item_name_to_id":{"Sword":100},"location_name_to_id":{}},
+        """{"data":{"games":{"APQuest":{"item_name_to_id":{"Sword":100},"location_name_to_id":{"Chest A":10,"Chest B":11}},
              "The Wind Waker":{"item_name_to_id":{},"location_name_to_id":{}},
              "Lockageddon":{"item_name_to_id":{"Lockageddon Key 1":7500000,"Lockageddon Key 2":7500001,
                "Boat 3":7501002,"Lockageddon Key 4":7500003},"location_name_to_id":{}}}}}"""
@@ -661,6 +661,64 @@ class SessionStateTest {
         ),
       )
     }
+  }
+
+  @Test
+  fun `a key hinted by its slot alone is a row and a lock hint without its location, and stays so after a restart`() {
+    val s = lockedSession()
+    val hint = s.slotHintOf("Locks", "Bob", "World Key 1", "Chest B")!!
+    assertEquals(SlotHint(4, 3, 7400000, 11), hint)
+    assertEquals("Hint: the key to Alice-Locked is somewhere in Bob's world.", s.chatLineOf(hint))
+    assertEquals(listOf("World Key 1"), s.keysTo("Alice-Locked"))
+    s.onCheat(
+      "Ada hinted where the key to Alice-Locked is: in Bob", CheatAction.KEY_HINT, "Ada", "administrator", "Alice-Locked", "in Bob",
+      now = 5, slotHint = hint,
+    )
+    val row = s.renderHints().single()
+    assertTrue(row.slotOnly)
+    assertEquals(listOf<Any>(0L, ""), listOf(row.location, row.locationName))
+    assertEquals(listOf(s.displayItemName(7400000, 4), "Bob", "Alice-Locked"), listOf(row.itemName, row.finderName, row.receiverName))
+    assertEquals(mapOf("Bob" to setOf("Chest B")), s.slotHintedLocations())
+    assertEquals(emptyMap(), s.hintedLocations())
+    val summary = s.summary("t", null)
+    val lock = summary.players.single { it.name == "Alice-Locked" }.lock!!
+    assertFalse(lock.unlocked)
+    assertEquals(listOf("Bob", null, "Bob"), listOf(lock.hintSlot, lock.hintLocation, lock.hintedAt))
+    assertEquals(listOf("Alice-Locked"), s.lockedSlots().map { it.first })
+    // Nothing sent out has its location
+    assertFalse("Chest B" in ApiJson.encodeToString(ArchivedSession.serializer(), ArchivedSession(summary, emptyList())))
+
+    // After a restart: from the state kept with the live snapshot
+    val u = lockedSession()
+    u.loadSaved(s.keptJson())
+    u.applySaved()
+    assertEquals(s.renderHints(), u.renderHints())
+    assertEquals(lock, u.summary("t", null).players.single { it.name == "Alice-Locked" }.lock)
+  }
+
+  @Test
+  fun `a SyncLock's key hinted by its slot alone names both worlds, in one row`() {
+    val s = lockageddonSession(aliceMissing = listOf(10, 11))
+    assertEquals(listOf("Lockageddon Key 1", "Lockageddon Key 2"), s.keysTo("Alice-Locked"))
+    assertEquals("Key and Boat for Carol and Dave", s.keyDisplayName("Lockageddon Key 4", "Lockageddon"))
+    val hint = s.slotHintOf("Lockageddon", "Alice-Locked", "Lockageddon Key 4", "Chest A")!!
+    assertEquals("Hint: the key to Carol and Dave is somewhere in Alice-Locked's world.", s.chatLineOf(hint))
+    s.onCheat("Ada hinted where the key to Carol is: in Alice-Locked", CheatAction.KEY_HINT, "Ada", "administrator", "Carol", "in Alice-Locked", slotHint = hint)
+    // The same key's hint again (for Dave) adds no row
+    s.onCheat("Ada hinted where the key to Dave is: in Alice-Locked", CheatAction.KEY_HINT, "Ada", "administrator", "Dave", "in Alice-Locked", slotHint = hint)
+    val row = s.renderHints().single()
+    assertEquals(listOf("Carol and Dave", "Alice-Locked", ""), listOf(row.receiverName, row.finderName, row.locationName))
+    val locks = s.summary("t", null).players.associate { it.name to it.lock!! }
+    assertEquals(listOf("Alice-Locked", "Alice-Locked"), listOf(locks["Carol"]!!.hintSlot, locks["Dave"]!!.hintSlot))
+    assertEquals(listOf(null, null), listOf(locks["Carol"]!!.hintLocation, locks["Dave"]!!.hintLocation))
+    assertEquals(null, locks["Alice-Locked"]!!.hintSlot)
+
+    // After a restart: the same row and locks
+    val u = lockageddonSession(aliceMissing = listOf(10, 11))
+    u.loadSaved(s.keptJson())
+    u.applySaved()
+    assertEquals(s.renderHints(), u.renderHints())
+    assertEquals(locks, u.summary("t", null).players.associate { it.name to it.lock!! })
   }
 
   /** [finder] finds the key [item] (the [index]th the Lockageddon slot receives) at [ts]. */

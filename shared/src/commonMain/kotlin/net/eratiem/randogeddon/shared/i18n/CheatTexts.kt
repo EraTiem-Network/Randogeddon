@@ -30,7 +30,7 @@ interface CheatTexts {
   val randomCopy: String
   val nextCopy: String
   val copyTip: String
-  /** What an item hint names: only the slot whose world holds the item, or its location there too; with what each means. */
+  /** What an item or key hint names: only the slot whose world holds it, or its location there too; with what each means. */
   val onlySlot: String
   val slotAndLocation: String
   val detailTip: String
@@ -50,6 +50,8 @@ interface CheatTexts {
   fun done(action: CheatAction, slot: String, value: String?): String
   /** After an item hint that names only the slot was sent: `Done: hinted Mantis Claw for Alice-HK, without its location`. */
   fun doneSlotOnly(slot: String, item: String): String
+  /** After a key hint that names only the slot: `Done: hinted which world holds the key to Alice-HK, without its location`. */
+  fun doneKeySlotOnly(slot: String): String
   fun logTitle(support: Boolean): String
   /** A cheat in the session's list: `18:21 · Bob: gave Mantis Claw to Alice-HK`. */
   fun logLine(time: String, by: String, action: CheatAction, slot: String, value: String?): String
@@ -66,7 +68,7 @@ internal object EnglishCheats : CheatTexts {
     CheatAction.HINT -> "Hint an item"
     CheatAction.HINT_LOCATION -> "Hint a location"
     CheatAction.KEY_LOCATION -> "Check its key's location"
-    CheatAction.KEY_HINT -> "Hint its key's location"
+    CheatAction.KEY_HINT -> "Hint its key"
     CheatAction.UNLOCK -> "Unlock"
   }
   override fun tip(action: CheatAction) = when (action) {
@@ -79,7 +81,7 @@ internal object EnglishCheats : CheatTexts {
     CheatAction.HINT_LOCATION -> "A free hint: what is at the slot's location."
     CheatAction.KEY_LOCATION -> "A locked slot: the location that holds its key is checked, as if its player found it. " +
       "The key opens the slot; the check counts for the world it is in."
-    CheatAction.KEY_HINT -> "A locked slot: a free hint for the location that holds its key. Nothing is checked."
+    CheatAction.KEY_HINT -> "A locked slot: a free hint for its key: the world that holds it, or the location there too. Nothing is checked."
     CheatAction.UNLOCK -> "A locked slot: the location that holds its key is checked, so the key comes from that world " +
       "and the slot opens; its lock says the server unlocked it. The check counts for the world it is in."
   }
@@ -112,8 +114,8 @@ internal object EnglishCheats : CheatTexts {
     "or the one the playthrough names first."
   override val onlySlot = "Only the slot"
   override val slotAndLocation = "Slot and location"
-  override val detailTip = "What the hint tells: in whose world the item is, or its location there too."
-  override val onlySlotMeaning = "Every connected client's chat gets: the item is somewhere in that slot's world. The " +
+  override val detailTip = "What the hint tells: in whose world the item or key is, or its location there too."
+  override val onlySlotMeaning = "Every connected client's chat gets: the item or key is somewhere in that slot's world. The " +
     "dashboard shows it without a location. A later hint with the location turns it into a full hint."
   override val slotAndLocationMeaning = "Archipelago's hint: the slot and the location there, for the two players."
   override fun incoming(item: String, location: String, world: String) = "$item · $location (in $world)"
@@ -136,6 +138,7 @@ internal object EnglishCheats : CheatTexts {
   }
   override fun done(action: CheatAction, slot: String, value: String?) = "Done: ${what(action, slot, value)}"
   override fun doneSlotOnly(slot: String, item: String) = "Done: hinted $item for $slot, without its location"
+  override fun doneKeySlotOnly(slot: String) = "Done: hinted which world holds the key to $slot, without its location"
   override fun logTitle(support: Boolean) = if (support) "Help and cheats of this session" else "Cheats of this session"
   override fun logLine(time: String, by: String, action: CheatAction, slot: String, value: String?) =
     "$time · $by: ${what(action, slot, value)}"
@@ -169,7 +172,7 @@ internal object GermanCheats : CheatTexts {
     CheatAction.HINT_LOCATION -> "Ein Gratis-Hinweis: was am Ort des Slots liegt."
     CheatAction.KEY_LOCATION -> "Ein gesperrter Slot: Der Ort, an dem sein Schlüssel liegt, wird gecheckt, als hätte ihn sein " +
       "Spieler gefunden. Der Schlüssel öffnet den Slot; der Check zählt für die Welt, in der er liegt."
-    CheatAction.KEY_HINT -> "Ein gesperrter Slot: ein Hinweis auf den Ort, an dem sein Schlüssel liegt. Nichts wird gecheckt."
+    CheatAction.KEY_HINT -> "Ein gesperrter Slot: ein Hinweis auf seinen Schlüssel: die Welt, in der er liegt, oder auch der Ort dort. Nichts wird gecheckt."
     CheatAction.UNLOCK -> "Ein gesperrter Slot: Der Ort, an dem sein Schlüssel liegt, wird gecheckt; der Schlüssel kommt " +
       "aus dieser Welt, und der Slot öffnet sich. Seine Sperre sagt, dass der Server ihn entsperrt hat. Der Check zählt " +
       "für die Welt, in der er liegt."
@@ -204,8 +207,8 @@ internal object GermanCheats : CheatTexts {
     ": eine zufällige, oder die, die der Lösungsweg zuerst nennt."
   override val onlySlot = "Nur der Slot"
   override val slotAndLocation = "Slot und Ort"
-  override val detailTip = "Was der Hinweis verrät: in wessen Welt das Item liegt, oder auch den Ort dort."
-  override val onlySlotMeaning = "Der Chat jedes verbundenen Clients bekommt: Das Item liegt irgendwo in der Welt dieses " +
+  override val detailTip = "Was der Hinweis verrät: in wessen Welt das Item oder der Schlüssel liegt, oder auch den Ort dort."
+  override val onlySlotMeaning = "Der Chat jedes verbundenen Clients bekommt: Das Item oder der Schlüssel liegt irgendwo in der Welt dieses " +
     "Slots. Das Dashboard zeigt den Hinweis ohne Ort. Ein späterer Hinweis mit dem Ort macht daraus einen vollen Hinweis."
   override val slotAndLocationMeaning = "Der Hinweis von Archipelago: der Slot und der Ort dort, für die beiden Spieler."
   override fun incoming(item: String, location: String, world: String) = "$item · $location (in $world)"
@@ -228,6 +231,7 @@ internal object GermanCheats : CheatTexts {
   }
   override fun done(action: CheatAction, slot: String, value: String?) = "Erledigt: ${what(action, slot, value)}"
   override fun doneSlotOnly(slot: String, item: String) = "Erledigt: Hinweis auf $item für $slot, ohne seinen Ort"
+  override fun doneKeySlotOnly(slot: String) = "Erledigt: Hinweis, in welcher Welt der Schlüssel zu $slot liegt, ohne seinen Ort"
   override fun logTitle(support: Boolean) = if (support) "Hilfe und Cheats dieser Session" else "Cheats dieser Session"
   override fun logLine(time: String, by: String, action: CheatAction, slot: String, value: String?) =
     "$time · $by: ${what(action, slot, value)}"

@@ -4,9 +4,11 @@ import kotlinx.coroutines.runBlocking
 import net.eratiem.randogeddon.database.DatabaseConfig
 import net.eratiem.randogeddon.server.config.TrackerConfig
 import net.eratiem.randogeddon.shared.CheatAction
+import net.eratiem.randogeddon.shared.HintDetail
 import net.eratiem.randogeddon.shared.HintPick
 import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.server.session.Placement
+import net.eratiem.randogeddon.server.state.keyHintLine
 import net.eratiem.randogeddon.server.state.slotHintLine
 import java.nio.file.Path
 import kotlin.random.Random
@@ -170,6 +172,52 @@ class CheatsTest {
   }
 
   @Test
+  fun `a key hint names one of the world's keys not found or hinted, a SyncLock's key once, only the slot never without the placements`() {
+    // Alice-Locked has two keys (Lockageddon); a SyncLock's key opens Carol and Dave; the same name for another slot isn't a key
+    val alice = listOf("Lockageddon Key 1", "Lockageddon Key 2")
+    fun pick(detail: HintDetail, hinted: Map<String, Set<String>> = emptyMap(), slotHinted: Map<String, Set<String>> = emptyMap(),
+             keys: List<String> = alice, open: Map<String, Set<String>> = mapOf("Bob" to setOf("Chest A", "Chest C", "Chest D"), "Carol" to setOf("Chest B")),
+             placed: List<Placement> = listOf(
+               Placement("Chest A", "Bob", "Lockageddon Key 1", "Lockageddon"),
+               Placement("Chest B", "Carol", "Lockageddon Key 2", "Lockageddon"),
+               Placement("Chest C", "Bob", "Lockageddon Key 4", "Lockageddon"),
+               Placement("Chest D", "Bob", "Lockageddon Key 1", "Bob"),
+             ), fallback: Placement? = null) =
+      keyHintPlacement(detail, placed, "Lockageddon", keys, open, hinted, slotHinted, fallback)?.let { "${it.location} (in ${it.finder})" }
+
+    // Only the slot: each hint another key, until every one is hinted either way
+    assertEquals("Chest A (in Bob)", pick(HintDetail.SLOT))
+    assertEquals("Chest B (in Carol)", pick(HintDetail.SLOT, slotHinted = mapOf("Bob" to setOf("Chest A"))))
+    assertEquals("Chest B (in Carol)", pick(HintDetail.SLOT, hinted = mapOf("Bob" to setOf("Chest A"))))
+    assertNull(pick(HintDetail.SLOT, hinted = mapOf("Bob" to setOf("Chest A")), slotHinted = mapOf("Carol" to setOf("Chest B"))))
+    // A key already found (its location checked) isn't hinted
+    assertEquals("Chest B (in Carol)", pick(HintDetail.SLOT, open = mapOf("Bob" to setOf("Chest C"), "Carol" to setOf("Chest B"))))
+    // A SyncLock's key hinted for Carol is hinted for Dave too: nothing left to hint for either
+    val sync = listOf("Lockageddon Key 4")
+    assertEquals("Chest C (in Bob)", pick(HintDetail.SLOT, keys = sync))
+    assertNull(pick(HintDetail.SLOT, keys = sync, slotHinted = mapOf("Bob" to setOf("Chest C"))))
+    // Without the placements only the slot names nothing (refused), whatever the lock's own key is
+    val lockKey = Placement("Chest A", "Bob", "Lockageddon Key 1", "Lockageddon")
+    assertNull(pick(HintDetail.SLOT, placed = emptyList(), fallback = lockKey))
+    // With its location: a key hinted by its slot alone first, else one not hinted, else the lock's own key as before
+    assertEquals("Chest B (in Carol)", pick(HintDetail.LOCATION, slotHinted = mapOf("Carol" to setOf("Chest B"))))
+    assertEquals("Chest A (in Bob)", pick(HintDetail.LOCATION))
+    assertEquals("Chest A (in Bob)", pick(HintDetail.LOCATION, placed = emptyList(), fallback = lockKey))
+    assertEquals(
+      "Chest A (in Bob)",
+      pick(HintDetail.LOCATION, hinted = mapOf("Bob" to setOf("Chest A"), "Carol" to setOf("Chest B")), fallback = lockKey),
+    )
+  }
+
+  @Test
+  fun `the server message of a key hint of only the slot names every world it opens and never a location`() {
+    assertEquals("Hint: the key to Alice-Locked is somewhere in Bob's world.", keyHintLine(listOf("Alice-Locked"), "Bob"))
+    assertEquals("Hint: the key to Carol and Dave is somewhere in Bob's world.", keyHintLine(listOf("Carol", "Dave"), "Bob"))
+    val line = keyHintLine(listOf("Carol\n/release Ann"), "Bob\r\n")
+    assertTrue(line.startsWith("Hint: ") && line.none { it.isISOControl() })
+  }
+
+  @Test
   fun `the feed says who did what`() {
     assertEquals("Ada gave Mantis Claw to Alice-HK", cheatText("Ada", CheatAction.ITEM, "Alice-HK", "Mantis Claw"))
     assertEquals("Ada released Bob-Yacht", cheatText("Ada", CheatAction.RELEASE, "Bob-Yacht", null))
@@ -177,6 +225,8 @@ class CheatsTest {
     assertEquals("Ada unlocked Alice-Locked (its key at Chest B (in Bob))", cheatText("Ada", CheatAction.UNLOCK, "Alice-Locked", "Chest B (in Bob)"))
     assertEquals("Ada hinted where the key to Alice-Locked is: Chest B (in Bob)",
       cheatText("Ada", CheatAction.KEY_HINT, "Alice-Locked", "Chest B (in Bob)"))
+    // Only the slot: the world, never the location
+    assertEquals("Ada hinted where the key to Alice-Locked is: in Bob", cheatText("Ada", CheatAction.KEY_HINT, "Alice-Locked", "in Bob"))
     assertEquals("Ada checked the key to Alice-Locked at Chest B (in Bob)",
       cheatText("Ada", CheatAction.KEY_LOCATION, "Alice-Locked", "Chest B (in Bob)"))
     // Anyone but an Administrator with their role
