@@ -242,14 +242,18 @@ its start and keeps a snapshot of each dashboard (`session_snapshots`), so nothi
   box branching off to the boxes first reached from it; where the ways part, each branch in its own colour with its
   own mark, a shape before each of its boxes; a box's other connections as thinner lines in its branch's colour,
   between the boxes and beside each other, passing over the lines they cross; no line across a box, the boxes moving apart
-  where more lines pass between two than fit), scrolled both ways by its bars or by dragging, sized up over the window and to full screen by its button; a
-  big region's locations grouped by their names (`Area: Location`) into boxes of their own. Each location a dot:
+  where more lines pass between two than fit; a branch as high as its own columns are free, no empty room between
+  branches), scrolled both ways by its bars or by dragging, sized up over the window and to full screen by its button; a
+  big region's locations grouped by their names (`Area: Location`) into boxes of their own, a dozen at the most
+  (`{Kind} {Area}: …` merged by the kind, the smallest back in the region's box). Each location a dot:
   checked, open, available now; its name on hover (what it held once checked); filters by state. A region the
   slot's logic can't reach now (one that opens with an item still to come) is marked: a lock, a dashed edge, a
-  dashed line into it; not by whom or what. Where the items of which one opens it are known, its box has one more
-  entry after its dots, a lock: on hover it names those items, never where they are (no slot, no check, hinted or
-  not; the server doesn't send that for the map). Only where the logic runs (as the available checks), kept with the slot
-  while it sleeps.
+  dashed line into it; not by whom or what. Where the items of which one opens it are known, a lock panel stands
+  before it in the tree: a lock and the item's name, or each of the items of which one is enough on a line of its own
+  (in full on hover), never where they are (no slot, no check, hinted or not; the server doesn't send that for the
+  map). The regions of one box that the same items open share a panel, and the lines to them run through it (also a
+  connection from a box that is reached); a region behind the panel of the same items has none of its own. Only where
+  the logic runs (as the available checks), kept with the slot while it sleeps.
 - **Live feed** (filterable, 50 at a time) and **hints** (filterable); the feed beside the players or below, or
   pinned: a window over the page on every view (moved, folded; its place remembered in the browser).
 - **Counts only:** progression counts per slot are its own world's; how many progression items are meant for a slot
