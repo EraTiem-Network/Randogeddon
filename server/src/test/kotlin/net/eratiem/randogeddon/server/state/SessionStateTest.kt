@@ -712,6 +712,13 @@ class SessionStateTest {
     assertEquals(listOf("Alice-Locked", "Alice-Locked"), listOf(locks["Carol"]!!.hintSlot, locks["Dave"]!!.hintSlot))
     assertEquals(listOf(null, null), listOf(locks["Carol"]!!.hintLocation, locks["Dave"]!!.hintLocation))
     assertEquals(null, locks["Alice-Locked"]!!.hintSlot)
+
+    // After a restart: the same row and locks
+    val u = lockageddonSession(aliceMissing = listOf(10, 11))
+    u.loadSaved(s.keptJson())
+    u.applySaved()
+    assertEquals(s.renderHints(), u.renderHints())
+    assertEquals(locks, u.summary("t", null).players.associate { it.name to it.lock!! })
   }
 
   /** [finder] finds the key [item] (the [index]th the Lockageddon slot receives) at [ts]. */
