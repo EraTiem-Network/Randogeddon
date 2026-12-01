@@ -395,7 +395,8 @@ data class MapView(
 
 /**
  * An item still to come that alone opens the blocked region [region] (its index in [MapView.regions]); a region with
- * several: one of them is enough. Its name only: where it is (its slot, its check) the map never says, hinted or not.
+ * several: one of them is enough. The map shows them on a lock panel before the region. Its name only: where it is
+ * (its slot, its check) the map never says, hinted or not.
  */
 @Serializable
 data class MapNeedView(val region: Int, val item: String)

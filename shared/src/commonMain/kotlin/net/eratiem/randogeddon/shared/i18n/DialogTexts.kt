@@ -55,7 +55,7 @@ interface DialogTexts {
   fun mapRegion(checked: Int, total: Int): String
   /** A region the slot's logic can't reach now (its box, the map's legend with how many there are). */
   val mapBlocked: String
-  /** A blocked region's lock in its box, under the item that opens it (or [several]: one is enough); never where it is. */
+  /** A lock panel of the map, under the item that opens what lies behind it (or [several]: one is enough); never where it is. */
   fun mapOpensWith(several: Boolean): String
   /** The map's size: up to the whole window, then to full screen, and back a step. */
   val mapToWindow: String
@@ -180,7 +180,7 @@ internal object EnglishDialogs : DialogTexts {
   override fun mapFound(item: String, receiver: String) = "Held $item for $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "No locations: a way through" else "$checked of $total checked"
   override val mapBlocked = "Not reachable yet"
-  override fun mapOpensWith(several: Boolean) = if (several) "One of these opens this region" else "Missing: opens this region"
+  override fun mapOpensWith(several: Boolean) = if (several) "One of these opens what lies behind" else "Missing: opens what lies behind"
   override val mapToWindow = "Fill the window"
   override val mapToFullScreen = "Full screen"
   override val mapSmaller = "Smaller"
@@ -241,7 +241,7 @@ internal object GermanDialogs : DialogTexts {
   override fun mapFound(item: String, receiver: String) = "Enthielt $item für $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "Keine Orte: ein Durchgang" else "$checked von $total gecheckt"
   override val mapBlocked = "Noch nicht erreichbar"
-  override fun mapOpensWith(several: Boolean) = if (several) "Eines davon öffnet diese Region" else "Fehlt: öffnet diese Region"
+  override fun mapOpensWith(several: Boolean) = if (several) "Eines davon öffnet, was dahinter liegt" else "Fehlt: öffnet, was dahinter liegt"
   override val mapToWindow = "Fenster füllen"
   override val mapToFullScreen = "Vollbild"
   override val mapSmaller = "Kleiner"
