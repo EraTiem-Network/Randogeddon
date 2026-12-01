@@ -4,6 +4,8 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import net.eratiem.randogeddon.database.SessionEventStore
+import net.eratiem.randogeddon.server.session.handOut
 import net.eratiem.randogeddon.server.session.withoutLogicReason
 import net.eratiem.randogeddon.server.session.withoutLogicReasons
 import net.eratiem.randogeddon.shared.ApiJson
@@ -703,6 +705,101 @@ class SessionStateTest {
     assertEquals("Carol and Dave", unlock.playerName)
     assertEquals("Key and Boat for Carol and Dave", unlock.itemName)
     assertEquals(3, unlock.slot)
+  }
+
+  @Test
+  fun `a key found makes its location due once, and not again once sent, checked or after a restart`() {
+    val s = lockageddonSession()
+    assertEquals(emptyList(), s.handoutsDue())
+    s.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    s.keyReceived(7500003, finder = 2, ts = 11, index = 1)
+    // The locations of the keys found (numbers, in order), for the Lockageddon slot
+    assertEquals(
+      listOf(SessionState.Handout("Lockageddon", 7600001), SessionState.Handout("Lockageddon", 7600003)),
+      s.handoutsDue(),
+    )
+    // Sent: not due, until a restart that kept nothing
+    s.markHandoutSent(7600001)
+    assertEquals(listOf(7600003L), s.handoutsDue().map { it.location })
+    // The room shows it checked (read from the room, not the console): not due either
+    s.onRoomUpdate(5, json("""{"cmd":"RoomUpdate","checked_locations":[7600003]}"""))
+    assertEquals(emptyList(), s.handoutsDue())
+
+    // A restart: what was kept comes back with the baseline, the keys are received again when it reconnects
+    val kept = s.keptJson()
+    val again = lockageddonSession()
+    again.loadSaved(kept)
+    again.applySaved()
+    again.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    assertEquals(emptyList(), again.handoutsDue())
+    // The event that wrote it down, replayed on a state that has the baseline of before it
+    val before = lockageddonSession()
+    before.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    assertEquals(1, before.handoutsDue().size)
+    before.onServerEvent(5, 20, SessionEventStore.HANDOUT, """{"location":7600001}""")
+    assertEquals(emptyList(), before.handoutsDue())
+    assertEquals(5L, before.serverCursor)
+  }
+
+  @Test
+  fun `the commands go out once, again when no game server took them, and not after a restart`() = kotlinx.coroutines.runBlocking {
+    val sent = mutableListOf<String>()
+    var running = false
+    fun loop(s: SessionState) = kotlinx.coroutines.runBlocking {
+      handOut(s.handoutsDue(), { line -> running.also { if (it) sent += line } }) { s.markHandoutSent(it) }
+    }
+    val s = lockageddonSession()
+    s.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    // No game server runs: nothing is taken, nothing is written down
+    loop(s)
+    assertEquals(emptyList(), sent)
+    assertEquals(1, s.handoutsDue().size)
+    // It runs: the location's number, the slot's name quoted for the console
+    running = true
+    loop(s)
+    loop(s)
+    assertEquals(listOf("""/send_location "Lockageddon" "7600001""""), sent)
+    // A restart: the baseline brings back what was sent
+    val again = lockageddonSession()
+    again.loadSaved(s.keptJson())
+    again.applySaved()
+    again.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    loop(again)
+    assertEquals(1, sent.size)
+  }
+
+  @Test
+  fun `a key's handed-out item has one feed line, its own kind, the Lockageddon slot's`() {
+    fun lineSession() = lockageddonSession().apply {
+      // What the scouting said lies at the location of Lockageddon Key 2: a Sword for Alice-Locked (slot 1)
+      onLocationInfo(5, json("""{"cmd":"LocationInfo","locations":[${item(100, 7600001, 1, 1)}]}"""))
+      keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    }
+    val packet = """{"type":"ItemSend","receiving":1,"item":${item(100, 7600001, 5, 1)}}"""
+    // The tracker's own line first (it has the item handed out), the game server's packet after: one line
+    val first = lineSession()
+    first.onHandout(7600001, now = 30)
+    first.onPrintJson(json(packet), now = 31)
+    val lines = first.summary("t", null, emptyMap()).events.filter { it.type == EventType.HANDOUT }
+    val line = lines.single()
+    assertEquals(
+      listOf("Sword", "Alice-Locked", "Lockageddon", "Alice-Locked"),
+      listOf(line.itemName, line.receiverName, line.senderName, line.playerName),
+    )
+    assertEquals(30L, line.ts)
+    assertEquals(1, line.slot)
+    assertEquals(0, first.summary("t", null, emptyMap()).events.count { it.type == EventType.ITEM })
+    // The packet first, the tracker's record after: still one
+    val second = lineSession()
+    second.onPrintJson(json(packet), now = 31)
+    second.onHandout(7600001, now = 32)
+    assertEquals(1, second.summary("t", null, emptyMap()).events.count { it.type == EventType.HANDOUT })
+    // The packet marks it handed out: not due
+    assertEquals(emptyList(), second.handoutsDue())
+    // Nothing scouted for a location and no packet: no line (the packet makes it when it comes), but it is sent
+    val none = lockageddonSession()
+    none.onHandout(7600002, now = 40)
+    assertEquals(0, none.summary("t", null, emptyMap()).events.count { it.type == EventType.HANDOUT })
   }
 
   @Test

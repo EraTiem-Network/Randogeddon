@@ -162,6 +162,8 @@ interface FeedTexts {
   /** `{sender} found the key: {slot} is unlocked!` */
   val unlocked: String
   val aSlot: String
+  /** `{item} for {receiver}, handed out for the key to {slot}`: what a Lockageddon key hands out when it is found. */
+  val handedOut: String
   val hint: String
   /** `{receiver}'s {item} is at {location} in {finder}`. */
   val hintLine: String
@@ -491,6 +493,7 @@ internal object EnglishFeed : FeedTexts {
   override val cheat = "Cheat: "
   override val unlocked = "{sender} found the key: {slot} is unlocked!"
   override val aSlot = "a slot"
+  override val handedOut = "{item} for {receiver}, handed out for the key to {slot}"
   override val hint = "Hint: "
   override val hintLine = "{receiver}'s {item} is at {location} in {finder}"
   override val hintSomewhereLine = "{receiver}'s {item} is somewhere in {finder}'s world"
@@ -537,6 +540,7 @@ internal object GermanFeed : FeedTexts {
   override val cheat = "Cheat: "
   override val unlocked = "{sender} hat den Schlüssel gefunden: {slot} ist entsperrt!"
   override val aSlot = "ein Slot"
+  override val handedOut = "{item} für {receiver}, herausgegeben für den Schlüssel zu {slot}"
   override val hint = "Hinweis: "
   override val hintLine = "{item} von {receiver} liegt bei {location} in {finder}"
   override val hintSomewhereLine = "{item} von {receiver} liegt irgendwo in der Welt von {finder}"

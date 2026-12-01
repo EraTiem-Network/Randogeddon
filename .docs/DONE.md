@@ -1769,3 +1769,18 @@ games' real map images moved to Later.*
   the refusal), `:server:test` (`SessionStateTest` with a Lockageddon room, `PlayerYamlsTest`), `:shared:jvmTest`
   (`KeyNamesTest`), the wrapper tests (88 ok). Not run here: a real generation (`GeneratorTest` with Archipelago),
   the image, the page (the web app's key styling now uses `KeyNames.isKey`; not built here)
+- [x] Lockageddon step 5, the handed-out item. Decided by the owner on 2026-12-01 (Q7): its feed line is *{item} for
+  {player}, handed out for the key to {slot}*, the Lockageddon slot's line (`EventType.HANDOUT`, its own kind; German
+  *{item} für {player}, herausgegeben für den Schlüssel zu {slot}*). When the Lockageddon slot has received a key (found,
+  or given by *Unlock*) whose location the room doesn't show checked, the tracker has the gateway send
+  `/send_location "Lockageddon" "<location number>"` (every 3 s with the logic's look, `LiveSession.handOutKeys`):
+  once per location, written down as an event of kind `handout` the moment the game server took the command (also in
+  the baseline: `SavedState.handoutsSent`), so a restart doesn't repeat it; not written when no game server runs, so
+  sent again when one does. Success is read from the lock slot's checked locations, never from the console. The line
+  is made by the tracker from the scouting (what lies at the lock slot's locations) when it records the send, and by
+  the game server's ItemSend packet if that comes first: one line per location (`handoutsShown`). No migration (the
+  kind has no constraint). Tests: `:server:test` (`SessionStateTest`: due once, not again when sent, checked or after
+  a restart; the commands out once, again after a downtime; one feed line either way), `:shared:jvmTest`
+  (`TextsTest`). `:gateway:test` is unchanged (the console command and its route existed). Not run here: a running
+  session, whether the game server's ItemSend packet reaches the tracker with no client connected as the slot (the
+  tracker's own line covers it), the feed on the page (not built here)

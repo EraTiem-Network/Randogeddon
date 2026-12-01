@@ -62,8 +62,9 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       key's own number, no total), a world with one key `Key to {slot}`
     - Steps 3 and 4 done (2026-12-01, one pull request): see DONE.md. Left of the plan: step 5 (the handed-out
       item), step 6 (the form), step 7 (docs and the demo)
-    - Open: the feed's new line: its words, and whose line (the Lockageddon slot's, as in Archipelago, or the
-      finder's). Recommended: *{item} for {player}, handed out for the key to {slot}*, the Lockageddon slot's
+    - Decided by the owner on 2026-12-01 (Q7): the feed's new line for the item a key hands out is
+      *{item} for {player}, handed out for the key to {slot}*, the Lockageddon slot's line
+    - Step 5 done (2026-12-01): see DONE.md. Left of the plan: step 6 (the form), step 7 (docs and the demo)
 
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)

@@ -33,11 +33,13 @@ import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.database.legacySessionId
 import net.eratiem.randogeddon.server.admin.GameServerClient
 import net.eratiem.randogeddon.server.admin.SessionProblem
+import net.eratiem.randogeddon.server.admin.cheatCommand
 import net.eratiem.randogeddon.server.ap.TrackerService
 import net.eratiem.randogeddon.server.ap.trackerClient
 import net.eratiem.randogeddon.server.config.TrackerConfig
 import net.eratiem.randogeddon.server.state.LOCK_GAMES
 import net.eratiem.randogeddon.server.util.logger
+import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.ArchivedSession
 import net.eratiem.randogeddon.shared.AvailableRequest
@@ -251,6 +253,21 @@ class LiveSession(
     if (asks.isEmpty() && maps.isEmpty()) return
     val answer = gameServer.available(id, AvailableRequest(asks, maps, locks = locks)) ?: return
     tracker.onAvailable(asks, answer, maps, locks)
+  }
+
+  /**
+   * Has the game server check the key locations of the keys the Lockageddon slot has received, once each (the items
+   * they hold go to their receivers): `/send_location` by the location's number. Written down by the tracker the
+   * moment the game server took the command, so a restart doesn't send it again; not written when no game server runs,
+   * so it is sent again when one does. Whether it worked shows in the room's checked locations (the tracker reads
+   * them), which is what stops it being due.
+   */
+  suspend fun handOutKeys(gameServer: GameServerClient) {
+    if (finished || !tracker.read { connected }) return
+    handOut(tracker.read { handoutsDue() }, { gameServer.command(id, it) }) {
+      logger.info("{}: handed out the item of key location {}", id, it)
+      tracker.handedOut(it)
+    }
   }
 
   /** Its game server sleeps (nobody played for a while): no connection to it, and that's no problem. */
@@ -605,6 +622,13 @@ class LiveSessions(
           } catch (e: Exception) {
             logger.debug("Could not ask {}'s logic: {}", live.id, e.message)
           }
+          try {
+            live.handOutKeys(gameServer)
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            logger.debug("Could not hand out {}'s keys: {}", live.id, e.message)
+          }
         }
       }
     }
@@ -625,5 +649,21 @@ class LiveSessions(
     streams.cancel()
     runBlocking { withTimeoutOrNull(10.seconds) { sessions.values.forEach { runCatching { it.keep() } } } }
     runCatching { http.close() }
+  }
+}
+
+/**
+ * Has the game server check each of [due] with [command] (`/send_location` by the location's number; `false`: no game
+ * server runs to take it), and tells [taken] the moment it took one. Stops at the first that wasn't taken: nothing is
+ * written down for it, so it is due again at the next look.
+ */
+internal suspend fun handOut(
+  due: List<net.eratiem.randogeddon.server.state.SessionState.Handout>,
+  command: suspend (String) -> Boolean,
+  taken: suspend (Long) -> Unit,
+) {
+  for (item in due) {
+    if (!command(cheatCommand(CheatAction.LOCATION, item.slotName, item.location.toString()))) return
+    taken(item.location)
   }
 }

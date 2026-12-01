@@ -257,8 +257,8 @@ internal fun FeedBody(s: Summary, modifier: Modifier, position: FeedPosition, fi
         (q.isEmpty() || e.says(q)) &&
         when (kind) {
           FeedKind.ALL -> true
-          FeedKind.PROGRESSION -> e.type == EventType.ITEM && e.flags and ItemFlags.PROGRESSION != 0
-          FeedKind.ITEMS -> e.type == EventType.ITEM
+          FeedKind.PROGRESSION -> (e.type == EventType.ITEM || e.type == EventType.HANDOUT) && e.flags and ItemFlags.PROGRESSION != 0
+          FeedKind.ITEMS -> e.type == EventType.ITEM || e.type == EventType.HANDOUT
           FeedKind.KEYS -> e.type in KEY_EVENTS
           FeedKind.HINTS -> e.type == EventType.HINT
           FeedKind.LINKS -> e.type == EventType.LINK
@@ -365,7 +365,7 @@ internal fun FloatingFeed(s: Summary, onUnpin: () -> Unit) {
 internal fun FeedRow(e: FeedEvent) {
   val p = LocalPalette.current
   val (color, icon) = when (e.type) {
-    EventType.ITEM -> p.item(e.flags) to null
+    EventType.ITEM, EventType.HANDOUT -> p.item(e.flags) to null
     EventType.UNLOCK -> p.key to Icon.KEY
     EventType.GOAL -> p.ok to Icon.FLAG
     EventType.HINT -> p.progression to null
@@ -405,6 +405,15 @@ private fun FeedLine(e: FeedEvent) {
           "sender" to (e.senderName.orEmpty() to bold),
           "item" to (e.itemName.orEmpty() to item),
           "receiver" to (e.receiverName.orEmpty() to bold),
+        ),
+      )
+
+      EventType.HANDOUT -> appendTemplate(
+        f.handedOut,
+        mapOf(
+          "item" to (e.itemName.orEmpty() to item),
+          "receiver" to (e.receiverName.orEmpty() to bold),
+          "slot" to ((e.playerName ?: f.aSlot) to SpanStyle(fontWeight = FontWeight.Bold, color = p.key)),
         ),
       )
 

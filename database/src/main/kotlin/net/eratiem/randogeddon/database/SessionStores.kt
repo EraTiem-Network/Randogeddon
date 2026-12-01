@@ -790,6 +790,8 @@ class SessionEventStore(private val db: RandogeddonDatabase) {
     const val STOP = "stop"
     /** A cheat from the admin panel, written by the tracker: its feed line's parts as JSON. */
     const val CHEAT = "cheat"
+    /** A Lockageddon key's location the tracker had the game server check (`/send_location`), written by the tracker. */
+    const val HANDOUT = "handout"
 
     /** How many bytes of packets one read takes at most (a row is 2 MiB at most: V29). */
     const val BATCH_BYTES = 16L * 1024 * 1024

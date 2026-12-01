@@ -32,6 +32,7 @@ import net.eratiem.randogeddon.database.SessionEventStore
 import net.eratiem.randogeddon.database.SessionSnapshotStore
 import net.eratiem.randogeddon.server.session.Room
 import net.eratiem.randogeddon.server.state.CheatLine
+import net.eratiem.randogeddon.server.state.HandoutLine
 import net.eratiem.randogeddon.server.state.LINK_TAGS
 import net.eratiem.randogeddon.server.state.SessionState
 import net.eratiem.randogeddon.server.state.SlotHint
@@ -229,6 +230,20 @@ class TrackerService(
   /** The session was deleted: its state goes. */
   suspend fun clear() {
     update { clear() }
+  }
+
+  /**
+   * The game server was told to check the key location [location] (`/send_location`): kept among the session's events,
+   * so after a restart it isn't sent again, and marked at once (the next look comes before the event is read back).
+   * Without the events, or if keeping fails, only in the state.
+   */
+  suspend fun handedOut(location: Long) {
+    val store = events
+    val written = store != null && runCatching {
+      store.append(sessionId, System.currentTimeMillis(), SessionEventStore.HANDOUT,
+        ApiJson.encodeToString(HandoutLine.serializer(), HandoutLine(location)))
+    }.onFailure { logger.warn("Could not keep {}'s handed-out location: {}", sessionId, it.message) }.isSuccess
+    if (written) update { markHandoutSent(location) } else update { onHandout(location) }
   }
 
   /**

@@ -86,7 +86,7 @@ Archipelago is said, and is then the owner's (or the demo's) to try.
    SyncLock key opening several slots); the names with the games' words and the plural; the YAML refusal;
    *Unlock* in the admin panel. *Tested:* `:server:test`, `:shared:jvmTest` (`SessionStateTest` with a
    Lockageddon room as the World Locks one has, `PlayerYamlsTest`, `TextsTest`).
-5. **The handed-out item**: when a key is found (or given by *Unlock*), the tracker has the gateway send
+5. **Done (2026-12-01): the handed-out item**: when a key is found (or given by *Unlock*), the tracker has the gateway send
    `/send_location` for its location once; written down so a restart or a second look doesn't send it again, and
    sent again if the game server was down. The feed's line of its own kind. *Tested:* `:server:test`,
    `:gateway:test` (the command sent once, after a restart not again); in a running session by the demo.
@@ -180,7 +180,7 @@ Answered on 2026-12-01 (steps 3 and 4 are built on them): 3 **a fixed table of n
 same table); 4 **English everywhere**, like all item names (keys aren't translated: the server builds the name, the API
 carries it as a string); 5 only *Boat* and *Boats* for now, more later; 6 **`Key 2 to {slot}`**, the key's own number
 and no total, and `Key to {slot}` for a world with one key (a SyncLock's: `Keys 2 to A and B`; mixed games `Key and Boat
-for A and B`). Still open: 7, for step 5.
+for A and B`). 7 **{item} for {player}, handed out for the key to {slot}**, the Lockageddon slot's line (step 5 is built on it). All ten are answered.
 
 The same as in TODO.md's Lockageddon entry, with the recommendation first. Answers go there and here. On 2026-11-29,
 when step 1 was done, none of the ten had been answered (TODO.md's entry still has each as `Open:`).

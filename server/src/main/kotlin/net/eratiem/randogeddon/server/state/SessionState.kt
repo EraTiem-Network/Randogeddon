@@ -10,6 +10,7 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import net.eratiem.randogeddon.database.SessionEventStore
 import net.eratiem.randogeddon.server.session.Room
 import net.eratiem.randogeddon.server.util.array
@@ -121,6 +122,9 @@ private data class SavedState(
   val totalDeaths: Int = 0,
   val totalTrapLinks: Int = 0,
   val unlockedByServer: Set<String> = emptySet(),
+  /** The key locations handed out (`/send_location` sent) and the ones the feed has a line for (see [SessionState.handoutsDue]). */
+  val handoutsSent: Set<Long> = emptySet(),
+  val handoutsShown: Set<Long> = emptySet(),
   /** The copies hinted by their slot alone (in the tracker's own baseline only, never shown). */
   val slotHints: List<SlotHint> = emptyList(),
 )
@@ -139,6 +143,10 @@ data class CheatLine(
   val value: String? = null,
   val slotHint: SlotHint? = null,
 )
+
+/** A key location the tracker had the game server check, as it is kept among the session's events (kind `handout`). */
+@Serializable
+data class HandoutLine(val location: Long)
 
 /**
  * A copy of an item hinted by its slot alone (the admin panel's [net.eratiem.randogeddon.shared.HintDetail.SLOT]):
@@ -220,6 +228,14 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * several keys, any one of which opens it.
    */
   private val locks = mutableMapOf<String, List<String>>()
+  /** Key location (of the Lockageddon slot, by its ID) -> the key item that hands it out, from the slot data's `location_id`. */
+  private val keyLocations = mutableMapOf<Long, String>()
+  /** What lies at the lock slots' locations (from scouting them): the item (its receiver in `player`) each key hands out. */
+  private val lockScouted = mutableMapOf<Long, NetworkItem>()
+  /** The key locations the tracker had the game server check (`/send_location`), written down so a restart doesn't repeat it. */
+  private val handoutsSent = mutableSetOf<Long>()
+  /** The key locations whose handed-out item the feed has a line for: one each, from the tracker's own line or the packet. */
+  private val handoutsShown = mutableSetOf<Long>()
   /** The locked slots whose key's location the server checked (an *Unlock* cheat), by name: their locks say so. */
   private val unlockedByServer = mutableSetOf<String>()
 
@@ -236,6 +252,10 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     itemNames.clear()
     locationNames.clear()
     locks.clear()
+    keyLocations.clear()
+    lockScouted.clear()
+    handoutsSent.clear()
+    handoutsShown.clear()
     eventSeq = 0
     deaths = 0
     trapLinks = 0
@@ -329,6 +349,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     val own = progressionPlacements.getOrPut(slot) { mutableMapOf() }
     packet.array("locations").orEmpty().map(::networkItem).forEach {
       if (it.flags and ItemFlags.PROGRESSION != 0) own[it.location] = it.player else own.remove(it.location)
+      if (slot in lockSlots()) lockScouted[it.location] = it
     }
     scouted += slot
     touch()
@@ -451,6 +472,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
           is JsonObject -> (world["slots"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
           else -> emptyList()
         }
+        ((world as? JsonObject)?.get("location_id") as? JsonPrimitive)?.longOrNull?.let { keyLocations[it] = item }
       }
 
       key.startsWith("_read_hints_") -> (value as? JsonArray)?.forEach { element ->
@@ -503,6 +525,9 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
             "PrintJSON" -> onPrintJson(packet, at)
             "Bounced" -> onBounced(packet, at)
           }
+        }
+        SessionEventStore.HANDOUT -> runCatching { ApiJson.decodeFromString(HandoutLine.serializer(), payload) }.getOrNull()?.let {
+          onHandout(it.location, at)
         }
         SessionEventStore.CHEAT -> runCatching { ApiJson.decodeFromString(CheatLine.serializer(), payload) }.getOrNull()?.let {
           onCheat(it.message, it.action, it.by, it.role, it.slot, it.value, at, it.slotHint)
@@ -557,11 +582,21 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
             sender.missing.remove(item.location)
           }
         }
-        event(
-          now, if (receiver in lockSlots()) EventType.UNLOCK else EventType.ITEM, sender = item.player,
-          receiver = receiver, item = item.item, location = item.location, flags = item.flags,
-          cheat = type == "ItemCheat",
-        )
+        // What the Lockageddon slot sends is a key's handed-out item: its own kind of line, once per location (the
+        // tracker's own line, made when it had the item handed out, may be there already). A key that comes out of a
+        // key's location is a key found
+        val handedOut = type == "ItemSend" && item.player in lockSlots()
+        if (handedOut) handoutsSent += item.location
+        when {
+          receiver in lockSlots() -> EventType.UNLOCK
+          handedOut -> if (handoutsShown.add(item.location)) EventType.HANDOUT else null
+          else -> EventType.ITEM
+        }?.let { kind ->
+          event(
+            now, kind, sender = item.player, receiver = receiver, item = item.item, location = item.location,
+            flags = item.flags, cheat = type == "ItemCheat",
+          )
+        }
       }
 
       "Hint" -> {
@@ -779,6 +814,41 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     return players.values.filter { it.game !in LOCK_GAMES }.sortedBy { it.slot }.mapNotNull { p ->
       lockOf(p.slot)?.takeIf { !it.unlocked }?.let { Triple(p.name, it.key, lockSlot) }
     }
+  }
+
+  /** A key location the tracker has the game server check: the lock slot's name and the location's ID. */
+  data class Handout(val slotName: String, val location: Long)
+
+  /**
+   * The items to hand out now: the locations of the keys the Lockageddon slot received (found, or given by *Unlock*)
+   * that the room doesn't show checked and the tracker hasn't had checked yet. What worked is read from the room's
+   * checked locations, not from the console (it can't say: `LOCKAGEDDON.md`, Step 1).
+   */
+  fun handoutsDue(): List<Handout> {
+    val slot = lockSlots().minOrNull() ?: return emptyList()
+    val p = players[slot]?.takeIf { it.game == LOCKAGEDDON_GAME } ?: return emptyList()
+    val received = p.items.map { itemName(it.item, slot) }.toSet()
+    return keyLocations.filter { (location, key) -> key in received && location !in p.checked && location !in handoutsSent }
+      .keys.sorted().map { Handout(p.name, it) }
+  }
+
+  /** The game server was told to check [location]: not again, also after a restart (kept with the events and the baseline). */
+  fun markHandoutSent(location: Long) {
+    handoutsSent += location
+  }
+
+  /**
+   * The game server was told to check [location] at [now] (replayed from the events after a restart): the feed gets
+   * the line of what it hands out, from the scouting, unless the packet made it already.
+   */
+  fun onHandout(location: Long, now: Long = clock()) {
+    handoutsSent += location
+    val slot = lockSlots().minOrNull()
+    val item = lockScouted[location]
+    if (slot != null && item != null && handoutsShown.add(location)) {
+      feed(event(now, EventType.HANDOUT, sender = slot, receiver = item.player, item = item.item, location = location, flags = item.flags))
+    }
+    touch()
   }
 
   /** Slots of the World Locks game: they hold keys, they are not worlds anyone plays. */
@@ -1033,6 +1103,17 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
         )
       }
 
+      EventType.HANDOUT -> {
+        val sender = e.sender ?: 0
+        // The key whose location it was: its worlds
+        val worlds = keyLocations[e.location ?: 0]?.let(::lockedSlots).orEmpty()
+        e.copy(
+          slot = worlds.firstOrNull(), playerName = worlds.takeIf { it.isNotEmpty() }?.let { KeyNames.list(it.map(::playerName)) },
+          senderName = playerName(sender), receiverName = playerName(receiver),
+          itemName = displayItemName(e.item ?: 0, receiver), locationName = locationName(e.location ?: 0, sender),
+        )
+      }
+
       EventType.HINT -> {
         val finder = e.finder ?: 0
         e.copy(
@@ -1120,6 +1201,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       totalDeaths = deaths,
       totalTrapLinks = trapLinks,
       unlockedByServer = unlockedByServer.toSet(),
+      handoutsSent = handoutsSent.toSet(),
+      handoutsShown = handoutsShown.toSet(),
       slotHints = slotHints.values.toList(),
     )
   }
@@ -1165,6 +1248,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     deaths += data.totalDeaths
     trapLinks += data.totalTrapLinks
     unlockedByServer += data.unlockedByServer
+    handoutsSent += data.handoutsSent
+    handoutsShown += data.handoutsShown
     // Before the ones heard since, in their order
     val since = slotHints.toMap()
     slotHints.clear()
