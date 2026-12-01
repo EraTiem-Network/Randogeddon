@@ -394,12 +394,11 @@ data class MapView(
 )
 
 /**
- * An item still to come that alone opens the blocked region [region] (its index in [MapView.regions]), and where it
- * is as far as that may be said: [source] the slot that holds it and [location] its check, both only once the item
- * is hinted (otherwise empty: unknown); [location] is empty too where only the slot was hinted.
+ * An item still to come that alone opens the blocked region [region] (its index in [MapView.regions]); a region with
+ * several: one of them is enough. Its name only: where it is (its slot, its check) the map never says, hinted or not.
  */
 @Serializable
-data class MapNeedView(val region: Int, val item: String, val source: String = "", val location: String = "")
+data class MapNeedView(val region: Int, val item: String)
 
 @Serializable
 data class MapRegionView(val name: String, val locations: List<String> = emptyList())

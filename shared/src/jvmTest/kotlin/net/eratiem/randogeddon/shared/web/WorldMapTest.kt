@@ -10,6 +10,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import net.eratiem.randogeddon.shared.MapNeedView
 import net.eratiem.randogeddon.shared.MapRegionView
 import net.eratiem.randogeddon.shared.MapView
 import net.eratiem.randogeddon.shared.Theme
@@ -41,6 +42,7 @@ class WorldMapTest {
       8 to 13, 18 to 11, 19 to 15, 6 to 3, 9 to 20, 12 to 15, 21 to 15, 5 to 7, 17 to 4,
     ).map { listOf(it.first, it.second) },
     blocked = listOf(11, 12),
+    needs = listOf(MapNeedView(11, "Diving Helmet"), MapNeedView(11, "Gills"), MapNeedView(12, "Vault Key")),
   )
 
   /** Many regions with many connections, by chance (always the same ones). */
@@ -176,6 +178,57 @@ class WorldMapTest {
   }
 
   @Test
+  fun `a blocked region's box has a lock entry with the items of which one opens it, each once`() {
+    val map = MapView(
+      regions = listOf(region("Start", 1), region("Cave", 2), region("Sky", 1)),
+      links = listOf(listOf(0, 1), listOf(0, 2)),
+      blocked = listOf(1, 2),
+      needs = listOf(MapNeedView(2, "Wing"), MapNeedView(1, "Sword"), MapNeedView(1, "Torch"), MapNeedView(1, "Sword"), MapNeedView(9, "X")),
+    )
+    val nodes = layoutMap(map).nodes.associateBy { it.name }
+    assertEquals(listOf("Sword", "Torch"), nodes.getValue("Cave").opens)
+    assertEquals(listOf("Wing"), nodes.getValue("Sky").opens)
+    assertEquals(emptyList(), nodes.getValue("Start").opens)
+    assertEquals(3, nodes.getValue("Cave").entries)
+  }
+
+  @Test
+  fun `a lock entry that starts a row makes its box a row taller, one with room in its last row keeps its height`() {
+    val step = MapMeasures.DOT_STEP
+    fun heights(locations: Int): Pair<Float, Float> {
+      val regions = listOf(region("Start", 1), region("Gate", locations))
+      val links = listOf(listOf(0, 1))
+      val without = layoutMap(MapView(regions, links, blocked = listOf(1))).nodes[1].height
+      val with = layoutMap(MapView(regions, links, blocked = listOf(1), needs = listOf(MapNeedView(1, "Key")))).nodes[1].height
+      return without to with
+    }
+    // A full row of dots: the lock starts the next one
+    heights(MapMeasures.DOTS_PER_ROW).let { (without, with) -> assertEquals(without + step, with) }
+    heights(2 * MapMeasures.DOTS_PER_ROW).let { (without, with) -> assertEquals(without + step, with) }
+    // Room left in the last row: the same height
+    heights(5).let { (without, with) -> assertEquals(without, with) }
+    heights(MapMeasures.DOTS_PER_ROW + 1).let { (without, with) -> assertEquals(without, with) }
+    // No locations: a row for the lock, and the padding under it as under dots
+    heights(0).let { (without, with) ->
+      assertEquals(MapMeasures.HEADER, without)
+      assertEquals(MapMeasures.HEADER + step + MapMeasures.PADDING, with)
+    }
+  }
+
+  @Test
+  fun `no lock entry without what opens it, or where the region isn't blocked`() {
+    val regions = listOf(region("Start", 1), region("Gate", MapMeasures.DOTS_PER_ROW))
+    val links = listOf(listOf(0, 1))
+    val plain = layoutMap(MapView(regions, links)).nodes[1]
+    val blockedOnly = layoutMap(MapView(regions, links, blocked = listOf(1))).nodes[1]
+    val open = layoutMap(MapView(regions, links, needs = listOf(MapNeedView(1, "Key")))).nodes[1]
+    for (node in listOf(blockedOnly, open)) {
+      assertFalse(node.lock)
+      assertEquals(plain.height, node.height)
+    }
+  }
+
+  @Test
   fun `a map without connections besides the tree is as narrow as before`() {
     val map = MapView(listOf(region("A", 1), region("B", 1), region("C", 1)), listOf(listOf(0, 1), listOf(1, 2)))
     val layout = layoutMap(map)
@@ -248,6 +301,14 @@ class WorldMapTest {
         val cx = node.x + MapMeasures.SIDE + (i % MapMeasures.DOTS_PER_ROW) * MapMeasures.DOT_STEP + MapMeasures.DOT / 2
         val cy = node.y + MapMeasures.HEADER + (i / MapMeasures.DOTS_PER_ROW) * MapMeasures.DOT_STEP + MapMeasures.DOT / 2
         append("""<circle cx="$cx" cy="$cy" r="3.3" fill="none" stroke="${hex(p.muted)}" stroke-width="1.4" opacity="0.6"/>""")
+      }
+      // Its lock entry after the dots: a lock in a dot's cell
+      if (node.lock) {
+        val i = node.locations.size
+        val x = node.x + MapMeasures.SIDE + (i % MapMeasures.DOTS_PER_ROW) * MapMeasures.DOT_STEP + 0.8f
+        val y = node.y + MapMeasures.HEADER + (i / MapMeasures.DOTS_PER_ROW) * MapMeasures.DOT_STEP
+        append("""<rect x="$x" y="${y + 3.2f}" width="6.4" height="4.8" rx="1.2" fill="${hex(p.warn)}"/>""")
+        append("""<path d="M${x + 1.2f} ${y + 4.6f}A2 2.8 0 0 1 ${x + 5.2f} ${y + 4.6f}" fill="none" stroke="${hex(p.warn)}" stroke-width="1"/>""")
       }
       append("</g>")
     }
