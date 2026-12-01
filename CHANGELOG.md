@@ -14,6 +14,13 @@ No schema change. The first build since 0.23.11, so it also holds the map's chan
 made with World Locks keeps running as it is (its slot `Locks`, one key a world); a new session with locks is
 generated with Lockageddon.
 
+Security:
+- Nobody connects as the lock slot: the gateway refuses it even with its password, in a new session and in one that
+  already runs (World Locks' `Locks` too, from the tracker's first look at it after the update). A game client there
+  could check the keys' locations or declare the goal, which releases their items and collects every key.
+- The lock slot can't be given to a player, opened to all or hosted (the API took it; the pages never offered it),
+  and its password is in no list a player or Randogeddon Bridge gets. The console is as it was.
+
 New:
 - Lockageddon, the locks' own APWorld (its slot is called `Lockageddon`), in place of World Locks for new sessions.
   Every key is an item of that slot with a location of its own, and the location holds an ordinary item of the pool:
@@ -33,11 +40,18 @@ New:
 - The map draws every connection as a line: the tree's with each branch in its own colour and mark where the ways
   part, a box's other connections as thinner lines between the boxes. Hovering a box draws its lines stronger.
 
+Fixed:
+- The new session's form goes on to the session it made. After generating it stayed as it was, its ID marked as
+  taken and its button off, while the session was running: the form's last step was stopped by its own end.
+
 Changed:
 - The new session's form: a checkbox *Use locks* instead of the locks' drop-down; each slot is still set open,
   locked or left to chance. The bar says how many slots start open at least: the session picks a number from the
   bar's value up to the most, or, ticked, from the bar's start. The locks' progression balancing and accessibility
   are set there too. The note that keys take fillers is gone.
+- The new session's form on a narrow screen (a phone): a slot's name has its own line, the lock switch and the
+  two checkboxes come under it, the switch without its word and *hosted* as an icon. The name was cut to a few
+  letters there.
 - An uploaded seed with a Lockageddon slot is refused as one with World Locks is, and so is a player's YAML that
   could roll Lockageddon; a slot can't be named `Lockageddon`, as it can't be named `Locks`.
 - The map's lines are thicker, and the boxes move apart where more lines pass between two than fit. The hover's
