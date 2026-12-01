@@ -739,6 +739,26 @@ class SessionStateTest {
     before.onServerEvent(5, 20, SessionEventStore.HANDOUT, """{"location":7600001}""")
     assertEquals(emptyList(), before.handoutsDue())
     assertEquals(5L, before.serverCursor)
+    // The game server started again before the room showed it checked: the command may be lost, due again
+    before.onServerEvent(6, 30, SessionEventStore.START, "{}")
+    assertEquals(listOf(7600001L), before.handoutsDue().map { it.location })
+    // Checked by then (the tracker read the room): not again
+    before.onRoomUpdate(5, json("""{"cmd":"RoomUpdate","checked_locations":[7600001]}"""))
+    assertEquals(emptyList(), before.handoutsDue())
+  }
+
+  @Test
+  fun `a key that lies at a key's location is a key found, with no handed-out line besides`() {
+    val s = lockageddonSession().apply {
+      // Key 2's location holds Lockageddon Key 4 for the lock slot itself
+      onLocationInfo(5, json("""{"cmd":"LocationInfo","locations":[${item(7500003, 7600001, 5, 1)}]}"""))
+      keyReceived(7500001, finder = 2, ts = 10, index = 0)
+      onHandout(7600001, now = 20)
+      onPrintJson(json("""{"type":"ItemSend","receiving":5,"item":${item(7500003, 7600001, 5, 1)}}"""), now = 21)
+    }
+    val events = s.summary("t", null, emptyMap()).events
+    assertEquals(0, events.count { it.type == EventType.HANDOUT })
+    assertEquals(2, events.count { it.type == EventType.UNLOCK })
   }
 
   @Test

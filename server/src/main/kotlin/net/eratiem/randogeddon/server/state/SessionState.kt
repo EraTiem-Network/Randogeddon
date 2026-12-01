@@ -515,10 +515,15 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     // One that can't be taken (a packet without a field it needs) is passed over, not the end of every later one
     try {
       when (kind) {
-        SessionEventStore.START, SessionEventStore.STOP -> players.values.forEach {
-          // A new start: whoever was connected before isn't; an end: nobody is
-          it.online = 0
-          it.goOffline(at, cut = kind == SessionEventStore.START)
+        SessionEventStore.START, SessionEventStore.STOP -> {
+          players.values.forEach {
+            // A new start: whoever was connected before isn't; an end: nobody is
+            it.online = 0
+            it.goOffline(at, cut = kind == SessionEventStore.START)
+          }
+          // A command the game server took may not have run before it went down: what it sent and the room doesn't
+          // show checked is due again (sending it twice is harmless, a check already made is not repeated)
+          if (kind == SessionEventStore.START) handoutsSent.clear()
         }
         SessionEventStore.PACKET -> json(payload)?.let { packet ->
           when (packet.string("cmd")) {
@@ -586,7 +591,11 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
         // tracker's own line, made when it had the item handed out, may be there already). A key that comes out of a
         // key's location is a key found
         val handedOut = type == "ItemSend" && item.player in lockSlots()
-        if (handedOut) handoutsSent += item.location
+        if (handedOut) {
+          handoutsSent += item.location
+          // A key out of a key's location is a key found: that line is its line
+          if (receiver in lockSlots()) handoutsShown += item.location
+        }
         when {
           receiver in lockSlots() -> EventType.UNLOCK
           handedOut -> if (handoutsShown.add(item.location)) EventType.HANDOUT else null
@@ -822,7 +831,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   /**
    * The items to hand out now: the locations of the keys the Lockageddon slot received (found, or given by *Unlock*)
    * that the room doesn't show checked and the tracker hasn't had checked yet. What worked is read from the room's
-   * checked locations, not from the console (it can't say: `LOCKAGEDDON.md`, Step 1).
+   * checked locations, not from the console (it can't say: `LOCKAGEDDON.md`, Step 1). A location sent before the game
+   * server's last start and not shown checked is due again: the command may have been lost with it.
    */
   fun handoutsDue(): List<Handout> {
     val slot = lockSlots().minOrNull() ?: return emptyList()
@@ -845,7 +855,9 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     handoutsSent += location
     val slot = lockSlots().minOrNull()
     val item = lockScouted[location]
-    if (slot != null && item != null && handoutsShown.add(location)) {
+    // A key that comes out of a key's location is a key found (the unlock line), not a handed-out item
+    if (slot != null && item != null && item.player in lockSlots()) handoutsShown += location
+    else if (slot != null && item != null && handoutsShown.add(location)) {
       feed(event(now, EventType.HANDOUT, sender = slot, receiver = item.player, item = item.item, location = location, flags = item.flags))
     }
     touch()

@@ -82,13 +82,13 @@ Archipelago is said, and is then the owner's (or the demo's) to try.
    settings, the YAML is written (names as JSON strings), the seed's state keeps its hash, an uploaded seed with
    it is refused. World Locks stays for the seeds made with it. *Tested:* `:gateway:test` (the YAML written,
    the hash kept, the refusal). The image: Docker, not here.
-4. **Done (2026-12-01, with step 3): the tracker reads it**: both games are lock games; a slot opens once all its keys are in (several keys, a
+4. **Done (2026-12-01, with step 3): the tracker reads it**: both games are lock games; a slot opens once any one of its keys is in (several keys, a
    SyncLock key opening several slots); the names with the games' words and the plural; the YAML refusal;
    *Unlock* in the admin panel. *Tested:* `:server:test`, `:shared:jvmTest` (`SessionStateTest` with a
    Lockageddon room as the World Locks one has, `PlayerYamlsTest`, `TextsTest`).
 5. **Done (2026-12-01): the handed-out item**: when a key is found (or given by *Unlock*), the tracker has the gateway send
    `/send_location` for its location once; written down so a restart or a second look doesn't send it again, and
-   sent again if the game server was down. The feed's line of its own kind. *Tested:* `:server:test`,
+   sent again if the game server was down or restarted before the room showed it checked. The feed's line of its own kind. *Tested:* `:server:test`,
    `:gateway:test` (the command sent once, after a restart not again); in a running session by the demo.
 6. **The form's rework** (the form's entry in TODO.md): the API's new fields in `shared` (`SessionOptions`,
    `WorldPlan`, the request), the form in `webApp`, the logic of the bar and the SyncLocks in `shared`'s package

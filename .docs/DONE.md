@@ -1776,7 +1776,9 @@ games' real map images moved to Later.*
   `/send_location "Lockageddon" "<location number>"` (every 3 s with the logic's look, `LiveSession.handOutKeys`):
   once per location, written down as an event of kind `handout` the moment the game server took the command (also in
   the baseline: `SavedState.handoutsSent`), so a restart doesn't repeat it; not written when no game server runs, so
-  sent again when one does. Success is read from the lock slot's checked locations, never from the console. The line
+  sent again when one does; a game server start (its `start` event) makes what was sent and isn't shown checked due
+  again, as the command may have been lost with it. Success is read from the lock slot's checked locations: the
+  console only says the line was taken. The line
   is made by the tracker from the scouting (what lies at the lock slot's locations) when it records the send, and by
   the game server's ItemSend packet if that comes first: one line per location (`handoutsShown`). No migration (the
   kind has no constraint). Tests: `:server:test` (`SessionStateTest`: due once, not again when sent, checked or after
