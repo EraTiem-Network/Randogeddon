@@ -531,7 +531,7 @@ private fun CreateSession(
               seedFile = file.fileName
               version = answer.value.release
               worlds = answer.value.slots.map { YamlWorld(file.fileName, it.name, it.game) }
-              users.clear(); hosted.clear(); locked.clear(); choices.clear()
+              users.clear(); hosted.clear(); choices.clear()
             }
             is Answer.Failed -> problems = listOf(ApiError(listOfNotNull(answer.message, answer.detail).joinToString(": ")))
           }
@@ -563,7 +563,7 @@ private fun CreateSession(
       if (yamls.isEmpty()) {
         // A check still under way is of no interest now
         checks.n++
-        worlds = emptyList(); problems = emptyList(); users.clear(); locked.clear(); choices.clear()
+        worlds = emptyList(); problems = emptyList(); users.clear(); choices.clear()
       } else {
         inspect()
       }
@@ -844,7 +844,7 @@ private fun CreateSession(
               it.name, userIds = if (openToAll[it.name] == true) emptyList() else users[it.name].orEmpty(),
               locked = it.name in lockedNow, random = on && it.name !in syncSlots && choice(it) == LockChoice.RANDOM,
               syncLock = syncs[it.name].takeIf { on },
-              keys = slotKeys[it.name].takeIf { on && (it.name in lockedNow || it.name in syncSlots) },
+              keys = if (on && (it.name in lockedNow || it.name in syncSlots)) slotKeys[it.name] else null,
               hosted = hosted[it.name] == true,
               direct = hosted[it.name] == true && direct[it.name] == true,
               open = openToAll[it.name] == true,
