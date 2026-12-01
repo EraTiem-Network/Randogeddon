@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
@@ -37,6 +36,7 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
@@ -45,7 +45,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlin.math.ceil
@@ -62,6 +61,7 @@ import net.eratiem.randogeddon.shared.web.MapMeasures.DOT_STEP
 import net.eratiem.randogeddon.shared.web.MapMeasures.BLOCKED_LINE
 import net.eratiem.randogeddon.shared.web.MapMeasures.HEADER
 import net.eratiem.randogeddon.shared.web.MapMeasures.LINE_GROUND
+import net.eratiem.randogeddon.shared.web.MapMeasures.LOCK_LINE
 import net.eratiem.randogeddon.shared.web.MapMeasures.MARK
 import net.eratiem.randogeddon.shared.web.MapMeasures.MARK_BEFORE
 import net.eratiem.randogeddon.shared.web.MapMeasures.NODE_WIDTH
@@ -134,11 +134,11 @@ private fun DrawScope.drawMark(mark: MapMark, colour: Color, ground: Color, cent
 }
 
 /**
- * A lock, [s] times the one before a blocked box's name (8 by 10 dp), its top left at [left], [top] (pixels): its body,
- * and its shackle above.
+ * A lock (8 by 10 dp: before a blocked box's name, and a lock panel's first item), its top left at [left], [top]
+ * (pixels): its body, and its shackle above.
  */
-private fun DrawScope.drawLock(colour: Color, left: Float, top: Float, s: Float = 1f) {
-  val d = density * s
+private fun DrawScope.drawLock(colour: Color, left: Float, top: Float) {
+  val d = density
   drawRoundRect(colour, Offset(left, top + 4f * d), Size(8f * d, 6f * d), CornerRadius(1.5f * d))
   drawArc(colour, 180f, 180f, false, Offset(left + 1.5f * d, top), Size(5f * d, 7f * d), style = Stroke(1.3f * d))
 }
@@ -148,21 +148,25 @@ private const val HOVER_LINE_EXTRA = 1.5f
 
 /**
  * What the pointer is over: a box ([node], its index in the layout), and in it a location ([location], its index in the
- * box), its lock entry ([lock]: what opens it), or neither (the box's name). Only this, so it changes when the pointer
- * moves to another thing, not with every move.
+ * box) or none (the box's name; a lock panel). Only this, so it changes when the pointer moves to another thing, not
+ * with every move.
  */
-private data class Hovered(val node: Int, val location: Int?, val lock: Boolean = false)
+private data class Hovered(val node: Int, val location: Int?)
 
-/** A box's name and its count, laid out once (drawing them is all a frame does with them). */
-private class NodeTexts(val name: TextLayoutResult, val count: TextLayoutResult?)
+/**
+ * A box's name (a lock panel: each of its items, one below the other) and its count, laid out once (drawing them is
+ * all a frame does with them).
+ */
+private class NodeTexts(val names: List<TextLayoutResult>, val count: TextLayoutResult?)
 
 /**
  * A slot's map: its regions as boxes, a tree from its start (a line from each box branching off to the ones first
  * reached from it, each branch in its colour and with its mark; a box's other connections thinner lines), each
- * location a dot in its box (checked, open, available now), its name on hover; filtered by state. A blocked region's
- * box has a lock after its dots where what opens it is known: those items' names on hover, never where they are. Laid out by
- * `:shared`'s [layoutMap]. Drawn on one canvas: a slot can have a thousand locations. The map itself is drawn again
- * only when it or its filter changes; the pointer moves only the hover's text.
+ * location a dot in its box (checked, open, available now), its name on hover; filtered by state. Where what opens a
+ * blocked region is known, a lock panel stands before it with those items' names (in full on hover), never where they
+ * are; the lines to what they open run through it. Laid out by `:shared`'s [layoutMap]. Drawn on one canvas: a slot
+ * can have a thousand locations. The map itself is drawn again only when it or its filter changes; the pointer moves
+ * only the hover's text.
  */
 @Composable
 internal fun WorldMap(
@@ -230,14 +234,16 @@ internal fun WorldMap(
       val done = states[i].count { it == MapState.CHECKED }
       val count = if (node.locations.isEmpty()) null else measurer.measure("$done/${node.locations.size}", countStyle)
       val countWidth = count?.size?.width?.toFloat() ?: 0f
-      // A lock before its name: not reached now
+      // A lock before its name: not reached now (a lock panel's before its first item)
       val lock = if (node.blocked) 11f else 0f
       val width = max(1f, (NODE_WIDTH - 2 * SIDE - lock) * pixels - countWidth - 6 * pixels)
-      val name = measurer.measure(
-        node.name, nameStyle, TextOverflow.Ellipsis, softWrap = false, maxLines = 1,
-        constraints = Constraints(maxWidth = ceil(width).toInt(), maxHeight = ceil(17 * pixels).toInt()),
-      )
-      NodeTexts(name, count)
+      val names = (if (node.lock) node.opens else listOf(node.name)).map {
+        measurer.measure(
+          it, nameStyle, TextOverflow.Ellipsis, softWrap = false, maxLines = 1,
+          constraints = Constraints(maxWidth = ceil(width).toInt(), maxHeight = ceil(17 * pixels).toInt()),
+        )
+      }
+      NodeTexts(names, count)
     }
   }
 
@@ -317,12 +323,23 @@ internal fun WorldMap(
           }
           layout.nodes.forEachIndexed { n, node ->
             val nodeStates = states[n]
-            // Its lock entry is open too: shown with every filter but *Available now*
-            val lockShown = filter != MapFilter.AVAILABLE
-            val anyShown = nodeStates.any { shown(it) } || filter == MapFilter.ALL || (node.lock && lockShown)
-            val dim = (if (anyShown) 1f else 0.35f) * if (node.blocked) 0.6f else 1f
             val topLeft = Offset(node.x * d, node.y * d)
             val size = Size(NODE_WIDTH * d, node.height * d)
+            val text = texts[n]
+            // A lock panel: what opens the regions behind it is open too, at full strength with every filter but
+            // *Available now*; a dashed edge, a lock in the warning's colour and its items one below the other
+            if (node.lock) {
+              val strength = if (filter != MapFilter.AVAILABLE) 1f else 0.35f
+              drawRoundRect(p.panel.copy(alpha = strength), topLeft, size, CornerRadius(8 * d))
+              drawRoundRect(p.muted.copy(alpha = strength), topLeft, size, CornerRadius(8 * d), style = Stroke(1.2f * d, pathEffect = dashes))
+              drawLock(p.warn.copy(alpha = strength), (node.x + SIDE) * d, (node.y + 6f) * d)
+              text.names.forEachIndexed { i, name ->
+                drawText(name, color = p.text.copy(alpha = strength), topLeft = Offset((node.x + SIDE + 11f) * d, (node.y + 3f + i * LOCK_LINE) * d))
+              }
+              return@forEachIndexed
+            }
+            val anyShown = nodeStates.any { shown(it) } || filter == MapFilter.ALL
+            val dim = (if (anyShown) 1f else 0.35f) * if (node.blocked) 0.6f else 1f
             drawRoundRect(p.panel.copy(alpha = dim), topLeft, size, CornerRadius(8 * d))
             // Something available in it: its edge says so; not reached by the logic now: a dashed one
             val edge = if (MapState.AVAILABLE in nodeStates) p.ok else if (node.blocked) p.muted else p.border
@@ -330,12 +347,11 @@ internal fun WorldMap(
               edge.copy(alpha = dim), topLeft, size, CornerRadius(8 * d),
               style = Stroke(1.2f * d, pathEffect = if (node.blocked) dashes else null),
             )
-            val text = texts[n]
             val countWidth = text.count?.size?.width?.toFloat() ?: 0f
             // A lock before its name: not reached now (its body, and its shackle above)
             val lock = if (node.blocked) 11f else 0f
             if (node.blocked) drawLock(p.muted.copy(alpha = if (anyShown) 0.9f else 0.35f), (node.x + SIDE) * d, (node.y + 6f) * d)
-            drawText(text.name, color = p.text.copy(alpha = dim), topLeft = Offset((node.x + SIDE + lock) * d, (node.y + 3f) * d))
+            drawText(text.names.first(), color = p.text.copy(alpha = dim), topLeft = Offset((node.x + SIDE + lock) * d, (node.y + 3f) * d))
             text.count?.let { drawText(it, topLeft = Offset((node.x + NODE_WIDTH - SIDE) * d - countWidth, (node.y + 4f) * d)) }
             nodeStates.forEachIndexed { i, state ->
               val cx = node.x + SIDE + (i % DOTS_PER_ROW) * DOT_STEP + DOT / 2
@@ -343,15 +359,6 @@ internal fun WorldMap(
               val c = colour(state).copy(alpha = if (shown(state)) 1f else 0.15f)
               if (state == MapState.OPEN) drawCircle(c, DOT / 2 * d - 0.7f * d, Offset(cx * d, cy * d), style = Stroke(1.4f * d))
               else drawCircle(c, DOT / 2 * d, Offset(cx * d, cy * d))
-            }
-            // After its dots, in a dot's cell: a lock for what opens it (in the warning's colour, unlike the one
-            // before its name)
-            if (node.lock) {
-              val i = node.locations.size
-              val s = DOT / 10f
-              val left = node.x + SIDE + (i % DOTS_PER_ROW) * DOT_STEP + (DOT - 8f * s) / 2
-              val top = node.y + HEADER + (i / DOTS_PER_ROW) * DOT_STEP
-              drawLock(p.warn.copy(alpha = if (lockShown) 1f else 0.15f), left * d, top * d, s)
             }
           }
         }
@@ -370,8 +377,7 @@ internal fun WorldMap(
                 val next = if (n < 0) null else layout.nodes[n].let { node ->
                   val i = ((y - node.y - HEADER) / DOT_STEP).toInt() * DOTS_PER_ROW + ((x - node.x - SIDE) / DOT_STEP).toInt()
                   val inDots = y >= node.y + HEADER && x >= node.x + SIDE && x < node.x + SIDE + DOTS_PER_ROW * DOT_STEP
-                  // The cell right after its last dot: its lock entry, if it has one
-                  Hovered(n, i.takeIf { inDots && it in node.locations.indices }, inDots && node.lock && i == node.locations.size)
+                  Hovered(n, i.takeIf { inDots && it in node.locations.indices })
                 }
                 // Set only when it is something else: the same box or dot again draws nothing anew
                 if (next != hovered) hovered = next
@@ -379,21 +385,31 @@ internal fun WorldMap(
             }
           },
         )
-        // The name on hover, beside the pointer (kept inside the map); its states the current ones
+        // The name on hover, beside the pointer (kept inside the map): below it, or above it where it doesn't fit
+        // below (by its own height); its states the current ones
         hovered?.let { h ->
           val node = layout.nodes[h.node]
           val location = h.location?.let { node.locations[it] }
           val state = h.location?.let { states[h.node].getOrNull(it) }
           Column(
-            Modifier.offset {
+            Modifier.layout { measurable, constraints ->
+              val note = measurable.measure(constraints)
               val x = (pointer.x + 14f).coerceAtMost(layout.width - 260f).coerceAtLeast(4f)
-              IntOffset((x * density).toInt(), ((pointer.y + 14f) * density).toInt())
+              val height = note.height / density
+              val below = pointer.y + 14f
+              val above = pointer.y - 14f - height
+              val y = when {
+                below + height <= layout.height -> below
+                above >= 0f -> above
+                else -> (layout.height - height).coerceAtLeast(0f)
+              }
+              this.layout(note.width, note.height) { note.place((x * density).toInt(), (y * density).toInt()) }
             }
               .widthIn(max = 260.dp).clip(RoundedCornerShape(8.dp)).background(p.panel).border(1.dp, p.border, RoundedCornerShape(8.dp))
               .padding(horizontal = 10.dp, vertical = 6.dp),
           ) {
-            // Its lock entry: what opens it, by name only (that it is blocked goes without saying)
-            if (h.lock) {
+            // A lock panel: what opens what lies behind it, by name only (that it is blocked goes without saying)
+            if (node.lock) {
               for (item in node.opens) Txt(item, size = 12.5.sp, weight = FontWeight.SemiBold)
               Txt(t.dialogs.mapOpensWith(node.opens.size > 1), size = 12.sp, color = p.muted)
             } else {
