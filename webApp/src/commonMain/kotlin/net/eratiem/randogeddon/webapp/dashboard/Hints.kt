@@ -22,6 +22,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import net.eratiem.randogeddon.shared.HintView
+import net.eratiem.randogeddon.shared.KeyNames
 import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.i18n.DashboardTexts
 import net.eratiem.randogeddon.webapp.app.LocalTexts
@@ -114,7 +115,7 @@ private fun HintList(s: Summary, hints: List<HintView>, compact: Boolean) {
       if (i > 0) Divider()
       if (compact) CompactHint(h) else HintRow(listOf(
         { Txt(h.receiverName, size = 13.sp, weight = FontWeight.SemiBold) },
-        { ItemText(h.itemName, h.itemFlags, key = h.itemName.startsWith("Key to ")) },
+        { ItemText(h.itemName, h.itemFlags, key = KeyNames.isKey(h.itemName)) },
         {
           Column {
             // Only the slot: no location, no entrance

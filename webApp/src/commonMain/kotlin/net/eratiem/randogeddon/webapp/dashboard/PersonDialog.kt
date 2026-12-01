@@ -28,6 +28,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import net.eratiem.randogeddon.shared.ConnectionSession
+import net.eratiem.randogeddon.shared.KeyNames
 import net.eratiem.randogeddon.shared.PlayerStatus
 import net.eratiem.randogeddon.shared.PlayerSummary
 import net.eratiem.randogeddon.shared.Summary
@@ -168,7 +169,7 @@ fun PersonDialog(
               Paged(openHints, 20) { h ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Column(Modifier.weight(1f)) { ItemText(h.itemName, h.itemFlags, key = h.itemName.startsWith("Key to ")) }
+                    Column(Modifier.weight(1f)) { ItemText(h.itemName, h.itemFlags, key = KeyNames.isKey(h.itemName)) }
                     HintStatus(h)
                   }
                   Txt(

@@ -1750,3 +1750,22 @@ games' real map images moved to Later.*
   into Archipelago 0.6.8 by hand (its tables: 129 items, 128 locations). Not a real generation (Archipelago isn't in
   the sandbox's build: the gateway's `GeneratorTest` and the demo). Step 1's probe run again on 2026-11-30 against
   0.6.8 on Python 3.13: all checks ok (the gateway image's `python-tests` stage needs Docker, not run)
+- [x] Lockageddon steps 3 and 4, one pull request (the gateway generates with it, the tracker reads it). Decided by
+  the owner on 2026-12-01: key names in the game clients from a fixed table per game word (`Boat 3` for a key to a
+  The Wind Waker world, else `Lockageddon Key 3`: `KEY_WORDS` in the APWorld); English everywhere, like all item
+  names; only *Boat*/*Boats* as a game's own word for now, more later; with several keys to a world `Key 2 to
+  {slot}`, no total, and `Key to {slot}` when it has one. Step 3: `GenerateRequest` carries `syncLocks`, `keys`
+  (a `KeyRange`), `keysPerSlot` and `earlyKeys`; the gateway writes `zz-lockageddon.yaml` (slot `Lockageddon`, names
+  as JSON strings, keys per slot as `"3"` or `"1-3"`) instead of World Locks'; a seed's state keeps the bundled
+  Lockageddon's hash (`BUNDLED_LOCKAGEDDON`), World Locks' hash is read as before for old seeds; an uploaded seed with
+  a Lockageddon slot is refused as one with World Locks; `kotlin.Dockerfile` needed no change (it copies all of
+  `apworlds/`). Step 4: both games are lock games (`LOCK_GAMES`); the slot data's `locks` is read in both shapes
+  (a slot name, or `{slots, ...}`); a world is open once any one of its keys is in; a SyncLock's key opens several
+  slots (one unlock event naming them all); `KeyNames` (shared) makes the names with the games' words, the plural
+  (`Keys to A and B`) and `Key and Boat for A and B` for mixed games; a YAML that could roll Lockageddon is refused
+  as World Locks' (`YAML_WORLD_LOCKS`, texts name both), and the slot name `Lockageddon` is refused beside `Locks`.
+  The new form's fields (SessionOptions) come in step 6: until then the tracker sends one key a world and no
+  SyncLocks. Tests: `:gateway:test` (the YAML with quotes and non-ASCII names, the hash kept and a change named,
+  the refusal), `:server:test` (`SessionStateTest` with a Lockageddon room, `PlayerYamlsTest`), `:shared:jvmTest`
+  (`KeyNamesTest`), the wrapper tests (88 ok). Not run here: a real generation (`GeneratorTest` with Archipelago),
+  the image, the page (the web app's key styling now uses `KeyNames.isKey`; not built here)

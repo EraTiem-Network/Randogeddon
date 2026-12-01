@@ -490,7 +490,7 @@ class SessionAdmin(
     }
     // Someone has to start: the keys are found in the open slots
     if (locked.size >= plans.size) throw SessionProblem(HttpStatusCode.BadRequest, Problem.ONE_OPEN)
-    // With locks the seed gets a World Locks slot of its own name, and Archipelago takes each name once
+    // With locks the seed gets a Lockageddon slot of its own name, and Archipelago takes each name once
     if (locked.isNotEmpty()) found.firstOrNull { PlayerYamls.isLocksSlot(it.name) }?.let {
       throw SessionProblem(HttpStatusCode.BadRequest, Problem.YAML_LOCKS_SLOT, "file" to it.fileName, "name" to it.name)
     }
@@ -507,7 +507,7 @@ class SessionAdmin(
         val generated = gameServer.generate(
           id,
           GenerateRequest(
-            request.yamls, locked, request.options.earlyKeys, version, games,
+            request.yamls, locked, request.options.earlyKeys, apVersion = version, games = games,
             plando = request.options.plando, skipBalancing = request.options.skipBalancing, race = request.options.race,
           ),
         )

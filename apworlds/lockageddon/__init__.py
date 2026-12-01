@@ -12,8 +12,9 @@ A world can have several keys: any one of them opens it. A SyncLock is a group o
 keys: every location and exit of the world's starting region gets that rule, so the fill places the keys in worlds that
 can be played before them and the seed stays completable (including chains: a key in a world locked by another key).
 
-Item names in Archipelago's tables can't depend on the seed, so the keys are numbered ("Lockageddon Key 3"); which
-worlds a key opens, and which location it hands out, is in the slot data.
+Item names in Archipelago's tables can't depend on the seed, so the keys are numbered ("Lockageddon Key 3"), and a
+fixed table gives a game its own word ("Boat 3" for a key to a The Wind Waker world, KEY_WORDS, the same table as the
+tracker's `KeyNames`); which worlds a key opens, and which location it hands out, is in the slot data.
 """
 from dataclasses import dataclass
 from typing import Any, ClassVar, Mapping
@@ -28,6 +29,10 @@ MAX_KEYS = 128
 KEY_ITEM_BASE = 7_500_000
 KEY_LOCATION_BASE = 7_600_000
 KEY_NAMES = [f"Lockageddon Key {n}" for n in range(1, MAX_KEYS + 1)]
+# A game's own word for its keys (shared/.../KeyNames.kt has the same table): a key to the worlds of one such game is
+# named "<word> <n>" instead of "Lockageddon Key <n>". Each further word is the owner's to give.
+KEY_WORDS = {"The Wind Waker": "Boat"}
+WORD_ITEM_STEP = 1000
 LOCATION_NAMES = [f"Key Location {n}" for n in range(1, MAX_KEYS + 1)]
 FILLER = "Lockageddon Dust"
 MAX_KEYS_A_WORLD = 16
@@ -94,6 +99,13 @@ class LockageddonWeb(WebWorld):
     )]
 
 
+def key_name(index: int, games: list[str]) -> str:
+    """The item name of the key at [index] (0-based) for worlds of these games: their word when they share one."""
+    words = {KEY_WORDS.get(game) for game in games}
+    word = words.pop() if len(words) == 1 else None
+    return f"{word} {index + 1}" if word else KEY_NAMES[index]
+
+
 def parse_keys(value: Any, who: str) -> tuple[int, int]:
     """A Keys Per Slot value, `3` or `1-3`, as (least, most)."""
     text = str(value).strip()
@@ -118,7 +130,10 @@ class LockageddonWorld(World):
 
     item_name_to_id: ClassVar[dict[str, int]] = {
         name: KEY_ITEM_BASE + i for i, name in enumerate(KEY_NAMES)
-    } | {FILLER: KEY_ITEM_BASE + MAX_KEYS}
+    } | {FILLER: KEY_ITEM_BASE + MAX_KEYS} | {
+        f"{word} {n}": KEY_ITEM_BASE + WORD_ITEM_STEP * (w + 1) + n - 1
+        for w, word in enumerate(sorted(set(KEY_WORDS.values()))) for n in range(1, MAX_KEYS + 1)
+    }
     location_name_to_id: ClassVar[dict[str, int]] = {
         name: KEY_LOCATION_BASE + i for i, name in enumerate(LOCATION_NAMES)
     }
@@ -178,8 +193,9 @@ class LockageddonWorld(World):
                 if index >= MAX_KEYS:
                     raise OptionError(f"{self.player_name}: at most {MAX_KEYS} keys in all; lock fewer worlds or "
                                       "give them fewer keys")
-                self.locks[KEY_NAMES[index]] = [(name, names[name]) for name in unit]
-                self.key_locations[KEY_NAMES[index]] = LOCATION_NAMES[index]
+                key = key_name(index, [self.multiworld.worlds[names[name]].game for name in unit])
+                self.locks[key] = [(name, names[name]) for name in unit]
+                self.key_locations[key] = LOCATION_NAMES[index]
                 index += 1
         # The worlds a key opens, with the keys that open each of them
         self.keys_of: dict[int, list[str]] = {}

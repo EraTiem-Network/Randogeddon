@@ -166,6 +166,19 @@ class GenerateEarlyTest(unittest.TestCase):
         self.assertEqual({"Lockageddon Key 1": "Key Location 1", "Lockageddon Key 2": "Key Location 2"},
                          world.key_locations)
 
+    def test_a_game_with_its_own_word_names_its_keys(self):
+        games = {"Alice-Celeste": "Celeste 64", "Zelda-Wind": "The Wind Waker", "Link-Wind": "The Wind Waker",
+                 "Lockageddon": GAME, "Dave-Open": "Hollow Knight",
+                 "Erin-Open": "Yacht Dice"}
+        multiworld = MultiWorld(games)
+        world = make(multiworld, 4, ["Alice-Celeste", "Zelda-Wind"], sync=[["Link-Wind", "Dave-Open"]])
+        world.generate_early()
+        # One word for the games of a key's worlds, else the generic name; the number is the key's place among all keys; a SyncLock of mixed games gets the generic name
+        self.assertEqual(["Lockageddon Key 1", "Lockageddon Key 2", "Boat 3"], list(world.locks))
+        self.assertTrue(all(name in Lockageddon.item_name_to_id for name in world.locks))
+        self.assertEqual("Key Location 3", world.key_locations["Boat 3"])
+        self.assertEqual(["Boat 3"], world.keys_of[2])
+
     def test_every_world_locked(self):
         multiworld = MultiWorld({"Alice-Celeste": "Celeste 64", "Lockageddon": GAME})
         self.refused(multiworld, make(multiworld, 2, ["Alice-Celeste"]), "at least one world must stay open")

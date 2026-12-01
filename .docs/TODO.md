@@ -55,15 +55,13 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       opens it**; the slot is named **`Lockageddon`** (not `Locks`: step 3/4 must refuse a YAML that could roll
       Lockageddon under that name, and World Locks' `Locks` refusal stays for it); early keys kept; the number of
       keys picked per world within its range. The slot data's `locks` is `{key: {slots, location, location_id}}`
-    - Open: the game clients' chat names the keys as Archipelago's tables do (`Lockageddon Key 3`), only
-      Randogeddon's pages say `Key to Alice`: accepted? Recommended: yes, no way around it was found
-    - Open: the key names in German too (`Schlüssel zu {slot}`, the games' words) or English everywhere.
-      Recommended: both languages, as every text
-    - Open: which games have their own word besides The Wind Waker's *Boat* (with its plural). Recommended: a
-      table in `shared` that starts with that one; each further word is the user's to give
-    - Open: with several keys a world, the key's name: `Key 2 to {slot}` or `Key to {slot} (2 of 3)`.
-      Recommended: the second (any one key opens the world, so *2 of 3* is only a count: the wording may need a
-      second look)
+    - Decided by the owner on 2026-12-01: the key names in the game clients are a fixed table of names per game word
+      (`Boat 3` for a key to a The Wind Waker world, else `Lockageddon Key 3`; `KEY_WORDS` in the APWorld, the same
+      table as `KeyNames` in `shared`); English everywhere, like all item names; only *Boat*/*Boats* as a game's own
+      word for now (more later: each is the owner's to give); with several keys to a world `Key 2 to {slot}` (the
+      key's own number, no total), a world with one key `Key to {slot}`
+    - Steps 3 and 4 done (2026-12-01, one pull request): see DONE.md. Left of the plan: step 5 (the handed-out
+      item), step 6 (the form), step 7 (docs and the demo)
     - Open: the feed's new line: its words, and whose line (the Lockageddon slot's, as in Archipelago, or the
       finder's). Recommended: *{item} for {player}, handed out for the key to {slot}*, the Lockageddon slot's
 

@@ -626,6 +626,85 @@ class SessionStateTest {
     }
   }
 
+  /**
+   * A Lockageddon room: slot 5 is the Lockageddon slot. Alice-Locked has two keys (any one opens it), Bob (The Wind
+   * Waker) one, and one key opens Carol (APQuest) and Dave (The Wind Waker) together.
+   */
+  private fun lockageddonSession(): SessionState {
+    val slotInfo = """{"1":{"name":"Alice-Locked","game":"APQuest","type":1},
+                       "2":{"name":"Bob","game":"The Wind Waker","type":1},
+                       "3":{"name":"Carol","game":"APQuest","type":1},
+                       "4":{"name":"Dave","game":"The Wind Waker","type":1},
+                       "5":{"name":"Lockageddon","game":"Lockageddon","type":1}}"""
+    fun connected(slot: Int) = json(
+      """{"cmd":"Connected","team":0,"slot":$slot,"players":[],"slot_info":$slotInfo,
+         "checked_locations":[],"missing_locations":[]}"""
+    )
+    return SessionState { 0L }.apply {
+      onRoomInfo(roomInfo)
+      (1..5).forEach { onConnected(it, connected(it)) }
+      onDataPackage(json(
+        """{"data":{"games":{"APQuest":{"item_name_to_id":{"Sword":100},"location_name_to_id":{}},
+             "The Wind Waker":{"item_name_to_id":{},"location_name_to_id":{}},
+             "Lockageddon":{"item_name_to_id":{"Lockageddon Key 1":7500000,"Lockageddon Key 2":7500001,
+               "Boat 3":7501002,"Lockageddon Key 4":7500003},"location_name_to_id":{}}}}}"""
+      ))
+      onSetReply(
+        "_read_slot_data_5",
+        element(
+          """{"locks":{"Lockageddon Key 1":{"slots":["Alice-Locked"],"location":"Key Location 1","location_id":7600000},
+                        "Lockageddon Key 2":{"slots":["Alice-Locked"],"location":"Key Location 2","location_id":7600001},
+                        "Boat 3":{"slots":["Bob"],"location":"Key Location 3","location_id":7600002},
+                        "Lockageddon Key 4":{"slots":["Carol","Dave"],"location":"Key Location 4","location_id":7600003}}}"""
+        ),
+      )
+    }
+  }
+
+  /** [finder] finds the key [item] (the [index]th the Lockageddon slot receives) at [ts]. */
+  private fun SessionState.keyReceived(item: Long, finder: Int, ts: Long, index: Int) {
+    onPrintJson(json("""{"type":"ItemSend","receiving":5,"item":${item(item.toInt(), 11, finder, 1)}}"""), now = ts)
+    onReceivedItems(5, json("""{"index":$index,"items":[${item(item.toInt(), 11, finder, 1)}]}"""))
+  }
+
+  @Test
+  fun `a Lockageddon room names its keys with the games' words and the number, and any one key opens a world`() {
+    val s = lockageddonSession()
+    assertEquals(setOf(5), s.lockSlots())
+    val summary = s.summary("t", null, emptyMap())
+    assertEquals(listOf("Alice-Locked", "Bob", "Carol", "Dave"), summary.players.map { it.name }) // no Lockageddon slot
+    assertEquals(4 to 4, summary.totals.lockable to summary.totals.lockable)
+    assertEquals(4, summary.totals.locked)
+    // Several keys: numbered; The Wind Waker's own word; a SyncLock's key names both worlds, with the games' words
+    assertEquals("Key 1 to Alice-Locked", s.displayItemName(7500000, 5))
+    assertEquals("Key 2 to Alice-Locked", s.displayItemName(7500001, 5))
+    assertEquals("Boat to Bob", s.displayItemName(7501002, 5))
+    assertEquals("Key and Boat for Carol and Dave", s.displayItemName(7500003, 5))
+    assertEquals("Sword", s.displayItemName(100, 1))
+    // For the Unlock cheat: the first key of each locked world
+    assertEquals(
+      listOf("Alice-Locked" to "Lockageddon Key 1", "Bob" to "Boat 3", "Carol" to "Lockageddon Key 4", "Dave" to "Lockageddon Key 4"),
+      s.lockedSlots().map { it.first to it.second },
+    )
+    assertTrue(s.lockedSlots().all { it.third == "Lockageddon" })
+    // The second of Alice-Locked's keys alone opens it
+    s.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    val open = s.summary("t", null, emptyMap()).players
+    assertTrue(open[0].lock!!.unlocked)
+    assertEquals("Lockageddon Key 2", open[0].lock!!.key)
+    assertEquals(listOf("Bob", "Carol", "Dave"), s.lockedSlots().map { it.first })
+    // One key opens two worlds together
+    s.keyReceived(7500003, finder = 2, ts = 20, index = 1)
+    val after = s.summary("t", null, emptyMap())
+    assertEquals(listOf(true, false, true, true), after.players.map { it.lock!!.unlocked })
+    assertEquals(1, after.totals.locked)
+    val unlock = after.events.last()
+    assertEquals(EventType.UNLOCK, unlock.type)
+    assertEquals("Carol and Dave", unlock.playerName)
+    assertEquals("Key and Boat for Carol and Dave", unlock.itemName)
+    assertEquals(3, unlock.slot)
+  }
+
   @Test
   fun `locked worlds open when their key is found`() {
     val s = lockedSession()

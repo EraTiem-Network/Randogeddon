@@ -32,6 +32,7 @@ import net.eratiem.randogeddon.shared.FeedEvent
 import net.eratiem.randogeddon.shared.HintSettings
 import net.eratiem.randogeddon.shared.HintView
 import net.eratiem.randogeddon.shared.ItemFlags
+import net.eratiem.randogeddon.shared.KeyNames
 import net.eratiem.randogeddon.shared.LockInfo
 import net.eratiem.randogeddon.shared.LocksFound
 import net.eratiem.randogeddon.shared.MapRegionView
@@ -201,7 +202,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   private val progressionPlacements = mutableMapOf<Int, MutableMap<Long, Int>>()
   private val scouted = mutableSetOf<Int>()
 
-  /** The slots of the World Locks game ([lockSlots]), kept with [players] (they are added only by [player]). */
+  /** The slots of the lock games ([lockSlots]), kept with [players] (they are added only by [player]). */
   private var lockSlotSet: Set<Int> = emptySet()
 
   /** Deaths passed on by DeathLink and traps by TrapLink, over every event of the session. */
@@ -213,8 +214,12 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     private set
   private var saved: SavedState? = null
 
-  /** Key item name -> slot name of the world it unlocks, from the World Locks slot data. */
-  private val locks = mutableMapOf<String, String>()
+  /**
+   * Key item name -> the slot names of the worlds it opens, from the lock slot's data (in the slot data's order). World
+   * Locks: one world a key, one key a world. Lockageddon: a SyncLock's key opens several worlds, and a world can have
+   * several keys, any one of which opens it.
+   */
+  private val locks = mutableMapOf<String, List<String>>()
   /** The locked slots whose key's location the server checked (an *Unlock* cheat), by name: their locks say so. */
   private val unlockedByServer = mutableSetOf<String>()
 
@@ -241,7 +246,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
 
   /** [slot]'s player, added if it isn't known yet. */
   private fun player(slot: Int, name: String, game: String): Player = players.getOrPut(slot) {
-    if (game == WORLD_LOCKS_GAME) lockSlotSet = lockSlotSet + slot
+    if (game in LOCK_GAMES) lockSlotSet = lockSlotSet + slot
     Player(slot, name, game)
   }
 
@@ -358,7 +363,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   fun availableAsks(): List<AvailableSlot> {
     val lockSlots = lockSlots()
     val keys = locksFound()?.items?.size ?: 0
-    return players.values.filter { it.slot !in lockSlots && it.game != WORLD_LOCKS_GAME }.mapNotNull { p ->
+    return players.values.filter { it.slot !in lockSlots && it.game !in LOCK_GAMES }.mapNotNull { p ->
       val received = p.items.filter { it.location != STARTING_INVENTORY }.map { it.item }
       AvailableSlot(p.slot, received, p.checked.toList())
         .takeIf { p.availableAsked != Triple(received.size, p.checked.size, keys) }
@@ -380,7 +385,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   fun mapsWanted(): List<Int> {
     val lockSlots = lockSlots()
     return players.values
-      .filter { it.slot !in lockSlots && it.game != WORLD_LOCKS_GAME && it.map == null && !it.mapAsked }
+      .filter { it.slot !in lockSlots && it.game !in LOCK_GAMES && it.map == null && !it.mapAsked }
       .map { it.slot }
   }
 
@@ -441,7 +446,11 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       }
 
       key.startsWith("_read_slot_data_") -> (value as? JsonObject)?.obj("locks")?.forEach { (item, world) ->
-        locks[item] = (world as JsonPrimitive).content
+        locks[item] = when (world) {
+          is JsonPrimitive -> listOf(world.content)
+          is JsonObject -> (world["slots"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
+          else -> emptyList()
+        }
       }
 
       key.startsWith("_read_hints_") -> (value as? JsonArray)?.forEach { element ->
@@ -707,27 +716,27 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * while no slot is known yet.
    */
   fun allDone(): Boolean {
-    val slots = players.values.filter { it.game != WORLD_LOCKS_GAME }
+    val slots = players.values.filter { it.game !in LOCK_GAMES }
     return slots.isNotEmpty() && slots.all { it.status == ClientStatus.GOAL || it.goalAt != null || it.releasedAt != null }
   }
 
   /** The slot names an admin can cheat for (not the World Locks slot). */
-  fun cheatSlots(): List<String> = players.values.filter { it.game != WORLD_LOCKS_GAME && !it.complete }.map { it.name }
+  fun cheatSlots(): List<String> = players.values.filter { it.game !in LOCK_GAMES && !it.complete }.map { it.name }
 
   /** Every slot has checked all its locations: nothing is left to cheat. */
-  fun everyCheckDone(): Boolean = players.values.filter { it.game != WORLD_LOCKS_GAME }.let { slots ->
+  fun everyCheckDone(): Boolean = players.values.filter { it.game !in LOCK_GAMES }.let { slots ->
     slots.isNotEmpty() && slots.all { it.complete }
   }
 
 
   /** For cheats: every item of the slot's game, and the slot's locations not checked yet; `null` for an unknown slot. */
   fun cheatNames(slotName: String): CheatNames? {
-    val p = players.values.firstOrNull { it.name == slotName && it.game != WORLD_LOCKS_GAME } ?: return null
+    val p = players.values.firstOrNull { it.name == slotName && it.game !in LOCK_GAMES } ?: return null
     return CheatNames(itemNames[p.game]?.values?.sorted().orEmpty(), p.missing.map { locationName(it, p.slot) }.sorted())
   }
 
   /** Each world's locations not checked yet, by its name (World Locks' slots left out). */
-  fun openLocations(): Map<String, Set<String>> = players.values.filter { it.game != WORLD_LOCKS_GAME }
+  fun openLocations(): Map<String, Set<String>> = players.values.filter { it.game !in LOCK_GAMES }
     .associate { p -> p.name to p.missing.mapTo(mutableSetOf()) { locationName(it, p.slot) } }
 
   /** Each world's hinted locations, by its name: where a hint says an item is, found or not. */
@@ -749,8 +758,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * item among the receiver's game's).
    */
   fun slotHintOf(receiver: String, finder: String, item: String, location: String): SlotHint? {
-    val to = players.values.firstOrNull { it.name == receiver && it.game != WORLD_LOCKS_GAME } ?: return null
-    val from = players.values.firstOrNull { it.name == finder && it.game != WORLD_LOCKS_GAME } ?: return null
+    val to = players.values.firstOrNull { it.name == receiver && it.game !in LOCK_GAMES } ?: return null
+    val from = players.values.firstOrNull { it.name == finder && it.game !in LOCK_GAMES } ?: return null
     val at = (from.missing + from.checked).firstOrNull { locationName(it, from.slot) == location } ?: return null
     val id = listOfNotNull(gameOf(to.slot), "Archipelago")
       .firstNotNullOfOrNull { game -> itemNames[game]?.entries?.firstOrNull { it.value == item }?.key } ?: return null
@@ -758,7 +767,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   }
 
   /** Each world's checked locations, by its name (World Locks' slots left out). */
-  fun checkedLocations(): Map<String, Set<String>> = players.values.filter { it.game != WORLD_LOCKS_GAME }
+  fun checkedLocations(): Map<String, Set<String>> = players.values.filter { it.game !in LOCK_GAMES }
     .associate { p -> p.name to p.checked.mapTo(mutableSetOf()) { locationName(it, p.slot) } }
 
   /**
@@ -767,7 +776,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    */
   fun lockedSlots(): List<Triple<String, String, String>> {
     val lockSlot = lockSlots().firstNotNullOfOrNull { players[it]?.name } ?: return emptyList()
-    return players.values.filter { it.game != WORLD_LOCKS_GAME }.sortedBy { it.slot }.mapNotNull { p ->
+    return players.values.filter { it.game !in LOCK_GAMES }.sortedBy { it.slot }.mapNotNull { p ->
       lockOf(p.slot)?.takeIf { !it.unlocked }?.let { Triple(p.name, it.key, lockSlot) }
     }
   }
@@ -775,21 +784,27 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   /** Slots of the World Locks game: they hold keys, they are not worlds anyone plays. */
   fun lockSlots(): Set<Int> = lockSlotSet
 
-  /** Slot of the world that [keyName] unlocks. */
-  private fun lockedSlot(keyName: String): Int? = locks[keyName]?.let { name -> players.values.firstOrNull { it.name == name }?.slot }
+  /** The slots of the worlds that [keyName] opens (one, but a SyncLock's key opens several). */
+  private fun lockedSlots(keyName: String): List<Int> =
+    locks[keyName].orEmpty().mapNotNull { name -> players.values.firstOrNull { it.name == name }?.slot }
 
-  /** The lock of [slot], if it starts locked: the key and whether, by whom and where it was found. */
+  /**
+   * The lock of [slot], if it starts locked: the key and whether, by whom and where it was found. With several keys
+   * any one opens the world: the key found, else the one hinted, else the first.
+   */
   private fun lockOf(slot: Int): LockInfo? {
     val name = players[slot]?.name ?: return null
-    val key = locks.entries.firstOrNull { it.value == name }?.key ?: return null
+    val keys = locks.entries.filter { name in it.value }.map { it.key }.ifEmpty { return null }
     for (lockSlot in lockSlots()) {
-      val received = players[lockSlot]?.items?.firstOrNull { itemName(it.item, lockSlot) == key }
+      val received = players[lockSlot]?.items?.firstNotNullOfOrNull { item -> keys.firstOrNull { itemName(item.item, lockSlot) == it }?.let { item to it } }
       if (received != null) {
-        val found = events.lastOrNull { it.type == EventType.UNLOCK && it.item == received.item && it.receiver == lockSlot }
-        return LockInfo(key, unlocked = true, foundBy = playerName(received.player), foundAt = found?.ts, byServer = name in unlockedByServer)
+        val (item, key) = received
+        val found = events.lastOrNull { it.type == EventType.UNLOCK && it.item == item.item && it.receiver == lockSlot }
+        return LockInfo(key, unlocked = true, foundBy = playerName(item.player), foundAt = found?.ts, byServer = name in unlockedByServer)
       }
     }
-    val hint = hints.values.firstOrNull { it.receivingPlayer in lockSlots() && itemName(it.item, it.receivingPlayer) == key }
+    val hint = hints.values.firstOrNull { it.receivingPlayer in lockSlots() && itemName(it.item, it.receivingPlayer) in keys }
+    val key = hint?.let { itemName(it.item, it.receivingPlayer) } ?: keys.first()
     val location = hint?.let { locationName(it.location, it.findingPlayer) }
     val slot = hint?.let { playerName(it.findingPlayer) }
     return LockInfo(
@@ -797,11 +812,18 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     )
   }
 
-  /** Keys are shown as "Key to <world>" instead of the apworld's generic "World Key N". */
+  /**
+   * Keys are shown as "Key to <world>" ([KeyNames]: the game's own word, the plural and the worlds of a SyncLock's
+   * key; "Key 2 to <world>" when the world has several keys) instead of the apworld's generic "World Key N".
+   */
   fun displayItemName(item: Long, ownerSlot: Int): String {
     val name = itemName(item, ownerSlot)
     if (ownerSlot !in lockSlots()) return name
-    return lockedSlot(name)?.let { "Key to ${playerName(it)}" } ?: name
+    val opened = lockedSlots(name).ifEmpty { return name }
+    // Its place among the keys of the very same worlds, when there are several
+    val same = locks.entries.filter { it.value == locks[name] }.map { it.key }
+    val number = if (same.size > 1) same.indexOf(name) + 1 else null
+    return KeyNames.of(opened.map(::playerName), opened.map(::gameOf), number)
   }
 
   fun playerName(slot: Int): String = when (slot) {
@@ -1003,9 +1025,10 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
 
       EventType.UNLOCK -> {
         val sender = e.sender ?: 0
-        val world = lockedSlot(itemName(e.item ?: 0, receiver))
+        val worlds = lockedSlots(itemName(e.item ?: 0, receiver))
         e.copy(
-          slot = world, playerName = world?.let(::playerName), senderName = playerName(sender),
+          slot = worlds.firstOrNull(), playerName = worlds.takeIf { it.isNotEmpty() }?.let { KeyNames.list(it.map(::playerName)) },
+          senderName = playerName(sender),
           itemName = displayItemName(e.item ?: 0, receiver), locationName = locationName(e.location ?: 0, sender),
         )
       }
@@ -1041,7 +1064,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       finderName = playerName(h.findingPlayer),
       // A key is "for" the world it unlocks, not for the World Locks slot that technically receives it
       receiverName = if (h.receivingPlayer in lockSlots()) {
-        lockedSlot(itemName(h.item, h.receivingPlayer))?.let(::playerName) ?: playerName(h.receivingPlayer)
+        lockedSlots(itemName(h.item, h.receivingPlayer)).takeIf { it.isNotEmpty() }?.let { KeyNames.list(it.map(::playerName)) }
+          ?: playerName(h.receivingPlayer)
       } else playerName(h.receivingPlayer),
       itemName = displayItemName(h.item, h.receivingPlayer),
       locationName = locationName(h.location, h.findingPlayer),

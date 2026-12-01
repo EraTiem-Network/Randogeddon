@@ -44,6 +44,7 @@ import net.eratiem.randogeddon.shared.GenerateRequest
 import net.eratiem.randogeddon.shared.GenerateResult
 import net.eratiem.randogeddon.shared.GenerationProgress
 import net.eratiem.randogeddon.shared.GenerationStage
+import net.eratiem.randogeddon.shared.KeyRange
 import net.eratiem.randogeddon.shared.LogLines
 import net.eratiem.randogeddon.shared.SessionOptions
 import net.eratiem.randogeddon.shared.SpoilerProgress
@@ -414,9 +415,9 @@ internal fun sha256(file: Path): String {
 }
 
 /**
- * The first of the APWorlds a seed was generated with ([hashes]: file name to SHA-256, and the bundled World Locks
- * under [BUNDLED_WORLD_LOCKS]) that is another in [release] now; `null`: none changed. A seed of before that has no
- * World Locks in it counts as made with the one there is.
+ * The first of the APWorlds a seed was generated with ([hashes]: file name to SHA-256, and the bundled World Locks and
+ * Lockageddon under [BUNDLED_WORLD_LOCKS] and [BUNDLED_LOCKAGEDDON]) that is another in [release] now; `null`: none
+ * changed. A seed of before that has no World Locks or Lockageddon in it counts as made with the one there is.
  */
 internal fun Apworlds.changedSince(release: String, hashes: Map<String, String>): String? =
   hashes.entries.firstOrNull { (file, hash) -> hashOf(release, file) != hash }?.key
@@ -427,15 +428,26 @@ internal fun Apworlds.changedSince(release: String, hashes: Map<String, String>)
  */
 internal const val BUNDLED_WORLD_LOCKS = "World Locks (bundled with the gateway)"
 
+/** The same for the Lockageddon the image brings (`apworlds/lockageddon`): new seeds are made with it. */
+internal const val BUNDLED_LOCKAGEDDON = "Lockageddon (bundled with the gateway)"
+
 /** The bundled World Locks' folder in a release's directory. */
 private const val WORLD_LOCKS_FOLDER = "worlds/world_locks"
+
+/** The bundled Lockageddon's folder in a release's directory. */
+private const val LOCKAGEDDON_FOLDER = "worlds/lockageddon"
 
 /**
  * A SHA-256 of [home]'s bundled World Locks: its Python files and its manifest by their paths in it (not its compiled
  * files, which every image build makes anew, nor its docs); `null`: the release has none.
  */
-internal fun bundledWorldLocks(home: Path): String? {
-  val folder = home.resolve(WORLD_LOCKS_FOLDER).takeIf { it.isDirectory() } ?: return null
+internal fun bundledWorldLocks(home: Path): String? = bundledHash(home.resolve(WORLD_LOCKS_FOLDER))
+
+/** [bundledWorldLocks] for the bundled Lockageddon. */
+internal fun bundledLockageddon(home: Path): String? = bundledHash(home.resolve(LOCKAGEDDON_FOLDER))
+
+private fun bundledHash(folder: Path): String? {
+  if (!folder.isDirectory()) return null
   val digest = MessageDigest.getInstance("SHA-256")
   Files.walk(folder).use { paths ->
     paths.filter { Files.isRegularFile(it, LinkOption.NOFOLLOW_LINKS) }
@@ -456,7 +468,7 @@ private const val GENERATION_LOG_LINES = 20_000
 private const val GENERATION_LOG_KEPT = 60 * 60_000L
 
 /**
- * Generates seeds with Archipelago's Generate.py: the uploaded YAMLs, plus a World Locks slot for the slots that
+ * Generates seeds with Archipelago's Generate.py: the uploaded YAMLs, plus a Lockageddon slot for the slots that
  * start locked. The new seed goes into its session's directory, which must not have one yet. One generation at a
  * time, with the release's apworlds as they are now. When it fails, the games that may be the cause come with the log.
  * Each one's whole output is kept a while ([log]); one can be cancelled ([cancel]), also while it waits for its turn.
@@ -805,13 +817,13 @@ class Generator(
     val release = apworlds.release(request.apVersion)
     progress[id] = GenerationProgress(GenerationStage.STARTING, 0)
     // The APWorlds of its games, kept by their checksum: the later runs of its spoiler need the very same. With locks,
-    // the World Locks the image brings too (a later image may bring another under the same release)
+    // the Lockageddon the image brings too (a later image may bring another under the same release)
     val used = release.games.filter { it.game in request.games }.mapNotNull { it.apworld }.toSet()
     val result = apworlds.holding(request.apVersion) {
       val hashes = withContext(Dispatchers.IO) {
         buildMap {
           used.forEach { file -> put(file, apworlds.fileOf(request.apVersion, file)?.let(::sha256).orEmpty()) }
-          if (request.locked.isNotEmpty()) bundledWorldLocks(home)?.let { put(BUNDLED_WORLD_LOCKS, it) }
+          if (request.hasLocks()) bundledLockageddon(home)?.let { put(BUNDLED_LOCKAGEDDON, it) }
         }
       }
       withContext(Dispatchers.IO) { run(id, request, home, dirs.dir(id), log, hashes) { progress[id] = it } }
@@ -838,7 +850,7 @@ class Generator(
       // What it is generated from, by file name: written here, and kept as it is (not read back from here)
       val yamls = buildMap {
         request.yamls.forEachIndexed { i, yaml -> put(fileName(yaml.fileName, i), yaml.content) }
-        if (request.locked.isNotEmpty()) put("zz-world-locks.yaml", locksYaml(request.locked, request.earlyKeys))
+        if (request.hasLocks()) put("zz-lockageddon.yaml", lockageddonYaml(request))
       }
       yamls.forEach { (name, content) -> shared.writeText("players/$name", content) }
 
@@ -919,15 +931,34 @@ class Generator(
       .replace(Regex("[^A-Za-z0-9._-]"), "_").take(60).ifEmpty { "player" }
     return "%03d-%s.yaml".format(index, base)
   }
+}
 
-  /** The World Locks slot (apworlds/world_locks): nobody plays it; it holds the keys. Names as JSON strings. */
-  private fun locksYaml(locked: List<String>, earlyKeys: Boolean): String = """
-    |name: Locks
-    |game: World Locks
-    |World Locks:
-    |  locked_worlds: [${locked.joinToString { JsonPrimitive(it).toString() }}]
-    |  early_keys: $earlyKeys
-    |""".trimMargin()
+/** Whether the request has locks at all: a locked slot or a SyncLock. */
+internal fun GenerateRequest.hasLocks(): Boolean = locked.isNotEmpty() || syncLocks.isNotEmpty()
+
+/** A string as YAML flow text: JSON strings are valid YAML, so quotes, backslashes and non-ASCII names stay as they are. */
+private fun yamlString(text: String): String = JsonPrimitive(text).toString()
+
+/**
+ * The Lockageddon slot (`apworlds/lockageddon`): nobody plays it; it holds the keys, and a location for each. Names as
+ * JSON strings. Keys per slot as `"3"` or `"1-3"` (the APWorld's `parse_keys`).
+ */
+internal fun lockageddonYaml(request: GenerateRequest): String = buildString {
+  fun names(list: List<String>) = list.joinToString(prefix = "[", postfix = "]") { yamlString(it) }
+  fun range(r: KeyRange) = if (r.min == r.max) "${r.min}" else "${r.min}-${r.max}"
+  appendLine("name: Lockageddon")
+  appendLine("game: Lockageddon")
+  appendLine("Lockageddon:")
+  appendLine("  locked_worlds: ${names(request.locked)}")
+  appendLine("  sync_locks: [${request.syncLocks.joinToString { names(it) }}]")
+  appendLine("  keys_min: ${request.keys.min}")
+  appendLine("  keys_max: ${request.keys.max}")
+  if (request.keysPerSlot.isEmpty()) appendLine("  keys_per_slot: {}")
+  else {
+    appendLine("  keys_per_slot:")
+    request.keysPerSlot.forEach { (slot, r) -> appendLine("    ${yamlString(slot)}: ${yamlString(range(r))}") }
+  }
+  appendLine("  early_keys: ${request.earlyKeys}")
 }
 
 /** Generate.py's stages by what it logs at their start, with about how far along that is in all (filling takes longest). */

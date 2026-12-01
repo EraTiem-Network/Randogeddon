@@ -263,12 +263,27 @@ data class AdminOverview(
   val left: Int? = null,
 )
 
-/** Tracker → gateway: generate a seed from these YAMLs; World Locks is added from [locked]. */
+/** How many keys a locked world gets: a fixed number (both the same) or a range picked by chance, 1 to 16. */
+@Serializable
+data class KeyRange(val min: Int, val max: Int = min)
+
+/**
+ * Tracker → gateway: generate a seed from these YAMLs; a Lockageddon slot (`apworlds/lockageddon`) is added from
+ * [locked], [syncLocks] and the keys' settings. The gateway writes it as Lockageddon's YAML; World Locks is only
+ * read for seeds made with it before.
+ */
 @Serializable
 data class GenerateRequest(
   val yamls: List<UploadedYaml>,
+  /** The slots that start locked, each with keys of its own. */
   val locked: List<String> = emptyList(),
   val earlyKeys: Boolean = false,
+  /** Groups of slots that one key opens together (each group has at least two; not also in [locked]). */
+  val syncLocks: List<List<String>> = emptyList(),
+  /** The keys a locked world gets, for all worlds: any one of them opens it. */
+  val keys: KeyRange = KeyRange(1),
+  /** Per slot (of a SyncLock: one of its slots) its own keys, instead of [keys]. */
+  val keysPerSlot: Map<String, KeyRange> = emptyMap(),
   val apVersion: String,
   /** The games of the YAMLs, to point at the one that failed. */
   val games: List<String> = emptyList(),

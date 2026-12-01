@@ -36,7 +36,7 @@ import net.eratiem.randogeddon.server.admin.SessionProblem
 import net.eratiem.randogeddon.server.ap.TrackerService
 import net.eratiem.randogeddon.server.ap.trackerClient
 import net.eratiem.randogeddon.server.config.TrackerConfig
-import net.eratiem.randogeddon.server.state.WORLD_LOCKS_GAME
+import net.eratiem.randogeddon.server.state.LOCK_GAMES
 import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.ArchivedSession
@@ -105,7 +105,7 @@ class LiveSession(
 
   /** Every slot's details, as the tracker knows them (the World Locks slot isn't one). */
   suspend fun details(): List<PlayerDetail> =
-    tracker.read { players.values.filter { it.game != WORLD_LOCKS_GAME }.mapNotNull { playerDetail(it.slot) } }
+    tracker.read { players.values.filter { it.game !in LOCK_GAMES }.mapNotNull { playerDetail(it.slot) } }
 
   /**
    * Keeps what its dashboard shows now in the database, for while its tracker isn't connected; only once the tracker
