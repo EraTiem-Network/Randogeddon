@@ -1101,17 +1101,13 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   }
 
   /**
-   * The items that open [p]'s blocked regions, each with where it is only as far as it is hinted (an unfound hint of
-   * its receiving slot: the finder's slot, and the check unless only the slot was hinted); else without: unknown.
+   * The items that open [p]'s blocked regions, by their names only: where one is (its slot, its check) the map never
+   * says, hinted or not, so the hints aren't read here.
    */
   private fun mapNeeds(p: Player): List<MapNeedView> {
     val reached = p.reachedRegions ?: return emptyList()
-    val hinted = renderHints().filter { it.receivingPlayer == p.slot && !it.found }.groupBy { it.item }
     return p.regionNeeds.filterKeys { it !in reached }.toSortedMap().flatMap { (region, codes) ->
-      codes.map { code ->
-        val hint = hinted[code]?.let { list -> list.firstOrNull { !it.slotOnly } ?: list.first() }
-        MapNeedView(region, displayItemName(code, p.slot), hint?.finderName.orEmpty(), hint?.locationName.orEmpty())
-      }
+      codes.map { MapNeedView(region, displayItemName(it, p.slot)) }
     }
   }
 

@@ -55,14 +55,8 @@ interface DialogTexts {
   fun mapRegion(checked: Int, total: Int): String
   /** A region the slot's logic can't reach now (its box, the map's legend with how many there are). */
   val mapBlocked: String
-  /** The list under the map: what opens each region it can't reach now, one of these items is enough. */
-  val mapNeedsTitle: String
-  fun mapNeedsRegion(region: String): String
-  /** Where such an item is, once hinted: the slot, and the check where known. */
-  fun mapNeedFrom(slot: String, location: String): String
-  fun mapNeedFromSlot(slot: String): String
-  /** Not hinted yet (or not known): not said, to give no spoilers. */
-  val mapNeedUnknown: String
+  /** A blocked region's lock in its box, under the item that opens it (or [several]: one is enough); never where it is. */
+  fun mapOpensWith(several: Boolean): String
   /** The map's size: up to the whole window, then to full screen, and back a step. */
   val mapToWindow: String
   val mapToFullScreen: String
@@ -186,11 +180,7 @@ internal object EnglishDialogs : DialogTexts {
   override fun mapFound(item: String, receiver: String) = "Held $item for $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "No locations: a way through" else "$checked of $total checked"
   override val mapBlocked = "Not reachable yet"
-  override val mapNeedsTitle = "What opens what is blocked (one item is enough)"
-  override fun mapNeedsRegion(region: String) = "$region needs:"
-  override fun mapNeedFrom(slot: String, location: String) = "from $slot, $location"
-  override fun mapNeedFromSlot(slot: String) = "from $slot, check unknown"
-  override val mapNeedUnknown = "source unknown"
+  override fun mapOpensWith(several: Boolean) = if (several) "One of these opens this region" else "Missing: opens this region"
   override val mapToWindow = "Fill the window"
   override val mapToFullScreen = "Full screen"
   override val mapSmaller = "Smaller"
@@ -251,11 +241,7 @@ internal object GermanDialogs : DialogTexts {
   override fun mapFound(item: String, receiver: String) = "Enthielt $item für $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "Keine Orte: ein Durchgang" else "$checked von $total gecheckt"
   override val mapBlocked = "Noch nicht erreichbar"
-  override val mapNeedsTitle = "Was Gesperrtes öffnet (ein Gegenstand genügt)"
-  override fun mapNeedsRegion(region: String) = "$region braucht:"
-  override fun mapNeedFrom(slot: String, location: String) = "von $slot, $location"
-  override fun mapNeedFromSlot(slot: String) = "von $slot, Check unbekannt"
-  override val mapNeedUnknown = "Quelle unbekannt"
+  override fun mapOpensWith(several: Boolean) = if (several) "Eines davon öffnet diese Region" else "Fehlt: öffnet diese Region"
   override val mapToWindow = "Fenster füllen"
   override val mapToFullScreen = "Vollbild"
   override val mapSmaller = "Kleiner"

@@ -101,8 +101,16 @@ class MapNode(val name: String, val locations: List<String>) {
    */
   var branch: Int = 0
   val children: MutableList<Int> = mutableListOf()
-  val rows: Int get() = ceil(locations.size / MapMeasures.DOTS_PER_ROW.toFloat()).toInt()
-  val height: Float get() = MapMeasures.HEADER + rows * MapMeasures.DOT_STEP + if (locations.isEmpty()) 0f else MapMeasures.PADDING
+  /**
+   * The items still to come of which one opens its region (a blocked region's own box; [MapView.needs]), each once:
+   * an entry of its own after its dots, a lock ([lock]). Empty: none known, or not blocked.
+   */
+  var opens: List<String> = emptyList()
+  val lock: Boolean get() = opens.isNotEmpty()
+  /** Its dots, and its lock after them. */
+  val entries: Int get() = locations.size + if (lock) 1 else 0
+  val rows: Int get() = ceil(entries / MapMeasures.DOTS_PER_ROW.toFloat()).toInt()
+  val height: Float get() = MapMeasures.HEADER + rows * MapMeasures.DOT_STEP + if (entries == 0) 0f else MapMeasures.PADDING
 }
 
 /** A corner of a line, in dp. */
@@ -194,10 +202,15 @@ fun layoutMap(map: MapView): MapLayout {
   val regionNode = IntArray(map.regions.size)
   // The regions first, then the big ones' groups: a group is its region's first child
   val groups = mutableListOf<Triple<Int, String, List<String>>>()
+  // What opens each blocked region, by its place: a lock in its own box (not in its groups')
+  val opens = map.needs.groupBy({ it.region }, { it.item })
   map.regions.forEachIndexed { i, region ->
     val split = nameGroups(region.locations)
     regionNode[i] = nodes.size
-    nodes += MapNode(region.name, split?.first ?: region.locations).also { it.blocked = i in map.blocked }
+    nodes += MapNode(region.name, split?.first ?: region.locations).also {
+      it.blocked = i in map.blocked
+      if (it.blocked) it.opens = opens[i].orEmpty().distinct()
+    }
     split?.second?.forEach { (name, locations) -> groups += Triple(regionNode[i], name, locations) }
   }
   val regions = nodes.size
