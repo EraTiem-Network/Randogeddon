@@ -30,6 +30,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -58,10 +60,13 @@ fun Button(text: String, enabled: Boolean = true, danger: Boolean = false, onCli
 
 /**
  * A check box with its [label] (and an "i" with [tip]); a click on either, or Space or Enter from the keyboard, turns
- * it. The same as `manage`'s `Check`, with the focus ring and its role: that one moves here.
+ * it. The same as `manage`'s `Check`, with the focus ring and its role: that one moves here. With an [icon], the icon
+ * stands for the label (a narrow page's): the label is then only for assistive tools.
  */
 @Composable
-fun Check(label: String, checked: Boolean, tip: String? = null, enabled: Boolean = true, onChange: (Boolean) -> Unit) {
+fun Check(
+  label: String, checked: Boolean, tip: String? = null, enabled: Boolean = true, icon: Icon? = null, onChange: (Boolean) -> Unit,
+) {
   val p = LocalPalette.current
   val shape = RoundedCornerShape(8.dp)
   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -71,6 +76,7 @@ fun Check(label: String, checked: Boolean, tip: String? = null, enabled: Boolean
           if (enabled) Modifier.hand().toggleable(checked, role = Role.Checkbox) { onChange(it) }
           else Modifier.alpha(0.45f)
         )
+        .then(if (icon != null) Modifier.semantics { contentDescription = label } else Modifier)
         .padding(vertical = 2.dp, horizontal = 2.dp),
       verticalAlignment = Alignment.CenterVertically,
       horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -83,7 +89,7 @@ fun Check(label: String, checked: Boolean, tip: String? = null, enabled: Boolean
       ) {
         if (checked) DrawnIcon(Icon.CHECK, p.onBrand, 12.dp)
       }
-      Txt(label, size = 12.5.sp, maxLines = 1)
+      if (icon != null) DrawnIcon(icon, p.text, 16.dp) else Txt(label, size = 12.5.sp, maxLines = 1)
     }
     if (tip != null) InfoTip(tip)
   }
