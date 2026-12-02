@@ -1,5 +1,14 @@
 package net.eratiem.randogeddon.webapp.ui
 
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.ColorFilter
+import androidx.compose.ui.graphics.ColorMatrix
+import androidx.compose.ui.layout.ContentScale
+import net.eratiem.randogeddon.shared.web.gameInitials
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
@@ -298,20 +307,42 @@ fun Avatar(name: String, size: Dp = 40.dp) {
   }
 }
 
-/** A rounded square with the initials of [game], e.g. "HK" for Hollow Knight. */
+/**
+ * A rounded square for [game]: its icon where an Administrator uploaded one (fitted into the square, on its colour),
+ * else (and while the icon loads) its initials, e.g. "HK" for Hollow Knight. [dimmed] (a locked slot): the initials in
+ * the locked colour, the icon greyed and faded.
+ */
 @Composable
 fun GameChip(game: String, dimmed: Boolean = false, size: Dp = 34.dp) {
   val p = LocalPalette.current
   val hue = if (dimmed) p.locked else p.hue(game)
-  val initials = game.split(' ', '-', ':').filter { it.isNotBlank() }.let { words ->
-    if (words.size >= 2) "${words[0][0]}${words[1][0]}" else game.take(2)
-  }.uppercase()
+  LaunchedEffect(Unit) { GameIconImages.ensure() }
+  val path = GameIconImages.paths?.get(game)
+  var image by remember(path) { mutableStateOf(path?.let { GameIconImages.cached(it) }) }
+  if (path != null && image == null) LaunchedEffect(path) { image = GameIconImages.load(path) }
   Box(
     Modifier.size(size).clip(RoundedCornerShape(10.dp)).background(hue.copy(alpha = 0.16f)),
     contentAlignment = Alignment.Center,
   ) {
-    Txt(initials, size = 12.sp, color = hue, weight = FontWeight.Bold, maxLines = 1)
+    val shown = image
+    if (shown != null) {
+      Image(
+        shown, contentDescription = game, modifier = Modifier.fillMaxSize(), contentScale = ContentScale.Fit,
+        alpha = if (dimmed) 0.55f else 1f,
+        colorFilter = if (dimmed) ColorFilter.colorMatrix(ColorMatrix().apply { setToSaturation(0f) }) else null,
+      )
+    } else {
+      Txt(gameInitials(game), size = 12.sp, color = hue, weight = FontWeight.Bold, maxLines = 1)
+    }
   }
+}
+
+/** [game]'s icon at [size] where it has one; nothing where it hasn't (a feed line, which has its own mark). */
+@Composable
+fun GameIconOnly(game: String?, size: Dp = 16.dp) {
+  LaunchedEffect(Unit) { GameIconImages.ensure() }
+  if (game == null || GameIconImages.paths?.get(game) == null) return
+  GameChip(game, size = size)
 }
 
 /** Narrower than this (a phone): what sits side by side in a row goes one below the other. */

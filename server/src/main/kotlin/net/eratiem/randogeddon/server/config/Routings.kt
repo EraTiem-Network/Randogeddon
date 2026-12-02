@@ -44,6 +44,7 @@ import net.eratiem.randogeddon.server.session.LiveSessions
 import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.SpoilerSearches
 import net.eratiem.randogeddon.server.session.Spoilers
+import net.eratiem.randogeddon.server.session.GameIconFiles
 import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.shared.SessionRole
 import org.koin.ktor.ext.inject
@@ -80,6 +81,7 @@ fun Application.routings(trackerConfig: TrackerConfig) {
   val minecraftRuns by inject<MinecraftRuns>()
   val resets by inject<PasswordResets>()
   val trackerPacks by inject<TrackerPackFiles>()
+  val gameIcons by inject<GameIconFiles>()
 
   routing {
     loginRoutes(logins, twoFactor, pending, sso, attempts, trackerConfig.publicUrl, trackerConfig.cookieSecure, resets.offered)
@@ -109,7 +111,12 @@ fun Application.routings(trackerConfig: TrackerConfig) {
         }
         manageRoutes(gameServer, sessionAdmin, lifecycle, cheats, sessions, list, logins, gameServerLimit, spoilerRuns, logicRuns, minecraftRuns, people)
       }
-      adminRoutes(gameServer, sessionAdmin, settings, logins)
+      // Which games have an icon, and the icons' pictures
+      gameIconRoutes(gameIcons)
+      adminRoutes(gameServer, sessionAdmin, settings, logins, gameIcons) {
+        // The games of every session (current and past) but their lock slots'
+        sessions.all().flatMap { live -> runCatching { live.summary().players.map { it.game } }.getOrDefault(emptyList()) }.toSet()
+      }
       adminUserRoutes(accounts, logins)
     }
 

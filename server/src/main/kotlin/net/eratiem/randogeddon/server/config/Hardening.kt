@@ -37,8 +37,8 @@ const val PERMISSIONS_POLICY = "fullscreen=(self), clipboard-write=(self), clipb
  * The headers every answer carries: [PAGE_POLICY] and [PERMISSIONS_POLICY], a window of its own (no page that opens
  * it, or that it opens, can reach it), HTTPS only for a year (with [SecurityHeadersConfig.secure]), and for the API's
  * and the bridge's answers (the connection with its passwords among them) no storing. A tracker pack's map image
- * ([PACK_IMAGE]) is the one API answer a browser keeps, for itself only and asking each time whether it changed: its
- * route answers that by its ETag (304), and a refusal on its path is asked again too.
+ * ([PACK_IMAGE]) and a game's icon ([GAME_ICON_IMAGE]) are the API answers a browser keeps, for itself only and asking each time whether it changed: their
+ * routes answer that by its ETag (304), and a refusal on its path is asked again too.
  */
 val SecurityHeaders = createApplicationPlugin("SecurityHeaders", ::SecurityHeadersConfig) {
   val secure = pluginConfig.secure
@@ -53,11 +53,14 @@ val SecurityHeaders = createApplicationPlugin("SecurityHeaders", ::SecurityHeade
     if (secure) headers.append(HttpHeaders.StrictTransportSecurity, "max-age=31536000; includeSubDomains")
     val path = call.request.path()
     when {
-      PACK_IMAGE.matches(path) -> headers.append(HttpHeaders.CacheControl, "private, no-cache")
+      PACK_IMAGE.matches(path) || GAME_ICON_IMAGE.matches(path) -> headers.append(HttpHeaders.CacheControl, "private, no-cache")
       path.startsWith("/api/") || path.startsWith("/bridge/") -> headers.append(HttpHeaders.CacheControl, "no-store")
     }
   }
 }
+
+/** A game's icon (`/api/gameicons/{hash}`): kept like [PACK_IMAGE]. */
+internal val GAME_ICON_IMAGE = Regex("^/api/gameicons/[^/]+$")
 
 /** A tracker pack's map image of a slot (`/api/sessions/{id}/player/{slot}/pack/maps/{n}`). */
 internal val PACK_IMAGE = Regex("^/api/sessions/[^/]+/player/[^/]+/pack/maps/[^/]+$")

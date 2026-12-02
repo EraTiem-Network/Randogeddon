@@ -127,6 +127,8 @@ class HardeningTest {
     assertFalse(PACK_IMAGE.matches("/api/sessions/brave-otter/player/1/pack"))
     assertFalse(PACK_IMAGE.matches("/api/sessions/brave-otter/player/1/pack/maps/0/more"))
     assertFalse(PACK_IMAGE.matches("/api/sessions/brave-otter/connection"))
+    assertTrue(GAME_ICON_IMAGE.matches("/api/gameicons/0123456789abcdef"))
+    assertFalse(GAME_ICON_IMAGE.matches("/api/gameicons"))
   }
 
   // What counts as one address for the rate limits (an IPv6 /64 as one): shared's addressKey, AddressesTest
