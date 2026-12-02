@@ -31,6 +31,7 @@ import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.i18n.number
+import net.eratiem.randogeddon.webapp.api.PackAnswer
 import net.eratiem.randogeddon.webapp.api.SessionSource
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.app.Platform
@@ -102,6 +103,13 @@ fun WorldDetail(
   // The map's size: larger than its panel it lies over the whole window, and at its largest the page is in full
   // screen. Esc leaves full screen past the page: the map stays over the window then
   var mapSize by remember(slot) { mutableStateOf(MapSize.PANEL) }
+  // The game's map from its tracker pack, its choice and zoom: the same in the panel and over the window. Asked for
+  // once the map is shown; asked again while it couldn't be had (not when its game has none)
+  val mapState = remember(slot) { SlotMapState() }
+  val mapShown = chosen == WorldTab.MAP || mapSize != MapSize.PANEL
+  LaunchedEffect(slot, changed, mapShown) {
+    if (mapShown && (mapState.pack == null || mapState.pack == PackAnswer.Failed)) mapState.pack = repository.pack(slot)
+  }
   fun sizeMap(size: MapSize) {
     if ((size == MapSize.FULL_SCREEN) != (mapSize == MapSize.FULL_SCREEN)) Platform.fullScreen(size == MapSize.FULL_SCREEN)
     mapSize = size
@@ -182,10 +190,8 @@ fun WorldDetail(
           })
         }
         WorldTab.MAP -> {
-          val map = d.map
           mismatch?.let { WarningBanner(it) }
-          if (map == null || map.regions.isEmpty()) Txt(t.dialogs.mapNone, size = 13.sp, color = p.muted)
-          else WorldMap(map, missingSet, availableSet, d.sentItems, MapSize.PANEL, ::sizeMap)
+          SlotMap(d, missingSet, availableSet, mapState, MapSize.PANEL, ::sizeMap)
         }
         WorldTab.TRANSPORTED -> {
           FilterField(itemsQuery, { itemsQuery = it }, t.dialogs.filter, Modifier.fillMaxWidth())
@@ -242,8 +248,7 @@ fun WorldDetail(
     }
   }
   // The map over the whole window (and in full screen): the slot's name above it, its own buttons take it back
-  val map = d?.map
-  if (mapSize != MapSize.PANEL && d != null && map != null && map.regions.isNotEmpty()) {
+  if (mapSize != MapSize.PANEL && d != null) {
     Dialog(onDismissRequest = { sizeMap(MapSize.PANEL) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
       Selectable {
         Column(Modifier.fillMaxSize().background(p.panel).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -253,7 +258,7 @@ fun WorldDetail(
             Txt(t.dialogs.slotHeading(d.game, d.checked, d.total, t.decimal(percent)), size = 12.5.sp, color = p.muted, maxLines = 1)
           }
           d.logicMismatch?.let { WarningBanner(t.dashboard.mismatchBanner(it)) }
-          WorldMap(map, missingSet, availableSet, d.sentItems, mapSize, ::sizeMap)
+          SlotMap(d, missingSet, availableSet, mapState, mapSize, ::sizeMap)
         }
       }
     }

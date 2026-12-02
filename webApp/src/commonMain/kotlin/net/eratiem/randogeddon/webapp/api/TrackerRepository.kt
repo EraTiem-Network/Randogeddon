@@ -16,6 +16,7 @@ import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.SessionEntry
 import net.eratiem.randogeddon.shared.SlotFile
 import net.eratiem.randogeddon.shared.SlotFiles
+import net.eratiem.randogeddon.shared.SlotPackMap
 import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.i18n.texts
 import net.eratiem.randogeddon.shared.web.pathSegment
@@ -26,14 +27,25 @@ import net.eratiem.randogeddon.webapp.app.Platform
 import net.eratiem.randogeddon.webapp.app.wordError
 import net.eratiem.randogeddon.webapp.dashboard.BridgeFold
 import net.eratiem.randogeddon.webapp.dashboard.FeedSettings
+import net.eratiem.randogeddon.webapp.dashboard.MapSource
 import net.eratiem.randogeddon.webapp.ui.Themes
 
 /** Where the slot and player views get a slot's details. */
 interface SessionSource {
   suspend fun player(slot: Int): PlayerDetail?
 
+  /** The slot's map from its game's tracker pack; none where the source has no such maps (a share link). */
+  suspend fun pack(slot: Int): PackAnswer = PackAnswer.None
+
   /** Point hints are (or were) in play: the slot view shows hint points then. */
   val pointHints: Boolean
+}
+
+/** A slot's map from its game's tracker pack: there, none in use for its game, or not to be had now (asked again later). */
+sealed interface PackAnswer {
+  data class Found(val map: SlotPackMap) : PackAnswer
+  data object None : PackAnswer
+  data object Failed : PackAnswer
 }
 
 /**
@@ -133,6 +145,15 @@ class TrackerRepository(private val scope: CoroutineScope) : SessionSource {
   override suspend fun player(slot: Int): PlayerDetail? {
     val id = _selected.value ?: return null
     return load("api/sessions/${id.pathSegment()}/player/$slot", PlayerDetail.serializer())
+  }
+
+  // 404: its game has no pack in use (or there is no such slot); anything else that isn't the map: asked again later
+  override suspend fun pack(slot: Int): PackAnswer {
+    val id = _selected.value ?: return PackAnswer.Failed
+    val result = Platform.request("GET", "api/sessions/${id.pathSegment()}/player/$slot/pack") ?: return PackAnswer.Failed
+    if (result.status == 404) return PackAnswer.None
+    if (result.status != 200) return PackAnswer.Failed
+    return runCatching { PackAnswer.Found(ApiJson.decodeFromString(SlotPackMap.serializer(), result.body)) }.getOrDefault(PackAnswer.Failed)
   }
 
   override val pointHints: Boolean get() = summary.value?.hintSettings?.pointHints != false
@@ -275,6 +296,7 @@ internal fun resetLocalSettings() {
   Languages.reset()
   FeedSettings.reset()
   BridgeFold.reset()
+  MapSource.reset()
   // The cheats' last way of picking a hint (the panel's `HINT_PICK_KEY`)
   Platform.saveSetting("ap-hint-pick", null)
 }

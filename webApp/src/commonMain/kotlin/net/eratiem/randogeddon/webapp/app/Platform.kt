@@ -132,8 +132,15 @@ expect object Platform {
    */
   fun onFullScreenChange(onChange: (Boolean) -> Unit): () -> Unit
 
-  /** A static file of the app (a font) as bytes; `null` if it can't be loaded. */
+  /**
+   * A file as bytes, relative to the page: a static file of the app (a font), or a binary answer of the API (a map
+   * image); `null` if it can't be loaded (not there, refused, the server unreachable). The browser's cache answers
+   * where the file allows it. An ended login is noticed as with [request].
+   */
   suspend fun bytes(path: String): ByteArray?
+
+  /** An image of encoded [data] (PNG, JPEG, WebP, GIF), decoded; `null` if it doesn't decode. */
+  fun decodeImage(data: ByteArray): androidx.compose.ui.graphics.ImageBitmap?
 
   /** A font of a file's [data] ([identity]: a name of its own, the same for the same data). */
   fun font(identity: String, data: ByteArray, bold: Boolean): androidx.compose.ui.text.font.Font
@@ -159,10 +166,12 @@ enum class PickProblem {
 
 /**
  * The largest file each picker reads, as the tracker and its gateway take them (a larger one would be refused after
- * the whole upload): YAMLs go together in a request of at most 8 MB; an APWorld and a seed may each be 64 MB.
+ * the whole upload): YAMLs go together in a request of at most 8 MB; an APWorld, a seed and a tracker pack may each be
+ * 64 MB.
  */
 object PickLimits {
   const val YAML_BYTES = 8L * 1024 * 1024
   const val APWORLD_BYTES = 64L * 1024 * 1024
   const val SEED_BYTES = 64L * 1024 * 1024
+  const val TRACKER_PACK_BYTES = 64L * 1024 * 1024
 }
