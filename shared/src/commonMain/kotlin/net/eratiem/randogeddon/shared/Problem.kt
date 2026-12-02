@@ -54,6 +54,9 @@ enum class Problem {
   YAML_NAME_TOO_LONG, YAML_NAME_PLACEHOLDER,
   // A slot named like the World Locks slot a session with locks gets
   YAML_LOCKS_SLOT,
+
+  // Tracker packs: an upload too large, a pack (or a slot's map) that isn't there
+  TRACKER_PACK_TOO_LARGE, NO_TRACKER_PACK,
 }
 
 /**

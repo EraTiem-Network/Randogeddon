@@ -63,6 +63,19 @@ interface DialogTexts {
   val mapSmaller: String
   /** No map known for the slot. */
   val mapNone: String
+  /** The map's switch: the map generated from the logic, or the game's own from its tracker pack. */
+  val mapGenerated: String
+  val mapGame: String
+  /** The game's map's zoom: a step larger, a step smaller, as wide as the view. */
+  val mapZoomIn: String
+  val mapZoomOut: String
+  val mapFit: String
+  /** A map of the game's tracker pack whose image isn't there (none in the pack, or it doesn't load): its places listed. */
+  val mapImageMissing: String
+  /** The slot's checks no place of the game's maps stands for: how many, and how many of them are available now. */
+  fun mapUnplaced(n: Int, available: Int): String
+  /** After a long list of a place's checks cut short: how many more it has. */
+  fun mapMore(n: Int): String
   val allDone: String
   /** A dialog's buttons at its top right: closes it, or goes back to the view it was opened from (a page too). */
   val close: String
@@ -186,6 +199,15 @@ internal object EnglishDialogs : DialogTexts {
   override val mapSmaller = "Smaller"
   override val mapNone =
     "No map yet: it comes from the session's logic while that runs (not for a seed from elsewhere or a race)."
+  override val mapGenerated = "Generated"
+  override val mapGame = "Game map"
+  override val mapZoomIn = "Zoom in"
+  override val mapZoomOut = "Zoom out"
+  override val mapFit = "Fit to width"
+  override val mapImageMissing = "This map's image isn't available. Its places:"
+  override fun mapUnplaced(n: Int, available: Int) =
+    "Not on this map: $n ${if (n == 1) "check" else "checks"}${if (available > 0) " ($available available)" else ""}"
+  override fun mapMore(n: Int) = "and $n more"
   override val allDone = "All done!"
   override val close = "Close"
   override val back = "Back"
@@ -247,6 +269,15 @@ internal object GermanDialogs : DialogTexts {
   override val mapSmaller = "Kleiner"
   override val mapNone =
     "Noch keine Karte: Sie kommt von der Logik der Session, solange diese läuft (nicht bei einem Seed von anderswo oder einem Race)."
+  override val mapGenerated = "Erzeugt"
+  override val mapGame = "Spielkarte"
+  override val mapZoomIn = "Vergrößern"
+  override val mapZoomOut = "Verkleinern"
+  override val mapFit = "An die Breite anpassen"
+  override val mapImageMissing = "Das Bild dieser Karte ist nicht verfügbar. Ihre Orte:"
+  override fun mapUnplaced(n: Int, available: Int) =
+    "Nicht auf dieser Karte: $n ${if (n == 1) "Check" else "Checks"}${if (available > 0) " ($available erreichbar)" else ""}"
+  override fun mapMore(n: Int) = "und $n weitere"
   override val allDone = "Alles erledigt!"
   override val close = "Schließen"
   override val back = "Zurück"
