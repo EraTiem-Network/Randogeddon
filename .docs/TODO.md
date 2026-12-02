@@ -168,5 +168,12 @@ phases (1 to 23) are in [DONE.md](DONE.md).
         - [ ] After it: the pack's own logic through a wrapper around PopTracker fetched at the image's build
               (never in the repository), first a spike whether its core builds and answers without a window;
               the wrapper a program of its own under the GPL (PopTracker is GPL-3.0-only)
+- [ ] Game icons in place of the initials square (board task, 2026-12-02): built (in DONE.md). Decided by the user
+      on 2026-12-02: kept in `data/gameicons/` through the gateway; besides every GameChip also the feed lines;
+      4 MB and 2048×2048 at most, "larger and 'compact' it to a standard size for each view" (made 128 pixels on
+      its longer side in the browser before the upload; each view draws it smaller)
+    - [ ] Not seen yet (the rest was looked at in a browser on 2026-12-02, in DONE.md): an upload through the
+          panel's file picker and its compaction with Skia (`compactImage` in Platform.wasmJs.kt), replace and
+          remove clicked, the dark theme, the icons against a real tracker and gateway
 - [ ] Maps: the games' real map images, uploaded by an Administrator, under the generated map (from Phase 22; the
       user: maybe later). Never in the repository: they are the games' own images

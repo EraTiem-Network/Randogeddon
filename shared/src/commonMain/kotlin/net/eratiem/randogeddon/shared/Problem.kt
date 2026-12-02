@@ -57,6 +57,9 @@ enum class Problem {
 
   // Tracker packs: an upload too large, a pack (or a slot's map) that isn't there
   TRACKER_PACK_TOO_LARGE, NO_TRACKER_PACK,
+
+  // Game icons: an upload too large, an icon that isn't there
+  GAME_ICON_TOO_LARGE, NO_GAME_ICON,
 }
 
 /**

@@ -32,6 +32,8 @@ import net.eratiem.randogeddon.shared.SeedInstall
 import net.eratiem.randogeddon.shared.SeedUpload
 import net.eratiem.randogeddon.shared.SessionIds
 import net.eratiem.randogeddon.shared.SlotFiles
+import net.eratiem.randogeddon.shared.GameIconRemoval
+import net.eratiem.randogeddon.shared.GameIconUpload
 import net.eratiem.randogeddon.shared.TrackerPackSetting
 import net.eratiem.randogeddon.shared.TrackerPackUpload
 import java.security.MessageDigest
@@ -72,6 +74,7 @@ fun Route.internalApi(
   logic: Logic,
   minecraft: Minecraft,
   packs: TrackerPacks,
+  icons: GameIcons,
 ) {
   route("/internal") {
     install(InternalAuth) { this.token = token }
@@ -99,6 +102,19 @@ fun Route.internalApi(
         trackerPack { call.respond(packs.set(call.parameters["pack"].orEmpty(), call.receive<TrackerPackSetting>())) }
       }
       delete("/{pack}") { trackerPack { call.respond(packs.delete(call.parameters["pack"].orEmpty())) } }
+    }
+    // The games' icons: the list, an upload (new or replacing), a removal. The upload answers with the icons and why it
+    // wasn't taken, a removal with the icons
+    route("/gameicons") {
+      get { call.respond(icons.list()) }
+      post { call.respond(icons.upload(call.receive<GameIconUpload>())) }
+      post("/remove") {
+        try {
+          call.respond(icons.remove(call.receive<GameIconRemoval>()))
+        } catch (e: GameIconProblem) {
+          call.respond(HttpStatusCode.BadRequest, ApiError(e.message ?: "Not possible"))
+        }
+      }
     }
     // A seed generated elsewhere, uploaded for a new session: checked, then kept under a token until its session is
     // made (POST /sessions/{id}/seed) or an hour has passed

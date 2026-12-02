@@ -43,6 +43,20 @@ actual object Platform {
   actual fun decodeImage(data: ByteArray): androidx.compose.ui.graphics.ImageBitmap? =
     runCatching { data.decodeToImageBitmap() }.getOrNull()
 
+  // Skia draws it smaller, with a cubic filter (smooth edges on a small icon), into a picture of its own
+  actual fun compactImage(data: ByteArray, width: Int, height: Int): ByteArray? = runCatching {
+    val image = org.jetbrains.skia.Image.makeFromEncoded(data)
+    val surface = org.jetbrains.skia.Surface.makeRasterN32Premul(width, height)
+    surface.canvas.drawImageRect(
+      image, org.jetbrains.skia.Rect.makeWH(image.width.toFloat(), image.height.toFloat()),
+      org.jetbrains.skia.Rect.makeWH(width.toFloat(), height.toFloat()), org.jetbrains.skia.SamplingMode.CATMULL_ROM, null, true,
+    )
+    surface.makeImageSnapshot().encodeToData(org.jetbrains.skia.EncodedImageFormat.PNG)?.bytes
+  }.getOrNull()
+
+  actual fun imageSize(data: ByteArray): Pair<Int, Int>? =
+    runCatching { org.jetbrains.skia.Image.makeFromEncoded(data).let { it.width to it.height } }.getOrNull()
+
   actual fun font(identity: String, data: ByteArray, bold: Boolean): androidx.compose.ui.text.font.Font =
     androidx.compose.ui.text.platform.Font(
       identity, data, if (bold) androidx.compose.ui.text.font.FontWeight.Bold else androidx.compose.ui.text.font.FontWeight.Normal,

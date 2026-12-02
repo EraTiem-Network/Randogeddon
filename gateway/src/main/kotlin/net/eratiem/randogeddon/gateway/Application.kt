@@ -282,6 +282,8 @@ fun main() {
     },
     locations = { game -> apworlds.locations(archipelago.newest, game) },
   )
+  // The games' icons, shown where a game's initials were
+  val gameIcons = GameIcons(options.dataDir.resolve("gameicons"))
   apworlds.beforeChange = generator::yieldBackground
   background.launch { generator.completeSpoilers() }
   val connections = ConnectionLimits()
@@ -383,7 +385,7 @@ fun main() {
       }
       // Never published or routed by Traefik: only the tracker reaches it, inside the compose network
       localPort(config.internalPort) {
-        internalApi(config.internalToken, sessions, archipelago, generator, apworlds, dirs, uploadedSeeds, logic, minecraft, trackerPacks)
+        internalApi(config.internalToken, sessions, archipelago, generator, apworlds, dirs, uploadedSeeds, logic, minecraft, trackerPacks, gameIcons)
       }
     }
     monitor.subscribe(ApplicationStopping) {
