@@ -23,3 +23,9 @@ fun compactSize(width: Int, height: Int, edge: Int = GAME_ICON_EDGE): Pair<Int, 
   val scale = edge.toDouble() / longer
   return max(1, (width * scale).roundToInt()) to max(1, (height * scale).roundToInt())
 }
+
+/**
+ * The slot whose game a feed line shows the icon of: the event's own (a goal, a release, a chat), else the one in whose
+ * world the item was found, else the hint's finder; `null`: none (the server's line, 0).
+ */
+fun feedSlot(e: net.eratiem.randogeddon.shared.FeedEvent): Int? = (e.slot ?: e.sender ?: e.finder)?.takeIf { it > 0 }

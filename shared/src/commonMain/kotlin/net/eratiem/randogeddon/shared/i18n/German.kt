@@ -24,6 +24,7 @@ object German : Texts {
   override val cheats: CheatTexts = GermanCheats
   override val apworlds: ApworldTexts = GermanApworlds
   override val trackerPacks: TrackerPackTexts = GermanTrackerPacks
+  override val gameIcons: GameIconTexts = GermanGameIcons
   override val users: UserAdminTexts = GermanUserAdmin
   override val sessionAdmin: SessionAdminTexts = GermanSessionAdmin
   override val tips: SessionTips = GermanSessionTips
