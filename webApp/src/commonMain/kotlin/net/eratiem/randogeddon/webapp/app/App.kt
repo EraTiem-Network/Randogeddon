@@ -461,7 +461,10 @@ private fun TrackerApp() {
       }
     }
     detailSlot?.let { slot ->
-      WithLogic(summary) { PlayerDialog(slot, summary?.version ?: 0, repository, onClose = { detailSlot = null }, changed = summary?.slotChanges(slot)) }
+      WithLogic(summary) {
+        val world = summary?.slotChanges(slot)
+        PlayerDialog(slot, summary?.version ?: 0, repository, onClose = { detailSlot = null }, changed = world, world = world)
+      }
     }
   }
 }

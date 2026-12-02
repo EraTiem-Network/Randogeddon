@@ -110,7 +110,10 @@ fun PersonDialog(
   Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
     openWorld?.let { slot ->
       Selectable {
-        WorldDetail(slot, s.version, repository, onClose = { openWorld = null }, back = true, changed = s.slotChanges(slot))
+        WorldDetail(
+          slot, s.version, repository, onClose = { openWorld = null }, back = true, changed = s.slotChanges(slot),
+          world = s.slotChanges(slot),
+        )
       }
       return@Dialog
     }
@@ -150,6 +153,7 @@ fun PersonDialog(
                   Column(Modifier.weight(1f)) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                       Txt(w.game, size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+                      FinishablePill(w)
                       Pill(statusLabel(t, w), statusColor(w.status))
                     }
                     Txt(

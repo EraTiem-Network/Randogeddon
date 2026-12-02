@@ -58,13 +58,16 @@ internal enum class WorldTab(val key: String) { CHECKS("checks"), MAP("map"), TR
 
 /**
  * One world as a dialog; see [WorldDetail]. [changed]: what of the slot, when it changes, has its detail loaded anew
- * (its [PlayerSummary]); without it, every new [version] of the session.
+ * (its [PlayerSummary]); without it, every new [version] of the session. [world]: its [PlayerSummary], for what its
+ * detail doesn't say (whether it is finishable and not done).
  */
 @Composable
-fun PlayerDialog(slot: Int, version: Long, repository: SessionSource, onClose: () -> Unit, changed: Any? = version) {
+fun PlayerDialog(
+  slot: Int, version: Long, repository: SessionSource, onClose: () -> Unit, changed: Any? = version, world: PlayerSummary? = null,
+) {
   Dialog(onDismissRequest = onClose, properties = DialogProperties(usePlatformDefaultWidth = false)) {
     // A dialog is its own window: its text needs its own selection
-    Selectable { WorldDetail(slot, version, repository, onClose, back = false, changed = changed) }
+    Selectable { WorldDetail(slot, version, repository, onClose, back = false, changed = changed, world = world) }
   }
 }
 
@@ -75,10 +78,14 @@ fun Summary.slotChanges(slot: Int): PlayerSummary? = players.firstOrNull { it.sl
  * One world: its progress and time, then in tabs its checks (available now, the rest remaining), its map, its items
  * (sent, received) and its connection log; loaded again when [changed] changes while it is shown (the slot's numbers,
  * [slotChanges]: a push about another slot doesn't download this one's whole detail). [back]: shown inside another
- * view (a person), so the button goes back instead of closing.
+ * view (a person), so the button goes back instead of closing. [world]: its [PlayerSummary], if at hand: the finishable
+ * pill before its numbers' pills.
  */
 @Composable
-fun WorldDetail(slot: Int, version: Long, repository: SessionSource, onClose: () -> Unit, back: Boolean, changed: Any? = version) {
+fun WorldDetail(
+  slot: Int, version: Long, repository: SessionSource, onClose: () -> Unit, back: Boolean, changed: Any? = version,
+  world: PlayerSummary? = null,
+) {
   val p = LocalPalette.current
   val t = LocalTexts.current
   var detail by remember(slot) { mutableStateOf<PlayerDetail?>(null) }
@@ -129,6 +136,7 @@ fun WorldDetail(slot: Int, version: Long, repository: SessionSource, onClose: ()
     Column(Modifier.scrolling().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
       Bars(Progress.of(d), height = 8.dp)
       FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        world?.let { FinishablePill(it) }
         ProgressPills(Progress.of(d))
       }
       // Time facts of this world
