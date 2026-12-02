@@ -1953,3 +1953,17 @@ games' real map images moved to Later.*
   one region of 558 checks in some 120 groups from 5680 dp tall to 945, a map of 60 regions in chains from 1072 to
   825, the older ones the same or a little shorter. A gap stays where a branch's deeper boxes must come after
   another's in their column (the order in a column is the tree's)
+- [x] 0.24.3 released and live on 2026-12-01 (the user that day: "merged", and while it was built: "after the
+  build also put on live"): the signed tag on the merge, the images and the bridge's builds published, the audit
+  clean, the pre-release on the forge and on GitHub; switched at 22:37 UTC with nobody connected (the game server
+  asleep since the switch before), the database dumped before, the schema unchanged (30), the three services
+  healthy, no errors in their logs
+- [x] The map of 0.24.3, looked at on live in a browser on 2026-12-01 (dark, a wide window). The slot of 17
+  regions and some 1,400 checks: the whole map on one screen where it was seven screens tall, its big region's
+  groups five large boxes and a few small ones. Three lock panels with their lock and the item's name (a long
+  name cut, in full in the note), each before everything its item opens: one of them before a chain of five
+  regions that each had an entry of their own in 0.24.2. A second way in from an open box ends at the panel.
+  The note on hover says "Missing: opens what lies behind", and in the lowest row it opens above the pointer.
+  With *Open* the panels keep their strength and the rest fades, with *Available now* they are faint. The slot
+  of about 850 regions: laid out within the two seconds waited, its branches closer than before. What is left
+  is in TODO.md

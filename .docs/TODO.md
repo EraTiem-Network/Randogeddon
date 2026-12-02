@@ -26,13 +26,13 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 - [ ] Lockageddon, still to try (its steps and what was tried on 2026-12-01 are in DONE.md): the handed-out item
       after a tracker restart and after a game server restart (once, not again); whether the game server's own
       item-sent packet reaches the tracker; the map's lines in a browser (the demo has no map, so on live)
-- [ ] The map as 0.24.3 builds it, to look at on the real canvas once it runs on live (nobody can see the canvas
-      from the build; so far only the layout's preview pictures): a lock panel (its lock and names, a long name
-      cut, several items below each other), its note on hover and on a tap, the three filters; a note in the
-      lowest box opening above the pointer; a big region's merged name groups (whether their clusters still read
-      on hover: nothing marks where one ends) and the closer branches on the session's real maps (one of 17
-      regions with some 1,400 checks, one of about 850 regions), and how long the layout takes there; light; phone
-      width; a touch screen
+- [ ] The map of 0.24.3, not seen yet (the rest was looked at on live on 2026-12-01, in DONE.md): a lock panel
+      of several items ("One of these opens what lies behind"); whether a merged box's clusters still read on
+      hover (nothing marks where one former group ends); a tap on a touch screen; light; phone width
+- [ ] The map still spread out where a slot has very many regions (seen on live on 2026-12-01 with 0.24.3, a slot
+      of about 850 regions): its branches stand closer than before, but the map is still several screens wide
+      and tall, with long chains of one-location regions a full column each and empty room under them. The
+      boxes' and gaps' own measures were not what the user chose that day; to ask again if it is still too much
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
 - [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols;
