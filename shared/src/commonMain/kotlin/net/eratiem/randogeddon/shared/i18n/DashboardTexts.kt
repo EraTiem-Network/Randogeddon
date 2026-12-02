@@ -48,11 +48,13 @@ interface DashboardTexts {
   fun account(id: String, deleted: Boolean): String
   fun connections(n: Int): String
   /**
-   * The tooltips of the players' pills (an icon and a number each): a person's slots done of all, locked, play time;
-   * progression received and sent; the checks available now; deaths and traps it passed on (DeathLink, TrapLink).
+   * The tooltips of the players' pills (an icon and a number each): a person's slots done of all, locked, finishable,
+   * play time; progression received and sent; the checks available now; deaths and traps it passed on (DeathLink,
+   * TrapLink).
    */
   val tipDone: String
   val tipLocked: String
+  val tipFinishable: String
   val tipPlayed: String
   val tipReceived: String
   val tipSent: String
@@ -67,6 +69,12 @@ interface DashboardTexts {
   /** The checks a slot can make now (its logic's count), as a pill; its tooltip, and while the logic doesn't run. */
   val availableTip: String
   val availableLastKnown: String
+  /**
+   * A slot whose goal is in reach with what it has now (its logic says so), as a pill before its state: its tooltip, and
+   * while the logic doesn't run.
+   */
+  val finishableTip: String
+  val finishableLastKnown: String
   /**
    * A slot whose logic couldn't be rebuilt exactly as its seed was made (its numbers are still shown): the available
    * pill's tip, and the banner above its checks and its map in its panel; [reason]: the logic's own words (for several
@@ -262,6 +270,7 @@ internal object EnglishDashboard : DashboardTexts {
   override fun connections(n: Int) = "$n connections"
   override val tipDone = "Done"
   override val tipLocked = "Locked"
+  override val tipFinishable = "Finishable"
   override val tipPlayed = "Played"
   override val tipReceived = "Received"
   override val tipSent = "Sent"
@@ -281,6 +290,9 @@ internal object EnglishDashboard : DashboardTexts {
   override val availableTip = "Available"
   override val availableLastKnown =
     "Available, the last known count: the logic isn't running. It starts with the game server; the counts come once it runs completely."
+  override val finishableTip = "Finishable: its goal is in reach with what it has now"
+  override val finishableLastKnown =
+    "Finishable, as last known: the logic isn't running. It starts with the game server; this is told anew once it runs completely."
   override fun availableMismatch(reason: String) =
     "Available, but this count and the map may be wrong: the logic couldn't rebuild this world exactly as the seed " +
       "was made." + (if (reason.isBlank()) "" else "\nThe logic says: $reason")
@@ -391,6 +403,7 @@ internal object GermanDashboard : DashboardTexts {
   override fun connections(n: Int) = "$n Verbindungen"
   override val tipDone = "Fertig"
   override val tipLocked = "Gesperrt"
+  override val tipFinishable = "Abschließbar"
   override val tipPlayed = "Gespielt"
   override val tipReceived = "Erhalten"
   override val tipSent = "Gesendet"
@@ -410,6 +423,9 @@ internal object GermanDashboard : DashboardTexts {
   override val availableTip = "Verfügbar"
   override val availableLastKnown =
     "Verfügbar, die zuletzt bekannte Zahl: Die Logik läuft nicht. Sie startet mit dem Spielserver; die Zahlen kommen, sobald sie vollständig läuft."
+  override val finishableTip = "Abschließbar: Sein Ziel ist mit dem erreichbar, was er jetzt hat"
+  override val finishableLastKnown =
+    "Abschließbar, zuletzt bekannt: Die Logik läuft nicht. Sie startet mit dem Spielserver; das wird neu gesagt, sobald sie vollständig läuft."
   override fun availableMismatch(reason: String) =
     "Verfügbar, aber diese Zahl und die Karte können falsch sein: Die Logik konnte diese Welt nicht genau so " +
       "nachbauen, wie der Seed erstellt wurde." + (if (reason.isBlank()) "" else "\nDie Logik sagt: $reason")

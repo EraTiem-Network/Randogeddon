@@ -144,6 +144,11 @@ data class AvailableAnswer(
   /** Per slot, for each of its map's blocked regions (their places), the item IDs still to come of which one opens it. */
   val needs: Map<Int, Map<Int, List<Long>>> = emptyMap(),
   val mismatches: Map<Int, String> = emptyMap(),
+  /**
+   * Per slot, whether its goal is in reach with what it has now (its world's completion condition); a slot it doesn't
+   * say that for (no answer, a condition that fails, a logic before 0.24.4) isn't in it.
+   */
+  val finishable: Map<Int, Boolean> = emptyMap(),
 )
 
 /** `GET /api/sessions/{id}/manage/logic`: its logic; `null`: it has none. */
