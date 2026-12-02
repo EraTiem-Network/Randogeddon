@@ -106,6 +106,7 @@ fun WatchApp(token: String) {
     detailSlot?.let { slot ->
       PlayerDialog(
         slot, summary?.version ?: 0, repository, onClose = { detailSlot = null }, changed = summary?.slotChanges(slot),
+        world = summary?.slotChanges(slot),
       )
     }
   }

@@ -297,13 +297,14 @@ class LiveSession(
     val finish = finish
     val live = tracker.read { summary(config.title, error, people, options.pointHints, options.autoHints) }
     val shown = shownKept?.summary?.let { withPresence(it, live) } ?: live
-    // The available checks not counted since the tracker's start: the last ones kept (with whether they may be wrong)
+    // The available checks not counted since the tracker's start: the last ones kept (with whether the goal was in
+    // reach, and whether they may be wrong)
     val keptAvailable = kept?.summary?.players?.associateBy { it.slot }.orEmpty()
     return shown.copy(
       players = shown.players.map { p ->
         if (p.available != null) return@map p
         val k = keptAvailable[p.slot]
-        p.copy(available = k?.available, logicMismatch = k?.logicMismatch)
+        p.copy(available = k?.available, finishable = k?.finishable, logicMismatch = k?.logicMismatch)
       },
       logic = server?.logic,
       sessionId = id,

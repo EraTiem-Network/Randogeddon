@@ -74,7 +74,8 @@ private fun IconButtonBox(onClick: () -> Unit, icon: Icon, modifier: Modifier, t
 
 /** [THEME]: half light, half dark, the automatic mode; [SUN] light, [MOON] dark. */
 enum class Icon { THEME, SUN, MOON, CLOSE, CHEVRON, LOCK, KEY, FLAG, FEED, BACK, LOGOUT, ADMIN, CHECK, USER, STAR, BULB, GIFT, LINK, CLOCK, HOURGLASS,
-  RELEASE, PAUSE, CIRCLE, SEARCH, TRAP, SKULL, POWER, SERVER, SIGNPOST, RECEIVED, SENT, COPY, EYE, EYE_OFF, EXPAND, SHRINK, PIN }
+  RELEASE, PAUSE, CIRCLE, SEARCH, TRAP, SKULL, POWER, SERVER, SIGNPOST, RECEIVED, SENT, COPY, EYE, EYE_OFF, EXPAND, SHRINK, PIN,
+  FLAG_OPEN }
 
 @Composable
 fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
@@ -152,6 +153,15 @@ fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
         drawPath(Path().apply {
           moveTo(w * .22f, w * .12f); lineTo(w * .85f, w * .3f); lineTo(w * .22f, w * .5f); close()
         }, color)
+      }
+
+      // The goal's flag, hollow: its goal is in reach, not reached yet (finishable). The pennant is only outlined and a
+      // little taller than [FLAG]'s, so that it stays open at a pill's 11 dp
+      Icon.FLAG_OPEN -> {
+        drawLine(color, Offset(w * .22f, w * .1f), Offset(w * .22f, w * .92f), stroke * 1.1f, StrokeCap.Round)
+        drawPath(Path().apply {
+          moveTo(w * .22f, w * .14f); lineTo(w * .86f, w * .34f); lineTo(w * .22f, w * .54f)
+        }, color, style = Stroke(stroke * .95f, cap = StrokeCap.Round, join = StrokeJoin.Round))
       }
 
       // A gear: a ring with eight teeth

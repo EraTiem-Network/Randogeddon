@@ -33,6 +33,13 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       of about 850 regions): its branches stand closer than before, but the map is still several screens wide
       and tall, with long chains of one-location regions a full column each and empty room under them. The
       boxes' and gaps' own measures were not what the user chose that day; to ask again if it is still too much
+- [ ] The finishable pill of 0.24.4, not seen yet (built and tested without a browser, in DONE.md): the hollow
+      flag before a slot's state on the real canvas, light and dark, its tip, the count on a person's card, the
+      greyed one while the logic doesn't run; and the logic's answer against a real seed (the tests use
+      stand-ins for Archipelago's worlds)
+- [ ] Found while building 0.24.4, left alone: the share link's page never learns whether the logic runs, so its
+      available pill (and now the finishable one) always shows as current; a slot's panel doesn't take the kept
+      available checks after a tracker restart as the dashboard does (empty until the logic's next answer)
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
 - [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols;

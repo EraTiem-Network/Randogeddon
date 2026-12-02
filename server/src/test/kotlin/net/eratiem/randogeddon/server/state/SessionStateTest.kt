@@ -207,6 +207,25 @@ class SessionStateTest {
   }
 
   @Test
+  fun `whether a slot's goal is in reach comes with its count, and a slot the logic doesn't say it for isn't known`() {
+    val s = makeState()
+    val asked = s.availableAsks()
+    s.onAvailable(asked, AvailableAnswer(mapOf(1 to 3, 2 to 1), finishable = mapOf(1 to true)))
+    assertEquals(true, s.summary("t", null).players.first { it.slot == 1 }.finishable)
+    assertEquals(true, s.playerDetail(1)!!.finishable)
+    // Its condition failed, or a logic of before: not known
+    assertEquals(null, s.summary("t", null).players.first { it.slot == 2 }.finishable)
+    // Asked again (a check), its goal is out of reach now: so it says, not the last answer
+    s.onRoomUpdate(1, json("""{"checked_locations":[10, 11]}"""))
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 2), finishable = mapOf(1 to false)))
+    assertEquals(false, s.summary("t", null).players.first { it.slot == 1 }.finishable)
+    // An answer without it (a gateway of before) forgets it
+    s.onRoomUpdate(1, json("""{"checked_locations":[10, 11, 12]}"""))
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 1)))
+    assertEquals(null, s.playerDetail(1)!!.finishable)
+  }
+
+  @Test
   fun `a slot counts its game clients, and a tracker or text client leaving isn't one of them`() {
     val s = makeState()
     fun connections() = s.summary("t", null).players.first { it.slot == 1 }.connections

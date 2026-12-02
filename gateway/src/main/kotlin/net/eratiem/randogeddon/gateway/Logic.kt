@@ -24,6 +24,7 @@ import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
 import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonObject
@@ -266,6 +267,10 @@ class Logic(
           }.toMap()
         }
       }?.toMap().orEmpty()
+      // Whether each slot's goal is in reach with what it has (none from a logic before 0.24.4)
+      val finishable = reply["finishable"]?.jsonObject?.entries?.mapNotNull { (slot, reached) ->
+        slot.toIntOrNull()?.let { at -> (reached as? JsonPrimitive)?.booleanOrNull?.let { at to it } }
+      }?.toMap().orEmpty()
       // The asked slots whose rebuild doesn't fit the seed: with every answer
       val asked = request.slots.map { it.slot }.toSet() + request.maps
       AvailableAnswer(
@@ -275,6 +280,7 @@ class Logic(
         regions,
         needs,
         run.mismatches.filterKeys { it in asked },
+        finishable,
       )
     }
   }

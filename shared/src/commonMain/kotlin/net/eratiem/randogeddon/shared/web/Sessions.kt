@@ -1,5 +1,6 @@
 package net.eratiem.randogeddon.shared.web
 
+import net.eratiem.randogeddon.shared.PlayerStatus
 import net.eratiem.randogeddon.shared.PlayerSummary
 import net.eratiem.randogeddon.shared.SessionEntry
 import net.eratiem.randogeddon.shared.SessionStatus
@@ -29,3 +30,14 @@ fun mismatches(worlds: List<PlayerSummary>): String? {
   if (off.all { it.logicMismatch.isNullOrEmpty() }) return ""
   return off.joinToString("\n") { w -> w.logicMismatch?.takeIf { it.isNotEmpty() }?.let { "${w.name}: $it" } ?: w.name }
 }
+
+/**
+ * Whether [world]'s finishable pill shows: its logic said its goal is in reach with what it has
+ * ([PlayerSummary.finishable], the last known while the logic doesn't run), and it is neither done nor locked. Not
+ * where its logic's rebuild doesn't fit its seed ([PlayerSummary.logicMismatch]): it could be wrong there.
+ */
+fun showsFinishable(world: PlayerSummary): Boolean =
+  world.finishable == true && !world.status.done && world.status != PlayerStatus.LOCKED && world.logicMismatch == null
+
+/** How many of [worlds] show the finishable pill ([showsFinishable]): a person's count. */
+fun finishableCount(worlds: List<PlayerSummary>): Int = worlds.count(::showsFinishable)

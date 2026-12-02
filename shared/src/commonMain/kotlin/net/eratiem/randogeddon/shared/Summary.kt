@@ -209,6 +209,11 @@ data class PlayerSummary(
    * counts them, see [Summary.logic]); `null`: not known.
    */
   val available: Int? = null,
+  /**
+   * Its goal is in reach with the items it has now (not with what it could still find in its own world), as its logic
+   * said when last asked (the last known while it doesn't run); `null`: not known.
+   */
+  val finishable: Boolean? = null,
   /** The deaths it passed on by DeathLink, and the traps by TrapLink (what it sent, not what it got). */
   val deaths: Int = 0,
   val trapLinks: Int = 0,
@@ -366,6 +371,8 @@ data class PlayerDetail(
   val available: Int? = null,
   /** Of its remaining locations, the ones its logic reaches now (the last known while it doesn't run). */
   val availableLocations: List<String> = emptyList(),
+  /** As [PlayerSummary.finishable]. */
+  val finishable: Boolean? = null,
   val deaths: Int = 0,
   val trapLinks: Int = 0,
   /** Connection log, oldest first. */

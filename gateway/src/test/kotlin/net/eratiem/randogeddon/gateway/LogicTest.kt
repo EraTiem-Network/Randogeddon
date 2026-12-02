@@ -56,7 +56,7 @@ class LogicTest {
           echo "${'$'}question" >> "${'$'}(dirname "${'$'}1")/questions"
           echo
           printf 'a world prints dots...'
-          echo '[randogeddon-logic] {"available": {"1": [7], "2": [8]}}'
+          echo '[randogeddon-logic] {"available": {"1": [7], "2": [8]}, "finishable": {"1": true, "2": false, "3": null}}'
         done
         exit 0;;
       esac
@@ -113,7 +113,10 @@ class LogicTest {
     assertNull(logic.available("calm-heron", question))
     // The late one is dropped: the second question's answer is the second
     assertEquals(mapOf(1 to listOf(2L)), logic.available("calm-heron", question)?.locations)
-    assertEquals(mapOf(1 to listOf(3L)), logic.available("calm-heron", question)?.locations)
+    val third = logic.available("calm-heron", question)
+    assertEquals(mapOf(1 to listOf(3L)), third?.locations)
+    // A logic that doesn't say whether the goals are in reach (before 0.24.4): none is known
+    assertEquals(emptyMap(), third?.finishable)
   }
 
   @Test
@@ -124,6 +127,8 @@ class LogicTest {
     val answer = logic.available("glued-fox", AvailableRequest(slots, locks = LocksFound(9, listOf(77L))))
     assertEquals(mapOf(1 to listOf(7L), 2 to listOf(8L)), answer?.locations)
     assertEquals(mapOf(2 to "Chest B: not reachable in sphere 1"), answer?.mismatches)
+    // Whether each goal is in reach; a slot it can't tell for has none
+    assertEquals(mapOf(1 to true, 2 to false), answer?.finishable)
     // Only the asked slots'
     assertEquals(emptyMap(), logic.available("glued-fox", AvailableRequest(slots.take(1)))?.mismatches)
     val log = logic.log("glued-fox", 0)!!.lines.map { it.text }

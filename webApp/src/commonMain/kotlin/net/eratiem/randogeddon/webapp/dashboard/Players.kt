@@ -56,8 +56,10 @@ import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.i18n.number
 import net.eratiem.randogeddon.shared.i18n.texts
+import net.eratiem.randogeddon.shared.web.finishableCount
 import net.eratiem.randogeddon.shared.web.mismatches
 import net.eratiem.randogeddon.shared.web.running
+import net.eratiem.randogeddon.shared.web.showsFinishable
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.ui.AppPopup
 import net.eratiem.randogeddon.webapp.ui.Avatar
@@ -165,6 +167,8 @@ private fun PersonCard(
   val p = LocalPalette.current
   val t = LocalTexts.current
   val locked = worlds.count { it.status == PlayerStatus.LOCKED }
+  val finishable = finishableCount(worlds)
+  val logicRunning = LocalLogicRunning.current
   Column(modifier.card(p).padding(8.dp)) {
     // The header opens the person's overview; each world row opens that world
     HoverRow(onClick = { onOpenPerson(person.name) }, modifier = Modifier.fillMaxWidth()) {
@@ -183,6 +187,11 @@ private fun PersonCard(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
           // Its slots and how many are done, in one
           TipPill(Icon.FLAG, "${person.goals} / ${worlds.size}", t.dashboard.tipDone, if (person.goals > 0) p.ok else p.muted)
+          // Its slots whose goal is in reach with what they have (the last known while the logic doesn't run)
+          if (finishable > 0) TipPill(
+            Icon.FLAG_OPEN, "$finishable", if (logicRunning) t.dashboard.tipFinishable else t.dashboard.finishableLastKnown,
+            if (logicRunning) p.ok else p.muted,
+          )
           if (locked > 0) TipPill(Icon.LOCK, "$locked", t.dashboard.tipLocked, p.locked)
           if (played > 0) TipPill(Icon.CLOCK, t.duration(played), t.dashboard.tipPlayed, p.useful)
           ProgressPills(Progress.sum(worlds))
@@ -297,6 +306,7 @@ private fun WorldRow(world: PlayerSummary, now: Long, hintsByPoints: Boolean, on
           Txt(world.game, size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1,
             modifier = Modifier.weight(1f).dimmedIf(locked))
           hintBubble(t, world, hintsByPoints)?.let { Pill(it, p.progression) }
+          FinishablePill(world)
           // Locked: the badge under the game icon says it
           if (!locked) Pill(
             statusLabel(t, world), statusColor(world.status),
@@ -406,6 +416,19 @@ internal fun WithLogic(s: Summary?, content: @Composable () -> Unit) =
 /** A pill of an icon and a number, what it is as its tooltip ([tip], best one word). */
 @Composable
 internal fun TipPill(icon: Icon, text: String, tip: String, color: Color) = Tip(tip) { Pill(text, color, icon) }
+
+/**
+ * Before a slot's state, while its goal is in reach with what it has now ([showsFinishable]): the goal's flag, hollow,
+ * what it means as its tip. Greyed out, the last known, while the logic doesn't run (as the available pill).
+ */
+@Composable
+internal fun FinishablePill(world: PlayerSummary) {
+  if (!showsFinishable(world)) return
+  val p = LocalPalette.current
+  val d = LocalTexts.current.dashboard
+  val running = LocalLogicRunning.current
+  Tip(if (running) d.finishableTip else d.finishableLastKnown) { Pill("", if (running) p.ok else p.muted, Icon.FLAG_OPEN) }
+}
 
 /**
  * The items received, and those its locations held, as pills: counts only. Then the checks available now (once
