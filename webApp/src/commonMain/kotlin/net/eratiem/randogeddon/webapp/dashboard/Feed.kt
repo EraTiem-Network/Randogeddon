@@ -1,5 +1,7 @@
 package net.eratiem.randogeddon.webapp.dashboard
 
+import net.eratiem.randogeddon.shared.web.feedSlot
+import net.eratiem.randogeddon.webapp.ui.GameIconOnly
 import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
@@ -288,7 +290,7 @@ internal fun FeedBody(s: Summary, modifier: Modifier, position: FeedPosition, fi
         (if (fillHeight) Modifier.weight(1f) else Modifier.heightIn(max = if (position == FeedPosition.BELOW) 520.dp else 640.dp))
           .scrolling(scroll).padding(vertical = 4.dp)
       ) {
-        page.forEach { key(it.id) { FeedRow(it) } }
+        page.forEach { e -> key(e.id) { FeedRow(e, feedSlot(e)?.let { slot -> s.players.firstOrNull { it.slot == slot }?.game }) } }
       }
     }
     // Which events these are, counted from the newest, and the pages above (newer) and below (older)
@@ -362,7 +364,7 @@ internal fun FloatingFeed(s: Summary, onUnpin: () -> Unit) {
 }
 
 @Composable
-internal fun FeedRow(e: FeedEvent) {
+internal fun FeedRow(e: FeedEvent, game: String? = null) {
   val p = LocalPalette.current
   val (color, icon) = when (e.type) {
     EventType.ITEM, EventType.HANDOUT -> p.item(e.flags) to null
@@ -383,6 +385,8 @@ internal fun FeedRow(e: FeedEvent) {
     Box(Modifier.padding(top = 3.dp).size(18.dp), contentAlignment = Alignment.Center) {
       if (icon != null) DrawnIcon(icon, color, 14.dp) else Dot(color, 8.dp)
     }
+    // The game's icon, where it has one ([game]: of the line's slot, [feedSlot])
+    GameIconOnly(game, 18.dp)
     Column(Modifier.weight(1f)) { FeedLine(e) }
     Txt(LocalTexts.current.clock(e.ts), size = 11.5.sp, color = p.muted, maxLines = 1, modifier = Modifier.padding(top = 2.dp))
   }

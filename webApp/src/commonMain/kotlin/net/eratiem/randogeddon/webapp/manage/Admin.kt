@@ -159,6 +159,7 @@ fun AdminView(
     if (administrator) {
       UsersAdmin(onChanged = { load() }, onSession = onDashboard)
       ApworldsSection()
+      GameIconsSection()
       TrackerPacksSection()
       VersionsSection()
     }
