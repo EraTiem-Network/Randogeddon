@@ -100,6 +100,9 @@ In the Management panel (the gear button), *New session*; whoever creates it is 
   whose rebuild doesn't fit keeps its numbers and map, under a warning nobody overlooks (its pill framed, a banner
   above its checks and its map, its reason in the panel's logic section). The reason is for Session-Managers,
   Support and Administrators: everyone else, share links too, sees the warning without it (it may name a location).
+  It also says whether each slot's goal is in reach with what it has now (its world's completion condition; not with
+  what it could still find in its own world): the slot's finishable pill. A world whose condition fails there has
+  none, said once in the logic's log.
 
 ## The Management panel
 
@@ -236,6 +239,11 @@ its start and keeps a snapshot of each dashboard (`session_snapshots`), so nothi
 - **Players:** a card per player with their slots (state, time, pills for received, sent, available, deaths, traps;
   two bars: checks and progression checks), in as many columns as fit, each card into the shortest; *Sort* by name,
   progress or activity. A slot's states: released, complete, goal, locked, online, idle, not started.
+  **Finishable:** a pill with the goal's flag drawn hollow directly before a slot's state (in its row, a person's
+  panel, the people's page of the management) and before its numbers in its panel, while its goal is in reach with
+  what it has now and it is neither done nor locked; greyed out as the last known while the logic doesn't run, none
+  where the logic's rebuild doesn't fit its seed. A person's card counts their finishable slots in a pill of its own
+  (from one on).
 - **Panels:** a player's (totals, slots, open hints, connections, activity) and a slot's, in tabs: *Checks* (available
   now, the rest remaining), *Map*, *Transported items* (sent, received), *Connections*; every list a page at a time.
 - **The map:** generated from the logic for every game: its regions as boxes, a tree from its start (one line from a

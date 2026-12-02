@@ -1967,3 +1967,12 @@ games' real map images moved to Later.*
   With *Open* the panels keep their strength and the rest fades, with *Available now* they are faint. The slot
   of about 850 regions: laid out within the two seconds waited, its branches closer than before. What is left
   is in TODO.md
+- [x] A "finishable" pill on each slot, in 0.24.4 (the user on 2026-12-02: "can we have a 'finishable' pill on each
+  slot too? design the icon for it with fable"). Decided by the user that day, asked with a page of four icon
+  candidates and mockups: it means the goal can be reached with the items the slot has now (not: with what it can
+  still find in its own world); the icon is the goal's flag, hollow (drawn by the Fable model, the rest built by a
+  subagent); the pill stands before the slot's status pill, the icon alone, what it means as its tip. Mine: green
+  as the goal's pill, greyed as the last known while the logic doesn't run; shown only while the slot is neither
+  done nor locked, and not where its logic doesn't fit its seed; a person's card counts their finishable slots.
+  The session's logic answers it with the available checks (its world's completion condition on the state it
+  already builds), the gateway and the tracker pass it on; no schema change

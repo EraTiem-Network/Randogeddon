@@ -9,6 +9,27 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.4: The finishable pill
+No schema change.
+
+Added:
+- A slot whose goal can be reached with the items it has now gets a pill of its own, the goal's flag drawn hollow,
+  directly before its state (online, idle, …); its tooltip says what it means. It counts what the slot has received,
+  the keys found and its starting inventory, not what it could still find in its own world. It shows on the
+  dashboard's slot rows, in a person's panel, in a slot's panel (before its numbers) and in the people's page of the
+  session's management.
+- A person's card has a pill with the same flag and how many of their slots are finishable, from one on.
+- The session's logic answers whether each asked slot's goal is in reach (its world's completion condition) with the
+  available checks; the gateway passes it on, the tracker keeps it with the slot's count.
+
+Changed:
+- The pill shows only while the slot is neither done (goal, complete, released) nor locked, and not where the logic's
+  rebuild doesn't fit the slot's seed (it could be wrong there). While the logic isn't running it is greyed out and
+  says it is the last known, as the available checks do; a finished session keeps what was last known.
+- A world whose completion condition fails in the logic is said once in the logic's log and gets no pill; its
+  available checks are answered all the same. An older gateway or logic, and a session stored before this version,
+  simply show no pill.
+
 ### 0.24.3: The map's lock panels
 No schema change.
 
