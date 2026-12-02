@@ -20,11 +20,14 @@ Then it answers on stdin / stdout, one JSON object a line. Asked:
      "locks": {"slot": 7, "items": [<item IDs the World Locks or Lockageddon slot received: the keys found>]}}
 it answers with a line of its own that starts with PREFIX:
     {"available": {"3": [<location IDs>]}, "maps": {"3": {"regions": [...], "links": [[0, 1], ...]}},
-     "regions": {"3": [0, 1, 4]}, "needs": {"3": {"5": [<item IDs>]}}}
+     "regions": {"3": [0, 1, 4]}, "needs": {"3": {"5": [<item IDs>]}}, "finishable": {"3": true}}
 which of the slot's unchecked locations its logic reaches with those items, the keys found and its starting inventory
 (`null`: no answer for that slot), for the slots in "maps" their map (see slot_map), and which of its map's regions it
 reaches (their places in the map; the others are blocked for now), and for each blocked region the items still to come
-of which one alone opens it ("needs": region place -> item IDs; a region without an entry: none or too many alone). Without "locks" (or `null`) no key is collected.
+of which one alone opens it ("needs": region place -> item IDs; a region without an entry: none or too many alone).
+"finishable": whether the slot's goal is reached with the same items (its world's completion condition; not with what
+it could still find in its own world); a slot without an answer, or whose condition fails, has no entry. Without
+"locks" (or `null`) no key is collected.
 Ready: {"ready": true, "slots": [<the slots answered>], "mismatches": {"3": "<what didn't fit>"}}. Everything else it
 prints is its log.
 """
@@ -392,6 +395,20 @@ class Logic:
         return [location.address for location in self.addressed_of(slot)
                 if location.address not in checked and location.can_reach(state)]
 
+    def finishable(self, slot: int, state):
+        """
+        Whether [state] reaches [slot]'s goal: its world's completion condition, with the items it has now (not with
+        what it could still find). `None`: its condition fails (said once; the slot's other answers stand).
+        """
+        # Depends on (Archipelago 0.6.8): multiworld.completion_condition[player](state), which is what
+        # MultiWorld.has_beaten_game(state, player) evaluates
+        try:
+            return bool(self.multiworld.completion_condition[slot](state))
+        except Exception as error:
+            once(("finishable", slot), f"Slot {slot} ({self.multiworld.player_name[slot]}): whether its goal is in "
+                                       f"reach can't be told: {error!r}")
+            return None
+
     def locks(self, asked: dict):
         """The keys found of question [asked] (its "locks"): (the lock slot, its received item IDs); `None`:
         none asked, or a slot this multiworld hasn't."""
@@ -562,6 +579,7 @@ def main() -> None:
             answers = {}
             reached = {}
             needs = {}
+            finishable = {}
             for entry in asked.get("slots", []):
                 slot = int(entry["slot"])
                 answers[str(slot)] = None
@@ -570,6 +588,10 @@ def main() -> None:
                 try:  # a world whose rules fail gets no answer; the other slots are answered either way
                     state = logic.state(slot, entry.get("items", []), locks)
                     answers[str(slot)] = logic.available(slot, state, set(entry.get("checked", [])))
+                    # Whether its goal is in reach; a condition that fails leaves it out (said once)
+                    goal = logic.finishable(slot, state)
+                    if goal is not None:
+                        finishable[str(slot)] = goal
                     try:  # its map's regions too; without them nothing on its map is marked
                         reached[str(slot)] = reached_regions(multiworld, slot, state)
                         try:  # what opens the blocked ones; without it they are said to be unknown
@@ -599,7 +621,7 @@ def main() -> None:
                     maps[str(slot)] = slot_map(multiworld, slot)
                 except Exception as error:
                     print(f"No map for slot {slot} ({multiworld.player_name[slot]}): {error!r}", flush=True)
-            say({"available": answers, "maps": maps, "regions": reached, "needs": needs})
+            say({"available": answers, "maps": maps, "regions": reached, "needs": needs, "finishable": finishable})
         except Exception as error:  # an answer for every question, also when one fails
             print(f"Could not answer: {error!r}", flush=True)
             say({"error": str(error)[:300]})

@@ -320,6 +320,34 @@ class CollectTest(unittest.TestCase):
         self.assertNotIn(1, logic.kept)
 
 
+class FinishableTest(unittest.TestCase):
+    """Whether a slot's goal is in reach with the items it has: its world's completion condition."""
+
+    def setUp(self):
+        self.world = World(1, {100: "Crown", 101: "Sword"}, progression={"Crown", "Sword"})
+        self.multiworld = MultiWorld({1: self.world}, [Location("Throne", 1, 10, lambda state: state.has("Sword", 1))])
+        self.multiworld.completion_condition = {1: lambda state: state.has("Crown", 1)}
+        self.logic = logic_run.Logic(self.multiworld, {})
+
+    def test_the_goal_in_reach_with_what_it_has(self):
+        self.assertTrue(self.logic.finishable(1, self.logic.state(1, [100])))
+
+    def test_not_with_what_it_could_still_find(self):
+        # The crown is somewhere in its world, not received yet
+        self.assertFalse(self.logic.finishable(1, self.logic.state(1, [101])))
+
+    def test_a_condition_that_fails_is_left_out_and_said_once(self):
+        self.multiworld.completion_condition = {1: lambda state: 1 / 0}
+        output = io.StringIO()
+        with redirect_stdout(output):
+            state = self.logic.state(1, [101])
+            self.assertIsNone(self.logic.finishable(1, state))
+            self.assertIsNone(self.logic.finishable(1, state))
+        # The available checks are answered all the same
+        self.assertEqual([10], self.logic.available(1, state, set()))
+        self.assertEqual(1, output.getvalue().count("whether its goal is in reach can't be told"))
+
+
 class SelfCheckTest(unittest.TestCase):
     """A6: the seed's spheres replayed against the rebuilt rules; A5: the seed's items and starting inventory."""
 
