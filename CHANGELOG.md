@@ -9,8 +9,21 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
-### 0.24.5.1: Tracker packs with .jsonc files
+### 0.24.6: Game icons; tracker packs with .jsonc files
 No schema change.
+
+Added:
+- Game icons: an Administrator uploads a picture per game in a new *Game icons* section of the management panel. It
+  takes the place of the game's square of initials wherever that is shown (the players' slots, the panels, the game
+  picker of the new-session form), and a feed line shows the icon of its slot's game where that game has one. The
+  initials stay as the fallback and while the picture loads; a locked slot's icon is greyed and faded. The section
+  lists the games of current and past sessions that have no icon yet, each with an upload button, takes another
+  game's name by hand, and replaces or removes an icon (removing asks once more).
+- An icon is a PNG, JPEG, GIF or WebP, told by its bytes and not by its name (so never an SVG), whole (nothing after
+  the image's end, not cut off), of at most 4 MB and 16 to 2048 pixels each way. The panel shrinks a larger picture
+  to 128 pixels on its longer side before it uploads it (a GIF becomes its first frame). The gateway keeps the icons
+  in `data/gameicons/` (nothing of them in the database), each named by its own hash, with an index of which game
+  has which; anyone logged in gets a picture by its hash, which a browser keeps and asks for again by its ETag.
 
 Fixed:
 - A tracker pack whose data files end in `.jsonc` (JSON with comments, as many packs name them, also in the

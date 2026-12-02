@@ -2024,7 +2024,7 @@ games' real map images moved to Later.*
   and remove), also at phone width; in the dashboard the icons in the slot rows (a wide one fitted on the chip's
   colour), a locked slot's icon greyed and faded, a locked one without an icon in the locked colour; the feed's
   icons, its lines starting alike where a game has none (fixed after the first look). What is left is in TODO.md
-- [x] The first real pack showed no map, fixed in 0.24.5.1 (the user on 2026-12-02, after uploading a pack for a
+- [x] The first real pack showed no map, fixed in 0.24.6 (the user on 2026-12-02, after uploading a pack for a
   live session's game and tying it to the game: "no map is showing"). Found on live: the pack's data files end in
   `.jsonc`, and the reader took only `.json`: no maps, no places. Tried against that pack itself (copied from the
   server to a scratch folder for the test, nothing of it in the repository) it then placed only 38 of its 841
@@ -2034,3 +2034,8 @@ games' real map images moved to Later.*
   and when the packs are listed), its game, variant and use kept; the notes say which file a pack's Lua names
   that isn't there. A test that runs the reader on a pack named by `REAL_PACK` stays in the repository, skipped
   without it
+- [x] The pack fix is released as 0.24.6, not 0.24.5.1, and its changelog section names the game icons too (the
+  user on 2026-12-03: "include a changelog entry at least. and maybe retag it then as 0.24.6"): the game icons
+  were merged into the phase branch from the panel while the fix's pull request was open, without a version or
+  a changelog section, so they ship with it. The conflict that merge left in this file was solved by keeping
+  both sides' entries (the user: "there is a merge conflict ... please solve it")
