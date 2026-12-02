@@ -14,6 +14,7 @@ import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -31,6 +32,8 @@ import net.eratiem.randogeddon.shared.SeedInstall
 import net.eratiem.randogeddon.shared.SeedUpload
 import net.eratiem.randogeddon.shared.SessionIds
 import net.eratiem.randogeddon.shared.SlotFiles
+import net.eratiem.randogeddon.shared.TrackerPackSetting
+import net.eratiem.randogeddon.shared.TrackerPackUpload
 import java.security.MessageDigest
 
 private val logger = LoggerFactory.getLogger("net.eratiem.randogeddon.gateway.InternalApi")
@@ -56,7 +59,7 @@ val InternalAuth = createRouteScopedPlugin("InternalAuth", ::InternalAuthConfig)
 /**
  * The tracker's control of the sessions' game servers (each: state, start/stop/restart, log, console), generating a
  * session's seed, deleting a session's files, its spoiler log and its slots' files; the Archipelago releases and the
- * apworld library of each.
+ * apworld library of each; the tracker packs.
  */
 fun Route.internalApi(
   token: String,
@@ -68,6 +71,7 @@ fun Route.internalApi(
   seeds: UploadedSeeds,
   logic: Logic,
   minecraft: Minecraft,
+  packs: TrackerPacks,
 ) {
   route("/internal") {
     install(InternalAuth) { this.token = token }
@@ -85,6 +89,16 @@ fun Route.internalApi(
           call.respond(HttpStatusCode.NoContent)
         }
       }
+    }
+    // The tracker packs (PopTracker packs for the games' maps): the list, an upload, a pack's game, variant and use, its
+    // deletion. A change answers with the list as it is then
+    route("/trackerpacks") {
+      get { call.respond(packs.list()) }
+      post { trackerPack { call.respond(packs.upload(call.receive<TrackerPackUpload>())) } }
+      put("/{pack}") {
+        trackerPack { call.respond(packs.set(call.parameters["pack"].orEmpty(), call.receive<TrackerPackSetting>())) }
+      }
+      delete("/{pack}") { trackerPack { call.respond(packs.delete(call.parameters["pack"].orEmpty())) } }
     }
     // A seed generated elsewhere, uploaded for a new session: checked, then kept under a token until its session is
     // made (POST /sessions/{id}/seed) or an hour has passed
@@ -307,6 +321,15 @@ private suspend fun RoutingContext.control(action: suspend (String) -> GameServe
     call.respond(HttpStatusCode.NotFound, ApiError(e.message ?: "No session $id"))
   } catch (e: ServersBusy) {
     call.respond(HttpStatusCode.Conflict, ApiError(e.message ?: "No game server free"))
+  }
+}
+
+/** A tracker pack that can't be taken, or a change to one that can't be made, is a 400 with the reason. */
+private suspend fun RoutingContext.trackerPack(block: suspend () -> Unit) {
+  try {
+    block()
+  } catch (e: TrackerPackProblem) {
+    call.respond(HttpStatusCode.BadRequest, ApiError(e.message ?: "Not possible"))
   }
 }
 

@@ -255,6 +255,7 @@ class Apworlds(private val archipelago: Archipelago, private val library: Path, 
           dir.resolve(name).deleteIfExists()
           dir.resolve("$name.from").deleteIfExists()
         }
+        locationTables.keys.removeIf { it.first == removal.release }
         // Listed again at once (it brings `custom_worlds/` up to date): a generation needn't wait for that later
         listed[removal.release] = list(removal.release)
       }
@@ -292,6 +293,8 @@ class Apworlds(private val archipelago: Archipelago, private val library: Path, 
         c.store(dir)
       }
       listed.remove(release)
+      // A game's locations may be others now
+      locationTables.keys.removeIf { it.first == release }
       var info = list(release)
       val results = changes.map { c ->
         val games = info.games.filter { it.apworld == c.name }.map { it.game }
@@ -401,6 +404,51 @@ class Apworlds(private val archipelago: Archipelago, private val library: Path, 
       deleteTree(work)
     }
   }
+
+  /** Each game's locations per release, read once ([locations]) and again after a change of the library. */
+  private val locationTables = ConcurrentHashMap<Pair<String, String>, Map<String, Long>>()
+
+  /**
+   * [game]'s locations in release [version] (Archipelago's name of each, to its ID), from list_games.py
+   * `--locations`; read with the release's `custom_worlds/` as it is ([holding]), kept until the library changes. An
+   * [IllegalStateException] says why there are none (no such game, Python failed).
+   */
+  suspend fun locations(version: String, game: String): Map<String, Long> {
+    requireRelease(version)
+    locationTables[version to game]?.let { return it }
+    return holding(version) { withContext(Dispatchers.IO) { readLocations(version, game) } }
+      .also { locationTables[version to game] = it }
+  }
+
+  private fun readLocations(version: String, game: String): Map<String, Long> {
+    val work = processTempDir("locations")
+    var started: Process? = null
+    try {
+      val out = work.resolve("locations.json")
+      val proc = startProcess(listOf(archipelago.python, "list_games.py", out.absolutePathString(), "--locations", game), archipelago.home(version))
+      started = proc
+      proc.endAfter(LIST_TIME)
+      val lines = ArrayDeque<String>()
+      proc.eachLine { line ->
+        lines += line
+        if (lines.size > 20) lines.removeFirst()
+      }
+      val code = proc.waitFor()
+      // Written by Archipelago's user: only a regular file is read, never through a link
+      val written = SharedFolder(work).takeIf { code == 0 }?.let { folder ->
+        folder.file(out.name)?.takeIf { it.size() > 0 }?.let { folder.readText(out.name, MAX_ANSWER_FILE) }
+      } ?: error("list_games.py failed: ${lines.joinToString("\n").trim().lines().takeLast(3).joinToString(" ")}")
+      val answer = ApiJson.decodeFromString(LocationListing.serializer(), written)
+      answer.error?.let { error(it) }
+      return answer.locations
+    } finally {
+      started?.takeIf { it.isAlive }?.endTree()
+      deleteTree(work)
+    }
+  }
+
+  @Serializable
+  private data class LocationListing(val locations: Map<String, Long> = emptyMap(), val error: String? = null)
 
   @Serializable
   private data class Listing(val games: List<ListedGame> = emptyList(), val failed: List<FailedLoad> = emptyList())
