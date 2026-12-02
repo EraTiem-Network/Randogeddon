@@ -123,6 +123,11 @@ data class PreparedPack(
   /** The zip's size, and when it was uploaded (epoch ms). */
   val size: Long = 0,
   val uploadedAt: Long = 0,
+  /**
+   * The version of the gateway's pack reader that prepared it (0: one before it was written down); a pack prepared by
+   * an older one is prepared again by itself.
+   */
+  val reader: Int = 0,
 )
 
 /** A tracker pack in the admin panel's list (`GET /api/admin/trackerpacks`). */
