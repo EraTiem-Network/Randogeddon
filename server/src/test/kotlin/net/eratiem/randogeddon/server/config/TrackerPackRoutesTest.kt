@@ -1,0 +1,220 @@
+package net.eratiem.randogeddon.server.config
+
+import io.ktor.client.request.cookie
+import io.ktor.client.request.get
+import io.ktor.client.request.header
+import io.ktor.client.statement.bodyAsText
+import io.ktor.client.statement.readRawBytes
+import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpStatusCode
+import io.ktor.serialization.kotlinx.json.json
+import io.ktor.server.application.install
+import io.ktor.server.plugins.contentnegotiation.ContentNegotiation
+import io.ktor.server.routing.route
+import io.ktor.server.routing.routing
+import io.ktor.server.testing.ApplicationTestBuilder
+import io.ktor.server.testing.testApplication
+import java.nio.file.Files
+import java.nio.file.Path
+import java.nio.file.attribute.FileTime
+import kotlin.io.path.createDirectories
+import kotlin.io.path.getLastModifiedTime
+import kotlin.io.path.setLastModifiedTime
+import kotlin.io.path.writeBytes
+import kotlin.io.path.writeText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertTrue
+import kotlin.uuid.Uuid
+import net.eratiem.randogeddon.database.DatabaseConfig
+import net.eratiem.randogeddon.database.User
+import net.eratiem.randogeddon.server.account.LoginCheck
+import net.eratiem.randogeddon.server.session.SlotLocations
+import net.eratiem.randogeddon.server.session.TrackerPackFiles
+import net.eratiem.randogeddon.server.session.slotLocationsOf
+import net.eratiem.randogeddon.server.session.slotPackMap
+import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.PackMapView
+import net.eratiem.randogeddon.shared.PackPlace
+import net.eratiem.randogeddon.shared.PlayerDetail
+import net.eratiem.randogeddon.shared.PreparedMap
+import net.eratiem.randogeddon.shared.PreparedPack
+import net.eratiem.randogeddon.shared.SentItemView
+import net.eratiem.randogeddon.shared.SessionRole
+import net.eratiem.randogeddon.shared.SlotPackMap
+
+/** A slot's map from its game's tracker pack: made-up packs written as the gateway writes them. */
+class TrackerPackRoutesTest {
+  private val alice = User(Uuid.random(), "alice", "hash")
+  private val mallory = User(Uuid.random(), "Mallory", "hash")
+
+  /** Alice plays in brave-otter; Mallory has a login, but no part in it. */
+  private val check = object : LoginCheck {
+    override suspend fun userOf(token: String) = mapOf("a" to alice, "m" to mallory)[token]
+    override fun maySee(user: User, id: String) = roleIn(user, id) != null
+    override fun roleIn(user: User, id: String) = SessionRole.PLAYER.takeIf { id == "brave-otter" && user.id == alice.id }
+  }
+
+  private val data: Path = Files.createTempDirectory("data")
+  private val packs = data.resolve("trackerpacks")
+  private val image = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3)
+
+  private val meadow = PreparedPack(
+    "meadow_pack-1.2.0", "Meadow Map Pack", "Meadow Quest", "meadow_pack", "1.2.0", game = "Meadow Quest", inUse = true,
+    maps = listOf(
+      PreparedMap(
+        "Overworld", "maps/0-0123456789abcdef.png", "image/png", "0123456789abcdef", 64, 48, 20, 2,
+        listOf(
+          PackPlace("Old Well", "Overworld", 10, 20, 20, listOf("Bucket")),
+          PackPlace("Oak", "Overworld", 30, 40, 12, listOf("Chest", "Fish")),
+          PackPlace("Mill", "Overworld", 50, 60, 20, listOf("Flour")),
+        ),
+      ),
+      PreparedMap("Cave", size = 16, places = listOf(PackPlace("Pool", "Cave", 1, 2, 16, listOf("Fish")))),
+    ),
+  )
+
+  init {
+    write(meadow)
+    packs.resolve(meadow.id).resolve("maps/0-0123456789abcdef.png").writeBytes(image)
+    // Not in use
+    write(meadow.copy(id = "lantern-1", game = "Lantern Run", inUse = false))
+    // A pack whose file names images outside its maps/ (none the gateway writes): never read
+    data.resolve("secret.txt").writeText("not for the web")
+    write(
+      meadow.copy(
+        id = "evil-1", game = "Evil Game",
+        maps = listOf("../../secret.txt", "maps/../../../secret.txt", "maps/../pack.json", "/etc/passwd").map {
+          PreparedMap("Map", it, "text/plain", "x", 1, 1, 16)
+        },
+      ),
+    )
+  }
+
+  private fun write(pack: PreparedPack) {
+    val dir = packs.resolve(pack.id).createDirectories()
+    dir.resolve("maps").createDirectories()
+    dir.resolve("pack.json").writeText(ApiJson.encodeToString(PreparedPack.serializer(), pack))
+  }
+
+  private val slots = mapOf(
+    1 to SlotLocations("Meadow Quest", setOf("Bucket", "Chest", "Gone")),
+    2 to SlotLocations("Lantern Run", setOf("Lamp Room")),
+    3 to SlotLocations("Evil Game", setOf("Bucket")),
+  )
+
+  private val config = TrackerConfig(
+    0, "Randogeddon", Path.of("."), Path.of("."), data, "{id}.example.org:443", "localhost", DatabaseConfig("", "", ""), "http://localhost:1", "",
+  )
+  private val files = TrackerPackFiles(config)
+
+  private fun test(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
+    install(ContentNegotiation) { json(ApiJson) }
+    install(SecurityHeaders)
+    routing {
+      route("/api") {
+        install(RequireLogin) { logins = check }
+        route("/sessions/{id}") {
+          install(RequireSessionMember) { logins = check }
+          trackerPackRoutes(files) { slot -> slots[slot] }
+        }
+      }
+    }
+    block()
+  }
+
+  @Test
+  fun `a slot's map has only its own checks, and the rest of them as not on it`() {
+    val map = slotPackMap(meadow, setOf("Bucket", "Chest", "Gone", "Attic")) { "image/$it" }
+    assertEquals(
+      SlotPackMap(
+        "Meadow Map Pack", "1.2.0",
+        listOf(
+          PackMapView(
+            "Overworld", "image/0", 64, 48, 20, 2,
+            listOf(PackPlace("Old Well", "Overworld", 10, 20, 20, listOf("Bucket")), PackPlace("Oak", "Overworld", 30, 40, 12, listOf("Chest"))),
+          ),
+          // No image: no size either; its only place has no check of the slot's
+          PackMapView("Cave", null, null, null, 16, 0, emptyList()),
+        ),
+        unplaced = listOf("Attic", "Gone"),
+      ),
+      map,
+    )
+  }
+
+  @Test
+  fun `a finished slot's locations are the ones left and the ones whose items went out`() {
+    val detail = PlayerDetail(
+      1, "Alice", "Meadow Quest", items = emptyList(), missing = listOf("Chest"), checked = 2, total = 3,
+      sentItems = listOf(SentItemView("Lamp", "Bob", "Bucket", 0), SentItemView("Rope", "Alice", "Attic", 1)),
+    )
+    assertEquals(SlotLocations("Meadow Quest", setOf("Chest", "Bucket", "Attic")), slotLocationsOf(detail))
+  }
+
+  @Test
+  fun `a member gets the slot's map, and 404 where its game has no pack in use`() = test {
+    val response = client.get("/api/sessions/brave-otter/player/1/pack") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(HttpStatusCode.OK, response.status)
+    assertEquals("no-store", response.headers[HttpHeaders.CacheControl])
+    val map = ApiJson.decodeFromString(SlotPackMap.serializer(), response.bodyAsText())
+    assertEquals("api/sessions/brave-otter/player/1/pack/maps/0", map.maps[0].image)
+    assertEquals(listOf("Old Well", "Oak"), map.maps[0].places.map { it.name })
+    assertEquals(listOf("Gone"), map.unplaced)
+    val none = client.get("/api/sessions/brave-otter/player/2/pack") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(HttpStatusCode.NotFound, none.status)
+    assertTrue("NO_TRACKER_PACK" in none.bodyAsText(), none.bodyAsText())
+    assertEquals(HttpStatusCode.NotFound, client.get("/api/sessions/brave-otter/player/9/pack") { cookie(SESSION_COOKIE, "a") }.status)
+    assertEquals(HttpStatusCode.BadRequest, client.get("/api/sessions/brave-otter/player/x/pack") { cookie(SESSION_COOKIE, "a") }.status)
+  }
+
+  @Test
+  fun `a map's image comes with its ETag, and a second ask for the same is 304`() = test {
+    val response = client.get("/api/sessions/brave-otter/player/1/pack/maps/0") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(HttpStatusCode.OK, response.status)
+    assertTrue(image.contentEquals(response.readRawBytes()))
+    assertEquals("image/png", response.headers[HttpHeaders.ContentType])
+    assertEquals("\"0123456789abcdef\"", response.headers[HttpHeaders.ETag])
+    assertEquals("private, no-cache", response.headers[HttpHeaders.CacheControl])
+    val again = client.get("/api/sessions/brave-otter/player/1/pack/maps/0") {
+      cookie(SESSION_COOKIE, "a")
+      header(HttpHeaders.IfNoneMatch, "\"0123456789abcdef\"")
+    }
+    assertEquals(HttpStatusCode.NotModified, again.status)
+    assertEquals(0, again.readRawBytes().size)
+    // A map without an image, one that isn't there, a slot without a pack
+    for (path in listOf("1/pack/maps/1", "1/pack/maps/2", "1/pack/maps/-1", "1/pack/maps/x", "2/pack/maps/0")) {
+      val status = client.get("/api/sessions/brave-otter/player/$path") { cookie(SESSION_COOKIE, "a") }.status
+      assertTrue(status == HttpStatusCode.NotFound || status == HttpStatusCode.BadRequest, "$path: $status")
+    }
+  }
+
+  @Test
+  fun `an image is never read from outside its pack's maps`() = test {
+    for (n in 0..3) {
+      val response = client.get("/api/sessions/brave-otter/player/3/pack/maps/$n") { cookie(SESSION_COOKIE, "a") }
+      assertEquals(HttpStatusCode.NotFound, response.status, "map $n")
+      assertTrue("not for the web" !in response.bodyAsText())
+      assertTrue("Meadow" !in response.bodyAsText())
+    }
+  }
+
+  @Test
+  fun `only the session's members see a slot's map`() = test {
+    for (path in listOf("/api/sessions/brave-otter/player/1/pack", "/api/sessions/brave-otter/player/1/pack/maps/0")) {
+      assertEquals(HttpStatusCode.Unauthorized, client.get(path).status, path)
+      assertEquals(HttpStatusCode.Forbidden, client.get(path) { cookie(SESSION_COOKIE, "m") }.status, path)
+      assertTrue("Meadow" !in client.get(path) { cookie(SESSION_COOKIE, "m") }.bodyAsText(), path)
+    }
+  }
+
+  @Test
+  fun `a pack's file is read again once the gateway wrote it anew`() = test {
+    assertEquals(HttpStatusCode.OK, client.get("/api/sessions/brave-otter/player/1/pack") { cookie(SESSION_COOKIE, "a") }.status)
+    val file = packs.resolve(meadow.id).resolve("pack.json")
+    val before = file.getLastModifiedTime()
+    write(meadow.copy(inUse = false))
+    file.setLastModifiedTime(FileTime.fromMillis(before.toMillis() + 2_000))
+    assertEquals(HttpStatusCode.NotFound, client.get("/api/sessions/brave-otter/player/1/pack") { cookie(SESSION_COOKIE, "a") }.status)
+  }
+}

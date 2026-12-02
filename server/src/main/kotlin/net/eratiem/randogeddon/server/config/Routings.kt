@@ -44,6 +44,7 @@ import net.eratiem.randogeddon.server.session.LiveSessions
 import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.SpoilerSearches
 import net.eratiem.randogeddon.server.session.Spoilers
+import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.shared.SessionRole
 import org.koin.ktor.ext.inject
 
@@ -78,6 +79,7 @@ fun Application.routings(trackerConfig: TrackerConfig) {
   val logicRuns by inject<LogicRuns>()
   val minecraftRuns by inject<MinecraftRuns>()
   val resets by inject<PasswordResets>()
+  val trackerPacks by inject<TrackerPackFiles>()
 
   routing {
     loginRoutes(logins, twoFactor, pending, sso, attempts, trackerConfig.publicUrl, trackerConfig.cookieSecure, resets.offered)
@@ -94,7 +96,7 @@ fun Application.routings(trackerConfig: TrackerConfig) {
       install(RequireLogin) { this.logins = logins }
       meRoute(list, sessionLimit)
       accountRoutes(accounts, twoFactor, bridgeKeys, attempts, trackerConfig.cookieSecure)
-      sessionRoutes(trackerConfig, logins, sessions, list, archives, slotPasswords, spoilers, downloads, spoilerSearches)
+      sessionRoutes(trackerConfig, logins, sessions, list, archives, slotPasswords, spoilers, downloads, trackerPacks, spoilerSearches)
       newSessionRoutes(sessionAdmin, people)
       peopleRoutes(people, logins)
       supportRoutes(support, spoilerRuns, logins)

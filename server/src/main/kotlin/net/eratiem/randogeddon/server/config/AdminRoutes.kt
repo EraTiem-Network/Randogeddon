@@ -59,6 +59,8 @@ import net.eratiem.randogeddon.shared.Refusal
 import net.eratiem.randogeddon.shared.SessionIds
 import net.eratiem.randogeddon.shared.SessionRole
 import net.eratiem.randogeddon.shared.SlotPlayersRequest
+import net.eratiem.randogeddon.shared.TrackerPackSetting
+import net.eratiem.randogeddon.shared.TrackerPackUpload
 import net.eratiem.randogeddon.shared.Versions
 
 private val logger = logger(MethodHandles.lookup().lookupClass())
@@ -68,9 +70,15 @@ private val LOG_POLL = 750.milliseconds
  * selections in several). */
 private const val MAX_APWORLD_BASE64 = 64 * 1024 * 1024 / 3 * 4 + 4
 
+/** The largest tracker pack, as base64 (the gateway takes 64 MB zips, as the panel's picker does). */
+private const val MAX_TRACKER_PACK_BASE64 = 64 * 1024 * 1024 / 3 * 4 + 4
+
+/** A tracker pack's ID, as the gateway makes them: nothing else goes on to it. */
+private val TRACKER_PACK_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
+
 /**
  * Under the protected `/api` branch, for Administrators: every session with its game server, the apworld library of
- * each release, and what applies to everyone (the settings). Every action is logged with their name.
+ * each release, the tracker packs, and what applies to everyone (the settings). Every action is logged with their name.
  */
 fun Route.adminRoutes(
   gameServer: GameServerClient,
@@ -152,7 +160,43 @@ fun Route.adminRoutes(
         }
       }
     }
+    // The tracker packs (PopTracker packs for the games' maps): kept and prepared by the gateway
+    route("/trackerpacks") {
+      get { apiCall { call.respond(gameServer.trackerPacks()) } }
+      post {
+        val upload = call.receive<TrackerPackUpload>()
+        if (upload.base64.length > MAX_TRACKER_PACK_BASE64) {
+          return@post call.refuse(HttpStatusCode.PayloadTooLarge, Refusal(Problem.TRACKER_PACK_TOO_LARGE))
+        }
+        logger.info("{} uploads the tracker pack {}{}", call.loggedIn.user.name, upload.fileName, if (upload.replace) " (replacing)" else "")
+        apiCall { call.respond(gameServer.uploadTrackerPack(upload)) }
+      }
+      route("/{pack}") {
+        put {
+          val id = trackerPackId() ?: return@put
+          val setting = call.receive<TrackerPackSetting>()
+          logger.info(
+            "{} sets the tracker pack {}: game {}, variant {}, {}", call.loggedIn.user.name, id, setting.game ?: "none",
+            setting.variant ?: "the first", if (setting.inUse) "in use" else "not in use",
+          )
+          apiCall { call.respond(gameServer.setTrackerPack(id, setting)) }
+        }
+        delete {
+          val id = trackerPackId() ?: return@delete
+          logger.info("{} deletes the tracker pack {}", call.loggedIn.user.name, id)
+          apiCall { call.respond(gameServer.deleteTrackerPack(id)) }
+        }
+      }
+    }
   }
+}
+
+/** The path's `{pack}`, if it is a tracker pack's ID; else answered 404 and `null`. */
+private suspend fun RoutingContext.trackerPackId(): String? {
+  val id = call.parameters["pack"].orEmpty()
+  if (TRACKER_PACK_ID.matches(id)) return id
+  call.refuse(HttpStatusCode.NotFound, Refusal(Problem.NO_TRACKER_PACK))
+  return null
 }
 
 /** The session ID of the path; a [SessionProblem] (404) if it isn't one. */

@@ -10,6 +10,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
@@ -47,6 +48,10 @@ import net.eratiem.randogeddon.shared.AvailableRequest
 import net.eratiem.randogeddon.shared.SessionServers
 import net.eratiem.randogeddon.shared.SlotFile
 import net.eratiem.randogeddon.shared.SlotFiles
+import net.eratiem.randogeddon.shared.TrackerPackList
+import net.eratiem.randogeddon.shared.TrackerPackResult
+import net.eratiem.randogeddon.shared.TrackerPackSetting
+import net.eratiem.randogeddon.shared.TrackerPackUpload
 import org.koin.core.annotation.Single
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -63,7 +68,8 @@ class GameServerUnavailable(val status: HttpStatusCode, message: String) : Excep
 /**
  * The gateway's internal API (gateway/.../InternalApi.kt): each session's game server (state, start/stop/restart, its
  * log and console), generating a session's seed, deleting its files, its spoiler log and its slots' files; the
- * releases and the apworld library. A stop waits until MultiServer has saved, so the timeout is generous.
+ * releases and the apworld library; the tracker packs. A stop waits until MultiServer has saved, so the timeout is
+ * generous.
  */
 @Single
 class GameServerClient(private val config: TrackerConfig) {
@@ -236,6 +242,32 @@ class GameServerClient(private val config: TrackerConfig) {
       postJson(url, ApworldRemoval.serializer(), removal, timeoutMs = 4 * 60_000L)
     }
   }
+
+  private fun trackerPack(id: String) = "${config.gameServerApi}/internal/trackerpacks/${id.encodeURLPathPart()}"
+
+  /** The tracker packs, and the games they can be for (listing those takes seconds the first time). */
+  suspend fun trackerPacks(): TrackerPackList = call {
+    http.get("${config.gameServerApi}/internal/trackerpacks") { auth(); timeout { requestTimeoutMillis = 4 * 60_000 } }
+  }.let { ApiJson.decodeFromString(TrackerPackList.serializer(), it) }
+
+  /** A tracker pack taken in (Archipelago reads its game's locations: seconds), or why not. */
+  suspend fun uploadTrackerPack(upload: TrackerPackUpload): TrackerPackResult = library {
+    postJson("${config.gameServerApi}/internal/trackerpacks", TrackerPackUpload.serializer(), upload, timeoutMs = 4 * 60_000L)
+  }.let { ApiJson.decodeFromString(TrackerPackResult.serializer(), it) }
+
+  /** Tracker pack [id]'s game, variant and use (prepared again where they change: seconds); the list after. */
+  suspend fun setTrackerPack(id: String, setting: TrackerPackSetting): TrackerPackList = library {
+    http.put(trackerPack(id)) {
+      auth()
+      timeout { requestTimeoutMillis = 4 * 60_000L }
+      contentType(ContentType.Application.Json)
+      setBody(ApiJson.encodeToString(TrackerPackSetting.serializer(), setting))
+    }
+  }.let { ApiJson.decodeFromString(TrackerPackList.serializer(), it) }
+
+  /** Deletes tracker pack [id]; the list after. */
+  suspend fun deleteTrackerPack(id: String): TrackerPackList = library { http.delete(trackerPack(id)) { auth() } }
+    .let { ApiJson.decodeFromString(TrackerPackList.serializer(), it) }
 
   /** Stops session [id]'s game server; its files go to the gateway's `old/`, or for good ([purge]). */
   suspend fun delete(id: String, purge: Boolean): Boolean =
