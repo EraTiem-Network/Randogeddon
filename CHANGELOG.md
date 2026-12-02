@@ -9,6 +9,65 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.5: The games' maps from PopTracker packs
+No schema change.
+
+Added:
+- Tracker packs in the management panel (Administrators): a game's PopTracker pack (a zip of up to 64 MB) is uploaded
+  and tied to a game. The game the pack names itself for (`game_name` in its `manifest.json`) is suggested where it
+  matches an installed game of the newest Archipelago release (the one new sessions are made with), exactly or
+  ignoring case; otherwise, or to change it, the game is chosen from the installed ones. Each pack shows its name and
+  version, its variant where it has several (the first with maps by default), its maps, how many of the game's checks
+  its maps place, and what wasn't taken (a file that doesn't parse, an image missing, too large or over 25 megapixels,
+  the lines of its ID table that were skipped). A pack is in use only once it is switched on, which also confirms its
+  game; one pack per game is in use (switching one on switches another of that game off). Uploading the same pack and
+  version again asks before it replaces it; deleting asks once more.
+- A pack is only read as data: its maps (`maps.json`: each map's image and the size of its squares) and its locations
+  with their places on the maps, found where its Lua names them (`Tracker:AddMaps`, `Tracker:AddLocations` with a
+  string) or else by what the JSON files look like, a variant's files before the root's. Its JSON may have comments
+  and trailing commas. Its own logic (its access rules, its Lua) is never run, and no code of PopTracker is used. Its
+  places are linked to Archipelago's locations by the pack's ID table (`LOCATION_MAPPING`) where it has one, else by
+  name (the section's, the location's, or the two together).
+- The gateway keeps each pack under `data/trackerpacks/<id>/` (nothing of it in the database): the zip as uploaded,
+  the images of its maps in use under names of its own, and a prepared file the tracker reads by itself (no call to
+  the gateway for a slot's map). A game's locations come from Archipelago (`list_games.py --locations <game>`).
+- For the map view, a session's members get a slot's map from the pack in use for its game
+  (`GET /api/sessions/{id}/player/{slot}/pack`; 404 without one): its maps with each place's checks among the slot's
+  own locations, and the slot's locations no place has ("not on this map"). The map images come by their index
+  (`…/pack/maps/{n}`); a browser keeps them and asks again by their ETag. A finished session's slot answers from its
+  archive.
+- A slot's *Map* tab shows its game's own maps where its game has a pack in use: a switch in the map's header,
+  *Generated | Game map*, goes between the map Randogeddon generates from the logic and the pack's. The game's map
+  shows first; the browser remembers the last choice (one for all slots; a logout forgets it). Without a pack the tab
+  is as before, and so is a share link's (no switch there). Where the logic gave no generated map, the game's map still
+  shows, and *Generated* says there is none.
+- Each of the pack's places is a square on the map's image, coloured by Randogeddon's logic (never the pack's): green
+  available now, red open (the plain "open" colour of the generated map would vanish on a colourful image), grey and
+  fainter checked. A square that stands for several checks is split into upright strips in proportion, available
+  first, then open, then checked (two of five available: two fifths green); a strip is never narrower than 2 px while
+  its state has a check. Every square has a dark outer and a light inner edge, seen on a dark and a light map alike.
+  Where the available checks aren't known (the logic doesn't run), squares are only open or checked.
+- The map's image starts as wide as the view (never enlarged above its own size) and is zoomed by three buttons
+  (smaller, larger, as wide as the view; the zoom keeps the middle of the view where it was), panned by dragging or
+  the scroll bars, and sized up over the window and to full screen as the generated map is. Squares keep their size
+  relative to the image but never get smaller than 10 dp, so they can still be hit zoomed out. The filters are the
+  generated map's: *Open* hides the squares whose checks are all checked, *Available now* shows only those with an
+  available check. The legend counts the shown map's checks.
+- A pack with several maps gets a row of their names below the header, each with how many of its checks are available
+  now; the first shown is the first with something available, else the first. The chosen map, the switch and the
+  zoom stay the same between the panel and the map over the window, for as long as the panel is open.
+- Hovering over a square (or tapping it) shows its place: its area, its name, and its checks one a line with a dot in
+  their state's colour, a checked one with what it held and for whom; a dozen at the most, then how many more. The
+  note stands beside the pointer, below it where it fits, else above, inside the map.
+- A map without an image (none in the pack, or one that doesn't load or decode) says so and lists its places with
+  their checks and states instead, a page at a time.
+- Below the map, folded: "Not on this map: n checks (k available)", the slot's checks no place stands for; unfolded,
+  each with its state, a page at a time. Not there when there are none.
+- The web app draws its first pictures: a map image is fetched as bytes (the browser keeps it and asks again by its
+  ETag) and decoded by the canvas's own graphics library. The last six decoded (fewer where they are many pixels
+  together) are kept in memory while the page is open. Fetching bytes into the app is now one bulk copy per megabyte
+  instead of a call per byte, which the fonts gain from too.
+
 ### 0.24.4: The finishable pill
 No schema change.
 

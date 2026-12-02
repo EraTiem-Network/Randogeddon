@@ -33,15 +33,26 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       of about 850 regions): its branches stand closer than before, but the map is still several screens wide
       and tall, with long chains of one-location regions a full column each and empty room under them. The
       boxes' and gaps' own measures were not what the user chose that day; to ask again if it is still too much
-- [ ] The finishable pill of 0.24.4, not seen yet (built and tested without a browser, in DONE.md): the hollow
-      flag before a slot's state on the real canvas, light and dark, its tip, the count on a person's card, the
-      greyed one while the logic doesn't run; and the logic's answer against a real seed (the tests use
-      stand-ins for Archipelago's worlds)
+- [ ] The finishable pill of 0.24.4, not seen yet (built and tested without a browser, in DONE.md; live since
+      2026-12-02, where the game server slept and the logic was stopped at the switch, and a summary kept from
+      before 0.24.4 has no answer: no pill until a player wakes the session and the logic answers again): the
+      hollow flag before a slot's state on the real canvas, light and dark, its tip, the count on a person's
+      card, the greyed one while the logic doesn't run; and the logic's answer against a real seed (the tests
+      use stand-ins for Archipelago's worlds), with a look into the logic's log for "whether its goal is in reach
+      can't be told"
 - [ ] Found while building 0.24.4, left alone: the share link's page never learns whether the logic runs, so its
       available pill (and now the finishable one) always shows as current; a slot's panel doesn't take the kept
       available checks after a tracker restart as the dashboard does (empty until the logic's next answer)
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
+    - The user on 2026-12-02: "it seams like we're showing checks on the side that are now available. Can we
+      take a look @ how pop tracker is doing that?" Looked at that day from PopTracker's pack and auto-tracking
+      docs: its packs carry the game's logic written again by hand as rules per location and section (lists of
+      item codes, Lua functions, references to other locations), and it knows more states than reachable or not:
+      reachable only by a glitch or sequence break (yellow), visible but not collectable (blue), a place with
+      only some of its checks reachable (orange). Ours asks the APWorld's own rules, so it has two states and
+      no pack to write. Open: what the user saw that looked wrong or missing, and which of PopTracker's ideas
+      to take (asked)
 - [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols;
       in the Overview's panel of the items transported too (asked for on 2026-11-23; can be one pull request)
 - [ ] The spoiler page's *Everything*: whether a check is checked (asked for on 2026-11-23; the placements carry a
@@ -120,5 +131,42 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 - [ ] One user per session for Archipelago's processes (left by the gateway's review, 0.23.2.1; the user on
       2026-11-23: later): they share one user, so a world's code can read and change another session's files and
       read another game server's memory. A redesign of the directories, with the existing sessions' moved
+- [ ] PopTracker packs, uploaded and used where a game has one (the user on 2026-12-02: "could we just upload pop
+      tracker packs and integrate them if they're available?"). Looked at that day (PopTracker's docs, one real
+      pack, Universal Tracker's map docs). A pack holds the game's map images, each location's place on them
+      (`maps/maps.json`, `locations/*.json`: map, x, y, sections) and, by convention, a Lua table from Archipelago's
+      location IDs to its sections (`scripts/autotracking/location_mapping.lua`); its logic is rules and Lua of its
+      own. Proposed, not decided: take the pack's maps and places and colour them from our own logic (as Universal
+      Tracker does it: the pack's rules ignored), matching sections to locations by the pack's ID table first and
+      by name second; not run the pack's Lua logic (a PopTracker runtime of our own, and a second logic that can
+      disagree with the seed's). It would be the real maps of the point below. Open: whether to build it, and
+      whether the pack's extra states (glitch, visible only) are wanted at all
+    - The user that day: "how about not building it, but same like archipelago integrating it using a wrapper
+      and never store pop tracker itself in our code?" Looked at (PopTracker's source tree, command line, build
+      and licence): the pattern fits in part. The image's build could fetch PopTracker at a pinned release as it
+      does Archipelago, with only a wrapper of ours in the repository. But PopTracker is a desktop program, not a
+      library: no mode without its window, nothing to ask from outside which locations are reachable (its command
+      line only manages packs and takes a host, slot and password to connect by itself); its logic classes pull
+      in its window library (dialogs, SDL images), and its Lua `Archipelago` object hangs on its own network
+      client. A wrapper would be a C++ program built against those internals, with stubs, and either one more
+      connection a slot to the game server or its client replaced. And PopTracker is GPL-3.0-only (Archipelago
+      is MIT): a wrapper linking it must be GPL too, a program of its own beside this project's licence, its
+      source offered with the image. Reading a pack's maps and places needs none of PopTracker (they are data
+      files). Proposed: maps from packs with our logic first; the wrapper only if the pack's extra states are
+      wanted, tried first as a small spike (does its core build and answer without a window)
+    - Decided by the user on 2026-12-02: "ok we do both, but we start with the maps. Best would be a switch in map
+      view to change what should be displayed. ours or theirs. And uploads and mapping to apworld should be in
+      admin management panel". So, in this order:
+        - [x] The maps: built in 0.24.5 (in DONE.md)
+        - [ ] The maps of 0.24.5, not seen or tried yet (the rest was looked at in the local demo with a made-up
+              pack on 2026-12-02): a real pack (its Lua's file names, its ID table, its names, a variant that
+              differs only by Lua conditions, an image of many megapixels and how long its decoding stalls the
+              page, a WebP or GIF map); the upload through the panel's own file picker and the replace question;
+              the game's choice and the variant's in the panel; a touch screen; light; phone width; the map's
+              full-window and full-screen sizes; a finished session's pack map; the image's 304 on a repeat
+        - [ ] The maps, left out of 0.24.5: share links show only the generated map (no switch); to add if wanted
+        - [ ] After it: the pack's own logic through a wrapper around PopTracker fetched at the image's build
+              (never in the repository), first a spike whether its core builds and answers without a window;
+              the wrapper a program of its own under the GPL (PopTracker is GPL-3.0-only)
 - [ ] Maps: the games' real map images, uploaded by an Administrator, under the generated map (from Phase 22; the
       user: maybe later). Never in the repository: they are the games' own images

@@ -1976,3 +1976,30 @@ games' real map images moved to Later.*
   done nor locked, and not where its logic doesn't fit its seed; a person's card counts their finishable slots.
   The session's logic answers it with the available checks (its world's completion condition on the state it
   already builds), the gateway and the tracker pass it on; no schema change
+- [x] 0.24.4 released and live on 2026-12-02 (the user that day: "merged, also update live then"): the signed tag
+  on the merge, the images and the bridge's builds published, the audit clean, the pre-release on the forge and on
+  GitHub; switched at 13:34 UTC with nobody connected (the game server asleep for an hour), the database dumped
+  before, the schema unchanged (30), the three services healthy, no errors in their logs; the dashboard loads in
+  a browser. The pill itself was not to be seen: the logic was stopped (in TODO.md)
+- [x] The games' real maps from PopTracker packs, in 0.24.5 (the user on 2026-12-02: "could we just upload pop
+  tracker packs and integrate them if they're available?", then: "ok we do both, but we start with the maps. Best
+  would be a switch in map view to change what should be displayed. ours or theirs. And uploads and mapping to
+  apworld should be in admin management panel"). Decided by the user that day, asked with mockups: the pack's map
+  shows first where a game has one (the browser remembers the last pick); a square that stands for several checks
+  is split into parts in its checks' colours; the checks without a place are a folded list below the map; the
+  pack's game is suggested from what the pack names and confirmed by the Administrator (by hand where declined).
+  Mine: no schema change (packs are files under the data directory, as APWorlds are); a pack is read as data only
+  (its maps, places and table of Archipelago IDs; its rules and Lua neither run nor copied); checks matched by the
+  pack's ID table first, by name second, against the game's locations as Archipelago itself lists them; green for
+  available, red for open, grey for checked, on a border that shows on any picture; zoom buttons; a map without a
+  usable image as a list of its places; one pack in use a game; a zip of 64 MB and an image of 25 megapixels at
+  the most. Built by two subagents (the upload, reader, panel and API; then the map view)
+- [x] The maps of 0.24.5, looked at in the local demo on 2026-12-02 with a made-up pack (two generated pictures,
+  places named after a demo game's checks, one map without its image, comments and a trailing comma in its
+  JSON): the upload, the suggestion and "in use" through the API, the counts (175 of the game's 748 checks
+  placed); the panel's section with the pack's line; in a slot's panel the pack's map first, the squares at their
+  places, whole and split ones, the note on hover (its area, its checks with their states, what a checked one
+  held), the three filters, the maps' buttons with their available counts, the map without an image as a list,
+  the unfolded "not on this map" list, the zoom, the switch to the generated map and back; the fonts and the
+  pictures through the new byte fetch without an error in the console. Seen on the way: a lock panel of several
+  items on the generated map (open since 0.24.3). What is left is in TODO.md
