@@ -2010,4 +2010,10 @@ games' real map images moved to Later.*
   one, and serves which games have one and each picture by its hash with an ETag (304), kept like the pack maps.
   Tested in the gateway (each image kind, an SVG, HTML, a PNG with a script after its end, cut-off files, sizes,
   names, replace, remove, a picture shared by two games) and the tracker (upload, refusal, replace, remove,
-  serving, only Administrators, an index naming files elsewhere). The web app's part is unchecked (in TODO.md)
+  serving, only Administrators, an index naming files elsewhere)
+- [x] Game icons looked at on 2026-12-02 in headless Chromium, the built web app against a stand-in API (two icons,
+  two games without, a session of four slots, two of them locked, six item lines): the panel's section (the games
+  without an icon with their initials and uploads, the field for another game, each icon with its size, replace
+  and remove), also at phone width; in the dashboard the icons in the slot rows (a wide one fitted on the chip's
+  colour), a locked slot's icon greyed and faded, a locked one without an icon in the locked colour; the feed's
+  icons, its lines starting alike where a game has none (fixed after the first look). What is left is in TODO.md
