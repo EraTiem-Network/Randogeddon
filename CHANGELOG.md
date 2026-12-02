@@ -9,6 +9,29 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.5.1: Tracker packs with .jsonc files
+No schema change.
+
+Fixed:
+- A tracker pack whose data files end in `.jsonc` (JSON with comments, as many packs name them, also in the
+  `Tracker:AddMaps`/`Tracker:AddLocations` calls of their Lua) showed no map: the gateway read only `.json` files, so
+  such a pack had 0 maps, placed none of its game's checks and its notes said "No maps found". `.jsonc` files are now
+  JSON for everything the gateway reads of a pack (the files its Lua names, the files that look like maps or locations,
+  the 8 MB cap per file).
+- A place on a pack's map whose `x` and `y` (or its size, a map's square size and border, a section's item count) are
+  written as strings of a number (`"x": "120"`) was left out; such numbers are taken now. A place whose `map` names a
+  map in other case (`Cave` for `cave`) is put on that map where only one map is named so.
+- A pack's notes now say which maps or locations file its Lua names that isn't in the pack (or isn't a `.json` or
+  `.jsonc` file), when the files were taken by what they look like instead, and, for its ID table, up to three of the
+  `@…` sections not found, with why (no such location, several locations of that path, no such section).
+
+Changed:
+- A pack prepared by an older gateway is prepared again by itself, from its zip as uploaded, with its game, variant and
+  use as they are: when the gateway starts and when the packs are listed in the panel. `pack.json` records the version
+  of the gateway's pack reader for that. Where it is matched with a game, its new file is written only once that game's
+  locations could be read; until then (the games not listed yet, Archipelago's listing failing, its game not in the
+  newest release) it keeps the file it has and is tried again at the next listing.
+
 ### 0.24.5: The games' maps from PopTracker packs
 No schema change.
 

@@ -23,6 +23,17 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 
 *The user on 2026-11-23: the new locks' APWorld "done in Phase 24 as all the currently Later will be as well".*
 
+- [ ] The first real pack after 0.24.5.1, to look at on live (fixed and tried against the pack itself, in DONE.md):
+      whether it is prepared again by itself after the update; how many of the game's real checks its maps place
+      (the match by ID was tried with made-up names only: the game's own list of locations is only on the
+      server); the maps in a slot's panel
+- [ ] Found on live on 2026-12-02, not looked into:
+    - the gateway's log said "Minecraft server {…} sleeps: no player for 30 min" every three seconds for a
+      while (seen at 21:36 UTC, four lines in ten seconds), not once
+    - the management panel's two number fields with "∞" as their placeholder (`AdminUsers.kt`): the theme's font
+      in use has no such glyph, so the canvas tries to fetch a fallback font from Google's font server, which the
+      content policy refuses (as it should), again and again with a growing pause; the glyph should come from a
+      font of our own or be another sign
 - [ ] Lockageddon, still to try (its steps and what was tried on 2026-12-01 are in DONE.md): the handed-out item
       after a tracker restart and after a game server restart (once, not again); whether the game server's own
       item-sent packet reaches the tracker; the map's lines in a browser (the demo has no map, so on live)

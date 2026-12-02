@@ -2003,3 +2003,20 @@ games' real map images moved to Later.*
   the unfolded "not on this map" list, the zoom, the switch to the generated map and back; the fonts and the
   pictures through the new byte fetch without an error in the console. Seen on the way: a lock panel of several
   items on the generated map (open since 0.24.3). What is left is in TODO.md
+- [x] 0.24.5 released on 2026-12-02 (the user that day: "merged, also update live then"): the signed tag on the
+  merge, the images and the bridge's builds published, the audit clean, the pre-release on the forge and on
+  GitHub. Not switched then: two slots were being played at 19:52 UTC, and the user, asked again, chose to wait
+- [x] 0.24.5 live on 2026-12-02 (the user later that day: "update live"): switched at 21:56 UTC with nobody
+  connected (the last player had left at 21:50), the database dumped before, the schema unchanged (30), the three
+  services healthy, no errors in their logs; in a browser the management panel loads with its fonts through the
+  new byte fetch, and the tracker packs' list answers (no pack yet, 115 games to choose from)
+- [x] The first real pack showed no map, fixed in 0.24.5.1 (the user on 2026-12-02, after uploading a pack for a
+  live session's game and tying it to the game: "no map is showing"). Found on live: the pack's data files end in
+  `.jsonc`, and the reader took only `.json`: no maps, no places. Tried against that pack itself (copied from the
+  server to a scratch folder for the test, nothing of it in the repository) it then placed only 38 of its 841
+  checks: most of its places give their `x` and `y` as strings of digits, which the reader skipped, and one names
+  its map in other case. With all three fixed: six maps with their pictures, 841 of 841 checks placed (by ID,
+  with made-up names). A pack prepared by an older reader is prepared again by itself (at the gateway's start
+  and when the packs are listed), its game, variant and use kept; the notes say which file a pack's Lua names
+  that isn't there. A test that runs the reader on a pack named by `REAL_PACK` stays in the repository, skipped
+  without it
