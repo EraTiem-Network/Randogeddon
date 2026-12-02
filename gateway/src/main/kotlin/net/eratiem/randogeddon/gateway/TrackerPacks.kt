@@ -5,6 +5,7 @@ import java.nio.file.LinkOption
 import java.nio.file.Path
 import java.security.MessageDigest
 import java.util.Base64
+import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.path.createDirectories
 import kotlin.io.path.isDirectory
 import kotlin.io.path.listDirectoryEntries
@@ -41,8 +42,9 @@ data class PackGames(val release: String?, val games: List<String>, val problem:
  * (`trackerpacks/<id>/`), with its zip as uploaded (`pack.zip`), the map images of its variant in use (`maps/`, under
  * names of our own) and what the tracker reads (`pack.json`, a [PreparedPack]): its maps with their places and each
  * place's checks as Archipelago's location names, matched with its game's locations ([locations], name to ID). Written
- * when a pack is uploaded, and again when its game or variant changes; each file beside its place first and moved there
- * then, so the tracker reads the one before or this one. One change at a time; at most one pack in use per game.
+ * when a pack is uploaded, and again when its game or variant changes or an older reader prepared it ([refresh]); each
+ * file beside its place first and moved there then, so the tracker reads the one before or this one. One change at a
+ * time; at most one pack in use per game.
  */
 class TrackerPacks(
   private val dir: Path,
@@ -56,7 +58,51 @@ class TrackerPacks(
 
   private suspend fun installed(): PackGames = runCatching { games() }.getOrElse { PackGames(null, emptyList(), it.message) }
 
-  suspend fun list(): TrackerPackList = list(installed())
+  /** The packs; the ones an older reader prepared are prepared again first ([refresh]). */
+  suspend fun list(): TrackerPackList = mutex.withLock {
+    val installed = installed()
+    refresh(installed)
+    list(installed)
+  }
+
+  /**
+   * Prepares again each pack an older reader prepared (its [PreparedPack.reader] below [PACK_READER]) from its zip,
+   * with its assignment as it is (its game, variant and use): at the gateway's start and each time the packs are
+   * listed. Its new file is written only where its checks could be matched (its game's locations read; or there is no
+   * game to match with): else, as on any other failure, it keeps the one it has and is tried again the next time. The
+   * number prepared again.
+   */
+  suspend fun refresh(): Int = mutex.withLock { refresh(null) }
+
+  /** [refresh] with the games listed already ([known]); the games are only listed where a pack is to be prepared. */
+  private suspend fun refresh(known: PackGames?): Int {
+    val stale = withContext(Dispatchers.IO) { packs() }.filter { it.reader < PACK_READER }
+    if (stale.isEmpty()) return 0
+    val installed = known ?: installed()
+    if (installed.games.isEmpty()) {
+      // Without the games nothing is matched (nor suggested): kept as they are until they are listed
+      logger.warn("{} tracker packs not prepared again yet, kept as they are: the games aren't listed ({})", stale.size, installed.problem ?: "none")
+      return 0
+    }
+    var done = 0
+    for (pack in stale) {
+      try {
+        val bytes = withContext(Dispatchers.IO) { folder().read("${pack.id}/pack.zip", MAX_PACK_BYTES) }
+        val contents = withContext(Dispatchers.IO) { readPack(bytes) }
+        val prepared = prepare(pack.id, contents, pack.game, pack.variant, pack.inUse, pack.uploadedAt, installed, strict = true)
+        done++
+        logger.info(
+          "Tracker pack {} prepared again (reader {} to {}): {} maps, {} of {} locations placed",
+          pack.id, pack.reader, PACK_READER, prepared.maps.size, prepared.placed, prepared.locations ?: "-",
+        )
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        logger.warn("Tracker pack {} not prepared again yet, kept as it is (tried again when the packs are listed): {}", pack.id, e.message)
+      }
+    }
+    return done
+  }
 
   private suspend fun list(installed: PackGames): TrackerPackList = TrackerPackList(
     withContext(Dispatchers.IO) { packs() }.map { info(it, installed.games) }, installed.games, installed.release, installed.problem,
@@ -124,8 +170,9 @@ class TrackerPacks(
     if (setting.inUse && setting.game == null) throw TrackerPackProblem("A pack is used for a game: choose its game first")
     val variant = setting.variant ?: pack.variant
     val matchWith = setting.game ?: suggestion(pack.gameName, installed.games)
-    // The suggested game confirmed (or the use switched) needs nothing matched again
-    val again = variant != pack.variant || matchWith != pack.matchedWith || (matchWith != null && pack.locations == null)
+    // The suggested game confirmed (or the use switched) needs nothing matched again; an older reader's pack does
+    val again = variant != pack.variant || matchWith != pack.matchedWith || (matchWith != null && pack.locations == null) ||
+      pack.reader < PACK_READER
     val updated = if (again) {
       val bytes = withContext(Dispatchers.IO) { folder().read("$id/pack.zip", MAX_PACK_BYTES) }
       prepare(id, withContext(Dispatchers.IO) { readPack(bytes) }, setting.game, variant, setting.inUse, pack.uploadedAt, installed)
@@ -163,10 +210,12 @@ class TrackerPacks(
    * Prepares pack [id] from [contents] for [game] (`null`: matched with the suggested one, if any) and [variant]
    * (`null`, or one it doesn't have: the first with maps): its maps' images written (only the ones a map names, of a
    * kind taken and not too large; one that is there already under its name is the same), then its `pack.json`, then
-   * the images it no longer names deleted.
+   * the images it no longer names deleted. Where the game's locations can't be read, its checks aren't matched (a note
+   * says why); with [strict] nothing is written then, a [TrackerPackProblem] says why.
    */
   private suspend fun prepare(
     id: String, contents: PackContents, game: String?, variant: String?, inUse: Boolean, uploadedAt: Long, installed: PackGames,
+    strict: Boolean = false,
   ): PreparedPack {
     val variants = withContext(Dispatchers.IO) {
       contents.variants.map { TrackerPackVariant(it.key, it.name, it.flags, contents.mapsOf(it.key).size) }
@@ -175,7 +224,10 @@ class TrackerPacks(
     val matchWith = game ?: suggestion(contents.manifest.gameName, installed.games)
     val notes = mutableListOf<String>()
     val table = matchWith?.let { g ->
+      // A game the newest release doesn't have (or none listed): no Python run that can't but fail
+      if (strict && g !in installed.games) throw TrackerPackProblem("$g isn't among the games of Archipelago ${installed.release ?: "(none listed)"}")
       runCatching { locations(g) }.getOrElse {
+        if (strict) throw TrackerPackProblem("the locations of $g couldn't be read: ${it.message}")
         notes += "The locations of $g couldn't be read: ${it.message}"
         null
       }
@@ -213,6 +265,7 @@ class TrackerPacks(
       val prepared = PreparedPack(
         id, manifest.name, manifest.gameName, manifest.uid, manifest.version, variants, game, chosen, inUse, matchWith, maps,
         layout.locations, layout.placed, layout.unmatched, cut(layout.notes + notes), contents.bytes.size.toLong(), uploadedAt,
+        PACK_READER,
       )
       write(prepared)
       val kept = maps.mapNotNull { it.image?.removePrefix("maps/") }.toSet()

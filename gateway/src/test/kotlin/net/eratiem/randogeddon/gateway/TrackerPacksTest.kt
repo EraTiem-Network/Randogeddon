@@ -8,6 +8,7 @@ import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
 import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
@@ -16,6 +17,8 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlinx.coroutines.runBlocking
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.jsonObject
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.PreparedPack
 import net.eratiem.randogeddon.shared.TrackerPackSetting
@@ -198,6 +201,43 @@ class TrackerPacksTest {
     val pack = list.packs.single()
     assertNull(pack.locations)
     assertTrue(pack.notes.any { "Python failed" in it }, pack.notes.toString())
+  }
+
+  @Test
+  fun `a pack an older reader prepared is prepared again by itself, its assignment kept`() {
+    val zip = zip(
+      "Meadow/manifest.json" to """{"name": "Meadow", "game_name": "Meadow Quest", "variants": {"full": {}, "small": {}}}""",
+      "Meadow/scripts/init.lua" to """Tracker:AddMaps("maps/maps.jsonc") Tracker:AddLocations("locations/world.jsonc")""",
+      "Meadow/maps/maps.jsonc" to maps,
+      "Meadow/small/maps/maps.jsonc" to """[{"name": "Overworld", "img": "images/overworld.png", "location_size": 20},]""",
+      "Meadow/locations/world.jsonc" to locations,
+      "Meadow/images/overworld.png" to png(64, 48),
+    )
+    val id = assertNotNull(upload(zip).pack).id
+    runBlocking { packs.set(id, TrackerPackSetting("Meadow Quest", "small", inUse = true)) }
+    assertEquals(PACK_READER, prepared(id).reader)
+    // As a reader before the version was written down left it: no maps, and no "reader"
+    val old = ApiJson.encodeToJsonElement(PreparedPack.serializer(), prepared(id).copy(maps = emptyList(), placed = 0)).jsonObject
+    dir.resolve(id).resolve("pack.json").writeText(JsonObject(old - "reader").toString())
+    assertEquals(0, prepared(id).reader)
+    // The games not listed, or the game's locations not read: it stays as it is, to be tried again
+    val unlisted = TrackerPacks(dir, games = { error("no release yet") }, locations = { error("not asked") })
+    assertEquals(0, runBlocking { unlisted.refresh() })
+    val failing = TrackerPacks(dir, games = { PackGames("0.6.8", listOf("Meadow Quest")) }, locations = { error("Python failed") })
+    assertEquals(0, runBlocking { failing.list() }.packs.single().maps)
+    assertEquals(0, prepared(id).reader)
+    assertEquals(0, prepared(id).maps.size)
+    // Then: prepared again, with its game, variant and use
+    val info = runBlocking { packs.list() }.packs.single()
+    assertEquals(1, info.maps)
+    assertEquals(2, info.placed)
+    assertEquals("Meadow Quest", info.game)
+    assertEquals("small", info.variant)
+    assertTrue(info.inUse)
+    assertEquals(PACK_READER, prepared(id).reader)
+    assertEquals(listOf("Bucket", "Chest"), prepared(id).maps.single().places.flatMap { it.checks })
+    // Once only
+    assertEquals(0, runBlocking { packs.refresh() })
   }
 
   @Test

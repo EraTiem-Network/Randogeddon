@@ -284,6 +284,10 @@ fun main() {
   )
   apworlds.beforeChange = generator::yieldBackground
   background.launch { generator.completeSpoilers() }
+  // The packs an older reader prepared, prepared again (one that can't be yet is tried again when they are listed)
+  background.launch {
+    runCatching { trackerPacks.refresh() }.onFailure { logger.warn("Could not prepare the tracker packs again: {}", it.message) }
+  }
   val connections = ConnectionLimits()
   if (config.internalToken.isBlank()) logger.warn("No INTERNAL_TOKEN: the admin panel can't control the game servers")
   logger.info(
