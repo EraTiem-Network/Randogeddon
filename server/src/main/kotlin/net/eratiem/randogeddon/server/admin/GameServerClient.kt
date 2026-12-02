@@ -48,7 +48,12 @@ import net.eratiem.randogeddon.shared.AvailableRequest
 import net.eratiem.randogeddon.shared.SessionServers
 import net.eratiem.randogeddon.shared.SlotFile
 import net.eratiem.randogeddon.shared.SlotFiles
+import net.eratiem.randogeddon.shared.GameIconIndex
+import net.eratiem.randogeddon.shared.GameIconRemoval
+import net.eratiem.randogeddon.shared.GameIconResult
+import net.eratiem.randogeddon.shared.GameIconUpload
 import net.eratiem.randogeddon.shared.TrackerPackList
+import net.eratiem.randogeddon.server.config.GameIconGateway
 import net.eratiem.randogeddon.shared.TrackerPackResult
 import net.eratiem.randogeddon.shared.TrackerPackSetting
 import net.eratiem.randogeddon.shared.TrackerPackUpload
@@ -72,7 +77,7 @@ class GameServerUnavailable(val status: HttpStatusCode, message: String) : Excep
  * generous.
  */
 @Single
-class GameServerClient(private val config: TrackerConfig) {
+class GameServerClient(private val config: TrackerConfig) : GameIconGateway {
   private val http = HttpClient(CIO) {
     install(HttpTimeout) { requestTimeoutMillis = 45_000 }
   }
@@ -268,6 +273,20 @@ class GameServerClient(private val config: TrackerConfig) {
   /** Deletes tracker pack [id]; the list after. */
   suspend fun deleteTrackerPack(id: String): TrackerPackList = library { http.delete(trackerPack(id)) { auth() } }
     .let { ApiJson.decodeFromString(TrackerPackList.serializer(), it) }
+
+  /** The games' icons, as the gateway keeps them. */
+  override suspend fun gameIcons(): GameIconIndex = call { http.get("${config.gameServerApi}/internal/gameicons") { auth() } }
+    .let { ApiJson.decodeFromString(GameIconIndex.serializer(), it) }
+
+  /** A game's icon taken in (new or replacing its one), or why not. */
+  override suspend fun uploadGameIcon(upload: GameIconUpload): GameIconResult = library {
+    postJson("${config.gameServerApi}/internal/gameicons", GameIconUpload.serializer(), upload, timeoutMs = 60_000L)
+  }.let { ApiJson.decodeFromString(GameIconResult.serializer(), it) }
+
+  /** A game's icon removed; the icons after (a game without one: a refusal). */
+  override suspend fun removeGameIcon(removal: GameIconRemoval): GameIconIndex = library {
+    postJson("${config.gameServerApi}/internal/gameicons/remove", GameIconRemoval.serializer(), removal, timeoutMs = 60_000L)
+  }.let { ApiJson.decodeFromString(GameIconIndex.serializer(), it) }
 
   /** Stops session [id]'s game server; its files go to the gateway's `old/`, or for good ([purge]). */
   suspend fun delete(id: String, purge: Boolean): Boolean =

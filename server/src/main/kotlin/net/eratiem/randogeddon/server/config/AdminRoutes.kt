@@ -38,6 +38,7 @@ import net.eratiem.randogeddon.server.admin.SpoilerRuns
 import net.eratiem.randogeddon.server.config.refuse
 import net.eratiem.randogeddon.server.session.LiveSessions
 import net.eratiem.randogeddon.server.session.SessionList
+import net.eratiem.randogeddon.server.session.GameIconFiles
 import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.ApiError
 import net.eratiem.randogeddon.shared.ApiJson
@@ -78,13 +79,15 @@ private val TRACKER_PACK_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
 
 /**
  * Under the protected `/api` branch, for Administrators: every session with its game server, the apworld library of
- * each release, the tracker packs, and what applies to everyone (the settings). Every action is logged with their name.
+ * each release, the games' icons, the tracker packs, and what applies to everyone (the settings). Every action is logged with their name.
  */
 fun Route.adminRoutes(
   gameServer: GameServerClient,
   admin: SessionAdmin,
   settings: AppSettingsStore,
   logins: LoginCheck,
+  icons: GameIconFiles,
+  sessionGames: suspend () -> Set<String>,
 ) {
   route("/admin") {
     install(RequireAdministrator) { this.logins = logins }
@@ -160,6 +163,8 @@ fun Route.adminRoutes(
         }
       }
     }
+    // The games' icons: kept by the gateway
+    adminGameIconRoutes(gameServer, icons, sessionGames)
     // The tracker packs (PopTracker packs for the games' maps): kept and prepared by the gateway
     route("/trackerpacks") {
       get { apiCall { call.respond(gameServer.trackerPacks()) } }
