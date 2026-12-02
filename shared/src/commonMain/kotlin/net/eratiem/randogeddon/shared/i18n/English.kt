@@ -20,6 +20,7 @@ object English : Texts {
   override val panel: PanelTexts = EnglishPanel
   override val cheats: CheatTexts = EnglishCheats
   override val apworlds: ApworldTexts = EnglishApworlds
+  override val trackerPacks: TrackerPackTexts = EnglishTrackerPacks
   override val users: UserAdminTexts = EnglishUserAdmin
   override val sessionAdmin: SessionAdminTexts = EnglishSessionAdmin
   override val tips: SessionTips = EnglishSessionTips

@@ -248,7 +248,8 @@ there (written under `.part`, renamed once `pg_dump` finished and its last line 
 changes anything if its dump fails). Dumps hold no owners or rights (made at every start); they name the gateway's
 role in a policy, so `GATEWAY_DB_USER` must be the server's. A dump from before 0.23.4 carries owners and rights
 and restores this way only where those roles exist. What a dump doesn't hold: `TOTP_KEY` or the key file in the
-tracker's state volume (without it the two-factor secrets are lost), and `data/` (seeds, saves). On a new server:
+tracker's state volume (without it the two-factor secrets are lost), and `data/` (seeds, saves, the uploaded APWorlds
+and tracker packs). On a new server:
 `docker compose up -d postgres` first, then from `run --rm database-roles` on.
 
 ## Updating Archipelago

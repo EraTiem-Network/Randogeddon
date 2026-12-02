@@ -36,7 +36,9 @@ const val PERMISSIONS_POLICY = "fullscreen=(self), clipboard-write=(self), clipb
 /**
  * The headers every answer carries: [PAGE_POLICY] and [PERMISSIONS_POLICY], a window of its own (no page that opens
  * it, or that it opens, can reach it), HTTPS only for a year (with [SecurityHeadersConfig.secure]), and for the API's
- * and the bridge's answers (the connection with its passwords among them) no storing.
+ * and the bridge's answers (the connection with its passwords among them) no storing. A tracker pack's map image
+ * ([PACK_IMAGE]) is the one API answer a browser keeps, for itself only and asking each time whether it changed: its
+ * route answers that by its ETag (304), and a refusal on its path is asked again too.
  */
 val SecurityHeaders = createApplicationPlugin("SecurityHeaders", ::SecurityHeadersConfig) {
   val secure = pluginConfig.secure
@@ -50,9 +52,15 @@ val SecurityHeaders = createApplicationPlugin("SecurityHeaders", ::SecurityHeade
     headers.append("Cross-Origin-Opener-Policy", "same-origin")
     if (secure) headers.append(HttpHeaders.StrictTransportSecurity, "max-age=31536000; includeSubDomains")
     val path = call.request.path()
-    if (path.startsWith("/api/") || path.startsWith("/bridge/")) headers.append(HttpHeaders.CacheControl, "no-store")
+    when {
+      PACK_IMAGE.matches(path) -> headers.append(HttpHeaders.CacheControl, "private, no-cache")
+      path.startsWith("/api/") || path.startsWith("/bridge/") -> headers.append(HttpHeaders.CacheControl, "no-store")
+    }
   }
 }
+
+/** A tracker pack's map image of a slot (`/api/sessions/{id}/player/{slot}/pack/maps/{n}`). */
+internal val PACK_IMAGE = Regex("^/api/sessions/[^/]+/player/[^/]+/pack/maps/[^/]+$")
 
 private const val KIB = 1024L
 
@@ -60,6 +68,8 @@ private const val KIB = 1024L
 internal fun bodyLimit(path: String): Long = when (path.trimEnd('/')) {
   // The apworlds as base64 (64 MB of files) in JSON
   "/api/admin/apworlds" -> 96 * KIB * KIB
+  // A tracker pack as base64 (a zip of 64 MB) in JSON
+  "/api/admin/trackerpacks" -> 96 * KIB * KIB
   // A new session's YAMLs
   "/api/sessions", "/api/sessions/new/inspect" -> 8 * KIB * KIB
   // A seed generated elsewhere as base64 (64 MB of zip) in JSON

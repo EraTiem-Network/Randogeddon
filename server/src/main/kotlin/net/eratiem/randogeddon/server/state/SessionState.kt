@@ -826,6 +826,11 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     return SlotHint(to.slot, from.slot, id, at)
   }
 
+  /** [slot]'s game and the names of all its locations, checked ones and the ones left; `null`: no such slot. */
+  fun locationsOf(slot: Int): Pair<String, Set<String>>? = players[slot]?.let { p ->
+    p.game to (p.missing + p.checked).mapTo(mutableSetOf()) { locationName(it, slot) }
+  }
+
   /** Each world's checked locations, by its name (World Locks' slots left out). */
   fun checkedLocations(): Map<String, Set<String>> = players.values.filter { it.game !in LOCK_GAMES }
     .associate { p -> p.name to p.checked.mapTo(mutableSetOf()) { locationName(it, p.slot) } }

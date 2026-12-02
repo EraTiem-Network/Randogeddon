@@ -271,6 +271,17 @@ fun main() {
   val generator =
     Generator(archipelago, dirs, apworlds, options.generationMinutes, options.generationsAtOnce, stages = stages)
   val uploadedSeeds = UploadedSeeds(archipelago, dirs, options.dataDir)
+  // The tracker packs (the games' maps), matched with the locations of the games of the newest release: the one new
+  // sessions are made with
+  val trackerPacks = TrackerPacks(
+    options.dataDir.resolve("trackerpacks"),
+    games = {
+      val release = archipelago.versions().firstOrNull()
+      if (release == null) PackGames(null, emptyList(), "No Archipelago release in the gateway")
+      else apworlds.release(release).let { PackGames(release, it.games.map { g -> g.game }, it.error) }
+    },
+    locations = { game -> apworlds.locations(archipelago.newest, game) },
+  )
   apworlds.beforeChange = generator::yieldBackground
   background.launch { generator.completeSpoilers() }
   val connections = ConnectionLimits()
@@ -372,7 +383,7 @@ fun main() {
       }
       // Never published or routed by Traefik: only the tracker reaches it, inside the compose network
       localPort(config.internalPort) {
-        internalApi(config.internalToken, sessions, archipelago, generator, apworlds, dirs, uploadedSeeds, logic, minecraft)
+        internalApi(config.internalToken, sessions, archipelago, generator, apworlds, dirs, uploadedSeeds, logic, minecraft, trackerPacks)
       }
     }
     monitor.subscribe(ApplicationStopping) {

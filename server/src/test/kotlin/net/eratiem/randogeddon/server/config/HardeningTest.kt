@@ -115,8 +115,18 @@ class HardeningTest {
     assertEquals(8L * 1024 * 1024, bodyLimit("/api/sessions"))
     assertEquals(8L * 1024 * 1024, bodyLimit("/api/sessions/new/inspect"))
     assertEquals(96L * 1024 * 1024, bodyLimit("/api/admin/apworlds"))
+    assertEquals(96L * 1024 * 1024, bodyLimit("/api/admin/trackerpacks"))
     // Not its siblings
     assertEquals(256L * 1024, bodyLimit("/api/admin/apworlds/remove"))
+    assertEquals(256L * 1024, bodyLimit("/api/admin/trackerpacks/meadow_pack-1.2.0"))
+  }
+
+  @Test
+  fun `only a tracker pack's map image may be kept by the browser, and asked again each time`() {
+    assertTrue(PACK_IMAGE.matches("/api/sessions/brave-otter/player/1/pack/maps/0"))
+    assertFalse(PACK_IMAGE.matches("/api/sessions/brave-otter/player/1/pack"))
+    assertFalse(PACK_IMAGE.matches("/api/sessions/brave-otter/player/1/pack/maps/0/more"))
+    assertFalse(PACK_IMAGE.matches("/api/sessions/brave-otter/connection"))
   }
 
   // What counts as one address for the rate limits (an IPv6 /64 as one): shared's addressKey, AddressesTest

@@ -1,6 +1,10 @@
 package net.eratiem.randogeddon.webapp.app
 
+import androidx.compose.ui.graphics.decodeToImageBitmap
 import kotlin.coroutines.resume
+import kotlin.wasm.unsafe.UnsafeWasmMemoryApi
+import kotlin.wasm.unsafe.wasmMemory
+import kotlin.wasm.unsafe.withScopedMemoryAllocator
 import kotlinx.coroutines.suspendCancellableCoroutine
 import net.eratiem.randogeddon.webapp.api.LoginWatch
 
@@ -21,13 +25,23 @@ actual object Platform {
     )
   }
 
-  actual suspend fun bytes(path: String): ByteArray? = suspendCancellableCoroutine { cont ->
-    jsFetchBytes(
-      path,
-      { data -> if (cont.isActive) cont.resume(ByteArray(jsLength(data)) { jsByte(data, it) }) },
-      { if (cont.isActive) cont.resume(null) },
-    )
+  actual suspend fun bytes(path: String): ByteArray? {
+    val data = suspendCancellableCoroutine<JsAny?> { cont ->
+      jsFetchBytes(
+        path,
+        { data -> if (cont.isActive) cont.resume(data) },
+        { status, text ->
+          if (status != 0) LoginWatch.seen(status, text)
+          if (cont.isActive) cont.resume(null)
+        },
+      )
+    } ?: return null
+    return toByteArray(data)
   }
+
+  // Skia (in Compose) decodes it; a broken or unknown image is no exception here, just none
+  actual fun decodeImage(data: ByteArray): androidx.compose.ui.graphics.ImageBitmap? =
+    runCatching { data.decodeToImageBitmap() }.getOrNull()
 
   actual fun font(identity: String, data: ByteArray, bold: Boolean): androidx.compose.ui.text.font.Font =
     androidx.compose.ui.text.platform.Font(
@@ -125,12 +139,47 @@ actual object Platform {
 
 private fun jsNow(): Double = js("Date.now()")
 
-private fun jsFetchBytes(path: String, onDone: (JsAny) -> Unit, onFailed: () -> Unit): Unit =
-  js("{ fetch(path).then(r => r.ok ? r.arrayBuffer() : Promise.reject(r.status)).then(b => onDone(new Int8Array(b)), () => onFailed()); }")
+// The browser's cache as the answer allows (a font, a map image by its ETag). A refusal hands on its status and body (an
+// ended login is told by it); 0: no answer at all
+private fun jsFetchBytes(path: String, onDone: (JsAny) -> Unit, onFailed: (Int, String) -> Unit): Unit = js(
+  """{ fetch(path)
+         .then(r => r.ok
+           ? r.arrayBuffer().then(b => onDone(new Int8Array(b)))
+           : r.text().then(t => onFailed(r.status, t), () => onFailed(r.status, '')))
+         .catch(() => onFailed(0, '')); }"""
+)
 
 private fun jsLength(bytes: JsAny): Int = js("bytes.length")
 
-private fun jsByte(bytes: JsAny, index: Int): Byte = js("bytes[index]")
+/** How much of a JS byte array goes into Kotlin's memory at a time: a large image doesn't grow it by its whole size. */
+private const val COPY_CHUNK = 1 shl 20
+
+/**
+ * [data] (a JS `Int8Array`) as a Kotlin array: a chunk at a time copied by the browser in one go into Kotlin's own
+ * memory ([wasmMemory]) and read from there, not a call into JS for every byte (seconds for an image of a few MB).
+ */
+@OptIn(UnsafeWasmMemoryApi::class)
+private fun toByteArray(data: JsAny): ByteArray {
+  val size = jsLength(data)
+  val bytes = ByteArray(size)
+  if (size == 0) return bytes
+  val chunk = minOf(size, COPY_CHUNK)
+  withScopedMemoryAllocator { allocator ->
+    val buffer = allocator.allocate(chunk)
+    var start = 0
+    while (start < size) {
+      val n = minOf(chunk, size - start)
+      jsCopyInto(wasmMemory, data, start, n, buffer.address.toInt())
+      for (i in 0 until n) bytes[start + i] = (buffer + i).loadByte()
+      start += n
+    }
+  }
+  return bytes
+}
+
+// The memory's buffer is taken each time: it is a new one once the memory grew
+private fun jsCopyInto(memory: JsAny, source: JsAny, start: Int, size: Int, address: Int): Unit =
+  js("new Int8Array(memory.buffer, address, size).set(source.subarray(start, start + size))")
 
 private fun jsDate(ms: Double, tag: String, numeric: Boolean): String = js(
   """new Date(ms).toLocaleString(tag, { day: numeric ? '2-digit' : 'numeric', month: numeric ? '2-digit' : 'short',

@@ -72,7 +72,7 @@ import net.eratiem.randogeddon.webapp.ui.rememberAction
  * page at a time, picked in the switch ([picked], from the URL; [onPage] goes to another): a running session with its
  * state and control (its game server too), players and people, cheats, console and log; or a new session. Below it the
  * finished ones (each with its actions, a click shows its overview); for Administrators what concerns everyone: the
- * users, the APWorlds, the settings.
+ * users, the APWorlds, the tracker packs, the settings.
  */
 @Composable
 fun AdminView(
@@ -159,6 +159,7 @@ fun AdminView(
     if (administrator) {
       UsersAdmin(onChanged = { load() }, onSession = onDashboard)
       ApworldsSection()
+      TrackerPacksSection()
       VersionsSection()
     }
   }

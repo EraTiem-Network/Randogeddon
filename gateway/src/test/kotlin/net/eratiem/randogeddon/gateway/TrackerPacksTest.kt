@@ -1,0 +1,215 @@
+package net.eratiem.randogeddon.gateway
+
+import java.nio.file.Files
+import java.nio.file.Path
+import java.util.Base64
+import kotlin.io.path.exists
+import kotlin.io.path.listDirectoryEntries
+import kotlin.io.path.name
+import kotlin.io.path.readBytes
+import kotlin.io.path.readText
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFailsWith
+import kotlin.test.assertFalse
+import kotlin.test.assertNotNull
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlinx.coroutines.runBlocking
+import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.PreparedPack
+import net.eratiem.randogeddon.shared.TrackerPackSetting
+import net.eratiem.randogeddon.shared.TrackerPackUpload
+
+/** The tracker packs' files under the data directory: made-up packs and a made-up game's locations. */
+class TrackerPacksTest {
+  private val dir: Path = Files.createTempDirectory("trackerpacks")
+  private val asked = mutableListOf<String>()
+  private val packs = TrackerPacks(
+    dir,
+    games = { PackGames("0.6.8", listOf("Lantern Run", "Meadow Quest")) },
+    locations = { game ->
+      asked += game
+      when (game) {
+        "Meadow Quest" -> mapOf("Bucket" to 1L, "Chest" to 2L, "Fish" to 3L)
+        "Lantern Run" -> mapOf("Lamp Room" to 10L)
+        else -> error("Archipelago has no world for $game")
+      }
+    },
+    clock = { 1_000L },
+  )
+
+  private val maps = """
+    [
+      {"name": "Overworld", "img": "images/overworld.png", "location_size": 20},
+      {"name": "Cave", "img": "images/cave.webp"},
+      {"name": "Sky", "img": "images/sky.png"},
+      {"name": "Huge", "img": "images/huge.png"},
+      {"name": "Lost", "img": "images/lost.png"}
+    ]
+  """.trimIndent()
+
+  private val locations = """
+    [
+      {"name": "Old Well", "sections": [{"name": "Bucket"}], "map_locations": [{"map": "Overworld", "x": 10, "y": 20}]},
+      {"name": "Oak", "sections": [{"name": "Chest"}], "map_locations": [{"map": "Overworld", "x": 30, "y": 40}, {"map": "Cave", "x": 1, "y": 2}]}
+    ]
+  """.trimIndent()
+
+  private fun meadow(version: String = "1.2.0", gameName: String = "meadow quest", extra: List<Pair<String, Any>> = emptyList()) = zip(
+    "manifest.json" to """{"name": "Meadow Map Pack", "game_name": "$gameName", "package_uid": "meadow pack", "package_version": "$version"}""",
+    "scripts/init.lua" to """Tracker:AddMaps("maps/maps.json") Tracker:AddLocations("locations/world.json")""",
+    "maps/maps.json" to maps,
+    "locations/world.json" to locations,
+    "images/overworld.png" to png(64, 48),
+    // A WebP's VP8X header
+    "images/cave.webp" to "RIFF".encodeToByteArray() + bytes(30, 0, 0, 0) + "WEBPVP8X".encodeToByteArray() +
+      bytes(10, 0, 0, 0, 0, 0, 0, 0, 31, 0, 0, 15, 0, 0),
+    // Over the image cap (zeros pack small)
+    "images/sky.png" to png(10, 10) + ByteArray(MAX_PACK_IMAGE.toInt()),
+    // Over 25 megapixels
+    "images/huge.png" to png(6000, 5000),
+    *extra.toTypedArray(),
+  )
+
+  private fun upload(bytes: ByteArray, replace: Boolean = false, file: String = "meadow.zip") =
+    runBlocking { packs.upload(TrackerPackUpload(file, Base64.getEncoder().encodeToString(bytes), replace)) }
+
+  private fun prepared(id: String): PreparedPack =
+    ApiJson.decodeFromString(PreparedPack.serializer(), dir.resolve(id).resolve("pack.json").readText())
+
+  @Test
+  fun `an upload is kept and prepared, with its game suggested and not in use`() {
+    val zip = meadow()
+    val result = upload(zip)
+    val info = assertNotNull(result.pack, result.error)
+    assertEquals("meadow_pack-1.2.0", info.id)
+    assertEquals("Meadow Quest", info.suggestion)
+    assertNull(info.game)
+    assertFalse(info.inUse)
+    // Counted with the suggested game until one is set
+    assertEquals("Meadow Quest", info.matchedWith)
+    assertEquals(3, info.locations)
+    assertEquals(2, info.placed)
+    assertEquals(5, info.maps)
+    assertEquals(2, info.images)
+    val home = dir.resolve(info.id)
+    assertTrue(zip.contentEquals(home.resolve("pack.zip").readBytes()))
+    val pack = prepared(info.id)
+    val overworld = pack.maps[0]
+    assertEquals(64, overworld.width)
+    assertEquals(48, overworld.height)
+    assertEquals("image/png", overworld.type)
+    assertTrue(overworld.image!!.matches(Regex("maps/0-[0-9a-f]{16}\\.png")), overworld.image)
+    assertTrue(png(64, 48).contentEquals(home.resolve(overworld.image!!).readBytes()))
+    assertEquals(listOf("Bucket", "Chest"), overworld.places.flatMap { it.checks })
+    assertEquals("image/webp", pack.maps[1].type)
+    assertEquals(32 to 16, pack.maps[1].width to pack.maps[1].height)
+    // Too large, too many pixels, not there: listed without an image, and why
+    assertEquals(listOf(null, null, null), pack.maps.drop(2).map { it.image })
+    assertTrue(pack.notes.any { "images/sky.png" in it && "32 MB" in it }, pack.notes.toString())
+    assertTrue(pack.notes.any { "6000 × 5000" in it }, pack.notes.toString())
+    assertTrue(pack.notes.any { "images/lost.png" in it }, pack.notes.toString())
+    // Only the images taken, under names of our own
+    assertEquals(2, home.resolve("maps").listDirectoryEntries().size)
+    assertEquals(listOf("Meadow Quest"), asked)
+  }
+
+  @Test
+  fun `the same pack and version again is a question, and replaced only when asked to`() {
+    upload(meadow())
+    runBlocking { packs.set("meadow_pack-1.2.0", TrackerPackSetting("Meadow Quest", null, inUse = true)) }
+    val again = upload(meadow(gameName = "Meadow Quest", extra = listOf("notes.json" to "[]")))
+    assertNull(again.pack)
+    assertEquals("meadow_pack-1.2.0", again.conflict?.id)
+    assertTrue(prepared("meadow_pack-1.2.0").inUse)
+    val replaced = assertNotNull(upload(meadow(gameName = "Meadow Quest", extra = listOf("notes.json" to "[]")), replace = true).pack)
+    // Its game stays, its use doesn't
+    assertEquals("Meadow Quest", replaced.game)
+    assertFalse(replaced.inUse)
+    // Another version is another pack
+    assertEquals("meadow_pack-1.3.0", upload(meadow("1.3.0")).pack?.id)
+    assertEquals(2, runBlocking { packs.list() }.packs.size)
+  }
+
+  @Test
+  fun `one pack in use per game, and only with a game`() {
+    upload(meadow("1.2.0"))
+    upload(meadow("1.3.0"))
+    val refused = assertFailsWith<TrackerPackProblem> {
+      runBlocking { packs.set("meadow_pack-1.2.0", TrackerPackSetting(null, null, inUse = true)) }
+    }
+    assertTrue("game" in refused.message.orEmpty())
+    assertFailsWith<TrackerPackProblem> { runBlocking { packs.set("meadow_pack-1.2.0", TrackerPackSetting("Nowhere", null, true)) } }
+    assertFailsWith<TrackerPackProblem> { runBlocking { packs.set("meadow_pack-1.2.0", TrackerPackSetting("Meadow Quest", "full", true)) } }
+    assertFailsWith<TrackerPackProblem> { runBlocking { packs.set("../meadow", TrackerPackSetting()) } }
+    runBlocking { packs.set("meadow_pack-1.2.0", TrackerPackSetting("Meadow Quest", null, inUse = true)) }
+    val list = runBlocking { packs.set("meadow_pack-1.3.0", TrackerPackSetting("Meadow Quest", null, inUse = true)) }
+    assertEquals(listOf(false, true), list.packs.map { it.inUse })
+    assertFalse(prepared("meadow_pack-1.2.0").inUse)
+    // Another game: matched with its locations (it places none of them)
+    val other = runBlocking { packs.set("meadow_pack-1.2.0", TrackerPackSetting("Lantern Run", null, inUse = true)) }
+    assertEquals(listOf(true, true), other.packs.map { it.inUse })
+    assertEquals("Lantern Run", prepared("meadow_pack-1.2.0").matchedWith)
+    assertEquals(0, prepared("meadow_pack-1.2.0").placed)
+    assertEquals(1, prepared("meadow_pack-1.2.0").locations)
+    assertEquals(listOf("Lantern Run", "Meadow Quest"), list.games)
+  }
+
+  @Test
+  fun `a pack's variant is prepared on its own, the first with maps by default`() {
+    val pack = zip(
+      "manifest.json" to """{"name": "Meadow", "variants": {"items": {"display_name": "Items only"}, "map": {"display_name": "Map"}}}""",
+      "map/maps/maps.json" to """[{"name": "Overworld", "img": "images/overworld.png"}]""",
+      "map/locations/world.json" to locations,
+      "images/overworld.png" to png(8, 8),
+      "items/items.json" to """[{"name": "Lantern", "type": "toggle", "img": "images/lantern.png"}]""",
+    )
+    val info = assertNotNull(upload(pack).pack)
+    assertEquals("map", info.variant)
+    assertEquals(listOf(0, 1), info.variants.map { it.maps })
+    val items = runBlocking { packs.set(info.id, TrackerPackSetting(null, "items", false)) }.packs.single()
+    assertEquals("items", items.variant)
+    assertEquals(0, items.maps)
+    assertTrue(dir.resolve(info.id).resolve("maps").listDirectoryEntries().isEmpty())
+  }
+
+  @Test
+  fun `a refused upload leaves nothing, a deleted pack goes with its directory`() {
+    val refused = upload(zip("maps.json" to maps), file = "../odd name.zip")
+    assertEquals("odd name.zip", refused.file)
+    assertTrue("manifest.json" in refused.error.orEmpty())
+    assertEquals("not base64", runBlocking { packs.upload(TrackerPackUpload("x.zip", "%%%")) }.error)
+    assertTrue(dir.listDirectoryEntries().isEmpty())
+    upload(meadow())
+    assertTrue(dir.resolve("meadow_pack-1.2.0").exists())
+    assertTrue(runBlocking { packs.delete("meadow_pack-1.2.0") }.packs.isEmpty())
+    assertFalse(dir.resolve("meadow_pack-1.2.0").exists())
+    assertFailsWith<TrackerPackProblem> { runBlocking { packs.delete("meadow_pack-1.2.0") } }
+    assertEquals(emptyList(), dir.listDirectoryEntries().map { it.name })
+  }
+
+  @Test
+  fun `a game's locations that can't be read leave the pack without counts, and say why`() {
+    val info = assertNotNull(upload(meadow(gameName = "Meadow Quest")).pack)
+    runBlocking { packs.set(info.id, TrackerPackSetting("Lantern Run", null, false)) }
+    val failing = TrackerPacks(dir, games = { PackGames("0.6.8", listOf("Meadow Quest")) }, locations = { error("Python failed") })
+    val list = runBlocking { failing.set(info.id, TrackerPackSetting("Meadow Quest", null, false)) }
+    val pack = list.packs.single()
+    assertNull(pack.locations)
+    assertTrue(pack.notes.any { "Python failed" in it }, pack.notes.toString())
+  }
+
+  @Test
+  fun `a pack's ID is its uid (or name) and version, safe as a directory's name`() {
+    fun id(uid: String?, name: String, version: String?) = packId(PackManifest(name, null, uid, version, emptyList()))
+    assertEquals("meadow_pack-1.2.0", id("meadow pack", "Meadow", "1.2.0"))
+    assertEquals("Meadow_Map-v2", id(null, "Meadow Map", "v2"))
+    assertEquals("etc_passwd", id("../etc/passwd", "x", null))
+    assertEquals("pack", id(null, "...", ""))
+    assertEquals("Meadow Quest", suggestion("meadow QUEST", listOf("Lantern Run", "Meadow Quest")))
+    assertEquals("meadow quest", suggestion("meadow quest", listOf("Meadow Quest", "meadow quest")))
+    assertNull(suggestion("Nowhere", listOf("Meadow Quest")))
+    assertNull(suggestion(null, listOf("Meadow Quest")))
+  }
+}

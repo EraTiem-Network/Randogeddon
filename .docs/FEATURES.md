@@ -123,7 +123,7 @@ In the Management panel (the gear button), *New session*; whoever creates it is 
   sees the spoiler log's run (restarting it is the Session-Managers').
 - **The console:** MultiServer's commands (`/players`, `/send <slot> <item>`, `/hint`, `/release`, `/collect`); a
   line that would set a password isn't passed on. There is no `!admin` from a game client.
-- **Administrators** also get *Users*, *Archipelago* (APWorlds) and *Versions*.
+- **Administrators** also get *Users*, *Archipelago* (APWorlds), *Tracker packs* and *Versions*.
 
 ## APWorlds
 
@@ -131,6 +131,35 @@ Per release, in `data/apworlds/<release>/`, uploaded in *Archipelago* (Administr
 one world folder, named after it, loaded by the release): one that doesn't load, or a game the release brings, is
 refused. Replacing asks first. An APWorld of another release can be tried (*untested here*). Files in the server's
 `custom_worlds/` count for every release.
+
+## Tracker packs
+
+A game's PopTracker pack (a zip, up to 64 MB) shows that game's own maps for its slots, coloured by Randogeddon's
+logic. Uploaded in *Tracker packs* (Administrators), kept by the gateway in `data/trackerpacks/<id>/` (the zip, the
+map images of the variant in use, and `pack.json`, which the tracker reads); `<id>` is the pack's `package_uid` (or
+name) and version. An upload is checked (a zip with a `manifest.json` that names the pack, at its top or in its one
+folder; no path out of it; at most 5,000 files and 512 MB unpacked; JSON and Lua files up to 8 MB, images up to
+32 MB) and refused with the reason; the same pack and version again asks before it is replaced (its game stays, it is
+out of use until switched on again).
+
+- **Its game:** suggested by the pack's `game_name` where an installed game of the newest release is named so
+  (exactly, else ignoring case), marked *suggested* until confirmed; chosen from the installed games where there is
+  none, or to change it. Its checks are counted with the game shown: *places n of m checks* (the game's locations a
+  place stands for), with how many of the pack's checks found no location.
+- **Its variant** (where the pack has several): the first with maps, unless another is chosen. A variant's files are
+  taken before the root's.
+- **In use:** switched on by hand (that confirms the game), off after an upload; one pack per game, so switching one
+  on switches another of the game off. *Delete* asks once more and removes its directory.
+- **What is read:** the maps (`maps.json`: name, image, `location_size`, `location_border_thickness`) and the
+  locations (their sections, places on the maps, `ref` and `parent`), in the files its Lua names
+  (`Tracker:AddMaps("…")`, `Tracker:AddLocations("…")`) or else the JSON files that look like them; comments and
+  trailing commas are fine. Only PNG, JPEG, WebP and GIF images (by their bytes), up to 25 megapixels; a map without
+  one is kept without its image. Its Lua is never run; its ID table (`LOCATION_MAPPING`, numeric IDs and `@…`
+  sections) is read as text. A section is linked to the game's location by that table, else by name (the section's,
+  the location's where it is alone, or `Location - Section`, `Location: Section`, `Location Section`). What wasn't
+  taken is in its notes.
+- **A slot's map:** the pack in use for the slot's game, its places with only that slot's checks, and the slot's
+  locations no place has; from a finished session's archive too.
 
 ## Hints and locked slots
 
@@ -226,8 +255,8 @@ its start and keeps a snapshot of each dashboard (`session_snapshots`), so nothi
 
 - **By keyboard:** Tab goes through every control, the focused one in a ring; Enter and Space press it, Enter sends
   the form or search it is typed into, the arrow keys move sliders and numbers. A text selection stays in the panel
-  it was begun in. The file pickers remember a folder for each kind of file (YAMLs, seeds, APWorlds; in browsers
-  that can) and say when a file is too large or can't be read.
+  it was begun in. The file pickers remember a folder for each kind of file (YAMLs, seeds, APWorlds, tracker packs;
+  in browsers that can) and say when a file is too large or can't be read.
 - **Its frame:** an open page goes on by itself after the tracker restarted or was away (asking again after 2 s, then
   less often, up to 30 s). Someone with one session is always in it, without a session switch. Logging out says so
   if it didn't reach the server. A login or invitation link is taken out of the address bar once it was used. What
@@ -262,6 +291,21 @@ its start and keeps a snapshot of each dashboard (`session_snapshots`), so nothi
   map). The regions of one box that the same items open share a panel, and the lines to them run through it (also a
   connection from a box that is reached); a region behind the panel of the same items has none of its own. Only where
   the logic runs (as the available checks), kept with the slot while it sleeps.
+- **The game's map:** where the slot's game has a tracker pack in use, a switch in the map's header, *Generated |
+  Game map*; the game's map shows first, the last choice is kept in the browser (one for all slots; forgotten at a
+  logout). Not on a share link. Each of the pack's places is a square on its map's image, in Randogeddon's logic's
+  states (the pack's own logic is never run): green available now, red open, grey and fainter checked; a square of
+  several checks split into upright strips in proportion (available, open, checked; none narrower than 2 px), each
+  square with a dark outer and a light inner edge. The image starts as wide as the view (never above its own size),
+  zoomed by buttons (smaller, larger, as wide as the view), panned like the generated map, sized up over the window
+  and to full screen; squares keep their size on the image but never get smaller than 10 dp. The same filters (*Open*
+  hides squares all checked, *Available now* shows only those with an available check) and legend. Several maps: a
+  row of their names, each with its checks available now; the first shown is the first with something available.
+  The chosen map, the switch and the zoom are the same in the panel and over the window. On hover or a tap: the
+  place's area and name, its checks one a line in their state's colour (what a checked one held, and for whom), a
+  dozen at the most. A map without an image (or one that doesn't load) lists its places instead. Below the map,
+  folded, *Not on this map: n checks (k available)*: the slot's checks no place stands for, with their states.
+  Decoded images are kept for the session (the last six, fewer when they are large).
 - **Live feed** (filterable, 50 at a time) and **hints** (filterable); the feed beside the players or below, or
   pinned: a window over the page on every view (moved, folded; its place remembered in the browser).
 - **Counts only:** progression counts per slot are its own world's; how many progression items are meant for a slot

@@ -177,6 +177,8 @@ internal fun WorldMap(
   /** [onSize]: asked for a size (its buttons); `null`: it has none. Larger than its panel, it takes all the room. */
   size: MapSize = MapSize.PANEL,
   onSize: ((MapSize) -> Unit)? = null,
+  /** In its header after the size buttons: the switch to the game's own map, where its game has one. */
+  switch: (@Composable () -> Unit)? = null,
 ) {
   val p = LocalPalette.current
   val t = LocalTexts.current
@@ -259,6 +261,7 @@ internal fun WorldMap(
         }
         if (large) Tip(t.dialogs.mapSmaller) { IconButton({ onSize(MapSize.entries[size.ordinal - 1]) }, Icon.SHRINK, Modifier.size(30.dp)) }
       }
+      switch?.invoke()
       MapFilter.entries.forEach { f ->
         val label = when (f) {
           MapFilter.ALL -> t.dialogs.mapAll

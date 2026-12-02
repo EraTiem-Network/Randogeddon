@@ -23,6 +23,7 @@ import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.SpoilerLog
 import net.eratiem.randogeddon.server.session.SpoilerSearches
 import net.eratiem.randogeddon.server.session.Spoilers
+import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.server.session.managedBy
 import net.eratiem.randogeddon.server.session.markChecked
 import net.eratiem.randogeddon.server.session.readsLogicReasons
@@ -42,9 +43,9 @@ import net.eratiem.randogeddon.shared.SpoilerPlacements
 
 /**
  * Under the protected `/api` branch: the sessions a user may see (theirs, all for admins), and each one's summary
- * (once and as a live stream), the details of one slot, where and with which passwords to connect, the seed's files of
- * the user's slots, and its spoiler log (for its players once it is finished, any time for admins). A finished session
- * answers as it was when it finished (its archive).
+ * (once and as a live stream), the details of one slot and its map from its game's tracker pack, where and with which
+ * passwords to connect, the seed's files of the user's slots, and its spoiler log (for its players once it is finished,
+ * any time for admins). A finished session answers as it was when it finished (its archive).
  */
 fun Route.sessionRoutes(
   config: TrackerConfig,
@@ -55,6 +56,7 @@ fun Route.sessionRoutes(
   slotPasswords: SlotPasswords,
   spoilers: Spoilers,
   downloads: SlotDownloads,
+  packs: TrackerPackFiles,
   searches: SpoilerSearches = SpoilerSearches(),
 ) {
   get("/sessions") { call.respond(list.visibleTo(call.actor)) }
@@ -65,6 +67,8 @@ fun Route.sessionRoutes(
       session(sessions) { call.respondText(it.json(it.readsLogicReasons(call.actor)), ContentType.Application.Json) }
     }
     get("/player/{slot}") { session(sessions) { playerDetail(it, archives, it.readsLogicReasons(call.actor)) } }
+    // Its map from the tracker pack in use for its game, and the map's images
+    trackerPackRoutes(packs) { slot -> sessions.get(call.parameters["id"].orEmpty())?.let { slotLocations(it, archives, slot) } }
     connectionRoute(config, sessions, slotPasswords)
     // A finished session as it was when it finished, with every slot's details
     get("/archive") {
