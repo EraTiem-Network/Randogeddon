@@ -123,7 +123,7 @@ In the Management panel (the gear button), *New session*; whoever creates it is 
   sees the spoiler log's run (restarting it is the Session-Managers').
 - **The console:** MultiServer's commands (`/players`, `/send <slot> <item>`, `/hint`, `/release`, `/collect`); a
   line that would set a password isn't passed on. There is no `!admin` from a game client.
-- **Administrators** also get *Users*, *Archipelago* (APWorlds), *Tracker packs* and *Versions*.
+- **Administrators** also get *Users*, *Archipelago* (APWorlds), *Game icons*, *Tracker packs* and *Versions*.
 
 ## APWorlds
 
@@ -160,6 +160,22 @@ out of use until switched on again).
   taken is in its notes.
 - **A slot's map:** the pack in use for the slot's game, its places with only that slot's checks, and the slot's
   locations no place has; from a finished session's archive too.
+
+## Game icons
+
+A game's icon (its own picture, uploaded by an Administrator in *Game icons*) is shown wherever the game's rounded
+square with its initials was: the players' slot rows, the person and slot dialogs, the connection's slots, the slot
+rows of the panel, the game picker; a locked slot's icon is greyed and faded; a game without one (or while it loads)
+keeps its initials. Feed lines show the icon of their slot's game (where the item was found, the hint's finder, the
+goal's slot) where it has one. The section lists the games of current and past sessions without an icon, each with
+its upload, takes a game typed in, and replaces or removes an icon (removing asks once more).
+
+- **What is taken:** PNG, JPEG, GIF or WebP, told by its bytes (never by its name; an SVG never), whole (nothing after
+  its end, not cut off), 16 to 2048 pixels each way, up to 4 MB. The panel first makes it 128 pixels on its longer
+  side (a smaller one goes as it is; a GIF its first frame), the size every view draws it at or below.
+- **Kept** by the gateway in `data/gameicons/`: each picture named by its hash, `index.json` naming each game's (by
+  its name as the sessions have it). The tracker reads them (mounted read-only) and serves `api/gameicons` (which
+  games have one) and `api/gameicons/<hash>` (to everyone logged in), kept by the browser and asked again by its ETag.
 
 ## Hints and locked slots
 

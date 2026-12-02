@@ -2003,3 +2003,11 @@ games' real map images moved to Later.*
   the unfolded "not on this map" list, the zoom, the switch to the generated map and back; the fonts and the
   pictures through the new byte fetch without an error in the console. Seen on the way: a lock panel of several
   items on the generated map (open since 0.24.3). What is left is in TODO.md
+- [x] Game icons (board task of 2026-12-02; decisions in TODO.md): the gateway keeps them in `data/gameicons/`
+  (GameIcons.kt: the type told by the bytes with ImageHeaders.kt, the image whole to its end, 16 to 2048 pixels,
+  4 MB, named by its hash, a replaced or removed one's file deleted unless another game has it); the tracker
+  passes the Administrators' upload and removal on (logged), lists the games of current and past sessions without
+  one, and serves which games have one and each picture by its hash with an ETag (304), kept like the pack maps.
+  Tested in the gateway (each image kind, an SVG, HTML, a PNG with a script after its end, cut-off files, sizes,
+  names, replace, remove, a picture shared by two games) and the tracker (upload, refusal, replace, remove,
+  serving, only Administrators, an index naming files elsewhere). The web app's part is unchecked (in TODO.md)
