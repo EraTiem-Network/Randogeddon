@@ -1,0 +1,61 @@
+package net.eratiem.randogeddon.gateway
+
+import java.io.File
+import kotlin.test.Test
+import org.junit.Assume.assumeTrue
+
+/**
+ * A real PopTracker pack read as the gateway reads one: for trying the reader on a pack an Administrator uploaded,
+ * which is never in the repository (nothing of a real pack is). Runs only with the environment variable `REAL_PACK`
+ * set to the pack's zip (`REAL_PACK=/path/to/pack.zip ./gradlew :gateway:test --tests '*RealPackTest'`), else it is
+ * skipped. Its report goes to `build/real-pack-report.txt` of the module (and to the test's output): per variant the
+ * maps (image, size, square size, places), the locations and sections read, the ID table and what of it names no
+ * section, and the notes.
+ *
+ * The game's real locations aren't at hand here: a stand-in table of the pack's own ID table's IDs (`L<id>` each)
+ * tries the way by ID from end to end. The way by name needs the game's locations (the gateway's own, live).
+ */
+class RealPackTest {
+  @Test
+  fun `a real pack's maps, places and ID table, as a report`() {
+    val path = System.getenv("REAL_PACK")?.ifBlank { null }
+    assumeTrue("REAL_PACK names no pack's zip", path != null)
+    val pack = readPack(File(path!!).readBytes())
+    val out = StringBuilder()
+    out.appendLine("Pack: root '${pack.root}', ${pack.files.size} files, ${pack.texts.size} JSON and Lua files read")
+    out.appendLine("Variants: ${pack.variants.joinToString { "'${it.key}'" }}")
+    val ids = pack.texts.filterKeys { it.endsWith(".lua", ignoreCase = true) }.toSortedMap().values
+      .mapNotNull(::idTable).flatMap { it.entries }.map { it.first }.toSet()
+    val table = ids.associateBy { "L$it" }
+    for (variant in pack.variants) {
+      out.appendLine()
+      out.appendLine("== Variant '${variant.key}' (stand-in table: ${table.size} IDs)")
+      val layout = pack.layout(variant.key, table)
+      val images = pack.read(layout.maps.mapNotNull { it.image }.toSet(), MAX_PACK_IMAGE)
+      out.appendLine("Maps: ${layout.maps.size}")
+      layout.maps.forEachIndexed { i, map ->
+        val bytes = map.image?.let { images[it] }
+        val info = bytes?.let(::imageInfo)
+        val outside = info?.let { size -> map.places.count { it.x < 0 || it.y < 0 || it.x > size.width || it.y > size.height } }
+        out.appendLine(
+          "  $i. '${map.name}': image ${map.image ?: "not found"}" +
+            (if (map.image != null) " (${if (bytes == null) "not read" else info?.let { "${it.type} ${it.width} x ${it.height}" } ?: "not taken"})" else "") +
+            ", squares ${map.size} (border ${map.border}), ${map.places.size} places, ${map.places.sumOf { it.checks.size }} checks" +
+            (outside?.let { ", $it places outside the image" } ?: ""),
+        )
+      }
+      out.appendLine("Locations read: ${layout.locationsRead}, sections read: ${layout.sectionsRead}")
+      out.appendLine(
+        "ID table: ${layout.idEntries} entries (${layout.idStrings} @ strings); ${layout.idResolved} entries name only sections " +
+          "found alone, ${layout.idEntries - layout.idResolved} don't; ${layout.idUnresolved.size} strings not found or not one alone",
+      )
+      layout.idUnresolved.take(10).forEach { out.appendLine("  $it") }
+      out.appendLine("Placed: ${layout.placed} of ${layout.locations}; sections without a check found: ${layout.unmatched}")
+      out.appendLine("Notes:")
+      layout.notes.forEach { out.appendLine("  $it") }
+    }
+    File("build").mkdirs()
+    File("build/real-pack-report.txt").writeText(out.toString())
+    println(out)
+  }
+}

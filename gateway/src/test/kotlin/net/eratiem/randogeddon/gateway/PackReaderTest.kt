@@ -139,6 +139,106 @@ class PackReaderTest {
     assertEquals(listOf("Old Well"), found.maps[0].places.map { it.name })
   }
 
+  @Test
+  fun `jsonc files are JSON, the ones the Lua names in the pack's one folder with comments and trailing commas`() {
+    val pack = readPack(
+      zip(
+        "Meadow Pack/manifest.json" to """{"name": "Meadow"}""",
+        "Meadow Pack/scripts/init.lua" to """
+          Tracker:AddMaps("maps/maps.jsonc")
+          Tracker:AddLocations("locations/start.jsonc")
+          Tracker:AddLocations("locations/cave.JSONC")
+        """.trimIndent(),
+        "Meadow Pack/scripts/ids.lua" to """LOCATION_MAPPING = { [7001] = {"@Old Well/Bucket"}, }""",
+        "Meadow Pack/maps/maps.jsonc" to maps,
+        "Meadow Pack/locations/start.jsonc" to """
+          // the start
+          [
+            {"name": "Old Well", "sections": [{"name": "Bucket",},], "map_locations": [{"map": "Overworld", "x": 100, "y": 50,},],},
+          ]
+        """.trimIndent(),
+        "Meadow Pack/locations/cave.JSONC" to """[/* the cave */ {"name": "Pool", "sections": [{"name": "Fish"}], "map_locations": [{"map": "Cave", "x": 7, "y": 8}]},]""",
+        // Not named by the Lua: not taken, though it looks like a locations file
+        "Meadow Pack/locations/old.jsonc" to """[{"name": "Elsewhere", "sections": [{"name": "Fish"}], "map_locations": [{"map": "Cave", "x": 9, "y": 9}]}]""",
+        "Meadow Pack/images/overworld.png" to png(4, 3),
+      ),
+    )
+    assertEquals("Meadow Pack/", pack.root)
+    assertTrue("maps/maps.jsonc" in pack.texts)
+    val layout = pack.layout("", mapOf("Bucket from the well" to 7001L, "Fish" to 2L))
+    assertEquals(listOf("Overworld", "Cave"), layout.maps.map { it.name })
+    assertEquals("images/overworld.png", layout.maps[0].image)
+    assertEquals(listOf(PackPlace("Old Well", "", 100, 50, 20, listOf("Bucket from the well"))), layout.maps[0].places)
+    assertEquals(listOf(PackPlace("Pool", "", 7, 8, 16, listOf("Fish"))), layout.maps[1].places)
+    assertTrue(layout.notes.any { "1 entries; 0 IDs not of the game, 0 sections not found" in it }, layout.notes.toString())
+    // Every named file found: only the image that isn't there is missing
+    assertEquals(
+      listOf("Map Cave: its image images/cave.png isn't in the pack"),
+      layout.notes.filter { "isn't in the pack" in it || "No maps" in it || "doesn't parse" in it },
+    )
+  }
+
+  @Test
+  fun `jsonc files are found by their content too, and one over 8 MB isn't read`() {
+    val layout = readPack(
+      zip(
+        "manifest.json" to """{"name": "Meadow"}""",
+        "maps/maps.jsonc" to maps,
+        "locations/world.jsonc" to """[{"name": "Old Well", "sections": [{"name": "Bucket"}], "map_locations": [{"map": "Overworld", "x": 1, "y": 2},],},]""",
+        "huge.jsonc" to "[" + " ".repeat(8 * 1024 * 1024) + "]",
+      ),
+    ).layout("", mapOf("Bucket" to 1L))
+    assertEquals(listOf("Overworld", "Cave"), layout.maps.map { it.name })
+    assertEquals(listOf("Old Well"), layout.maps[0].places.map { it.name })
+    assertTrue(layout.notes.any { "huge.jsonc" in it && "8 MB" in it }, layout.notes.toString())
+  }
+
+  @Test
+  fun `a maps or locations file the Lua names that isn't in the pack is named in the notes`() {
+    val layout = readPack(
+      zip(
+        "manifest.json" to """{"name": "Meadow"}""",
+        "scripts/init.lua" to """Tracker:AddMaps("maps/maps.jsonc") Tracker:AddLocations("locations/start.jsonc") Tracker:AddMaps("maps/extra.txt")""",
+        "maps/extra.txt" to maps,
+      ),
+    ).layout("", mapOf("Bucket" to 1L))
+    assertTrue(layout.maps.isEmpty())
+    assertTrue(layout.notes.any { "maps file maps/maps.jsonc, which isn't in the pack" in it }, layout.notes.toString())
+    assertTrue(layout.notes.any { "locations file locations/start.jsonc, which isn't in the pack" in it }, layout.notes.toString())
+    assertTrue(layout.notes.any { "maps/extra.txt" in it && "not read" in it }, layout.notes.toString())
+    assertTrue(layout.notes.any { "No maps found" in it }, layout.notes.toString())
+    // None of the named ones there: the files that look like one, and a note that says so
+    val found = readPack(
+      zip("manifest.json" to """{"name": "Meadow"}""", "scripts/init.lua" to """Tracker:AddMaps("maps/gone.json")""", "maps/maps.jsonc" to maps),
+    ).layout("", null)
+    assertEquals(listOf("Overworld", "Cave"), found.maps.map { it.name })
+    assertTrue(found.notes.any { "taken by their content instead, maps/maps.jsonc" in it }, found.notes.toString())
+  }
+
+  @Test
+  fun `numbers written as strings are numbers, and a place's map is found in other case where it is the only one`() {
+    val layout = readPack(
+      zip(
+        "manifest.json" to """{"name": "Meadow"}""",
+        "maps.jsonc" to """[{"name": "Overworld", "img": "images/overworld.png", "location_size": "24", "location_border_thickness": " 3 "}, {"name": "Cave", "img": "images/cave.png"}]""",
+        "locations.jsonc" to """
+          [
+            {"name": "Old Well", "sections": [{"name": "Bucket", "item_count": "2"}], "map_locations": [{"map": "Overworld", "x": "100", "y": "50", "size": "30"}]},
+            {"name": "Pool", "sections": [{"name": "Fish"}], "map_locations": [{"map": "cave", "x": 7.6, "y": "8"}]},
+            {"name": "Nowhere", "sections": [{"name": "Chest"}], "map_locations": [{"map": "Overworld", "x": "left", "y": 1}]}
+          ]
+        """.trimIndent(),
+      ),
+    ).layout("", mapOf("Bucket" to 1L, "Fish" to 2L, "Chest" to 3L))
+    assertEquals(24, layout.maps[0].size)
+    assertEquals(3, layout.maps[0].border)
+    assertEquals(listOf(PackPlace("Old Well", "", 100, 50, 30, listOf("Bucket"))), layout.maps[0].places)
+    assertEquals(listOf(PackPlace("Pool", "", 8, 8, 16, listOf("Fish"))), layout.maps[1].places)
+    // A string that is no number: no place
+    assertEquals(2, layout.placed)
+    assertTrue(layout.notes.none { "doesn't have" in it }, layout.notes.toString())
+  }
+
   private val world = """
     [
       {
@@ -194,6 +294,10 @@ class PackReaderTest {
     assertEquals("Overworld/Old Well", overworld.getValue("Bucket Room").area)
     assertEquals(listOf("Rope Room"), overworld.getValue("Bucket Room").checks)
     assertTrue(layout.notes.any { "5 entries; 1 IDs not of the game, 2 sections not found or not one alone, 1 lines skipped" in it }, layout.notes.toString())
+    // What names no section alone, and why
+    assertEquals(listOf("@Hollow Oak/Chest: 2 locations of that path", "@Oak/Chest: no such location"), layout.idUnresolved)
+    assertEquals(3, layout.idResolved)
+    assertTrue(layout.notes.any { "for example: @Hollow Oak/Chest (2 locations of that path); @Oak/Chest (no such location)" in it }, layout.notes.toString())
   }
 
   @Test

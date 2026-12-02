@@ -138,9 +138,11 @@ A game's PopTracker pack (a zip, up to 64 MB) shows that game's own maps for its
 logic. Uploaded in *Tracker packs* (Administrators), kept by the gateway in `data/trackerpacks/<id>/` (the zip, the
 map images of the variant in use, and `pack.json`, which the tracker reads); `<id>` is the pack's `package_uid` (or
 name) and version. An upload is checked (a zip with a `manifest.json` that names the pack, at its top or in its one
-folder; no path out of it; at most 5,000 files and 512 MB unpacked; JSON and Lua files up to 8 MB, images up to
-32 MB) and refused with the reason; the same pack and version again asks before it is replaced (its game stays, it is
-out of use until switched on again).
+folder; no path out of it; at most 5,000 files and 512 MB unpacked; JSON (`.json`, `.jsonc`) and Lua files up to
+8 MB, images up to 32 MB) and refused with the reason; the same pack and version again asks before it is replaced (its
+game stays, it is out of use until switched on again). A pack prepared by an older gateway is prepared again by itself
+(at the gateway's start and when the packs are listed), its game, variant and use kept; until its game's locations
+can be read it keeps what it has.
 
 - **Its game:** suggested by the pack's `game_name` where an installed game of the newest release is named so
   (exactly, else ignoring case), marked *suggested* until confirmed; chosen from the installed games where there is
@@ -150,10 +152,10 @@ out of use until switched on again).
   taken before the root's.
 - **In use:** switched on by hand (that confirms the game), off after an upload; one pack per game, so switching one
   on switches another of the game off. *Delete* asks once more and removes its directory.
-- **What is read:** the maps (`maps.json`: name, image, `location_size`, `location_border_thickness`) and the
-  locations (their sections, places on the maps, `ref` and `parent`), in the files its Lua names
-  (`Tracker:AddMaps("…")`, `Tracker:AddLocations("…")`) or else the JSON files that look like them; comments and
-  trailing commas are fine. Only PNG, JPEG, WebP and GIF images (by their bytes), up to 25 megapixels; a map without
+- **What is read:** the maps (`maps.json` or `maps.jsonc`: name, image, `location_size`,
+  `location_border_thickness`) and the locations (their sections, places on the maps, `ref` and `parent`), in the
+  files its Lua names (`Tracker:AddMaps("…")`, `Tracker:AddLocations("…")`) or else the JSON files that look like
+  them; comments, trailing commas and numbers written as strings are fine. Only PNG, JPEG, WebP and GIF images (by their bytes), up to 25 megapixels; a map without
   one is kept without its image. Its Lua is never run; its ID table (`LOCATION_MAPPING`, numeric IDs and `@…`
   sections) is read as text. A section is linked to the game's location by that table, else by name (the section's,
   the location's where it is alone, or `Location - Section`, `Location: Section`, `Location Section`). What wasn't
