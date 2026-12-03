@@ -3,12 +3,14 @@ package net.eratiem.randogeddon.gateway
 import java.awt.image.BufferedImage
 import java.io.ByteArrayOutputStream
 import java.nio.file.Files
+import java.nio.file.attribute.PosixFilePermissions
 import java.util.Base64
 import javax.imageio.ImageIO
 import kotlin.io.path.exists
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
 import kotlin.io.path.readBytes
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -135,5 +137,56 @@ class GameIconsTest {
     assertTrue(after.icons.isEmpty())
     assertFalse(dir.resolve(icon.file).exists())
     assertFailsWith<GameIconProblem> { runBlocking { icons.remove(GameIconRemoval("Celeste")) } }
+  }
+
+  @Test
+  fun `a missing folder is made at the start, the gateway's own, and is no icons`() {
+    assertFalse(dir.exists())
+    assertNull(icons.prepare())
+    assertTrue(Files.isDirectory(dir))
+    assertEquals("rwxr-x---", PosixFilePermissions.toString(Files.getPosixFilePermissions(dir)))
+    assertEquals(Files.getOwner(dir.parent), Files.getOwner(dir))
+    assertTrue(runBlocking { icons.list() }.icons.isEmpty())
+  }
+
+  @Test
+  fun `an empty folder, a stray file in it or an index that doesn't read are no icons, and an upload still works`() {
+    Files.createDirectories(dir)
+    assertTrue(runBlocking { icons.list() }.icons.isEmpty())
+    dir.resolve("stray.txt").writeText("left here")
+    Files.createDirectory(dir.resolve("a folder"))
+    dir.resolve("index.json").writeText("{ not json")
+    assertTrue(runBlocking { icons.list() }.icons.isEmpty())
+    assertNull(upload("Celeste", image("png", 32, 32)).error)
+    assertEquals(listOf("Celeste"), runBlocking { icons.list() }.icons.map { it.game })
+  }
+
+  @Test
+  fun `the icons are there again after a restart`() {
+    upload("Celeste", image("png", 32, 32))
+    val again = GameIcons(dir)
+    assertNull(again.prepare())
+    assertEquals(listOf("Celeste"), runBlocking { again.list() }.icons.map { it.game })
+  }
+
+  @Test
+  fun `a folder that can't be made is reported at the start and fails the list, not quietly empty`() {
+    Files.createDirectories(dir.parent)
+    dir.writeText("a file where the folder should be")
+    assertTrue(icons.prepare()!!.contains("can't be made"))
+    assertFailsWith<Exception> { runBlocking { icons.list() } }
+  }
+
+  @Test
+  fun `a folder the gateway can't write is reported at the start`() {
+    Files.createDirectories(dir)
+    Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("r-xr-x---"))
+    try {
+      // Root writes anyway: nothing to report then
+      if (Files.isWritable(dir)) return
+      assertTrue(icons.prepare()!!.contains("can't be written"))
+    } finally {
+      Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString("rwxr-x---"))
+    }
   }
 }
