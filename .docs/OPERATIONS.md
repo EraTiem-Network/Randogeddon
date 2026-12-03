@@ -117,6 +117,11 @@ http:
   without both; the deploy sets a token if there is none); `MINECRAFT_SERVERS` at once, `MINECRAFT_MEMORY` for all of
   them together. The service mounts only `minecraft/` beside `data/` (owned by uid 1000; out of `data/` since
   0.23.7, which the gateway's user could change: the deploy moves an existing `data/minecraft/` there once).
+- **PopTracker (the tracker packs' own logic):** the gateway's image has a pinned PopTracker release
+  (`/opt/poptracker/`, GPL-3.0-only, its source in `/opt/poptracker/source/`), set by the image's `POPTRACKER`; empty
+  turns it off. It runs as Archipelago's user without a screen, one process per slot looked at (about 150 MB each),
+  `POPTRACKERS_AT_ONCE` at most (8), each ended `POPTRACKER_IDLE_MINUTES` after the last look (10), at
+  `POPTRACKER_FPS` frames a second (4); their homes are in `data/poptracker/`.
 - **The gateway's two users:** the gateway is uid 1000 and owns `data/`; Archipelago's processes (the game servers,
   generations, APWorld code) are uid 1100 and get only the session folders, which the gateway gives to group 1100
   at each start (the host needs no group of that number). Its container starts as root with `cap_add: [SETUID,

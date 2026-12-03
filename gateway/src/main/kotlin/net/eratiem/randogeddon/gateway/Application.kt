@@ -90,6 +90,13 @@ data class GatewayConfig(
           // Never the internal token: that one controls the gateway, this one only the minecraft service
           minecraftToken = server("minecraftToken").trim().takeIf { it != value("internal.token") }.orEmpty(),
           minecraftEula = server("minecraftEula").trim().equals("true", ignoreCase = true),
+          // Unset in an application.yaml of before: no PopTracker
+          popTracker = PopTrackerConfig(
+            binary = config.propertyOrNull("gateway.popTracker.binary")?.getString()?.trim().orEmpty(),
+            atOnce = config.propertyOrNull("gateway.popTracker.atOnce")?.getString()?.toIntOrNull()?.coerceAtLeast(1) ?: 8,
+            idleMillis = (config.propertyOrNull("gateway.popTracker.idleMinutes")?.getString()?.toLongOrNull()?.coerceAtLeast(1) ?: 10) * 60_000,
+            fps = config.propertyOrNull("gateway.popTracker.fps")?.getString()?.toIntOrNull()?.coerceIn(1, 30) ?: 4,
+          ),
         ),
         // Like the tracker's (the same setting); unset in an application.yaml of before: every peer's, as then
         trustedProxies = trustedProxies(config.propertyOrNull("gateway.trustedProxies")?.getString().orEmpty()),
@@ -123,6 +130,8 @@ data class GameServerSettings(
   val minecraftToken: String = "",
   /** The operator accepted Mojang's EULA for every hosted Minecraft server (`MINECRAFT_EULA=true`); else none runs. */
   val minecraftEula: Boolean = false,
+  /** The packs' own logic from PopTracker ([PopTrackers]); its program empty: none. */
+  val popTracker: PopTrackerConfig = PopTrackerConfig(""),
 )
 
 /**
@@ -282,6 +291,20 @@ fun main() {
     },
     locations = { game -> apworlds.locations(archipelago.newest, game) },
   )
+  // The packs' own logic: one PopTracker per slot looked at (its home under poptracker/, Archipelago's user's to write),
+  // ended when not looked at for a while
+  val popTrackers = PopTrackers(
+    options.popTracker,
+    options.dataDir.resolve("poptracker").also { it.toFile().mkdirs(); processUser?.passThrough(it) },
+  )
+  if (popTrackers.enabled) {
+    background.launch {
+      while (true) {
+        delay(60_000)
+        popTrackers.stopIdle()
+      }
+    }
+  }
   // The games' icons, shown where a game's initials were
   val gameIcons = GameIcons(options.dataDir.resolve("gameicons"))
   apworlds.beforeChange = generator::yieldBackground
@@ -395,6 +418,7 @@ fun main() {
     monitor.subscribe(ApplicationStopping) {
       // MultiServer saves on /exit; a container stop gives the gateway the time for that. Then the last counts.
       logic.stopAll()
+      popTrackers.stopAll()
       runBlocking {
         // All at once: each may take its stop time to save, and the container's stop time is for all of them together
         sessions.all().map { session -> launch { runCatching { session.server.stop() } } }.joinAll()

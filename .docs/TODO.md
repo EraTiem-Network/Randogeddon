@@ -209,6 +209,23 @@ phases (1 to 23) are in [DONE.md](DONE.md).
                   places were matched by name only; Pokémon Crystal and SM64 name their files through Lua (`..`, a
                   helper), The Witness's `game_name` isn't the game's; A Link to the Past's repository zip is 79 MB
                   (over the 64 MB limit)
+            - [ ] Step 1, PopTracker in the gateway (2026-12-03; the reader's part in DONE.md): `kotlin.Dockerfile`'s
+                  `poptracker` stage fetches the pinned release and its source by their checksums into
+                  `/opt/poptracker/` (its `cacert.pem` removed), the gateway image adds SDL2, SDL2_image and SDL2_ttf
+                  and sets `POPTRACKER`; `PopTrackers.kt` writes a pack's run copy (our `poptracker/randogeddon.lua`
+                  before its `init.lua`, its sections with their visibility rules, no `versions_url`) and starts, reads,
+                  caps (`POPTRACKERS_AT_ONCE`) and ends (`POPTRACKER_IDLE_MINUTES`) one PopTracker per slot as
+                  Archipelago's user, at `POPTRACKER_FPS`. Tested with a stand-in program; our Lua file tried with the
+                  real PopTracker 0.36.0 on Ship of Harkinian's run copy made by the gateway's code (1015 sections, their
+                  levels and visibility, 6% of a core at 4 frames a second). Not tried (no Docker here): the image's
+                  build, PopTracker on Debian 12's SDL libraries, whether it falls back to the system's certificates
+                  without its own bundle (its pack list and update requests: to be cut off by the network as well), the
+                  run as Archipelago's user. Not used yet: step 2 calls it (where the run copy is written and made
+                  readable for Archipelago's user, and the game server's address and the slot are given)
+            - [ ] Step 2: the pack's logic on the slot's map (`GET /api/sessions/{id}/player/{slot}/pack/logic`, the
+                  pack's first with a switch to ours, its states and visibility) and in the slot's available checks
+                  where PopTracker runs
+            - [ ] Step 3: the pack's item grid (its layouts and item images, with the items' states from PopTracker)
 - [ ] Game icons in place of the initials square (board task, 2026-12-02): built (in DONE.md). Decided by the user
       on 2026-12-02: kept in `data/gameicons/` through the gateway; besides every GameChip also the feed lines;
       4 MB and 2048×2048 at most, "larger and 'compact' it to a standard size for each view" (made 128 pixels on

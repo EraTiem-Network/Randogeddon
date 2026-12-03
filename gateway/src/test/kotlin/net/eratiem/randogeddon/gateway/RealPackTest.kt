@@ -14,6 +14,7 @@ import org.junit.Assume.assumeTrue
  *
  * The game's real locations aren't at hand here: a stand-in table of the pack's own ID table's IDs (`L<id>` each)
  * tries the way by ID from end to end. The way by name needs the game's locations (the gateway's own, live).
+ * With `REAL_PACK_RUN` set to a folder, the copy PopTracker would run on ([runCopy]) is written there too.
  */
 class RealPackTest {
   @Test
@@ -51,6 +52,12 @@ class RealPackTest {
       )
       layout.idUnresolved.take(10).forEach { out.appendLine("  $it") }
       out.appendLine("Placed: ${layout.placed} of ${layout.locations}; sections without a check found: ${layout.unmatched}")
+      out.appendLine("Sections for PopTracker: ${layout.sections.size}, ${layout.sections.count { it.visibility.isNotEmpty() }} with visibility rules")
+      // REAL_PACK_RUN: the copy PopTracker runs on, of the first variant, in that folder (to try with PopTracker itself)
+      System.getenv("REAL_PACK_RUN")?.ifBlank { null }?.takeIf { variant == pack.variants.first() }?.let { run ->
+        runCopy(pack.bytes, pack.root, variant.key, layout.sections, File(run).toPath())
+        out.appendLine("Run copy: $run")
+      }
       out.appendLine("Notes:")
       layout.notes.forEach { out.appendLine("  $it") }
     }
