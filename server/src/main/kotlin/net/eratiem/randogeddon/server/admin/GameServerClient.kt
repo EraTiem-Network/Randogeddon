@@ -70,6 +70,9 @@ private const val LOCKS_TIMEOUT_MS = 5_000L
 /** The gateway didn't answer as expected; [status] for the admin panel (502 when it can't be reached at all). */
 class GameServerUnavailable(val status: HttpStatusCode, message: String) : Exception(message)
 
+/** The gateway answered 404 for [path], a route it should have: it is older than the tracker (or not the one deployed). */
+class GatewayLacksRoute(val path: String) : Exception("The gateway has no $path: it is older than the tracker")
+
 /**
  * The gateway's internal API (gateway/.../InternalApi.kt): each session's game server (state, start/stop/restart, its
  * log and console), generating a session's seed, deleting its files, its spoiler log and its slots' files; the
@@ -122,7 +125,7 @@ class GameServerClient(private val config: TrackerConfig) : GameIconGateway {
   }
 
   /** The gateway's own version. */
-  suspend fun gatewayVersion(): String = call { http.get("${config.gameServerApi}/internal/version") { auth() } }.trim()
+  override suspend fun gatewayVersion(): String = call { http.get("${config.gameServerApi}/internal/version") { auth() } }.trim()
 
   /** Generates session [id]'s seed (served once its game server starts). Takes up to minutes. */
   suspend fun generate(id: String, request: GenerateRequest): GenerateResult = call {
@@ -275,18 +278,37 @@ class GameServerClient(private val config: TrackerConfig) : GameIconGateway {
     .let { ApiJson.decodeFromString(TrackerPackList.serializer(), it) }
 
   /** The games' icons, as the gateway keeps them. */
-  override suspend fun gameIcons(): GameIconIndex = call { http.get("${config.gameServerApi}/internal/gameicons") { auth() } }
-    .let { ApiJson.decodeFromString(GameIconIndex.serializer(), it) }
+  override suspend fun gameIcons(): GameIconIndex = gameIconCall("/internal/gameicons") {
+    http.get("${config.gameServerApi}/internal/gameicons") { auth() }
+  }.let { ApiJson.decodeFromString(GameIconIndex.serializer(), it) }
 
   /** A game's icon taken in (new or replacing its one), or why not. */
-  override suspend fun uploadGameIcon(upload: GameIconUpload): GameIconResult = library {
+  override suspend fun uploadGameIcon(upload: GameIconUpload): GameIconResult = gameIconCall("/internal/gameicons") {
     postJson("${config.gameServerApi}/internal/gameicons", GameIconUpload.serializer(), upload, timeoutMs = 60_000L)
   }.let { ApiJson.decodeFromString(GameIconResult.serializer(), it) }
 
   /** A game's icon removed; the icons after (a game without one: a refusal). */
-  override suspend fun removeGameIcon(removal: GameIconRemoval): GameIconIndex = library {
+  override suspend fun removeGameIcon(removal: GameIconRemoval): GameIconIndex = gameIconCall("/internal/gameicons/remove") {
     postJson("${config.gameServerApi}/internal/gameicons/remove", GameIconRemoval.serializer(), removal, timeoutMs = 60_000L)
   }.let { ApiJson.decodeFromString(GameIconIndex.serializer(), it) }
+
+  /**
+   * A game icons' call: a 404 is a gateway without the route ([GatewayLacksRoute]: older than the tracker), a 400 its
+   * refusal with the reason, any other failure a [SessionProblem] with the status and the gateway's message.
+   */
+  private suspend fun gameIconCall(path: String, block: suspend () -> HttpResponse): String {
+    val response = request(block)
+    if (response.status.isSuccess()) return response.bodyAsText()
+    val message = runCatching { ApiJson.decodeFromString(ApiError.serializer(), response.bodyAsText()).message }.getOrNull()
+    when (response.status) {
+      HttpStatusCode.NotFound -> throw GatewayLacksRoute(path)
+      HttpStatusCode.BadRequest -> throw SessionProblem(HttpStatusCode.BadRequest, Refusal(Problem.GATEWAY_REFUSED, detail = message))
+      else -> throw SessionProblem(
+        HttpStatusCode.BadGateway,
+        Refusal.of(Problem.GATEWAY_ANSWERED, "status" to response.status.value, detail = message),
+      )
+    }
+  }
 
   /** Stops session [id]'s game server; its files go to the gateway's `old/`, or for good ([purge]). */
   suspend fun delete(id: String, purge: Boolean): Boolean =
