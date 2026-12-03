@@ -1464,6 +1464,23 @@
       ]
     },
     {
+      "type": "net.eratiem.randogeddon.shared.PopTrackerReport",
+      "fields": [
+        {
+          "name": "Companion"
+        }
+      ]
+    },
+    {
+      "type": "net.eratiem.randogeddon.shared.PopTrackerReport$Companion",
+      "methods": [
+        {
+          "name": "serializer",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "net.eratiem.randogeddon.shared.ApworldUpload",
       "fields": [
         {

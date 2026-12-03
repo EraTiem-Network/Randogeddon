@@ -48,7 +48,11 @@ import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.GameServerStatus
 import net.eratiem.randogeddon.shared.trustedProxies
 import org.slf4j.LoggerFactory
+import java.net.InetAddress
+import java.net.ServerSocket
 import java.nio.file.Path
+import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteRecursively
 import kotlin.time.Duration.Companion.seconds
 import io.ktor.client.plugins.websocket.WebSockets as ClientWebSockets
 import kotlin.time.Duration.Companion.minutes
@@ -93,9 +97,10 @@ data class GatewayConfig(
           // Unset in an application.yaml of before: no PopTracker
           popTracker = PopTrackerConfig(
             binary = config.propertyOrNull("gateway.popTracker.binary")?.getString()?.trim().orEmpty(),
-            atOnce = config.propertyOrNull("gateway.popTracker.atOnce")?.getString()?.toIntOrNull()?.coerceAtLeast(1) ?: 8,
+            atOnce = config.propertyOrNull("gateway.popTracker.atOnce")?.getString()?.toIntOrNull()?.coerceAtLeast(1) ?: 4,
             idleMillis = (config.propertyOrNull("gateway.popTracker.idleMinutes")?.getString()?.toLongOrNull()?.coerceAtLeast(1) ?: 10) * 60_000,
             fps = config.propertyOrNull("gateway.popTracker.fps")?.getString()?.toIntOrNull()?.coerceIn(1, 30) ?: 4,
+            port = config.propertyOrNull("gateway.popTracker.port")?.getString()?.toIntOrNull()?.coerceIn(0, 65535) ?: 0,
           ),
         ),
         // Like the tracker's (the same setting); unset in an application.yaml of before: every peer's, as then
@@ -197,6 +202,26 @@ fun main() {
   suspend fun rulesOf(session: SessionGameServer): SleepRules =
     session.room.seedName()?.let { seed -> runCatching { setups.idleRules(seed) }.getOrElse { return SleepRules(keepRunning = true) } }
       ?.let { SleepRules(it.keepRunning, it.hosted, it.direct) } ?: SleepRules()
+  // The packs' own logic: one PopTracker per slot looked at, ended when not looked at for a while and with its game
+  // server. Under poptracker/ (Archipelago's user passes through, PopTracker runs as it): their homes (its to write) and
+  // the packs' copies (its to read), both made anew at each start (nothing runs then)
+  val popTrackerDir = options.dataDir.resolve("poptracker")
+  val popTrackerHomes = popTrackerDir.resolve("homes")
+  val popTrackerCopies = popTrackerDir.resolve("packs")
+  // The forwarding entry PopTracker connects to, on 127.0.0.1 alone: its port as set, else a free one
+  val popTrackerPort = options.popTracker.port.takeIf { it > 0 }
+    ?: ServerSocket(0, 1, InetAddress.getLoopbackAddress()).use { it.localPort }
+  val popTrackers = PopTrackers(options.popTracker, popTrackerHomes, entryUrl = { "ws://127.0.0.1:$popTrackerPort/$POPTRACKER_PATH/$it" })
+  if (popTrackers.enabled) {
+    runCatching {
+      for (folder in listOf(popTrackerHomes, popTrackerCopies)) {
+        @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+        folder.deleteRecursively()
+        folder.createDirectories()
+      }
+      for (folder in listOf(popTrackerDir, popTrackerHomes, popTrackerCopies)) processUser?.passThrough(folder)
+    }.onFailure { logger.warn("Could not prepare PopTracker's folders in {}: {}", popTrackerDir, it.message) }
+  }
   // What happens on the game servers, heard here and kept for the tracker
   val eventStore = SessionEventStore(database)
   val events = SessionEvents(eventStore, http, background)
@@ -227,6 +252,8 @@ fun main() {
             room.seedName()?.let { seed -> count { times.stopped(seed) } }
             events.ended(id)
             logic.serverEnded(id)
+            // Its PopTrackers end with it (it sleeps, stops or crashed): they never keep it running
+            popTrackers.stopSession(id)
           },
           // A finished session stays stopped, also after a gateway restart, until it is reopened
           refuse = { seed ->
@@ -291,12 +318,7 @@ fun main() {
     },
     locations = { game -> apworlds.locations(archipelago.newest, game) },
   )
-  // The packs' own logic: one PopTracker per slot looked at (its home under poptracker/, Archipelago's user's to write),
-  // ended when not looked at for a while
-  val popTrackers = PopTrackers(
-    options.popTracker,
-    options.dataDir.resolve("poptracker").also { it.toFile().mkdirs(); processUser?.passThrough(it) },
-  )
+  val popTrackerReports = PopTrackerReports(sessions, trackerPacks, popTrackers, popTrackerCopies)
   if (popTrackers.enabled) {
     background.launch {
       while (true) {
@@ -329,6 +351,13 @@ fun main() {
     configure = {
       connector { port = config.port }
       connector { port = config.internalPort }
+      // The gateway's PopTrackers' way to their game servers: on this host's own address alone, never published
+      if (popTrackers.enabled) {
+        connector {
+          host = "127.0.0.1"
+          port = popTrackerPort
+        }
+      }
     },
   ) {
     // Behind Traefik: the host the player connected to (X-Forwarded-Host) and their address (for the log)
@@ -412,7 +441,27 @@ fun main() {
       }
       // Never published or routed by Traefik: only the tracker reaches it, inside the compose network
       localPort(config.internalPort) {
-        internalApi(config.internalToken, sessions, archipelago, generator, apworlds, dirs, uploadedSeeds, logic, minecraft, trackerPacks, gameIcons)
+        internalApi(
+          config.internalToken, sessions, archipelago, generator, apworlds, dirs, uploadedSeeds, logic, minecraft, trackerPacks, gameIcons,
+          popTrackerReports,
+        )
+      }
+      // A PopTracker of the gateway's, with its run's key: on to its slot's game server while it runs (PopTrackerEntry.kt).
+      // Its connector is on 127.0.0.1; a peer that isn't this host's own is closed all the same
+      if (popTrackers.enabled) {
+        localPort(popTrackerPort) {
+          webSocket("/$POPTRACKER_PATH/{key}") {
+            if (!isLoopback(call.request.local.remoteAddress)) {
+              close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Not here"))
+              return@webSocket
+            }
+            popTrackerEntry(http, popTrackers, call.parameters["key"].orEmpty()) { id ->
+              sessions.get(id)?.takeIf { it.server.state.status == GameServerStatus.RUNNING }?.let { session ->
+                session.port?.let { GameServerAddress("ws://localhost:$it", session.server.roomPassword) }
+              }
+            }
+          }
+        }
       }
     }
     monitor.subscribe(ApplicationStopping) {

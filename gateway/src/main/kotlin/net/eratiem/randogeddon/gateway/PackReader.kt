@@ -13,10 +13,12 @@ import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.doubleOrNull
 import kotlinx.serialization.json.longOrNull
 import net.eratiem.randogeddon.shared.PackPlace
+import net.eratiem.randogeddon.shared.PackTab
 
-// A PopTracker pack read as data, by its documented format (PopTracker's doc/PACKS.md): its manifest, its maps and its
-// locations with where they are on the maps. Nothing of it runs: its Lua is only searched for the calls that name its
-// maps and locations files and for its table of Archipelago location IDs. No code of PopTracker is used.
+// A PopTracker pack read as data, by its documented format (PopTracker's doc/PACKS.md): its manifest, its maps, its
+// locations with where they are on the maps, and its layouts' tabs. Nothing of it runs: its Lua is only searched for the
+// calls that name its maps, locations and layouts files, for its table of Archipelago location IDs and for the numbers
+// it assigns to names. No code of PopTracker is used.
 
 /** A tracker pack that can't be taken, or a change to one that can't be made: what to tell the Administrator. */
 class TrackerPackProblem(message: String) : Exception(message)
@@ -55,8 +57,12 @@ private const val MAX_NOTES = 40
  * change of what it reads or how (a pack prepared by an older reader is prepared again by itself, [TrackerPacks]).
  * 1: `.jsonc` files read as JSON, numbers written as strings taken, a place's map found in other case.
  * 2: the ID table also as `Locations.MAPPING`.
+ * 3: the ID table's keys also as a name the Lua assigns a number (`[BASE + 1]`), locations without a name taken (as
+ * PopTracker takes them), and the tabs of the pack's layouts with the maps each one shows.
+ * 4: each matched location's section code (`PreparedPack.checkSections`), for the pack's own logic from PopTracker: a
+ * prepared file without them would show no level of the pack's on its map.
  */
-internal const val PACK_READER = 2
+internal const val PACK_READER = 4
 
 /**
  * PopTracker's JSON: comments (`//`, `/* */`) and trailing commas are common in packs, as are keys a reader doesn't know.
@@ -270,10 +276,20 @@ private fun JsonElement?.texts(): List<String> =
 /** A call with one string literal (either quote) and nothing more: `"maps/" .. name` is no file this reader can tell. */
 private val ADD_MAPS = Regex("""Tracker\s*:\s*AddMaps\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\)""")
 private val ADD_LOCATIONS = Regex("""Tracker\s*:\s*AddLocations\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\)""")
+private val ADD_LAYOUTS = Regex("""Tracker\s*:\s*AddLayouts\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\)""")
 private val LUA_BLOCK = Regex("""\[(=*)\[""")
 /** The ID table's start: `LOCATION_MAPPING = {` as most packs name it, or `Locations.MAPPING = {` (Ship of Harkinian's). */
 private val MAPPING_START = Regex("""(?:\bLOCATION_MAPPING|\bLocations\s*\.\s*MAPPING)\s*=\s*\{""")
-private val MAPPING_KEY = Regex("""\[\s*(0[xX][0-9A-Fa-f]+|\d+)\s*]\s*=\s*""")
+/** A Lua number as the ID table's keys and the names' numbers are written: decimal, or hex with `0x`. */
+private const val LUA_INTEGER = """0[xX][0-9A-Fa-f]+|\d+"""
+private const val LUA_NAME = """[A-Za-z_]\w*"""
+/** An ID table's key: `[7001]`, `[NAME + 1]`, `[NAME - 1]`, `[1 + NAME]` or `[NAME]`. */
+private val MAPPING_KEY = Regex(
+  """\[\s*(?:($LUA_INTEGER)|($LUA_NAME)\s*([+-])\s*($LUA_INTEGER)|($LUA_INTEGER)\s*\+\s*($LUA_NAME)|($LUA_NAME))\s*]\s*=\s*""",
+)
+/** A name assigned at the start of a line (`local` before it or not), with what is assigned (to the line's end). */
+private val LUA_ASSIGNMENT = Regex("""(?m)^[ \t]*(?:local[ \t]+)?($LUA_NAME)[ \t]*=(?!=)[ \t]*(.*?)[ \t;]*$""")
+private val LUA_NUMBER = Regex("^(?:$LUA_INTEGER)$")
 private val LUA_STRING = Regex(""""((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'""")
 
 /**
@@ -324,19 +340,52 @@ internal fun withoutLuaComments(lua: String): String {
  * The files a pack's Lua names in `Tracker:AddMaps("…")` (or, with [locations], `Tracker:AddLocations("…")`), with
  * a string literal (either quote); in the order of its Lua files (by path) and of the calls in each.
  */
-internal fun declaredFiles(luas: Map<String, String>, locations: Boolean): List<String> {
-  val call = if (locations) ADD_LOCATIONS else ADD_MAPS
-  return luas.entries.sortedBy { it.key }.flatMap { (_, lua) -> call.findAll(withoutLuaComments(lua)).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }.toList() }
+internal fun declaredFiles(luas: Map<String, String>, locations: Boolean): List<String> =
+  declaredFiles(luas, if (locations) ADD_LOCATIONS else ADD_MAPS)
+
+private fun declaredFiles(luas: Map<String, String>, call: Regex): List<String> =
+  luas.entries.sortedBy { it.key }.flatMap { (_, lua) -> call.findAll(withoutLuaComments(lua)).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }.toList() }
+
+/**
+ * The names a pack's Lua assigns a number to (`BASE_ID = 7000`, `local BASE_ID = 0x1B58`, at the start of a line), for
+ * an ID table's keys ([idTable]): [numbers] those assigned one number (as often as it may be), [unclear] the others
+ * (assigned different numbers, or anything but a number), with why. A name the Lua never assigns is in neither.
+ */
+internal data class LuaConstants(val numbers: Map<String, Long> = emptyMap(), val unclear: Map<String, String> = emptyMap()) {
+  /** Why [name] has no number. */
+  fun why(name: String): String = unclear[name] ?: "never assigned a number"
 }
+
+/** What [luas] (their texts, comments aside) assign to names, read as [LuaConstants]. */
+internal fun luaConstants(luas: Iterable<String>): LuaConstants {
+  val numbers = mutableMapOf<String, MutableSet<Long>>()
+  val other = mutableSetOf<String>()
+  for (lua in luas) for (match in LUA_ASSIGNMENT.findAll(withoutLuaComments(lua))) {
+    val name = match.groupValues[1]
+    val value = match.groupValues[2]
+    // `name = 1,` is a table's field, not a name of the Lua's own
+    if (value.endsWith(",")) continue
+    val number = value.takeIf { LUA_NUMBER.matches(it) }?.let(::luaInteger)
+    if (number == null) other += name else numbers.getOrPut(name) { linkedSetOf() } += number
+  }
+  val unclear = linkedMapOf<String, String>()
+  other.forEach { unclear[it] = "assigned other than a number" }
+  numbers.filterValues { it.size > 1 }.keys.filter { it !in unclear }.forEach { unclear[it] = "assigned ${numbers.getValue(it).size} different numbers" }
+  return LuaConstants(numbers.filter { it.key !in unclear }.mapValues { it.value.single() }, unclear)
+}
+
+private fun luaInteger(text: String): Long? = if (text.startsWith("0x", ignoreCase = true)) text.drop(2).toLongOrNull(16) else text.toLongOrNull()
 
 /**
  * A pack's table of Archipelago location IDs (`LOCATION_MAPPING = { [7001] = {"@Area/Location/Section"}, … }`): per ID
- * the `@` strings of its entry (several where it names several sections). Only numeric keys; a line of the table that
- * isn't such an entry, or names no section, is counted in [skipped].
+ * the `@` strings of its entry, at any depth of its braces (several where it names several sections; its other strings
+ * aren't taken). A key is a number, or a name [constants] knows the number of, plus or minus a number
+ * (`[BASE + 1]`); a line of the table that isn't such an entry, or names no section, is counted in [skipped], and the
+ * names its keys use that have no number are in [unresolved] (with why).
  */
-internal data class IdTable(val entries: List<Pair<Long, List<String>>>, val skipped: Int)
+internal data class IdTable(val entries: List<Pair<Long, List<String>>>, val skipped: Int, val unresolved: Map<String, String> = emptyMap())
 
-internal fun idTable(lua: String): IdTable? {
+internal fun idTable(lua: String, constants: LuaConstants = LuaConstants()): IdTable? {
   val code = withoutLuaComments(lua)
   val start = MAPPING_START.find(code) ?: return null
   val open = start.range.last
@@ -344,6 +393,9 @@ internal fun idTable(lua: String): IdTable? {
   val body = code.substring(open + 1, close)
   val entries = mutableListOf<Pair<Long, List<String>>>()
   var skipped = 0
+  val unresolved = linkedMapOf<String, String>()
+  /** [name]'s number; `null` (and [unresolved] told) where it has none. */
+  fun number(name: String): Long? = constants.numbers[name] ?: null.also { unresolved.getOrPut(name) { constants.why(name) } }
   // Where the entries taken are: a line with an `=` outside all of them is one this reader doesn't take
   val covered = mutableListOf<IntRange>()
   var at = 0
@@ -356,7 +408,13 @@ internal fun idTable(lua: String): IdTable? {
       else -> LUA_STRING.matchAt(body, from)?.range?.last ?: key.range.last
     }
     val value = body.substring(from, end + 1)
-    val id = key.groupValues[1].let { if (it.startsWith("0x", ignoreCase = true)) it.drop(2).toLongOrNull(16) else it.toLongOrNull() }
+    val g = key.groupValues
+    val id = when {
+      g[1].isNotEmpty() -> luaInteger(g[1])
+      g[2].isNotEmpty() -> number(g[2])?.let { base -> luaInteger(g[4])?.let { if (g[3] == "+") base + it else base - it } }
+      g[6].isNotEmpty() -> number(g[6])?.let { base -> luaInteger(g[5])?.let { base + it } }
+      else -> number(g[7])
+    }
     val strings = LUA_STRING.findAll(value).map { it.groupValues[1].ifEmpty { it.groupValues[2] } }.filter { it.startsWith("@") }.toList()
     if (id == null || strings.isEmpty()) skipped++ else entries += id to strings
     covered += key.range.first..end
@@ -368,7 +426,18 @@ internal fun idTable(lua: String): IdTable? {
     offset += line.length + 1
     if ('=' in line && covered.none { it.first <= range.last && range.first <= it.last }) skipped++
   }
-  return IdTable(entries, skipped)
+  return IdTable(entries, skipped, unresolved)
+}
+
+/**
+ * The ID tables of [variant]'s Lua files (its folder's and the root's, by path), their keys' names resolved with what
+ * all of those files assign ([luaConstants]).
+ */
+internal fun PackContents.idTables(variant: String): List<IdTable> {
+  val luas = texts.filter { (path, _) -> isLua(path) && !elsewhere(path, variant) }.toSortedMap().values
+  if (luas.none { MAPPING_START.containsMatchIn(it) }) return emptyList()
+  val constants = luaConstants(luas)
+  return luas.mapNotNull { idTable(it, constants) }
 }
 
 /** The index of the `}` that closes the `{` at [open] in Lua [code] (braces in strings don't count); `null`: none. */
@@ -434,8 +503,17 @@ internal class PackLayout(
   val idResolved: Int = 0,
   /** The ID table's `@` strings that name no section alone, each once, with why (in the table's order). */
   val idUnresolved: List<String> = emptyList(),
+  /** The names the ID table's keys use that have no number ([LuaConstants]), each once, with why. */
+  val idNames: List<String> = emptyList(),
+  /** The tabs of the variant's layouts that show some of its maps ([tabsOf]). */
+  val tabs: List<PackTab> = emptyList(),
   /** Every section of the variant's locations (no `ref`), for PopTracker's run ([PopTrackers]). */
   val sections: List<PackSection> = emptyList(),
+  /**
+   * Each Archipelago location (name) matched, with the code of the section it was matched to first ([PackSection.code]):
+   * the ID table's first, in the table's order, else the one found by name.
+   */
+  val checkSections: Map<String, String> = emptyMap(),
 )
 
 /**
@@ -470,15 +548,23 @@ private fun PackContents.visibleJson(variant: String): List<String> {
     .filter { it != "manifest.json" }.sorted()
 }
 
+/** The kinds of JSON files a pack's Lua names, each by its call (`Tracker:AddMaps("…")`). */
+private enum class PackFileKind(val call: Regex, private val label: String) {
+  MAPS(ADD_MAPS, "maps file"),
+  LOCATIONS(ADD_LOCATIONS, "locations file"),
+  LAYOUTS(ADD_LAYOUTS, "layouts file");
+
+  override fun toString() = label
+}
+
 /**
  * The files of one kind [variant] has: the ones its Lua names (where they are there), else the JSON files that look
  * like it ([looksLike]); notes for named ones that aren't there, or weren't read (no JSON file, or one too large: its
  * own note says so), and for the files taken by their content instead.
  */
-private fun PackContents.filesOf(variant: String, locations: Boolean, notes: MutableList<String>, looksLike: (JsonElement) -> Boolean): List<String> {
+private fun PackContents.filesOf(variant: String, kind: PackFileKind, notes: MutableList<String>, looksLike: (JsonElement) -> Boolean): List<String> {
   val luas = texts.filterKeys { isLua(it) && !elsewhere(it, variant) }
-  val named = declaredFiles(luas, locations).distinct()
-  val kind = if (locations) "locations file" else "maps file"
+  val named = declaredFiles(luas, kind.call).distinct()
   val found = named.mapNotNull { path ->
     val file = find(path, variant)
     when {
@@ -507,7 +593,7 @@ private fun looksLikeLocations(element: JsonElement): Boolean = element is JsonA
 /** The maps of [variant], in the order of its maps files and of each one's list (a second map of a name is left out). */
 internal fun PackContents.mapsOf(variant: String, notes: MutableList<String> = mutableListOf()): List<PackMapDef> {
   val maps = linkedMapOf<String, PackMapDef>()
-  for (file in filesOf(variant, locations = false, notes, ::looksLikeMaps)) {
+  for (file in filesOf(variant, PackFileKind.MAPS, notes, ::looksLikeMaps)) {
     val list = json(file) as? JsonArray ?: continue
     for (entry in list) {
       val map = entry as? JsonObject ?: continue
@@ -525,8 +611,8 @@ internal fun PackContents.mapsOf(variant: String, notes: MutableList<String> = m
  * [variant]'s maps and places, matched with [table] (the game's locations, name to ID; `null`: no game). A location's
  * ID is the path of names from the top of its file (its `parent`, where it names one, instead of the one above it in
  * the file), joined with `/`. Its sections are linked to Archipelago's locations: by the pack's ID table first
- * ([idTable]: `@Area/Location/Section` names the section `Section` of the location whose ID ends with
- * `Area/Location`), then, for the sections it didn't reach, by name: the section's own, the location's (where it is
+ * ([idTable]: `@Area/Location/Section` names the section `Section` of the location whose ID is `Area/Location`, else
+ * of the only one whose ID ends with it), then, for the sections it didn't reach, by name: the section's own, the location's (where it is
  * the location's only section, or its only unnamed one), then `Location - Section`, `Location: Section`,
  * `Location Section`. A section with `ref` stands for the section it names. A place on a map shows its location's
  * sections (not its children's: they have places of their own), on the map its `map` names (exactly, else the one
@@ -540,15 +626,12 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
   val notes = this.notes.toMutableList()
   val maps = mapsOf(variant, notes)
   val locs = mutableListOf<Loc>()
-  var nameless = 0
   fun read(element: JsonElement, parent: Loc?, depth: Int) {
     val fields = element as? JsonObject ?: return
     if (depth > MAX_DEPTH) return
-    val name = fields.text("name")
-    if (name == null) {
-      nameless++
-      return
-    }
+    // A location without a name is one all the same (PopTracker shows it, its ID ending with `/`): packs leave the
+    // name out of places that only show sections of other locations (`ref`)
+    val name = fields.text("name").orEmpty()
     val spots = (fields["map_locations"] as? JsonArray).orEmpty().mapNotNull { spot ->
       val at = spot as? JsonObject ?: return@mapNotNull null
       val map = at.text("map") ?: return@mapNotNull null
@@ -564,10 +647,9 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
     }
     (fields["children"] as? JsonArray).orEmpty().forEach { read(it, loc, depth + 1) }
   }
-  for (file in filesOf(variant, locations = true, notes, ::looksLikeLocations)) {
+  for (file in filesOf(variant, PackFileKind.LOCATIONS, notes, ::looksLikeLocations)) {
     (json(file) as? JsonArray)?.forEach { read(it, null, 0) }
   }
-  if (nameless > 0) notes += "$nameless locations without a name were left out"
 
   // IDs by the file's tree, then each `parent` taken where it names one location (not one below it)
   fun ids() = locs.forEach { loc ->
@@ -582,9 +664,11 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
   }
   ids()
   var byName = locs.groupBy { it.name }
+  /** The locations [path] names: the one of that ID (as PopTracker looks first), else those whose ID ends with it. */
   fun located(path: String): List<Loc> {
     val clean = path.removePrefix("@").trim('/')
-    return byName[clean.substringAfterLast('/')].orEmpty().filter { it.id == clean || it.id.endsWith("/$clean") }
+    val found = byName[clean.substringAfterLast('/')].orEmpty().filter { it.id == clean || it.id.endsWith("/$clean") }
+    return found.filter { it.id == clean }.ifEmpty { found }
   }
   var unparented = 0
   locs.filter { it.parentKey != null }.forEach { loc ->
@@ -610,8 +694,9 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
   }
 
   // The pack's ID table: each of its `@` strings looked up, the game's IDs or not
-  val tables = texts.filter { (path, _) -> isLua(path) && !elsewhere(path, variant) }.toSortedMap().values.mapNotNull(::idTable)
+  val tables = idTables(variant)
   val idEntries = tables.flatMap { it.entries }
+  val idNames = linkedMapOf<String, String>().apply { tables.forEach { putAll(it.unresolved) } }
   val targets = mutableMapOf<String, Sec?>()
   val idUnresolved = linkedMapOf<String, String>()
   for (string in idEntries.flatMap { it.second }) {
@@ -622,6 +707,8 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
   }
 
   val checks = locs.flatMap { it.sections }.filter { it.ref == null && it.checks > 0 }
+  // Each Archipelago location's first section (a `ref` section is never linked itself: it stands for the one it names)
+  val firstSection = linkedMapOf<String, Sec>()
   if (table != null) {
     val names = table.keys
     val byId = table.entries.associate { (name, id) -> id to name }
@@ -643,12 +730,14 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
           missed += string
         } else {
           target.links += name
+          firstSection.putIfAbsent(name, target)
         }
       }
     }
     if (tables.isNotEmpty()) {
       notes += "Its ID table: ${idEntries.size} entries; $unknownIds IDs not of the game, $notFound sections not found or not " +
-        "one alone, $skipped lines skipped"
+        "one alone, $skipped lines skipped" +
+        (if (idNames.isEmpty()) "" else " (keys by a name without a number: " + idNames.entries.take(5).joinToString("; ") { (name, why) -> "$name, $why" } + ")")
       if (missed.isNotEmpty()) {
         notes += "Not found or not one alone, for example: " + missed.take(3).joinToString("; ") { "$it (${idUnresolved[it]})" }
       }
@@ -664,7 +753,10 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
         name != null -> listOf("${loc.name} - $name", "${loc.name}: $name", "${loc.name} $name").firstOrNull { it in names }
         else -> null
       }
-      found?.let { sec.links += it }
+      found?.let {
+        sec.links += it
+        firstSection.putIfAbsent(it, sec)
+      }
     }
   }
 
@@ -695,6 +787,7 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
     )
   }
   if (unknownMaps.isNotEmpty()) notes += "Places on maps this variant doesn't have: ${unknownMaps.take(5).joinToString(", ")}"
+  val tabs = tabsOf(variant, maps, notes)
   unparsed().forEach { (file, why) -> notes += "$file doesn't parse, left out: $why" }
   if (maps.isEmpty()) notes += "No maps found for this variant"
   val laid = maps.map { map ->
@@ -715,13 +808,116 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
     idStrings = idEntries.sumOf { it.second.size },
     idResolved = idEntries.count { (_, strings) -> strings.all { targets[it] != null } },
     idUnresolved = idUnresolved.map { (string, why) -> "$string: $why" },
+    idNames = idNames.map { (name, why) -> "$name: $why" },
+    tabs = tabs,
     sections = locs.flatMap { loc ->
       val above = generateSequence(loc) { it.parent }.take(MAX_DEPTH + 1).map { it.visibility }.filter { it.isNotEmpty() }.toList()
       loc.sections.filter { it.ref == null }.map { sec ->
-        PackSection("@${loc.id}/${sec.name.orEmpty()}", (above + listOf(sec.visibility)).filter { it.isNotEmpty() })
+        PackSection(codeOf(sec), (above + listOf(sec.visibility)).filter { it.isNotEmpty() })
       }
     },
+    checkSections = firstSection.mapValues { (_, sec) -> codeOf(sec) },
   )
+}
+
+/** A section's code as PopTracker names it: `@`, its location's ID, `/`, its name (empty where it has none). */
+private fun codeOf(sec: Sec): String = "@${sec.loc.id}/${sec.name.orEmpty()}"
+
+// ---------------------------------------------------------------------------------------------------------- layouts
+
+/** How deep a layout's nodes are followed at most, and how many are looked at in all (a loop's work isn't done). */
+private const val MAX_LAYOUT_DEPTH = 128
+private const val MAX_LAYOUT_NODES = 100_000
+
+/**
+ * The layouts of a layouts file by their names, as PopTracker's `Tracker:AddLayouts` takes them: each of its keys with
+ * a node (an object with a `type`), or of its `layouts` (older packs'), or the file as one node with `content` (an older
+ * pack's broadcast view, `tracker_broadcast`).
+ */
+private fun layoutsIn(element: JsonElement): Map<String, JsonObject> {
+  val fields = element as? JsonObject ?: return emptyMap()
+  (fields["layouts"] as? JsonObject)?.let { return layoutNodes(it) }
+  if (fields.text("type") != null && "content" in fields) return mapOf("tracker_broadcast" to fields)
+  return layoutNodes(fields)
+}
+
+private fun layoutNodes(fields: JsonObject): Map<String, JsonObject> =
+  fields.entries.mapNotNull { (key, value) -> (value as? JsonObject)?.takeIf { it.text("type") != null }?.let { key to it } }.toMap()
+
+/** A layouts file: an object of layouts, each a node with a `type` (and nothing else), or one of the older shapes. */
+private fun looksLikeLayouts(element: JsonElement): Boolean {
+  val fields = element as? JsonObject ?: return false
+  if (fields["layouts"] is JsonObject || (fields.text("type") != null && "content" in fields)) return layoutsIn(fields).isNotEmpty()
+  return fields.isNotEmpty() && layoutNodes(fields).size == fields.size
+}
+
+/**
+ * The tabs of [variant]'s layouts and the maps of [maps] each one shows. Its layouts files are the ones its Lua names
+ * in `Tracker:AddLayouts("…")`, else the JSON files that look like one; a layout's name a later file has again is that
+ * file's (PopTracker replaces it). A tab is a `tabbed` node's `{"title": …, "content": …}`; it shows the maps the `map`
+ * nodes below it name (`maps`), at any depth: through `content` (a node or a list of them), the tabs of `tabbed` nodes
+ * and `layout` nodes (the layout their `key` names, not one they are inside of already). Each title once, in the
+ * layouts' order (a title of several tabs with all their maps); the maps named as a place's map is (exactly, else the
+ * only one in other case), the variant's only. A tab without a map isn't listed, nor one with a `map` node without
+ * `maps` below it (that one shows every map: it tells none).
+ */
+private fun PackContents.tabsOf(variant: String, maps: List<PackMapDef>, notes: MutableList<String>): List<PackTab> {
+  if (maps.isEmpty()) return emptyList()
+  val layouts = linkedMapOf<String, JsonObject>()
+  for (file in filesOf(variant, PackFileKind.LAYOUTS, notes, ::looksLikeLayouts)) json(file)?.let { layouts.putAll(layoutsIn(it)) }
+
+  /** What is below a node: the maps its `map` nodes name, and whether one of them names none (it shows every map). */
+  class Below {
+    val named = linkedSetOf<String>()
+    var every = false
+
+    fun add(other: Below) {
+      named += other.named
+      every = every || other.every
+    }
+  }
+  val tabs = linkedMapOf<String, Below>()
+  // Each layout walked once (its tabs taken once): where a `layout` node names it again, what is below it is known
+  val walked = mutableMapOf<String, Below>()
+  var nodes = 0
+  fun walk(element: JsonElement?, inside: Set<String>, depth: Int): Below {
+    val below = Below()
+    if (depth > MAX_LAYOUT_DEPTH || ++nodes > MAX_LAYOUT_NODES) return below
+    when (element) {
+      is JsonArray -> element.forEach { below.add(walk(it, inside, depth + 1)) }
+      is JsonObject -> {
+        when (element.text("type")) {
+          "map" -> when (val list = element["maps"]) {
+            is JsonArray -> below.named += list.mapNotNull { (it as? JsonPrimitive)?.takeIf { p -> p.isString }?.content?.trim() }
+            else -> below.every = true
+          }
+          "layout" -> element.text("key")?.takeIf { it !in inside }?.let { key ->
+            layouts[key]?.let { below.add(walked[key] ?: walk(it, inside + key, depth + 1).also { found -> walked[key] = found }) }
+          }
+          "tabbed" -> (element["tabs"] as? JsonArray).orEmpty().forEach { tab ->
+            val fields = tab as? JsonObject ?: return@forEach
+            // Its title before the tabs inside it, as the layout has them
+            val title = (fields["title"] as? JsonPrimitive)?.takeIf { it.isString && it.content.isNotBlank() }?.content
+            val shown = title?.let { tabs.getOrPut(it) { Below() } }
+            val content = walk(fields["content"], inside, depth + 1)
+            shown?.add(content)
+            below.add(content)
+          }
+        }
+        below.add(walk(element["content"], inside, depth + 1))
+      }
+      else -> {}
+    }
+    return below
+  }
+  layouts.forEach { (key, node) -> if (key !in walked) walked[key] = walk(node, setOf(key), 0) }
+
+  val byName = maps.associateBy { it.name }
+  return tabs.mapNotNull { (title, below) ->
+    if (below.every) return@mapNotNull null
+    val shown = below.named.mapNotNull { name -> (byName[name] ?: maps.singleOrNull { it.name.equals(name, ignoreCase = true) })?.name }.distinct()
+    shown.takeIf { it.isNotEmpty() }?.let { PackTab(title, it) }
+  }
 }
 
 /** At most [MAX_NOTES] notes, the rest counted in a last one. */

@@ -9,6 +9,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import net.eratiem.randogeddon.shared.PackPlace
+import net.eratiem.randogeddon.shared.PackTab
 
 /** A pack's zip read as data: made-up packs, built here (no real pack's content). */
 class PackReaderTest {
@@ -315,6 +316,241 @@ class PackReaderTest {
     assertEquals(listOf("@Hollow Oak/Chest: 2 locations of that path", "@Oak/Chest: no such location"), layout.idUnresolved)
     assertEquals(3, layout.idResolved)
     assertTrue(layout.notes.any { "for example: @Hollow Oak/Chest (2 locations of that path); @Oak/Chest (no such location)" in it }, layout.notes.toString())
+  }
+
+  @Test
+  fun `an ID table's keys by a name the Lua assigns a number, plus or minus a number`() {
+    val ids = """
+      LOCATION_MAPPING = {
+        [BASE_ID + 1] = {{"@Overworld/Old Well/Bucket"}, "toggle"},
+        -- Two IDs of one section: two checks of it
+        [3 + BASE_ID] = {{"@Cave/Pool/Fish"}, "progressive"},
+        [ BASE_ID+4 ] = {{"@Cave/Pool/Fish"}, "progressive"},
+        [HEX_BASE - 0x10] = {"@Old Well/Bucket Room/Rope"},
+        [HEX_BASE] = {
+          {{"@Cave/Hollow Oak/Chest", "toggle"}},
+          {"lever", "toggle"},
+        },
+        [TWICE + 1] = {{"@Overworld/Old Well/Bucket"}, "toggle"},
+        [COMPUTED] = {{"@Overworld/Old Well/Bucket"}, "toggle"},
+        [NOWHERE + 2] = {{"@Overworld/Old Well/Bucket"}, "toggle"},
+        [TWICE + 3] = {{"@Overworld/Old Well/Bucket"}, "toggle"},
+      }
+    """.trimIndent()
+    val pack = readPack(
+      zip(
+        "manifest.json" to manifest, "maps/maps.json" to maps, "locations/world.json" to world,
+        "scripts/ids.lua" to ids,
+        "scripts/base.lua" to "BASE_ID = 7000\nlocal HEX_BASE = 0x1B58 -- the same\nTWICE = 1\nlocal settings = {\n  NOWHERE = 5,\n}",
+        "scripts/more.lua" to "BASE_ID = 7000;\nTWICE = 2\nCOMPUTED = BASE_ID + 9\nif ready then NOWHERE = 4 end",
+        // Another variant's: not the full one's
+        "items/scripts/base.lua" to "BASE_ID = 1",
+      ),
+    )
+    val constants = luaConstants(pack.texts.filterKeys { !it.startsWith("items/") && it.endsWith(".lua") }.values)
+    assertEquals(mapOf("BASE_ID" to 7000L, "HEX_BASE" to 7000L), constants.numbers)
+    assertEquals("assigned other than a number", constants.why("COMPUTED"))
+    assertEquals("assigned 2 different numbers", constants.why("TWICE"))
+    // A table's field (`NOWHERE = 5,`) and a name assigned within a line aren't the Lua's names
+    assertEquals("never assigned a number", constants.why("NOWHERE"))
+    val table = pack.idTables("full").single()
+    assertEquals(
+      listOf(
+        7001L to listOf("@Overworld/Old Well/Bucket"), 7003L to listOf("@Cave/Pool/Fish"), 7004L to listOf("@Cave/Pool/Fish"),
+        6984L to listOf("@Old Well/Bucket Room/Rope"), 7000L to listOf("@Cave/Hollow Oak/Chest"),
+      ),
+      table.entries,
+    )
+    // The keys by a name without a number: their lines skipped, each name once
+    assertEquals(4, table.skipped)
+    assertEquals(listOf("TWICE", "COMPUTED", "NOWHERE"), table.unresolved.keys.toList())
+    // Without the numbers, nothing but the skipped lines
+    assertEquals(9, idTable(ids)!!.skipped)
+    val layout = pack.layout(
+      "full", mapOf("Well Bucket" to 7001L, "First Fish" to 7003L, "Second Fish" to 7004L, "Rope Room" to 6984L, "Cave Oak Chest" to 7000L),
+    )
+    val cave = layout.maps[1].places.associateBy { it.name }
+    assertEquals(listOf("First Fish", "Second Fish"), cave.getValue("Pool").checks)
+    assertEquals(listOf("Cave Oak Chest"), cave.getValue("Hollow Oak").checks)
+    assertEquals(listOf("Rope Room"), layout.maps[0].places.single { it.name == "Bucket Room" }.checks)
+    assertEquals(5, layout.placed)
+    // Each section once among those without a check: Bucket, the two Chests, Fish, Rope all have one but the overworld's Chest
+    assertEquals(1, layout.unmatched)
+    assertEquals(
+      listOf("TWICE: assigned 2 different numbers", "COMPUTED: assigned other than a number", "NOWHERE: never assigned a number"),
+      layout.idNames,
+    )
+    assertTrue(
+      layout.notes.any {
+        "5 entries; 0 IDs not of the game, 0 sections not found or not one alone, 4 lines skipped (keys by a name without a number: " +
+          "TWICE, assigned 2 different numbers; COMPUTED, assigned other than a number; NOWHERE, never assigned a number)" in it
+      },
+      layout.notes.toString(),
+    )
+  }
+
+  @Test
+  fun `an ID table entry's end is found with braces nested and in strings`() {
+    val table = idTable(
+      """
+      LOCATION_MAPPING = {
+        [1] = {{"@Old Well/Bucket", "{toggle}"}, {{"@Cave/Pool/Fish"}}, "}"},
+        [2] = {
+          {"@Hollow Oak/Chest"},
+        },
+        [3] = "@Old Well/Bucket",
+        [4] = {{"lever", "toggle"}},
+      }
+      """.trimIndent(),
+    )!!
+    assertEquals(
+      listOf(1L to listOf("@Old Well/Bucket", "@Cave/Pool/Fish"), 2L to listOf("@Hollow Oak/Chest"), 3L to listOf("@Old Well/Bucket")),
+      table.entries,
+    )
+    // The entry without an `@` string
+    assertEquals(1, table.skipped)
+  }
+
+  @Test
+  fun `a location without a name is one, as PopTracker has it, and a path names the location of that ID first`() {
+    val locations = """
+      [
+        {
+          "name": "Valley",
+          "sections": [{"name": "Gold"}, {"name": "Silver"}],
+          "map_locations": [{"map": "Overworld", "x": 1, "y": 1}],
+          "children": [
+            // A place for one of the valley's sections, without a name of its own
+            {"sections": [{"ref": "Valley/Gold"}], "map_locations": [{"map": "Cave", "x": 5, "y": 6}]},
+            {"name": "", "sections": [{"ref": "Valley/Silver"}], "map_locations": [{"map": "Cave", "x": 7, "y": 8}]}
+          ]
+        },
+        // A second Valley, below the overworld: "Valley" is the first one's ID, so it names that one (as in PopTracker)
+        {"name": "Overworld", "children": [{"name": "Valley", "sections": [{"ref": "Valley/Gold"}], "map_locations": [{"map": "Overworld", "x": 9, "y": 9}]}]}
+      ]
+    """.trimIndent()
+    val layout = readPack(
+      zip(
+        "manifest.json" to """{"name": "Meadow"}""", "maps.json" to maps, "locations.json" to locations,
+        "ids.lua" to """LOCATION_MAPPING = { [1] = {"@Valley/Gold"}, [2] = {"@Valley/Silver"} }""",
+      ),
+    ).layout("", mapOf("Gold" to 1L, "Silver" to 2L))
+    assertEquals(5, layout.locationsRead)
+    assertEquals(listOf(PackPlace("", "Valley", 5, 6, 16, listOf("Gold")), PackPlace("", "Valley", 7, 8, 16, listOf("Silver"))), layout.maps[1].places)
+    assertEquals(
+      listOf(PackPlace("Valley", "", 1, 1, 20, listOf("Gold", "Silver")), PackPlace("Valley", "Overworld", 9, 9, 20, listOf("Gold"))),
+      layout.maps[0].places,
+    )
+    assertEquals(2, layout.placed)
+    assertEquals(2, layout.idResolved)
+    assertTrue(layout.notes.none { "without a name" in it }, layout.notes.toString())
+    // Its ID as PopTracker's: its parent's and `/`; a ref is no section of its own
+    assertEquals(listOf("@Valley/Gold", "@Valley/Silver"), layout.sections.map { it.code })
+  }
+
+  @Test
+  fun `each matched check names its section as PopTracker does, the ID table's first, a ref's target, else by name`() {
+    val locations = """
+      [
+        {"name": "Valley", "sections": [{"name": "Gold"}, {"name": "Silver"}], "map_locations": [{"map": "Overworld", "x": 1, "y": 1}],
+          "children": [{"name": "Shrine", "sections": [{"ref": "Valley/Gold"}], "map_locations": [{"map": "Cave", "x": 2, "y": 2}]}]},
+        {"name": "Bucket", "sections": [{}], "map_locations": [{"map": "Overworld", "x": 3, "y": 3}]},
+        {"name": "Mill", "sections": [{"name": "Flour"}], "map_locations": [{"map": "Overworld", "x": 4, "y": 4}]}
+      ]
+    """.trimIndent()
+    val layout = readPack(
+      zip(
+        "manifest.json" to """{"name": "Meadow"}""", "maps.json" to maps, "locations.json" to locations,
+        // One location for two sections: the first counts
+        "ids.lua" to """LOCATION_MAPPING = { [1] = {"@Valley/Silver", "@Valley/Gold"} }""",
+      ),
+    ).layout("", mapOf("Treasure" to 1L, "Bucket" to 2L, "Flour" to 3L, "Elsewhere" to 4L))
+    assertEquals(mapOf("Treasure" to "@Valley/Silver", "Bucket" to "@Bucket/", "Flour" to "@Mill/Flour"), layout.checkSections)
+    // The shrine (a ref to the valley's gold) shows what the valley's gold stands for: the same location, the same section
+    assertEquals(listOf("Treasure"), layout.maps[1].places.single().checks)
+    assertTrue(layout.checkSections.values.all { code -> layout.sections.any { it.code == code } })
+    // Without a game nothing is matched
+    assertEquals(emptyMap(), readPack(zip("manifest.json" to """{"name": "Meadow"}""", "maps.json" to maps, "locations.json" to locations)).layout("", null).checkSections)
+  }
+
+  private val layouts = """
+    {
+      // the main view
+      "tracker_default": {
+        "type": "container",
+        "content": {
+          "type": "tabbed",
+          "tabs": [
+            {
+              "title": "World",
+              "content": {
+                "type": "dock",
+                "content": [
+                  {"type": "group", "header": "Above", "content": {"type": "map", "maps": ["overworld"]}},
+                  {
+                    "type": "tabbed",
+                    "tabs": [
+                      {"title": "Underground", "content": {"type": "layout", "key": "cave_view"}},
+                      {"title": "Items", "content": {"type": "itemgrid", "rows": [["lantern"]]}},
+                    ],
+                  },
+                ],
+              },
+            },
+            {"title": "Everything", "content": {"type": "array", "content": [{"type": "map"}, {"type": "map", "maps": ["Cave"]}]}},
+            {"title": "Loop", "content": {"type": "layout", "key": "loop_a"}},
+            {"title": "Elsewhere", "content": {"type": "map", "maps": ["Nowhere"]}},
+          ],
+        },
+      },
+      "cave_view": {"type": "array", "content": [{"type": "map", "maps": ["Cave", "Cave"]}]},
+      "loop_a": {"type": "container", "content": [{"type": "layout", "key": "loop_b"}, {"type": "map", "maps": ["Cave"]}]},
+      "loop_b": {"type": "layout", "key": "loop_a"},
+    }
+  """.trimIndent()
+
+  @Test
+  fun `the tabs of the layouts the Lua names, each with the maps shown below it`() {
+    val layout = readPack(
+      zip(
+        "manifest.json" to """{"name": "Meadow"}""",
+        "scripts/init.lua" to """
+          Tracker:AddMaps("maps/maps.json")
+          Tracker:AddLayouts("layouts/items.jsonc")
+          Tracker:AddLayouts("layouts/tracker.jsonc")
+          -- Tracker:AddLayouts("layouts/old.json")
+        """.trimIndent(),
+        "maps/maps.json" to maps,
+        // Named first: its tab comes first, the same title's maps after it are added
+        "layouts/items.jsonc" to """{"tracker_horizontal": {"type": "tabbed", "tabs": [{"title": "Underground", "content": {"type": "map", "maps": ["Overworld"]}}]}}""",
+        "layouts/tracker.jsonc" to layouts,
+        "layouts/old.json" to """{"tracker_default": {"type": "tabbed", "tabs": [{"title": "Old", "content": {"type": "map", "maps": ["Cave"]}}]}}""",
+      ),
+    ).layout("", null)
+    // World: its own map (in other case) and its inner tab's; a map view of every map, a tab without a map or with
+    // none of the variant's: not listed; the loop followed once
+    assertEquals(
+      listOf(PackTab("Underground", listOf("Overworld", "Cave")), PackTab("World", listOf("Overworld", "Cave")), PackTab("Loop", listOf("Cave"))),
+      layout.tabs,
+    )
+  }
+
+  @Test
+  fun `layouts are found by their content too, a layout of a later file replaces one of its name`() {
+    val layout = readPack(
+      zip(
+        "manifest.json" to """{"name": "Meadow"}""",
+        "maps.jsonc" to maps,
+        "layouts/a.jsonc" to """{"tracker_default": {"type": "tabbed", "tabs": [{"title": "Old", "content": {"type": "map", "maps": ["Cave"]}}]}}""",
+        "layouts/b.json" to """{"tracker_default": {"type": "tabbed", "tabs": [{"title": "Map", "content": {"type": "map", "maps": ["CAVE"]}}]}}""",
+        // An object that is no layouts file, and one of an older shape
+        "settings.json" to """{"theme": {"colour": "green"}, "tabs": 2}""",
+        "layouts/c.json" to """{"layouts": {"other": {"type": "tabbed", "tabs": [{"title": "Sky", "content": {"type": "map", "maps": ["Overworld"]}}]}}}""",
+      ),
+    ).layout("", null)
+    assertEquals(listOf(PackTab("Map", listOf("Cave")), PackTab("Sky", listOf("Overworld"))), layout.tabs)
+    // A variant without maps has no tabs to tell
+    assertEquals(emptyList(), readPack(zip("manifest.json" to """{"name": "Meadow"}""", "layouts/b.json" to layouts)).layout("", null).tabs)
   }
 
   @Test

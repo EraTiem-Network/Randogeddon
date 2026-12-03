@@ -3,13 +3,20 @@ package net.eratiem.randogeddon.gateway
 import java.nio.file.Files
 import java.nio.file.LinkOption
 import java.nio.file.Path
+import java.nio.file.attribute.BasicFileAttributes
+import java.nio.file.attribute.FileTime
 import java.security.MessageDigest
 import java.util.Base64
+import java.util.concurrent.ConcurrentHashMap
 import kotlin.coroutines.cancellation.CancellationException
 import kotlin.io.path.createDirectories
+import kotlin.io.path.deleteRecursively
 import kotlin.io.path.isDirectory
+import kotlin.io.path.isRegularFile
 import kotlin.io.path.listDirectoryEntries
 import kotlin.io.path.name
+import kotlin.io.path.readText
+import kotlin.io.path.writeText
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,6 +41,12 @@ private val UNSAFE = Regex("[^A-Za-z0-9._-]+")
 /** The largest `pack.json` read (the places of a big pack's maps with their checks: some MB). */
 private const val MAX_PREPARED = 64L * 1024 * 1024
 
+/** The pack in use for a game, as PopTracker runs it: its ID, its variant, and which preparation of it ([stamp]). */
+data class PackInUse(val id: String, val variant: String, val stamp: String)
+
+/** The file in a run copy that says which preparation of its pack it is of ([PackInUse.stamp], [PACK_READER]). */
+private const val COPY_STAMP = ".randogeddon-stamp"
+
 /** The games a tracker pack can be for: those of [release], the newest (new sessions are made with it). */
 data class PackGames(val release: String?, val games: List<String>, val problem: String? = null)
 
@@ -55,6 +68,59 @@ class TrackerPacks(
   private val mutex = Mutex()
 
   private fun folder() = SharedFolder(dir.createDirectories())
+
+  /** What a pack's `pack.json` says of its use, as it was at [modified] and [size]: read again only once it changed. */
+  private class Use(val modified: FileTime, val size: Long, val game: String?, val inUse: Boolean, val variant: String)
+
+  private val uses = ConcurrentHashMap<String, Use>()
+
+  /** One run copy written at a time. */
+  private val copying = Mutex()
+
+  /**
+   * The pack in use for [game] (by the packs' `pack.json`, each read again only once it changed: the slot's map is
+   * asked for every few seconds); `null`: none.
+   */
+  internal suspend fun inUse(game: String): PackInUse? = withContext(Dispatchers.IO) {
+    if (!dir.isDirectory()) return@withContext null
+    val ids = dir.listDirectoryEntries().filter { PACK_ID.matches(it.name) && Files.isDirectory(it, LinkOption.NOFOLLOW_LINKS) }.map { it.name }.sorted()
+    uses.keys.retainAll(ids.toSet())
+    for (id in ids) {
+      val file = dir.resolve(id).resolve("pack.json")
+      val attributes = runCatching { Files.readAttributes(file, BasicFileAttributes::class.java, LinkOption.NOFOLLOW_LINKS) }.getOrNull()
+        ?.takeIf { it.isRegularFile } ?: continue
+      val use = uses[id]?.takeIf { it.modified == attributes.lastModifiedTime() && it.size == attributes.size() }
+        ?: read(id)?.let { Use(attributes.lastModifiedTime(), attributes.size(), it.game, it.inUse, it.variant) }?.also { uses[id] = it }
+        ?: continue
+      if (use.inUse && use.game == game) return@withContext PackInUse(id, use.variant, "${use.modified.toMillis()}-${use.size}")
+    }
+    null
+  }
+
+  /**
+   * The copy PopTracker runs [pack] on ([runCopy]), in [copies]: one per pack, variant and [PACK_READER], written once and
+   * used again while the pack's preparation is the same ([PackInUse.stamp]), written anew once it was prepared again.
+   * The copies of the pack's other variants and preparations go then. Readable by Archipelago's user, who runs it.
+   */
+  internal suspend fun runCopy(pack: PackInUse, copies: Path): Path = copying.withLock {
+    withContext(Dispatchers.IO) {
+      // `~` is in no pack's ID: the copies of one pack are known by their start
+      val dest = copies.createDirectories().resolve("${pack.id}~${pack.variant.replace(UNSAFE, "_")}~r$PACK_READER")
+      val stamp = dest.resolve(COPY_STAMP)
+      if (stamp.isRegularFile() && runCatching { stamp.readText() }.getOrNull() == pack.stamp) return@withContext dest
+      val bytes = folder().read("${pack.id}/pack.zip", MAX_PACK_BYTES)
+      val contents = readPack(bytes)
+      runCopy(bytes, contents.root, pack.variant, contents.layout(pack.variant, null).sections, dest)
+      stamp.writeText(pack.stamp)
+      processUser?.let { user -> Files.walk(dest).use { paths -> paths.forEach { user.readable(it) } } }
+      copies.listDirectoryEntries().filter { it.name.startsWith("${pack.id}~") && it.name != dest.name }.forEach {
+        @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+        runCatching { it.deleteRecursively() }
+      }
+      logger.info("Tracker pack {}: PopTracker's copy of variant {} written", pack.id, pack.variant.ifEmpty { "-" })
+      dest
+    }
+  }
 
   private suspend fun installed(): PackGames = runCatching { games() }.getOrElse { PackGames(null, emptyList(), it.message) }
 
@@ -265,7 +331,7 @@ class TrackerPacks(
       val prepared = PreparedPack(
         id, manifest.name, manifest.gameName, manifest.uid, manifest.version, variants, game, chosen, inUse, matchWith, maps,
         layout.locations, layout.placed, layout.unmatched, cut(layout.notes + notes), contents.bytes.size.toLong(), uploadedAt,
-        PACK_READER,
+        PACK_READER, layout.tabs, layout.checkSections,
       )
       write(prepared)
       val kept = maps.mapNotNull { it.image?.removePrefix("maps/") }.toSet()

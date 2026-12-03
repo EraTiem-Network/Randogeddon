@@ -37,10 +37,13 @@ gateway:
     # PopTracker's program, for the tracker packs' own logic (the image's: /opt/poptracker/poptracker); empty: none is run
     binary: "$POPTRACKER:"
     # How many run at once (one per slot looked at), and for how long after the last look at a slot
-    atOnce: "$POPTRACKERS_AT_ONCE:8"
+    atOnce: "$POPTRACKERS_AT_ONCE:4"
     idleMinutes: "$POPTRACKER_IDLE_MINUTES:10"
     # Its frames per second: it draws on without a screen too, and its Lua (ours too) runs once a frame
     fps: "$POPTRACKER_FPS:4"
+    # The port on 127.0.0.1 the gateway's PopTrackers connect to (it forwards them to their slot's game server); never
+    # published. 0: a free one, taken at each start
+    port: "$POPTRACKER_PORT:0"
   database:
     # PostgreSQL: the slot passwords (created by the tracker)
     url: "$DB_URL:jdbc:postgresql://localhost:5432/randogeddon"
