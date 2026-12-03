@@ -41,6 +41,7 @@ import net.eratiem.randogeddon.server.admin.SpoilerRuns
 import net.eratiem.randogeddon.server.admin.Support
 import net.eratiem.randogeddon.server.session.Archives
 import net.eratiem.randogeddon.server.session.LiveSessions
+import net.eratiem.randogeddon.server.session.PackLogics
 import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.SpoilerSearches
 import net.eratiem.randogeddon.server.session.Spoilers
@@ -82,6 +83,8 @@ fun Application.routings(trackerConfig: TrackerConfig) {
   val resets by inject<PasswordResets>()
   val trackerPacks by inject<TrackerPackFiles>()
   val gameIcons by inject<GameIconFiles>()
+  // The pack's own logic of the slots looked at, from the gateway's PopTrackers: one call a second at most per slot
+  val packLogics = PackLogics({ id, slot -> gameServer.popTracker(id, slot) })
 
   routing {
     loginRoutes(logins, twoFactor, pending, sso, attempts, trackerConfig.publicUrl, trackerConfig.cookieSecure, resets.offered)
@@ -98,7 +101,7 @@ fun Application.routings(trackerConfig: TrackerConfig) {
       install(RequireLogin) { this.logins = logins }
       meRoute(list, sessionLimit)
       accountRoutes(accounts, twoFactor, bridgeKeys, attempts, trackerConfig.cookieSecure)
-      sessionRoutes(trackerConfig, logins, sessions, list, archives, slotPasswords, spoilers, downloads, trackerPacks, spoilerSearches)
+      sessionRoutes(trackerConfig, logins, sessions, list, archives, slotPasswords, spoilers, downloads, trackerPacks, spoilerSearches, packLogics)
       newSessionRoutes(sessionAdmin, people)
       peopleRoutes(people, logins)
       supportRoutes(support, spoilerRuns, logins)

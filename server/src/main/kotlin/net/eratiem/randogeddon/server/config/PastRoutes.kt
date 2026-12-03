@@ -23,6 +23,7 @@ import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.SpoilerLog
 import net.eratiem.randogeddon.server.session.SpoilerSearches
 import net.eratiem.randogeddon.server.session.Spoilers
+import net.eratiem.randogeddon.server.session.PackLogics
 import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.server.session.managedBy
 import net.eratiem.randogeddon.server.session.markChecked
@@ -58,6 +59,7 @@ fun Route.sessionRoutes(
   downloads: SlotDownloads,
   packs: TrackerPackFiles,
   searches: SpoilerSearches = SpoilerSearches(),
+  packLogics: PackLogics? = null,
 ) {
   get("/sessions") { call.respond(list.visibleTo(call.actor)) }
   route("/sessions/{id}") {
@@ -67,8 +69,8 @@ fun Route.sessionRoutes(
       session(sessions) { call.respondText(it.json(it.readsLogicReasons(call.actor)), ContentType.Application.Json) }
     }
     get("/player/{slot}") { session(sessions) { playerDetail(it, archives, it.readsLogicReasons(call.actor)) } }
-    // Its map from the tracker pack in use for its game, and the map's images
-    trackerPackRoutes(packs) { slot -> sessions.get(call.parameters["id"].orEmpty())?.let { slotLocations(it, archives, slot) } }
+    // Its map from the tracker pack in use for its game, the map's images, and the pack's own logic (PopTracker's)
+    trackerPackRoutes(packs, packLogics) { slot -> sessions.get(call.parameters["id"].orEmpty())?.let { slotLocations(it, archives, slot) } }
     connectionRoute(config, sessions, slotPasswords)
     // A finished session as it was when it finished, with every slot's details
     get("/archive") {

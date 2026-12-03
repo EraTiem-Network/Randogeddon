@@ -395,6 +395,9 @@ class SessionStateTest {
   fun `join and part ignore trackers`() {
     val s = makeState()
     s.onPrintJson(json("""{"type":"Join","team":0,"slot":1,"tags":["Tracker"]}"""))
+    // The gateway's PopTracker of a slot, as the gateway lets it connect: neither online nor a line in the feed
+    s.onPrintJson(json("""{"type":"Join","team":0,"slot":1,"tags":["PopTracker","Tracker","NoText"]}"""))
+    s.onPrintJson(json("""{"type":"Part","team":0,"slot":1,"data":[{"text":"Alice (Team #1) has stopped tracking the game. Client(0.6.8), ['PopTracker', 'Tracker', 'NoText']."}]}"""))
     assertEquals(0, s.players[1]!!.online)
     assertTrue(s.events.isEmpty())
     s.onPrintJson(json("""{"type":"Join","team":0,"slot":1,"tags":["AP"]}"""))

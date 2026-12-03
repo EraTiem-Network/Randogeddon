@@ -45,6 +45,8 @@ import net.eratiem.randogeddon.shared.MinecraftLogs
 import net.eratiem.randogeddon.shared.MinecraftServers
 import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableRequest
+import net.eratiem.randogeddon.shared.PackLogicStatus
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SessionServers
 import net.eratiem.randogeddon.shared.SlotFile
 import net.eratiem.randogeddon.shared.SlotFiles
@@ -63,6 +65,9 @@ import kotlin.time.TimeSource
 import kotlin.time.Duration.Companion.seconds
 
 private val VERSIONS_KEPT = 30.seconds
+
+/** How long the gateway is given to answer for a slot's PopTracker ([GameServerClient.popTracker]). */
+private const val POPTRACKER_TIMEOUT_MS = 5_000L
 
 /** How long the gateway is given to hear of changed locks ([GameServerClient.locksChanged]). */
 private const val LOCKS_TIMEOUT_MS = 5_000L
@@ -211,6 +216,26 @@ class GameServerClient(private val config: TrackerConfig) : GameIconGateway {
       response.status.isSuccess() -> ApiJson.decodeFromString(AvailableAnswer.serializer(), response.bodyAsText())
       else -> unexpected(response)
     }
+  }
+
+  /**
+   * What session [id]'s slot [slot] (its number) has of its pack's own logic from PopTracker (the gateway starts it where
+   * none runs, while the game server runs). Asked briefly ([POPTRACKER_TIMEOUT_MS]). A gateway that has no such slot
+   * (no room.json yet: the game server never ran) answers as for a game server that doesn't run; one without the route
+   * (older than the tracker), or that doesn't answer, is a [GameServerUnavailable].
+   */
+  suspend fun popTracker(id: String, slot: Int): PopTrackerReport {
+    val response = request {
+      http.get("${session(id)}/poptracker/$slot") { auth(); timeout { requestTimeoutMillis = POPTRACKER_TIMEOUT_MS } }
+    }
+    if (response.status == HttpStatusCode.NotFound) {
+      // The gateway's own 404 says why; Ktor's for a route it doesn't have says nothing
+      val ours = runCatching { ApiJson.decodeFromString(ApiError.serializer(), response.bodyAsText()) }.isSuccess
+      if (ours) return PopTrackerReport(PackLogicStatus.SERVER_NOT_RUNNING)
+      throw GatewayLacksRoute("/internal/sessions/{id}/poptracker/{slot}")
+    }
+    if (!response.status.isSuccess()) unexpected(response)
+    return ApiJson.decodeFromString(PopTrackerReport.serializer(), response.bodyAsText())
   }
 
   /** Session [id]'s logic is built again from the start; `false`: it can have none. */

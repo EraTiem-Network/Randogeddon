@@ -29,12 +29,19 @@ import kotlin.uuid.Uuid
 import net.eratiem.randogeddon.database.DatabaseConfig
 import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.server.account.LoginCheck
+import net.eratiem.randogeddon.server.session.PackLogics
 import net.eratiem.randogeddon.server.session.SlotLocations
 import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.server.session.slotLocationsOf
 import net.eratiem.randogeddon.server.session.slotPackMap
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.PackLevel
+import net.eratiem.randogeddon.shared.PackLogic
+import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PackMapView
+import net.eratiem.randogeddon.shared.PackTab
+import net.eratiem.randogeddon.shared.PopTrackerReport
+import net.eratiem.randogeddon.shared.PopTrackerSection
 import net.eratiem.randogeddon.shared.PackPlace
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.PreparedMap
@@ -72,6 +79,8 @@ class TrackerPackRoutesTest {
       ),
       PreparedMap("Cave", size = 16, places = listOf(PackPlace("Pool", "Cave", 1, 2, 16, listOf("Fish")))),
     ),
+    tabs = listOf(PackTab("Below", listOf("Cave"))),
+    checkSections = mapOf("Bucket" to "@Old Well/Bucket", "Chest" to "@Oak/Chest"),
   )
 
   init {
@@ -101,7 +110,19 @@ class TrackerPackRoutesTest {
     1 to SlotLocations("Meadow Quest", setOf("Bucket", "Chest", "Gone")),
     2 to SlotLocations("Lantern Run", setOf("Lamp Room")),
     3 to SlotLocations("Evil Game", setOf("Bucket")),
+    4 to SlotLocations("Meadow Quest", setOf("Bucket"), finished = true),
   )
+
+  /** What the stand-in gateway was asked for (session/slot). */
+  private val asked = mutableListOf<String>()
+  private val logics = PackLogics({ id, slot ->
+    asked += "$id/$slot"
+    PopTrackerReport(
+      PackLogicStatus.RUNNING, meadow.id,
+      mapOf("@Old Well/Bucket" to PopTrackerSection(6, 1), "@Oak/Chest" to PopTrackerSection(5, 1, visible = false)),
+      listOf("Below"), 77,
+    )
+  })
 
   private val config = TrackerConfig(
     0, "Randogeddon", Path.of("."), Path.of("."), data, "{id}.example.org:443", "localhost", DatabaseConfig("", "", ""), "http://localhost:1", "",
@@ -116,7 +137,7 @@ class TrackerPackRoutesTest {
         install(RequireLogin) { logins = check }
         route("/sessions/{id}") {
           install(RequireSessionMember) { logins = check }
-          trackerPackRoutes(files) { slot -> slots[slot] }
+          trackerPackRoutes(files, logics) { slot -> slots[slot] }
         }
       }
     }
@@ -201,11 +222,38 @@ class TrackerPackRoutesTest {
 
   @Test
   fun `only the session's members see a slot's map`() = test {
-    for (path in listOf("/api/sessions/brave-otter/player/1/pack", "/api/sessions/brave-otter/player/1/pack/maps/0")) {
+    for (path in listOf("/api/sessions/brave-otter/player/1/pack", "/api/sessions/brave-otter/player/1/pack/maps/0", "/api/sessions/brave-otter/player/1/pack/logic")) {
       assertEquals(HttpStatusCode.Unauthorized, client.get(path).status, path)
       assertEquals(HttpStatusCode.Forbidden, client.get(path) { cookie(SESSION_COOKIE, "m") }.status, path)
       assertTrue("Meadow" !in client.get(path) { cookie(SESSION_COOKIE, "m") }.bodyAsText(), path)
     }
+    // Nobody who may not see it got the gateway asked
+    assertTrue(asked.isEmpty(), "$asked")
+  }
+
+  @Test
+  fun `a member gets the pack's own logic of a slot, by its checks, with the map it shows`() = test {
+    val response = client.get("/api/sessions/brave-otter/player/1/pack/logic") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(HttpStatusCode.OK, response.status)
+    assertEquals("no-store", response.headers[HttpHeaders.CacheControl])
+    assertEquals(
+      PackLogic(PackLogicStatus.RUNNING, mapOf("Bucket" to PackLevel.REACHABLE, "Chest" to PackLevel.SEQUENCE_BREAK), listOf("Chest"), "Cave", 77),
+      ApiJson.decodeFromString(PackLogic.serializer(), response.bodyAsText()),
+    )
+    assertEquals(listOf("brave-otter/1"), asked)
+    // Asked again at once: the same answer, no new call
+    client.get("/api/sessions/brave-otter/player/1/pack/logic") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(1, asked.size)
+    // A finished session's slot: no game server, nothing asked; no pack, no slot
+    val finished = client.get("/api/sessions/brave-otter/player/4/pack/logic") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING), ApiJson.decodeFromString(PackLogic.serializer(), finished.bodyAsText()))
+    assertEquals(1, asked.size)
+    val none = client.get("/api/sessions/brave-otter/player/2/pack/logic") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(HttpStatusCode.NotFound, none.status)
+    assertTrue("NO_TRACKER_PACK" in none.bodyAsText(), none.bodyAsText())
+    assertEquals(HttpStatusCode.NotFound, client.get("/api/sessions/brave-otter/player/9/pack/logic") { cookie(SESSION_COOKIE, "a") }.status)
+    assertEquals(HttpStatusCode.BadRequest, client.get("/api/sessions/brave-otter/player/x/pack/logic") { cookie(SESSION_COOKIE, "a") }.status)
+    assertEquals(1, asked.size)
   }
 
   @Test
