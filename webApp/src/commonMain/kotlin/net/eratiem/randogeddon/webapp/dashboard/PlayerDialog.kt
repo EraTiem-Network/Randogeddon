@@ -31,8 +31,10 @@ import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.i18n.number
+import net.eratiem.randogeddon.shared.web.logicPollMs
 import net.eratiem.randogeddon.webapp.api.PackAnswer
 import net.eratiem.randogeddon.webapp.api.SessionSource
+import net.eratiem.randogeddon.webapp.api.pollWait
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.app.Platform
 import net.eratiem.randogeddon.webapp.app.clock
@@ -109,6 +111,17 @@ fun WorldDetail(
   val mapShown = chosen == WorldTab.MAP || mapSize != MapSize.PANEL
   LaunchedEffect(slot, changed, mapShown) {
     if (mapShown && (mapState.pack == null || mapState.pack == PackAnswer.Failed)) mapState.pack = repository.pack(slot)
+  }
+  // The pack's own logic while the game's map is shown (in the panel or over the window, one loop for both): every 3
+  // seconds, every 15 while there is none (a pack or PopTracker may come); not on the generated map
+  val logicAsked = mapShown && MapSource.game && (mapState.pack as? PackAnswer.Found)?.map?.maps?.isNotEmpty() == true
+  LaunchedEffect(slot, logicAsked) {
+    if (!logicAsked) return@LaunchedEffect
+    while (true) {
+      val logic = repository.packLogic(slot)
+      mapState.take(logic)
+      pollWait(logicPollMs(logic))
+    }
   }
   fun sizeMap(size: MapSize) {
     if ((size == MapSize.FULL_SCREEN) != (mapSize == MapSize.FULL_SCREEN)) Platform.fullScreen(size == MapSize.FULL_SCREEN)

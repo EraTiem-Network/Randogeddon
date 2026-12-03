@@ -30,6 +30,7 @@ import net.eratiem.randogeddon.shared.CommandRequest
 import net.eratiem.randogeddon.shared.GameServerState
 import net.eratiem.randogeddon.shared.GenerateRequest
 import net.eratiem.randogeddon.shared.GenerateResult
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SeedInstall
 import net.eratiem.randogeddon.shared.SeedUpload
 import net.eratiem.randogeddon.shared.SessionIds
@@ -65,7 +66,7 @@ val InternalAuth = createRouteScopedPlugin("InternalAuth", ::InternalAuthConfig)
 /**
  * The tracker's control of the sessions' game servers (each: state, start/stop/restart, log, console), generating a
  * session's seed, deleting a session's files, its spoiler log and its slots' files; the Archipelago releases and the
- * apworld library of each; the tracker packs.
+ * apworld library of each; the tracker packs, and their own logic for a slot from PopTracker.
  */
 fun Route.internalApi(
   token: String,
@@ -79,6 +80,7 @@ fun Route.internalApi(
   minecraft: Minecraft,
   packs: TrackerPacks,
   icons: GameIcons,
+  popTrackers: PopTrackerReports,
 ) {
   route("/internal") {
     install(InternalAuth) { this.token = token }
@@ -236,6 +238,14 @@ fun Route.internalApi(
         post("/logic/available") {
           val id = sessionId() ?: return@post
           logic.available(id, call.receive<AvailableRequest>())?.let { call.respond(it) } ?: call.respond(HttpStatusCode.NoContent)
+        }
+        // The pack's own logic for its slot {slot} (its number) from PopTracker, started where none runs (only while its
+        // game server runs: never started or woken for it); 404: no such session or player's slot
+        get("/poptracker/{slot}") {
+          val id = sessionId() ?: return@get
+          val slot = call.parameters["slot"]?.toIntOrNull() ?: return@get call.respond(HttpStatusCode.BadRequest)
+          popTrackers.report(id, slot)?.let { call.respond<PopTrackerReport>(it) }
+            ?: call.respond(HttpStatusCode.NotFound, ApiError("No session $id with a player's slot $slot"))
         }
         // Built again from the start (also after a failed build)
         post("/logic/rebuild") {

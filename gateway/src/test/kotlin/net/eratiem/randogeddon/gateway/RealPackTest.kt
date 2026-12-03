@@ -9,8 +9,8 @@ import org.junit.Assume.assumeTrue
  * which is never in the repository (nothing of a real pack is). Runs only with the environment variable `REAL_PACK`
  * set to the pack's zip (`REAL_PACK=/path/to/pack.zip ./gradlew :gateway:test --tests '*RealPackTest'`), else it is
  * skipped. Its report goes to `build/real-pack-report.txt` of the module (and to the test's output): per variant the
- * maps (image, size, square size, places), the locations and sections read, the ID table and what of it names no
- * section, and the notes.
+ * maps (image, size, square size, places), the locations and sections read, the ID table, what of it names no section
+ * and its keys' names without a number, the tabs with their maps, and the notes.
  *
  * The game's real locations aren't at hand here: a stand-in table of the pack's own ID table's IDs (`L<id>` each)
  * tries the way by ID from end to end. The way by name needs the game's locations (the gateway's own, live).
@@ -25,10 +25,8 @@ class RealPackTest {
     val out = StringBuilder()
     out.appendLine("Pack: root '${pack.root}', ${pack.files.size} files, ${pack.texts.size} JSON and Lua files read")
     out.appendLine("Variants: ${pack.variants.joinToString { "'${it.key}'" }}")
-    val ids = pack.texts.filterKeys { it.endsWith(".lua", ignoreCase = true) }.toSortedMap().values
-      .mapNotNull(::idTable).flatMap { it.entries }.map { it.first }.toSet()
-    val table = ids.associateBy { "L$it" }
     for (variant in pack.variants) {
+      val table = pack.idTables(variant.key).flatMap { it.entries }.map { it.first }.toSet().associateBy { "L$it" }
       out.appendLine()
       out.appendLine("== Variant '${variant.key}' (stand-in table: ${table.size} IDs)")
       val layout = pack.layout(variant.key, table)
@@ -51,7 +49,14 @@ class RealPackTest {
           "found alone, ${layout.idEntries - layout.idResolved} don't; ${layout.idUnresolved.size} strings not found or not one alone",
       )
       layout.idUnresolved.take(10).forEach { out.appendLine("  $it") }
+      out.appendLine("ID table's key names without a number: ${layout.idNames.size}")
+      layout.idNames.forEach { out.appendLine("  $it") }
       out.appendLine("Placed: ${layout.placed} of ${layout.locations}; sections without a check found: ${layout.unmatched}")
+      out.appendLine(
+        "Tabs: ${layout.tabs.size}, showing ${layout.tabs.flatMap { it.maps }.toSet().size} of ${layout.maps.size} maps" +
+          " (${layout.tabs.count { it.maps.size == 1 }} of them one map each)",
+      )
+      layout.tabs.forEach { out.appendLine("  '${it.title}': ${it.maps.joinToString { m -> "'$m'" }}") }
       out.appendLine("Sections for PopTracker: ${layout.sections.size}, ${layout.sections.count { it.visibility.isNotEmpty() }} with visibility rules")
       // REAL_PACK_RUN: the copy PopTracker runs on, of the first variant, in that folder (to try with PopTracker itself)
       System.getenv("REAL_PACK_RUN")?.ifBlank { null }?.takeIf { variant == pack.variants.first() }?.let { run ->

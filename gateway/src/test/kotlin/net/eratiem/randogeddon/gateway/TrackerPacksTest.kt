@@ -20,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.PackTab
 import net.eratiem.randogeddon.shared.PreparedPack
 import net.eratiem.randogeddon.shared.TrackerPackSetting
 import net.eratiem.randogeddon.shared.TrackerPackUpload
@@ -238,6 +239,53 @@ class TrackerPacksTest {
     assertEquals(listOf("Bucket", "Chest"), prepared(id).maps.single().places.flatMap { it.checks })
     // Once only
     assertEquals(0, runBlocking { packs.refresh() })
+  }
+
+  @Test
+  fun `a pack's tabs with their maps are in its pack json, and a file without them reads`() {
+    val layouts = """{"tracker_default": {"type": "tabbed", "tabs": [{"title": "Below", "content": {"type": "map", "maps": ["Cave"]}}]}}"""
+    val id = assertNotNull(upload(meadow(extra = listOf("layouts/tracker.jsonc" to layouts))).pack).id
+    assertEquals(listOf(PackTab("Below", listOf("Cave"))), prepared(id).tabs)
+    val old = ApiJson.encodeToJsonElement(PreparedPack.serializer(), prepared(id)).jsonObject
+    dir.resolve(id).resolve("pack.json").writeText(JsonObject(old - "tabs").toString())
+    assertEquals(emptyList(), prepared(id).tabs)
+  }
+
+  @Test
+  fun `each matched check's section is in its pack json`() {
+    val id = assertNotNull(upload(meadow()).pack).id
+    assertEquals(mapOf("Bucket" to "@Old Well/Bucket", "Chest" to "@Oak/Chest"), prepared(id).checkSections)
+  }
+
+  @Test
+  fun `PopTracker's copy of the pack in use is written once, used again, and written anew once the pack was prepared again`() {
+    val id = assertNotNull(upload(meadow()).pack).id
+    val copies = dir.resolveSibling("${dir.fileName}-copies")
+    assertNull(runBlocking { packs.inUse("Meadow Quest") })
+    runBlocking { packs.set(id, TrackerPackSetting("Meadow Quest", null, inUse = true)) }
+    assertNull(runBlocking { packs.inUse("Lantern Run") })
+    val pack = assertNotNull(runBlocking { packs.inUse("Meadow Quest") })
+    assertEquals(id, pack.id)
+    val copy = runBlocking { packs.runCopy(pack, copies) }
+    assertEquals("$id~~r$PACK_READER", copy.name)
+    assertTrue("rg_pack_init.lua" in copy.resolve("scripts/init.lua").readText())
+    assertTrue("@Old Well/Bucket" in copy.resolve("scripts/rg_sections.lua").readText())
+    // Used again while the pack is as it was
+    copy.resolve("marker").writeText("kept")
+    assertEquals(copy, runBlocking { packs.runCopy(pack, copies) })
+    assertTrue(copy.resolve("marker").exists())
+    // Prepared again (its pack json written anew): another stamp, a new copy in the same place
+    val json = dir.resolve(id).resolve("pack.json")
+    json.writeText(json.readText())
+    Files.setLastModifiedTime(json, java.nio.file.attribute.FileTime.fromMillis(Files.getLastModifiedTime(json).toMillis() + 5_000))
+    val again = assertNotNull(runBlocking { packs.inUse("Meadow Quest") })
+    assertTrue(again.stamp != pack.stamp)
+    assertEquals(copy, runBlocking { packs.runCopy(again, copies) })
+    assertFalse(copy.resolve("marker").exists())
+    // Out of use: none
+    runBlocking { packs.set(id, TrackerPackSetting("Meadow Quest", null, inUse = false)) }
+    assertNull(runBlocking { packs.inUse("Meadow Quest") })
+    assertEquals(listOf(copy.name), copies.listDirectoryEntries().map { it.name })
   }
 
   @Test

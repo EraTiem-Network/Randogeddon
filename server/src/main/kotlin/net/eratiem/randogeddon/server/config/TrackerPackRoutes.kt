@@ -12,10 +12,14 @@ import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
 import net.eratiem.randogeddon.server.session.Archives
 import net.eratiem.randogeddon.server.session.LiveSession
+import net.eratiem.randogeddon.server.session.PackLogics
 import net.eratiem.randogeddon.server.session.SlotLocations
 import net.eratiem.randogeddon.server.session.TrackerPackFiles
+import net.eratiem.randogeddon.server.session.packLogicOf
 import net.eratiem.randogeddon.server.session.slotLocationsOf
 import net.eratiem.randogeddon.server.session.slotPackMap
+import net.eratiem.randogeddon.shared.PackLogic
+import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.shared.Refusal
 
@@ -25,17 +29,31 @@ internal fun packImagePath(id: String, slot: Int, index: Int): String =
 
 /**
  * Under a session's routes (its members', as `…/player/{slot}`): a slot's map from the tracker pack in use for its
- * game (`…/player/{slot}/pack`, 404 when its game has none), and that map's images (`…/pack/maps/{n}`, by their index
- * only: a browser keeps one and asks again by its ETag, answered 304 while it is the same). [slotOf]: the path's
- * session's slot, its game and its locations; `null`: no such slot (or session).
+ * game (`…/player/{slot}/pack`, 404 when its game has none), that map's images (`…/pack/maps/{n}`, by their index
+ * only: a browser keeps one and asks again by its ETag, answered 304 while it is the same), and the pack's own logic
+ * for it from the gateway's PopTracker (`…/pack/logic`, [logic]; without it, or for a finished session, as for a game
+ * server that doesn't run). [slotOf]: the path's session's slot, its game and its locations; `null`: no such slot (or
+ * session).
  */
-internal fun Route.trackerPackRoutes(packs: TrackerPackFiles, slotOf: suspend RoutingContext.(slot: Int) -> SlotLocations?) {
+internal fun Route.trackerPackRoutes(
+  packs: TrackerPackFiles,
+  logic: PackLogics? = null,
+  slotOf: suspend RoutingContext.(slot: Int) -> SlotLocations?,
+) {
   get("/player/{slot}/pack") {
     val slot = call.parameters["slot"]?.toIntOrNull() ?: return@get call.respond(HttpStatusCode.BadRequest)
     val locations = slotOf(slot) ?: return@get call.respond(HttpStatusCode.NotFound)
     val loaded = packs.inUse(locations.game) ?: return@get call.refuse(HttpStatusCode.NotFound, Refusal(Problem.NO_TRACKER_PACK))
     val id = call.parameters["id"].orEmpty()
     call.respond(slotPackMap(loaded.pack, locations.names) { packImagePath(id, slot, it) })
+  }
+  get("/player/{slot}/pack/logic") {
+    val slot = call.parameters["slot"]?.toIntOrNull() ?: return@get call.respond(HttpStatusCode.BadRequest)
+    val locations = slotOf(slot) ?: return@get call.respond(HttpStatusCode.NotFound)
+    val loaded = packs.inUse(locations.game) ?: return@get call.refuse(HttpStatusCode.NotFound, Refusal(Problem.NO_TRACKER_PACK))
+    if (logic == null || locations.finished) return@get call.respond<PackLogic>(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING))
+    val report = logic.report(call.parameters["id"].orEmpty(), slot)
+    call.respond<PackLogic>(packLogicOf(report, loaded.pack, locations.names))
   }
   get("/player/{slot}/pack/maps/{n}") {
     val slot = call.parameters["slot"]?.toIntOrNull() ?: return@get call.respond(HttpStatusCode.BadRequest)
@@ -57,6 +75,6 @@ internal fun Route.trackerPackRoutes(packs: TrackerPackFiles, slotOf: suspend Ro
  */
 internal suspend fun slotLocations(live: LiveSession, archives: Archives, slot: Int): SlotLocations? {
   val archived = if (live.finished) archives.read(live.id) else live.shownKept
-  if (archived != null) return archived.details.firstOrNull { it.slot == slot }?.let(::slotLocationsOf)
-  return live.tracker.read { locationsOf(slot) }?.let { (game, names) -> SlotLocations(game, names) }
+  if (archived != null) return archived.details.firstOrNull { it.slot == slot }?.let(::slotLocationsOf)?.copy(finished = live.finished)
+  return live.tracker.read { locationsOf(slot) }?.let { (game, names) -> SlotLocations(game, names, live.finished) }
 }

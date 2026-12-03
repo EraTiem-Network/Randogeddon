@@ -36,8 +36,11 @@ class LoadedPack(val dir: Path, val pack: PreparedPack)
 /** A map's image: its bytes, its media type, and its hash (its ETag). */
 class PackImage(val bytes: ByteArray, val type: String, val hash: String)
 
-/** What a slot has of its game: the game, and the names of all its locations (checked ones and the ones left). */
-data class SlotLocations(val game: String, val names: Set<String>)
+/**
+ * What a slot has of its game: the game, and the names of all its locations (checked ones and the ones left);
+ * [finished]: its session is finished (no game server runs for it any more).
+ */
+data class SlotLocations(val game: String, val names: Set<String>, val finished: Boolean = false)
 
 /**
  * The tracker packs the gateway prepared, read from its data directory (`trackerpacks/<id>/pack.json`, mounted

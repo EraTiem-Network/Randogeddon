@@ -11,6 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import net.eratiem.randogeddon.shared.PackLogicStatus
 
 class PopTrackersTest {
   private val dir: Path = Files.createTempDirectory("poptrackers")
@@ -75,10 +76,46 @@ class PopTrackersTest {
     assertEquals("-- the variant's", dest.resolve("v/scripts/init.lua").readText())
   }
 
-  /** A stand-in PopTracker: a shell script printing what PopTracker would, then waiting. */
+  /**
+   * Our Lua file leaves the global `Tracker` PopTracker's own object: with a table in its place (one that passed every
+   * call on, to note the tab switches) PopTracker 0.36.0 read every section as not reachable (level 0), with or without
+   * rules. The tests here run stand-in programs, not PopTracker, so only the file itself can be checked: nothing of it
+   * assigns `Tracker` (outside comments), and the tab switches are still printed (only its UiHint is wrapped).
+   */
+  @Test
+  fun `our Lua file never puts anything in place of PopTracker's Tracker, and still notes the tabs`() {
+    val lua = requireNotNull(javaClass.getResourceAsStream("/poptracker/randogeddon.lua")).use { it.readBytes().toString(Charsets.UTF_8) }
+    val code = lua.lines().map { it.substringBefore("--") }
+    val assigned = Regex("""(?<![\w.:])Tracker\s*=(?!=)|_G\s*(\.\s*Tracker|\[\s*["']Tracker["']\s*])\s*=(?!=)|rawset\s*\(\s*_G""")
+    val found = code.withIndex().filter { (_, line) -> assigned.containsMatchIn(line) }
+    assertTrue(found.isEmpty(), "Tracker assigned at line(s) ${found.map { it.index + 1 }}")
+    assertTrue(code.any { "print(\"RG-TAB \"" in it }, "no RG-TAB line")
+    assertTrue(code.any { "UiHint" in it }, "UiHint isn't wrapped")
+  }
+
+  @Test
+  fun `the tabs a pack switches to come in bursts, the last one kept in its order`() {
+    var state = PopTrackerState(emptyMap(), emptyList(), 0)
+    state = readPopTrackerLine("""RG-TAB "Upstairs"""", state, 1_000)!!
+    // Nested tabs one after another: one burst
+    state = readPopTrackerLine("""RG-TAB "Attic"""", state, 1_100)!!
+    state = readPopTrackerLine("""RG-TAB "Attic \"East\""""", state, 1_900)!!
+    assertEquals(listOf("Upstairs", "Attic", "Attic \"East\""), state.tabs)
+    // Later on: a burst of its own
+    state = readPopTrackerLine("""RG-TAB "Cellar"""", state, 3_500)!!
+    assertEquals(listOf("Cellar"), state.tabs)
+    assertEquals(3_500, state.tabAt)
+    // Not a string: nothing
+    assertNull(readPopTrackerLine("RG-TAB 7", state, 3_600))
+    assertNull(readPopTrackerLine("RG-TAB {", state, 3_600))
+    // A state line keeps the tabs
+    assertEquals(listOf("Cellar"), readPopTrackerLine("""RG-STATE {"@A/B":[6,1,1]}""", state, 4_000)!!.tabs)
+  }
+
+  /** A stand-in PopTracker: a shell script printing what PopTracker would, again and again, until it is ended. */
   private fun standIn(vararg lines: String): (List<String>, Path) -> Process = { _, _ ->
     val script = Files.createTempFile(dir, "pt", ".sh")
-    script.writeText("printf '%s\\n' " + lines.joinToString(" ") { "'" + it.replace("'", "'\\''") + "'" } + "\nexec sleep 30\n")
+    script.writeText("while true; do printf '%s\\n' " + lines.joinToString(" ") { "'" + it.replace("'", "'\\''") + "'" } + "; sleep 0.05; done\n")
     ProcessBuilder("sh", script.toString()).redirectErrorStream(true).start()
   }
 
@@ -89,42 +126,147 @@ class PopTrackersTest {
     }
   }
 
-  @Test
-  fun `a slot's PopTracker is started once, read, kept to the cap and stopped when idle`() {
-    var now = 1_000L
+  /** The run's key in [command]: the last part of its entry's address. */
+  private fun secretOf(command: List<String>): String = command[command.indexOf("--ap-host") + 1].substringAfterLast('/')
+
+  private val launch = PopTrackerLaunch("s", "Link", "meadow-1", dir.resolve("pack"), "v", "1")
+
+  private class Fixture(val trackers: PopTrackers, val started: MutableList<List<String>>, var now: Long)
+
+  private fun fixture(atOnce: Int = 2, start: ((List<String>, Path) -> Process)? = null): Fixture {
     val started = mutableListOf<List<String>>()
-    val lines = standIn("""RG-STATE {"@A/B":[6,1,1]}""")
-    val trackers = PopTrackers(PopTrackerConfig("/opt/poptracker/poptracker", atOnce = 2, idleMillis = 60_000), dir.resolve("homes"), { now }) { command, home ->
+    lateinit var fixture: Fixture
+    val lines = start ?: standIn("""RG-STATE {"@A/B":[6,1,1]}""", """RG-TAB "Cave"""")
+    val trackers = PopTrackers(
+      PopTrackerConfig("/opt/poptracker/poptracker", atOnce = atOnce, idleMillis = 600_000), dir.resolve("homes"), { fixture.now },
+      entryUrl = { "ws://127.0.0.1:40999/poptracker/$it" },
+    ) { command, home ->
       started += command
       assertTrue(home.resolve(".config/PopTracker/PopTracker.json").readText().contains("\"check_for_updates\": false"))
       lines(command, home)
     }
-    val launch = PopTrackerLaunch(dir.resolve("pack"), "v", "ws://127.0.0.1:40001", "Link")
-    trackers.view("s/1", launch)
-    var state: PopTrackerState? = null
-    waitFor { trackers.view("s/1", launch).also { state = it } != null }
-    assertEquals(mapOf("@A/B" to PopSection(6, 1, true)), assertNotNull(state).sections)
-    assertEquals(1, started.size)
+    fixture = Fixture(trackers, started, 1_000L)
+    return fixture
+  }
+
+  @Test
+  fun `a slot's PopTracker starts once, runs once it connected and reported, and its key lets in one connection`() {
+    val f = fixture()
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    assertEquals(1, f.started.size)
+    val command = f.started[0]
+    val secret = secretOf(command)
     assertEquals(
-      listOf("/opt/poptracker/poptracker", "--pack-variant", "v", "--ap-host", "ws://127.0.0.1:40001", "--ap-slot", "Link", dir.resolve("pack").toString()),
-      started[0],
+      listOf("/opt/poptracker/poptracker", "--pack-variant", "v", "--ap-host", "ws://127.0.0.1:40999/poptracker/$secret", "--ap-slot", "Link", dir.resolve("pack").toString()),
+      command,
     )
-    // Another launch for the same slot starts it anew; two more slots: the one looked at least recently is stopped
-    now += 10
-    trackers.view("s/2", launch.copy(slot = "Zelda"))
-    now += 10
-    trackers.view("s/3", launch.copy(slot = "Impa"))
-    assertEquals(3, started.size)
-    assertEquals(2, trackers.running)
-    now += 120_000
-    trackers.stopIdle()
-    assertEquals(0, trackers.running)
+    // No password on its command line, a key of its own
+    assertTrue(command.none { "password" in it }, "$command")
+    assertTrue(secret.length >= 40, secret)
+    // Reported, but not connected yet: starting
+    Thread.sleep(200)
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    // A wrong key gets no slot; its own once, not twice
+    assertNull(f.trackers.enter("not-a-key"))
+    assertEquals(PopTrackerSlot("s/1", "s", "Link"), f.trackers.enter(secret))
+    assertNull(f.trackers.enter(secret))
+    f.now += 10
+    f.trackers.connected(secret)
+    f.now += 10
+    var view: PopTrackerView? = null
+    waitFor { f.trackers.view("s/1", launch).also { view = it }.status == PackLogicStatus.RUNNING }
+    assertEquals(PackLogicStatus.RUNNING, view?.status)
+    assertEquals(mapOf("@A/B" to PopSection(6, 1, true)), assertNotNull(view?.state).sections)
+    assertEquals("Cave", view?.state?.tabs?.last())
+    assertEquals("meadow-1", view?.pack)
+    assertEquals(1, f.started.size)
+    // Its connection ends: so does the run, and its key with it; the next look starts it anew, with another key
+    f.trackers.left(secret)
+    assertEquals(0, f.trackers.running)
+    assertNull(f.trackers.enter(secret))
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    assertEquals(2, f.started.size)
+    assertTrue(secretOf(f.started[1]) != secret)
+    f.trackers.stopAll()
+  }
+
+  @Test
+  fun `another preparation of the pack starts it anew, and a session's end ends its PopTrackers`() {
+    val f = fixture(atOnce = 4)
+    f.trackers.view("s/1", launch)
+    f.trackers.view("s/2", launch.copy(slot = "Zelda"))
+    f.trackers.view("t/1", launch.copy(session = "t"))
+    assertEquals(3, f.started.size)
+    f.trackers.view("s/1", launch.copy(stamp = "2"))
+    assertEquals(4, f.started.size)
+    assertEquals(3, f.trackers.running)
+    // The game server of s sleeps: its two end, t's runs on; their keys are gone
+    f.trackers.stopSession("s")
+    assertEquals(1, f.trackers.running)
+    assertNull(f.trackers.enter(secretOf(f.started[3])))
+    assertNotNull(f.trackers.enter(secretOf(f.started[2])))
+    f.trackers.stopAll()
+  }
+
+  @Test
+  fun `at the cap the one looked at least recently stops, but not one looked at lately`() {
+    val f = fixture(atOnce = 2)
+    f.trackers.view("s/1", launch)
+    f.now += 10
+    f.trackers.view("s/2", launch.copy(slot = "Zelda"))
+    f.now += 10
+    // Both looked at within the last half minute: no room
+    assertEquals(PackLogicStatus.BUSY, f.trackers.view("s/3", launch.copy(slot = "Impa")).status)
+    assertEquals(2, f.started.size)
+    f.now += BUSY_MILLIS
+    f.trackers.view("s/2", launch.copy(slot = "Zelda"))
+    // s/1 wasn't looked at since: it makes room
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/3", launch.copy(slot = "Impa")).status)
+    assertEquals(3, f.started.size)
+    assertEquals(2, f.trackers.running)
+    // Not looked at for the idle time: ended
+    f.now += 600_001
+    f.trackers.stopIdle()
+    assertEquals(0, f.trackers.running)
+  }
+
+  @Test
+  fun `one that ends by itself or doesn't connect in time failed, and is tried again a minute later`() {
+    // Ends at once
+    val quitting = fixture(start = { _, _ -> ProcessBuilder("sh", "-c", "exit 3").start() })
+    quitting.trackers.view("s/1", launch)
+    Thread.sleep(300)
+    assertEquals(PackLogicStatus.FAILED, quitting.trackers.view("s/1", launch).status)
+    assertEquals(PackLogicStatus.FAILED, quitting.trackers.view("s/1", launch).status)
+    assertEquals(1, quitting.started.size)
+    quitting.now += RETRY_MILLIS
+    assertEquals(PackLogicStatus.STARTING, quitting.trackers.view("s/1", launch).status)
+    assertEquals(2, quitting.started.size)
+
+    // Doesn't connect
+    val silent = fixture()
+    silent.trackers.view("s/1", launch)
+    silent.now += START_MILLIS + 1
+    assertEquals(PackLogicStatus.FAILED, silent.trackers.view("s/1", launch).status)
+    assertEquals(0, silent.trackers.running)
+
+    // Refused by the game server
+    val refused = fixture()
+    refused.trackers.view("s/1", launch)
+    val secret = secretOf(refused.started[0])
+    refused.trackers.enter(secret)
+    refused.trackers.refused(secret, "InvalidSlot")
+    assertEquals(PackLogicStatus.FAILED, refused.trackers.view("s/1", launch).status)
+
+    // One that can't be started at all
+    val broken = fixture(start = { _, _ -> error("no such program") })
+    assertEquals(PackLogicStatus.FAILED, broken.trackers.view("s/1", launch).status)
   }
 
   @Test
   fun `without a program nothing is started`() {
     val trackers = PopTrackers(PopTrackerConfig(""), dir) { _, _ -> error("not to be started") }
     assertFalse(trackers.enabled)
-    assertNull(trackers.view("s/1", PopTrackerLaunch(dir, "", "ws://127.0.0.1:1", "Link")))
+    assertEquals(PackLogicStatus.NO_POPTRACKER, trackers.view("s/1", launch).status)
   }
 }

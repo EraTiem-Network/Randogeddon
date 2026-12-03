@@ -2096,3 +2096,53 @@ games' real map images moved to Later.*
     - Not tried: the game icons' section in a browser (the browser extension wasn't connected that day), so
       the upload through the file picker, the shrinking of a large picture, the chip and the feed line remain
       unseen; PopTracker on a real pack with a real slot in the image (nothing starts it in 0.24.7)
+- [x] 0.24.7 released and live on 2026-12-03 (the user: "merged, also update live then"): the signed tag on the
+  merge, the images and the bridge's builds published, the audit clean, the pre-release on the forge and on
+  GitHub; switched at 13:29 UTC with nobody connected (the game server asleep since 11:17), the database dumped
+  before, the schema unchanged (30), the three services healthy, no errors in their logs. Seen on the server:
+  the gateway's line about `data/gameicons/` (its owner and rights, no icon yet); the three packs there prepared
+  again by themselves (reader 1 to 2: 1744 of 1753, 841 of 915 and 35 of 487 of their games' checks placed; the
+  last one in TODO.md); PopTracker 0.36.0 answering in the gateway's container, its source archive readable.
+  Not looked at in a browser (in TODO.md)
+- [x] The pack's own logic on the map, Follow and the maps' dropdown, in 0.24.8 (the user on 2026-12-03: "if map
+  region buttons to not fit in one line on the screen switch to drop down", "auto switch open map regions like
+  poptracker does, when map is open", and, on hearing that 0.24.7 used PopTracker for nothing yet: "then we should
+  do that now too starting with map throup poptracker"). Decided by the user that day, asked: the auto switch goes
+  through PopTracker itself; a "Follow" toggle, on by default, remembered in the browser. From the panel's task
+  (the user's earlier answers): the pack's logic first with a switch to ours; sequence break, visible only and the
+  settings' visibility wanted. Mine: PopTracker connects to an entry of the gateway on the loopback address with
+  a key for one run, never to the game server; the gateway puts the room's password into its `Connect` and passes
+  on only what a tracker needs (no password on a command line, a pack's Lua can't act on the game); it runs only
+  while the game server does and doesn't count as a player; green reachable, yellow sequence break, blue visible
+  only, red not reachable, checked stays ours, hidden places left out; *Available now* means reachable; four
+  PopTrackers at once by default (one took 505 MB on a real pack; the panel's eight would have been four fifths
+  of the gateway's memory limit), settable in the compose file. Built by four subagents (the reader; the gateway
+  and tracker; the map view; a fix)
+- [x] The pack that placed 35 of its game's 487 checks, fixed in 0.24.8 (the user on 2026-12-03: "pikmin 2 pack
+  could not match for the apworld, but yeah let's check"): its ID table's keys are a named constant plus a number
+  and its values nested one level deeper, which the reader didn't take; a top-level location and one of the same
+  name inside an area made its paths ambiguous where PopTracker takes the exact one first; its locations without
+  a name are places PopTracker shows. Tried against the pack itself: 211 of the 211 IDs of its table placed (by
+  made-up names: the game's real list is on the server)
+- [x] 0.24.8 tried on 2026-12-03:
+    - the tests of shared, gateway, tracker and database and the web app's compile on the whole tree;
+    - the three real packs from the server (copies in a scratch folder, nothing of them in the repository) in
+      the real PopTracker in a throwaway container against a stand-in game server: each loads without a Lua
+      error of ours, reports its sections about two and a half seconds after its start, the two that switch
+      tabs report them (one three nested tabs in a row); 84 to 505 MB and 2 to 5 % of a core each when idle;
+    - the images built from the tree, as the local demo with a made-up pack of rules, a hidden place, 14 maps and
+      a Lua that switches tabs: **found there: every check came out as not reachable.** Our Lua file had put a
+      stand-in in place of PopTracker's `Tracker` to note the tab switches, and PopTracker's own reading of the
+      rules needs its own object there (the earlier runs on the real packs had shown all zeros too, taken for
+      "no items"). Fixed by wrapping only the one method inside PopTracker's own object; the three real packs
+      then gave the same levels with and without our file (for one of them 271 reachable, 275 sequence break,
+      1210 not reachable), and the demo the right mix (88 reachable, 21 sequence break, 16 visible only, 73 not
+      reachable, 6 hidden) with the map following the pack's tab every time;
+    - in a browser on that build: the pack's logic on the squares in its five colours, split squares, the
+      legend's counts, the line that says the pack's logic runs, the switch to our logic and back, the hover
+      note with "sequence break" after a check, Follow (the map switched by itself, stayed on a map picked by
+      hand, followed again when the pack moved on), the row of 14 buttons in a wide panel and the dropdown with
+      its search and counts in a narrow one
+- [x] 0.24.7's game icons section looked at on live in a browser on 2026-12-03 (the extension was connected
+  again): it lists the 25 games of the sessions without an icon, each with its upload button, and the field for
+  another game's name. Nothing was uploaded (it would change what the players see)

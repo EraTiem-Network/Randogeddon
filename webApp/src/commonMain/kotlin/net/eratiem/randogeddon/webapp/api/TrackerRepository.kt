@@ -12,6 +12,7 @@ import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.Connection
 import net.eratiem.randogeddon.shared.FontScope
 import net.eratiem.randogeddon.shared.Me
+import net.eratiem.randogeddon.shared.PackLogic
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.SessionEntry
 import net.eratiem.randogeddon.shared.SlotFile
@@ -36,6 +37,12 @@ interface SessionSource {
 
   /** The slot's map from its game's tracker pack; none where the source has no such maps (a share link). */
   suspend fun pack(slot: Int): PackAnswer = PackAnswer.None
+
+  /**
+   * The pack's own logic for the slot's game map (PopTracker's, [PackLogic]); `null`: none (its game has no pack in use,
+   * it couldn't be had now, or the source has none: a share link).
+   */
+  suspend fun packLogic(slot: Int): PackLogic? = null
 
   /** Point hints are (or were) in play: the slot view shows hint points then. */
   val pointHints: Boolean
@@ -154,6 +161,14 @@ class TrackerRepository(private val scope: CoroutineScope) : SessionSource {
     if (result.status == 404) return PackAnswer.None
     if (result.status != 200) return PackAnswer.Failed
     return runCatching { PackAnswer.Found(ApiJson.decodeFromString(SlotPackMap.serializer(), result.body)) }.getOrDefault(PackAnswer.Failed)
+  }
+
+  // 404: its game has no pack in use; anything else that isn't the logic: none now either (asked again, more slowly)
+  override suspend fun packLogic(slot: Int): PackLogic? {
+    val id = _selected.value ?: return null
+    val result = Platform.request("GET", "api/sessions/${id.pathSegment()}/player/$slot/pack/logic") ?: return null
+    if (result.status != 200) return null
+    return runCatching { ApiJson.decodeFromString(PackLogic.serializer(), result.body) }.getOrNull()
   }
 
   override val pointHints: Boolean get() = summary.value?.hintSettings?.pointHints != false
