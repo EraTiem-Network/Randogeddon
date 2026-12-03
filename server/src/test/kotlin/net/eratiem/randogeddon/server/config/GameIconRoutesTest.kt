@@ -30,10 +30,13 @@ import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
+import kotlinx.serialization.SerializationException
 import net.eratiem.randogeddon.database.DatabaseConfig
 import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.server.account.LoginCheck
+import net.eratiem.randogeddon.server.admin.GameServerUnavailable
 import net.eratiem.randogeddon.server.session.GameIconFiles
+import net.eratiem.randogeddon.shared.ApiError
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.GAME_ICON_MAX_BYTES
 import net.eratiem.randogeddon.shared.GameIcon
@@ -74,9 +77,11 @@ class GameIconRoutesTest {
     }
 
     override suspend fun gameIcons(): GameIconIndex {
-      if (!reachable) throw IllegalStateException("down")
+      if (!reachable) throw GameServerUnavailable(HttpStatusCode.BadGateway, "The gateway can't be reached: down")
       return index
     }
+
+    override suspend fun gatewayVersion() = "0.24.6"
 
     override suspend fun uploadGameIcon(upload: GameIconUpload): GameIconResult {
       val bytes = Base64.getDecoder().decode(upload.base64)
@@ -215,6 +220,50 @@ class GameIconRoutesTest {
     gateway.reachable = false
     val list = adminList()
     assertEquals(listOf("Celeste"), list.icons.map { it.game })
-    assertEquals("down", list.problem)
+    assertTrue(list.problem!!.contains("The gateway can't be reached"), list.problem)
+  }
+
+  @Test
+  fun `no icons yet, and no gameicons folder at all, is an empty list with no problem`() = test {
+    Files.delete(dir)
+    val list = adminList()
+    assertTrue(list.icons.isEmpty())
+    assertNull(list.problem)
+    assertEquals(listOf("Celeste", "Hollow Knight"), list.missing)
+    assertTrue(refs().isEmpty())
+  }
+
+  @Test
+  fun `an index that doesn't read is no icons, not a failure`() = test {
+    dir.resolve("index.json").writeText("{ not json")
+    dir.resolve("stray.txt").writeText("left here")
+    assertEquals(HttpStatusCode.OK, client.get("/api/gameicons") { cookie(SESSION_COOKIE, "a") }.status)
+    assertTrue(refs().isEmpty())
+  }
+
+  @Test
+  fun `a failure past the gateway (as a serializer the native image lacked) is a clear refusal, not a bare 500`() {
+    val broken = object : GameIconGateway by gateway {
+      override suspend fun gameIcons(): GameIconIndex =
+        throw SerializationException("Serializer for class 'GameIconIndex' is not found")
+      override suspend fun uploadGameIcon(upload: GameIconUpload): GameIconResult = throw IllegalStateException("broken")
+    }
+    testApplication {
+      install(ContentNegotiation) { json(ApiJson) }
+      routing {
+        route("/api/admin") {
+          install(RequireLogin) { logins = check }
+          adminGameIconRoutes(broken, files) { emptySet() }
+        }
+      }
+      val list = adminList()
+      assertTrue(list.problem!!.contains("The game icons failed"), list.problem)
+      assertTrue(list.problem!!.contains("Serializer for class 'GameIconIndex' is not found"), list.problem)
+      val response = upload("Celeste", png)
+      assertEquals(HttpStatusCode.InternalServerError, response.status)
+      val error = ApiJson.decodeFromString(ApiError.serializer(), response.bodyAsText())
+      assertEquals(Problem.GAME_ICONS_FAILED, error.code)
+      assertTrue(error.detail!!.contains("broken"), error.detail)
+    }
   }
 }

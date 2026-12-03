@@ -5,6 +5,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.withCharset
 import io.ktor.server.application.createRouteScopedPlugin
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondOutputStream
@@ -16,6 +17,7 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.put
 import io.ktor.server.routing.route
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.eratiem.randogeddon.shared.ApiError
@@ -32,7 +34,9 @@ import net.eratiem.randogeddon.shared.SeedInstall
 import net.eratiem.randogeddon.shared.SeedUpload
 import net.eratiem.randogeddon.shared.SessionIds
 import net.eratiem.randogeddon.shared.SlotFiles
+import net.eratiem.randogeddon.shared.GameIconIndex
 import net.eratiem.randogeddon.shared.GameIconRemoval
+import net.eratiem.randogeddon.shared.GameIconResult
 import net.eratiem.randogeddon.shared.GameIconUpload
 import net.eratiem.randogeddon.shared.TrackerPackSetting
 import net.eratiem.randogeddon.shared.TrackerPackUpload
@@ -106,15 +110,9 @@ fun Route.internalApi(
     // The games' icons: the list, an upload (new or replacing), a removal. The upload answers with the icons and why it
     // wasn't taken, a removal with the icons
     route("/gameicons") {
-      get { call.respond(icons.list()) }
-      post { call.respond(icons.upload(call.receive<GameIconUpload>())) }
-      post("/remove") {
-        try {
-          call.respond(icons.remove(call.receive<GameIconRemoval>()))
-        } catch (e: GameIconProblem) {
-          call.respond(HttpStatusCode.BadRequest, ApiError(e.message ?: "Not possible"))
-        }
-      }
+      get { gameIconCall { call.respond<GameIconIndex>(icons.list()) } }
+      post { gameIconCall { call.respond<GameIconResult>(icons.upload(call.receive<GameIconUpload>())) } }
+      post("/remove") { gameIconCall { call.respond<GameIconIndex>(icons.remove(call.receive<GameIconRemoval>())) } }
     }
     // A seed generated elsewhere, uploaded for a new session: checked, then kept under a token until its session is
     // made (POST /sessions/{id}/seed) or an hour has passed
@@ -357,3 +355,24 @@ private suspend fun RoutingContext.library(block: suspend () -> Unit) {
     call.respond(HttpStatusCode.BadRequest, ApiError(e.message ?: "Not possible"))
   }
 }
+
+/**
+ * A game icons' route: a change refused ([GameIconProblem]) is a 400 with its reason, any other failure (a folder that
+ * can't be read or written, an answer that can't be written) a 500 with its cause, logged, never a bare one.
+ */
+private suspend fun RoutingContext.gameIconCall(block: suspend () -> Unit) {
+  try {
+    block()
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: GameIconProblem) {
+    call.respond(HttpStatusCode.BadRequest, ApiError(e.message ?: "Not possible"))
+  } catch (e: BadRequestException) {
+    call.respond(HttpStatusCode.BadRequest, ApiError("The request doesn't read: ${e.message}"))
+  } catch (e: Exception) {
+    gameIconLogger.error("Game icons failed", e)
+    call.respond(HttpStatusCode.InternalServerError, ApiError("The gateway's game icons failed: $e"))
+  }
+}
+
+private val gameIconLogger = LoggerFactory.getLogger("net.eratiem.randogeddon.gateway.GameIcons")
