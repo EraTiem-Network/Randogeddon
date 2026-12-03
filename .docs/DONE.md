@@ -2057,3 +2057,42 @@ games' real map images moved to Later.*
   unreachable, failing), no folder, an empty one, an index that doesn't read, a failure past the gateway; the
   gateway's folder made, empty, with stray files, after a restart, one that can't be made. OPERATIONS.md says what
   to deploy and check
+- [x] 0.24.6 released and live on 2026-12-03 (the user: "merged, also update live then", and while it was built:
+  "when live you can check in browser if you want. And when done shut down my pc (even when you find
+  something)"): the signed tag on the merge, the images and the bridge's builds published, the audit clean, the
+  pre-release on the forge and on GitHub; switched at 23:38 UTC on 2026-12-02 with nobody connected (the game
+  server asleep since 23:15), the database dumped before, the schema unchanged (30), the three services healthy.
+  Before the switch the published images ran in the local demo: the dashboard as before, the game icons' upload
+  broken (in TODO.md); switched all the same, as the user had said, since nothing else depends on it
+- [x] The first real pack on live with 0.24.6, looked at on 2026-12-03: prepared again by itself at the gateway's
+  start ("reader 0 to 1: 6 maps, 841 of 915 locations placed", against the game's real list of locations); its
+  slot's pack map has six maps, all with their pictures, every one of the slot's checks with a place (none "not
+  on this map"); in the slot's panel the first floor's picture with its squares in the rooms, checked and open
+  ones, the maps' buttons, the switch and the legend. The logic was stopped, so no square was green
+- [x] The finishable pill seen on live on 2026-12-03 (open since 0.24.4): the hollow flag, greyed (the logic was
+  stopped), before the state of two slots. Its tip, the green one while the logic runs and a person's count are
+  still not seen
+- [x] The panel's two updates since 0.24.6 verified on built images and put together as 0.24.7 (the user on
+  2026-12-03: "you should see 2 big updates. verify them. build fixes if needed otherwise prepare 0.24.7 so we can
+  update", and: "also update done and todo and finally do not use a second pr for them please": these two files
+  go into the version's own pull request from now on). The two: the game icons' fix (pull request #45) and
+  PopTracker in the gateway's image with the reader's `Locations.MAPPING` (#46, its step 1). Tried on
+  2026-12-03: the tests of shared, gateway, tracker and database and the web app's compile on the merged
+  tree; the images built from it and run as the local demo.
+    - The game icons on the native images, through the API as the demo's Administrator: the list with the games
+      still without an icon, an upload, the icons for everyone, the picture with its ETag and a 304 on a repeat,
+      a replacement, an SVG and an 8-pixel picture refused with their reasons, a removal. The defect of 0.24.6 is
+      gone. The gateway's start line names the folder, its owner and rights.
+    - PopTracker in the gateway's container: the pinned release and its source are there, `--version` answers;
+      run without a screen as Archipelago's user on a tiny made-up pack with our Lua file in front it loads the
+      pack's items, maps and locations (SDL 2.26.5 from Debian 12) and prints the sections' states: an open
+      one reachable, one behind a missing item not, one whose visibility rule doesn't hold as not visible. Its
+      request for the community's pack list fails at once for want of its certificate bundle: it doesn't fall
+      back to the system's certificates.
+    - One fix of mine: the source archive in the image was readable by root alone (a fetched file's default);
+      the stage's build step now makes it readable by everyone. Tried by building that stage: a first try with
+      the fetch's own `--chmod` took the execute right from PopTracker's folders too (Archipelago's user could
+      not have entered them), so it is a `chmod` on the file alone
+    - Not tried: the game icons' section in a browser (the browser extension wasn't connected that day), so
+      the upload through the file picker, the shrinking of a large picture, the chip and the feed line remain
+      unseen; PopTracker on a real pack with a real slot in the image (nothing starts it in 0.24.7)
