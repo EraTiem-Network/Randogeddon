@@ -52,10 +52,14 @@ class GameIcons(private val dir: Path, private val clock: () -> Long = System::c
   private fun made(): Path {
     if (!Files.isDirectory(dir)) {
       dir.parent?.createDirectories()
-      runCatching { Files.createDirectory(dir, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString(FOLDER_MODE))) }
-        .recoverCatching { if (it is UnsupportedOperationException) Files.createDirectory(dir) else throw it }
-        .onFailure { if (it !is FileAlreadyExistsException) throw it }
+      val created = runCatching { Files.createDirectory(dir) }
+        .onFailure { if (it !is FileAlreadyExistsException) throw it }.isSuccess
       if (!Files.isDirectory(dir)) throw NotDirectoryException(dir.toString())
+      // Its rights set after it is made: a mode given to createDirectory is cut by the process's umask (077: rwx------)
+      if (created) {
+        runCatching { Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString(FOLDER_MODE)) }
+          .onFailure { if (it !is UnsupportedOperationException) throw it }
+      }
     }
     return dir
   }
