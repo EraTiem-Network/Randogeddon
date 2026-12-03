@@ -39,11 +39,16 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.input.pointer.PointerEventType
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.SubcomposeLayout
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -55,23 +60,34 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
+import net.eratiem.randogeddon.shared.PackLogic
+import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PackMapView
 import net.eratiem.randogeddon.shared.PackPlace
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.SentItemView
 import net.eratiem.randogeddon.shared.SlotPackMap
+import net.eratiem.randogeddon.shared.i18n.DialogTexts
 import net.eratiem.randogeddon.shared.i18n.number
 import net.eratiem.randogeddon.shared.web.LocationFilter
 import net.eratiem.randogeddon.shared.web.LocationState
+import net.eratiem.randogeddon.shared.web.PackStates
 import net.eratiem.randogeddon.shared.web.StateCounts
+import net.eratiem.randogeddon.shared.web.checkState
 import net.eratiem.randogeddon.shared.web.countStates
 import net.eratiem.randogeddon.shared.web.firstMap
 import net.eratiem.randogeddon.shared.web.fitScale
+import net.eratiem.randogeddon.shared.web.followMap
+import net.eratiem.randogeddon.shared.web.keepsLogicLine
 import net.eratiem.randogeddon.shared.web.leastZoom
-import net.eratiem.randogeddon.shared.web.locationState
+import net.eratiem.randogeddon.shared.web.legendStates
+import net.eratiem.randogeddon.shared.web.logicLine
 import net.eratiem.randogeddon.shared.web.mapCounts
 import net.eratiem.randogeddon.shared.web.noteChecks
+import net.eratiem.randogeddon.shared.web.packStates
 import net.eratiem.randogeddon.shared.web.placeAt
+import net.eratiem.randogeddon.shared.web.placeTitle
+import net.eratiem.randogeddon.shared.web.shownChecks
 import net.eratiem.randogeddon.shared.web.squareBorder
 import net.eratiem.randogeddon.shared.web.squareEdge
 import net.eratiem.randogeddon.shared.web.squareParts
@@ -81,6 +97,7 @@ import net.eratiem.randogeddon.webapp.api.PackAnswer
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.app.Platform
 import net.eratiem.randogeddon.webapp.manage.FIELD_HEIGHT
+import net.eratiem.randogeddon.webapp.ui.Check
 import net.eratiem.randogeddon.webapp.ui.Dot
 import net.eratiem.randogeddon.webapp.ui.FoldRow
 import net.eratiem.randogeddon.webapp.ui.Icon
@@ -89,6 +106,7 @@ import net.eratiem.randogeddon.webapp.ui.LocalPalette
 import net.eratiem.randogeddon.webapp.ui.PageButton
 import net.eratiem.randogeddon.webapp.ui.Paged
 import net.eratiem.randogeddon.webapp.ui.Palette
+import net.eratiem.randogeddon.webapp.ui.Select
 import net.eratiem.randogeddon.webapp.ui.Tip
 import net.eratiem.randogeddon.webapp.ui.Txt
 import net.eratiem.randogeddon.webapp.ui.focusRing
@@ -107,13 +125,24 @@ private val SQUARE_DARK = Color(0xE6000000)
 private val SQUARE_LIGHT = Color(0xF2FFFFFF)
 
 private const val MAP_SOURCE_KEY = "ap-map-source"
+private const val MAP_LOGIC_KEY = "ap-map-logic"
+private const val MAP_FOLLOW_KEY = "ap-map-follow"
+
+/** The space between the maps' buttons, and between them (or the dropdown) and the toggle after them. */
+private val CHOICE_GAP = 6.dp
 
 /**
  * Which map a slot's panel shows where its game has a tracker pack: the game's own (first, by default) or the one
- * generated from the logic; remembered in this browser, one choice for all slots.
+ * generated from the logic; on the game's map, whose logic colours it where the pack's own runs (the pack's, by default,
+ * or Randogeddon's), and whether the map shown follows the one the pack shows (on, by default). Remembered in this
+ * browser, one choice of each for all slots.
  */
 internal object MapSource {
   var game: Boolean by mutableStateOf(Platform.loadSetting(MAP_SOURCE_KEY) != "generated")
+    private set
+  var packLogic: Boolean by mutableStateOf(Platform.loadSetting(MAP_LOGIC_KEY) != "ours")
+    private set
+  var follow: Boolean by mutableStateOf(Platform.loadSetting(MAP_FOLLOW_KEY) != "off")
     private set
 
   fun choose(game: Boolean) {
@@ -121,25 +150,61 @@ internal object MapSource {
     Platform.saveSetting(MAP_SOURCE_KEY, if (game) null else "generated")
   }
 
-  /** Back to the default, the game's map (without a login). */
+  fun chooseLogic(pack: Boolean) {
+    packLogic = pack
+    Platform.saveSetting(MAP_LOGIC_KEY, if (pack) null else "ours")
+  }
+
+  fun chooseFollow(on: Boolean) {
+    follow = on
+    Platform.saveSetting(MAP_FOLLOW_KEY, if (on) null else "off")
+  }
+
+  /** Back to the defaults, the game's map by the pack's logic, followed (without a login). */
   fun reset() {
     game = true
+    packLogic = true
+    follow = true
     Platform.saveSetting(MAP_SOURCE_KEY, null)
+    Platform.saveSetting(MAP_LOGIC_KEY, null)
+    Platform.saveSetting(MAP_FOLLOW_KEY, null)
   }
 }
 
 /**
  * What a slot's map keeps while its panel is open, for the panel and the map over the window alike: the pack's answer
- * (`null`: not asked yet), the map chosen (`null`: the first one shown, [firstMap]), the filter, each map's zoom
- * (none: as wide as the view) and whether the checks not on the maps are unfolded.
+ * (`null`: not asked yet), the pack's own logic's last answer (`null`: none, or not asked yet), the map chosen (`null`:
+ * the first one shown, [firstMap]), the filter, each map's zoom (none: as wide as the view) and whether the checks not
+ * on the maps are unfolded.
  */
 @Stable
 internal class SlotMapState {
   var pack by mutableStateOf<PackAnswer?>(null)
+  var logic by mutableStateOf<PackLogic?>(null)
+    private set
+
+  /** The pack's logic answered running or starting once: the Follow toggle shows from then on. */
+  var logicSeen by mutableStateOf(false)
+    private set
+
+  /** It answered once with a status that can bring a line below the header ([keepsLogicLine]): the line keeps its room. */
+  var logicLine by mutableStateOf(false)
+    private set
+
+  /** The pack's map followed last ([followMap]); not drawn, so no state. */
+  var followed: String? = null
   var chosen by mutableStateOf<Int?>(null)
   var filter by mutableStateOf(LocationFilter.ALL)
   val zooms = mutableStateMapOf<Int, Float>()
   var unplacedOpen by mutableStateOf(false)
+
+  /** The pack's logic's answer, as it came (`null`: none, a 404 or a failure). */
+  fun take(answer: PackLogic?) {
+    logic = answer
+    val status = answer?.status ?: return
+    if (status == PackLogicStatus.RUNNING || status == PackLogicStatus.STARTING) logicSeen = true
+    if (keepsLogicLine(status)) logicLine = true
+  }
 }
 
 /**
@@ -183,11 +248,36 @@ internal object MapImages {
   }
 }
 
-/** A check's colour on the game's map: available now in the colour of our map, open in red (it stays seen on a colourful image), checked fainter. */
+/**
+ * A check's colour on the game's map: available now (reachable) in the colour of our map, open (not reachable) in red
+ * (it stays seen on a colourful image), checked fainter; by the pack's logic a sequence break in the palette's yellow
+ * (its keys' colour: its warning colour is an orange close to the red in several themes), one to inspect in blue.
+ */
 private fun Palette.packColour(state: LocationState): Color = when (state) {
   LocationState.AVAILABLE -> ok
   LocationState.OPEN -> trap
   LocationState.CHECKED -> muted
+  LocationState.SEQUENCE_BREAK -> key
+  LocationState.INSPECT -> inspectColour
+}
+
+/** Blue for a check to inspect: the useful items' colour, unless that is a green (the N64 theme's), then its progression's blue. */
+private val Palette.inspectColour: Color get() = if (useful.green > useful.blue) progression else useful
+
+/** A state's name in the legend: by the pack's logic ([pack]) open is "not reachable". */
+private fun DialogTexts.stateName(state: LocationState, pack: Boolean): String = when (state) {
+  LocationState.CHECKED -> mapChecked
+  LocationState.OPEN -> if (pack) mapBlocked else mapOpen
+  LocationState.AVAILABLE -> mapAvailable
+  LocationState.SEQUENCE_BREAK -> mapSequenceBreak
+  LocationState.INSPECT -> mapInspect
+}
+
+/** The word after a check in a note, for the pack's states that are neither plain reachable nor not reachable. */
+private fun DialogTexts.noteWord(state: LocationState): String? = when (state) {
+  LocationState.SEQUENCE_BREAK -> mapSequenceBreakNote
+  LocationState.INSPECT -> mapInspectNote
+  else -> null
 }
 
 /**
@@ -229,17 +319,30 @@ internal fun SlotMap(
 /** The map's two ways, side by side in one frame: the generated map, the game's map ([game]). */
 @Composable
 private fun MapSwitch(game: Boolean, onChange: (Boolean) -> Unit) {
-  val p = LocalPalette.current
   val t = LocalTexts.current
+  Segments(listOf(false to t.dialogs.mapGenerated, true to t.dialogs.mapGame), game, onChange)
+}
+
+/** The game's map's two logics, side by side in one frame: the pack's own ([pack]), Randogeddon's. */
+@Composable
+private fun LogicSwitch(pack: Boolean, onChange: (Boolean) -> Unit) {
+  val t = LocalTexts.current
+  Segments(listOf(true to t.dialogs.mapPackLogicOn, false to t.dialogs.mapOurLogic), pack, onChange)
+}
+
+/** Two (or a few) ways side by side in one frame, the one in use ([value]) filled. */
+@Composable
+private fun Segments(options: List<Pair<Boolean, String>>, value: Boolean, onChange: (Boolean) -> Unit) {
+  val p = LocalPalette.current
   val shape = RoundedCornerShape(10.dp)
   Row(Modifier.clip(shape).background(p.accent.copy(alpha = 0.1f))) {
-    for ((value, label) in listOf(false to t.dialogs.mapGenerated, true to t.dialogs.mapGame)) {
-      val active = value == game
+    for ((option, label) in options) {
+      val active = option == value
       Txt(
         label, size = 13.sp, weight = FontWeight.SemiBold, maxLines = 1, color = if (active) p.onBrand else p.accent,
         modifier = Modifier.heightIn(min = FIELD_HEIGHT).focusRing(shape).clip(shape)
           .background(if (active) p.accent else Color.Transparent)
-          .hand().selectable(active, role = Role.Tab) { if (!active) onChange(value) }
+          .hand().selectable(active, role = Role.Tab) { if (!active) onChange(option) }
           .padding(horizontal = 12.dp, vertical = 8.dp),
       )
     }
@@ -266,9 +369,12 @@ private sealed interface MapImage {
 }
 
 /**
- * The game's maps from its tracker pack: its header (size, the switch, the filters, the zoom, what the colours mean),
- * the pack's maps to pick from where it has several (each with how many of its checks are available now), the map's
- * image with a square for each place, split by its checks' states, and below it the slot's checks on none of the maps.
+ * The game's maps from its tracker pack: its header (size, the switch, the logic's switch where the pack's own runs, the
+ * filters, the zoom, what the colours mean), a line on the pack's logic once it can say something, the pack's maps to
+ * pick from where it has several (each with how many of its checks are available now; buttons, or a dropdown where they
+ * don't fit in a line) with the Follow toggle, the map's image with a square for each place, split by its checks' states,
+ * and below it the slot's checks on none of the maps. Coloured by the pack's own logic where it runs and is chosen,
+ * else by Randogeddon's.
  */
 @Composable
 private fun PackMap(
@@ -284,10 +390,21 @@ private fun PackMap(
   val p = LocalPalette.current
   val t = LocalTexts.current
   val large = size != MapSize.PANEL
-  val counts = remember(pack, missing, available) { pack.maps.map { mapCounts(it, missing, available) } }
+  val running = remember(state.logic) { packStates(state.logic) }
+  // The pack's logic where it runs and is chosen; else ours, as before
+  val used = running?.takeIf { MapSource.packLogic }
+  val counts = remember(pack, missing, available, used) { pack.maps.map { mapCounts(it, missing, available, used) } }
   // The first shown is fixed once: a map doesn't change under the viewer when its last available check is done
-  LaunchedEffect(pack) { if (state.chosen == null) state.chosen = firstMap(pack.maps, missing, available) }
-  val index = (state.chosen ?: firstMap(pack.maps, missing, available)).coerceIn(0, pack.maps.lastIndex)
+  LaunchedEffect(pack) { if (state.chosen == null) state.chosen = firstMap(pack.maps, missing, available, used) }
+  val index = (state.chosen ?: firstMap(pack.maps, missing, available, used)).coerceIn(0, pack.maps.lastIndex)
+  // Following the pack: a map it moves on to is shown (with that map's own zoom); one picked by hand stays until then
+  val packMap = state.logic?.map
+  LaunchedEffect(pack, packMap, MapSource.follow) {
+    val current = pack.maps[index].name
+    val next = followMap(state.followed, packMap, MapSource.follow, current)
+    state.followed = next.followed
+    if (next.show != current) pack.maps.indexOfFirst { it.name == next.show }.takeIf { it >= 0 }?.let { state.chosen = it }
+  }
   val map = pack.maps[index]
   val path = map.image
   var image by remember(path) { mutableStateOf(path?.let { MapImages.cached(it) }?.let { MapImage.Shown(it) } ?: if (path == null) MapImage.Missing else MapImage.Loading) }
@@ -295,15 +412,8 @@ private fun PackMap(
     if (path != null && image == MapImage.Loading) image = MapImages.load(path)?.let { MapImage.Shown(it) } ?: MapImage.Missing
   }
   // Each place's checks by state, worked out once for the checks known (also what decides whether a filter shows it)
-  val places = remember(map, missing, available) { map.places.map { countStates(it.checks, missing, available) } }
+  val places = remember(map, missing, available, used) { map.places.map { countStates(it.checks, missing, available, used) } }
   val shown = { i: Int -> places[i].shownBy(state.filter) }
-  val stateText = { s: LocationState ->
-    when (s) {
-      LocationState.CHECKED -> t.dialogs.mapChecked
-      LocationState.OPEN -> t.dialogs.mapOpen
-      LocationState.AVAILABLE -> t.dialogs.mapAvailable
-    }
-  }
 
   BoxWithConstraints(if (large) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
     val viewWidth = maxWidth.value
@@ -334,42 +444,54 @@ private fun PackMap(
     }
 
     Column(if (large) Modifier.fillMaxSize() else Modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-        SizeButtons(size, onSize)
-        switch()
-        LocationFilter.entries.forEach { f ->
-          val label = when (f) {
-            LocationFilter.ALL -> t.dialogs.mapAll
-            LocationFilter.OPEN -> t.dialogs.mapOpen
-            LocationFilter.AVAILABLE -> t.dialogs.mapAvailable
+      Column {
+        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+          SizeButtons(size, onSize)
+          switch()
+          if (running != null) LogicSwitch(MapSource.packLogic, MapSource::chooseLogic)
+          LocationFilter.entries.forEach { f ->
+            val label = when (f) {
+              LocationFilter.ALL -> t.dialogs.mapAll
+              LocationFilter.OPEN -> t.dialogs.mapOpen
+              LocationFilter.AVAILABLE -> t.dialogs.mapAvailable
+            }
+            PageButton(label, f == state.filter) { state.filter = f }
           }
-          PageButton(label, f == state.filter) { state.filter = f }
+          // Smaller, larger, as wide as the view: only over an image
+          if (image is MapImage.Shown && width != null && height != null) {
+            val pixels = LocalDensity.current.density
+            val least = leastZoom(view.width / pixels, view.height / pixels, width, height)
+            Tip(t.dialogs.mapZoomOut) { IconButton({ zoomTo(zoomOut(scale, min(least, fit))) }, Icon.ZOOM_OUT, Modifier.size(30.dp)) }
+            Tip(t.dialogs.mapZoomIn) { IconButton({ zoomTo(zoomIn(scale)) }, Icon.ZOOM_IN, Modifier.size(30.dp)) }
+            Tip(t.dialogs.mapFit) {
+              IconButton({ if (state.zooms[index] != null) { zoomTo(fit); state.zooms.remove(index) } }, Icon.ZOOM_FIT, Modifier.size(30.dp))
+            }
+          }
+          // What the colours mean, with how many of this map's checks there are
+          val mapCounts = counts[index]
+          legendStates(mapCounts, used != null).forEach { s ->
+            Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+              Dot(p.packColour(s), 9.dp)
+              Txt("${t.dialogs.stateName(s, used != null)} (${t.number(mapCounts[s])})", size = 12.sp, color = p.muted)
+            }
+          }
         }
-        // Smaller, larger, as wide as the view: only over an image
-        if (image is MapImage.Shown && width != null && height != null) {
-          val pixels = LocalDensity.current.density
-          val least = leastZoom(view.width / pixels, view.height / pixels, width, height)
-          Tip(t.dialogs.mapZoomOut) { IconButton({ zoomTo(zoomOut(scale, min(least, fit))) }, Icon.ZOOM_OUT, Modifier.size(30.dp)) }
-          Tip(t.dialogs.mapZoomIn) { IconButton({ zoomTo(zoomIn(scale)) }, Icon.ZOOM_IN, Modifier.size(30.dp)) }
-          Tip(t.dialogs.mapFit) {
-            IconButton({ if (state.zooms[index] != null) { zoomTo(fit); state.zooms.remove(index) } }, Icon.ZOOM_FIT, Modifier.size(30.dp))
-          }
-        }
-        // What the colours mean, with how many of this map's checks there are
-        val mapCounts = counts[index]
-        listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.AVAILABLE).forEach { s ->
-          Row(Modifier.padding(start = 6.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-            Dot(p.packColour(s), 9.dp)
-            Txt("${stateText(s)} (${t.number(mapCounts[s])})", size = 12.sp, color = p.muted)
-          }
+        // The pack's logic in a line: why it isn't there, or that it is. Once it can say something, its room is kept
+        // (empty while it says nothing), so the map doesn't move as its status changes between answers
+        if (state.logicLine) {
+          val line = logicLine(state.logic?.status, MapSource.packLogic)
+          Txt(line?.let { t.dialogs.mapPackLogic(it) } ?: " ", size = 12.sp, color = p.muted, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
         }
       }
       // The pack's maps, where it has more than one: each with what is available on it now
       if (pack.maps.size > 1) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-          pack.maps.forEachIndexed { i, m ->
-            val now = counts[i].available
-            PageButton(if (now > 0) "${m.name} (${t.number(now)})" else m.name, i == index) { state.chosen = i }
+        val labels = pack.maps.mapIndexed { i, m ->
+          val now = counts[i].available
+          if (now > 0) "${m.name} (${t.number(now)})" else m.name
+        }
+        MapChoice(labels, index, { state.chosen = it }) {
+          if (state.logicSeen) {
+            Tip(t.dialogs.mapFollowTip) { Check(t.dialogs.mapFollow, MapSource.follow) { MapSource.chooseFollow(it) } }
           }
         }
       }
@@ -379,7 +501,7 @@ private fun PackMap(
         Column(if (large) Modifier.fillMaxWidth().weight(1f).scrolling() else Modifier.fillMaxWidth()) {
           Txt(t.dialogs.mapImageMissing, size = 13.sp, color = p.muted, modifier = Modifier.padding(bottom = 6.dp))
           val listed = map.places.indices.filter(shown)
-          Paged(listed, 20, reset = state.filter to index) { i -> PlaceRow(map.places[i], missing, available, sent) }
+          Paged(listed, 20, reset = state.filter to index) { i -> PlaceRow(map.places[i], missing, available, used, sent) }
         }
       } else {
         // A view onto the image (its panel's as tall as the image at its start, no taller than the panel's view: it
@@ -391,12 +513,49 @@ private fun PackMap(
             .clip(RoundedCornerShape(12.dp)).background(p.panelAlt),
         ) {
           Box(Modifier.fillMaxSize().scrollingBoth(across, down)) {
-            PackPicture(map, (shownImage as? MapImage.Shown)?.image, width, height, scale, places, state.filter, missing, available, sent)
+            PackPicture(map, (shownImage as? MapImage.Shown)?.image, width, height, scale, places, state.filter, missing, available, used, sent)
           }
           if (shownImage == MapImage.Loading) Txt(t.dialogs.loading, size = 13.sp, color = p.muted, modifier = Modifier.padding(12.dp))
         }
       }
-      UnplacedChecks(pack.unplaced, missing, available, sent, state, large)
+      UnplacedChecks(pack.unplaced, missing, available, used, sent, state, large)
+    }
+  }
+}
+
+/**
+ * The pack's maps to pick from ([labels], [index] the one shown) and [after] them (the Follow toggle): a row of buttons
+ * where they all fit in one line of the width there is beside it, else one dropdown. The buttons are measured at their
+ * own widths before anything is placed (laid out, not shown, while they don't fit), so no frame shows the row and then
+ * the dropdown.
+ */
+@Composable
+private fun MapChoice(labels: List<String>, index: Int, onPick: (Int) -> Unit, after: @Composable () -> Unit) {
+  SubcomposeLayout { constraints ->
+    val gap = CHOICE_GAP.roundToPx()
+    val most = constraints.maxWidth
+    val tail = subcompose("after", after).map { it.measure(Constraints(maxWidth = most)) }
+    val tailWidth = tail.sumOf { it.width + gap }
+    val buttons = subcompose("buttons") {
+      labels.forEachIndexed { i, label -> PageButton(label, i == index) { onPick(i) } }
+    }.map { it.measure(Constraints()) }
+    val row = buttons.sumOf { it.width } + gap * (buttons.size - 1).coerceAtLeast(0)
+    val parts = if (most == Constraints.Infinity || row + tailWidth <= most) buttons + tail else {
+      val room = (most - tailWidth).coerceAtLeast(0)
+      // The selected label's room: the dropdown's own padding and chevron beside it
+      val label = (room.toDp() - 40.dp).coerceAtLeast(60.dp)
+      subcompose("dropdown") {
+        Select(labels.indices.map { it to labels[it] }, index, onPick, minHeight = FIELD_HEIGHT, maxLabel = label)
+      }.map { it.measure(Constraints(maxWidth = room)) } + tail
+    }
+    val height = parts.maxOfOrNull { it.height } ?: 0
+    val width = (parts.sumOf { it.width } + gap * (parts.size - 1).coerceAtLeast(0)).coerceIn(constraints.minWidth, most)
+    layout(width, height) {
+      var x = 0
+      for (part in parts) {
+        part.placeRelative(x, (height - part.height) / 2)
+        x += part.width + gap
+      }
     }
   }
 }
@@ -404,7 +563,8 @@ private fun PackMap(
 /**
  * The image at [scale] (dp an image pixel) with a square for each place [filter] shows, and the note of the one under
  * the pointer (or tapped): drawn on one canvas, the note beside it. The image and the squares are drawn again only when
- * they change; the pointer moves only the note and the hovered square's ring.
+ * they change; the pointer moves only the note and the hovered square's ring. [pack]: the pack's logic, where it
+ * colours the map.
  */
 @Composable
 private fun PackPicture(
@@ -417,6 +577,7 @@ private fun PackPicture(
   filter: LocationFilter,
   missing: Set<String>,
   available: Set<String>,
+  pack: PackStates?,
   sent: List<SentItemView>,
 ) {
   val p = LocalPalette.current
@@ -435,7 +596,8 @@ private fun PackPicture(
       }
       val border = squareBorder(map, scale) * d
       // Around each square a dark line (as far out as the pack's border, a dp and a half at least), inside it a light
-      // one: seen on a dark map and a light one alike. Within, its parts: available, open, checked (fainter)
+      // one: seen on a dark map and a light one alike. Within, its parts: available, sequence break, inspect, open,
+      // checked (fainter)
       val outer = max(border, 1.5f * d)
       val inner = 1f * d
       map.places.forEachIndexed { i, place ->
@@ -501,37 +663,57 @@ private fun PackPicture(
           .widthIn(max = 300.dp).clip(RoundedCornerShape(8.dp)).background(p.panel).border(1.dp, p.border, RoundedCornerShape(8.dp))
           .padding(horizontal = 10.dp, vertical = 6.dp),
       ) {
-        PlaceText(place, missing, available, sent, short = true)
+        PlaceText(place, missing, available, pack, sent, short = true)
       }
     }
   }
 }
 
 /**
- * A place's name (its area above it, muted), then its checks one a line, each with a dot in its state's colour; a
- * checked one says what it held. [short]: a note, a dozen checks at the most and how many more.
+ * A place's name (its area above it, muted; a place without a name is called by its area's last part), then its checks
+ * one a line (none the pack hides), each with a dot in its state's colour; a checked one says what it held. [short]: a
+ * note, a dozen checks at the most and how many more, and a word after a check that is a sequence break or to inspect.
  */
 @Composable
-private fun PlaceText(place: PackPlace, missing: Set<String>, available: Set<String>, sent: List<SentItemView>, short: Boolean) {
+private fun PlaceText(
+  place: PackPlace,
+  missing: Set<String>,
+  available: Set<String>,
+  pack: PackStates?,
+  sent: List<SentItemView>,
+  short: Boolean,
+) {
   val p = LocalPalette.current
   val t = LocalTexts.current
   val found = remember(sent) { sent.associateBy { it.location } }
-  if (place.area.isNotEmpty()) Txt(place.area, size = 11.5.sp, color = p.muted)
-  Txt(place.name, size = 12.5.sp, weight = FontWeight.SemiBold)
-  val (checks, more) = if (short) noteChecks(place.checks) else place.checks to 0
-  for (check in checks) CheckLine(check, locationState(check, missing, available), found[check])
+  val title = placeTitle(place)
+  if (title.area.isNotEmpty()) Txt(title.area, size = 11.5.sp, color = p.muted)
+  Txt(title.name, size = 12.5.sp, weight = FontWeight.SemiBold)
+  val listed = shownChecks(place.checks, missing, available, pack)
+  val (checks, more) = if (short) noteChecks(listed) else listed to 0
+  for (check in checks) {
+    val state = checkState(check, missing, available, pack) ?: continue
+    CheckLine(check, state, found[check], if (short) t.dialogs.noteWord(state) else null)
+  }
   if (more > 0) Txt(t.dialogs.mapMore(more), size = 12.sp, color = p.muted)
 }
 
-/** A check with a dot in its [state]'s colour; a checked one with what it held and for whom, where that is known. */
+/**
+ * A check with a dot in its [state]'s colour (and [word] after it, muted); a checked one with what it held and for whom,
+ * where that is known.
+ */
 @Composable
-private fun CheckLine(check: String, state: LocationState, found: SentItemView?) {
+private fun CheckLine(check: String, state: LocationState, found: SentItemView?, word: String? = null) {
   val p = LocalPalette.current
   val t = LocalTexts.current
   Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
     Box(Modifier.padding(top = 5.dp)) { Dot(p.packColour(state), 7.dp) }
     Column {
-      Txt(check, size = 12.sp, color = if (state == LocationState.CHECKED) p.muted else p.text)
+      if (word == null) Txt(check, size = 12.sp, color = if (state == LocationState.CHECKED) p.muted else p.text)
+      else Txt(buildAnnotatedString {
+        append(check)
+        withStyle(SpanStyle(color = p.muted)) { append(" · $word") }
+      }, size = 12.sp)
       if (state == LocationState.CHECKED && found != null) Txt(t.dialogs.mapFound(found.item, found.to), size = 11.5.sp, color = p.muted)
     }
   }
@@ -539,31 +721,33 @@ private fun CheckLine(check: String, state: LocationState, found: SentItemView?)
 
 /** A place in the list of a map without its image. */
 @Composable
-private fun PlaceRow(place: PackPlace, missing: Set<String>, available: Set<String>, sent: List<SentItemView>) {
+private fun PlaceRow(place: PackPlace, missing: Set<String>, available: Set<String>, pack: PackStates?, sent: List<SentItemView>) {
   Column(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-    PlaceText(place, missing, available, sent, short = false)
+    PlaceText(place, missing, available, pack, sent, short = false)
   }
 }
 
 /**
- * The slot's checks no place on the game's maps stands for: a folded line with how many (and how many of them are
- * available now); unfolded, each with its state, a page at a time. Nothing where there are none.
+ * The slot's checks no place on the game's maps stands for (none the pack hides): a folded line with how many (and how
+ * many of them are available now); unfolded, each with its state, a page at a time. Nothing where there are none.
  */
 @Composable
 private fun UnplacedChecks(
   unplaced: List<String>,
   missing: Set<String>,
   available: Set<String>,
+  pack: PackStates?,
   sent: List<SentItemView>,
   state: SlotMapState,
   large: Boolean,
 ) {
-  if (unplaced.isEmpty()) return
+  val listed = remember(unplaced, missing, available, pack) { shownChecks(unplaced, missing, available, pack) }
+  if (listed.isEmpty()) return
   val t = LocalTexts.current
-  val counts = remember(unplaced, missing, available) { countStates(unplaced, missing, available) }
+  val counts = remember(listed, missing, available, pack) { countStates(listed, missing, available, pack) }
   val found = remember(sent) { sent.associateBy { it.location } }
   FoldRow(state.unplacedOpen, { state.unplacedOpen = !state.unplacedOpen }, narrow = true) {
-    Txt(t.dialogs.mapUnplaced(unplaced.size, counts.available), size = 13.sp, modifier = Modifier.weight(1f))
+    Txt(t.dialogs.mapUnplaced(listed.size, counts.available), size = 13.sp, modifier = Modifier.weight(1f))
   }
   if (state.unplacedOpen) {
     // Over the window the image keeps the room: the list scrolls below it
@@ -571,7 +755,9 @@ private fun UnplacedChecks(
       (if (large) Modifier.heightIn(max = 220.dp).scrolling() else Modifier).fillMaxWidth().padding(horizontal = 12.dp),
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      Paged(unplaced, 50) { check -> CheckLine(check, locationState(check, missing, available), found[check]) }
+      Paged(listed, 50) { check ->
+        checkState(check, missing, available, pack)?.let { CheckLine(check, it, found[check]) }
+      }
     }
   }
 }
