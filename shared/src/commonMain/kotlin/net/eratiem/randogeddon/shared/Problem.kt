@@ -59,7 +59,7 @@ enum class Problem {
   TRACKER_PACK_TOO_LARGE, NO_TRACKER_PACK,
 
   // Game icons: an upload too large, an icon that isn't there
-  GAME_ICON_TOO_LARGE, NO_GAME_ICON,
+  GAME_ICON_TOO_LARGE, NO_GAME_ICON, GATEWAY_TOO_OLD, GAME_ICONS_FAILED,
 }
 
 /**

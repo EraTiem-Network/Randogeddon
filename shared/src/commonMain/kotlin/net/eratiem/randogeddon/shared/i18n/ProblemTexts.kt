@@ -190,6 +190,9 @@ internal object EnglishProblems : ProblemTexts {
       NO_TRACKER_PACK -> "No tracker pack for this"
       GAME_ICON_TOO_LARGE -> "Larger than 4 MB"
       NO_GAME_ICON -> "No icon for this game"
+      GATEWAY_TOO_OLD -> "The gateway (${a("gateway")}) doesn't have this yet: it is older than the tracker (${a("tracker")}). " +
+        "Deploy the gateway's image of the tracker's version."
+      GAME_ICONS_FAILED -> "The game icons failed: see the tracker's and the gateway's logs"
       CREATING_ALREADY -> "You are creating a session already: wait until it is generated, or cancel it"
       TOO_MANY_YAMLS -> "At most ${a("max")} YAML files for one session"
       TOO_MANY_SLOTS -> "At most ${a("max")} slots in one session"
@@ -390,6 +393,9 @@ internal object GermanProblems : ProblemTexts {
       NO_TRACKER_PACK -> "Kein Tracker-Pack dafür"
       GAME_ICON_TOO_LARGE -> "Größer als 4 MB"
       NO_GAME_ICON -> "Kein Symbol für dieses Spiel"
+      GATEWAY_TOO_OLD -> "Das Gateway (${a("gateway")}) kann das noch nicht: es ist älter als der Tracker (${a("tracker")}). " +
+        "Das Image des Gateways in der Version des Trackers bereitstellen."
+      GAME_ICONS_FAILED -> "Die Spielsymbole sind fehlgeschlagen: siehe die Logs des Trackers und des Gateways"
       CREATING_ALREADY -> "Du erstellst gerade schon eine Session: Warte, bis sie generiert ist, oder brich sie ab"
       TOO_MANY_YAMLS -> "Höchstens ${a("max")} YAML-Dateien für eine Session"
       TOO_MANY_SLOTS -> "Höchstens ${a("max")} Slots in einer Session"
