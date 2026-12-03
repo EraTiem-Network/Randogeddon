@@ -252,6 +252,21 @@ COPY archipelago/ archipelago/
 COPY apworlds/ apworlds/
 RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
 
+# PopTracker (https://github.com/black-sliver/PopTracker, GPL-3.0-only), pinned: its Linux release for the packs' own
+# logic (gateway/.../PopTrackers.kt) and its full source beside it, which the GPL asks to be offered with the program
+# (/opt/poptracker/source/). Run as a program of its own, unchanged; nothing of it is linked to the gateway. Its
+# certificate bundle is removed: it asks the internet for pack lists and updates at every start (not to be turned
+# off), which then can't be read. The release is built on Ubuntu 22.04 (glibc 2.35), so Debian 12's glibc runs it.
+FROM archipelago AS poptracker
+ADD --checksum=sha256:497c0e18211a5326f1dc82a1908865798e1271a6c0a654ba0337d1ddbf200954 \
+    https://github.com/black-sliver/PopTracker/releases/download/v0.36.0/poptracker_0-36-0_ubuntu-22-04-x86_64.tar.xz /tmp/poptracker.tar.xz
+ADD --checksum=sha256:87afbdb3d29765e5a3997e886ef50a8ff5c5ec7eb41d495b07bfcd758eeb89c4 \
+    https://github.com/black-sliver/PopTracker/releases/download/v0.36.0/poptracker_0-36-0_full-source.tar.xz \
+    /opt/poptracker/source/poptracker_0-36-0_full-source.tar.xz
+RUN python -c "import tarfile; tarfile.open('/tmp/poptracker.tar.xz').extractall('/opt', filter='data')" \
+ && rm /tmp/poptracker.tar.xz /opt/poptracker/assets/cacert.pem \
+ && test -x /opt/poptracker/poptracker && test -f /opt/poptracker/LICENSE
+
 # Forge's server for Minecraft Dig, with the APWorld's mod: each download checked against its checksum. The installer
 # fetches the libraries (Minecraft's server among them) and checks them itself
 FROM eclipse-temurin:17-jre-jammy@sha256:c6a5dd70fb24f4e07ef88cbda8efb613a5a649a1af071a41de8eaabd1ee6b5da AS forge
@@ -304,6 +319,15 @@ COPY apworlds/ worlds/
 # The Python tests' result is mounted here only so that this image depends on them; nothing of it stays in the image
 RUN --mount=type=bind,from=python-tests,source=/tests/passed,target=/tmp/python-tests-passed \
     python -m compileall -q -j 0 .
+# PopTracker with its source (the stage above) and the SDL libraries it needs; it runs without a screen (SDL's dummy
+# video driver), which its --version here tries
+# hadolint ignore=DL3008
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libsdl2-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=poptracker /opt/poptracker /opt/poptracker
+RUN SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy /opt/poptracker/poptracker --version
+ENV POPTRACKER=/opt/poptracker/poptracker
 COPY --from=build /src/gateway/build/native/nativeCompile/randogeddon-gateway /src/gateway/build/native/nativeCompile/*.so /app/
 COPY --chmod=0755 gateway/docker-entrypoint.sh /app/
 EXPOSE 38281

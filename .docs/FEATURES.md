@@ -156,8 +156,8 @@ can be read it keeps what it has.
   `location_border_thickness`) and the locations (their sections, places on the maps, `ref` and `parent`), in the
   files its Lua names (`Tracker:AddMaps("…")`, `Tracker:AddLocations("…")`) or else the JSON files that look like
   them; comments, trailing commas and numbers written as strings are fine. Only PNG, JPEG, WebP and GIF images (by their bytes), up to 25 megapixels; a map without
-  one is kept without its image. Its Lua is never run; its ID table (`LOCATION_MAPPING`, numeric IDs and `@…`
-  sections) is read as text. A section is linked to the game's location by that table, else by name (the section's,
+  one is kept without its image. Its Lua is never run; its ID table (`LOCATION_MAPPING`, or `Locations.MAPPING` as
+  Ship of Harkinian's pack names it; numeric IDs and `@…` sections) is read as text. A section is linked to the game's location by that table, else by name (the section's,
   the location's where it is alone, or `Location - Section`, `Location: Section`, `Location Section`). What wasn't
   taken is in its notes.
 - **A slot's map:** the pack in use for the slot's game, its places with only that slot's checks, and the slot's

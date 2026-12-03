@@ -1772,6 +1772,9 @@
   ],
   "resources": [
     {
+      "glob": "poptracker/randogeddon.lua"
+    },
+    {
       "glob": "META-INF/native/libnetty_transport_native_epoll.so"
     },
     {
