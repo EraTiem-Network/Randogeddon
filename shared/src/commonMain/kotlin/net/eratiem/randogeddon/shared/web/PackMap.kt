@@ -2,18 +2,59 @@ package net.eratiem.randogeddon.shared.web
 
 import kotlin.math.max
 import kotlin.math.min
+import net.eratiem.randogeddon.shared.PackLevel
+import net.eratiem.randogeddon.shared.PackLogic
+import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PackMapView
 import net.eratiem.randogeddon.shared.PackPlace
 
 // A game's own map from its tracker pack, as the slot panel draws it: each place a square on the map's image, in the
-// states of its checks as Randogeddon's logic sees them (never the pack's own logic). What can be worked out without
-// drawing is here, so that it is tested on the JVM.
+// states of its checks as the pack's own logic sees them (PopTracker's, PackLogic, while it runs and is chosen) or as
+// Randogeddon's does. What can be worked out without drawing is here, so that it is tested on the JVM.
 
-/** A location of a slot: checked, open (not reached by the logic now, or not known), or available now. */
-enum class LocationState { CHECKED, OPEN, AVAILABLE }
+/**
+ * A location of a slot: checked, open (not reached by the logic now, or not known; by the pack's logic: not
+ * reachable), or available now (the pack's: reachable). By the pack's logic alone also reachable only out of the
+ * game's order ([SEQUENCE_BREAK]), or to be looked at and not taken ([INSPECT]).
+ */
+enum class LocationState { CHECKED, OPEN, AVAILABLE, SEQUENCE_BREAK, INSPECT }
 
 /** What a map shows: every location, only the open ones (available now too), or only those available now. */
 enum class LocationFilter { ALL, OPEN, AVAILABLE }
+
+/**
+ * The pack's own logic as the map uses it, while it runs: each check's level (a check without one has none of the
+ * pack's), and the checks the pack hides now.
+ */
+data class PackStates(val levels: Map<String, PackLevel> = emptyMap(), val hidden: Set<String> = emptySet())
+
+/** [logic]'s states where it runs; `null`: it doesn't (any status but running), or there is no answer. */
+fun packStates(logic: PackLogic?): PackStates? =
+  logic?.takeIf { it.status == PackLogicStatus.RUNNING }?.let { PackStates(it.levels, it.hidden.toSet()) }
+
+/** The statuses of the pack's logic that say nothing on the map: no PopTracker, no pack, the game server not running. */
+private val SILENT = setOf(PackLogicStatus.NO_POPTRACKER, PackLogicStatus.NO_PACK, PackLogicStatus.SERVER_NOT_RUNNING)
+
+/**
+ * Whether an answer of the pack's logic with [status] keeps a line below the map's header from then on: any but the
+ * silent ones, so that the line doesn't come and go (and the map jump) while the status changes between answers.
+ */
+fun keepsLogicLine(status: PackLogicStatus): Boolean = status !in SILENT
+
+/**
+ * What that line says ([status]: `null`, nothing): why the pack's logic isn't there while it starts, is busy, failed or
+ * can't be reached; that it is the pack's logic where it runs and is chosen ([packChosen]); else nothing.
+ */
+fun logicLine(status: PackLogicStatus?, packChosen: Boolean): PackLogicStatus? = when (status) {
+  null -> null
+  PackLogicStatus.RUNNING -> status.takeIf { packChosen }
+  in SILENT -> null
+  else -> status
+}
+
+/** How long the web app waits before it asks for the pack's logic again: every 3 s, and every 15 s where none can come soon. */
+fun logicPollMs(logic: PackLogic?): Long =
+  if (logic == null || logic.status == PackLogicStatus.NO_POPTRACKER || logic.status == PackLogicStatus.NO_PACK) 15_000 else 3_000
 
 /** The pack's map's measures. */
 object PackMeasures {
@@ -32,8 +73,13 @@ object PackMeasures {
   const val ZOOM_LEAST = 0.05f
 }
 
-/** The order of a square's parts, from left to right: available now, open, checked. */
-val PART_ORDER = listOf(LocationState.AVAILABLE, LocationState.OPEN, LocationState.CHECKED)
+/**
+ * The order of a square's parts, from left to right: available now (reachable), sequence break, inspect, open (not
+ * reachable), checked.
+ */
+val PART_ORDER = listOf(
+  LocationState.AVAILABLE, LocationState.SEQUENCE_BREAK, LocationState.INSPECT, LocationState.OPEN, LocationState.CHECKED,
+)
 
 /** [location]'s state: checked unless it is among the [missing] ones; of those, available now or open. */
 fun locationState(location: String, missing: Set<String>, available: Set<String>): LocationState = when {
@@ -42,38 +88,121 @@ fun locationState(location: String, missing: Set<String>, available: Set<String>
   else -> LocationState.OPEN
 }
 
-/** How many of some checks are in each state ([open]: open and not available now). */
-data class StateCounts(val available: Int = 0, val open: Int = 0, val checked: Int = 0) {
-  val total: Int get() = available + open + checked
+/**
+ * [location]'s state on the map. Without [pack] by Randogeddon's logic ([locationState]). By the pack's: checked unless
+ * it is among the [missing] ones (whatever the pack says); not shown at all (`null`) where the pack hides it; else by its
+ * level (reachable available now, not reachable open); one without a level of the pack's by Randogeddon's logic.
+ */
+fun checkState(location: String, missing: Set<String>, available: Set<String>, pack: PackStates?): LocationState? {
+  if (pack == null || location !in missing) return locationState(location, missing, available)
+  if (location in pack.hidden) return null
+  return when (pack.levels[location]) {
+    PackLevel.REACHABLE -> LocationState.AVAILABLE
+    PackLevel.SEQUENCE_BREAK -> LocationState.SEQUENCE_BREAK
+    PackLevel.INSPECT -> LocationState.INSPECT
+    PackLevel.NOT_REACHABLE -> LocationState.OPEN
+    null -> locationState(location, missing, available)
+  }
+}
+
+/** Of [checks], those shown ([checkState] has one), in their order: the pack's hidden ones aren't. */
+fun shownChecks(checks: List<String>, missing: Set<String>, available: Set<String>, pack: PackStates?): List<String> =
+  if (pack == null) checks else checks.filter { checkState(it, missing, available, pack) != null }
+
+/**
+ * How many of some checks are in each state ([open]: open and not available now, by the pack's logic not reachable;
+ * [sequenceBreak] and [inspect] by the pack's logic alone).
+ */
+data class StateCounts(
+  val available: Int = 0,
+  val open: Int = 0,
+  val checked: Int = 0,
+  val sequenceBreak: Int = 0,
+  val inspect: Int = 0,
+) {
+  val total: Int get() = available + open + checked + sequenceBreak + inspect
 
   operator fun get(state: LocationState): Int = when (state) {
     LocationState.AVAILABLE -> available
     LocationState.OPEN -> open
     LocationState.CHECKED -> checked
+    LocationState.SEQUENCE_BREAK -> sequenceBreak
+    LocationState.INSPECT -> inspect
   }
 
   /**
-   * Whether a square of these checks shows under [filter]: every one under *All*; under *Open* one with a check not
-   * checked yet; under *Available now* one with a check available now.
+   * Whether a square of these checks shows under [filter]: every one with a shown check under *All*; under *Open* one
+   * with a check not checked yet; under *Available now* one with a check available now (by the pack's logic reachable:
+   * a sequence break or one to inspect isn't).
    */
   fun shownBy(filter: LocationFilter): Boolean = when (filter) {
     LocationFilter.ALL -> total > 0
-    LocationFilter.OPEN -> available + open > 0
+    LocationFilter.OPEN -> total - checked > 0
     LocationFilter.AVAILABLE -> available > 0
   }
 }
 
-/** The states of [checks] counted (each name once). */
-fun countStates(checks: Collection<String>, missing: Set<String>, available: Set<String>): StateCounts {
+/** The states of [checks] counted (each name once); by the pack's logic ([pack]) its hidden ones aren't. */
+fun countStates(checks: Collection<String>, missing: Set<String>, available: Set<String>, pack: PackStates? = null): StateCounts {
   var a = 0
   var o = 0
   var c = 0
-  for (check in checks.toSet()) when (locationState(check, missing, available)) {
+  var s = 0
+  var i = 0
+  for (check in checks.toSet()) when (checkState(check, missing, available, pack)) {
     LocationState.AVAILABLE -> a++
     LocationState.OPEN -> o++
     LocationState.CHECKED -> c++
+    LocationState.SEQUENCE_BREAK -> s++
+    LocationState.INSPECT -> i++
+    null -> {}
   }
-  return StateCounts(a, o, c)
+  return StateCounts(a, o, c, s, i)
+}
+
+/**
+ * Whether [place] is drawn (and listed) under [filter]: not where none of its checks is shown (all of them hidden by
+ * the pack), nor where the filter leaves it out.
+ */
+fun placeShown(place: PackPlace, filter: LocationFilter, missing: Set<String>, available: Set<String>, pack: PackStates?): Boolean =
+  countStates(place.checks, missing, available, pack).shownBy(filter)
+
+/**
+ * The states a map's legend lists, in its order: by Randogeddon's logic checked, open, available now; by the pack's
+ * ([pack]) checked, not reachable, inspect, sequence break, reachable, each of the middle three only where [counts] has
+ * one of it.
+ */
+fun legendStates(counts: StateCounts, pack: Boolean): List<LocationState> =
+  if (!pack) listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.AVAILABLE)
+  else listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.INSPECT, LocationState.SEQUENCE_BREAK, LocationState.AVAILABLE)
+    .filter { it == LocationState.CHECKED || it == LocationState.AVAILABLE || counts[it] > 0 }
+
+/** A place's name as shown, and the area above it (empty: none). */
+data class PlaceTitle(val area: String, val name: String)
+
+/**
+ * [place]'s name and area as a note and the lists show them: as the pack gives them; a place without a name (a
+ * location the pack doesn't name) is called by its area's last part, the rest of its area above it.
+ */
+fun placeTitle(place: PackPlace): PlaceTitle {
+  if (place.name.isNotEmpty() || place.area.isEmpty()) return PlaceTitle(place.area, place.name)
+  val cut = place.area.lastIndexOf('/')
+  return if (cut < 0) PlaceTitle("", place.area) else PlaceTitle(place.area.substring(0, cut), place.area.substring(cut + 1))
+}
+
+/** What following the pack's map gives: the map to show, and the pack's map followed from now on. */
+data class Followed(val show: String?, val followed: String?)
+
+/**
+ * The map to show while the viewer may follow the one the pack shows ([map], [PackLogic.map]; `null`: it says none).
+ * On ([on]): a map the pack moves on to (another than [followed], the one it showed when last followed) is shown; while
+ * it stays there or says none, the map [shown] (picked by hand, perhaps) stays. Off: the map shown stays and nothing is
+ * followed, so that switched on again the pack's map now is shown.
+ */
+fun followMap(followed: String?, map: String?, on: Boolean, shown: String?): Followed = when {
+  !on -> Followed(shown, null)
+  map == null || map == followed -> Followed(shown, followed)
+  else -> Followed(map, map)
 }
 
 /** A part of a square: its state, and where its strip runs (from its left edge, in the units the square was given in). */
@@ -112,13 +241,13 @@ fun squareParts(counts: StateCounts, width: Float, least: Float = PackMeasures.P
   }
 }
 
-/** How many of [map]'s checks (each once, also where two places share one) are in each state. */
-fun mapCounts(map: PackMapView, missing: Set<String>, available: Set<String>): StateCounts =
-  countStates(map.places.flatMap { it.checks }, missing, available)
+/** How many of [map]'s checks (each once, also where two places share one) are in each state ([pack]: by its logic). */
+fun mapCounts(map: PackMapView, missing: Set<String>, available: Set<String>, pack: PackStates? = null): StateCounts =
+  countStates(map.places.flatMap { it.checks }, missing, available, pack)
 
-/** The map shown first: the first with a check available now, else the first. */
-fun firstMap(maps: List<PackMapView>, missing: Set<String>, available: Set<String>): Int =
-  maps.indexOfFirst { mapCounts(it, missing, available).available > 0 }.coerceAtLeast(0)
+/** The map shown first: the first with a check available now (by the pack's logic with [pack]: reachable), else the first. */
+fun firstMap(maps: List<PackMapView>, missing: Set<String>, available: Set<String>, pack: PackStates? = null): Int =
+  maps.indexOfFirst { mapCounts(it, missing, available, pack).available > 0 }.coerceAtLeast(0)
 
 /**
  * The scale (dp per image pixel) at which an image [imageWidth] wide fills a view [viewWidth] dp wide, never more than

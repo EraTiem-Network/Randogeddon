@@ -1,5 +1,7 @@
 package net.eratiem.randogeddon.shared.i18n
 
+import net.eratiem.randogeddon.shared.PackLogicStatus
+
 /** The overviews of a person and of a slot, opened from the dashboard. */
 interface DialogTexts {
   fun personLine(slots: Int, checked: Int, total: Int, online: Boolean): String
@@ -66,6 +68,25 @@ interface DialogTexts {
   /** The map's switch: the map generated from the logic, or the game's own from its tracker pack. */
   val mapGenerated: String
   val mapGame: String
+  /**
+   * The game's map's state of the pack's own logic (PopTracker's), in one line: it runs, it is starting, or why it
+   * isn't there ([PackLogicStatus]).
+   */
+  fun mapPackLogic(status: PackLogicStatus): String
+  /** The game's map's switch between the pack's own logic (where it runs) and Randogeddon's. */
+  val mapPackLogicOn: String
+  val mapOurLogic: String
+  /**
+   * A check's state by the pack's own logic beside reachable ([mapAvailable]) and not ([mapBlocked]): only out of the
+   * game's order (a glitch, a trick), or to be looked at and not taken; in the legend, and after a check in a note.
+   */
+  val mapSequenceBreak: String
+  val mapInspect: String
+  val mapSequenceBreakNote: String
+  val mapInspectNote: String
+  /** The game's map's toggle beside its maps' choice: the map shown follows the one the pack shows; what it does. */
+  val mapFollow: String
+  val mapFollowTip: String
   /** The game's map's zoom: a step larger, a step smaller, as wide as the view. */
   val mapZoomIn: String
   val mapZoomOut: String
@@ -201,6 +222,25 @@ internal object EnglishDialogs : DialogTexts {
     "No map yet: it comes from the session's logic while that runs (not for a seed from elsewhere or a race)."
   override val mapGenerated = "Generated"
   override val mapGame = "Game map"
+  override fun mapPackLogic(status: PackLogicStatus) = when (status) {
+    PackLogicStatus.RUNNING -> "The pack's own logic (PopTracker)"
+    PackLogicStatus.STARTING -> "The pack's own logic is starting…"
+    PackLogicStatus.NO_POPTRACKER -> "The pack's own logic isn't available on this server"
+    PackLogicStatus.NO_PACK -> "This game has no tracker pack"
+    PackLogicStatus.SERVER_NOT_RUNNING -> "The pack's own logic runs only while the game server does"
+    PackLogicStatus.BUSY -> "The pack's own logic is busy for other slots: try again later"
+    PackLogicStatus.FAILED -> "The pack's own logic didn't start: it is tried again in a minute"
+    PackLogicStatus.GATEWAY_UNAVAILABLE -> "The pack's own logic can't be reached at the moment"
+  }
+  override val mapPackLogicOn = "Pack's logic"
+  override val mapOurLogic = "Our logic"
+  override val mapSequenceBreak = "Sequence break"
+  override val mapInspect = "Visible only"
+  override val mapSequenceBreakNote = "sequence break"
+  override val mapInspectNote = "visible only"
+  override val mapFollow = "Follow"
+  override val mapFollowTip =
+    "Shows the map the pack switches to, as PopTracker does. A map picked by hand stays until the pack switches to another."
   override val mapZoomIn = "Zoom in"
   override val mapZoomOut = "Zoom out"
   override val mapFit = "Fit to width"
@@ -271,6 +311,25 @@ internal object GermanDialogs : DialogTexts {
     "Noch keine Karte: Sie kommt von der Logik der Session, solange diese läuft (nicht bei einem Seed von anderswo oder einem Race)."
   override val mapGenerated = "Erzeugt"
   override val mapGame = "Spielkarte"
+  override fun mapPackLogic(status: PackLogicStatus) = when (status) {
+    PackLogicStatus.RUNNING -> "Die eigene Logik des Packs (PopTracker)"
+    PackLogicStatus.STARTING -> "Die eigene Logik des Packs startet…"
+    PackLogicStatus.NO_POPTRACKER -> "Die eigene Logik des Packs gibt es auf diesem Server nicht"
+    PackLogicStatus.NO_PACK -> "Für dieses Spiel gibt es kein Tracker-Pack"
+    PackLogicStatus.SERVER_NOT_RUNNING -> "Die eigene Logik des Packs läuft nur, solange der Spielserver läuft"
+    PackLogicStatus.BUSY -> "Die eigene Logik des Packs ist für andere Slots belegt: später noch einmal versuchen"
+    PackLogicStatus.FAILED -> "Die eigene Logik des Packs ist nicht gestartet: in einer Minute wird es neu versucht"
+    PackLogicStatus.GATEWAY_UNAVAILABLE -> "Die eigene Logik des Packs ist gerade nicht erreichbar"
+  }
+  override val mapPackLogicOn = "Logik des Packs"
+  override val mapOurLogic = "Unsere Logik"
+  override val mapSequenceBreak = "Sequenzbruch"
+  override val mapInspect = "Nur sichtbar"
+  override val mapSequenceBreakNote = "Sequenzbruch"
+  override val mapInspectNote = "nur sichtbar"
+  override val mapFollow = "Folgen"
+  override val mapFollowTip =
+    "Zeigt die Karte, zu der das Pack wechselt, wie PopTracker. Eine von Hand gewählte Karte bleibt, bis das Pack zu einer anderen wechselt."
   override val mapZoomIn = "Vergrößern"
   override val mapZoomOut = "Verkleinern"
   override val mapFit = "An die Breite anpassen"

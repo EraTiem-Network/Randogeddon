@@ -7,13 +7,17 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.PackLevel
+import net.eratiem.randogeddon.shared.PackLogic
+import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PackMapView
 import net.eratiem.randogeddon.shared.PackPlace
 import net.eratiem.randogeddon.shared.SlotPackMap
 
 /**
  * A game's map from its tracker pack: a square's parts by its checks' states, which squares a filter shows, the counts,
- * the map shown first, the zoom and the squares' size on screen, what is under the pointer and what its note lists.
+ * the map shown first, the zoom and the squares' size on screen, what is under the pointer and what its note lists; by
+ * the pack's own logic each check's state, the hidden ones, the legend, the map followed, and its status line.
  */
 class PackMapTest {
   private fun place(name: String, x: Int, y: Int, vararg checks: String, size: Int = 0) =
@@ -175,6 +179,167 @@ class PackMapTest {
     assertEquals(12, shown.size)
     assertEquals(3, more)
     assertEquals(checks.take(3) to 0, noteChecks(checks.take(3)))
+  }
+
+  /** The pack's logic for the made-up map: the village's third check a sequence break, the tree hidden, the cave's first to inspect. */
+  private val pack = PackStates(
+    levels = mapOf(
+      "Village 1" to PackLevel.REACHABLE, "Village 2" to PackLevel.NOT_REACHABLE, "Village 3" to PackLevel.SEQUENCE_BREAK,
+      "Village 4" to PackLevel.NOT_REACHABLE, "Cave 1" to PackLevel.INSPECT, "Tree" to PackLevel.REACHABLE,
+    ),
+    hidden = setOf("Tree", "Village 4"),
+  )
+
+  @Test
+  fun `by the pack's logic a check is checked whatever it says, hidden not shown, else by its level or ours`() {
+    // Checked, also where the pack calls it not reachable or hides it
+    assertEquals(LocationState.CHECKED, checkState("Village 4", missing, available, pack))
+    assertEquals(LocationState.CHECKED, checkState("Village 5", missing, available, pack))
+    assertNull(checkState("Tree", missing, available, pack))
+    assertEquals(LocationState.AVAILABLE, checkState("Village 1", missing, available, pack))
+    // Available by ours, not reachable by the pack's: the pack's
+    assertEquals(LocationState.OPEN, checkState("Village 2", missing, available, pack))
+    assertEquals(LocationState.SEQUENCE_BREAK, checkState("Village 3", missing, available, pack))
+    assertEquals(LocationState.INSPECT, checkState("Cave 1", missing, available, pack))
+    // No level of the pack's: ours (available now, else open)
+    assertEquals(LocationState.AVAILABLE, checkState("Cave 2", missing, available, pack))
+    assertEquals(LocationState.OPEN, checkState("Cave 2", missing, emptySet(), pack))
+    // Our logic: the pack's says nothing, nothing is hidden
+    assertEquals(LocationState.OPEN, checkState("Tree", missing, available, null))
+    assertEquals(LocationState.AVAILABLE, checkState("Village 2", missing, available, null))
+  }
+
+  @Test
+  fun `the pack's logic is used only while it runs`() {
+    assertNull(packStates(null))
+    assertNull(packStates(PackLogic(PackLogicStatus.STARTING)))
+    val running = PackLogic(PackLogicStatus.RUNNING, mapOf("Tree" to PackLevel.INSPECT), listOf("Cave 1"), "Overworld", 5L)
+    assertEquals(PackStates(mapOf("Tree" to PackLevel.INSPECT), setOf("Cave 1")), packStates(running))
+  }
+
+  @Test
+  fun `by the pack's logic a place's checks are counted in five states, the hidden ones not at all`() {
+    // Village: 1 reachable, 2 not reachable, 3 sequence break, 4 and 5 checked
+    assertEquals(
+      StateCounts(available = 1, open = 1, checked = 2, sequenceBreak = 1),
+      countStates(map.places[0].checks, missing, available, pack),
+    )
+    assertEquals(StateCounts(available = 1, inspect = 1), countStates(map.places[1].checks, missing, available, pack))
+    assertEquals(StateCounts(), countStates(map.places[2].checks, missing, available, pack))
+    // The map: the tree hidden, the tower's Cave 1 once
+    assertEquals(StateCounts(available = 2, open = 1, checked = 2, sequenceBreak = 1, inspect = 1), mapCounts(map, missing, available, pack))
+    assertEquals(listOf("Village 1", "Village 2"), shownChecks(listOf("Tree", "Village 1", "Village 2"), missing, available, pack))
+    assertEquals(listOf("Tree", "Village 1"), shownChecks(listOf("Tree", "Village 1"), missing, available, null))
+  }
+
+  @Test
+  fun `a square of five states is split reachable, sequence break, inspect, not reachable, checked`() {
+    val parts = squareParts(StateCounts(available = 1, open = 1, checked = 1, sequenceBreak = 1, inspect = 1), 50f)
+    assertEquals(PART_ORDER, parts.map { it.state })
+    assertEquals(
+      listOf(LocationState.AVAILABLE, LocationState.SEQUENCE_BREAK, LocationState.INSPECT, LocationState.OPEN, LocationState.CHECKED),
+      parts.map { it.state },
+    )
+    parts.forEach { near(10f, it.to - it.from, it.state.name) }
+    // The least for each state with a check: a sequence break of a hundred
+    val thin = squareParts(StateCounts(sequenceBreak = 1, checked = 99), 20f, least = 2f)
+    near(2f, thin[0].to - thin[0].from)
+    near(20f, thin.last().to)
+  }
+
+  @Test
+  fun `by the pack's logic open shows what isn't checked, available now only what is reachable`() {
+    val breakOnly = StateCounts(sequenceBreak = 1, checked = 2)
+    val inspectOnly = StateCounts(inspect = 1)
+    assertTrue(breakOnly.shownBy(LocationFilter.OPEN))
+    assertFalse(breakOnly.shownBy(LocationFilter.AVAILABLE))
+    assertTrue(inspectOnly.shownBy(LocationFilter.OPEN))
+    assertFalse(inspectOnly.shownBy(LocationFilter.AVAILABLE))
+    assertTrue(StateCounts(available = 1, inspect = 3).shownBy(LocationFilter.AVAILABLE))
+    assertFalse(StateCounts(checked = 4).shownBy(LocationFilter.OPEN))
+  }
+
+  @Test
+  fun `a place whose checks the pack all hides isn't shown, under any filter`() {
+    assertFalse(placeShown(map.places[2], LocationFilter.ALL, missing, available, pack))
+    assertTrue(placeShown(map.places[2], LocationFilter.ALL, missing, available, null))
+    assertTrue(placeShown(map.places[1], LocationFilter.AVAILABLE, missing, available, pack))
+    // The tower's one check is to inspect: open, not available now
+    assertTrue(placeShown(map.places[3], LocationFilter.OPEN, missing, available, pack))
+    assertFalse(placeShown(map.places[3], LocationFilter.AVAILABLE, missing, available, pack))
+  }
+
+  @Test
+  fun `the legend lists ours as before, the pack's states only where the map has one, checked and reachable always`() {
+    assertEquals(listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.AVAILABLE), legendStates(StateCounts(), pack = false))
+    assertEquals(listOf(LocationState.CHECKED, LocationState.AVAILABLE), legendStates(StateCounts(), pack = true))
+    assertEquals(
+      listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.INSPECT, LocationState.SEQUENCE_BREAK, LocationState.AVAILABLE),
+      legendStates(StateCounts(open = 1, sequenceBreak = 2, inspect = 3), pack = true),
+    )
+  }
+
+  @Test
+  fun `the map shown first is the first with something reachable by the pack's logic`() {
+    val cellar = map.copy(name = "Cellar", places = listOf(place("Barrel", 5, 5, "Village 2")))
+    // Available by ours, not reachable by the pack's
+    assertEquals(0, firstMap(listOf(cellar, map), missing, available))
+    assertEquals(1, firstMap(listOf(cellar, map), missing, available, pack))
+  }
+
+  @Test
+  fun `a place without a name is called by its area's last part`() {
+    assertEquals(PlaceTitle("Overworld", "Village"), placeTitle(place("Village", 0, 0, "Village 1")))
+    assertEquals(PlaceTitle("Overworld", "Lake"), placeTitle(PackPlace("", "Overworld/Lake", 0, 0, 0, listOf("Lake"))))
+    assertEquals(PlaceTitle("", "Lake"), placeTitle(PackPlace("", "Lake", 0, 0, 0, listOf("Lake"))))
+    assertEquals(PlaceTitle("Overworld/Hills", "Lake"), placeTitle(PackPlace("", "Overworld/Hills/Lake", 0, 0, 0, listOf("Lake"))))
+    assertEquals(PlaceTitle("", ""), placeTitle(PackPlace("", "", 0, 0, 0, listOf("Lake"))))
+  }
+
+  @Test
+  fun `following shows the map the pack moves on to, and keeps one picked by hand until then`() {
+    // The pack's first map: shown
+    assertEquals(Followed("Cave", "Cave"), followMap(null, "Cave", on = true, shown = "Overworld"))
+    // Picked by hand while the pack stays: it stays
+    assertEquals(Followed("Overworld", "Cave"), followMap("Cave", "Cave", on = true, shown = "Overworld"))
+    // The pack says none: the map shown stays
+    assertEquals(Followed("Overworld", "Cave"), followMap("Cave", null, on = true, shown = "Overworld"))
+    // It moves on: shown
+    assertEquals(Followed("Tower", "Tower"), followMap("Cave", "Tower", on = true, shown = "Overworld"))
+    // Off: the map shown stays, nothing followed; on again, the pack's map now
+    assertEquals(Followed("Overworld", null), followMap("Cave", "Tower", on = false, shown = "Overworld"))
+    assertEquals(Followed("Tower", "Tower"), followMap(null, "Tower", on = true, shown = "Overworld"))
+  }
+
+  @Test
+  fun `the logic's line is kept after an answer that can say something, and says why the pack's logic isn't there`() {
+    assertFalse(keepsLogicLine(PackLogicStatus.NO_POPTRACKER))
+    assertFalse(keepsLogicLine(PackLogicStatus.NO_PACK))
+    assertFalse(keepsLogicLine(PackLogicStatus.SERVER_NOT_RUNNING))
+    assertTrue(keepsLogicLine(PackLogicStatus.RUNNING))
+    assertTrue(keepsLogicLine(PackLogicStatus.BUSY))
+    assertEquals(PackLogicStatus.STARTING, logicLine(PackLogicStatus.STARTING, packChosen = false))
+    assertEquals(PackLogicStatus.FAILED, logicLine(PackLogicStatus.FAILED, packChosen = true))
+    assertEquals(PackLogicStatus.GATEWAY_UNAVAILABLE, logicLine(PackLogicStatus.GATEWAY_UNAVAILABLE, packChosen = true))
+    assertEquals(PackLogicStatus.RUNNING, logicLine(PackLogicStatus.RUNNING, packChosen = true))
+    assertNull(logicLine(PackLogicStatus.RUNNING, packChosen = false))
+    assertNull(logicLine(PackLogicStatus.SERVER_NOT_RUNNING, packChosen = true))
+    assertNull(logicLine(null, packChosen = true))
+  }
+
+  @Test
+  fun `the logic is asked for every 3 seconds, every 15 where none can come soon`() {
+    assertEquals(15_000L, logicPollMs(null))
+    assertEquals(15_000L, logicPollMs(PackLogic(PackLogicStatus.NO_POPTRACKER)))
+    assertEquals(3_000L, logicPollMs(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING)))
+    assertEquals(3_000L, logicPollMs(PackLogic(PackLogicStatus.RUNNING)))
+  }
+
+  @Test
+  fun `the pack's logic reads without what it may leave out`() {
+    val read = ApiJson.decodeFromString(PackLogic.serializer(), """{"status":"BUSY"}""")
+    assertEquals(PackLogic(PackLogicStatus.BUSY), read)
+    assertNull(packStates(read))
   }
 
   @Test

@@ -2,10 +2,11 @@ package net.eratiem.randogeddon.shared
 
 import kotlinx.serialization.Serializable
 
-// A tracker pack is a PopTracker pack (a zip) an Administrator uploaded for a game: only its maps and where its
-// locations are on them are used, read as data; its own logic (its access rules, its Lua) is never run. The gateway
-// keeps each one under `trackerpacks/<id>/` of its data directory (the zip, the map images of the variant in use, and
-// `pack.json`: a [PreparedPack]); the tracker reads those files to hand a slot its map.
+// A tracker pack is a PopTracker pack (a zip) an Administrator uploaded for a game: its maps and where its locations
+// are on them, read as data. Its own logic (its access rules, its Lua) is never run by Randogeddon itself: only
+// PopTracker runs it, as a program of its own in the gateway (PackLogic.kt). The gateway keeps each pack under
+// `trackerpacks/<id>/` of its data directory (the zip, the map images of the variant in use, and `pack.json`: a
+// [PreparedPack]); the tracker reads those files to hand a slot its map.
 
 /** One place on a pack's map: a square that stands for one of the pack's locations, with that location's checks. */
 @Serializable
@@ -90,8 +91,8 @@ data class PreparedMap(
 
 /**
  * A tracker pack as the gateway prepared it (`trackerpacks/<id>/pack.json`): what its manifest says, its assignment
- * (the game, the variant, whether it is in use), the maps of that variant with their places and checks, the counts
- * and what wasn't taken.
+ * (the game, the variant, whether it is in use), the maps of that variant with their places and checks, the counts,
+ * what wasn't taken, and which of its tabs shows which maps.
  */
 @Serializable
 data class PreparedPack(
@@ -128,6 +129,31 @@ data class PreparedPack(
    * an older one is prepared again by itself.
    */
   val reader: Int = 0,
+  /**
+   * The tabs of the pack's layouts that show some of [maps], each title once in the layouts' order: what the pack's
+   * Lua names when it switches the tab shown (`Tracker:UiHint("ActivateTab", title)`). Empty: none known (no layouts,
+   * none with a map, or a reader before 3).
+   */
+  val tabs: List<PackTab> = emptyList(),
+  /**
+   * Each Archipelago location (by name) a section stands for, with that section's code as PopTracker names it
+   * (`@Location path/Section`): what the pack's own logic says of it is that section's state ([PopTrackerReport]). A
+   * section with `ref` stands for the section it names; a location the ID table names several sections for has the
+   * first. Empty: none matched, or a reader before 4.
+   */
+  val checkSections: Map<String, String> = emptyMap(),
+)
+
+/**
+ * A tab of a [PreparedPack]'s layouts (a `tabbed` node's tab) and the maps shown below it, at any depth (nested tabs'
+ * too). Only a tab whose maps are named is one: one without a map, or with a map view of every map, isn't listed.
+ */
+@Serializable
+data class PackTab(
+  /** Its title, as the pack writes it (and names it in `ActivateTab`). */
+  val title: String,
+  /** The maps it shows, each once: their [PreparedMap.name], in the order its layout names them. */
+  val maps: List<String> = emptyList(),
 )
 
 /** A tracker pack in the admin panel's list (`GET /api/admin/trackerpacks`). */
