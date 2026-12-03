@@ -2044,3 +2044,16 @@ games' real map images moved to Later.*
   version 2, so packs uploaded before are prepared again by themselves); its 1668 entries all name one section. The
   PopTracker spike of that day (in TODO.md, its scripts in `scripts/poptracker-spike/`) found it; `RealPackTest` also
   writes the copy PopTracker runs on where `REAL_PACK_RUN` names a folder
+- [x] Game icons' HTTP 500 on the live server (board task of 2026-12-03): the tracker's and the gateway's native
+  images lacked every game icon type in `reachability-metadata.json`, so the panel's list, an upload, a removal and
+  the dashboard's `/api/gameicons` failed there (the JVM tests find serializers by reflection anyway). Added; a test
+  in the server and the gateway (`NativeImageMetadataTest`) now fails for every `shared` type a route answers or
+  receives that isn't listed (it named exactly the six icon types before the fix). The icons' routes answer a
+  clear refusal in place of a bare 500, with a log line and its cause: a gateway without the routes (404) as older
+  than the tracker with both versions (`GATEWAY_TOO_OLD`), one that can't be reached, one whose icons fail with
+  its reason, anything else (`GAME_ICONS_FAILED`) with its cause. The gateway makes a missing `data/gameicons/` at
+  its start (its own, `rwxr-x---`) and logs its owner, rights and icons, or what is wrong with it; an index that
+  doesn't read is logged. Tested: the tracker's routes with the real client to a stand-in gateway (no routes,
+  unreachable, failing), no folder, an empty one, an index that doesn't read, a failure past the gateway; the
+  gateway's folder made, empty, with stray files, after a restart, one that can't be made. OPERATIONS.md says what
+  to deploy and check

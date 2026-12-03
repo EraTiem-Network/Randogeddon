@@ -1,6 +1,10 @@
 package net.eratiem.randogeddon.gateway
 
+import java.nio.file.FileAlreadyExistsException
+import java.nio.file.Files
+import java.nio.file.NotDirectoryException
 import java.nio.file.Path
+import java.nio.file.attribute.PosixFilePermissions
 import java.security.MessageDigest
 import java.util.Base64
 import kotlin.io.path.createDirectories
@@ -22,6 +26,9 @@ import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("net.eratiem.randogeddon.gateway.GameIcons")
 
+/** The game icons' folder: the gateway's to write, its group's (the tracker reads it as the same uid) to read. */
+private const val FOLDER_MODE = "rwxr-x---"
+
 /** The largest `index.json` read. */
 private const val MAX_INDEX = 4L * 1024 * 1024
 
@@ -39,14 +46,61 @@ class GameIconProblem(message: String) : Exception(message)
 class GameIcons(private val dir: Path, private val clock: () -> Long = System::currentTimeMillis) {
   private val mutex = Mutex()
 
-  private fun folder() = SharedFolder(dir.createDirectories())
+  private fun folder() = SharedFolder(made())
+
+  /** [dir], made where it is missing: the gateway's own, which only it writes and its group (the tracker's user) reads. */
+  private fun made(): Path {
+    if (!Files.isDirectory(dir)) {
+      dir.parent?.createDirectories()
+      val created = runCatching { Files.createDirectory(dir) }
+        .onFailure { if (it !is FileAlreadyExistsException) throw it }.isSuccess
+      if (!Files.isDirectory(dir)) throw NotDirectoryException(dir.toString())
+      // Its rights set after it is made: a mode given to createDirectory is cut by the process's umask (077: rwx------)
+      if (created) {
+        runCatching { Files.setPosixFilePermissions(dir, PosixFilePermissions.fromString(FOLDER_MODE)) }
+          .onFailure { if (it !is UnsupportedOperationException) throw it }
+      }
+    }
+    return dir
+  }
+
+  /**
+   * At the gateway's start: [dir] made where it is missing, and whether the gateway can read and write it; `null`: it
+   * can, else why not (logged with the folder's owner and rights, for the admin panel too).
+   */
+  fun prepare(): String? {
+    val problem = try {
+      made()
+      when {
+        !Files.isReadable(dir) || !Files.isExecutable(dir) -> "can't be read"
+        !Files.isWritable(dir) -> "can't be written"
+        else -> null
+      }
+    } catch (e: Exception) {
+      "can't be made (${e.javaClass.simpleName}: ${e.message})"
+    }
+    if (problem == null) {
+      logger.info("Game icons in {} ({} {}): {} icons", dir, owner(), mode(), runCatching { read().icons.size }.getOrDefault(0))
+    } else {
+      logger.error("Game icons: {} {} by the gateway's user ({} {}): give it to the gateway's user (uid 1000), mode {}", dir, problem, owner(), mode(), FOLDER_MODE)
+    }
+    return problem?.let { "$dir $it" }
+  }
+
+  private fun owner() = runCatching { Files.getOwner(dir).name }.getOrDefault("?")
+  private fun mode() = runCatching { PosixFilePermissions.toString(Files.getPosixFilePermissions(dir)) }.getOrDefault("?")
 
   /** Every icon, by game. */
   suspend fun list(): GameIconIndex = withContext(Dispatchers.IO) { read() }
 
-  private fun read(): GameIconIndex = runCatching {
-    ApiJson.decodeFromString(GameIconIndex.serializer(), folder().readText("index.json", MAX_INDEX))
-  }.getOrDefault(GameIconIndex())
+  /** The index; none while there is no `index.json` yet. One that doesn't read is logged and taken as none. */
+  private fun read(): GameIconIndex {
+    val folder = folder()
+    if (folder.file("index.json") == null) return GameIconIndex()
+    return runCatching {
+      ApiJson.decodeFromString(GameIconIndex.serializer(), folder.readText("index.json", MAX_INDEX))
+    }.onFailure { logger.warn("Could not read {}: {}", dir.resolve("index.json"), it.toString()) }.getOrDefault(GameIconIndex())
+  }
 
   private fun write(index: GameIconIndex) =
     folder().writeText("index.json", ApiJson.encodeToString(GameIconIndex.serializer(), GameIconIndex(index.icons.sortedBy { it.game.lowercase() })))

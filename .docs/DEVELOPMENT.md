@@ -98,6 +98,11 @@ GraalVM CE 25, in `kotlin.Dockerfile` with the root `build.gradle.kts`'s setup:
 - Not cross-compiled: in Docker, or in WSL with GraalVM 25 (`./gradlew :server:nativeCompile :gateway:nativeCompile`).
 - Reflection and resources the libraries don't cover: `*/src/main/resources/META-INF/native-image/`. After adding a
   library: `./gradlew -Pagent=standard :server:run` (use it, stop it), then `:server:metadataCopy`, and review.
+- Every `@Serializable` type of `shared` a route answers or receives (`call.respond`, `call.receive`) must be in its
+  module's `reachability-metadata.json` (the type with its `Companion` field, and `$Companion.serializer()`): Ktor
+  finds its serializer by reflection, which the JVM tests don't notice and the native image answers with a 500.
+  `NativeImageMetadataTest` (server and gateway) checks each type named on such a line; an answer that is a
+  function's result names its type: `call.respond<GameIconIndex>(icons.list())`.
 
 ## Versions
 

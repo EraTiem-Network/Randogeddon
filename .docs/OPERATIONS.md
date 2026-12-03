@@ -257,6 +257,24 @@ tracker's state volume (without it the two-factor secrets are lost), and `data/`
 tracker packs and game icons in `data/gameicons/`). On a new server:
 `docker compose up -d postgres` first, then from `run --rm database-roles` on.
 
+## Game icons
+
+The admin panel's *Game icons* need the tracker and the gateway of the same version, both from the release after 0.24.6 on (up to 0.24.6
+both native images lacked the icons' types, and the section answered a bare HTTP 500): deploy both images, never only
+the tracker. Then check:
+
+- The gateway's log at its start: `Game icons in /data/gameicons (randogeddon rwxr-x---): <n> icons`. In its place an
+  error names what is wrong (the folder can't be made, read or written) with its owner and rights. The gateway makes
+  a missing `data/gameicons/` itself, as its user (uid 1000, the data folder's owner), mode `rwxr-x---`; the tracker
+  reads it through its read-only `/data` as the same uid. By hand, on the server:
+  `ls -ldn data/gameicons` shows uid 1000 and `drwxr-x---`; else `sudo chown -R 1000 data/gameicons && sudo chmod 750 data/gameicons`.
+- The section in the panel: with no icons it lists the games without one, and no red line. A red line says why:
+  *the gateway (<version>) doesn't have this yet: it is older than the tracker (<version>)*: the gateway's image
+  wasn't deployed (`docker compose images gateway tracker` shows both tags); *the gateway can't be reached*; *the
+  game icons failed*: its cause below it, and in the tracker's log (`docker compose logs tracker | grep -i "game icon"`)
+  and the gateway's, each with its stack trace.
+- An upload and a removal, and both again after `docker compose restart gateway tracker`.
+
 ## Updating Archipelago
 
 A session runs only with the release it was generated with (`/opt/archipelago/<version>` in the gateway image). To

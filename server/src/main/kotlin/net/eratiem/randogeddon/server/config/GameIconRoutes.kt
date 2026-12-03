@@ -12,6 +12,12 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.post
 import io.ktor.server.routing.route
 import java.lang.invoke.MethodHandles
+import kotlinx.coroutines.CancellationException
+import io.ktor.server.plugins.BadRequestException
+import io.ktor.server.routing.RoutingContext
+import net.eratiem.randogeddon.server.admin.GameServerUnavailable
+import net.eratiem.randogeddon.server.admin.GatewayLacksRoute
+import net.eratiem.randogeddon.server.admin.SessionProblem
 import net.eratiem.randogeddon.server.session.GameIconFiles
 import net.eratiem.randogeddon.server.state.LOCK_GAMES
 import net.eratiem.randogeddon.server.util.logger
@@ -24,6 +30,7 @@ import net.eratiem.randogeddon.shared.GameIconResult
 import net.eratiem.randogeddon.shared.GameIconUpload
 import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.shared.Refusal
+import net.eratiem.randogeddon.shared.RandogeddonVersion
 import net.eratiem.randogeddon.shared.gameIconPath
 
 private val logger = logger(MethodHandles.lookup().lookupClass())
@@ -39,6 +46,7 @@ interface GameIconGateway {
   suspend fun gameIcons(): GameIconIndex
   suspend fun uploadGameIcon(upload: GameIconUpload): GameIconResult
   suspend fun removeGameIcon(removal: GameIconRemoval): GameIconIndex
+  suspend fun gatewayVersion(): String
 }
 
 /**
@@ -48,7 +56,11 @@ interface GameIconGateway {
  */
 fun Route.gameIconRoutes(files: GameIconFiles) {
   route("/gameicons") {
-    get { call.respond(files.all().map { GameIconRef(it.game, gameIconPath(it.hash)) }) }
+    get {
+      val refs = runCatching { files.all() }.onFailure { logger.error("Could not list the game icons", it) }.getOrDefault(emptyList())
+        .map { GameIconRef(it.game, gameIconPath(it.hash)) }
+      call.respond<List<GameIconRef>>(refs)
+    }
     get("/{hash}") {
       val hash = call.parameters["hash"].orEmpty().takeIf { ICON_HASH.matches(it) }
       val image = hash?.let { files.image(it) } ?: return@get call.refuse(HttpStatusCode.NotFound, Refusal(Problem.NO_GAME_ICON))
@@ -69,26 +81,91 @@ fun Route.gameIconRoutes(files: GameIconFiles) {
 fun Route.adminGameIconRoutes(gateway: GameIconGateway, files: GameIconFiles, sessionGames: suspend () -> Set<String>) {
   route("/gameicons") {
     get {
-      // Without the gateway, the tracker's own read of its files
-      val asked = runCatching { gateway.gameIcons() }
-      val icons = asked.getOrNull()?.icons ?: files.all()
-      val games = runCatching { sessionGames() }.getOrDefault(emptySet())
-      val missing = (games - LOCK_GAMES - "Archipelago" - icons.map { it.game }.toSet()).filter { it.isNotBlank() }
-        .sortedBy { it.lowercase() }
-      call.respond(GameIconAdminList(icons, missing, asked.exceptionOrNull()?.let { it.message ?: "The gateway can't be reached" }))
+      gameIconCall(gateway) {
+        // Without the gateway, the tracker's own read of its files, and why the gateway's isn't there
+        val asked = try {
+          Result.success(gateway.gameIcons())
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          Result.failure(e)
+        }
+        val problem = asked.exceptionOrNull()?.let { call.apiError(gatewayProblem(gateway, it)).let { e -> listOfNotNull(e.message, e.detail).joinToString("\n") } }
+        val icons = asked.getOrNull()?.icons ?: files.all()
+        val games = runCatching { sessionGames() }.onFailure { logger.warn("Could not read the sessions' games: {}", it.toString()) }
+          .getOrDefault(emptySet())
+        val missing = (games - LOCK_GAMES - "Archipelago" - icons.map { it.game }.toSet()).filter { it.isNotBlank() }
+          .sortedBy { it.lowercase() }
+        call.respond<GameIconAdminList>(GameIconAdminList(icons, missing, problem))
+      }
     }
     post {
-      val upload = call.receive<GameIconUpload>()
-      if (upload.base64.length > MAX_GAME_ICON_BASE64) {
-        return@post call.refuse(HttpStatusCode.PayloadTooLarge, Refusal(Problem.GAME_ICON_TOO_LARGE))
+      gameIconCall(gateway) {
+        val upload = call.receive<GameIconUpload>()
+        if (upload.base64.length > MAX_GAME_ICON_BASE64) {
+          return@gameIconCall call.refuse(HttpStatusCode.PayloadTooLarge, Refusal(Problem.GAME_ICON_TOO_LARGE))
+        }
+        logger.info("{} uploads the icon of {}", call.loggedIn.user.name, upload.game.take(200))
+        call.respond<GameIconResult>(gateway.uploadGameIcon(upload))
       }
-      logger.info("{} uploads the icon of {}", call.loggedIn.user.name, upload.game.take(200))
-      apiCall { call.respond(gateway.uploadGameIcon(upload)) }
     }
     post("/remove") {
-      val removal = call.receive<GameIconRemoval>()
-      logger.info("{} removes the icon of {}", call.loggedIn.user.name, removal.game.take(200))
-      apiCall { call.respond(gateway.removeGameIcon(removal)) }
+      gameIconCall(gateway) {
+        val removal = call.receive<GameIconRemoval>()
+        logger.info("{} removes the icon of {}", call.loggedIn.user.name, removal.game.take(200))
+        call.respond<GameIconIndex>(gateway.removeGameIcon(removal))
+      }
     }
+  }
+}
+
+/**
+ * Runs a game icons' route: a gateway problem (unreachable, refusing, without the route: [gatewayProblem]) and any
+ * other failure (logged with its cause) are answered as a refusal the panel shows, never as a bare 500.
+ */
+private suspend fun RoutingContext.gameIconCall(gateway: GameIconGateway, block: suspend () -> Unit) {
+  try {
+    block()
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: BadRequestException) {
+    call.refuse(HttpStatusCode.BadRequest, Refusal(Problem.NOT_POSSIBLE))
+  } catch (e: SessionProblem) {
+    logger.warn("Game icons: {}", e.message)
+    call.refuse(e.status, e.refusal)
+  } catch (e: Exception) {
+    val refusal = gatewayProblem(gateway, e)
+    call.refuse(if (e is GatewayLacksRoute || e is GameServerUnavailable) HttpStatusCode.BadGateway else HttpStatusCode.InternalServerError, refusal)
+  }
+}
+
+/**
+ * [e] as a refusal (logged): a gateway without the route is older than the tracker (both versions named), one that
+ * can't be reached says so with its client's words, a refusal is passed on; anything else is [Problem.GAME_ICONS_FAILED]
+ * with its cause (only Administrators see it).
+ */
+private suspend fun gatewayProblem(gateway: GameIconGateway, e: Throwable): Refusal = when (e) {
+  is GatewayLacksRoute -> {
+    val version = try {
+      gateway.gatewayVersion()
+    } catch (c: CancellationException) {
+      throw c
+    } catch (_: Exception) {
+      "?"
+    }
+    logger.error("Game icons: the gateway ({}) has no {}: deploy the gateway's image of the tracker's version {}", version, e.path, RandogeddonVersion.VERSION)
+    Refusal.of(Problem.GATEWAY_TOO_OLD, "gateway" to version, "tracker" to RandogeddonVersion.VERSION)
+  }
+  is GameServerUnavailable -> {
+    logger.warn("Game icons: {}", e.message)
+    Refusal(Problem.GATEWAY_UNREACHABLE, detail = e.message)
+  }
+  is SessionProblem -> {
+    logger.warn("Game icons: {}", e.message)
+    e.refusal
+  }
+  else -> {
+    logger.error("Game icons failed", e)
+    Refusal(Problem.GAME_ICONS_FAILED, detail = e.toString())
   }
 }
