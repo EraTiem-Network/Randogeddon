@@ -186,5 +186,13 @@ phases (1 to 23) are in [DONE.md](DONE.md).
     - [ ] Not seen yet (the rest was looked at in a browser on 2026-12-02, in DONE.md): an upload through the
           panel's file picker and its compaction with Skia (`compactImage` in Platform.wasmJs.kt), replace and
           remove clicked, the dark theme, the icons against a real tracker and gateway
+- [ ] Game icons: the admin panel's section showed only an HTTP 500 on the live server (board task, 2026-12-03).
+      Found without its logs: both native images lacked the icons' types in their reachability metadata (Ktor finds a
+      serializer by reflection there; the JVM tests never noticed). Fixed and tested (in DONE.md). Still to do:
+    - [ ] Deploy both images of the next release, then check as OPERATIONS.md (*Game icons*) says: the gateway's
+          start line, the empty section, an upload, a removal, a restart. None of it ran against a native image or
+          the live server
+    - [ ] Unchecked (no browser here): the panel showing a refusal's cause below its words (AdminGameIcons.kt)
+    - [ ] Not run here (as root, which writes anyway): the gateway's report of a folder it can't write
 - [ ] Maps: the games' real map images, uploaded by an Administrator, under the generated map (from Phase 22; the
       user: maybe later). Never in the repository: they are the games' own images
