@@ -75,7 +75,7 @@ fun GameIconsSection() {
   fun load() = scope.launch {
     when (val answer = call("GET", "api/admin/gameicons", null, GameIconAdminList.serializer())) {
       is Answer.Ok -> { list = answer.value; problem = null }
-      is Answer.Failed -> problem = answer.message
+      is Answer.Failed -> problem = answer.withDetail()
     }
   }
   LaunchedEffect(Unit) { load() }
@@ -113,7 +113,7 @@ fun GameIconsSection() {
         val body = ApiJson.encodeToString(GameIconUpload.serializer(), GameIconUpload(game, Base64.encode(compacted)))
         outcome = when (val answer = call("POST", "api/admin/gameicons", body, GameIconResult.serializer())) {
           is Answer.Ok -> answer.value.error?.let { false to texts.notAdded(game, it) } ?: (true to texts.added(game))
-          is Answer.Failed -> false to texts.notAdded(game, answer.message)
+          is Answer.Failed -> false to texts.notAdded(game, answer.withDetail())
         }
         if (outcome?.first == true && game == other.trim()) other = ""
         busy = null
@@ -129,7 +129,7 @@ fun GameIconsSection() {
       val body = ApiJson.encodeToString(GameIconRemoval.serializer(), GameIconRemoval(game))
       outcome = when (val answer = call("POST", "api/admin/gameicons/remove", body, GameIconIndex.serializer())) {
         is Answer.Ok -> true to texts.removed(game)
-        is Answer.Failed -> false to answer.message
+        is Answer.Failed -> false to answer.withDetail()
       }
       busy = null
       changed()
@@ -203,3 +203,6 @@ private fun IconRow(icon: GameIcon, enabled: Boolean, onReplace: () -> Unit, onR
     }
   }
 }
+
+/** A failure's words with what the tracker or the gateway said below them (the cause, for the Administrator). */
+private fun Answer.Failed.withDetail(): String = listOfNotNull(message, detail?.takeIf { it.isNotBlank() }).joinToString("\n")
