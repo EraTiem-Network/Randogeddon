@@ -2039,3 +2039,8 @@ games' real map images moved to Later.*
   were merged into the phase branch from the panel while the fix's pull request was open, without a version or
   a changelog section, so they ship with it. The conflict that merge left in this file was solved by keeping
   both sides' entries (the user: "there is a merge conflict ... please solve it")
+- [x] Ship of Harkinian's pack placed its checks by name only (the user on 2026-12-03: it "didn't work"): its ID table is
+  `Locations.MAPPING = {…}`, which the reader looked for only as `LOCATION_MAPPING`. Both are read now (the reader's
+  version 2, so packs uploaded before are prepared again by themselves); its 1668 entries all name one section. The
+  PopTracker spike of that day (in TODO.md, its scripts in `scripts/poptracker-spike/`) found it; `RealPackTest` also
+  writes the copy PopTracker runs on where `REAL_PACK_RUN` names a folder

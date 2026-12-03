@@ -265,6 +265,23 @@ class PackReaderTest {
   )
 
   @Test
+  fun `an ID table named Locations MAPPING is read as Ship of Harkinian's pack names it`() {
+    val table = idTable(
+      """
+      Locations.MAPPING = {
+      	--[1] = {{"@Links Pocket"}},
+      	[2] = {{"@Deku Tree/Boss Room/Queen Gohma"}},
+      	[3] = {{"@Dodongo's Cavern/Boss Room/King Dodongo"}},
+      }
+      """.trimIndent(),
+    )!!
+    assertEquals(listOf(2L to listOf("@Deku Tree/Boss Room/Queen Gohma"), 3L to listOf("@Dodongo's Cavern/Boss Room/King Dodongo")), table.entries)
+    assertEquals(0, table.skipped)
+    // Items.MAPPING is no location table
+    assertEquals(null, idTable("""Items.MAPPING = { [1] = {{"kokiri_sword", "toggle"}} }"""))
+  }
+
+  @Test
   fun `the pack's ID table links sections to the game's locations by ID`() {
     val lua = """
       -- The made-up IDs

@@ -54,8 +54,9 @@ private const val MAX_NOTES = 40
  * The version of what this reader takes of a pack, kept in each prepared pack (`PreparedPack.reader`): raised at every
  * change of what it reads or how (a pack prepared by an older reader is prepared again by itself, [TrackerPacks]).
  * 1: `.jsonc` files read as JSON, numbers written as strings taken, a place's map found in other case.
+ * 2: the ID table also as `Locations.MAPPING`.
  */
-internal const val PACK_READER = 1
+internal const val PACK_READER = 2
 
 /**
  * PopTracker's JSON: comments (`//`, `/* */`) and trailing commas are common in packs, as are keys a reader doesn't know.
@@ -270,7 +271,8 @@ private fun JsonElement?.texts(): List<String> =
 private val ADD_MAPS = Regex("""Tracker\s*:\s*AddMaps\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\)""")
 private val ADD_LOCATIONS = Regex("""Tracker\s*:\s*AddLocations\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\)""")
 private val LUA_BLOCK = Regex("""\[(=*)\[""")
-private val MAPPING_START = Regex("""\bLOCATION_MAPPING\s*=\s*\{""")
+/** The ID table's start: `LOCATION_MAPPING = {` as most packs name it, or `Locations.MAPPING = {` (Ship of Harkinian's). */
+private val MAPPING_START = Regex("""(?:\bLOCATION_MAPPING|\bLocations\s*\.\s*MAPPING)\s*=\s*\{""")
 private val MAPPING_KEY = Regex("""\[\s*(0[xX][0-9A-Fa-f]+|\d+)\s*]\s*=\s*""")
 private val LUA_STRING = Regex(""""((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'""")
 
@@ -397,13 +399,15 @@ internal data class PackMapDef(val name: String, val image: String, val size: In
 private class Spot(val map: String, val x: Double, val y: Double, val size: Int?)
 
 /** A location of the pack: its name, the one above it (in the file, or its `parent`), its places and its sections. */
-private class Loc(val name: String, var parent: Loc?, val parentKey: String?, val spots: List<Spot>) {
+private class Loc(
+  val name: String, var parent: Loc?, val parentKey: String?, val spots: List<Spot>, val visibility: List<List<String>> = emptyList(),
+) {
   val sections = mutableListOf<Sec>()
   var id = name
 }
 
 /** A section: its name, a `ref` to another section (it stands for that one then), its checks; the Archipelago names it stands for. */
-private class Sec(val loc: Loc, val name: String?, val ref: String?, val checks: Int) {
+private class Sec(val loc: Loc, val name: String?, val ref: String?, val checks: Int, val visibility: List<List<String>> = emptyList()) {
   val links = linkedSetOf<String>()
 }
 
@@ -430,7 +434,27 @@ internal class PackLayout(
   val idResolved: Int = 0,
   /** The ID table's `@` strings that name no section alone, each once, with why (in the table's order). */
   val idUnresolved: List<String> = emptyList(),
+  /** Every section of the variant's locations (no `ref`), for PopTracker's run ([PopTrackers]). */
+  val sections: List<PackSection> = emptyList(),
 )
+
+/**
+ * A section as PopTracker names it (`@` and its location's path, `/`, its name: [code]) with the visibility rules of its
+ * location, of the locations above it and its own ([visibility]: each a rule set that must hold, see [rulesOf]).
+ */
+internal data class PackSection(val code: String, val visibility: List<List<List<String>>>)
+
+/**
+ * A pack's rules (`access_rules`, `visibility_rules`): any one of them holds (an empty list: always), each a list of
+ * codes that must all hold. PopTracker takes a rule as a string of codes separated by commas or as a list of them.
+ */
+internal fun rulesOf(element: JsonElement?): List<List<String>> = (element as? JsonArray).orEmpty().mapNotNull { rule ->
+  when (rule) {
+    is JsonPrimitive -> rule.content.split(',')
+    is JsonArray -> rule.mapNotNull { (it as? JsonPrimitive)?.content }
+    else -> null
+  }?.map { it.trim() }?.filter { it.isNotEmpty() }
+}
 
 internal class LaidMap(val name: String, val image: String?, val size: Int, val border: Int, val places: List<PackPlace>)
 
@@ -530,13 +554,13 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
       val map = at.text("map") ?: return@mapNotNull null
       Spot(map, at.number("x") ?: return@mapNotNull null, at.number("y") ?: return@mapNotNull null, at.number("size")?.roundToInt()?.takeIf { it > 0 })
     }
-    val loc = Loc(name, parent, fields.text("parent"), spots)
+    val loc = Loc(name, parent, fields.text("parent"), spots, rulesOf(fields["visibility_rules"]))
     locs += loc
     (fields["sections"] as? JsonArray).orEmpty().forEach { s ->
       val section = s as? JsonObject ?: return@forEach
       val hosted = "hosted_item" in section
       val count = section.number("item_count")?.roundToInt() ?: if (hosted) 0 else 1
-      loc.sections += Sec(loc, section.text("name"), section.text("ref"), count)
+      loc.sections += Sec(loc, section.text("name"), section.text("ref"), count, rulesOf(section["visibility_rules"]))
     }
     (fields["children"] as? JsonArray).orEmpty().forEach { read(it, loc, depth + 1) }
   }
@@ -691,6 +715,12 @@ internal fun PackContents.layout(variant: String, table: Map<String, Long>?): Pa
     idStrings = idEntries.sumOf { it.second.size },
     idResolved = idEntries.count { (_, strings) -> strings.all { targets[it] != null } },
     idUnresolved = idUnresolved.map { (string, why) -> "$string: $why" },
+    sections = locs.flatMap { loc ->
+      val above = generateSequence(loc) { it.parent }.take(MAX_DEPTH + 1).map { it.visibility }.filter { it.isNotEmpty() }.toList()
+      loc.sections.filter { it.ref == null }.map { sec ->
+        PackSection("@${loc.id}/${sec.name.orEmpty()}", (above + listOf(sec.visibility)).filter { it.isNotEmpty() })
+      }
+    },
   )
 }
 
