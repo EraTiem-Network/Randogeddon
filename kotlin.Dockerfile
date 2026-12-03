@@ -263,8 +263,11 @@ ADD --checksum=sha256:497c0e18211a5326f1dc82a1908865798e1271a6c0a654ba0337d1ddbf
 ADD --checksum=sha256:87afbdb3d29765e5a3997e886ef50a8ff5c5ec7eb41d495b07bfcd758eeb89c4 \
     https://github.com/black-sliver/PopTracker/releases/download/v0.36.0/poptracker_0-36-0_full-source.tar.xz \
     /opt/poptracker/source/poptracker_0-36-0_full-source.tar.xz
+# The source archive readable by everyone in the image (a fetched file is its owner's alone): it is there to be handed
+# on. Not by ADD's --chmod, which takes the execute right from the folders it makes
 RUN python -c "import tarfile; tarfile.open('/tmp/poptracker.tar.xz').extractall('/opt', filter='data')" \
  && rm /tmp/poptracker.tar.xz /opt/poptracker/assets/cacert.pem \
+ && chmod 644 /opt/poptracker/source/poptracker_0-36-0_full-source.tar.xz \
  && test -x /opt/poptracker/poptracker && test -f /opt/poptracker/LICENSE
 
 # Forge's server for Minecraft Dig, with the APWorld's mod: each download checked against its checksum. The installer
