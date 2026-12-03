@@ -135,7 +135,7 @@ refused. Replacing asks first. An APWorld of another release can be tried (*unte
 ## Tracker packs
 
 A game's PopTracker pack (a zip, up to 64 MB) shows that game's own maps for its slots, coloured by Randogeddon's
-logic. Uploaded in *Tracker packs* (Administrators), kept by the gateway in `data/trackerpacks/<id>/` (the zip, the
+logic or by the pack's own (PopTracker's, below). Uploaded in *Tracker packs* (Administrators), kept by the gateway in `data/trackerpacks/<id>/` (the zip, the
 map images of the variant in use, and `pack.json`, which the tracker reads); `<id>` is the pack's `package_uid` (or
 name) and version. An upload is checked (a zip with a `manifest.json` that names the pack, at its top or in its one
 folder; no path out of it; at most 5,000 files and 512 MB unpacked; JSON (`.json`, `.jsonc`) and Lua files up to
@@ -161,7 +161,21 @@ can be read it keeps what it has.
   the location's where it is alone, or `Location - Section`, `Location: Section`, `Location Section`). What wasn't
   taken is in its notes.
 - **A slot's map:** the pack in use for the slot's game, its places with only that slot's checks, and the slot's
-  locations no place has; from a finished session's archive too.
+  locations no place has; from a finished session's archive too. With it, the pack's tabs (its layouts' `tabbed`
+  nodes) and the maps each shows, and for each check the section it stands for (`@Location/Section`).
+- **The pack's own logic** (`GET …/player/<slot>/pack/logic`): PopTracker itself, an unchanged release in the
+  gateway's image, runs the pack for a slot that is looked at, only while its session's game server runs (it is never
+  started or woken for it; it ends when the game server sleeps or stops, 10 minutes after the last look, or to make
+  room). Per check the pack's level (not reachable, inspect only, sequence break, reachable; PopTracker's partial and
+  cleared count as reachable), the checks the pack hides (its visibility rules), the map the pack switched to last
+  (`Tracker:UiHint("ActivateTab", …)`, nested tabs as one burst: the last that shows one map, else the first map of the
+  last that shows several), when it last reported, and its status in one line (running, starting, or why not: no
+  PopTracker, no pack, the game server not running, too many in use, it failed and is tried again a minute later, the
+  gateway not answering). PopTracker connects to the gateway alone, on 127.0.0.1 with a key of its run; the gateway
+  connects on as a tracker of the slot with the room's password and passes on only what a tracker asks for (no check,
+  chat, data storage write, bounce or status of the pack's Lua reaches the game). It is no player: it doesn't keep a
+  game server awake, shows as nobody playing and adds nothing to the feed. Not on a share link. Shown on the slot's
+  game map (*The dashboard*).
 
 ## Game icons
 
@@ -311,19 +325,35 @@ its start and keeps a snapshot of each dashboard (`session_snapshots`), so nothi
   the logic runs (as the available checks), kept with the slot while it sleeps.
 - **The game's map:** where the slot's game has a tracker pack in use, a switch in the map's header, *Generated |
   Game map*; the game's map shows first, the last choice is kept in the browser (one for all slots; forgotten at a
-  logout). Not on a share link. Each of the pack's places is a square on its map's image, in Randogeddon's logic's
-  states (the pack's own logic is never run): green available now, red open, grey and fainter checked; a square of
-  several checks split into upright strips in proportion (available, open, checked; none narrower than 2 px), each
-  square with a dark outer and a light inner edge. The image starts as wide as the view (never above its own size),
-  zoomed by buttons (smaller, larger, as wide as the view), panned like the generated map, sized up over the window
-  and to full screen; squares keep their size on the image but never get smaller than 10 dp. The same filters (*Open*
-  hides squares all checked, *Available now* shows only those with an available check) and legend. Several maps: a
-  row of their names, each with its checks available now; the first shown is the first with something available.
-  The chosen map, the switch and the zoom are the same in the panel and over the window. On hover or a tap: the
-  place's area and name, its checks one a line in their state's colour (what a checked one held, and for whom), a
-  dozen at the most. A map without an image (or one that doesn't load) lists its places instead. Below the map,
-  folded, *Not on this map: n checks (k available)*: the slot's checks no place stands for, with their states.
-  Decoded images are kept for the session (the last six, fewer when they are large).
+  logout). Not on a share link. Each of the pack's places is a square on its map's image, in its checks' states by the
+  pack's own logic where it runs (*Tracker packs*), else by Randogeddon's. By Randogeddon's: green available now, red
+  open, grey and fainter checked. By the pack's: checked as by ours (whatever the pack says), green reachable, yellow
+  sequence break (the theme's colour of keys), blue visible only (the pack's inspect; the theme's colour of useful
+  items, its blue where that is a green), red not reachable; a check the pack hides isn't shown or counted (a place
+  left without a check isn't drawn or listed), one without a level of the pack's is by ours. A square of several
+  checks is split into upright strips in proportion (available, sequence break, visible only, open, checked; none
+  narrower than 2 px), each square with a dark outer and a light inner edge. The image starts as wide as the view
+  (never above its own size), zoomed by buttons (smaller, larger, as wide as the view), panned like the generated map,
+  sized up over the window and to full screen; squares keep their size on the image but never get smaller than 10 dp.
+  The same filters (*Open* hides squares all checked, *Available now* shows only those with an available check; by
+  the pack's logic a reachable one, not a sequence break or one to look at) and legend (by the pack's logic checked,
+  not reachable, visible only, sequence break, available now, the middle three only where the map has one).
+  - **The pack's logic:** asked for every 3 seconds while the game map is shown (every 15 while there is none), for the
+    panel and the map over the window together. *Pack's logic | Our logic* in the header where it runs (the pack's by
+    default; kept in the browser, one for all slots; forgotten at a logout). Where it doesn't, a muted line below the
+    header says why while it starts, is busy, failed or can't be reached (nothing without PopTracker or a pack, or
+    while the game server doesn't run); once it has had something to say, the line keeps its room.
+  - **Several maps:** a row of their names, each with its checks available now; one dropdown instead (searchable from
+    eleven) where the row doesn't fit in one line of the view's width. The first shown is the first with something
+    available. **Follow** beside them (once the pack's logic has run or started for the slot; on by default, kept in
+    the browser): the map shown follows the one the pack switches to, as PopTracker does; a map picked by hand stays
+    until the pack switches to another; off, it stays where it was put.
+  - The chosen map, the switches and the zoom are the same in the panel and over the window. On hover or a tap: the
+    place's area and name (a place the pack doesn't name by its area's last part), its checks one a line in their
+    state's colour (what a checked one held, and for whom; *sequence break* or *visible only* after the name), a dozen
+    at the most. A map without an image (or one that doesn't load) lists its places instead. Below the map, folded,
+    *Not on this map: n checks (k available)*: the slot's checks no place stands for, with their states. Decoded
+    images are kept for the session (the last six, fewer when they are large).
 - **Live feed** (filterable, 50 at a time) and **hints** (filterable); the feed beside the players or below, or
   pinned: a window over the page on every view (moved, folded; its place remembered in the browser).
 - **Counts only:** progression counts per slot are its own world's; how many progression items are meant for a slot

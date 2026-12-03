@@ -82,6 +82,12 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
   (`deploy.sh`); by hand when a dependency changes. `GRADLE_DEPENDENCIES=<file>` where Gradle and Docker are apart.
 - `./scripts/base-images.sh`: each pinned image's digest beside its tag's current one (exit 1: one has moved).
+- **A real tracker pack** (an Administrator's upload, never in the repository): `REAL_PACK=<its zip>
+  ./gradlew :gateway:test --tests '*RealPackTest'` reports what the reader takes of it
+  (`gateway/build/real-pack-report.txt`); with `REAL_PACK_RUN=<folder>` it also writes the copy PopTracker runs on
+  (with Randogeddon's Lua file), to try with PopTracker itself (`scripts/poptracker-spike/`: its stand-in server). The
+  gateway's PopTrackers are tested with stand-in programs and a stand-in game server (`PopTrackers*Test`,
+  `PopTrackerEntryTest`); PopTracker itself only by hand.
 - `./scripts/measure.sh [viewers] [seconds]` (WSL, the demo running): the page's sizes, the images, memory and CPU
   idle and with viewers, answer times, the first screen; `--build` times a build. Results: `MEASUREMENTS.md`.
 
@@ -139,7 +145,7 @@ All under `/api`, JSON; without a login 401, for someone else's session 403. `GE
 | Sign-up | `GET /api/invitations/<token>`, `POST /api/signup`, `POST /api/email/confirm` |
 | A forgotten password | `POST /api/login/forgot` (the hidden address), `POST /api/login/forgot/send` (always 204), `GET /api/login/reset/<token>`, `POST /api/login/reset` |
 | Account | `GET /api/account`; `PUT …/name`, `…/password`, `…/auto-delete`; `POST …/email`, `…/2fa/setup`, `…/2fa/enable`, `…/2fa/disable`, `…/2fa/codes`; bridge keys `/api/account/bridge-keys` |
-| Sessions | `GET /api/me`, `/api/sessions`; per session `…/state`, `…/stream` (SSE), `…/player/<slot>`, `…/connection`, `…/archive`, `…/spoiler`, `…/spoiler/log?from=&count=` (≤ 400), `…/spoiler/search?q=` (one at a time per user), `…/files`, `…/files/<name>` |
+| Sessions | `GET /api/me`, `/api/sessions`; per session `…/state`, `…/stream` (SSE), `…/player/<slot>`, `…/player/<slot>/pack`, `…/pack/maps/<n>`, `…/pack/logic` (the pack's own logic: asked every few seconds at most, kept a second per slot), `…/connection`, `…/archive`, `…/spoiler`, `…/spoiler/log?from=&count=` (≤ 400), `…/spoiler/search?q=` (one at a time per user), `…/files`, `…/files/<name>` |
 | Managing | `/api/manage`, `/api/sessions/new` (`/id?id=`), `POST /api/sessions`; `/api/sessions/<id>/manage/…`, `…/people`, `…/support`, `…/watchers`, `…/share`; Administrators `/api/admin/sessions`, `…/users`, `…/settings` |
 | Share link | `/api/watch/<token>/state`, `…/stream`, `…/player/<slot>` (no login) |
 | Bridge | with a key (`Authorization: Bearer`): `GET /bridge/info`, `/bridge/me`, `/bridge/sessions`, `…/<id>/connection`, `DELETE /bridge/key`; builds `GET /downloads/bridge`, `…/<file>` (open) |

@@ -9,6 +9,70 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.8: The pack's own logic on the map
+No schema change. Both images of this version belong together: a tracker of it with an older gateway shows the pack's
+own logic as not reachable, and its map as before.
+
+Added:
+- The pack's own logic for a slot's game map, from PopTracker itself: while the session's game server runs, the gateway
+  runs PopTracker on the slot's pack, connected as a tracker of that slot, and the tracker hands its states to the web
+  app at `GET /api/sessions/{id}/player/{slot}/pack/logic` (the session's members, like the map itself; asked every
+  few seconds while the map is open, kept for a second per slot, so that several viewers of a slot cost one question to
+  the gateway). Per check it gives the pack's level (not reachable, inspect only, sequence break, reachable), the
+  checks whose place the pack hides (its visibility rules, as the seed's settings make them), the map the pack switched
+  to last, when PopTracker last reported, and in one line why there is none: no PopTracker in the gateway, no pack for
+  the game, the game server not running (it is never started or woken for this), too many PopTrackers in use, one that
+  didn't start, or the gateway not answering. Whether a check is checked stays Randogeddon's own.
+- The tab a pack switches to: its Lua's `Tracker:UiHint("ActivateTab", …)` calls are noted on the way (only that one
+  method of PopTracker's own `Tracker` is wrapped, the object itself stays PopTracker's, so the pack and its rules run
+  exactly as before; nothing of Randogeddon's can break it, and a PopTracker where the method can't be wrapped just
+  reports no tab), nested ones as one burst, and the map shown is the one of the last tab in the burst that shows one.
+- PopTracker never gets the slot's password, and a pack's Lua can't act on the game: PopTracker connects to the gateway
+  only (on 127.0.0.1, `POPTRACKER_PORT`, never published), with a key made for that one run in its address (one
+  connection; gone with the run), and the gateway connects on to the game server as a tracker of that slot. It puts
+  the room's password into the `Connect` itself, always as a tracker without text (`Tracker`, `NoText`), and passes on
+  only what a tracker asks for (the data package, its items, the data storage it reads, scouting without hints); checks,
+  chat, data storage writes, bounces and status updates are dropped, each kind noted once in the log. PopTracker's
+  connection doesn't count as a player (a game server nobody plays on still goes to sleep, and its PopTrackers end with
+  it) and puts nothing in the feed.
+- Each run of PopTracker gets a copy of the pack written once per pack, variant and reader, and used again until the
+  pack is prepared again. A PopTracker that ends by itself, doesn't connect and report within a minute, or isn't let in
+  is tried again a minute later at the earliest; at `POPTRACKERS_AT_ONCE` the one looked at least recently makes room,
+  unless it was looked at in the last half minute.
+- The tracker packs' reader (prepared packs are prepared again by themselves): an ID table whose keys are a name the
+  Lua gives a number, plus or minus a number (`[BASE + 1]`), with nested values and several sections for one location;
+  locations without a name (PopTracker shows them, as places for sections of other locations); a path that names a
+  location's whole ID taken before one that only ends so; the tabs of a pack's layouts with the maps each one shows;
+  a note for a layouts file its Lua names that isn't there; and for each check the section it stands for, which the
+  pack's own logic is read by.
+- The game map of a slot's panel shows the pack's own logic first: while the game map is shown (in the panel or over
+  the window, not the generated map) the web app asks for it every 3 seconds (every 15 while there is none: a 404, a
+  failure, no PopTracker, no pack). Each check of a place by it: checked as before whatever the pack says; one the pack
+  hides is left out (it isn't counted, and a place left without a check isn't drawn or listed); else green reachable,
+  yellow sequence break (the theme's colour of keys), blue to be looked at only (the theme's colour of useful items, its
+  blue where that is a green), red not reachable; a check without a level of the pack's by Randogeddon's logic, as
+  before. A square is split in proportion in that order (reachable, sequence break, inspect, not reachable, checked),
+  none of its strips narrower than 2 px. *Available now* shows the squares with a reachable check, the maps' counts and
+  the legend count reachable ones; the legend names sequence break and *visible only* where the map has one, the note
+  of a place says it after such a check.
+- *Pack's logic | Our logic* in the map's header where the pack's logic runs (the pack's by default, the choice kept in
+  the browser, one for all slots); *Our logic* shows the map as before. Where it doesn't run, the map is by
+  Randogeddon's logic, with a muted line below the header while it starts, is busy, failed or can't be reached (none
+  where there is no PopTracker or pack, or the game server doesn't run: the dashboard says that already); once that line
+  has had something to say, it keeps its room, so that the map doesn't move as the status changes.
+- The pack's maps to pick from become one dropdown (with a search over more than ten) where their buttons don't fit in
+  one line of the view's width, each with how many of its checks are reachable.
+- *Follow* beside the maps' choice (once the pack's logic has run or started for the slot; on by default, kept in the
+  browser): the map shown follows the one the pack switches to, as PopTracker does; a map picked by hand stays until
+  the pack switches to another; off, the map stays where it was put. Each map keeps its own zoom.
+- A place the pack doesn't name is called by its area's last part in its note and the lists.
+
+Changed:
+- At most four PopTrackers run at once by default (`POPTRACKERS_AT_ONCE`; 0.24.7 named eight, when none ran yet): one
+  takes 90 to 500 MB of the gateway's memory, the more the larger its pack's images. That setting, the idle time
+  (`POPTRACKER_IDLE_MINUTES`) and the frame rate (`POPTRACKER_FPS`) can be set for the gateway in the compose file's
+  environment.
+
 ### 0.24.7: Game icons that can be uploaded; PopTracker in the gateway's image
 No schema change. Both images of this version belong together: a tracker of it with an older gateway says so in the
 game icons' section.

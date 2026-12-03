@@ -23,11 +23,26 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 
 *The user on 2026-11-23: the new locks' APWorld "done in Phase 24 as all the currently Later will be as well".*
 
-- [ ] 0.24.7 on live, to check after the switch (the user on 2026-12-03: "you should see 2 big updates. verify
-      them. build fixes if needed otherwise prepare 0.24.7 so we can update"): the gateway's start line about
-      `data/gameicons/`; the *Game icons* section with a real upload through its file picker (a large picture,
-      shrunk before it is sent), the chip, the feed's line, a locked slot's icon, replace and remove; the packs
-      prepared again (reader 2)
+- [ ] 0.24.7's game icons, still to try on live (its section was looked at in a browser on 2026-12-03, in
+      DONE.md): a real upload through its file picker with a large picture (shrunk before it is sent), then the
+      chip, the feed's line, a locked slot's icon, replace and remove. The user's to do: an upload shows to the
+      players
+- [ ] 0.24.8 (the pack's own logic on the map, Follow, the maps' dropdown, the reader's fixes; built and tried,
+      in DONE.md), not seen or tried yet:
+    - a real pack with a real slot on a built server: the levels as a real game's items come in, the tab its Lua
+      switches to when the player's game moves on (the local demo ran a made-up pack; the three real packs ran in
+      PopTracker against a stand-in server only), and what a pack of some 500 MB of memory does to the gateway
+    - on live after the update: the five packs prepared again (reader 4); the pack that placed 35 of its game's 487
+      checks (its ID table is read now: 211 of 211 by made-up names; how many of the game's real ones?)
+    - in a browser: the light theme, phone width, a touch screen, the map over the window and full screen with
+      the new header, the dropdown with some hundred maps, the status line for "busy" and "failed"
+    - found while building, left as it is: a check of a hidden section that has no level of the pack's isn't
+      hidden (`PackLogics.kt` takes the level first); one failed poll drops the map to our logic and takes the
+      switch away for up to 15 seconds; a status text is held to one line and may be cut at narrow widths
+- [ ] Next after 0.24.8 (the user on 2026-12-03: "we do not use poptracker yet for available checks and map? then
+      we should do that now too starting with map throup poptracker"): the slot's available checks from the
+      pack's logic where PopTracker runs (the count on the dashboard and the list in the slot's panel). To decide
+      then: PopTracker runs only for a slot whose map is open, and the dashboard shows every slot
 - [ ] Found on live on 2026-12-02, not looked into:
     - the gateway's log said "Minecraft server {…} sleeps: no player for 30 min" every three seconds for a
       while (seen at 21:36 UTC, four lines in ten seconds), not once
@@ -224,9 +239,13 @@ phases (1 to 23) are in [DONE.md](DONE.md).
                   the system's). Not tried: a real pack and a real slot's game server in the image (its connection
                   without a slot password where the session's slots have one). Not used yet: step 2 calls it (where the run copy is written and made
                   readable for Archipelago's user, and the game server's address and the slot are given)
-            - [ ] Step 2: the pack's logic on the slot's map (`GET /api/sessions/{id}/player/{slot}/pack/logic`, the
-                  pack's first with a switch to ours, its states and visibility) and in the slot's available checks
-                  where PopTracker runs
+            - [ ] The user on 2026-12-03, on hearing that 0.24.7 doesn't use PopTracker for anything yet: "Oh we do not
+                  use poptracker yet for available checks and map? then we should do that now too starting with map
+                  throup poptracker". So step 2 is built now with the Follow toggle and the maps' dropdown (0.24.8):
+                  the map first, the available checks after it
+            - [x] Step 2, the map: built in 0.24.8 (in DONE.md)
+            - [ ] Step 2, the rest: the slot's available checks where PopTracker runs (the point "Next after
+                  0.24.8" above)
             - [ ] Step 3: the pack's item grid (its layouts and item images, with the items' states from PopTracker)
 - [ ] Game icons in place of the initials square (board task, 2026-12-02): built (in DONE.md). Decided by the user
       on 2026-12-02: kept in `data/gameicons/` through the gateway; besides every GameChip also the feed lines;

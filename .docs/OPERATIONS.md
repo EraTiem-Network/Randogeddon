@@ -119,9 +119,21 @@ http:
   0.23.7, which the gateway's user could change: the deploy moves an existing `data/minecraft/` there once).
 - **PopTracker (the tracker packs' own logic):** the gateway's image has a pinned PopTracker release
   (`/opt/poptracker/`, GPL-3.0-only, its source in `/opt/poptracker/source/`), set by the image's `POPTRACKER`; empty
-  turns it off. It runs as Archipelago's user without a screen, one process per slot looked at (about 150 MB each),
-  `POPTRACKERS_AT_ONCE` at most (8), each ended `POPTRACKER_IDLE_MINUTES` after the last look (10), at
-  `POPTRACKER_FPS` frames a second (4); their homes are in `data/poptracker/`.
+  turns it off. It runs as Archipelago's user without a screen, one process per slot whose game map is open (idle,
+  2 to 5 % of a core and about 90 to 500 MB each, the more the larger the pack's images: tried on three real packs), only while that session's game server runs: it never starts or
+  wakes one, and ends with it (sleep, stop, crash). `POPTRACKERS_AT_ONCE` at most (4, so that four of the largest stay well below the gateway's memory limit; one more takes the place of the
+  one looked at least recently, unless that was looked at in the last half minute: then the map says it's busy), each
+  ended `POPTRACKER_IDLE_MINUTES` after the last look (10), at `POPTRACKER_FPS` frames a second (4). One that ends by
+  itself or doesn't connect and report within a minute is tried again a minute later at the earliest, said in the
+  gateway's log. `data/poptracker/` holds their homes (`homes/`) and the packs' copies they run on (`packs/`, one per
+  pack, variant and reader version), both made anew at each start of the gateway.
+- **PopTracker's way to the game servers:** each PopTracker connects to the gateway only, on `127.0.0.1` inside the
+  gateway's container (`POPTRACKER_PORT`; 0, the default: a free port at each start; never published, and a
+  connection from anywhere else is closed), with a key made for its run in the address (one connection, forgotten
+  when the run ends). The gateway connects on to the slot's game server as a tracker (`Tracker`, `NoText`), with the
+  room's password, which PopTracker never sees: no slot's password is on any command line. Only what a tracker reads
+  passes; a pack's checks, chat, data storage writes, bounces and status updates are dropped (`PopTracker for <session>/<slot>:
+  <kind> not passed on`, once per kind and connection). It counts as no player and adds nothing to the feed.
 - **The gateway's two users:** the gateway is uid 1000 and owns `data/`; Archipelago's processes (the game servers,
   generations, APWorld code) are uid 1100 and get only the session folders, which the gateway gives to group 1100
   at each start (the host needs no group of that number). Its container starts as root with `cap_add: [SETUID,
