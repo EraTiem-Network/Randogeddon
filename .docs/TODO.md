@@ -23,10 +23,11 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 
 *The user on 2026-11-23: the new locks' APWorld "done in Phase 24 as all the currently Later will be as well".*
 
-- [ ] The first real pack after 0.24.6, to look at on live (fixed and tried against the pack itself, in DONE.md):
-      whether it is prepared again by itself after the update; how many of the game's real checks its maps place
-      (the match by ID was tried with made-up names only: the game's own list of locations is only on the
-      server); the maps in a slot's panel
+- [ ] 0.24.7 on live, to check after the switch (the user on 2026-12-03: "you should see 2 big updates. verify
+      them. build fixes if needed otherwise prepare 0.24.7 so we can update"): the gateway's start line about
+      `data/gameicons/`; the *Game icons* section with a real upload through its file picker (a large picture,
+      shrunk before it is sent), the chip, the feed's line, a locked slot's icon, replace and remove; the packs
+      prepared again (reader 2)
 - [ ] Found on live on 2026-12-02, not looked into:
     - the gateway's log said "Minecraft server {…} sleeps: no player for 30 min" every three seconds for a
       while (seen at 21:36 UTC, four lines in ten seconds), not once
@@ -217,10 +218,11 @@ phases (1 to 23) are in [DONE.md](DONE.md).
                   caps (`POPTRACKERS_AT_ONCE`) and ends (`POPTRACKER_IDLE_MINUTES`) one PopTracker per slot as
                   Archipelago's user, at `POPTRACKER_FPS`. Tested with a stand-in program; our Lua file tried with the
                   real PopTracker 0.36.0 on Ship of Harkinian's run copy made by the gateway's code (1015 sections, their
-                  levels and visibility, 6% of a core at 4 frames a second). Not tried (no Docker here): the image's
-                  build, PopTracker on Debian 12's SDL libraries, whether it falls back to the system's certificates
-                  without its own bundle (its pack list and update requests: to be cut off by the network as well), the
-                  run as Archipelago's user. Not used yet: step 2 calls it (where the run copy is written and made
+                  levels and visibility, 6% of a core at 4 frames a second). Tried on 2026-12-03 in the image
+                  built from this state (in DONE.md): the image's build, PopTracker without a screen on Debian 12's SDL
+                  libraries as Archipelago's user, its requests failing without its certificate bundle (no fallback to
+                  the system's). Not tried: a real pack and a real slot's game server in the image (its connection
+                  without a slot password where the session's slots have one). Not used yet: step 2 calls it (where the run copy is written and made
                   readable for Archipelago's user, and the game server's address and the slot are given)
             - [ ] Step 2: the pack's logic on the slot's map (`GET /api/sessions/{id}/player/{slot}/pack/logic`, the
                   pack's first with a switch to ours, its states and visibility) and in the slot's available checks
@@ -236,9 +238,9 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 - [ ] Game icons: the admin panel's section showed only an HTTP 500 on the live server (board task, 2026-12-03).
       Found without its logs: both native images lacked the icons' types in their reachability metadata (Ktor finds a
       serializer by reflection there; the JVM tests never noticed). Fixed and tested (in DONE.md). Still to do:
-    - [ ] Deploy both images of the next release, then check as OPERATIONS.md (*Game icons*) says: the gateway's
-          start line, the empty section, an upload, a removal, a restart. None of it ran against a native image or
-          the live server
+    - [ ] Deploy both images of the next release (0.24.7), then check on live as OPERATIONS.md (*Game icons*)
+          says. Tried on native images in the local demo on 2026-12-03 (in DONE.md): the API end to end. Not
+          the panel's section itself
     - [ ] Unchecked (no browser here): the panel showing a refusal's cause below its words (AdminGameIcons.kt)
     - [ ] Not run here (as root, which writes anyway): the gateway's report of a folder it can't write
 - [ ] Maps: the games' real map images, uploaded by an Administrator, under the generated map (from Phase 22; the

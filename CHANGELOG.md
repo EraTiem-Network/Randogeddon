@@ -9,6 +9,36 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.7: Game icons that can be uploaded; PopTracker in the gateway's image
+No schema change. Both images of this version belong together: a tracker of it with an older gateway says so in the
+game icons' section.
+
+Fixed:
+- Game icons could not be listed, uploaded or removed on a built server (0.24.6): the section showed only an HTTP 500.
+  The tracker and the gateway run as native images, which read and write only the API's types listed for them, and
+  none of the game icons' types was listed in either. They are now, and a test in each of the two fails for any type a
+  route answers or takes that isn't.
+- The game icons' section says what is wrong in place of a bare 500, each with a line in the log: a gateway older than
+  the tracker (with both versions), a gateway that can't be reached, the gateway's own reason, or the failure's cause;
+  the panel shows the cause below the message.
+- The gateway makes `data/gameicons/` at its start where it is missing (its own, readable by its group), also under a
+  strict umask, and says in its log whose it is, its rights and how many icons it holds, or what is wrong with it. An
+  index it can't read is logged and counts as no icons.
+- A tracker pack whose ID table is named `Locations.MAPPING` (not `LOCATION_MAPPING`) had its places matched by name
+  only; that table is read too. Packs prepared by an older reader are prepared again by themselves.
+
+Added:
+- PopTracker itself in the gateway's image, for the packs' own logic that the next versions bring to the map: its
+  release 0.36.0 for Linux, pinned by its checksum, unchanged, with its full source beside it
+  (`/opt/poptracker/source/`; PopTracker is GPL-3.0-only) and the SDL libraries it needs. It is a program of its own:
+  nothing of it is linked to the gateway or kept in the repository. Its certificate bundle is removed, so its requests
+  to the internet at each start (the community's pack list, updates) fail.
+- The gateway can run one PopTracker per slot without a screen, as Archipelago's user, on a copy of the slot's pack
+  with a Lua file of Randogeddon's before the pack's own `init.lua`: it prints each section's state (PopTracker's
+  accessibility level, its checks left, whether its visibility rules hold), which the gateway reads. At most
+  `POPTRACKERS_AT_ONCE` (8) run, each ended `POPTRACKER_IDLE_MINUTES` (10) after the last look, drawing at
+  `POPTRACKER_FPS` (4); `POPTRACKER` empty turns it off. No view asks for it yet: nothing is started in this version.
+
 ### 0.24.6: Game icons; tracker packs with .jsonc files
 No schema change.
 
