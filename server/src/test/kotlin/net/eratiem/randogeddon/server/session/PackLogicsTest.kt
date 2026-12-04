@@ -12,6 +12,8 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
+import net.eratiem.randogeddon.shared.ArchivedSession
+import net.eratiem.randogeddon.shared.LockInfo
 import net.eratiem.randogeddon.shared.PackLevel
 import net.eratiem.randogeddon.shared.PackLogic
 import net.eratiem.randogeddon.shared.PackLogicStatus
@@ -217,5 +219,38 @@ class PackLogicsTest {
     val detail = PlayerDetail(1, "Slot 1", "Meadow Quest", emptyList(), emptyList(), 0, 1, availablePack = true)
     assertEquals(false, detail.withPackNotLive().availablePack)
     assertTrue(detail.copy(availablePack = null).withPackNotLive().availablePack == null)
+  }
+
+  @Test
+  fun `a kept dashboard's pack count of a slot still locked goes, its count is none, the open slots' stay`() {
+    fun player(slot: Int, lock: LockInfo?, available: Int, pack: Boolean?) = PlayerSummary(
+      slot, "Slot $slot", "Meadow Quest", 0, 2, 0.0, PlayerStatus.entries.first(), online = false, itemsReceived = 0,
+      progressionReceived = 0, available = available, availablePack = pack, lock = lock,
+    )
+    fun detail(slot: Int, available: Int, pack: Boolean?) = PlayerDetail(
+      slot, "Slot $slot", "Meadow Quest", emptyList(), listOf("Bucket", "Flour"), 0, 2, available = available,
+      availablePack = pack, packAvailableLocations = pack?.let { listOf("Bucket", "Flour") },
+    )
+    val locked = LockInfo("World Key 1", unlocked = false)
+    val kept = ArchivedSession(
+      Summary(
+        "t", connected = false, startedAt = 0, version = 1, totals = Totals(0, 6, 0.0, 3, 0, 0),
+        players = listOf(
+          player(1, locked, 2, false),
+          player(2, LockInfo("World Key 2", unlocked = true), 2, false),
+          player(3, null, 1, null),
+        ),
+        events = emptyList(), hints = emptyList(),
+      ),
+      listOf(detail(1, 2, false), detail(2, 2, false), detail(3, 1, null)),
+    )
+    val shown = kept.withoutLockedPacks()
+    assertEquals(listOf(0 to null, 2 to false, 1 to null), shown.summary.players.map { it.available to it.availablePack })
+    assertEquals(
+      listOf(Triple(0, null, null), Triple(2, false, listOf("Bucket", "Flour")), Triple(1, null, null)),
+      shown.details.map { Triple(it.available, it.availablePack, it.packAvailableLocations) },
+    )
+    // Nothing of the kind: the same
+    assertTrue(shown.withoutLockedPacks() === shown)
   }
 }

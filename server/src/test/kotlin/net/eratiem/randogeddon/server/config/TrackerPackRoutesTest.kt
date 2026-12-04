@@ -111,6 +111,7 @@ class TrackerPackRoutesTest {
     2 to SlotLocations("Lantern Run", setOf("Lamp Room")),
     3 to SlotLocations("Evil Game", setOf("Bucket")),
     4 to SlotLocations("Meadow Quest", setOf("Bucket"), finished = true),
+    5 to SlotLocations("Meadow Quest", setOf("Bucket", "Chest"), locked = true),
   )
 
   /** What the stand-in gateway was asked for (session/slot; a background question marked so: the map's never is). */
@@ -254,6 +255,15 @@ class TrackerPackRoutesTest {
     assertEquals(HttpStatusCode.NotFound, client.get("/api/sessions/brave-otter/player/9/pack/logic") { cookie(SESSION_COOKIE, "a") }.status)
     assertEquals(HttpStatusCode.BadRequest, client.get("/api/sessions/brave-otter/player/x/pack/logic") { cookie(SESSION_COOKIE, "a") }.status)
     assertEquals(1, asked.size)
+  }
+
+  @Test
+  fun `a slot still locked has its map but not the pack's logic, and no PopTracker is asked for it`() = test {
+    assertEquals(HttpStatusCode.OK, client.get("/api/sessions/brave-otter/player/5/pack") { cookie(SESSION_COOKIE, "a") }.status)
+    val response = client.get("/api/sessions/brave-otter/player/5/pack/logic") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(HttpStatusCode.OK, response.status)
+    assertEquals(PackLogic(PackLogicStatus.SLOT_LOCKED), ApiJson.decodeFromString(PackLogic.serializer(), response.bodyAsText()))
+    assertTrue(asked.isEmpty(), "$asked")
   }
 
   @Test
