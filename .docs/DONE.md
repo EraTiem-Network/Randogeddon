@@ -2146,3 +2146,52 @@ games' real map images moved to Later.*
 - [x] 0.24.7's game icons section looked at on live in a browser on 2026-12-03 (the extension was connected
   again): it lists the 25 games of the sessions without an icon, each with its upload button, and the field for
   another game's name. Nothing was uploaded (it would change what the players see)
+- [x] 0.24.8 released on 2026-12-03 (the user: "merged, also update live then"): the signed tag on the merge,
+  the images and the bridge's builds published, the audit clean, the pre-release on the forge and on GitHub. The
+  published images ran in the local demo before anything else: the pack's own logic through the real PopTracker
+  with the right mix of levels, the hidden places and the map following the pack's tabs, as on the build from
+  the branch. Not switched on live then: two slots were being played at 16:41 UTC, and the user, asked again, chose
+  to wait
+- [x] 0.24.8 live on 2026-12-03 (the user later that day: "update live"): switched at 22:15 UTC with nobody
+  connected (the game server asleep since 22:07), the database dumped before, the schema unchanged (30), the three
+  services healthy, no errors in their logs; the gateway's PopTracker settings as the compose file gives them
+  (four at once). The packs were prepared again by themselves (reader 2 to 4); the one that had placed 35 of its
+  game's 487 checks places 211 now, as many as its ID table names: the other 276 of the game's checks aren't in
+  that pack. In a browser on live: six slots have a game map; the logic's route says that the game server
+  doesn't run, and the map shows our logic without the switch and without Follow, as it should; a slot whose
+  pack has 83 maps shows them as a dropdown, the first with something available chosen
+- [x] The pack's own logic against real slots on live, seen on 2026-12-03 at 23:34 UTC (0.24.8; two game maps
+  were opened there, nobody was playing): each PopTracker started and was connected to its game server within two
+  seconds of the map's first question, on its own copy of the pack; 138 and 192 MB and about 5 % of one core each
+  at 4 frames a second, the gateway at 1.15 of its 5 GiB with both. Still open: the same while a slot is played
+  (in TODO.md)
+- [x] 0.24.9, the available checks from the pack's logic (the user on 2026-12-04: "now the available checks
+  through poptracker"; on 2026-12-03 already: "we should do that now too starting with map"). Asked with the
+  numbers measured on live, the user decided: PopTracker runs for **every slot with a pack** while the game
+  server is awake (not only played slots or open panels), and a count that comes from the pack gets **a small
+  mark at the number**. Built by two Opus subagents one after the other (gateway and tracker; then the web
+  app), the mark drawn by me:
+  - the tracker asks the gateway in the background, about every three seconds and one slot after another, for
+    each slot whose game has a pack in use and that has checks left, so its PopTracker runs without a map being
+    open; a question of its own kind, which never takes a place from another PopTracker and starts none while
+    two are still starting. A map opened at the limit takes the place of one nobody looks at. Eight at once by
+    default (four before)
+  - the count: of the slot's open checks, those the pack shows count where the pack reaches them (sequence
+    break and inspect don't), the others where our logic does; one rule for the dashboard's number and the
+    panel's list. The pack's last count stays, marked as such, while the game server sleeps or the gateway
+    doesn't answer; a slot beyond the limit, one whose PopTracker failed or whose pack shows none of its open
+    checks is on our logic
+  - the web app: a folded map before the signpost at the number (green while PopTracker reports, grey for the
+    last known count), also at a person's total and in the warning's pill, each with its hover note in both
+    languages; the panel's *Available now* lists the pack's count with the mark beside its heading
+  - tests: shared 107, gateway 242 (one skipped: the real-pack test), tracker 262, none failed; the web app and
+    the tracker's integration tests compile (the integration tests weren't run)
+  - tried on the images built from the tree, as the local demo with the made-up pack of 0.24.8 put in use for a
+    slot's game and nobody asking for its map: four seconds later the dashboard's count for that slot was the
+    pack's (65, where our logic had 55); a PopTracker had started for that game's slot in the other session
+    too. Counted by
+    hand from the map's route and the details: the same 65 names (139 open checks, 132 judged by the pack, of
+    its levels 88 reachable, 21 sequence break, 16 inspect, 73 not reachable, 6 hidden; 2 of the 65 from our
+    logic). In a browser: the mark at the slot's number and at its person's total, both hover notes, the
+    panel's list with the mark, no errors in the console; with the gateway paused for a moment the count turned
+    grey as the last known one (the details said so too), and live again afterwards

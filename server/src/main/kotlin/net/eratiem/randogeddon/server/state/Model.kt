@@ -86,6 +86,27 @@ class Player(val slot: Int, val name: String, val game: String) {
   /** For each of its blocked regions (their indices), the item IDs still to come of which one opens it, as the logic said. */
   var regionNeeds: Map<Int, List<Long>> = emptyMap()
 
+  /**
+   * The open checks the pack's own logic judged when last asked (location IDs: a visible section with a level, see
+   * `packCountOf`), and of those the ones it reaches ([packReachable]); `null`: none kept, its count is the session
+   * logic's. [packLive]: its PopTracker reported it now (else it is the last known).
+   */
+  var packJudged: Set<Long>? = null
+  var packReachable: Set<Long> = emptySet()
+  var packLive: Boolean = false
+
+  /**
+   * Its checks available now where the pack's logic counts them, the one rule for its count and its list: of its open
+   * locations, those the pack judged where it reaches them, the others where the session's logic does
+   * ([availableLocations]); `null`: none kept, or the pack judged none of those still open (the session's logic counts).
+   */
+  fun packAvailable(): Set<Long>? {
+    val judged = packJudged ?: return null
+    val open = missing.filter { it !in checked }
+    if (open.none { it in judged }) return null
+    return open.filterTo(sortedSetOf()) { if (it in judged) it in packReachable else it in availableLocations }
+  }
+
   val openSession: ConnectionSession? get() = sessions.lastOrNull()?.takeIf { it.end == null }
 
   /** Every location checked (by playing, or by a release). */

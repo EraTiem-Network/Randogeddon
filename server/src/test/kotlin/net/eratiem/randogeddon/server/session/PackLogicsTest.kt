@@ -4,6 +4,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import kotlin.test.assertTrue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -15,10 +16,15 @@ import net.eratiem.randogeddon.shared.PackLevel
 import net.eratiem.randogeddon.shared.PackLogic
 import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PackTab
+import net.eratiem.randogeddon.shared.PlayerDetail
+import net.eratiem.randogeddon.shared.PlayerStatus
+import net.eratiem.randogeddon.shared.PlayerSummary
 import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.PopTrackerSection
 import net.eratiem.randogeddon.shared.PreparedMap
 import net.eratiem.randogeddon.shared.PreparedPack
+import net.eratiem.randogeddon.shared.Summary
+import net.eratiem.randogeddon.shared.Totals
 
 /** The pack's own logic as the web app gets it: made-up packs and made-up reports of the gateway. */
 class PackLogicsTest {
@@ -97,7 +103,7 @@ class PackLogicsTest {
     var now = 10_000L
     val calls = AtomicInteger()
     val gate = CompletableDeferred<Unit>()
-    val logics = PackLogics({ id, slot ->
+    val logics = PackLogics({ id, slot, _ ->
       calls.incrementAndGet()
       gate.await()
       running(tabs = listOf("$id/$slot"))
@@ -121,14 +127,95 @@ class PackLogicsTest {
 
   @Test
   fun `a gateway that doesn't answer is said so, and a request that ends leaves nobody waiting`() = runBlocking {
-    val logics = PackLogics({ _, _ -> error("The gateway can't be reached") })
+    val logics = PackLogics({ _, _, _ -> error("The gateway can't be reached") })
     assertEquals(PackLogicStatus.GATEWAY_UNAVAILABLE, logics.report("brave-otter", 1).status)
-    val hanging = PackLogics({ _, _ -> CompletableDeferred<PopTrackerReport>().await() })
+    val hanging = PackLogics({ _, _, _ -> CompletableDeferred<PopTrackerReport>().await() })
     val first = launch { hanging.report("brave-otter", 1) }
     delay(50)
     val second = async { hanging.report("brave-otter", 1) }
     delay(50)
     first.cancel()
     assertEquals(PackLogicStatus.GATEWAY_UNAVAILABLE, withTimeout(2_000) { second.await() }.status)
+  }
+
+  @Test
+  fun `the background's answers and a viewer's are kept apart, so a viewer's question still reaches the gateway as one`() = runBlocking {
+    val calls = mutableListOf<String>()
+    val logics = PackLogics({ id, slot, background ->
+      calls += if (background) "$id/$slot/background" else "$id/$slot"
+      running()
+    }, { 10_000L })
+    logics.report("brave-otter", 1, background = true)
+    // Within the second: the background's answer isn't the viewer's
+    logics.report("brave-otter", 1)
+    logics.report("brave-otter", 1)
+    logics.report("brave-otter", 1, background = true)
+    assertEquals(listOf("brave-otter/1/background", "brave-otter/1"), calls)
+  }
+
+  @Test
+  fun `the pack judges an open check by a section it shows with a known level, available where it reaches it`() {
+    val report = running(
+      "@Old Well/Bucket" to PopTrackerSection(6, 1),
+      // Inspect only and a sequence break: judged, not available
+      "@Oak/Chest" to PopTrackerSection(3, 2),
+      "@Cliff/Ledge" to PopTrackerSection(5, 1),
+      // Hidden: not judged (the session's logic counts it)
+      "@Cave/Pool" to PopTrackerSection(6, 1, visible = false),
+      // Partial and cleared are reachable
+      "@Mill/Flour" to PopTrackerSection(7, 0),
+      "@Attic/Rope" to PopTrackerSection(1, 1),
+      // A level PopTracker doesn't have: not judged
+      "@Attic/Lamp" to PopTrackerSection(4, 1),
+    )
+    // Elsewhere has no section in the pack; Chest B is checked already (not open)
+    val open = setOf("Bucket", "Chest A", "Glitch", "Fish", "Flour", "Rope", "Lamp", "Elsewhere")
+    assertEquals(
+      PackCount.Live(PackJudged(setOf("Bucket", "Chest A", "Glitch", "Flour", "Rope"), setOf("Bucket", "Flour", "Rope"))),
+      packCountOf(report, pack, open),
+    )
+    // A section PopTracker didn't report: not judged either
+    assertEquals(
+      PackCount.Live(PackJudged(setOf("Bucket"), setOf("Bucket"))),
+      packCountOf(running("@Old Well/Bucket" to PopTrackerSection(6, 1)), pack, setOf("Bucket", "Flour")),
+    )
+  }
+
+  @Test
+  fun `a pack that judged none of the open checks leaves the count to the session's logic`() {
+    val report = running("@Cave/Pool" to PopTrackerSection(6, 1, visible = false), "@Attic/Lamp" to PopTrackerSection(4, 1))
+    assertEquals(PackCount.Dropped, packCountOf(report, pack, setOf("Fish", "Lamp", "Elsewhere")))
+    assertEquals(PackCount.Dropped, packCountOf(running("@Old Well/Bucket" to PopTrackerSection(6, 1)), pack, emptySet()))
+  }
+
+  @Test
+  fun `starting, a game server not running, no answer and another preparation keep the last count, the rest drop it`() {
+    val kept = setOf(PackLogicStatus.STARTING, PackLogicStatus.SERVER_NOT_RUNNING, PackLogicStatus.GATEWAY_UNAVAILABLE)
+    for (status in PackLogicStatus.entries - PackLogicStatus.RUNNING) {
+      assertEquals(
+        if (status in kept) PackCount.Kept else PackCount.Dropped,
+        packCountOf(PopTrackerReport(status, pack.id), pack, setOf("Bucket")),
+        "$status",
+      )
+    }
+    // Of another preparation (or pack): it is started anew, the last count stays
+    val other = running("@Old Well/Bucket" to PopTrackerSection(6, 1)).copy(pack = "meadow_pack-1.3.0")
+    assertEquals(PackCount.Kept, packCountOf(other, pack, setOf("Bucket")))
+  }
+
+  @Test
+  fun `a summary or detail kept or archived says its pack counts are the last known`() {
+    fun player(slot: Int, pack: Boolean?) = PlayerSummary(
+      slot, "Slot $slot", "Meadow Quest", 0, 1, 0.0, PlayerStatus.entries.first(), online = false, itemsReceived = 0,
+      progressionReceived = 0, available = 1, availablePack = pack,
+    )
+    val summary = Summary(
+      "t", connected = true, startedAt = 0, version = 1, totals = Totals(0, 3, 0.0, 3, 0, 0),
+      players = listOf(player(1, true), player(2, false), player(3, null)), events = emptyList(), hints = emptyList(),
+    )
+    assertEquals(listOf(false, false, null), summary.withPackNotLive().players.map { it.availablePack })
+    val detail = PlayerDetail(1, "Slot 1", "Meadow Quest", emptyList(), emptyList(), 0, 1, availablePack = true)
+    assertEquals(false, detail.withPackNotLive().availablePack)
+    assertTrue(detail.copy(availablePack = null).withPackNotLive().availablePack == null)
   }
 }

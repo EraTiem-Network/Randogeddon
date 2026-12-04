@@ -23,8 +23,11 @@ class PopTrackerReports(
   private val trackers: PopTrackers,
   private val copies: Path,
 ) {
-  /** Session [id]'s slot [slot] (its number); `null`: no such session, or no player's slot of that number. */
-  suspend fun report(id: String, slot: Int): PopTrackerReport? {
+  /**
+   * Session [id]'s slot [slot] (its number); `null`: no such session, or no player's slot of that number. [background]:
+   * the tracker's own regular question, nobody looking ([PopTrackers.view] says what it may start).
+   */
+  suspend fun report(id: String, slot: Int, background: Boolean = false): PopTrackerReport? {
     val session = sessions.get(id) ?: return null
     val roomSlot = session.room.slot(slot) ?: return null
     if (!trackers.enabled) return PopTrackerReport(PackLogicStatus.NO_POPTRACKER)
@@ -42,7 +45,7 @@ class PopTrackerReports(
     }
     // A start writes its home and starts a process: not on a request's thread
     val launch = PopTrackerLaunch(id, roomSlot.name, pack.id, copy, pack.variant, pack.stamp)
-    val view = withContext(Dispatchers.IO) { trackers.view("$id/$slot", launch) }
+    val view = withContext(Dispatchers.IO) { trackers.view("$id/$slot", launch, background) }
     val state = view.state?.takeIf { view.status == PackLogicStatus.RUNNING }
     return PopTrackerReport(
       view.status, view.pack, state?.sections.orEmpty(), state?.tabs.orEmpty(), state?.updated?.takeIf { it > 0 },

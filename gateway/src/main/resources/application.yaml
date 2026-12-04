@@ -36,8 +36,9 @@ gateway:
   popTracker:
     # PopTracker's program, for the tracker packs' own logic (the image's: /opt/poptracker/poptracker); empty: none is run
     binary: "$POPTRACKER:"
-    # How many run at once (one per slot looked at), and for how long after the last look at a slot
-    atOnce: "$POPTRACKERS_AT_ONCE:4"
+    # How many run at once (one per slot with a pack while its game server runs), and for how long after the last
+    # question for a slot (the map's, or the tracker's own for the available checks)
+    atOnce: "$POPTRACKERS_AT_ONCE:8"
     idleMinutes: "$POPTRACKER_IDLE_MINUTES:10"
     # Its frames per second: it draws on without a screen too, and its Lua (ours too) runs once a frame
     fps: "$POPTRACKER_FPS:4"

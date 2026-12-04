@@ -2,6 +2,7 @@ package net.eratiem.randogeddon.webapp.dashboard
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
@@ -32,6 +33,7 @@ import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.i18n.number
 import net.eratiem.randogeddon.shared.web.logicPollMs
+import net.eratiem.randogeddon.shared.web.shownAvailable
 import net.eratiem.randogeddon.webapp.api.PackAnswer
 import net.eratiem.randogeddon.webapp.api.SessionSource
 import net.eratiem.randogeddon.webapp.api.pollWait
@@ -98,10 +100,13 @@ fun WorldDetail(
   LaunchedEffect(slot, changed) {
     repository.player(slot)?.let { detail = it }
   }
-  // Looked up for every location shown: made once a detail
+  // Looked up for every location shown: made once a detail. The maps' is the session's logic's (*Our logic*); the
+  // Checks tab lists the pack's where the count is the pack's, and the rest of the remaining checks beside it
   val availableSet = remember(detail) { detail?.availableLocations?.toSet().orEmpty() }
   val missingSet = remember(detail) { detail?.missing?.toSet().orEmpty() }
-  val rest = remember(detail, availableSet) { detail?.missing?.filter { it !in availableSet }.orEmpty() }
+  val listedAvailable = remember(detail) { detail?.let(::shownAvailable).orEmpty() }
+  val listedSet = remember(listedAvailable) { listedAvailable.toSet() }
+  val rest = remember(detail, listedSet) { detail?.missing?.filter { it !in listedSet }.orEmpty() }
   // The map's size: larger than its panel it lies over the whole window, and at its largest the page is in full
   // screen. Esc leaves full screen past the page: the map stays over the window then
   var mapSize by remember(slot) { mutableStateOf(MapSize.PANEL) }
@@ -178,18 +183,27 @@ fun WorldDetail(
           FilterField(checksQuery, { checksQuery = it }, t.dialogs.filter, Modifier.fillMaxWidth())
           val matches = { name: String -> checksQuery.isBlank() || name.contains(checksQuery, ignoreCase = true) }
           TwoColumns(twoColumns, 16.dp, {
-            // What its logic reaches now
-            val shown = d.availableLocations.filter(matches)
-            DialogSection(t.dialogs.availableChecks(d.availableLocations.size))
+            // What its logic reaches now: the pack's where its count is the pack's, with the pack's mark and note (current or
+            // the last known by the pack alone, muted then as the dashboard's pill)
+            val shown = listedAvailable.filter(matches)
+            val byPack = d.packAvailableLocations != null
+            val packLive = d.availablePack == true
+            val packTip = if (packLive) t.dashboard.availablePackTip else t.dashboard.availablePackLastKnown
+            val rowColor = if (byPack && !packLive) p.muted else p.ok
+            if (byPack) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+              DialogSection(t.dialogs.availableChecks(listedAvailable.size))
+              // The heading's space below it, so that the mark stands beside its text
+              Box(Modifier.padding(bottom = 8.dp)) { Tip(packTip) { DrawnIcon(Icon.MAP, rowColor, 12.dp) } }
+            } else DialogSection(t.dialogs.availableChecks(listedAvailable.size))
             when {
-              d.available == null -> Txt(t.dialogs.availableUnknown, size = 13.sp, color = p.muted)
+              d.available == null && !byPack -> Txt(t.dialogs.availableUnknown, size = 13.sp, color = p.muted)
               shown.isEmpty() -> Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
             }
             Paged(shown, 50, reset = checksQuery) { location ->
               ListRow {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                  Tip(t.dashboard.availableTip) { DrawnIcon(Icon.SIGNPOST, p.ok, 12.dp) }
-                  Txt(location, size = 13.sp, color = p.ok)
+                  Tip(if (byPack) packTip else t.dashboard.availableTip) { DrawnIcon(Icon.SIGNPOST, rowColor, 12.dp) }
+                  Txt(location, size = 13.sp, color = rowColor)
                 }
               }
             }

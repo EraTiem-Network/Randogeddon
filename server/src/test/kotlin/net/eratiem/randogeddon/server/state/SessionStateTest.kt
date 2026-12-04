@@ -5,6 +5,8 @@ import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
 import net.eratiem.randogeddon.database.SessionEventStore
+import net.eratiem.randogeddon.server.session.PackCount
+import net.eratiem.randogeddon.server.session.PackJudged
 import net.eratiem.randogeddon.server.session.handOut
 import net.eratiem.randogeddon.server.session.withoutLogicReason
 import net.eratiem.randogeddon.server.session.withoutLogicReasons
@@ -223,6 +225,84 @@ class SessionStateTest {
     s.onRoomUpdate(1, json("""{"checked_locations":[10, 11, 12]}"""))
     s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 1)))
     assertEquals(null, s.playerDetail(1)!!.finishable)
+  }
+
+  @Test
+  fun `a slot's count by the pack is its reachable checks, the session logic's where it doesn't judge, live while it reports`() {
+    val s = makeState()
+    s.connected = true
+    // The session's logic: Chest B and Boss of Alice's open checks, none of Bob's
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 2, 2 to 0), locations = mapOf(1 to listOf(11L, 13L))))
+    assertEquals(
+      mapOf(1 to ("APQuest" to setOf("Chest B", "Chest C", "Boss")), 2 to ("APQuest" to setOf("Pot", "Door"))),
+      s.openChecks(),
+    )
+    // The pack judges Chest B (not reachable) and Chest C (reachable), not Boss: that one is the session logic's
+    val judged = PackCount.Live(PackJudged(setOf("Chest B", "Chest C"), setOf("Chest C")))
+    var version = s.version
+    s.onPackCount(1, judged)
+    assertTrue(s.version > version)
+    fun alice() = s.summary("t", null).players.first { it.slot == 1 }
+    assertEquals(2 to true, alice().let { it.available to it.availablePack })
+    s.playerDetail(1)!!.let { detail ->
+      assertEquals(2, detail.available)
+      assertEquals(true, detail.availablePack)
+      assertEquals(listOf("Boss", "Chest C"), detail.packAvailableLocations)
+      // Always the session logic's
+      assertEquals(listOf("Boss", "Chest B"), detail.availableLocations)
+    }
+    // Bob: the session logic's alone
+    assertEquals(0 to null, s.summary("t", null).players.first { it.slot == 2 }.let { it.available to it.availablePack })
+    assertEquals(null, s.playerDetail(2)!!.packAvailableLocations)
+    // The same answer again: nothing new for the dashboard
+    version = s.version
+    s.onPackCount(1, judged)
+    assertEquals(version, s.version)
+    // Chest C checked: only what is still open counts (the session logic's Boss)
+    s.onRoomUpdate(1, json("""{"cmd":"RoomUpdate","checked_locations":[12]}"""))
+    assertEquals(1, alice().available)
+    assertEquals(listOf("Boss"), s.playerDetail(1)!!.packAvailableLocations)
+    // Starting again, the game server not running, no answer: the last count, not live
+    s.onPackCount(1, PackCount.Kept)
+    assertEquals(1 to false, alice().let { it.available to it.availablePack })
+    assertEquals(false, s.playerDetail(1)!!.availablePack)
+    // Live again, then the tracker's connection ends: not live
+    s.onPackCount(1, judged)
+    assertEquals(true, alice().availablePack)
+    s.connected = false
+    assertEquals(false, alice().availablePack)
+    s.connected = true
+    s.packNotLive()
+    assertEquals(false, alice().availablePack)
+    // Dropped (busy, failed, no pack): the session logic's count again
+    s.onPackCount(1, PackCount.Dropped)
+    assertEquals(2 to null, alice().let { it.available to it.availablePack })
+    assertEquals(null, s.playerDetail(1)!!.packAvailableLocations)
+    assertEquals(2, s.playerDetail(1)!!.available)
+  }
+
+  @Test
+  fun `a pack's count whose judged checks are all done, or whose pack went, is the session logic's again`() {
+    val s = makeState()
+    s.connected = true
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 2, 2 to 1), locations = mapOf(1 to listOf(11L), 2 to listOf(21L))))
+    // Chest C judged not reachable, Chest B and Boss the session logic's (only Chest B)
+    s.onPackCount(1, PackCount.Live(PackJudged(setOf("Chest C"), emptySet())))
+    assertEquals(1 to true, s.summary("t", null).players.first { it.slot == 1 }.let { it.available to it.availablePack })
+    // Chest C checked: the pack judges nothing still open
+    s.onRoomUpdate(1, json("""{"cmd":"RoomUpdate","checked_locations":[12]}"""))
+    assertEquals(2 to null, s.summary("t", null).players.first { it.slot == 1 }.let { it.available to it.availablePack })
+    // Bob's pack is no longer in use for his game: dropped
+    s.onPackCount(2, PackCount.Live(PackJudged(setOf("Pot", "Door"), setOf("Pot", "Door"))))
+    assertEquals(2 to true, s.summary("t", null).players.first { it.slot == 2 }.let { it.available to it.availablePack })
+    s.dropPacksOtherThan(setOf("Another Game"))
+    assertEquals(1 to null, s.summary("t", null).players.first { it.slot == 2 }.let { it.available to it.availablePack })
+    // A Kept or Dropped for a slot with nothing kept changes nothing
+    val version = s.version
+    s.onPackCount(2, PackCount.Kept)
+    s.onPackCount(2, PackCount.Dropped)
+    s.packNotLive()
+    assertEquals(version, s.version)
   }
 
   @Test

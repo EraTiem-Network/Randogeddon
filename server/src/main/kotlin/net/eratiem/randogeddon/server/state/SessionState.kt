@@ -12,6 +12,7 @@ import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import kotlinx.serialization.json.longOrNull
 import net.eratiem.randogeddon.database.SessionEventStore
+import net.eratiem.randogeddon.server.session.PackCount
 import net.eratiem.randogeddon.server.session.Room
 import net.eratiem.randogeddon.server.util.array
 import net.eratiem.randogeddon.server.util.bool
@@ -447,6 +448,65 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
 
   /** The logic was built again: every slot is asked anew (its map too, kept until then). */
   fun forgetAvailableAsks() = players.values.forEach { it.availableAsked = null; it.mapAsked = false }
+
+  /** Every slot's game and the names of its open checks, for the pack's own logic (the lock games' slots aren't asked). */
+  fun openChecks(): Map<Int, Pair<String, Set<String>>> {
+    val lockSlots = lockSlots()
+    return players.values.filter { it.slot !in lockSlots && it.game !in LOCK_GAMES }.associate { p ->
+      p.slot to (p.game to p.missing.filter { it !in p.checked }.mapTo(mutableSetOf()) { locationName(it, p.slot) })
+    }
+  }
+
+  /**
+   * What the background question for [slot]'s pack logic gave ([count], see `packCountOf`): a live judgement (its
+   * checks' names as IDs), the last one kept as not live, or none (its count is the session logic's again). The
+   * dashboard hears of it only where something changed.
+   */
+  fun onPackCount(slot: Int, count: PackCount) {
+    val p = players[slot] ?: return
+    when (count) {
+      is PackCount.Live -> {
+        val ids = (p.missing + p.checked).associateBy { locationName(it, slot) }
+        val judged = count.judged.judged.mapNotNullTo(mutableSetOf()) { ids[it] }
+        val reachable = count.judged.reachable.mapNotNullTo(mutableSetOf()) { ids[it] }
+        if (p.packJudged == judged && p.packReachable == reachable && p.packLive) return
+        p.packJudged = judged
+        p.packReachable = reachable
+        p.packLive = true
+      }
+      PackCount.Kept -> {
+        if (p.packJudged == null || !p.packLive) return
+        p.packLive = false
+      }
+      PackCount.Dropped -> {
+        if (p.packJudged == null) return
+        dropPack(p)
+      }
+    }
+    touch()
+  }
+
+  /** No PopTracker reports now for any slot (the game server sleeps, the tracker isn't connected): the counts kept are the last known. */
+  fun packNotLive() {
+    val live = players.values.filter { it.packJudged != null && it.packLive }
+    if (live.isEmpty()) return
+    live.forEach { it.packLive = false }
+    touch()
+  }
+
+  /** The pack counts of the slots whose game isn't one of [games] (no pack in use for it any more, or no PopTracker) go. */
+  fun dropPacksOtherThan(games: Set<String>) {
+    val gone = players.values.filter { it.packJudged != null && it.game !in games }
+    if (gone.isEmpty()) return
+    gone.forEach(::dropPack)
+    touch()
+  }
+
+  private fun dropPack(p: Player) {
+    p.packJudged = null
+    p.packReachable = emptySet()
+    p.packLive = false
+  }
 
   /** Progression items [p] received from a location (not the starting inventory, not a cheat's). */
   private fun progressionReceived(p: Player): Int = p.items.count { it.location >= 0 && it.flags and ItemFlags.PROGRESSION != 0 }
@@ -983,6 +1043,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       val total = p.total
       val lock = lockOf(p.slot)
       val checks = progressionChecks(p)
+      val packAvailable = p.packAvailable()
       PlayerSummary(
         slot = p.slot,
         name = p.alias,
@@ -1000,7 +1061,10 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
         progressionChecks = checks?.locations,
         progressionChecked = checks?.checked ?: 0,
         sent = checks?.sent,
-        available = p.available,
+        // The pack's own logic's where it judged an open check, live only while its PopTracker reports and the tracker
+        // is connected
+        available = packAvailable?.size ?: p.available,
+        availablePack = packAvailable?.let { p.packLive && connected },
         finishable = p.finishable,
         deaths = p.deaths,
         trapLinks = p.trapLinks,
@@ -1059,6 +1123,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   fun playerDetail(slot: Int): PlayerDetail? {
     val p = players[slot] ?: return null
     val checks = progressionChecks(p)
+    val packAvailable = p.packAvailable()
     return PlayerDetail(
       slot = slot,
       name = p.alias,
@@ -1078,9 +1143,12 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       progressionChecks = checks?.locations,
       progressionChecked = checks?.checked ?: 0,
       sent = checks?.sent,
-      available = p.available,
-      // Still remaining (a check since the last count is no longer available)
+      // As in the summary: the pack's where it judged an open check
+      available = packAvailable?.size ?: p.available,
+      // Still remaining (a check since the last count is no longer available); always the session logic's
       availableLocations = (p.availableLocations intersect p.missing.toSet()).map { locationName(it, slot) }.sorted(),
+      availablePack = packAvailable?.let { p.packLive && connected },
+      packAvailableLocations = packAvailable?.map { locationName(it, slot) }?.sorted(),
       finishable = p.finishable,
       deaths = p.deaths,
       trapLinks = p.trapLinks,

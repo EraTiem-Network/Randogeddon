@@ -30,6 +30,7 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import net.eratiem.randogeddon.database.SessionEventStore
 import net.eratiem.randogeddon.database.SessionSnapshotStore
+import net.eratiem.randogeddon.server.session.PackCount
 import net.eratiem.randogeddon.server.session.Room
 import net.eratiem.randogeddon.server.state.CheatLine
 import net.eratiem.randogeddon.server.state.HandoutLine
@@ -137,6 +138,15 @@ class TrackerService(
 
   /** Its logic was built again: every slot is asked anew. */
   suspend fun forgetAvailableAsks() = update { forgetAvailableAsks() }
+
+  /** What the background question for [slot]'s pack logic gave (see [SessionState.onPackCount]). */
+  suspend fun onPackCount(slot: Int, count: PackCount) = update { onPackCount(slot, count) }
+
+  /** No PopTracker reports for its slots now (see [SessionState.packNotLive]). */
+  suspend fun packNotLive() = update { packNotLive() }
+
+  /** The pack counts of the slots whose game isn't one of [games] go (see [SessionState.dropPacksOtherThan]). */
+  suspend fun dropPacksOtherThan(games: Set<String>) = update { dropPacksOtherThan(games) }
 
   /** Brings its history back once (the slots, the baseline), follows its events, and stays connected until cancelled. */
   fun start(scope: CoroutineScope): Job = scope.launch {

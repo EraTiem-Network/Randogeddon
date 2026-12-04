@@ -206,9 +206,19 @@ data class PlayerSummary(
   val sent: Int? = null,
   /**
    * Its unchecked locations its logic reaches with the items it has: the checks it can make now (the session's logic
-   * counts them, see [Summary.logic]); `null`: not known.
+   * counts them, see [Summary.logic]; where its game has a tracker pack in use, the pack's own logic, see
+   * [availablePack]); `null`: not known.
    */
   val available: Int? = null,
+  /**
+   * Where [available] comes from (since 0.24.9). `null`: the session's logic alone. Otherwise the pack's own logic
+   * (PopTracker, run for every slot whose game has a tracker pack in use while the game server is awake): a check
+   * counts where the pack's level of its section is reachable (sequence break and inspect only don't), and a check the
+   * pack has no section for, hides, or has no level for is counted by the session's logic. `true`: its PopTracker
+   * reports now; `false`: the pack's last count (its PopTracker doesn't run now: the game server sleeps, it is starting
+   * again, or the gateway didn't answer).
+   */
+  val availablePack: Boolean? = null,
   /**
    * Its goal is in reach with the items it has now (not with what it could still find in its own world), as its logic
    * said when last asked (the last known while it doesn't run); `null`: not known.
@@ -368,9 +378,21 @@ data class PlayerDetail(
   val progressionChecks: Int? = null,
   val progressionChecked: Int = 0,
   val sent: Int? = null,
+  /** The count shown: the pack's (with its own logic's where the pack doesn't judge) where [availablePack] isn't `null`. */
   val available: Int? = null,
-  /** Of its remaining locations, the ones its logic reaches now (the last known while it doesn't run). */
+  /**
+   * Of its remaining locations, the ones the session's logic reaches now (the last known while it doesn't run): always
+   * that logic's, also where [available] is the pack's (the maps' *Our logic*).
+   */
   val availableLocations: List<String> = emptyList(),
+  /** As [PlayerSummary.availablePack] (since 0.24.9). */
+  val availablePack: Boolean? = null,
+  /**
+   * The checks [available] counts where it is the pack's ([availablePack] not `null`): of its remaining locations, the
+   * ones the pack's logic reaches, and those it doesn't judge that the session's logic reaches; sorted. `null`: the
+   * count is the session's logic's alone ([availableLocations]).
+   */
+  val packAvailableLocations: List<String>? = null,
   /** As [PlayerSummary.finishable]. */
   val finishable: Boolean? = null,
   val deaths: Int = 0,

@@ -119,13 +119,20 @@ http:
   0.23.7, which the gateway's user could change: the deploy moves an existing `data/minecraft/` there once).
 - **PopTracker (the tracker packs' own logic):** the gateway's image has a pinned PopTracker release
   (`/opt/poptracker/`, GPL-3.0-only, its source in `/opt/poptracker/source/`), set by the image's `POPTRACKER`; empty
-  turns it off. It runs as Archipelago's user without a screen, one process per slot whose game map is open (idle,
-  2 to 5 % of a core and about 90 to 500 MB each, the more the larger the pack's images: tried on three real packs), only while that session's game server runs: it never starts or
-  wakes one, and ends with it (sleep, stop, crash). `POPTRACKERS_AT_ONCE` at most (4, so that four of the largest stay well below the gateway's memory limit; one more takes the place of the
-  one looked at least recently, unless that was looked at in the last half minute: then the map says it's busy), each
-  ended `POPTRACKER_IDLE_MINUTES` after the last look (10), at `POPTRACKER_FPS` frames a second (4). One that ends by
-  itself or doesn't connect and report within a minute is tried again a minute later at the earliest, said in the
-  gateway's log. `data/poptracker/` holds their homes (`homes/`) and the packs' copies they run on (`packs/`, one per
+  turns it off. It runs as Archipelago's user without a screen, only while that session's game server runs: it never
+  starts or wakes one, and ends with it (sleep, stop, crash). Since 0.24.9 one runs for every slot whose game has a
+  tracker pack in use and that has checks left, as long as the game server is awake (the tracker asks for each about
+  every 3 seconds: the dashboard's available checks and the slot panel's list come from it), and for a slot whose game
+  map is open. Each takes 140 to 190 MB and about 5 % of one core at 4 frames a second (measured on a real server on
+  2026-12-03; an earlier test gave 84 to 505 MB by pack, the more the larger the pack's images): plan the gateway's
+  memory limit (`GATEWAY_MEMORY`) with `POPTRACKERS_AT_ONCE` of them besides the game servers and the generations.
+  `POPTRACKERS_AT_ONCE` at most (8). The tracker's own questions take only a free place, and start none while two are
+  still starting (a game server woken by a player doesn't start them all in the same second); a slot beyond the limit
+  keeps Randogeddon's own logic on the dashboard. A map opened for a slot without one takes the place of one no
+  map asked for in the last half minute (one only the tracker asks for first); if every one had its map open that
+  lately, the map says it's busy. Each ends `POPTRACKER_IDLE_MINUTES` after the last question for its slot (10), at
+  `POPTRACKER_FPS` frames a second (4). One that ends by itself or doesn't connect and report within a minute is tried
+  again a minute later at the earliest, said in the gateway's log. `data/poptracker/` holds their homes (`homes/`) and the packs' copies they run on (`packs/`, one per
   pack, variant and reader version), both made anew at each start of the gateway.
 - **PopTracker's way to the game servers:** each PopTracker connects to the gateway only, on `127.0.0.1` inside the
   gateway's container (`POPTRACKER_PORT`; 0, the default: a free port at each start; never published, and a

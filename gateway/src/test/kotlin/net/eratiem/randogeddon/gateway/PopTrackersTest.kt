@@ -231,6 +231,107 @@ class PopTrackersTest {
   }
 
   @Test
+  fun `a background question never stops another run, at the cap it is busy and starts nothing`() {
+    val f = fixture(atOnce = 2)
+    f.trackers.view("s/1", launch)
+    f.trackers.view("s/2", launch.copy(slot = "Zelda"))
+    // Long after any viewer: still nothing stopped for the background
+    f.now += BUSY_MILLIS * 10
+    assertEquals(PackLogicStatus.BUSY, f.trackers.view("s/3", launch.copy(slot = "Impa"), background = true).status)
+    assertEquals(2, f.started.size)
+    assertNotNull(f.trackers.enter(secretOf(f.started[0])))
+    assertNotNull(f.trackers.enter(secretOf(f.started[1])))
+    f.trackers.stopAll()
+  }
+
+  @Test
+  fun `a viewer at the cap stops one only the background asked for first, then the one viewed longest ago, never one viewed lately`() {
+    val f = fixture(atOnce = 3)
+    f.trackers.view("s/1", launch, background = true)
+    f.now += 10
+    f.trackers.view("s/2", launch.copy(slot = "Zelda"))
+    f.now += 10
+    f.trackers.view("s/3", launch.copy(slot = "Impa"))
+    f.now += 10
+    assertEquals(3, f.started.size)
+    // s/1 was asked for by the background just now, but no viewer ever asked for it: it makes room
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/4", launch.copy(slot = "Saria")).status)
+    assertEquals(4, f.started.size)
+    assertNull(f.trackers.enter(secretOf(f.started[0])))
+    // Each of the three viewed within the last half minute: no room
+    f.now += 10
+    assertEquals(PackLogicStatus.BUSY, f.trackers.view("s/5", launch.copy(slot = "Ruto")).status)
+    assertEquals(4, f.started.size)
+    // Later: s/3 and s/4 viewed again, s/2 only asked for by the background (that doesn't keep it)
+    f.now += BUSY_MILLIS
+    f.trackers.view("s/3", launch.copy(slot = "Impa"))
+    f.trackers.view("s/4", launch.copy(slot = "Saria"))
+    f.trackers.view("s/2", launch.copy(slot = "Zelda"), background = true)
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/5", launch.copy(slot = "Ruto")).status)
+    assertEquals(5, f.started.size)
+    assertNull(f.trackers.enter(secretOf(f.started[1])))
+    assertNotNull(f.trackers.enter(secretOf(f.started[2])))
+    assertEquals(3, f.trackers.running)
+    f.trackers.stopAll()
+  }
+
+  @Test
+  fun `the background starts none while two are still starting, a viewer's question starts at once`() {
+    val f = fixture(atOnce = 8)
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch, background = true).status)
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/2", launch.copy(slot = "Zelda"), background = true).status)
+    assertEquals(2, f.started.size)
+    // Two starting: the third waits (starting, but nothing started)
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/3", launch.copy(slot = "Impa"), background = true).status)
+    assertEquals(2, f.started.size)
+    // A viewer's starts at once
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/3", launch.copy(slot = "Impa")).status)
+    assertEquals(3, f.started.size)
+    // s/1 connects and reports: two still starting (s/2, s/3), the background's s/4 still waits
+    val first = secretOf(f.started[0])
+    f.trackers.enter(first)
+    f.now += 10
+    f.trackers.connected(first)
+    waitFor { f.trackers.view("s/1", launch, background = true).status == PackLogicStatus.RUNNING }
+    assertEquals(PackLogicStatus.RUNNING, f.trackers.view("s/1", launch, background = true).status)
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/4", launch.copy(slot = "Saria"), background = true).status)
+    assertEquals(3, f.started.size)
+    // s/2 too: one starting, s/4 starts
+    val second = secretOf(f.started[1])
+    f.trackers.enter(second)
+    f.now += 10
+    f.trackers.connected(second)
+    waitFor { f.trackers.view("s/2", launch.copy(slot = "Zelda"), background = true).status == PackLogicStatus.RUNNING }
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/4", launch.copy(slot = "Saria"), background = true).status)
+    assertEquals(4, f.started.size)
+    f.trackers.stopAll()
+  }
+
+  @Test
+  fun `the idle time counts from the later of a viewer's and the background's question`() {
+    val f = fixture(atOnce = 2)
+    f.trackers.view("s/1", launch)
+    f.trackers.view("s/2", launch.copy(slot = "Zelda"), background = true)
+    // s/1 runs (a run still starting after a minute would fail instead)
+    val secret = secretOf(f.started[0])
+    f.trackers.enter(secret)
+    f.now += 10
+    f.trackers.connected(secret)
+    waitFor { f.trackers.view("s/1", launch, background = true).status == PackLogicStatus.RUNNING }
+    f.now += 500_000
+    // The background goes on asking for s/1: it stays past its viewer's idle time
+    assertEquals(PackLogicStatus.RUNNING, f.trackers.view("s/1", launch, background = true).status)
+    f.now += 100_001
+    f.trackers.stopIdle()
+    assertEquals(1, f.trackers.running)
+    assertNull(f.trackers.enter(secretOf(f.started[1])))
+    // Nobody asks any more: it ends too
+    f.now += 500_000
+    f.trackers.stopIdle()
+    assertEquals(0, f.trackers.running)
+  }
+
+  @Test
   fun `one that ends by itself or doesn't connect in time failed, and is tried again a minute later`() {
     // Ends at once
     val quitting = fixture(start = { _, _ -> ProcessBuilder("sh", "-c", "exit 3").start() })

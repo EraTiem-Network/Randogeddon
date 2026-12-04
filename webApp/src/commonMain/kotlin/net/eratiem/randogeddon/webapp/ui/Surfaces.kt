@@ -279,14 +279,18 @@ fun Dot(color: Color, size: Dp = 8.dp) {
   Box(Modifier.size(size).clip(CircleShape).background(color))
 }
 
-/** A tinted pill with an optional leading icon. */
+/**
+ * A tinted pill with an optional leading icon; [mark]: a second icon before it, the same size and colour, that says
+ * something about the number (where it comes from).
+ */
 @Composable
-fun Pill(text: String, color: Color, icon: Icon? = null) {
+fun Pill(text: String, color: Color, icon: Icon? = null, mark: Icon? = null) {
   Row(
     Modifier.clip(CircleShape).background(color.copy(alpha = 0.15f)).padding(horizontal = 9.dp, vertical = 3.dp),
     verticalAlignment = Alignment.CenterVertically,
     horizontalArrangement = Arrangement.spacedBy(4.dp),
   ) {
+    if (mark != null) DrawnIcon(mark, color, 11.dp)
     if (icon != null) DrawnIcon(icon, color, 11.dp)
     // Without a text: the icon alone
     if (text.isNotEmpty()) Txt(text, size = 11.5.sp, color = color, weight = FontWeight.SemiBold, maxLines = 1)

@@ -113,10 +113,10 @@ class TrackerPackRoutesTest {
     4 to SlotLocations("Meadow Quest", setOf("Bucket"), finished = true),
   )
 
-  /** What the stand-in gateway was asked for (session/slot). */
+  /** What the stand-in gateway was asked for (session/slot; a background question marked so: the map's never is). */
   private val asked = mutableListOf<String>()
-  private val logics = PackLogics({ id, slot ->
-    asked += "$id/$slot"
+  private val logics = PackLogics({ id, slot, background ->
+    asked += if (background) "$id/$slot/background" else "$id/$slot"
     PopTrackerReport(
       PackLogicStatus.RUNNING, meadow.id,
       mapOf("@Old Well/Bucket" to PopTrackerSection(6, 1), "@Oak/Chest" to PopTrackerSection(5, 1, visible = false)),

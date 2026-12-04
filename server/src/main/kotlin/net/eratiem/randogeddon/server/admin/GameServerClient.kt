@@ -220,13 +220,16 @@ class GameServerClient(private val config: TrackerConfig) : GameIconGateway {
 
   /**
    * What session [id]'s slot [slot] (its number) has of its pack's own logic from PopTracker (the gateway starts it where
-   * none runs, while the game server runs). Asked briefly ([POPTRACKER_TIMEOUT_MS]). A gateway that has no such slot
-   * (no room.json yet: the game server never ran) answers as for a game server that doesn't run; one without the route
-   * (older than the tracker), or that doesn't answer, is a [GameServerUnavailable].
+   * none runs, while the game server runs). [background]: the tracker's own regular question for the available checks,
+   * nobody looking (the gateway gives it only a free place; a gateway of before 0.24.9 takes it as a viewer's). Asked
+   * briefly ([POPTRACKER_TIMEOUT_MS]). A gateway that has no such slot (no room.json yet: the game server never ran)
+   * answers as for a game server that doesn't run; one without the route (older than the tracker), or that doesn't
+   * answer, is a [GameServerUnavailable].
    */
-  suspend fun popTracker(id: String, slot: Int): PopTrackerReport {
+  suspend fun popTracker(id: String, slot: Int, background: Boolean = false): PopTrackerReport {
+    val query = if (background) "?background=true" else ""
     val response = request {
-      http.get("${session(id)}/poptracker/$slot") { auth(); timeout { requestTimeoutMillis = POPTRACKER_TIMEOUT_MS } }
+      http.get("${session(id)}/poptracker/$slot$query") { auth(); timeout { requestTimeoutMillis = POPTRACKER_TIMEOUT_MS } }
     }
     if (response.status == HttpStatusCode.NotFound) {
       // The gateway's own 404 says why; Ktor's for a route it doesn't have says nothing

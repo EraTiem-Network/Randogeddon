@@ -43,4 +43,21 @@ class LiveSessionsTest {
     assertEquals(1, failed.forSeed("seed", 1))
     assertEquals(null, failed.forSeed("seed", null))
   }
+
+  @Test
+  fun `the pack's logic is asked for the slots whose game has a pack in use and that have checks left, only while it can run`() {
+    val open = mapOf(
+      1 to ("Meadow Quest" to setOf("Bucket")),
+      2 to ("Meadow Quest" to emptySet<String>()),
+      3 to ("Lantern Run" to setOf("Lamp")),
+    )
+    val games = setOf("Meadow Quest")
+    assertEquals(setOf(1), packAsks(finished = false, asleep = false, connected = true, open, games).keys)
+    assertEquals(setOf(1, 3), packAsks(finished = false, asleep = false, connected = true, open, games + "Lantern Run").keys)
+    // No pack in use at all, finished, asleep, the tracker not connected: nothing
+    assertEquals(emptyMap(), packAsks(finished = false, asleep = false, connected = true, open, emptySet()))
+    assertEquals(emptyMap(), packAsks(finished = true, asleep = false, connected = true, open, games))
+    assertEquals(emptyMap(), packAsks(finished = false, asleep = true, connected = true, open, games))
+    assertEquals(emptyMap(), packAsks(finished = false, asleep = false, connected = false, open, games))
+  }
 }

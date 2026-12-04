@@ -41,7 +41,6 @@ import net.eratiem.randogeddon.server.admin.SpoilerRuns
 import net.eratiem.randogeddon.server.admin.Support
 import net.eratiem.randogeddon.server.session.Archives
 import net.eratiem.randogeddon.server.session.LiveSessions
-import net.eratiem.randogeddon.server.session.PackLogics
 import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.SpoilerSearches
 import net.eratiem.randogeddon.server.session.Spoilers
@@ -84,7 +83,8 @@ fun Application.routings(trackerConfig: TrackerConfig) {
   val trackerPacks by inject<TrackerPackFiles>()
   val gameIcons by inject<GameIconFiles>()
   // The pack's own logic of the slots looked at, from the gateway's PopTrackers: one call a second at most per slot
-  val packLogics = PackLogics({ id, slot -> gameServer.popTracker(id, slot) })
+  // (the same as the sessions' background questions for the available checks, kept apart there)
+  val packLogics = sessions.packLogics
 
   routing {
     loginRoutes(logins, twoFactor, pending, sso, attempts, trackerConfig.publicUrl, trackerConfig.cookieSecure, resets.offered)
