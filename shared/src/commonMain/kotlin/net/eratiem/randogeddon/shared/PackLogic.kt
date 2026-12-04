@@ -6,7 +6,9 @@ import kotlinx.serialization.Serializable
 // run by the gateway on a copy of the tracker pack in use for the slot's game, connected to the session's game server
 // as a tracker of the slot (through the gateway, which adds the room's password and passes on only what a tracker
 // asks). Only while the game server runs: it is never started or woken for it. The gateway reports each section's
-// state ([PopTrackerReport]), the tracker turns that into each check's level ([PackLogic]).
+// state ([PopTrackerReport]), the tracker turns that into each check's level ([PackLogic]). Since 0.24.9 the tracker
+// also asks by itself, for every slot with a pack in use and checks left while the game server is awake: the pack's
+// reachable checks are the slot's available ones ([PlayerSummary.availablePack]).
 
 /** Whether a slot's pack logic is there, and if not why: one line in the web app (`Texts.dialogs.mapPackLogic`). */
 @Serializable
@@ -89,7 +91,11 @@ data class PackLogic(
 
 /**
  * `GET /internal/sessions/{id}/poptracker/{slot}` (the gateway, for the tracker alone): what the slot's PopTracker
- * reported last; asking starts it where none runs (only while the session's game server runs).
+ * reported last; asking starts it where none runs (only while the session's game server runs). With
+ * `?background=true` (since 0.24.9) it is the tracker's own regular question for the available checks, nobody looking:
+ * it never stops another slot's PopTracker (at the gateway's cap it is [PackLogicStatus.BUSY]) and starts none while
+ * others are still starting (then [PackLogicStatus.STARTING]); without it, a viewer's (the map's), which may take the
+ * place of one no viewer asked for lately.
  */
 @Serializable
 data class PopTrackerReport(

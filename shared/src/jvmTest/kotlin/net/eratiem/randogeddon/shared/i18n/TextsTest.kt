@@ -108,7 +108,10 @@ class TextsTest {
   fun `a logic warning without its reason leaves the logic's words out`() {
     for (language in Language.entries) {
       val dashboard = texts(language).dashboard
-      for (text in listOf(dashboard.availableMismatch(""), dashboard.mismatchBanner(""), dashboard.availableMismatch(" "))) {
+      for (text in listOf(
+        dashboard.availableMismatch(""), dashboard.mismatchBanner(""), dashboard.availableMismatch(" "),
+        dashboard.availableMismatchPack(""), dashboard.availableMismatchPack(" "),
+      )) {
         assertTrue(text.isNotBlank(), "${language.label}: $text")
         assertTrue("The logic says" !in text && "Die Logik sagt" !in text, "${language.label}: $text")
         assertTrue(!text.endsWith(":") && !text.endsWith(": ") && !text.endsWith("\n"), "${language.label}: $text")
@@ -116,6 +119,10 @@ class TextsTest {
       // With one, it is there
       assertTrue(dashboard.mismatchBanner("Chest B").endsWith("Chest B"), language.label)
       assertTrue(dashboard.availableMismatch("Chest B").endsWith("Chest B"), language.label)
+      assertTrue(dashboard.availableMismatchPack("Chest B").endsWith("Chest B"), language.label)
+      // The pack's variant says all the plain one says, and more
+      assertTrue(dashboard.availableMismatchPack("").startsWith(dashboard.availableMismatch("")), language.label)
+      assertTrue(dashboard.availableMismatchPack("").length > dashboard.availableMismatch("").length, language.label)
     }
   }
 

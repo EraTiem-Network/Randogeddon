@@ -70,6 +70,14 @@ interface DashboardTexts {
   val availableTip: String
   val availableLastKnown: String
   /**
+   * The same pill where the count comes from the slot's tracker pack (PopTracker runs for it; the map mark at the
+   * number): its tooltip while PopTracker reports, the last known count while it doesn't, and for several slots
+   * together of which at least one is counted so.
+   */
+  val availablePackTip: String
+  val availablePackLastKnown: String
+  val availablePackSome: String
+  /**
    * A slot whose goal is in reach with what it has now (its logic says so), as a pill before its state: its tooltip, and
    * while the logic doesn't run.
    */
@@ -82,6 +90,8 @@ interface DashboardTexts {
    */
   /** A blank [reason] (for whoever may not read it) leaves out the logic's words. */
   fun availableMismatch(reason: String): String
+  /** As [availableMismatch] for a count from the slot's tracker pack: only the checks it has no place for may be wrong. */
+  fun availableMismatchPack(reason: String): String
   fun mismatchBanner(reason: String): String
   /** The session's logic in the top panel: its name, and its state as the tooltip. */
   val logic: String
@@ -290,12 +300,23 @@ internal object EnglishDashboard : DashboardTexts {
   override val availableTip = "Available"
   override val availableLastKnown =
     "Available, the last known count: the logic isn't running. It starts with the game server; the counts come once it runs completely."
+  override val availablePackTip =
+    "Available, by the tracker pack's logic (PopTracker). The checks the pack has no place for are counted by Randogeddon's logic."
+  override val availablePackLastKnown =
+    "Available, the last known count by the tracker pack's logic: PopTracker runs only while the game server does."
+  override val availablePackSome =
+    "Available, together: some of these slots are counted by their tracker pack's logic (PopTracker), which runs only " +
+      "while the game server does."
   override val finishableTip = "Finishable: its goal is in reach with what it has now"
   override val finishableLastKnown =
     "Finishable, as last known: the logic isn't running. It starts with the game server; this is told anew once it runs completely."
   override fun availableMismatch(reason: String) =
     "Available, but this count and the map may be wrong: the logic couldn't rebuild this world exactly as the seed " +
       "was made." + (if (reason.isBlank()) "" else "\nThe logic says: $reason")
+  override fun availableMismatchPack(reason: String) =
+    "Available, but this count and the map may be wrong: the logic couldn't rebuild this world exactly as the seed " +
+      "was made. This count comes from the tracker pack's logic: only the checks the pack has no place for may be wrong." +
+      (if (reason.isBlank()) "" else "\nThe logic says: $reason")
   override fun mismatchBanner(reason: String) =
     "The available checks and the map of this slot may be wrong: the logic couldn't rebuild this world exactly as " +
       "the seed was made." + (if (reason.isBlank()) "" else " The logic says: $reason")
@@ -423,12 +444,23 @@ internal object GermanDashboard : DashboardTexts {
   override val availableTip = "Verfügbar"
   override val availableLastKnown =
     "Verfügbar, die zuletzt bekannte Zahl: Die Logik läuft nicht. Sie startet mit dem Spielserver; die Zahlen kommen, sobald sie vollständig läuft."
+  override val availablePackTip =
+    "Verfügbar, nach der Logik des Tracker-Packs (PopTracker). Die Checks, für die das Pack keinen Platz hat, zählt Randogeddons Logik."
+  override val availablePackLastKnown =
+    "Verfügbar, die zuletzt bekannte Zahl nach der Logik des Tracker-Packs: PopTracker läuft nur, solange der Spielserver läuft."
+  override val availablePackSome =
+    "Verfügbar, zusammen: Einige dieser Slots werden nach der Logik ihres Tracker-Packs gezählt (PopTracker), die nur " +
+      "läuft, solange der Spielserver läuft."
   override val finishableTip = "Abschließbar: Sein Ziel ist mit dem erreichbar, was er jetzt hat"
   override val finishableLastKnown =
     "Abschließbar, zuletzt bekannt: Die Logik läuft nicht. Sie startet mit dem Spielserver; das wird neu gesagt, sobald sie vollständig läuft."
   override fun availableMismatch(reason: String) =
     "Verfügbar, aber diese Zahl und die Karte können falsch sein: Die Logik konnte diese Welt nicht genau so " +
       "nachbauen, wie der Seed erstellt wurde." + (if (reason.isBlank()) "" else "\nDie Logik sagt: $reason")
+  override fun availableMismatchPack(reason: String) =
+    "Verfügbar, aber diese Zahl und die Karte können falsch sein: Die Logik konnte diese Welt nicht genau so " +
+      "nachbauen, wie der Seed erstellt wurde. Diese Zahl kommt von der Logik des Tracker-Packs: Nur die Checks, für " +
+      "die das Pack keinen Platz hat, können falsch sein." + (if (reason.isBlank()) "" else "\nDie Logik sagt: $reason")
   override fun mismatchBanner(reason: String) =
     "Die verfügbaren Checks und die Karte dieses Slots können falsch sein: Die Logik konnte diese Welt nicht genau " +
       "so nachbauen, wie der Seed erstellt wurde." + (if (reason.isBlank()) "" else " Die Logik sagt: $reason")
