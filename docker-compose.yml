@@ -181,9 +181,10 @@ services:
       # How long a generation may take before it is stopped (minutes)
       GENERATION_MINUTES: ${GENERATION_MINUTES:-60}
       GENERATIONS_AT_ONCE: ${GENERATIONS_AT_ONCE:-0}
-      # PopTracker for the tracker packs' own logic (the image brings it): how many run at once (each up to about
-      # 500 MB of the gateway's memory), for how long after the last look at a slot's game map, and its frame rate
-      POPTRACKERS_AT_ONCE: ${POPTRACKERS_AT_ONCE:-4}
+      # PopTracker for the tracker packs' own logic (the image brings it): how many run at once (one per slot with a
+      # pack while its game server runs; each about 150 to 500 MB of the gateway's memory), for how long after the last
+      # question for a slot, and its frame rate
+      POPTRACKERS_AT_ONCE: ${POPTRACKERS_AT_ONCE:-8}
       POPTRACKER_IDLE_MINUTES: ${POPTRACKER_IDLE_MINUTES:-10}
       POPTRACKER_FPS: ${POPTRACKER_FPS:-4}
       # The minecraft service (the Minecraft Dig slots' servers)
