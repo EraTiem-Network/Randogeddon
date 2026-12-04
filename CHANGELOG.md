@@ -9,6 +9,46 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.9: The available checks from the pack's logic
+No schema change. Both images of this version belong together: an older gateway takes the tracker's own questions for
+the pack's logic as a map's (they would push the maps' PopTrackers out), and an older tracker doesn't ask them (the
+dashboard counts by Randogeddon's logic alone).
+
+Added:
+- The available checks of a slot from its pack's own logic: while the session's game server is awake and the tracker
+  connected, the tracker asks the gateway about every 3 seconds, one slot after another, for each slot whose game has a
+  tracker pack in use and that has checks left (a question of its own, `?background=true`), so PopTracker runs for
+  each of them, not only for a game map that is open, and the dashboard's count, the slot panel's list and the map
+  agree. A check counts where the level of its section in the pack is reachable (sequence break and inspect only
+  don't); one the pack has no section for, hides, or whose section PopTracker didn't report is counted by Randogeddon's
+  logic as before, and only the checks still open count. A slot whose pack judges none of its open checks, one beyond
+  the limit, one whose PopTracker failed, and every slot of a gateway without PopTracker (asked again only a minute
+  later) keep Randogeddon's logic. Whether the goal is in reach stays Randogeddon's logic's.
+- Where a slot's count comes from: `availablePack` on the dashboard's slot and in its details, `null` for
+  Randogeddon's logic, `true` for the pack's while its PopTracker reports, `false` for the pack's last count (the game
+  server sleeps, the tracker isn't connected, PopTracker is starting again or the gateway didn't answer; a kept
+  dashboard and a finished session's archive never say it is live); the details' `packAvailableLocations` are the
+  checks that count names. `availableLocations` stays Randogeddon's logic's list (the maps' *Our logic*).
+- On the dashboard, a slot whose available count comes from its tracker pack has a small folded map before the
+  signpost at the number: green while its PopTracker reports, greyed out with the last known count while it doesn't
+  (by the pack alone, also where Randogeddon's logic doesn't run). Its tip says so, and that the checks the pack has no
+  place for are counted by Randogeddon's logic; a slot on Randogeddon's logic has no mark. A person's slots together
+  have the mark where one of them is counted so, the tip saying that some are. Where the logic's rebuild doesn't fit
+  the seed, the warning's pill has the map too, and its tip adds that only the checks the pack has no place for may be
+  wrong.
+- The slot panel's *Available now* lists the checks the pack's count names (the map beside its heading, the list
+  greyed out with the last known ones), and *Remaining checks* the others; the maps' *Our logic* stays Randogeddon's.
+
+Changed:
+- The gateway's PopTrackers: each run notes when a map last asked for it and when the tracker did, and ends
+  `POPTRACKER_IDLE_MINUTES` after the later of the two. The tracker's questions never stop another run (at
+  `POPTRACKERS_AT_ONCE` they are busy) and start none while two are still starting, so a game server woken by a player
+  doesn't start them all in the same second; a map opened for a slot without one stops one no map asked for in the last
+  half minute (one only the tracker asks for first), and is busy only where every run had its map open that lately.
+- At most eight PopTrackers run at once by default (`POPTRACKERS_AT_ONCE`; four in 0.24.8): measured on a real server,
+  one takes 140 to 190 MB and about 5 % of one core at 4 frames a second; the gateway's memory limit is to be planned
+  with them (`.docs/OPERATIONS.md`).
+
 ### 0.24.8: The pack's own logic on the map
 No schema change. Both images of this version belong together: a tracker of it with an older gateway shows the pack's
 own logic as not reachable, and its map as before.
