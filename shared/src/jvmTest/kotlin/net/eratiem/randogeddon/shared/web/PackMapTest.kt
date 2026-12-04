@@ -126,26 +126,66 @@ class PackMapTest {
   }
 
   @Test
-  fun `the start fits the view's width, never above its own size`() {
-    near(0.5f, fitScale(1000f, 2000))
-    near(1f, fitScale(3000f, 2000))
-    near(1f, fitScale(1000f, null))
-    near(1f, fitScale(0f, 2000))
+  fun `the start shows the whole image in the middle of its frame, a small one enlarged`() {
+    // Wide: the width decides, the rest above and below it
+    assertEquals(MapView(0.5f, 0f, 50f), fitView(1000f, 600f, 2000, 1000))
+    // Tall: the height decides, the rest beside it
+    assertEquals(MapView(0.25f, 375f, 0f), fitView(1000f, 500f, 1000, 2000))
+    // Small: enlarged to fill, not beyond the zoom's most
+    assertEquals(MapView(2f, 0f, 100f), fitView(400f, 400f, 200, 100))
+    near(PackMeasures.ZOOM_MOST, fitView(4000f, 4000f, 10, 10).scale)
+    // Nothing known yet
+    assertEquals(MapView(1f, 0f, 0f), fitView(0f, 500f, 1000, 1000))
+  }
+
+  @Test
+  fun `a view stays on its frame`() {
+    // Smaller than the frame: in its middle, whatever it was moved to
+    assertEquals(MapView(0.5f, 0f, 50f), keepInFrame(MapView(0.5f, 300f, -80f), 1000f, 600f, 2000, 1000))
+    // Larger: it covers the frame, no gap at an edge
+    assertEquals(MapView(1f, 0f, -400f), keepInFrame(MapView(1f, 50f, -900f), 1000f, 600f, 2000, 1000))
+    assertEquals(MapView(1f, -1000f, -200f), panBy(MapView(1f, -900f, -100f), -300f, -100f, 1000f, 600f, 2000, 1000))
+  }
+
+  @Test
+  fun `a zoom keeps the point under the pointer where it is`() {
+    val start = MapView(1f, -500f, -200f)
+    val zoomed = zoomAt(start, 2f, 300f, 100f, 1000f, 600f, 2000, 1000)
+    // The image's pixel under (300, 100) before is under it after
+    near((300f - start.x) / start.scale, (300f - zoomed.x) / zoomed.scale)
+    near((100f - start.y) / start.scale, (100f - zoomed.y) / zoomed.scale)
+    // Out to the whole image: back in the middle
+    assertEquals(MapView(0.5f, 0f, 50f), zoomAt(start, 0.5f, 300f, 100f, 1000f, 600f, 2000, 1000))
   }
 
   @Test
   fun `the zoom goes a step at a time, within its bounds`() {
     near(1.25f, zoomIn(1f))
     near(PackMeasures.ZOOM_MOST, zoomIn(3.9f))
+    near(6f, zoomIn(6f, mostZoom(6f)))
     near(0.8f, zoomOut(1f, 0.1f))
     near(0.5f, zoomOut(0.55f, 0.5f))
-    // Below its least already (the start's fit of a wide view): it stays
     near(0.3f, zoomOut(0.3f, 0.5f))
-    // The least: the whole image in view, at most its own size, not below the floor
-    near(0.25f, leastZoom(1000f, 250f, 2000, 1000))
-    near(0.5f, leastZoom(1000f, 600f, 2000, 1000))
-    near(1f, leastZoom(5000f, 5000f, 2000, 1000))
-    near(PackMeasures.ZOOM_LEAST, leastZoom(10f, 10f, 20000, 20000))
+    // The least: the whole image in view, not above its own size, not below the floor
+    near(0.25f, leastZoom(0.25f))
+    near(1f, leastZoom(3f))
+    near(PackMeasures.ZOOM_LEAST, leastZoom(0.001f))
+    near(PackMeasures.ZOOM_MOST, mostZoom(1f))
+    near(8f, mostZoom(8f))
+    // The wheel: a step an event at most, down smaller, within the bounds
+    near(1.25f, wheelZoom(1f, -1f, 0.5f, 4f))
+    near(0.8f, wheelZoom(1f, 100f, 0.5f, 4f))
+    near(1f, wheelZoom(1f, 0f, 0.5f, 4f))
+    near(0.5f, wheelZoom(0.55f, 3f, 0.5f, 4f))
+    near(4f, wheelZoom(3.9f, -3f, 0.5f, 4f))
+  }
+
+  @Test
+  fun `the panel's frame is as tall as the image at its width, within its bounds`() {
+    near(400f, panelFrameHeight(800f, 2000, 1000))
+    near(PackMeasures.FRAME_MOST, panelFrameHeight(800f, 1000, 2000))
+    near(PackMeasures.FRAME_LEAST, panelFrameHeight(800f, 4000, 500))
+    near(PackMeasures.FRAME_MOST, panelFrameHeight(800f, 0, 0))
   }
 
   @Test

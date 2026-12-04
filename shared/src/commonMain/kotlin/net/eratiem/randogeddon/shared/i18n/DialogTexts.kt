@@ -87,10 +87,11 @@ interface DialogTexts {
   /** The game's map's toggle beside its maps' choice: the map shown follows the one the pack shows; what it does. */
   val mapFollow: String
   val mapFollowTip: String
-  /** The game's map's zoom: a step larger, a step smaller, as wide as the view. */
+  /** The game's map's zoom: a step larger, a step smaller, back to the whole map; the toggle that keeps it whole. */
   val mapZoomIn: String
   val mapZoomOut: String
   val mapFit: String
+  val mapAutoFit: String
   /** A map of the game's tracker pack whose image isn't there (none in the pack, or it doesn't load): its places listed. */
   val mapImageMissing: String
   /** The slot's checks no place of the game's maps stands for: how many, and how many of them are available now. */
@@ -243,7 +244,9 @@ internal object EnglishDialogs : DialogTexts {
     "Shows the map the pack switches to, as PopTracker does. A map picked by hand stays until the pack switches to another."
   override val mapZoomIn = "Zoom in"
   override val mapZoomOut = "Zoom out"
-  override val mapFit = "Fit to width"
+  override val mapFit = "Show the whole map (or double-click it)"
+  override val mapAutoFit =
+    "Auto-fit: the whole map stays in its frame when it changes size or another map is shown. Zooming or moving the map turns it off."
   override val mapImageMissing = "This map's image isn't available. Its places:"
   override fun mapUnplaced(n: Int, available: Int) =
     "Not on this map: $n ${if (n == 1) "check" else "checks"}${if (available > 0) " ($available available)" else ""}"
@@ -332,7 +335,9 @@ internal object GermanDialogs : DialogTexts {
     "Zeigt die Karte, zu der das Pack wechselt, wie PopTracker. Eine von Hand gewählte Karte bleibt, bis das Pack zu einer anderen wechselt."
   override val mapZoomIn = "Vergrößern"
   override val mapZoomOut = "Verkleinern"
-  override val mapFit = "An die Breite anpassen"
+  override val mapFit = "Ganze Karte zeigen (oder doppelt hineinklicken)"
+  override val mapAutoFit =
+    "Automatisch einpassen: Die ganze Karte bleibt in ihrem Rahmen, wenn er seine Größe ändert oder eine andere Karte gezeigt wird. Zoomen oder Verschieben schaltet es aus."
   override val mapImageMissing = "Das Bild dieser Karte ist nicht verfügbar. Ihre Orte:"
   override fun mapUnplaced(n: Int, available: Int) =
     "Nicht auf dieser Karte: $n ${if (n == 1) "Check" else "Checks"}${if (available > 0) " ($available erreichbar)" else ""}"

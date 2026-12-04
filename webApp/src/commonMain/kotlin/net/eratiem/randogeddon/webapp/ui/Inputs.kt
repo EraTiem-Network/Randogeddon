@@ -50,6 +50,8 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
@@ -96,7 +98,8 @@ internal fun DropdownSearch(query: String, onChange: (String) -> Unit) {
 /**
  * A compact dropdown: shows the selected option's label, lists all options in a popup (with a search field when
  * there are more than [SEARCH_FROM]). [minHeight]: e.g. a form's field height. [maxLabel]: how wide the selected
- * option's label gets before it is cut.
+ * option's label gets before it is cut. [tab]: shaped as a selected tab on the frame below it ([tabShape], a line of
+ * the accent on top), not as a field.
  */
 @Composable
 fun <T> Select(
@@ -106,6 +109,7 @@ fun <T> Select(
   modifier: Modifier = Modifier,
   minHeight: Dp = 0.dp,
   maxLabel: Dp = 160.dp,
+  tab: Boolean = false,
 ) {
   val p = LocalPalette.current
   var open by remember { mutableStateOf(false) }
@@ -114,14 +118,16 @@ fun <T> Select(
   var anchorHeight by remember { mutableStateOf(0) }
   Box(modifier.onSizeChanged { anchorHeight = it.height }) {
     Row(
-      // Shaped like the buttons and text fields
-      Modifier.heightIn(min = minHeight).focusRing().clip(RoundedCornerShape(10.dp)).background(p.panelAlt)
-        .border(1.dp, p.border, RoundedCornerShape(10.dp))
+      // Shaped like the buttons and text fields, or as a tab
+      (if (tab) Modifier.heightIn(min = minHeight).focusRing(tabShape).clip(tabShape).background(p.panelAlt).tabLine(p.accent)
+      else Modifier.heightIn(min = minHeight).focusRing().clip(RoundedCornerShape(10.dp)).background(p.panelAlt)
+        .border(1.dp, p.border, RoundedCornerShape(10.dp)))
         .hand().clickable(role = Role.DropdownList) { if (!justClosed(closedAt)) { open = !open; query = "" } }
-        .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+        .padding(start = if (tab) 14.dp else 10.dp, end = if (tab) 10.dp else 6.dp, top = 4.dp, bottom = 4.dp),
       verticalAlignment = Alignment.CenterVertically,
     ) {
-      Txt(options.firstOrNull { it.first == selected }?.second ?: "", size = 12.5.sp, maxLines = 1,
+      Txt(options.firstOrNull { it.first == selected }?.second ?: "", size = if (tab) 13.sp else 12.5.sp, maxLines = 1,
+        weight = if (tab) FontWeight.SemiBold else FontWeight.Normal,
         modifier = Modifier.widthIn(max = maxLabel))
       Spacer(Modifier.width(4.dp))
       DrawnIcon(Icon.CHEVRON, p.muted, 14.dp)
@@ -511,3 +517,9 @@ fun NumberField(
 
 /** Fades content of locked worlds. */
 fun Modifier.dimmedIf(dimmed: Boolean): Modifier = if (dimmed) alpha(0.6f) else this
+
+/** A tab's shape: its top corners round, its foot square on the frame below it. */
+val tabShape = RoundedCornerShape(topStart = 10.dp, topEnd = 10.dp)
+
+/** The selected tab's mark: a line of [color] along its top. */
+fun Modifier.tabLine(color: Color): Modifier = drawBehind { drawRect(color, size = Size(size.width, 2.dp.toPx())) }
