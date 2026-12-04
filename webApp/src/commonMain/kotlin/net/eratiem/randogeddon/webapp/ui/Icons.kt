@@ -75,7 +75,7 @@ private fun IconButtonBox(onClick: () -> Unit, icon: Icon, modifier: Modifier, t
 /** [THEME]: half light, half dark, the automatic mode; [SUN] light, [MOON] dark. */
 enum class Icon { THEME, SUN, MOON, CLOSE, CHEVRON, LOCK, KEY, FLAG, FEED, BACK, LOGOUT, ADMIN, CHECK, USER, STAR, BULB, GIFT, LINK, CLOCK, HOURGLASS,
   RELEASE, PAUSE, CIRCLE, SEARCH, TRAP, SKULL, POWER, SERVER, SIGNPOST, RECEIVED, SENT, COPY, EYE, EYE_OFF, EXPAND, SHRINK, PIN,
-  FLAG_OPEN, ZOOM_IN, ZOOM_OUT, ZOOM_FIT }
+  FLAG_OPEN, ZOOM_IN, ZOOM_OUT, ZOOM_FIT, MAP }
 
 @Composable
 fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
@@ -388,6 +388,18 @@ fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
         drawPath(Path().apply {
           moveTo(w * .5f, w * .5f); lineTo(w * .18f, w * .5f); lineTo(w * .08f, w * .6f); lineTo(w * .18f, w * .7f); lineTo(w * .5f, w * .7f)
         }, color, style = line)
+      }
+
+      // A folded map: the count comes from the tracker pack's logic
+      Icon.MAP -> {
+        drawPath(Path().apply {
+          moveTo(w * .10f, w * .24f); lineTo(w * .37f, w * .12f); lineTo(w * .63f, w * .24f); lineTo(w * .90f, w * .12f)
+          lineTo(w * .90f, w * .76f); lineTo(w * .63f, w * .88f); lineTo(w * .37f, w * .76f); lineTo(w * .10f, w * .88f)
+          close()
+        }, color, style = Stroke(stroke * .9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        // Its folds
+        drawLine(color, Offset(w * .37f, w * .14f), Offset(w * .37f, w * .74f), stroke * .8f, StrokeCap.Round)
+        drawLine(color, Offset(w * .63f, w * .26f), Offset(w * .63f, w * .86f), stroke * .8f, StrokeCap.Round)
       }
 
       // Two stacked server units: how long the game server ran
