@@ -32,8 +32,8 @@ internal fun packImagePath(id: String, slot: Int, index: Int): String =
  * game (`…/player/{slot}/pack`, 404 when its game has none), that map's images (`…/pack/maps/{n}`, by their index
  * only: a browser keeps one and asks again by its ETag, answered 304 while it is the same), and the pack's own logic
  * for it from the gateway's PopTracker (`…/pack/logic`, [logic]; without it, or for a finished session, as for a game
- * server that doesn't run). [slotOf]: the path's session's slot, its game and its locations; `null`: no such slot (or
- * session).
+ * server that doesn't run; for a slot still locked [PackLogicStatus.SLOT_LOCKED], the gateway not asked). [slotOf]: the
+ * path's session's slot, its game and its locations; `null`: no such slot (or session).
  */
 internal fun Route.trackerPackRoutes(
   packs: TrackerPackFiles,
@@ -52,6 +52,8 @@ internal fun Route.trackerPackRoutes(
     val locations = slotOf(slot) ?: return@get call.respond(HttpStatusCode.NotFound)
     val loaded = packs.inUse(locations.game) ?: return@get call.refuse(HttpStatusCode.NotFound, Refusal(Problem.NO_TRACKER_PACK))
     if (logic == null || locations.finished) return@get call.respond<PackLogic>(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING))
+    // Not asked for a slot still locked: no PopTracker is started for it, also not by a viewer
+    if (locations.locked) return@get call.respond<PackLogic>(PackLogic(PackLogicStatus.SLOT_LOCKED))
     val report = logic.report(call.parameters["id"].orEmpty(), slot)
     call.respond<PackLogic>(packLogicOf(report, loaded.pack, locations.names))
   }
@@ -71,10 +73,14 @@ internal fun Route.trackerPackRoutes(
 
 /**
  * What slot [slot] of [live] has of its game: a finished session's from its archive (its details), a running one's from
- * its tracker (or its kept snapshot while that isn't connected yet); `null`: no such slot.
+ * its tracker (or its kept snapshot while that isn't connected yet); whether it is still locked, as the same source
+ * says (an archive's or snapshot's summary); `null`: no such slot.
  */
 internal suspend fun slotLocations(live: LiveSession, archives: Archives, slot: Int): SlotLocations? {
   val archived = if (live.finished) archives.read(live.id) else live.shownKept
-  if (archived != null) return archived.details.firstOrNull { it.slot == slot }?.let(::slotLocationsOf)?.copy(finished = live.finished)
-  return live.tracker.read { locationsOf(slot) }?.let { (game, names) -> SlotLocations(game, names, live.finished) }
+  if (archived != null) {
+    val locked = archived.summary.players.firstOrNull { it.slot == slot }?.lock?.unlocked == false
+    return archived.details.firstOrNull { it.slot == slot }?.let(::slotLocationsOf)?.copy(finished = live.finished, locked = locked)
+  }
+  return live.tracker.read { locationsOf(slot)?.let { (game, names) -> SlotLocations(game, names, live.finished, stillLocked(slot)) } }
 }

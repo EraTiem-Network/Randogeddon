@@ -8,6 +8,7 @@ import net.eratiem.randogeddon.database.SessionEventStore
 import net.eratiem.randogeddon.server.session.PackCount
 import net.eratiem.randogeddon.server.session.PackJudged
 import net.eratiem.randogeddon.server.session.handOut
+import net.eratiem.randogeddon.server.session.packAsks
 import net.eratiem.randogeddon.server.session.withoutLogicReason
 import net.eratiem.randogeddon.server.session.withoutLogicReasons
 import net.eratiem.randogeddon.shared.ApiJson
@@ -1045,6 +1046,46 @@ class SessionStateTest {
     assertEquals(EventType.UNLOCK, unlock.type)
     assertEquals(listOf("Alice-Locked", "Bob", "Key to Alice-Locked"), listOf(unlock.playerName, unlock.senderName, unlock.itemName))
     assertEquals(2, unlock.slot)
+  }
+
+  @Test
+  fun `a slot still locked isn't asked or counted by its pack, a count kept of it goes, and once its key is found it is`() {
+    val s = lockedSession()
+    s.connected = true
+    // The session's logic: Chest A for the open slots, none for the locked one
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 1, 2 to 0, 3 to 1), locations = mapOf(1 to listOf(10L), 3 to listOf(10L))))
+    val open = "APQuest" to setOf("Chest A", "Chest B")
+    assertEquals(listOf(false, true, false), listOf(1, 2, 3).map { s.stillLocked(it) })
+    // Alice-Locked has a pack in use and open checks, but isn't asked (nor the World Locks slot)
+    assertEquals(mapOf(1 to open, 3 to open), s.openChecks())
+    assertEquals(setOf(1, 3), packAsks(finished = false, asleep = false, connected = true, s.openChecks(), setOf("APQuest")).keys)
+    // A pack count kept of it (as 0.24.9 kept them): never shown, its count is the session logic's
+    val both = PackCount.Live(PackJudged(setOf("Chest A", "Chest B"), setOf("Chest A", "Chest B")))
+    s.onPackCount(1, both)
+    s.onPackCount(2, both)
+    fun of(slot: Int) = s.summary("t", null).players.first { it.slot == slot }.let { it.available to it.availablePack }
+    assertEquals(0 to null, of(2))
+    s.playerDetail(2)!!.let { detail ->
+      assertEquals(0, detail.available)
+      assertEquals(null, detail.availablePack)
+      assertEquals(null, detail.packAvailableLocations)
+    }
+    // The open slot's stays
+    assertEquals(2 to true, of(1))
+    // The next round drops it, not the open slot's
+    val version = s.version
+    s.dropPacksOtherThan(setOf("APQuest"))
+    assertTrue(s.version > version)
+    assertEquals(2 to true, of(1))
+    // Bob finds its key: asked and counted like any other slot
+    s.onReceivedItems(4, json("""{"index":0,"items":[${item(7400000, 11, 3, 1)}]}"""))
+    assertFalse(s.stillLocked(2))
+    assertEquals(mapOf(1 to open, 2 to open, 3 to open), s.openChecks())
+    s.onPackCount(2, both)
+    assertEquals(2 to true, of(2))
+    assertEquals(listOf("Chest A", "Chest B"), s.playerDetail(2)!!.packAvailableLocations)
+    s.dropPacksOtherThan(setOf("APQuest"))
+    assertEquals(2 to true, of(2))
   }
 
   @Test

@@ -7,6 +7,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import net.eratiem.randogeddon.server.util.logger
+import net.eratiem.randogeddon.shared.ArchivedSession
 import net.eratiem.randogeddon.shared.PackLevel
 import net.eratiem.randogeddon.shared.PackLogic
 import net.eratiem.randogeddon.shared.PackLogicStatus
@@ -153,7 +154,7 @@ sealed interface PackCount {
  * [PackLevel.REACHABLE]; one it judged none of is [PackCount.Dropped] (the session's logic counts them all). A report of
  * another preparation of the pack (it was just prepared again: the gateway starts it anew), a PopTracker starting, a
  * game server not running and a gateway not answering keep the last judgement ([PackCount.Kept]); no PopTracker, no
- * pack, no room for it and one that failed drop it.
+ * pack, no room for it, one that failed and a slot still locked drop it.
  */
 fun packCountOf(report: PopTrackerReport, pack: PreparedPack, open: Set<String>): PackCount = when (report.status) {
   PackLogicStatus.RUNNING -> if (report.pack != null && report.pack != pack.id) PackCount.Kept else {
@@ -170,6 +171,8 @@ fun packCountOf(report: PopTrackerReport, pack: PreparedPack, open: Set<String>)
   }
   PackLogicStatus.STARTING, PackLogicStatus.SERVER_NOT_RUNNING, PackLogicStatus.GATEWAY_UNAVAILABLE -> PackCount.Kept
   PackLogicStatus.NO_PACK, PackLogicStatus.NO_POPTRACKER, PackLogicStatus.BUSY, PackLogicStatus.FAILED -> PackCount.Dropped
+  // The gateway never says it (a locked slot isn't asked): if it came, the pack doesn't count the slot
+  PackLogicStatus.SLOT_LOCKED -> PackCount.Dropped
 }
 
 /**
@@ -181,3 +184,22 @@ fun Summary.withPackNotLive(): Summary =
 
 /** [this] slot's details with its pack's count as the last known ([PlayerDetail.availablePack] `false` where it was `true`). */
 fun PlayerDetail.withPackNotLive(): PlayerDetail = if (availablePack == true) copy(availablePack = false) else this
+
+/**
+ * [this] kept dashboard without a pack count for a slot its summary shows still locked (its key not found): 0.24.9 kept
+ * the pack's count of such a slot, though the pack never counts one (see `SessionState.packCounts`). Its count is then
+ * the session's logic's, which is none for a locked slot, in its summary and its details alike.
+ */
+fun ArchivedSession.withoutLockedPacks(): ArchivedSession {
+  val locked = summary.players.filter { it.lock?.unlocked == false }.map { it.slot }.toSet()
+  val players = summary.players.map { p ->
+    if (p.slot in locked && p.availablePack != null) p.copy(available = 0, availablePack = null) else p
+  }
+  val details = details.map { d ->
+    if (d.slot in locked && (d.availablePack != null || d.packAvailableLocations != null)) {
+      d.copy(available = 0, availablePack = null, packAvailableLocations = null)
+    } else d
+  }
+  if (players == summary.players && details == this.details) return this
+  return copy(summary = summary.copy(players = players), details = details)
+}

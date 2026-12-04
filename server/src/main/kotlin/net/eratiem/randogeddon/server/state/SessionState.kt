@@ -449,13 +449,27 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   /** The logic was built again: every slot is asked anew (its map too, kept until then). */
   fun forgetAvailableAsks() = players.values.forEach { it.availableAsked = null; it.mapAsked = false }
 
-  /** Every slot's game and the names of its open checks, for the pack's own logic (the lock games' slots aren't asked). */
-  fun openChecks(): Map<Int, Pair<String, Set<String>>> {
-    val lockSlots = lockSlots()
-    return players.values.filter { it.slot !in lockSlots && it.game !in LOCK_GAMES }.associate { p ->
-      p.slot to (p.game to p.missing.filter { it !in p.checked }.mapTo(mutableSetOf()) { locationName(it, p.slot) })
-    }
+  /**
+   * Every slot's game and the names of its open checks, for the pack's own logic: only the slots it counts
+   * ([packCounts]; the lock games' slots and the ones still locked aren't asked).
+   */
+  fun openChecks(): Map<Int, Pair<String, Set<String>>> = players.values.filter { packCounts(it) }.associate { p ->
+    p.slot to (p.game to p.missing.filter { it !in p.checked }.mapTo(mutableSetOf()) { locationName(it, p.slot) })
   }
+
+  /**
+   * Whether the pack's own logic counts [p]'s available checks, the one rule for it: not for a slot of the lock games
+   * (it holds keys, nobody plays it), nor for one still locked ([lock]: its key not found), whose available checks are
+   * none as the session's logic counts them and whose pack isn't asked (no PopTracker runs for it) until its key is
+   * found. A pack count kept for a slot it doesn't count is never shown ([packAvailableOf]) and goes at the next round
+   * ([dropPacksOtherThan]).
+   */
+  private fun packCounts(p: Player, lock: LockInfo? = lockOf(p.slot)): Boolean =
+    p.slot !in lockSlots() && p.game !in LOCK_GAMES && lock?.unlocked != false
+
+  /** [p]'s available checks by its pack ([Player.packAvailable]) where the pack counts them ([packCounts]); else `null`. */
+  private fun packAvailableOf(p: Player, lock: LockInfo? = lockOf(p.slot)): Set<Long>? =
+    if (packCounts(p, lock)) p.packAvailable() else null
 
   /**
    * What the background question for [slot]'s pack logic gave ([count], see `packCountOf`): a live judgement (its
@@ -494,9 +508,12 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     touch()
   }
 
-  /** The pack counts of the slots whose game isn't one of [games] (no pack in use for it any more, or no PopTracker) go. */
+  /**
+   * The pack counts of the slots whose game isn't one of [games] (no pack in use for it any more, or no PopTracker) go,
+   * and those of the slots the pack doesn't count ([packCounts]: one still locked, kept from before 0.24.9.1).
+   */
   fun dropPacksOtherThan(games: Set<String>) {
-    val gone = players.values.filter { it.packJudged != null && it.game !in games }
+    val gone = players.values.filter { it.packJudged != null && (it.game !in games || !packCounts(it)) }
     if (gone.isEmpty()) return
     gone.forEach(::dropPack)
     touch()
@@ -906,6 +923,9 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     }
   }
 
+  /** Whether [slot] is still locked: it starts locked and none of its keys is found yet. */
+  fun stillLocked(slot: Int): Boolean = lockOf(slot)?.unlocked == false
+
   /** The keys that open [slotName]'s world (raw names, as the lock slot's data has them); any one of them opens it. */
   fun keysTo(slotName: String): List<String> = locks.entries.filter { slotName in it.value }.map { it.key }
 
@@ -1043,7 +1063,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       val total = p.total
       val lock = lockOf(p.slot)
       val checks = progressionChecks(p)
-      val packAvailable = p.packAvailable()
+      val packAvailable = packAvailableOf(p, lock)
       PlayerSummary(
         slot = p.slot,
         name = p.alias,
@@ -1061,8 +1081,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
         progressionChecks = checks?.locations,
         progressionChecked = checks?.checked ?: 0,
         sent = checks?.sent,
-        // The pack's own logic's where it judged an open check, live only while its PopTracker reports and the tracker
-        // is connected
+        // The pack's own logic's where it judged an open check (never for a slot still locked), live only while its
+        // PopTracker reports and the tracker is connected
         available = packAvailable?.size ?: p.available,
         availablePack = packAvailable?.let { p.packLive && connected },
         finishable = p.finishable,
@@ -1123,7 +1143,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   fun playerDetail(slot: Int): PlayerDetail? {
     val p = players[slot] ?: return null
     val checks = progressionChecks(p)
-    val packAvailable = p.packAvailable()
+    val packAvailable = packAvailableOf(p)
     return PlayerDetail(
       slot = slot,
       name = p.alias,

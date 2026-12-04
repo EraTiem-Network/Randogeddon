@@ -101,9 +101,10 @@ class LiveSession(
   /** The snapshot kept of it, while its tracker hasn't been connected since its start; `null` then: the live state. */
   val shownKept: ArchivedSession? get() = kept?.takeIf { !tracker.connectedOnce }
 
+  /** Reads what was kept of it; a slot still locked keeps no pack count from it (one kept by 0.24.9, see [withoutLockedPacks]). */
   suspend fun loadKept() {
     val snapshot = snapshots?.let { store -> runCatching { store.of(id) }.getOrNull() }?.takeIf { !it.final } ?: return
-    kept = runCatching { ApiJson.decodeFromString(ArchivedSession.serializer(), snapshot.json) }.getOrNull()
+    kept = runCatching { ApiJson.decodeFromString(ArchivedSession.serializer(), snapshot.json) }.getOrNull()?.withoutLockedPacks()
   }
 
   /** Every slot's details, as the tracker knows them (the World Locks slot isn't one). */
@@ -261,8 +262,9 @@ class LiveSession(
    * Asks the pack's own logic ([logics], in the background) about each of its slots whose game has a pack in use
    * ([packs], by game) and that has checks left, one slot after another, while it isn't finished, its tracker is
    * connected and its game server is awake (see [packAsks]); otherwise its kept pack counts are the last known. A slot
-   * whose game has no pack in use any more loses its pack count. `false`: the gateway has no PopTracker (every pack count
-   * of it is dropped, and nothing more is asked).
+   * still locked isn't asked (see `SessionState.openChecks`); it, and a slot whose game has no pack in use any more,
+   * loses its pack count. `false`: the gateway has no PopTracker (every pack count of it is dropped, and nothing more
+   * is asked).
    */
   suspend fun askPackLogic(logics: PackLogics, packs: Map<String, LoadedPack>): Boolean {
     tracker.dropPacksOtherThan(packs.keys)
@@ -333,7 +335,7 @@ class LiveSession(
       players = shown.players.map { p ->
         if (p.available != null) return@map p
         val k = keptAvailable[p.slot]
-        // The pack's count, if it was one, as the last known
+        // The pack's count, if it was one, as the last known (never one of a slot still locked: see loadKept)
         p.copy(
           available = k?.available, availablePack = k?.availablePack?.let { false }, finishable = k?.finishable,
           logicMismatch = k?.logicMismatch,
