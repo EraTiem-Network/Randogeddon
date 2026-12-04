@@ -224,6 +224,15 @@ phases (1 to 23) are in [DONE.md](DONE.md).
               the game's choice and the variant's in the panel; a touch screen; light; phone width; the map's
               full-window and full-screen sizes; a finished session's pack map; the image's 304 on a repeat
         - [ ] The maps, left out of 0.24.5: share links show only the generated map (no switch); to add if wanted
+        - [x] The pack's map fits its frame (board task "PopTracker map always fits its frame"; design by Fable,
+              approved by the owner on 2026-12-04 with: the generated map gets only the frame's look, a small map
+              is enlarged to fill the frame, the plain wheel always zooms): built (in DONE.md)
+        - [ ] Not seen in a browser (no PostgreSQL here, and the map is drawn on the canvas, which page-look can't
+              click into): the fitted pack map in the panel, over the window and in full screen; the corner bar
+              (zoom, whole map, auto-fit) and the toggle remembered after a reload; the wheel's step in a real
+              browser (one zoom step an event: a touchpad's many small events may feel slow or fast); a drag, a
+              pinch and a double tap on a touch screen (a one-finger drag on the map moves the map, not the panel);
+              the tabs joined to the frame and the tab-shaped dropdown at 400px, day and dark
         - [ ] After it: the pack's own logic, from PopTracker itself (the owner on 2026-12-03 to the board task "PopTracker
               integration": "it was planned to use a pinned poptracker version", "I don't want to 'copy' PopTrackers
               work": no runtime of our own). Decided that day: an unchanged PopTracker release, pinned, fetched at the
