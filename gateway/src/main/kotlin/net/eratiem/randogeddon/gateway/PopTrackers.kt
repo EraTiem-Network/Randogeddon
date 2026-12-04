@@ -34,9 +34,12 @@ import org.slf4j.LoggerFactory
 class PopTrackerConfig(
   /** PopTracker's program (the image's `/opt/poptracker/poptracker`); empty: no pack's logic is run. */
   val binary: String,
-  /** How many run at once at most: one more stops the one looked at least recently (if it wasn't looked at lately). */
-  val atOnce: Int = 4,
-  /** How long one runs after the last look at its slot. */
+  /**
+   * How many run at once at most: a viewer's one more stops one no viewer looked at lately ([PopTrackers.view]); the
+   * tracker's background questions take only what is free.
+   */
+  val atOnce: Int = 8,
+  /** How long one runs after the last question for its slot (a viewer's or the tracker's background one). */
   val idleMillis: Long = 10 * 60_000L,
   /** Its frames per second: it draws on without a screen as well, and its Lua runs once a frame. */
   val fps: Int = 4,
@@ -51,10 +54,17 @@ internal const val START_MILLIS = 60_000L
 internal const val RETRY_MILLIS = 60_000L
 
 /**
- * A run looked at within this long isn't stopped for another one at the cap ([PopTrackerConfig.atOnce]): the web app
- * asks every few seconds while a pack map is open, and two slots taking turns would each start anew all the time.
+ * A run a viewer looked at within this long isn't stopped for another one at the cap ([PopTrackerConfig.atOnce]): the
+ * web app asks every few seconds while a pack map is open, and two slots taking turns would each start anew all the time.
  */
 internal const val BUSY_MILLIS = 30_000L
+
+/**
+ * While this many runs are still starting (not yet connected and reported), a background question starts no other: when
+ * a player wakes the game server, the tracker asks for every slot with a pack within seconds, and they come one or two
+ * at a time instead of all in the same second. A viewer's question starts its slot's at once.
+ */
+internal const val BACKGROUND_STARTS = 2
 
 /** Tab switches at most this far apart are one burst (a pack switches nested tabs one after another). */
 internal const val TAB_BURST_MILLIS = 1_000L
@@ -212,7 +222,7 @@ private fun newSecret(): String = ByteArray(32).also(random::nextBytes).let { Ba
 
 /**
  * The PopTrackers running, one per slot (by a key of the caller's, `<session>/<slot>`): [view] starts one where none
- * runs and gives what it reported last; [stopIdle] ends those not looked at for [PopTrackerConfig.idleMillis],
+ * runs and gives what it reported last; [stopIdle] ends those not asked for for [PopTrackerConfig.idleMillis],
  * [stopSession] a session's (its game server ended or sleeps). [start] starts the process (the tests give a stand-in);
  * its output is read on a thread of its own.
  *
@@ -233,7 +243,7 @@ class PopTrackers(
 
   private class Run(
     val key: String, val launch: PopTrackerLaunch, val secret: String, val process: Process, val started: Long,
-    @Volatile var state: PopTrackerState, @Volatile var seen: Long,
+    @Volatile var state: PopTrackerState,
   ) {
     /** Its one connection came in. */
     val entered = AtomicBoolean()
@@ -241,6 +251,23 @@ class PopTrackers(
     /** When MultiServer let it in (`Connected`); 0: not yet. */
     @Volatile
     var connectedAt = 0L
+
+    /** When a viewer (the web app's map) last asked for it; `null`: none did since it started. */
+    @Volatile
+    var viewed: Long? = null
+
+    /** When the tracker's background question last asked for it; `null`: it didn't since it started. */
+    @Volatile
+    var asked: Long? = null
+
+    /** The later of the two: what its idle time counts from. */
+    val seen: Long get() = maxOf(viewed ?: started, asked ?: started)
+
+    /** It connected and reported since: not starting any more. */
+    val reported: Boolean get() = connectedAt > 0 && state.updated >= connectedAt
+
+    /** A viewer asked for it within [BUSY_MILLIS] of [now]: it isn't stopped for another slot's. */
+    fun viewedLately(now: Long): Boolean = viewed?.let { now - it < BUSY_MILLIS } == true
   }
 
   private val runs = ConcurrentHashMap<String, Run>()
@@ -259,11 +286,16 @@ class PopTrackers(
   /**
    * [key]'s PopTracker as it is now: running (connected, and reported since: its state), starting, or why not; started
    * first where none runs, or anew where its [launch] changed, its last one failed [RETRY_MILLIS] ago or longer, and
-   * there is room ([PopTrackerConfig.atOnce]; the run looked at least recently is stopped for it, unless it was looked
-   * at within [BUSY_MILLIS]: then [PackLogicStatus.BUSY]).
+   * there is room ([PopTrackerConfig.atOnce]).
+   *
+   * [background]: the tracker's own regular question, nobody looking (it keeps the dashboard's available checks). It
+   * never stops another run: at the cap it is [PackLogicStatus.BUSY], and while [BACKGROUND_STARTS] runs are still
+   * starting it starts none either ([PackLogicStatus.STARTING]). A viewer's question (the web app's map) at the cap stops
+   * a run no viewer asked for within [BUSY_MILLIS] (one only the background asked for first, else the one a viewer asked
+   * for longest ago); where every run had a viewer that lately, it is [PackLogicStatus.BUSY].
    */
   @Synchronized
-  fun view(key: String, launch: PopTrackerLaunch): PopTrackerView {
+  fun view(key: String, launch: PopTrackerLaunch, background: Boolean = false): PopTrackerView {
     if (!enabled) return PopTrackerView(PackLogicStatus.NO_POPTRACKER)
     val now = clock()
     runs[key]?.let { run ->
@@ -271,25 +303,32 @@ class PopTrackers(
         stop(key)
         return@let
       }
-      run.seen = now
+      if (background) run.asked = now else run.viewed = now
       if (!run.process.isAlive) return fail(run, "it ended by itself (exit code ${runCatching { run.process.exitValue() }.getOrNull()})")
-      val reported = run.connectedAt > 0 && run.state.updated >= run.connectedAt
-      if (reported) return PopTrackerView(PackLogicStatus.RUNNING, launch.pack, run.state)
+      if (run.reported) return PopTrackerView(PackLogicStatus.RUNNING, launch.pack, run.state)
       if (now - run.started > START_MILLIS) {
         return fail(run, if (run.connectedAt > 0) "no report since it connected" else "it didn't connect within ${START_MILLIS / 1000} s")
       }
       return PopTrackerView(PackLogicStatus.STARTING, launch.pack)
     }
     failed[key]?.let { until -> if (now < until) return PopTrackerView(PackLogicStatus.FAILED, launch.pack) else failed.remove(key) }
-    while (runs.size >= config.atOnce.coerceAtLeast(1)) {
-      val oldest = runs.values.minByOrNull { it.seen } ?: break
-      if (now - oldest.seen < BUSY_MILLIS) return PopTrackerView(PackLogicStatus.BUSY, launch.pack)
-      stop(oldest.key)
+    val cap = config.atOnce.coerceAtLeast(1)
+    if (background) {
+      if (runs.size >= cap) return PopTrackerView(PackLogicStatus.BUSY, launch.pack)
+      if (runs.values.count { !it.reported } >= BACKGROUND_STARTS) return PopTrackerView(PackLogicStatus.STARTING, launch.pack)
     }
-    if (launch(key, launch, now) == null) {
+    while (runs.size >= cap) {
+      // Those only the background asked for first, then the one a viewer asked for longest ago
+      val idlest = runs.values.filter { !it.viewedLately(now) }.minWithOrNull(compareBy({ it.viewed ?: Long.MIN_VALUE }, { it.seen }))
+        ?: return PopTrackerView(PackLogicStatus.BUSY, launch.pack)
+      stop(idlest.key)
+    }
+    val run = launch(key, launch, now)
+    if (run == null) {
       failed[key] = now + RETRY_MILLIS
       return PopTrackerView(PackLogicStatus.FAILED, launch.pack)
     }
+    if (background) run.asked = now else run.viewed = now
     return PopTrackerView(PackLogicStatus.STARTING, launch.pack)
   }
 
@@ -314,7 +353,7 @@ class PopTrackers(
       processUser?.let { user -> generateSequence(settings) { it.parent }.takeWhile { it.startsWith(home) }.forEach { user.share(it) } }
       val secret = newSecret()
       val process = start(command(launch, secret), home)
-      val run = Run(key, launch, secret, process, now, PopTrackerState(emptyMap(), emptyList(), 0), now)
+      val run = Run(key, launch, secret, process, now, PopTrackerState(emptyMap(), emptyList(), 0))
       Thread.ofVirtual().name("poptracker-$key").start {
         runCatching {
           process.inputStream.bufferedReader().useLines { lines ->
@@ -372,7 +411,10 @@ class PopTrackers(
     runs.values.filter { it.launch.session == session }.forEach { stop(it.key) }
   }
 
-  /** Ends those not looked at for [PopTrackerConfig.idleMillis], and forgets those that ended by themselves. */
+  /**
+   * Ends those not asked for (by a viewer or the background, the later of the two) for [PopTrackerConfig.idleMillis],
+   * and forgets those that ended by themselves.
+   */
   @Synchronized
   fun stopIdle() {
     val now = clock()

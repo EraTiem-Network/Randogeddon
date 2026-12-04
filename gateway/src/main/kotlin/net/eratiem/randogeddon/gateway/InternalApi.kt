@@ -240,11 +240,13 @@ fun Route.internalApi(
           logic.available(id, call.receive<AvailableRequest>())?.let { call.respond(it) } ?: call.respond(HttpStatusCode.NoContent)
         }
         // The pack's own logic for its slot {slot} (its number) from PopTracker, started where none runs (only while its
-        // game server runs: never started or woken for it); 404: no such session or player's slot
+        // game server runs: never started or woken for it); ?background=true: the tracker's own question, nobody
+        // looking (it takes only a free place, see PopTrackers.view); 404: no such session or player's slot
         get("/poptracker/{slot}") {
           val id = sessionId() ?: return@get
           val slot = call.parameters["slot"]?.toIntOrNull() ?: return@get call.respond(HttpStatusCode.BadRequest)
-          popTrackers.report(id, slot)?.let { call.respond<PopTrackerReport>(it) }
+          val background = call.request.queryParameters["background"] == "true"
+          popTrackers.report(id, slot, background)?.let { call.respond<PopTrackerReport>(it) }
             ?: call.respond(HttpStatusCode.NotFound, ApiError("No session $id with a player's slot $slot"))
         }
         // Built again from the start (also after a failed build)

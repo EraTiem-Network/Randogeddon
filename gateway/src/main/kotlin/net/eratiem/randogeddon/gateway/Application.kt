@@ -97,7 +97,7 @@ data class GatewayConfig(
           // Unset in an application.yaml of before: no PopTracker
           popTracker = PopTrackerConfig(
             binary = config.propertyOrNull("gateway.popTracker.binary")?.getString()?.trim().orEmpty(),
-            atOnce = config.propertyOrNull("gateway.popTracker.atOnce")?.getString()?.toIntOrNull()?.coerceAtLeast(1) ?: 4,
+            atOnce = config.propertyOrNull("gateway.popTracker.atOnce")?.getString()?.toIntOrNull()?.coerceAtLeast(1) ?: 8,
             idleMillis = (config.propertyOrNull("gateway.popTracker.idleMinutes")?.getString()?.toLongOrNull()?.coerceAtLeast(1) ?: 10) * 60_000,
             fps = config.propertyOrNull("gateway.popTracker.fps")?.getString()?.toIntOrNull()?.coerceIn(1, 30) ?: 4,
             port = config.propertyOrNull("gateway.popTracker.port")?.getString()?.toIntOrNull()?.coerceIn(0, 65535) ?: 0,
