@@ -9,6 +9,31 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.10: The game's map fits its frame; a locked slot has no available checks
+No schema change. Both images belong together only as far as 0.24.9 said (a gateway older than 0.24.9 takes the
+tracker's background questions as a map's); the gateway itself works as in 0.24.9, and never says `SLOT_LOCKED`.
+
+Changed:
+- The game's map from its tracker pack shows whole in its frame by default: its shape kept, in the middle, a small one
+  enlarged, and again after a resize or when another map is shown. In the slot's panel the frame is as tall as the map
+  at its width (240 to 600 dp); over the window and in the browser's full screen it takes the room left. The generated
+  map keeps its own scrolling and gets only the frame's look.
+- No scrollbars on the game's map any more: the wheel and a pinch zoom at the pointer, a drag moves the map, a double
+  click shows it whole. A bar in the frame's corner has smaller, larger, the whole map, and an auto-fit toggle (filled
+  while it holds; zooming or moving turns it off for that view), remembered in the browser (`ap-map-autofit`).
+- The maps' buttons are tabs joined to the frame (the shown one in the frame's colour with an accent line); the
+  dropdown that takes their place where they don't fit is shaped as a tab too.
+
+Fixed:
+- A slot still locked (its key not found) has no available checks again: the pack's own logic doesn't count it. The
+  tracker doesn't ask the gateway about it in the background (no PopTracker runs for it), a pack count kept of it goes
+  at the next round and is never shown meanwhile, also not from a dashboard kept by 0.24.9 (its summary and its
+  details): its count is Randogeddon's logic's, 0, without the pack's mark. Once its key is found it is asked and
+  counted like any other slot from the next round on.
+- A locked slot's game map doesn't show the pack's own logic: `…/pack/logic` answers `SLOT_LOCKED` for it without
+  asking the gateway (a viewer opening it starts no PopTracker either), and the map shows Randogeddon's logic with the
+  line "This slot is still locked: the pack's own logic starts once its key is found". The map's image and places stay.
+
 ### 0.24.9: The available checks from the pack's logic
 No schema change. Both images of this version belong together: an older gateway takes the tracker's own questions for
 the pack's logic as a map's (they would push the maps' PopTrackers out), and an older tracker doesn't ask them (the

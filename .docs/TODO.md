@@ -42,14 +42,22 @@ phases (1 to 23) are in [DONE.md](DONE.md).
     - found while building, left as it is: a check of a hidden section that has no level of the pack's isn't
       hidden (`PackLogics.kt` takes the level first); one failed poll drops the map to our logic and takes the
       switch away for up to 15 seconds; a status text is held to one line and may be cut at narrow widths
-- [ ] 0.24.9 (the available checks from the pack's logic; built and tried, in DONE.md), after its merge: the
-      signed tag, the publish, the pre-release on the forge and on GitHub as for every version; live only on the
-      user's word, and only while nobody plays (asked again if someone does). On live it changes what runs: one
+- [ ] 0.24.10 (the panel's map that fits its frame, and a locked slot without available checks; in DONE.md),
+      after its merge: the signed tag, the publish, the pre-release on the forge and on GitHub; live only on the
+      user's word and only while nobody plays. Until then live (0.24.9) shows a locked slot with a pack by its
+      pack's count
+    - not seen or tried: a browser, for both parts (the fitted map, its corner bar, the tabs: the panel's list
+      of what to look at is further down; the map's line for a locked slot and its squares by our logic); a
+      locked slot's count on a server that already kept a pack's count for it (live's case: cleaned when the
+      kept dashboard is read, in a test only); the tracker's integration tests (compiled, not run); the images
+      built from the combined tree (the demo ran on the fix before the panel's map was merged under it)
+    - to do with the release: the published images in the local demo with a look at the map in a browser, before
+      live
+    - my addition, told to the user, theirs to undo: a locked slot's game map doesn't show the pack's logic
+      until its key is found
+- [ ] 0.24.9 on live (since 2026-12-04 01:35 UTC, in DONE.md), still to see: it changes what runs there, one
       PopTracker for each of the six slots with a pack as soon as a player wakes the game server, not only for an
-      open map. To look at there, then:
-    - the gateway's log at the wake (they start one or two at a time), its memory with all six running (the two
-      seen so far took 138 and 192 MB; the pack with 378 maps hasn't run on live yet) and its processor share;
-      `POPTRACKERS_AT_ONCE` is 8 there after the switch (the compose file's default; 4 before)
+      open map. To look at when someone plays:
     - the dashboard: the map mark at the number of those six slots, their counts beside what our logic gave
       before, the greyed last known count once the game server sleeps again
     - a slot whose pack places only part of its checks (211 of 487; 952 of 1338): its count is the pack's for
