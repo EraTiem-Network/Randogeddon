@@ -2195,3 +2195,18 @@ games' real map images moved to Later.*
     logic). In a browser: the mark at the slot's number and at its person's total, both hover notes, the
     panel's list with the mark, no errors in the console; with the gateway paused for a moment the count turned
     grey as the last known one (the details said so too), and live again afterwards
+
+### The pack's map fits its frame (board task "PopTracker map always fits its frame")
+- Design by Fable; decided by the owner on 2026-12-04: the generated map keeps its own scrolling (only the frame's
+  look), a small map is enlarged to fill its frame, the plain wheel always zooms
+- The game's map from its pack shows whole in its frame by default (shape kept, in the middle, a small one enlarged),
+  again after a resize and when another map is shown; in the panel the frame is as tall as the map at its width
+  (240 to 600 dp), over the window (*WINDOW*) and in the browser's full screen (*FULL_SCREEN*) it takes the room left
+- No scrollbars any more: the wheel and a pinch zoom at the pointer, a drag moves the map, a double click shows it
+  whole; zooming or moving turns auto-fit off for that map's view. A bar in the frame's corner: smaller, larger, the
+  whole map, and the auto-fit toggle (filled while it holds), remembered in the browser (`ap-map-autofit`)
+- The maps' buttons are tabs on the frame (the shown one in the frame's colour with an accent line); the dropdown in
+  their place is shaped as a tab too
+- Tests: shared `PackMapTest` (fit, keeping on the frame, zoom at a point, the wheel, the panel's frame height); the
+  web app builds; not seen in a browser (in TODO.md)
+

@@ -2,6 +2,7 @@ package net.eratiem.randogeddon.shared.web
 
 import kotlin.math.max
 import kotlin.math.min
+import kotlin.math.pow
 import net.eratiem.randogeddon.shared.PackLevel
 import net.eratiem.randogeddon.shared.PackLogic
 import net.eratiem.randogeddon.shared.PackLogicStatus
@@ -67,10 +68,14 @@ object PackMeasures {
   /** How many checks a place's note lists at the most; the rest are counted. */
   const val NOTE_CHECKS = 12
 
-  /** One step of the zoom buttons, and how far they go: from [ZOOM_LEAST] (or the whole map in view) to [ZOOM_MOST]. */
+  /** One step of the zoom buttons, and how far they go: from the whole map in view (not below [ZOOM_LEAST]) to [ZOOM_MOST] (or the fit of a small map). */
   const val ZOOM_STEP = 1.25f
   const val ZOOM_MOST = 4f
   const val ZOOM_LEAST = 0.05f
+
+  /** The map's frame in a slot's panel: no lower than this (dp), no taller than [FRAME_MOST]. */
+  const val FRAME_LEAST = 240f
+  const val FRAME_MOST = 600f
 }
 
 /**
@@ -250,24 +255,71 @@ fun firstMap(maps: List<PackMapView>, missing: Set<String>, available: Set<Strin
   maps.indexOfFirst { mapCounts(it, missing, available, pack).available > 0 }.coerceAtLeast(0)
 
 /**
- * The scale (dp per image pixel) at which an image [imageWidth] wide fills a view [viewWidth] dp wide, never more than
- * its own size (1); 1 where its width isn't known.
+ * Where a map's image lies in its frame: [scale] dp an image pixel, its top left corner [x] and [y] dp from the
+ * frame's.
  */
-fun fitScale(viewWidth: Float, imageWidth: Int?): Float =
-  if (imageWidth == null || imageWidth <= 0 || viewWidth <= 0f) 1f else min(1f, viewWidth / imageWidth)
+data class MapView(val scale: Float, val x: Float, val y: Float)
 
 /**
- * How far the zoom goes down: until the whole image is in a view of [viewWidth] by [viewHeight] (where that is
- * smaller than its width's fit), not below [PackMeasures.ZOOM_LEAST].
+ * The whole image ([imageWidth] by [imageHeight] pixels) in a frame [frameWidth] by [frameHeight] dp: as large as it
+ * fits (a small image enlarged), its shape kept, in the middle; within [PackMeasures.ZOOM_LEAST] and
+ * [PackMeasures.ZOOM_MOST]. Its own size at the top left while a size isn't known.
  */
-fun leastZoom(viewWidth: Float, viewHeight: Float, imageWidth: Int?, imageHeight: Int?): Float {
-  val across = fitScale(viewWidth, imageWidth)
-  val down = if (imageHeight == null || imageHeight <= 0 || viewHeight <= 0f) across else viewHeight / imageHeight
-  return min(across, down).coerceIn(PackMeasures.ZOOM_LEAST, 1f)
+fun fitView(frameWidth: Float, frameHeight: Float, imageWidth: Int, imageHeight: Int): MapView {
+  if (imageWidth <= 0 || imageHeight <= 0 || frameWidth <= 0f || frameHeight <= 0f) return MapView(1f, 0f, 0f)
+  val scale = min(frameWidth / imageWidth, frameHeight / imageHeight).coerceIn(PackMeasures.ZOOM_LEAST, PackMeasures.ZOOM_MOST)
+  return MapView(scale, (frameWidth - imageWidth * scale) / 2, (frameHeight - imageHeight * scale) / 2)
 }
 
-/** A step larger, at most [PackMeasures.ZOOM_MOST]. */
-fun zoomIn(scale: Float): Float = min(PackMeasures.ZOOM_MOST, scale * PackMeasures.ZOOM_STEP)
+/**
+ * [view] kept on the frame: along each side, an image no larger than the frame is in its middle, a larger one covers
+ * it (no gap at either edge).
+ */
+fun keepInFrame(view: MapView, frameWidth: Float, frameHeight: Float, imageWidth: Int, imageHeight: Int): MapView {
+  fun along(at: Float, frame: Float, shown: Float) = if (shown <= frame) (frame - shown) / 2 else at.coerceIn(frame - shown, 0f)
+  return view.copy(x = along(view.x, frameWidth, imageWidth * view.scale), y = along(view.y, frameHeight, imageHeight * view.scale))
+}
+
+/** [view] zoomed to [scale], the image's point under [atX], [atY] (dp in the frame) left where it is, kept on the frame. */
+fun zoomAt(
+  view: MapView, scale: Float, atX: Float, atY: Float, frameWidth: Float, frameHeight: Float, imageWidth: Int, imageHeight: Int,
+): MapView {
+  val ratio = scale / view.scale
+  val moved = MapView(scale, atX - (atX - view.x) * ratio, atY - (atY - view.y) * ratio)
+  return keepInFrame(moved, frameWidth, frameHeight, imageWidth, imageHeight)
+}
+
+/** [view] moved by [dx], [dy] dp, kept on the frame. */
+fun panBy(view: MapView, dx: Float, dy: Float, frameWidth: Float, frameHeight: Float, imageWidth: Int, imageHeight: Int): MapView =
+  keepInFrame(view.copy(x = view.x + dx, y = view.y + dy), frameWidth, frameHeight, imageWidth, imageHeight)
+
+/** How far the zoom goes down from a view whose fit is [fit]: the whole image in the frame. */
+fun leastZoom(fit: Float): Float = min(fit, 1f).coerceAtLeast(PackMeasures.ZOOM_LEAST)
+
+/** How far it goes up: [PackMeasures.ZOOM_MOST], or the fit where a small image is already larger. */
+fun mostZoom(fit: Float): Float = max(fit, PackMeasures.ZOOM_MOST)
+
+/** A step larger, at most [most]. */
+fun zoomIn(scale: Float, most: Float = PackMeasures.ZOOM_MOST): Float = if (scale >= most) scale else min(most, scale * PackMeasures.ZOOM_STEP)
+
+/**
+ * The wheel's zoom: [delta] its turn (down, positive, smaller), at most a step an event however far it reports it
+ * turned; within [least] and [most].
+ */
+fun wheelZoom(scale: Float, delta: Float, least: Float, most: Float): Float {
+  if (delta == 0f) return scale
+  val step = PackMeasures.ZOOM_STEP.toDouble().pow(-delta.coerceIn(-1f, 1f).toDouble()).toFloat()
+  return (scale * step).coerceIn(min(least, scale), max(most, scale))
+}
+
+/**
+ * The frame's height (dp) in a slot's panel, [frameWidth] wide: as tall as the image at that width, within
+ * [PackMeasures.FRAME_LEAST] and [PackMeasures.FRAME_MOST].
+ */
+fun panelFrameHeight(frameWidth: Float, imageWidth: Int, imageHeight: Int): Float {
+  val tall = if (imageWidth <= 0 || imageHeight <= 0) PackMeasures.FRAME_MOST else imageHeight * frameWidth / imageWidth
+  return tall.coerceIn(PackMeasures.FRAME_LEAST, PackMeasures.FRAME_MOST)
+}
 
 /** A step smaller, not below [least] (one below it already stays). */
 fun zoomOut(scale: Float, least: Float): Float = if (scale <= least) scale else max(least, scale / PackMeasures.ZOOM_STEP)

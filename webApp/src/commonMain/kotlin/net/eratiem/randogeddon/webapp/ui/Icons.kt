@@ -75,7 +75,7 @@ private fun IconButtonBox(onClick: () -> Unit, icon: Icon, modifier: Modifier, t
 /** [THEME]: half light, half dark, the automatic mode; [SUN] light, [MOON] dark. */
 enum class Icon { THEME, SUN, MOON, CLOSE, CHEVRON, LOCK, KEY, FLAG, FEED, BACK, LOGOUT, ADMIN, CHECK, USER, STAR, BULB, GIFT, LINK, CLOCK, HOURGLASS,
   RELEASE, PAUSE, CIRCLE, SEARCH, TRAP, SKULL, POWER, SERVER, SIGNPOST, RECEIVED, SENT, COPY, EYE, EYE_OFF, EXPAND, SHRINK, PIN,
-  FLAG_OPEN, ZOOM_IN, ZOOM_OUT, ZOOM_FIT, MAP }
+  FLAG_OPEN, ZOOM_IN, ZOOM_OUT, ZOOM_FIT, AUTO_FIT, MAP }
 
 @Composable
 fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
@@ -266,14 +266,20 @@ fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
         if (icon == Icon.ZOOM_IN) drawLine(color, Offset(w * .42f, w * .29f), Offset(w * .42f, w * .55f), stroke, StrokeCap.Round)
       }
 
-      // Two arrows out to a bar at each side: as wide as the view
-      Icon.ZOOM_FIT -> {
+      // A frame's four corners: the whole map in its frame; with an A in it, kept so (auto-fit)
+      Icon.ZOOM_FIT, Icon.AUTO_FIT -> {
         val line = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
-        drawLine(color, Offset(w * .1f, w * .2f), Offset(w * .1f, w * .8f), stroke, StrokeCap.Round)
-        drawLine(color, Offset(w * .9f, w * .2f), Offset(w * .9f, w * .8f), stroke, StrokeCap.Round)
-        drawLine(color, Offset(w * .26f, w * .5f), Offset(w * .74f, w * .5f), stroke, StrokeCap.Round)
-        drawPath(Path().apply { moveTo(w * .4f, w * .36f); lineTo(w * .26f, w * .5f); lineTo(w * .4f, w * .64f) }, color, style = line)
-        drawPath(Path().apply { moveTo(w * .6f, w * .36f); lineTo(w * .74f, w * .5f); lineTo(w * .6f, w * .64f) }, color, style = line)
+        val near = w * .12f
+        val far = w * .88f
+        val arm = w * .24f
+        drawPath(Path().apply { moveTo(near, near + arm); lineTo(near, near); lineTo(near + arm, near) }, color, style = line)
+        drawPath(Path().apply { moveTo(far - arm, near); lineTo(far, near); lineTo(far, near + arm) }, color, style = line)
+        drawPath(Path().apply { moveTo(far, far - arm); lineTo(far, far); lineTo(far - arm, far) }, color, style = line)
+        drawPath(Path().apply { moveTo(near + arm, far); lineTo(near, far); lineTo(near, far - arm) }, color, style = line)
+        if (icon == Icon.AUTO_FIT) {
+          drawPath(Path().apply { moveTo(w * .34f, w * .7f); lineTo(w * .5f, w * .3f); lineTo(w * .66f, w * .7f) }, color, style = line)
+          drawLine(color, Offset(w * .4f, w * .56f), Offset(w * .6f, w * .56f), stroke, StrokeCap.Round)
+        }
       }
 
       // A warning triangle with its mark: traps

@@ -1,11 +1,16 @@
 package net.eratiem.randogeddon.webapp.dashboard
 
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -14,9 +19,12 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -26,8 +34,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -71,26 +79,33 @@ import net.eratiem.randogeddon.shared.i18n.DialogTexts
 import net.eratiem.randogeddon.shared.i18n.number
 import net.eratiem.randogeddon.shared.web.LocationFilter
 import net.eratiem.randogeddon.shared.web.LocationState
+import net.eratiem.randogeddon.shared.web.MapView
 import net.eratiem.randogeddon.shared.web.PackStates
 import net.eratiem.randogeddon.shared.web.StateCounts
 import net.eratiem.randogeddon.shared.web.checkState
 import net.eratiem.randogeddon.shared.web.countStates
 import net.eratiem.randogeddon.shared.web.firstMap
-import net.eratiem.randogeddon.shared.web.fitScale
+import net.eratiem.randogeddon.shared.web.fitView
 import net.eratiem.randogeddon.shared.web.followMap
+import net.eratiem.randogeddon.shared.web.keepInFrame
 import net.eratiem.randogeddon.shared.web.keepsLogicLine
 import net.eratiem.randogeddon.shared.web.leastZoom
 import net.eratiem.randogeddon.shared.web.legendStates
 import net.eratiem.randogeddon.shared.web.logicLine
 import net.eratiem.randogeddon.shared.web.mapCounts
+import net.eratiem.randogeddon.shared.web.mostZoom
 import net.eratiem.randogeddon.shared.web.noteChecks
 import net.eratiem.randogeddon.shared.web.packStates
+import net.eratiem.randogeddon.shared.web.panBy
+import net.eratiem.randogeddon.shared.web.panelFrameHeight
 import net.eratiem.randogeddon.shared.web.placeAt
 import net.eratiem.randogeddon.shared.web.placeTitle
 import net.eratiem.randogeddon.shared.web.shownChecks
 import net.eratiem.randogeddon.shared.web.squareBorder
 import net.eratiem.randogeddon.shared.web.squareEdge
 import net.eratiem.randogeddon.shared.web.squareParts
+import net.eratiem.randogeddon.shared.web.wheelZoom
+import net.eratiem.randogeddon.shared.web.zoomAt
 import net.eratiem.randogeddon.shared.web.zoomIn
 import net.eratiem.randogeddon.shared.web.zoomOut
 import net.eratiem.randogeddon.webapp.api.PackAnswer
@@ -109,16 +124,14 @@ import net.eratiem.randogeddon.webapp.ui.Palette
 import net.eratiem.randogeddon.webapp.ui.Select
 import net.eratiem.randogeddon.webapp.ui.Tip
 import net.eratiem.randogeddon.webapp.ui.Txt
+import net.eratiem.randogeddon.webapp.ui.card
 import net.eratiem.randogeddon.webapp.ui.focusRing
 import net.eratiem.randogeddon.webapp.ui.hand
 import net.eratiem.randogeddon.webapp.ui.scrolling
-import net.eratiem.randogeddon.webapp.ui.scrollingBoth
+import net.eratiem.randogeddon.webapp.ui.tabLine
+import net.eratiem.randogeddon.webapp.ui.tabShape
 
-/** Left free beside the image for the bars that scroll it. */
-private const val SCROLL_ROOM = 10f
 
-/** The view onto the image in its panel at its tallest: a taller image scrolls in it. */
-private const val PANEL_VIEW = 600f
 
 /** The squares' outlines, the same on every image (none of the theme's colours, which a map's could match). */
 private val SQUARE_DARK = Color(0xE6000000)
@@ -127,14 +140,20 @@ private val SQUARE_LIGHT = Color(0xF2FFFFFF)
 private const val MAP_SOURCE_KEY = "ap-map-source"
 private const val MAP_LOGIC_KEY = "ap-map-logic"
 private const val MAP_FOLLOW_KEY = "ap-map-follow"
+private const val MAP_AUTO_FIT_KEY = "ap-map-autofit"
 
-/** The space between the maps' buttons, and between them (or the dropdown) and the toggle after them. */
+/** The maps' tabs on the frame, and the dropdown in their place. */
+private val TAB_HEIGHT = 34.dp
+
+/** The space between the maps' tabs (or the dropdown) and the toggle after them; between the tabs. */
 private val CHOICE_GAP = 6.dp
+private val TAB_GAP = 2.dp
 
 /**
  * Which map a slot's panel shows where its game has a tracker pack: the game's own (first, by default) or the one
  * generated from the logic; on the game's map, whose logic colours it where the pack's own runs (the pack's, by default,
- * or Randogeddon's), and whether the map shown follows the one the pack shows (on, by default). Remembered in this
+ * or Randogeddon's), whether the map shown follows the one the pack shows (on, by default) and whether it is kept whole
+ * in its frame (auto-fit, on by default). Remembered in this
  * browser, one choice of each for all slots.
  */
 internal object MapSource {
@@ -143,6 +162,8 @@ internal object MapSource {
   var packLogic: Boolean by mutableStateOf(Platform.loadSetting(MAP_LOGIC_KEY) != "ours")
     private set
   var follow: Boolean by mutableStateOf(Platform.loadSetting(MAP_FOLLOW_KEY) != "off")
+    private set
+  var autoFit: Boolean by mutableStateOf(Platform.loadSetting(MAP_AUTO_FIT_KEY) != "off")
     private set
 
   fun choose(game: Boolean) {
@@ -160,11 +181,18 @@ internal object MapSource {
     Platform.saveSetting(MAP_FOLLOW_KEY, if (on) null else "off")
   }
 
-  /** Back to the defaults, the game's map by the pack's logic, followed (without a login). */
+  fun chooseAutoFit(on: Boolean) {
+    autoFit = on
+    Platform.saveSetting(MAP_AUTO_FIT_KEY, if (on) null else "off")
+  }
+
+  /** Back to the defaults, the game's map by the pack's logic, followed, fitted (without a login). */
   fun reset() {
     game = true
     packLogic = true
     follow = true
+    autoFit = true
+    Platform.saveSetting(MAP_AUTO_FIT_KEY, null)
     Platform.saveSetting(MAP_SOURCE_KEY, null)
     Platform.saveSetting(MAP_LOGIC_KEY, null)
     Platform.saveSetting(MAP_FOLLOW_KEY, null)
@@ -195,7 +223,8 @@ internal class SlotMapState {
   var followed: String? = null
   var chosen by mutableStateOf<Int?>(null)
   var filter by mutableStateOf(LocationFilter.ALL)
-  val zooms = mutableStateMapOf<Int, Float>()
+  /** Each map's view zoomed or moved by hand (none: fitted to its frame). */
+  val views = mutableStateMapOf<Int, MapView>()
   var unplacedOpen by mutableStateOf(false)
 
   /** The pack's logic's answer, as it came (`null`: none, a 404 or a failure). */
@@ -419,29 +448,8 @@ private fun PackMap(
     val viewWidth = maxWidth.value
     val width = map.width ?: (image as? MapImage.Shown)?.image?.width
     val height = map.height ?: (image as? MapImage.Shown)?.image?.height
-    val fit = fitScale(viewWidth - SCROLL_ROOM, width)
-    val scale = state.zooms[index] ?: fit
-    // The view's own size (dp) once laid out, for the zoom's least and its middle
-    var view by remember { mutableStateOf(Size.Zero) }
-    val across = remember(index) { ScrollState(0) }
-    val down = remember(index) { ScrollState(0) }
-    // A zoom keeps the view's middle where it was: its scroll is set once the image has its new size
-    var middle by remember(index) { mutableStateOf<Offset?>(null) }
-    LaunchedEffect(middle) {
-      val at = middle ?: return@LaunchedEffect
-      withFrameNanos { }
-      across.scrollTo(at.x.roundToInt())
-      down.scrollTo(at.y.roundToInt())
-      middle = null
-    }
-    fun zoomTo(next: Float) {
-      if (next == scale) return
-      val ratio = next / scale
-      val px = view.width
-      val py = view.height
-      middle = Offset((across.value + px / 2) * ratio - px / 2, (down.value + py / 2) * ratio - py / 2)
-      state.zooms[index] = next
-    }
+    // Auto-fit: another map shown starts fitted (one zoomed by hand before goes back to its fit too)
+    LaunchedEffect(index) { if (MapSource.autoFit) state.views.keys.removeAll { it != index } }
 
     Column(if (large) Modifier.fillMaxSize() else Modifier, verticalArrangement = Arrangement.spacedBy(10.dp)) {
       Column {
@@ -457,16 +465,6 @@ private fun PackMap(
             }
             PageButton(label, f == state.filter) { state.filter = f }
           }
-          // Smaller, larger, as wide as the view: only over an image
-          if (image is MapImage.Shown && width != null && height != null) {
-            val pixels = LocalDensity.current.density
-            val least = leastZoom(view.width / pixels, view.height / pixels, width, height)
-            Tip(t.dialogs.mapZoomOut) { IconButton({ zoomTo(zoomOut(scale, min(least, fit))) }, Icon.ZOOM_OUT, Modifier.size(30.dp)) }
-            Tip(t.dialogs.mapZoomIn) { IconButton({ zoomTo(zoomIn(scale)) }, Icon.ZOOM_IN, Modifier.size(30.dp)) }
-            Tip(t.dialogs.mapFit) {
-              IconButton({ if (state.zooms[index] != null) { zoomTo(fit); state.zooms.remove(index) } }, Icon.ZOOM_FIT, Modifier.size(30.dp))
-            }
-          }
           // What the colours mean, with how many of this map's checks there are
           val mapCounts = counts[index]
           legendStates(mapCounts, used != null).forEach { s ->
@@ -480,42 +478,42 @@ private fun PackMap(
         // (empty while it says nothing), so the map doesn't move as its status changes between answers
         if (state.logicLine) {
           val line = logicLine(state.logic?.status, MapSource.packLogic)
-          Txt(line?.let { t.dialogs.mapPackLogic(it) } ?: " ", size = 12.sp, color = p.muted, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
+          Txt(line?.let { t.dialogs.mapPackLogic(it) } ?: " ", size = 12.sp, color = p.muted, maxLines = 1, modifier = Modifier.padding(top = 6.dp))
         }
       }
-      // The pack's maps, where it has more than one: each with what is available on it now
-      if (pack.maps.size > 1) {
-        val labels = pack.maps.mapIndexed { i, m ->
-          val now = counts[i].available
-          if (now > 0) "${m.name} (${t.number(now)})" else m.name
-        }
-        MapChoice(labels, index, { state.chosen = it }) {
-          if (state.logicSeen) {
-            Tip(t.dialogs.mapFollowTip) { Check(t.dialogs.mapFollow, MapSource.follow) { MapSource.chooseFollow(it) } }
+      // The pack's maps, where it has more than one, as tabs on the frame below them: each with what is available on it now
+      val tabs = pack.maps.size > 1
+      Column(if (large) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth()) {
+        if (tabs) {
+          val labels = pack.maps.mapIndexed { i, m ->
+            val now = counts[i].available
+            if (now > 0) "${m.name} (${t.number(now)})" else m.name
+          }
+          MapChoice(labels, index, { state.chosen = it }) {
+            if (state.logicSeen) {
+              Tip(t.dialogs.mapFollowTip) { Check(t.dialogs.mapFollow, MapSource.follow) { MapSource.chooseFollow(it) } }
+            }
           }
         }
-      }
-      val shownImage = image
-      if (shownImage == MapImage.Missing || width == null || height == null) {
-        // No image: what it would show, as a list
-        Column(if (large) Modifier.fillMaxWidth().weight(1f).scrolling() else Modifier.fillMaxWidth()) {
-          Txt(t.dialogs.mapImageMissing, size = 13.sp, color = p.muted, modifier = Modifier.padding(bottom = 6.dp))
-          val listed = map.places.indices.filter(shown)
-          Paged(listed, 20, reset = state.filter to index) { i -> PlaceRow(map.places[i], missing, available, used, sent) }
-        }
-      } else {
-        // A view onto the image (its panel's as tall as the image at its start, no taller than the panel's view: it
-        // keeps that height while the image loads and when it is zoomed); larger than it, it scrolls
-        val panelHeight = min(PANEL_VIEW, height * fit + SCROLL_ROOM)
-        Box(
-          (if (large) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(panelHeight.dp))
-            .onSizeChanged { view = Size(it.width.toFloat(), it.height.toFloat()) }
-            .clip(RoundedCornerShape(12.dp)).background(p.panelAlt),
-        ) {
-          Box(Modifier.fillMaxSize().scrollingBoth(across, down)) {
+        val shownImage = image
+        if (shownImage == MapImage.Missing || width == null || height == null) {
+          // No image: what it would show, as a list
+          Column((if (large) Modifier.fillMaxWidth().weight(1f).scrolling() else Modifier.fillMaxWidth()).padding(top = if (tabs) 10.dp else 0.dp)) {
+            Txt(t.dialogs.mapImageMissing, size = 13.sp, color = p.muted, modifier = Modifier.padding(bottom = 6.dp))
+            val listed = map.places.indices.filter(shown)
+            Paged(listed, 20, reset = state.filter to index) { i -> PlaceRow(map.places[i], missing, available, used, sent) }
+          }
+        } else {
+          // The frame: in the panel as tall as the image at its width (within bounds), over the window all there is
+          val frameShape = if (tabs) RoundedCornerShape(topStart = 0.dp, topEnd = 12.dp, bottomEnd = 12.dp, bottomStart = 12.dp) else RoundedCornerShape(12.dp)
+          MapFrame(
+            (if (large) Modifier.fillMaxWidth().weight(1f) else Modifier.fillMaxWidth().height(panelFrameHeight(viewWidth, width, height).dp))
+              .clip(frameShape).background(p.panelAlt),
+            state, index, width, height,
+            over = { if (shownImage == MapImage.Loading) Txt(t.dialogs.loading, size = 13.sp, color = p.muted, modifier = Modifier.padding(12.dp)) },
+          ) { scale ->
             PackPicture(map, (shownImage as? MapImage.Shown)?.image, width, height, scale, places, state.filter, missing, available, used, sent)
           }
-          if (shownImage == MapImage.Loading) Txt(t.dialogs.loading, size = 13.sp, color = p.muted, modifier = Modifier.padding(12.dp))
         }
       }
       UnplacedChecks(pack.unplaced, missing, available, used, sent, state, large)
@@ -524,37 +522,171 @@ private fun PackMap(
 }
 
 /**
- * The pack's maps to pick from ([labels], [index] the one shown) and [after] them (the Follow toggle): a row of buttons
- * where they all fit in one line of the width there is beside it, else one dropdown. The buttons are measured at their
- * own widths before anything is placed (laid out, not shown, while they don't fit), so no frame shows the row and then
- * the dropdown.
+ * The pack's maps to pick from ([labels], [index] the one shown) as tabs on the map's frame below them, and [after]
+ * them (the Follow toggle): a row of tabs where they all fit in one line of the width there is beside it, else one
+ * dropdown shaped as a tab. The tabs are measured at their own widths before anything is placed (laid out, not shown,
+ * while they don't fit), so no frame shows the row and then the dropdown. Tabs and dropdown stand on the row's foot.
  */
 @Composable
 private fun MapChoice(labels: List<String>, index: Int, onPick: (Int) -> Unit, after: @Composable () -> Unit) {
   SubcomposeLayout { constraints ->
     val gap = CHOICE_GAP.roundToPx()
+    val tabGap = TAB_GAP.roundToPx()
     val most = constraints.maxWidth
     val tail = subcompose("after", after).map { it.measure(Constraints(maxWidth = most)) }
     val tailWidth = tail.sumOf { it.width + gap }
     val buttons = subcompose("buttons") {
-      labels.forEachIndexed { i, label -> PageButton(label, i == index) { onPick(i) } }
+      labels.forEachIndexed { i, label -> MapTab(label, i == index) { onPick(i) } }
     }.map { it.measure(Constraints()) }
-    val row = buttons.sumOf { it.width } + gap * (buttons.size - 1).coerceAtLeast(0)
-    val parts = if (most == Constraints.Infinity || row + tailWidth <= most) buttons + tail else {
+    val row = buttons.sumOf { it.width } + tabGap * (buttons.size - 1).coerceAtLeast(0)
+    val heads = if (most == Constraints.Infinity || row + tailWidth <= most) buttons else {
       val room = (most - tailWidth).coerceAtLeast(0)
       // The selected label's room: the dropdown's own padding and chevron beside it
-      val label = (room.toDp() - 40.dp).coerceAtLeast(60.dp)
+      val label = (room.toDp() - 44.dp).coerceAtLeast(60.dp)
       subcompose("dropdown") {
-        Select(labels.indices.map { it to labels[it] }, index, onPick, minHeight = FIELD_HEIGHT, maxLabel = label)
-      }.map { it.measure(Constraints(maxWidth = room)) } + tail
+        Select(labels.indices.map { it to labels[it] }, index, onPick, minHeight = TAB_HEIGHT, maxLabel = label, tab = true)
+      }.map { it.measure(Constraints(maxWidth = room)) }
     }
-    val height = parts.maxOfOrNull { it.height } ?: 0
-    val width = (parts.sumOf { it.width } + gap * (parts.size - 1).coerceAtLeast(0)).coerceIn(constraints.minWidth, most)
+    val height = (heads + tail).maxOfOrNull { it.height } ?: 0
+    val headsWidth = heads.sumOf { it.width } + tabGap * (heads.size - 1).coerceAtLeast(0)
+    val width = (headsWidth + tail.sumOf { it.width + gap }).coerceIn(constraints.minWidth, most)
     layout(width, height) {
       var x = 0
-      for (part in parts) {
+      for (head in heads) {
+        head.placeRelative(x, height - head.height)
+        x += head.width + tabGap
+      }
+      // The Follow toggle at the row's end, in its middle
+      x = width - tail.sumOf { it.width + gap } + gap
+      for (part in tail) {
         part.placeRelative(x, (height - part.height) / 2)
         x += part.width + gap
+      }
+    }
+  }
+}
+
+/**
+ * One of the pack's maps as a tab on the frame below it: the one shown ([active]) in the frame's colour with a line of
+ * the accent on top, so it runs into the frame; the others faint, their text muted.
+ */
+@Composable
+private fun MapTab(label: String, active: Boolean, onClick: () -> Unit) {
+  val p = LocalPalette.current
+  val hover = remember { MutableInteractionSource() }
+  val hovered by hover.collectIsHoveredAsState()
+  val back = when {
+    active -> p.panelAlt
+    hovered -> p.accent.copy(alpha = 0.12f)
+    else -> p.panelAlt.copy(alpha = 0.45f)
+  }
+  Box(
+    Modifier.height(TAB_HEIGHT).focusRing(tabShape).clip(tabShape).background(back)
+      .then(if (active) Modifier.tabLine(p.accent) else Modifier)
+      .hoverable(hover).hand().selectable(active, role = Role.Tab) { if (!active) onClick() }
+      .padding(horizontal = 14.dp),
+    contentAlignment = Alignment.Center,
+  ) {
+    Txt(label, size = 13.sp, weight = if (active) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1, color = if (active) p.text else p.muted)
+  }
+}
+
+/**
+ * The frame's view onto a map's image ([imageWidth] by [imageHeight] pixels; [picture] draws it at a scale): the whole
+ * image in it while auto-fit is on and it isn't zoomed or moved by hand ([SlotMapState.views]), else as it was left
+ * (with auto-fit off, a change of the frame's size leaves the view as it was), kept on the frame. The wheel and a pinch
+ * zoom at the pointer, a drag moves it, a double click shows it whole; a bar in its corner zooms, shows it whole and
+ * switches auto-fit. [over]: above the image (e.g. that it loads).
+ */
+@Composable
+private fun MapFrame(
+  modifier: Modifier,
+  state: SlotMapState,
+  index: Int,
+  imageWidth: Int,
+  imageHeight: Int,
+  over: @Composable BoxScope.() -> Unit,
+  picture: @Composable (Float) -> Unit,
+) {
+  val p = LocalPalette.current
+  val t = LocalTexts.current
+  val density = LocalDensity.current.density
+  // The frame's size (dp) once laid out
+  var frame by remember { mutableStateOf(Size.Zero) }
+  val fitted = fitView(frame.width, frame.height, imageWidth, imageHeight)
+  val manual = state.views[index]
+  val view = manual?.let { keepInFrame(it, frame.width, frame.height, imageWidth, imageHeight) } ?: fitted
+  val current by rememberUpdatedState(view)
+  fun least() = leastZoom(fitView(frame.width, frame.height, imageWidth, imageHeight).scale)
+  fun most() = mostZoom(fitView(frame.width, frame.height, imageWidth, imageHeight).scale)
+  fun show(next: MapView) { if (next != current) state.views[index] = next }
+  fun zoomTo(scale: Float, atX: Float = frame.width / 2, atY: Float = frame.height / 2) =
+    show(zoomAt(current, scale, atX, atY, frame.width, frame.height, imageWidth, imageHeight))
+  fun whole() { state.views.remove(index) }
+
+  Box(
+    modifier
+      .onSizeChanged {
+        // Auto-fit off: the view stays as it was shown before the frame changed
+        if (!MapSource.autoFit && state.views[index] == null && frame != Size.Zero) state.views[index] = fitView(frame.width, frame.height, imageWidth, imageHeight)
+        frame = Size(it.width / density, it.height / density)
+      }
+      .pointerInput(index) { detectTapGestures(onDoubleTap = { whole() }) }
+      .pointerInput(index, imageWidth, imageHeight) {
+        detectTransformGestures { centroid, pan, zoom, _ ->
+          var next = current
+          if (zoom != 1f) {
+            val scale = (next.scale * zoom).coerceIn(min(least(), next.scale), max(most(), next.scale))
+            next = zoomAt(next, scale, centroid.x / density, centroid.y / density, frame.width, frame.height, imageWidth, imageHeight)
+          }
+          if (pan != Offset.Zero) next = panBy(next, pan.x / density, pan.y / density, frame.width, frame.height, imageWidth, imageHeight)
+          show(next)
+        }
+      }
+      .pointerInput(index, imageWidth, imageHeight) {
+        awaitPointerEventScope {
+          while (true) {
+            val event = awaitPointerEvent()
+            if (event.type != PointerEventType.Scroll) continue
+            val change = event.changes.firstOrNull() ?: continue
+            zoomTo(wheelZoom(current.scale, change.scrollDelta.y, least(), most()), change.position.x / density, change.position.y / density)
+            event.changes.forEach { it.consume() }
+          }
+        }
+      },
+  ) {
+    if (frame != Size.Zero) {
+      Box(
+        Modifier.offset { IntOffset((view.x * density).roundToInt(), (view.y * density).roundToInt()) }
+          .wrapContentSize(Alignment.TopStart, unbounded = true),
+      ) { picture(view.scale) }
+    }
+    over()
+    // The view's bar: smaller, larger, the whole map, and auto-fit (filled while it holds this view)
+    val bar = RoundedCornerShape(10.dp)
+    Row(
+      Modifier.align(Alignment.BottomEnd).padding(8.dp).card(p, bar).padding(3.dp),
+      horizontalArrangement = Arrangement.spacedBy(2.dp),
+      verticalAlignment = Alignment.CenterVertically,
+    ) {
+      Tip(t.dialogs.mapZoomOut) { IconButton({ zoomTo(zoomOut(view.scale, least())) }, Icon.ZOOM_OUT, Modifier.size(30.dp), background = p.panel) }
+      Tip(t.dialogs.mapZoomIn) { IconButton({ zoomTo(zoomIn(view.scale, most())) }, Icon.ZOOM_IN, Modifier.size(30.dp), background = p.panel) }
+      Tip(t.dialogs.mapFit) {
+        IconButton({ whole() }, Icon.ZOOM_FIT, Modifier.size(30.dp), tint = if (manual == null) p.muted else null, background = p.panel)
+      }
+      Box(Modifier.padding(horizontal = 2.dp).width(1.dp).height(20.dp).background(p.border))
+      val fitting = MapSource.autoFit && manual == null
+      Tip(t.dialogs.mapAutoFit) {
+        IconButton(
+          {
+            when {
+              fitting -> MapSource.chooseAutoFit(false)
+              MapSource.autoFit -> whole()
+              else -> { MapSource.chooseAutoFit(true); state.views.clear() }
+            }
+          },
+          Icon.AUTO_FIT, Modifier.size(30.dp), tint = if (fitting) p.onBrand else p.muted, background = if (fitting) p.accent else p.panel,
+        )
       }
     }
   }
@@ -585,7 +717,7 @@ private fun PackPicture(
   val shownH = height * scale
   var hovered by remember(map, filter) { mutableStateOf<Int?>(null) }
   var pointer by remember(map) { mutableStateOf(Offset.Zero) }
-  Box(Modifier.size((shownW + SCROLL_ROOM).dp, (shownH + SCROLL_ROOM).dp)) {
+  Box(Modifier.size(shownW.dp, shownH.dp)) {
     Canvas(Modifier.size(shownW.dp, shownH.dp)) {
       val d = density
       if (image != null) {
