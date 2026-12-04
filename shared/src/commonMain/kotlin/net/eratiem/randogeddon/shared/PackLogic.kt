@@ -36,6 +36,12 @@ enum class PackLogicStatus {
 
   /** The gateway didn't answer (or is older than the tracker and has no PopTracker at all). */
   GATEWAY_UNAVAILABLE,
+
+  /**
+   * The slot is still locked, its key not found (since 0.24.9.1): its available checks are none, and the pack's logic
+   * isn't asked for it until then (the tracker says it without asking the gateway, which never does).
+   */
+  SLOT_LOCKED,
 }
 
 /**

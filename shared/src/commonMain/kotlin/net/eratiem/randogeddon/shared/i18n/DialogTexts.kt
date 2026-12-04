@@ -232,6 +232,7 @@ internal object EnglishDialogs : DialogTexts {
     PackLogicStatus.BUSY -> "The pack's own logic is busy for other slots: try again later"
     PackLogicStatus.FAILED -> "The pack's own logic didn't start: it is tried again in a minute"
     PackLogicStatus.GATEWAY_UNAVAILABLE -> "The pack's own logic can't be reached at the moment"
+    PackLogicStatus.SLOT_LOCKED -> "This slot is still locked: the pack's own logic starts once its key is found"
   }
   override val mapPackLogicOn = "Pack's logic"
   override val mapOurLogic = "Our logic"
@@ -323,6 +324,7 @@ internal object GermanDialogs : DialogTexts {
     PackLogicStatus.BUSY -> "Die eigene Logik des Packs ist für andere Slots belegt: später noch einmal versuchen"
     PackLogicStatus.FAILED -> "Die eigene Logik des Packs ist nicht gestartet: in einer Minute wird es neu versucht"
     PackLogicStatus.GATEWAY_UNAVAILABLE -> "Die eigene Logik des Packs ist gerade nicht erreichbar"
+    PackLogicStatus.SLOT_LOCKED -> "Dieser Slot ist noch gesperrt: Die eigene Logik des Packs startet, sobald sein Schlüssel gefunden ist"
   }
   override val mapPackLogicOn = "Logik des Packs"
   override val mapOurLogic = "Unsere Logik"

@@ -13,6 +13,10 @@ import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PackMapView
 import net.eratiem.randogeddon.shared.PackPlace
 import net.eratiem.randogeddon.shared.SlotPackMap
+import net.eratiem.randogeddon.shared.i18n.English
+import net.eratiem.randogeddon.shared.i18n.German
+import net.eratiem.randogeddon.shared.i18n.Language
+import net.eratiem.randogeddon.shared.i18n.texts
 
 /**
  * A game's map from its tracker pack: a square's parts by its checks' states, which squares a filter shows, the counts,
@@ -365,6 +369,26 @@ class PackMapTest {
     assertNull(logicLine(PackLogicStatus.RUNNING, packChosen = false))
     assertNull(logicLine(PackLogicStatus.SERVER_NOT_RUNNING, packChosen = true))
     assertNull(logicLine(null, packChosen = true))
+  }
+
+  @Test
+  fun `a slot still locked says so on its map's line, in every language`() {
+    assertTrue(keepsLogicLine(PackLogicStatus.SLOT_LOCKED))
+    assertEquals(PackLogicStatus.SLOT_LOCKED, logicLine(PackLogicStatus.SLOT_LOCKED, packChosen = true))
+    assertEquals(PackLogicStatus.SLOT_LOCKED, logicLine(PackLogicStatus.SLOT_LOCKED, packChosen = false))
+    assertEquals(
+      "This slot is still locked: the pack's own logic starts once its key is found",
+      English.dialogs.mapPackLogic(PackLogicStatus.SLOT_LOCKED),
+    )
+    assertEquals(
+      "Dieser Slot ist noch gesperrt: Die eigene Logik des Packs startet, sobald sein Schlüssel gefunden ist",
+      German.dialogs.mapPackLogic(PackLogicStatus.SLOT_LOCKED),
+    )
+    // Each status has its own line in each language
+    for (language in Language.entries) {
+      val lines = PackLogicStatus.entries.map { texts(language).dialogs.mapPackLogic(it) }
+      assertEquals(lines.size, lines.toSet().size, language.label)
+    }
   }
 
   @Test
