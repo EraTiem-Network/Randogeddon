@@ -45,6 +45,7 @@ import net.eratiem.randogeddon.shared.ArchivedSession
 import net.eratiem.randogeddon.shared.AvailableRequest
 import net.eratiem.randogeddon.shared.GameServerStatus
 import net.eratiem.randogeddon.shared.LogicStatus
+import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.shared.SessionOptions
@@ -117,7 +118,8 @@ class LiveSession(
   suspend fun keep() {
     val store = snapshots ?: return
     if (finished || !tracker.connectedOnce) return
-    val snapshot = ArchivedSession(build(), details())
+    // Shown only while nothing reports for it: its pack counts as the last known
+    val snapshot = ArchivedSession(build().withPackNotLive(), details().map { it.withPackNotLive() })
     val (state, until) = tracker.read { keptJson() to serverCursor }
     runCatching {
       store.saveLive(id, System.currentTimeMillis(), ApiJson.encodeToString(ArchivedSession.serializer(), snapshot), state, until)
@@ -256,6 +258,33 @@ class LiveSession(
   }
 
   /**
+   * Asks the pack's own logic ([logics], in the background) about each of its slots whose game has a pack in use
+   * ([packs], by game) and that has checks left, one slot after another, while it isn't finished, its tracker is
+   * connected and its game server is awake (see [packAsks]); otherwise its kept pack counts are the last known. A slot
+   * whose game has no pack in use any more loses its pack count. `false`: the gateway has no PopTracker (every pack count
+   * of it is dropped, and nothing more is asked).
+   */
+  suspend fun askPackLogic(logics: PackLogics, packs: Map<String, LoadedPack>): Boolean {
+    tracker.dropPacksOtherThan(packs.keys)
+    val (connected, open) = tracker.read { connected to openChecks() }
+    val asks = packAsks(finished, asleep, connected, open, packs.keys)
+    if (asks.isEmpty()) {
+      tracker.packNotLive()
+      return true
+    }
+    for ((slot, checks) in asks) {
+      val pack = packs[checks.first] ?: continue
+      val report = logics.report(id, slot, background = true)
+      if (report.status == PackLogicStatus.NO_POPTRACKER) {
+        tracker.dropPacksOtherThan(emptySet())
+        return false
+      }
+      tracker.onPackCount(slot, packCountOf(report, pack.pack, checks.second))
+    }
+    return true
+  }
+
+  /**
    * Has the game server check the key locations of the keys the Lockageddon slot has received, once each (the items
    * they hold go to their receivers): `/send_location` by the location's number. Written down by the tracker the
    * moment the game server took the command, so a restart doesn't send it again; not written when no game server runs,
@@ -304,7 +333,11 @@ class LiveSession(
       players = shown.players.map { p ->
         if (p.available != null) return@map p
         val k = keptAvailable[p.slot]
-        p.copy(available = k?.available, finishable = k?.finishable, logicMismatch = k?.logicMismatch)
+        // The pack's count, if it was one, as the last known
+        p.copy(
+          available = k?.available, availablePack = k?.availablePack?.let { false }, finishable = k?.finishable,
+          logicMismatch = k?.logicMismatch,
+        )
       },
       logic = server?.logic,
       sessionId = id,
@@ -512,6 +545,30 @@ suspend fun LiveSession.lockedSlots(): Set<String> = runCatching {
   summary().players.filter { it.lock?.unlocked == false }.map { it.name }.toSet()
 }.getOrDefault(emptySet())
 
+/** How often each slot's pack logic is asked in the background, and the least pause between two rounds. */
+private val PACK_ASK_EVERY = 3.seconds
+private val PACK_ASK_PAUSE = 500.milliseconds
+
+/** How long no background question goes to a gateway that said it has no PopTracker. */
+private val NO_POPTRACKER_PAUSE = 1.minutes
+
+/**
+ * The slots a session asks the pack's own logic about in the background, with their game and the names of their open
+ * checks ([open], every slot's): none while it is [finished], its game server is [asleep] or its tracker isn't
+ * [connected] (PopTracker runs only while the game server does, and is never started or woken for this); else those
+ * whose game has a pack in use ([games]) and that have checks left.
+ */
+internal fun packAsks(
+  finished: Boolean,
+  asleep: Boolean,
+  connected: Boolean,
+  open: Map<Int, Pair<String, Set<String>>>,
+  games: Set<String>,
+): Map<Int, Pair<String, Set<String>>> {
+  if (finished || asleep || !connected || games.isEmpty()) return emptyMap()
+  return open.filter { (_, checks) -> checks.first in games && checks.second.isNotEmpty() }
+}
+
 /** How often a session looks whether its dashboard is to be kept, and how often at most while it is connected. */
 private val KEEP_LOOK = 15.seconds
 private val KEEP_EVERY = 5.minutes
@@ -538,7 +595,18 @@ class LiveSessions(
   private val archives: Archives,
   private val events: SessionEventStore,
   private val snapshots: SessionSnapshotStore,
+  private val packs: TrackerPackFiles,
 ) {
+  /**
+   * The pack's own logic of the slots from the gateway's PopTrackers: the viewers' questions (the map's route) and the
+   * sessions' own background ones for the available checks ([LiveSession.askPackLogic]), each kept apart.
+   */
+  val packLogics = PackLogics({ id, slot, background -> gameServer.popTracker(id, slot, background) })
+
+  /** Until when no background question goes to the gateway: it said it has no PopTracker (asked again a minute later). */
+  @Volatile
+  private var noPopTrackerUntil = 0L
+
   private val mutex = Mutex()
   private val sessions = ConcurrentHashMap<String, LiveSession>()
   // The sessions' change pollers, for as long as the application runs
@@ -633,6 +701,15 @@ class LiveSessions(
         }
       }
     }
+    // The pack's own logic of every slot with a tracker pack in use, asked in the background about every few seconds,
+    // one slot after another (not with the logic above: a gateway slow to answer for one doesn't hold that up)
+    launch {
+      while (true) {
+        val round = System.currentTimeMillis()
+        askPackLogics()
+        delay((PACK_ASK_EVERY.inWholeMilliseconds - (System.currentTimeMillis() - round)).coerceAtLeast(PACK_ASK_PAUSE.inWholeMilliseconds))
+      }
+    }
     while (true) {
       try {
         refresh()
@@ -642,6 +719,35 @@ class LiveSessions(
         logger.warn("Could not read the sessions: {}", e.message)
       }
       delay(10.seconds)
+    }
+  }
+
+  /**
+   * One round of background questions for the pack's own logic ([LiveSession.askPackLogic]), for every session, with the
+   * packs in use now (one per game, as for the maps: [TrackerPackFiles.inUse]). None while the gateway said it has no
+   * PopTracker, for [NO_POPTRACKER_PAUSE].
+   */
+  private suspend fun askPackLogics() {
+    if (System.currentTimeMillis() < noPopTrackerUntil) return
+    val inUse = buildMap {
+      for (loaded in runCatching { packs.all() }.getOrDefault(emptyList())) {
+        val game = loaded.pack.game?.takeIf { loaded.pack.inUse } ?: continue
+        if (game !in this) put(game, loaded)
+      }
+    }
+    for (live in sessions.values) {
+      try {
+        if (!live.askPackLogic(packLogics, inUse)) {
+          logger.debug("The gateway has no PopTracker: the pack's logic is asked again in {}", NO_POPTRACKER_PAUSE)
+          noPopTrackerUntil = System.currentTimeMillis() + NO_POPTRACKER_PAUSE.inWholeMilliseconds
+          sessions.values.forEach { runCatching { it.tracker.dropPacksOtherThan(emptySet()) } }
+          return
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        logger.debug("Could not ask {}'s pack logic: {}", live.id, e.message)
+      }
     }
   }
 
