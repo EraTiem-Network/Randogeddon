@@ -208,7 +208,8 @@ fun TrackerPacksSection() {
 
 /**
  * One pack: its name and version (and its zip's size), its game and variant as choices, what its maps place of the
- * game's checks, its notes, its use, its deletion (asked once more). The rows wrap on a narrow page.
+ * game's checks, how many items its item grid has, its notes, its use, its deletion (asked once more). The rows wrap on
+ * a narrow page.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -272,6 +273,10 @@ private fun PackCard(
       itemVerticalAlignment = Alignment.CenterVertically,
     ) {
       Txt(texts.maps(pack.maps, pack.images), size = 12.5.sp, color = p.muted, maxLines = 1)
+      // Its item grid, where it has one: how many item cells each of its layouts has
+      if (pack.itemsCompact > 0 || pack.itemsAll > 0) {
+        Txt(texts.itemGrid(pack.itemsCompact, pack.itemsAll), size = 12.5.sp, color = p.muted, maxLines = 1)
+      }
       val locations = pack.locations
       if (pack.matchedWith != null) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {

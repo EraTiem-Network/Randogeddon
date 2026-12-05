@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -68,6 +69,7 @@ import kotlin.math.roundToInt
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.async
+import net.eratiem.randogeddon.shared.PackItemState
 import net.eratiem.randogeddon.shared.PackLogic
 import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PackMapView
@@ -141,6 +143,8 @@ private const val MAP_SOURCE_KEY = "ap-map-source"
 private const val MAP_LOGIC_KEY = "ap-map-logic"
 private const val MAP_FOLLOW_KEY = "ap-map-follow"
 private const val MAP_AUTO_FIT_KEY = "ap-map-autofit"
+private const val MAP_ITEMS_KEY = "ap-map-items"
+private const val ITEMS_LAYOUT_KEY = "ap-items-layout"
 
 /** The maps' tabs on the frame, and the dropdown in their place. */
 private val TAB_HEIGHT = 34.dp
@@ -153,8 +157,9 @@ private val TAB_GAP = 2.dp
  * Which map a slot's panel shows where its game has a tracker pack: the game's own (first, by default) or the one
  * generated from the logic; on the game's map, whose logic colours it where the pack's own runs (the pack's, by default,
  * or Randogeddon's), whether the map shown follows the one the pack shows (on, by default) and whether it is kept whole
- * in its frame (auto-fit, on by default). Remembered in this
- * browser, one choice of each for all slots.
+ * in its frame (auto-fit, on by default); where the pack has an item grid, whether it shows beside the large map (on,
+ * by default) and which of its layouts it shows (the compact one, by default). Remembered in this browser, one choice
+ * of each for all slots.
  */
 internal object MapSource {
   var game: Boolean by mutableStateOf(Platform.loadSetting(MAP_SOURCE_KEY) != "generated")
@@ -164,6 +169,10 @@ internal object MapSource {
   var follow: Boolean by mutableStateOf(Platform.loadSetting(MAP_FOLLOW_KEY) != "off")
     private set
   var autoFit: Boolean by mutableStateOf(Platform.loadSetting(MAP_AUTO_FIT_KEY) != "off")
+    private set
+  var items: Boolean by mutableStateOf(Platform.loadSetting(MAP_ITEMS_KEY) != "off")
+    private set
+  var compactItems: Boolean by mutableStateOf(Platform.loadSetting(ITEMS_LAYOUT_KEY) != "all")
     private set
 
   fun choose(game: Boolean) {
@@ -186,12 +195,29 @@ internal object MapSource {
     Platform.saveSetting(MAP_AUTO_FIT_KEY, if (on) null else "off")
   }
 
-  /** Back to the defaults, the game's map by the pack's logic, followed, fitted (without a login). */
+  fun chooseItems(on: Boolean) {
+    items = on
+    Platform.saveSetting(MAP_ITEMS_KEY, if (on) null else "off")
+  }
+
+  fun chooseItemsLayout(compact: Boolean) {
+    compactItems = compact
+    Platform.saveSetting(ITEMS_LAYOUT_KEY, if (compact) null else "all")
+  }
+
+  /**
+   * Back to the defaults, the game's map by the pack's logic, followed, fitted, the items beside it in their compact
+   * layout (without a login).
+   */
   fun reset() {
     game = true
     packLogic = true
     follow = true
     autoFit = true
+    items = true
+    compactItems = true
+    Platform.saveSetting(MAP_ITEMS_KEY, null)
+    Platform.saveSetting(ITEMS_LAYOUT_KEY, null)
     Platform.saveSetting(MAP_AUTO_FIT_KEY, null)
     Platform.saveSetting(MAP_SOURCE_KEY, null)
     Platform.saveSetting(MAP_LOGIC_KEY, null)
@@ -203,13 +229,37 @@ internal object MapSource {
  * What a slot's map keeps while its panel is open, for the panel and the map over the window alike: the pack's answer
  * (`null`: not asked yet), the pack's own logic's last answer (`null`: none, or not asked yet), the map chosen (`null`:
  * the first one shown, [firstMap]), the filter, each map's zoom (none: as wide as the view) and whether the checks not
- * on the maps are unfolded.
+ * on the maps are unfolded; for the pack's item grid its items' last states, its sheets and its tabs chosen.
  */
 @Stable
 internal class SlotMapState {
   var pack by mutableStateOf<PackAnswer?>(null)
   var logic by mutableStateOf<PackLogic?>(null)
     private set
+
+  /** An answer of the pack's logic came (or failed) since the panel opened: the item grid's line can say why it is empty. */
+  var answered by mutableStateOf(false)
+    private set
+
+  /**
+   * The item grid's states as they came last with some items in them ([PackLogic.items]), and when PopTracker reported
+   * them ([PackLogic.itemsAt]): kept through answers without any (a failure, a status without them, an empty map while
+   * PopTracker hasn't reported its items yet). `null`: none known.
+   */
+  var items by mutableStateOf<Map<String, PackItemState>?>(null)
+    private set
+  var itemsAt by mutableStateOf<Long?>(null)
+    private set
+
+  /** The last answer had the items as PopTracker has them now (running, with items): no line about them. */
+  var itemsLive by mutableStateOf(false)
+    private set
+
+  /** The item grid's sheets, decoded, by their path: kept while the panel is open (the images' cache may drop them). */
+  val sheets = mutableStateMapOf<String, ImageBitmap>()
+
+  /** The tab chosen in each tabs node of the item grid, by the node's path in its layout's tree (none: the first). */
+  val itemTabs = mutableStateMapOf<String, Int>()
 
   /** The pack's logic answered running or starting once: the Follow toggle shows from then on. */
   var logicSeen by mutableStateOf(false)
@@ -230,6 +280,13 @@ internal class SlotMapState {
   /** The pack's logic's answer, as it came (`null`: none, a 404 or a failure). */
   fun take(answer: PackLogic?) {
     logic = answer
+    answered = true
+    val fresh = answer?.items?.takeIf { it.isNotEmpty() }
+    if (fresh != null) {
+      items = fresh
+      itemsAt = answer?.itemsAt
+    }
+    itemsLive = fresh != null && answer?.status == PackLogicStatus.RUNNING
     val status = answer?.status ?: return
     if (status == PackLogicStatus.RUNNING || status == PackLogicStatus.STARTING) logicSeen = true
     if (keepsLogicLine(status)) logicLine = true
@@ -312,7 +369,11 @@ private fun DialogTexts.noteWord(state: LocationState): String? = when (state) {
 /**
  * A slot's *Map* tab: where its game has a tracker pack in use, a switch between the map generated from the logic and
  * the game's own maps (which show first; the choice is kept in the browser, [MapSource]); else the generated map as
- * before. [state]: what both of its places (the panel, the window) share.
+ * before. Where the pack has an item grid ([hasItemGrid]), it is with the map, whichever is shown (or none): below it in
+ * the panel; over the window beside it on the right where there is more room across than down and the layout shown is
+ * large enough there ([itemsBesideMap]), else below it, shown
+ * or hidden by a button in the map's bar ([MapSource.items]). [state]: what both of its places (the panel, the
+ * window) share.
  */
 @Composable
 internal fun SlotMap(
@@ -326,22 +387,78 @@ internal fun SlotMap(
   val p = LocalPalette.current
   val t = LocalTexts.current
   val generated = detail.map?.takeIf { it.regions.isNotEmpty() }
-  val pack = (state.pack as? PackAnswer.Found)?.map?.takeIf { it.maps.isNotEmpty() }
-  val switch: (@Composable () -> Unit)? = if (pack != null) ({ MapSwitch(MapSource.game, MapSource::choose) }) else null
+  val found = (state.pack as? PackAnswer.Found)?.map
+  val pack = found?.takeIf { it.maps.isNotEmpty() }
+  val items = found?.items?.takeIf { hasItemGrid(it) }
+  val large = size != MapSize.PANEL
+  // In the map's bar after its size buttons: the switch between the maps, and over the window the items' button
+  val itemsButton = large && items != null
+  val switch: (@Composable () -> Unit)? = if (pack != null || itemsButton) ({
+    if (pack != null) MapSwitch(MapSource.game, MapSource::choose)
+    if (itemsButton) ItemsButton()
+  }) else null
+  val map: @Composable () -> Unit = {
+    when {
+      pack != null && MapSource.game -> PackMap(pack, missing, available, detail.sentItems, state, size, onSize, switch!!)
+      // The game's map first: while it is asked for, nothing else in its place
+      MapSource.game && state.pack == null -> Txt(t.dialogs.loading, size = 13.sp, color = p.muted)
+      generated != null -> WorldMap(generated, missing, available, detail.sentItems, size, onSize, switch)
+      else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (switch != null || size != MapSize.PANEL) {
+          FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
+            if (size != MapSize.PANEL) SizeButtons(size, onSize)
+            switch?.invoke()
+          }
+        }
+        Txt(t.dialogs.mapNone, size = 13.sp, color = p.muted)
+      }
+    }
+  }
   when {
-    pack != null && MapSource.game -> PackMap(pack, missing, available, detail.sentItems, state, size, onSize, switch!!)
-    // The game's map first: while it is asked for, nothing else in its place
-    MapSource.game && state.pack == null -> Txt(t.dialogs.loading, size = 13.sp, color = p.muted)
-    generated != null -> WorldMap(generated, missing, available, detail.sentItems, size, onSize, switch)
-    else -> Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-      if (switch != null || size != MapSize.PANEL) {
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp), itemVerticalAlignment = Alignment.CenterVertically) {
-          if (size != MapSize.PANEL) SizeButtons(size, onSize)
-          switch?.invoke()
+    items == null -> map()
+    // In the panel below the map, across its width
+    !large -> Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+      map()
+      PackItemGrid(items, state, ItemGridMost.PANEL, Modifier.fillMaxWidth())
+    }
+    !MapSource.items -> map()
+    else -> BoxWithConstraints(Modifier.fillMaxSize()) {
+      // Read here: the Row's and Column's own scopes below don't give the box's constraints
+      val areaWidth = maxWidth
+      val areaHeight = maxHeight
+      if (itemsBesideMap(items, areaWidth, areaHeight)) {
+        // Beside the map: as wide as the grid needs (within bounds), scrolled down where it is taller
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+          Box(Modifier.weight(1f).fillMaxHeight()) { map() }
+          Column(Modifier.width(itemsColumnWidth(items, areaWidth)).fillMaxHeight().scrolling()) {
+            PackItemGrid(items, state, ItemGridMost.BESIDE, Modifier.fillMaxWidth().padding(end = ITEMS_SCROLL_ROOM))
+          }
+        }
+      } else {
+        // Below the map (higher than wide, or a layout too wide for the column): across the width, a part of the
+        // height at most, scrolled down where it is taller
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+          Box(Modifier.weight(1f).fillMaxWidth()) { map() }
+          Column(Modifier.fillMaxWidth().heightIn(max = areaHeight * ITEMS_BELOW_SHARE).scrolling()) {
+            PackItemGrid(items, state, ItemGridMost.BESIDE, Modifier.fillMaxWidth().padding(end = ITEMS_SCROLL_ROOM))
+          }
         }
       }
-      Txt(t.dialogs.mapNone, size = 13.sp, color = p.muted)
     }
+  }
+}
+
+/** The large map's button that shows or hides the pack's item grid with it: filled while it is shown. */
+@Composable
+private fun ItemsButton() {
+  val p = LocalPalette.current
+  val t = LocalTexts.current
+  val on = MapSource.items
+  Tip(t.dialogs.itemsToggle) {
+    IconButton(
+      { MapSource.chooseItems(!on) }, Icon.GRID, Modifier.size(30.dp),
+      tint = if (on) p.onBrand else p.muted, background = if (on) p.accent else null,
+    )
   }
 }
 
@@ -361,7 +478,7 @@ private fun LogicSwitch(pack: Boolean, onChange: (Boolean) -> Unit) {
 
 /** Two (or a few) ways side by side in one frame, the one in use ([value]) filled. */
 @Composable
-private fun Segments(options: List<Pair<Boolean, String>>, value: Boolean, onChange: (Boolean) -> Unit) {
+internal fun Segments(options: List<Pair<Boolean, String>>, value: Boolean, onChange: (Boolean) -> Unit) {
   val p = LocalPalette.current
   val shape = RoundedCornerShape(10.dp)
   Row(Modifier.clip(shape).background(p.accent.copy(alpha = 0.1f))) {
