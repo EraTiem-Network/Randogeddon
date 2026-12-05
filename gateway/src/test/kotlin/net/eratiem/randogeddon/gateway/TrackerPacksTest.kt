@@ -20,6 +20,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.PackSprite
 import net.eratiem.randogeddon.shared.PackTab
 import net.eratiem.randogeddon.shared.PreparedPack
 import net.eratiem.randogeddon.shared.TrackerPackSetting
@@ -286,6 +287,90 @@ class TrackerPacksTest {
     runBlocking { packs.set(id, TrackerPackSetting("Meadow Quest", null, inUse = false)) }
     assertNull(runBlocking { packs.inUse("Meadow Quest") })
     assertEquals(listOf(copy.name), copies.listDirectoryEntries().map { it.name })
+  }
+
+  /** What the stand-in for pack_sprites.py was asked, and the sheet it makes (every image at its corner). */
+  private val baked = mutableListOf<List<SpriteImage>>()
+  private var sheetBytes = png(20, 10)
+  private val baker: SpriteBaker = { _, images ->
+    baked += images
+    SpriteSheets(listOf(SpriteSheet(sheetBytes, 20, 10)), images.associate { it.key to PackSprite(0, 0, 0, 8, 8, 32, 32) }, listOf("A note of the sheets"))
+  }
+
+  private fun baking(sprites: SpriteBaker = baker) = TrackerPacks(
+    dir, games = { PackGames("0.6.8", listOf("Meadow Quest")) }, locations = { mapOf("Bucket" to 1L, "Chest" to 2L) }, sprites = sprites,
+  )
+
+  private val itemFiles = listOf(
+    "items/items.json" to """
+      [{"name": "Lantern", "type": "toggle", "img": "/images/Lantern.png", "codes": "lantern"},
+       {"name": "Rope", "type": "consumable", "img": "images/rope.png", "codes": "rope"}]
+    """.trimIndent(),
+    "layouts/tracker.json" to """
+      {"tracker_default": {"type": "itemgrid", "rows": [["lantern", "rope", "", "lua_item"]]},
+       "tracker_broadcast": {"type": "itemgrid", "item_size": 4, "rows": [["lantern"]]}}
+    """.trimIndent(),
+    "images/lantern.png" to png(32, 32),
+    "images/rope.png" to png(16, 16),
+  )
+
+  private fun upload(with: TrackerPacks, bytes: ByteArray, replace: Boolean = false) =
+    runBlocking { with.upload(TrackerPackUpload("meadow.zip", Base64.getEncoder().encodeToString(bytes), replace)) }
+
+  @Test
+  fun `a pack's item grid is prepared with its images on sheets, and a sheet no longer named goes`() {
+    val packs = baking()
+    val info = assertNotNull(upload(packs, meadow(extra = itemFiles)).pack)
+    assertEquals(3, info.itemsAll)
+    assertEquals(1, info.itemsCompact)
+    val items = assertNotNull(prepared(info.id).items)
+    assertEquals(listOf("lantern", "rope", "lua_item"), items.items.map { it.code })
+    assertEquals(48, items.compact?.width)
+    // Each image once, its largest cell, its entry in the zip
+    assertEquals(
+      listOf(SpriteImage("images/lantern.png", "images/lantern.png", 48, 48), SpriteImage("images/rope.png", "images/rope.png", 32, 32)),
+      baked.single(),
+    )
+    val sheet = items.sheets.single()
+    assertTrue(sheet.file.matches(Regex("items/0-[0-9a-f]{16}\\.png")), sheet.file)
+    assertEquals("image/png", sheet.type)
+    assertEquals(sheet.file.substringAfter('-').removeSuffix(".png"), sheet.hash)
+    assertEquals(20 to 10, sheet.width to sheet.height)
+    val home = dir.resolve(info.id)
+    assertTrue(png(20, 10).contentEquals(home.resolve(sheet.file).readBytes()))
+    assertEquals(setOf("images/lantern.png", "images/rope.png"), items.sprites.keys)
+    assertTrue("A note of the sheets" in prepared(info.id).notes, prepared(info.id).notes.toString())
+    // Prepared again with another sheet: the one before goes
+    sheetBytes = png(20, 12)
+    assertNotNull(upload(packs, meadow(extra = itemFiles), replace = true).pack)
+    val again = prepared(info.id).items!!.sheets.single()
+    assertTrue(again.file != sheet.file)
+    assertEquals(listOf(again.file.removePrefix("items/")), home.resolve("items").listDirectoryEntries().map { it.name })
+    // No item layout any more: no item grid, no sheets
+    assertNotNull(upload(packs, meadow(), replace = true).pack)
+    assertNull(prepared(info.id).items)
+    assertTrue(home.resolve("items").listDirectoryEntries().isEmpty())
+    assertEquals(0, runBlocking { packs.list() }.packs.single().itemsAll)
+  }
+
+  @Test
+  fun `a pack whose sheets can't be made keeps its item grid without pictures, and one of an older reader gets its grid`() {
+    val failing = baking { _, _ -> error("Python failed") }
+    val id = assertNotNull(upload(failing, meadow(extra = itemFiles)).pack).id
+    val items = assertNotNull(prepared(id).items)
+    assertTrue(items.sheets.isEmpty())
+    assertTrue(items.sprites.isEmpty())
+    assertEquals(3, items.items.size)
+    assertTrue(prepared(id).notes.any { "Python failed" in it }, prepared(id).notes.toString())
+    // As reader 4 left it: no item grid; prepared again by itself, with one
+    assertEquals(5, PACK_READER)
+    val old = ApiJson.encodeToJsonElement(PreparedPack.serializer(), prepared(id).copy(reader = 4, items = null)).jsonObject
+    dir.resolve(id).resolve("pack.json").writeText(JsonObject(old - "items").toString())
+    assertNull(prepared(id).items)
+    val info = runBlocking { baking().list() }.packs.single()
+    assertEquals(3, info.itemsAll)
+    assertEquals(PACK_READER, prepared(id).reader)
+    assertEquals(1, prepared(id).items?.sheets?.size)
   }
 
   @Test

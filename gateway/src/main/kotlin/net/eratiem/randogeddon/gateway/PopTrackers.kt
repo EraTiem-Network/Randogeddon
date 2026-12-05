@@ -15,9 +15,11 @@ import kotlin.io.path.exists
 import kotlin.io.path.moveTo
 import kotlin.io.path.writeText
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
+import net.eratiem.randogeddon.shared.PackItemState
 import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PopTrackerSection
 import org.slf4j.LoggerFactory
@@ -27,8 +29,8 @@ import org.slf4j.LoggerFactory
 // program of its own, without a screen (SDL's dummy video driver), one process per slot looked at. It runs on a copy of
 // the pack with our Lua file before the pack's own `init.lua` (`poptracker/randogeddon.lua`), connects as a tracker of
 // the slot to the gateway's forwarding entry (PopTrackerEntry.kt: on to the slot's game server, the room's password
-// added there, only a tracker's packets passed on), and prints each section's state and the tabs the pack switches to on
-// its output, which is read here. Nothing of PopTracker is linked to the gateway or kept in the repository.
+// added there, only a tracker's packets passed on), and prints each section's state, the states of the items the pack's
+// item grids name, and the tabs the pack switches to on its output, which is read here. Nothing of PopTracker is linked to the gateway or kept in the repository.
 
 /** The settings of PopTracker's runs (`gateway.popTracker` in application.yaml). */
 class PopTrackerConfig(
@@ -87,7 +89,8 @@ object AccessibilityLevel {
 
 /**
  * What a PopTracker reported last: its sections by code (`@Location/Section`) and when ([updated]; 0: not yet), the
- * pack's files it loaded, and the tab titles of its last burst of switches ([tabs], in their order; [tabAt]: the last).
+ * pack's files it loaded, the tab titles of its last burst of switches ([tabs], in their order; [tabAt]: the last), and
+ * the items its item grids name by code, those it found ([items]), and when it reported them ([itemsAt]; 0: not yet).
  */
 data class PopTrackerState(
   val sections: Map<String, PopSection>,
@@ -95,6 +98,8 @@ data class PopTrackerState(
   val updated: Long,
   val tabs: List<String> = emptyList(),
   val tabAt: Long = 0,
+  val items: Map<String, PackItemState> = emptyMap(),
+  val itemsAt: Long = 0,
 )
 
 /**
@@ -115,15 +120,54 @@ data class PopTrackerSlot(val key: String, val session: String, val slot: String
 private val FILE_LOADED = Regex("""^Loading (maps|locations|items|layouts) from "(.+)"\.\.\.\s*$""")
 private const val STATE_LINE = "RG-STATE "
 private const val TAB_LINE = "RG-TAB "
+private const val ITEMS_LINE = "RG-ITEMS "
+
+/** The most codes a run copy asks PopTracker about ([itemsLua]), and the most item states taken of its line. */
+internal const val MAX_ITEM_CODES = 4_000
+
+/** The longest item `Icon` kept (longer ones are cut). */
+private const val MAX_ICON = 400
+
+/** The longest item `Type`, badge text or badge text colour kept (longer ones are cut). */
+private const val MAX_ITEM_TEXT = 60
 
 /**
- * [state] with one line of PopTracker's output taken in (its sections' states, a tab it switched to, or a file it
- * loaded) at [now]; `null`: nothing new. A tab within [TAB_BURST_MILLIS] of the last one joins its burst, else starts one.
+ * One item's entry of an `RG-ITEMS` line: `[Type, Active 1/0, CurrentStage, AcquiredCount, Icon, BadgeText,
+ * BadgeTextColor]`; `null` where it isn't a list of seven of those kinds.
+ */
+private fun itemState(value: JsonElement): PackItemState? {
+  val fields = (value as? JsonArray)?.takeIf { it.size == 7 }?.map { it as? JsonPrimitive ?: return null } ?: return null
+  fun text(at: Int, max: Int) = fields[at].takeIf { it.isString }?.content?.take(max)
+  fun number(at: Int) = fields[at].takeIf { !it.isString }?.intOrNull
+  return PackItemState(
+    icon = text(4, MAX_ICON) ?: return null,
+    type = text(0, MAX_ITEM_TEXT) ?: return null,
+    active = (number(1) ?: return null) != 0,
+    stage = number(2) ?: return null,
+    count = number(3) ?: return null,
+    badge = text(5, MAX_ITEM_TEXT) ?: return null,
+    badgeColor = text(6, MAX_ITEM_TEXT) ?: return null,
+  )
+}
+
+/**
+ * [state] with one line of PopTracker's output taken in (its sections' states, its items' states, a tab it switched to,
+ * or a file it loaded) at [now]; `null`: nothing new. A tab within [TAB_BURST_MILLIS] of the last one joins its burst,
+ * else starts one. Of the items' line, an entry that isn't as our Lua writes it is left out, and [MAX_ITEM_CODES] are
+ * taken at most.
  */
 internal fun readPopTrackerLine(line: String, state: PopTrackerState, now: Long): PopTrackerState? {
   FILE_LOADED.matchEntire(line)?.let { match ->
     val file = "${match.groupValues[1]}:${match.groupValues[2]}"
     return if (file in state.files) null else state.copy(files = state.files + file)
+  }
+  if (line.startsWith(ITEMS_LINE)) {
+    val json = runCatching { PackJson.parseToJsonElement(line.removePrefix(ITEMS_LINE)) as? JsonObject }.getOrNull() ?: return null
+    val items = json.entries.asSequence()
+      .mapNotNull { (code, value) -> itemState(value)?.let { code to it } }
+      .take(MAX_ITEM_CODES)
+      .toMap()
+    return state.copy(items = items, itemsAt = now)
   }
   if (line.startsWith(TAB_LINE)) {
     val title = runCatching { PackJson.parseToJsonElement(line.removePrefix(TAB_LINE)) as? JsonPrimitive }.getOrNull()
@@ -166,6 +210,17 @@ internal fun sectionsLua(sections: List<PackSection>): String = buildString {
   append("}\n")
 }
 
+/**
+ * `scripts/rg_items.lua` of a run copy: `RG_ITEMS`, the codes of the items to report (randogeddon.lua), each once, empty
+ * ones left out, [MAX_ITEM_CODES] at most.
+ */
+internal fun itemsLua(items: List<String>): String = buildString {
+  append("-- Written by Randogeddon's gateway: the codes of the items the pack's item grids name (randogeddon.lua)\n")
+  append("RG_ITEMS = {\n")
+  for (code in items.filter { it.isNotEmpty() }.distinct().take(MAX_ITEM_CODES)) append("  ").append(luaString(code)).append(",\n")
+  append("}\n")
+}
+
 private val OUR_LUA: String by lazy {
   requireNotNull(PopTrackerConfig::class.java.getResourceAsStream("/poptracker/randogeddon.lua")) { "poptracker/randogeddon.lua is missing" }
     .use { it.readBytes().toString(Charsets.UTF_8) }
@@ -174,10 +229,13 @@ private val OUR_LUA: String by lazy {
 /**
  * The copy of a pack PopTracker runs on, in [dest] (made anew): every file of the zip [bytes] below its [root], the
  * pack's `scripts/init.lua` (its [variant]'s and the root's) renamed `scripts/rg_pack_init.lua` with ours in its place,
- * the [sections] for ours, and the manifest without its `versions_url` (PopTracker would ask the internet for updates).
- * The zip was checked at its upload (its size, its entries, no path out of it); an entry leading out is skipped even so.
+ * the [sections] and the codes of the [items] to report for ours ([itemsLua]), and the manifest without its
+ * `versions_url` (PopTracker would ask the internet for updates). The zip was checked at its upload (its size, its
+ * entries, no path out of it); an entry leading out is skipped even so.
  */
-internal fun runCopy(bytes: ByteArray, root: String, variant: String, sections: List<PackSection>, dest: Path) {
+internal fun runCopy(
+  bytes: ByteArray, root: String, variant: String, sections: List<PackSection>, dest: Path, items: List<String> = emptyList(),
+) {
   val fresh = dest.resolveSibling("${dest.fileName}.new")
   @OptIn(kotlin.io.path.ExperimentalPathApi::class)
   fresh.deleteRecursively()
@@ -203,6 +261,7 @@ internal fun runCopy(bytes: ByteArray, root: String, variant: String, sections: 
     init.moveTo(scripts.resolve("rg_pack_init.lua"), overwrite = true)
     init.writeText(OUR_LUA)
     scripts.resolve("rg_sections.lua").writeText(sectionsLua(sections))
+    scripts.resolve("rg_items.lua").writeText(itemsLua(items))
   }
   val manifest = fresh.resolve("manifest.json")
   if (manifest.exists()) {

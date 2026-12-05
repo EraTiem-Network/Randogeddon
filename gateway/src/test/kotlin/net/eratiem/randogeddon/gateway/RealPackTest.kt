@@ -2,6 +2,8 @@ package net.eratiem.randogeddon.gateway
 
 import java.io.File
 import kotlin.test.Test
+import net.eratiem.randogeddon.shared.PackItemNode
+import net.eratiem.randogeddon.shared.web.packItemCellCount
 import org.junit.Assume.assumeTrue
 
 /**
@@ -10,7 +12,8 @@ import org.junit.Assume.assumeTrue
  * set to the pack's zip (`REAL_PACK=/path/to/pack.zip ./gradlew :gateway:test --tests '*RealPackTest'`), else it is
  * skipped. Its report goes to `build/real-pack-report.txt` of the module (and to the test's output): per variant the
  * maps (image, size, square size, places), the locations and sections read, the ID table, what of it names no section
- * and its keys' names without a number, the tabs with their maps, and the notes.
+ * and its keys' names without a number, the tabs with their maps, the item grid in counts (items, cells, codes, images,
+ * node kinds of each tree), and the notes.
  *
  * The game's real locations aren't at hand here: a stand-in table of the pack's own ID table's IDs (`L<id>` each)
  * tries the way by ID from end to end. The way by name needs the game's locations (the gateway's own, live).
@@ -58,6 +61,27 @@ class RealPackTest {
       )
       layout.tabs.forEach { out.appendLine("  '${it.title}': ${it.maps.joinToString { m -> "'$m'" }}") }
       out.appendLine("Sections for PopTracker: ${layout.sections.size}, ${layout.sections.count { it.visibility.isNotEmpty() }} with visibility rules")
+      // The item grid, in counts only (no item's name or code)
+      val items = pack.readItems(variant.key)
+      out.appendLine(
+        "Items read: ${items.itemsRead}; grid items ${items.items?.items?.size ?: 0}; cell codes resolved ${items.codesResolved}, " +
+          "not ${items.codesUnresolved}; images wanted ${items.imagesWanted}, found ${items.imagesFound}; item notes ${items.notes.size}",
+      )
+      for ((name, tree) in listOf("compact" to items.items?.compact, "all" to items.items?.all)) {
+        if (tree == null) {
+          out.appendLine("  Tree $name: none")
+          continue
+        }
+        val kinds = sortedMapOf<String, Int>()
+        var blank = 0
+        fun count(node: PackItemNode) {
+          kinds.merge(node.kind.name, 1, Int::plus)
+          blank += node.rows.sumOf { row -> row.count { it < 0 } }
+          node.children.forEach(::count)
+        }
+        count(tree)
+        out.appendLine("  Tree $name: ${packItemCellCount(tree)} item cells, $blank blank cells; nodes ${kinds.entries.joinToString { "${it.key} ${it.value}" }}")
+      }
       // REAL_PACK_RUN: the copy PopTracker runs on, of the first variant, in that folder (to try with PopTracker itself)
       System.getenv("REAL_PACK_RUN")?.ifBlank { null }?.takeIf { variant == pack.variants.first() }?.let { run ->
         runCopy(pack.bytes, pack.root, variant.key, layout.sections, File(run).toPath())
