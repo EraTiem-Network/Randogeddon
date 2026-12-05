@@ -14,6 +14,7 @@ import kotlinx.serialization.json.longOrNull
 import net.eratiem.randogeddon.database.SessionEventStore
 import net.eratiem.randogeddon.server.session.PackCount
 import net.eratiem.randogeddon.server.session.Room
+import net.eratiem.randogeddon.server.session.lastItemsOf
 import net.eratiem.randogeddon.server.util.array
 import net.eratiem.randogeddon.server.util.bool
 import net.eratiem.randogeddon.server.util.int
@@ -44,6 +45,7 @@ import net.eratiem.randogeddon.shared.PersonSummary
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.PlayerStatus
 import net.eratiem.randogeddon.shared.PlayerSummary
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.ReceivedItemView
 import net.eratiem.randogeddon.shared.SentItemView
 import net.eratiem.randogeddon.shared.Summary
@@ -128,6 +130,11 @@ private data class SavedState(
   val handoutsShown: Set<Long> = emptySet(),
   /** The copies hinted by their slot alone (in the tracker's own baseline only, never shown). */
   val slotHints: List<SlotHint> = emptyList(),
+  /**
+   * Each slot's last known pack items, as its PopTracker last reported them (`SessionState.onPackItems`): there after a
+   * restart while no PopTracker runs (since 0.24.11).
+   */
+  val packItems: Map<Int, PopTrackerReport> = emptyMap(),
 )
 
 /**
@@ -523,6 +530,37 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     p.packJudged = null
     p.packReachable = emptySet()
     p.packLive = false
+  }
+
+  /**
+   * What [slot]'s PopTracker reported ([report]: to a viewer or to the tracker's own background question): a running
+   * one's items, where it reported some, are the slot's last known ones from now on ([lastItemsOf]); any other report
+   * leaves the last known as they are (a PopTracker that doesn't run now drops nothing). None for a slot the pack
+   * doesn't count ([packCounts]). Nothing every viewer hears of (no new [version]): only who asks for the items gets
+   * them, and they are kept with the state ([keptJson]) when it is kept next.
+   */
+  fun onPackItems(slot: Int, report: PopTrackerReport) {
+    val p = players[slot]?.takeIf { packCounts(it) } ?: return
+    p.packItems = lastItemsOf(report) ?: return
+  }
+
+  /** [slot]'s last known items ([onPackItems]); `null`: none known, or a slot the pack doesn't count (one still locked). */
+  fun lastPackItems(slot: Int): PopTrackerReport? = players[slot]?.takeIf { packCounts(it) }?.packItems
+
+  /** Every slot's last known items ([lastPackItems]), by slot: for a finished session's archive. */
+  fun lastPackItems(): Map<Int, PopTrackerReport> =
+    players.values.filter { packCounts(it) }.mapNotNull { p -> p.packItems?.let { p.slot to it } }.toMap()
+
+  /**
+   * The last known items of the slots whose game's pack in use ([packs]: game -> the pack's ID) isn't the one they are
+   * of (another pack in use, or none) go, and those of the slots the pack doesn't count ([packCounts]: one still
+   * locked). Nothing every viewer hears of, as [onPackItems].
+   */
+  fun dropPackItemsOtherThan(packs: Map<String, String>) {
+    for (p in players.values) {
+      val pack = p.packItems?.pack ?: continue
+      if (packs[p.game] != pack || !packCounts(p)) p.packItems = null
+    }
   }
 
   /** Progression items [p] received from a location (not the starting inventory, not a cheat's). */
@@ -1344,6 +1382,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       handoutsSent = handoutsSent.toSet(),
       handoutsShown = handoutsShown.toSet(),
       slotHints = slotHints.values.toList(),
+      packItems = lastPackItems(),
     )
   }
 
@@ -1395,6 +1434,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     slotHints.clear()
     data.slotHints.forEach { slotHints[HintKey(it.finder, it.location)] = it }
     since.forEach { (key, hint) -> slotHints.putIfAbsent(key, hint) }
+    // The last items known when it was kept, where none were reported since (never shown of another pack: see the routes)
+    data.packItems.forEach { (s, items) -> players[s]?.let { p -> if (p.packItems == null) p.packItems = items } }
     // The history file had no release times: its feed has them (its last 500 events)
     data.events.filter { it.type == EventType.RELEASE }.forEach { e ->
       e.slot?.let { players[it] }?.let { p -> p.releasedAt = minOf(e.ts, p.releasedAt ?: e.ts) }

@@ -14,6 +14,7 @@ import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeout
 import net.eratiem.randogeddon.shared.ArchivedSession
 import net.eratiem.randogeddon.shared.LockInfo
+import net.eratiem.randogeddon.shared.PackItemState
 import net.eratiem.randogeddon.shared.PackLevel
 import net.eratiem.randogeddon.shared.PackLogic
 import net.eratiem.randogeddon.shared.PackLogicStatus
@@ -203,6 +204,96 @@ class PackLogicsTest {
     // Of another preparation (or pack): it is started anew, the last count stays
     val other = running("@Old Well/Bucket" to PopTrackerSection(6, 1)).copy(pack = "meadow_pack-1.3.0")
     assertEquals(PackCount.Kept, packCountOf(other, pack, setOf("Bucket")))
+  }
+
+  /** Items' states as PopTracker reports them, by their [codes], each with an image of its own. */
+  private fun items(vararg codes: String) = codes.associateWith { PackItemState("images/$it.png", "toggle", active = true) }
+
+  @Test
+  fun `with the items asked for, a running PopTracker's are now's, with any other status the last known of this pack`() {
+    val report = running().copy(items = items("lamp", "rope"), itemsAt = 2_000)
+    val last = PopTrackerReport(PackLogicStatus.RUNNING, pack.id, items = items("lamp"), itemsAt = 1_000)
+    // Not asked for: none, the answer as before
+    assertNull(packLogicOf(report, pack, setOf("Bucket"), last = last).items)
+    packLogicOf(report, pack, setOf("Bucket"), items = true, last = last).let {
+      assertEquals(items("lamp", "rope"), it.items)
+      assertEquals(2_000L, it.itemsAt)
+    }
+    // Asked for while no PopTracker reports: the last known and when they were reported; none known, none
+    for (status in PackLogicStatus.entries - PackLogicStatus.RUNNING - PackLogicStatus.SLOT_LOCKED) {
+      val stopped = PopTrackerReport(status, pack.id)
+      assertEquals(
+        PackLogic(status, items = items("lamp"), itemsAt = 1_000), packLogicOf(stopped, pack, setOf("Bucket"), true, last), "$status",
+      )
+      assertEquals(PackLogic(status), packLogicOf(stopped, pack, setOf("Bucket"), items = true), "$status")
+    }
+    // A slot still locked: none, also none last known
+    assertEquals(
+      PackLogic(PackLogicStatus.SLOT_LOCKED),
+      packLogicOf(PopTrackerReport(PackLogicStatus.SLOT_LOCKED), pack, setOf("Bucket"), true, last),
+    )
+    // Another preparation running: starting, with the last known
+    assertEquals(
+      PackLogic(PackLogicStatus.STARTING, items = items("lamp"), itemsAt = 1_000),
+      packLogicOf(report.copy(pack = "meadow_pack-1.3.0"), pack, emptySet(), true, last),
+    )
+    // The last known of another pack than the one in use: none
+    val other = last.copy(pack = "meadow_pack-1.1.0")
+    assertEquals(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING), PackLogic(PackLogicStatus.SERVER_NOT_RUNNING).withLastItems(other, pack))
+  }
+
+  @Test
+  fun `the items kept are a running PopTracker's of its pack, at most 4000, their texts cut as the gateway cuts them`() {
+    // None reported, not running, no pack named: nothing to keep
+    assertNull(lastItemsOf(running()))
+    assertNull(lastItemsOf(PopTrackerReport(PackLogicStatus.SERVER_NOT_RUNNING, pack.id, items = items("lamp"))))
+    assertNull(lastItemsOf(PopTrackerReport(PackLogicStatus.RUNNING, items = items("lamp"))))
+    // Only the pack, the items and when (the report's time where the items have none of their own)
+    assertEquals(
+      PopTrackerReport(PackLogicStatus.RUNNING, pack.id, items = items("lamp"), itemsAt = 1_234),
+      lastItemsOf(running("@Old Well/Bucket" to PopTrackerSection(6, 1), tabs = listOf("World")).copy(items = items("lamp"))),
+    )
+    assertEquals(5_000L, lastItemsOf(running().copy(items = items("lamp"), itemsAt = 5_000))?.itemsAt)
+    val many = (1..4_100).associate { "item$it" to PackItemState("images/item.png") }
+    assertEquals(MAX_PACK_ITEMS, lastItemsOf(running().copy(items = many))?.items?.size)
+    val long = mapOf(
+      "x".repeat(401) to PackItemState("images/x.png"),
+      "lamp" to PackItemState("i".repeat(500), "t".repeat(70), badge = "b".repeat(61), badgeColor = "c".repeat(61)),
+    )
+    val cut = lastItemsOf(running().copy(items = long))?.items.orEmpty()
+    assertEquals(setOf("lamp"), cut.keys)
+    val lamp = cut.getValue("lamp")
+    assertEquals(listOf(400, 60, 60, 60), listOf(lamp.icon.length, lamp.type.length, lamp.badge.length, lamp.badgeColor.length))
+    // Nothing to cut: the very same
+    val few = items("lamp", "rope")
+    assertTrue(cutItems(few) === few)
+  }
+
+  @Test
+  fun `each answer of the gateway, a viewer's or the background's, is heard once, a kept one or none isn't`() = runBlocking<Unit> {
+    var now = 10_000L
+    var gone = false
+    val heard = mutableListOf<String>()
+    val logics = PackLogics(
+      { _, _, background ->
+        if (gone) error("The gateway can't be reached")
+        running(tabs = listOf(if (background) "background" else "viewer"))
+      },
+      { now },
+      onReport = { id, slot, report -> heard += "$id/$slot/${report.tabs.single()}" },
+    )
+    logics.report("brave-otter", 1)
+    logics.report("brave-otter", 1)
+    logics.report("brave-otter", 1, background = true)
+    assertEquals(listOf("brave-otter/1/viewer", "brave-otter/1/background"), heard)
+    // No answer: nothing heard
+    now += 1_000
+    gone = true
+    assertEquals(PackLogicStatus.GATEWAY_UNAVAILABLE, logics.report("brave-otter", 1).status)
+    assertEquals(2, heard.size)
+    // One that fails to hear it still gets its answer
+    val deaf = PackLogics({ _, _, _ -> running() }, onReport = { _, _, _ -> error("The state is gone") })
+    assertEquals(PackLogicStatus.RUNNING, deaf.report("brave-otter", 1).status)
   }
 
   @Test
