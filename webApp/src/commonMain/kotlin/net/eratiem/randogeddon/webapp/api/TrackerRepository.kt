@@ -46,6 +46,9 @@ interface SessionSource {
 
   /** Point hints are (or were) in play: the slot view shows hint points then. */
   val pointHints: Boolean
+
+  /** The session's path in the API, under which its range routes are (`…/events`, `…/player/{slot}/checks`); `null`: none. */
+  val base: String? get() = null
 }
 
 /** A slot's map from its game's tracker pack: there, none in use for its game, or not to be had now (asked again later). */
@@ -148,6 +151,8 @@ class TrackerRepository(private val scope: CoroutineScope) : SessionSource {
     _selected.value = id
     if (id != null) openStream(id)
   }
+
+  override val base: String? get() = _selected.value?.let { "api/sessions/${it.pathSegment()}" }
 
   override suspend fun player(slot: Int): PlayerDetail? {
     val id = _selected.value ?: return null

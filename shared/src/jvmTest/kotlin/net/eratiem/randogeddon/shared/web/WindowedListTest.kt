@@ -174,6 +174,20 @@ class WindowedListTest {
   }
 
   @Test
+  fun `a refresh asks again for the rows shown, keeping the length and the heights`() {
+    val list = WindowedList<String>(batch = 10)
+    list.fill(0, 30, 1000)
+    list.measured(25, 90f)
+    val old = list.next(0, 60)!!
+    list.refresh()
+    assertEquals(1000, list.total)
+    assertEquals(0, list.loaded)
+    assertEquals(90f, list.height(25))
+    assertFalse(list.received(old, 1000, old.from, listOf("x")))
+    assertEquals(20, list.next(20, 30)!!.from)
+  }
+
+  @Test
   fun `a failed range may be asked for again`() {
     val list = WindowedList<String>(batch = 10)
     val request = list.next(0, 5)!!

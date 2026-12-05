@@ -1,5 +1,11 @@
 package net.eratiem.randogeddon.webapp.dashboard
 
+import net.eratiem.randogeddon.shared.EventRange
+import net.eratiem.randogeddon.shared.FeedKind
+import net.eratiem.randogeddon.webapp.api.loadRange
+import net.eratiem.randogeddon.webapp.ui.RangeAnswer
+import net.eratiem.randogeddon.webapp.ui.WindowedColumn
+import net.eratiem.randogeddon.webapp.ui.WindowedRows
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -48,7 +54,6 @@ import net.eratiem.randogeddon.webapp.ui.HoverRow
 import net.eratiem.randogeddon.webapp.ui.Icon
 import net.eratiem.randogeddon.webapp.ui.IconButton
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
-import net.eratiem.randogeddon.webapp.ui.Paged
 import net.eratiem.randogeddon.webapp.ui.Pill
 import net.eratiem.randogeddon.webapp.ui.Selectable
 import net.eratiem.randogeddon.webapp.ui.TwoColumns
@@ -104,6 +109,18 @@ fun PersonDialog(
       listOfNotNull(e.playerName, e.senderName, e.receiverName, e.finderName).any { it in worldNames }
     }
   }
+
+  // Its activity by ranges from the server (all the feed keeps), the newest on top as they come
+  val base = repository.base
+  val slots = worlds.map { it.slot }
+  val activityRows = remember(base, slots) {
+    base?.let { b ->
+      WindowedRows { from, count ->
+        loadRange("$b/events?slots=${slots.joinToString(",")}", from, count, "", EventRange.serializer()) { RangeAnswer(it.total, it.from, it.events) }
+      }
+    }
+  }
+  LiveEvents(activityRows, s.events, slots.toSet(), FeedKind.ALL, "")
 
   // A world opens inside this dialog (with a back button): two dialogs on top of each other don't work on the web
   var openWorld by remember(name) { mutableStateOf<Int?>(null) }
@@ -170,7 +187,7 @@ fun PersonDialog(
               Spacer(Modifier.height(10.dp))
               DialogSection(t.dialogs.openHints(person.name, openHints.size))
               if (openHints.isEmpty()) Txt(t.dialogs.none, size = 13.sp, color = p.muted)
-              Paged(openHints, 20) { h ->
+              WindowedColumn(openHints) { h ->
                 Column(Modifier.fillMaxWidth().padding(vertical = 5.dp)) {
                   Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Column(Modifier.weight(1f)) { ItemText(h.itemName, h.itemFlags, key = KeyNames.isKey(h.itemName)) }
@@ -190,7 +207,7 @@ fun PersonDialog(
           val right: @Composable ColumnScope.() -> Unit = {
             DialogSection(t.dialogs.connections(sessions.size))
             if (sessions.isEmpty()) Txt(t.dialogs.noClientYet, size = 13.sp, color = p.muted)
-            Paged(sessions, 20) { (world, c) ->
+            WindowedColumn(sessions) { (world, c) ->
               Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Dot(if (c.end == null) p.ok else p.muted, 7.dp)
@@ -207,8 +224,12 @@ fun PersonDialog(
             }
             Spacer(Modifier.height(10.dp))
             DialogSection(t.dialogs.recentActivity)
-            if (activity.isEmpty()) Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
-            Paged(activity, 25) { FeedRow(it) }
+            val nothing: @Composable () -> Unit = { Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted) }
+            when {
+              activityRows != null -> WindowedColumn(activityRows, empty = nothing) { FeedRow(it) }
+              activity.isEmpty() -> nothing()
+              else -> WindowedColumn(activity) { FeedRow(it) }
+            }
           }
           TwoColumns(twoColumns, 18.dp, left, right)
         }

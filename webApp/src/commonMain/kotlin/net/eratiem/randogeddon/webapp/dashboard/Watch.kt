@@ -41,6 +41,8 @@ import net.eratiem.randogeddon.webapp.ui.card
 fun WatchApp(token: String) {
   val scope = rememberCoroutineScope()
   val repository = remember(token) { WatchRepository(scope, token) }
+  // The feed's events by ranges under the share link's path
+  FeedSource.watchBase = repository.base
   DisposableEffect(repository) {
     // A login form left open by the tracker doesn't belong here
     Platform.hideLogin()

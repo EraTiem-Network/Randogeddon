@@ -26,7 +26,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import net.eratiem.randogeddon.shared.CheckRange
 import net.eratiem.randogeddon.shared.PlayerDetail
+import net.eratiem.randogeddon.shared.ReceivedItemRange
+import net.eratiem.randogeddon.shared.ReceivedItemView
+import net.eratiem.randogeddon.shared.SentItemRange
+import net.eratiem.randogeddon.shared.SentItemView
+import net.eratiem.randogeddon.webapp.api.loadRange
+import net.eratiem.randogeddon.webapp.ui.RangeAnswer
+import net.eratiem.randogeddon.webapp.ui.WindowedColumn
+import net.eratiem.randogeddon.webapp.ui.WindowedRows
 import net.eratiem.randogeddon.shared.PlayerSummary
 import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.i18n.decimal
@@ -51,7 +60,6 @@ import net.eratiem.randogeddon.webapp.ui.Icon
 import net.eratiem.randogeddon.webapp.ui.IconButton
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
 import net.eratiem.randogeddon.webapp.ui.PageButton
-import net.eratiem.randogeddon.webapp.ui.Paged
 import net.eratiem.randogeddon.webapp.ui.Selectable
 import net.eratiem.randogeddon.webapp.ui.Tip
 import net.eratiem.randogeddon.webapp.ui.TwoColumns
@@ -107,6 +115,33 @@ fun WorldDetail(
   val listedAvailable = remember(detail) { detail?.let(::shownAvailable).orEmpty() }
   val listedSet = remember(listedAvailable) { listedAvailable.toSet() }
   val rest = remember(detail, listedSet) { detail?.missing?.filter { it !in listedSet }.orEmpty() }
+  // The long lists by ranges from the server, searched there as a whole; asked again where shown on each change
+  val base = repository.base
+  fun checks(list: String) = base?.let { b ->
+    WindowedRows { from, count ->
+      loadRange("$b/player/$slot/checks?list=$list", from, count, checksQuery, CheckRange.serializer()) { RangeAnswer(it.total, it.from, it.checks) }
+    }
+  }
+  val availableRows = remember(slot, base, checksQuery) { checks("available") }
+  val restRows = remember(slot, base, checksQuery) { checks("missing") }
+  val sentRows = remember(slot, base, itemsQuery) {
+    base?.let { b ->
+      WindowedRows { from, count ->
+        loadRange("$b/player/$slot/items?list=sent", from, count, itemsQuery, SentItemRange.serializer()) { RangeAnswer(it.total, it.from, it.items) }
+      }
+    }
+  }
+  val receivedRows = remember(slot, base, itemsQuery) {
+    base?.let { b ->
+      WindowedRows { from, count ->
+        loadRange("$b/player/$slot/items?list=received", from, count, itemsQuery, ReceivedItemRange.serializer()) { RangeAnswer(it.total, it.from, it.items) }
+      }
+    }
+  }
+  val firstChange = remember(slot) { changed }
+  LaunchedEffect(changed) {
+    if (changed != firstChange) listOfNotNull(availableRows, restRows, sentRows, receivedRows).forEach { it.refresh() }
+  }
   // The map's size: larger than its panel it lies over the whole window, and at its largest the page is in full
   // screen. Esc leaves full screen past the page: the map stays over the window then
   var mapSize by remember(slot) { mutableStateOf(MapSize.PANEL) }
@@ -195,11 +230,7 @@ fun WorldDetail(
               // The heading's space below it, so that the mark stands beside its text
               Box(Modifier.padding(bottom = 8.dp)) { Tip(packTip) { DrawnIcon(Icon.MAP, rowColor, 12.dp) } }
             } else DialogSection(t.dialogs.availableChecks(listedAvailable.size))
-            when {
-              d.available == null && !byPack -> Txt(t.dialogs.availableUnknown, size = 13.sp, color = p.muted)
-              shown.isEmpty() -> Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
-            }
-            Paged(shown, 50, reset = checksQuery) { location ->
+            val availableRow: @Composable (String) -> Unit = { location ->
               ListRow {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                   Tip(if (byPack) packTip else t.dashboard.availableTip) { DrawnIcon(Icon.SIGNPOST, rowColor, 12.dp) }
@@ -207,13 +238,23 @@ fun WorldDetail(
                 }
               }
             }
+            when {
+              d.available == null && !byPack -> Txt(t.dialogs.availableUnknown, size = 13.sp, color = p.muted)
+              availableRows != null -> WindowedColumn(availableRows, empty = { Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted) }, row = availableRow)
+              shown.isEmpty() -> Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
+              else -> WindowedColumn(shown, row = availableRow)
+            }
           }, {
             // The rest of its remaining checks
             val shown = rest.filter(matches)
             DialogSection(t.dialogs.remainingChecks(rest.size))
-            if (d.missing.isEmpty()) Txt(t.dialogs.allDone, size = 13.sp, color = p.ok)
-            else if (shown.isEmpty()) Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
-            Paged(shown, 50, reset = checksQuery) { location -> ListRow { Txt(location, size = 13.sp) } }
+            val restRow: @Composable (String) -> Unit = { location -> ListRow { Txt(location, size = 13.sp) } }
+            when {
+              d.missing.isEmpty() -> Txt(t.dialogs.allDone, size = 13.sp, color = p.ok)
+              restRows != null -> WindowedColumn(restRows, empty = { Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted) }, row = restRow)
+              shown.isEmpty() -> Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
+              else -> WindowedColumn(shown, row = restRow)
+            }
           })
         }
         WorldTab.MAP -> {
@@ -228,8 +269,7 @@ fun WorldDetail(
               itemsQuery.isBlank() || "${it.item} ${it.to} ${it.location}".contains(itemsQuery, ignoreCase = true)
             }
             DialogSection(t.dialogs.sentItems(d.sentItems.size))
-            if (shown.isEmpty()) Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
-            Paged(shown, 50, reset = itemsQuery) { i ->
+            val sentRow: @Composable (SentItemView) -> Unit = { i ->
               ListRow {
                 Txt(buildAnnotatedString {
                   withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = p.item(i.flags))) { append(i.item) }
@@ -237,13 +277,17 @@ fun WorldDetail(
                 }, size = 13.sp)
               }
             }
+            when {
+              sentRows != null -> WindowedColumn(sentRows, empty = { Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted) }, row = sentRow)
+              shown.isEmpty() -> Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
+              else -> WindowedColumn(shown, row = sentRow)
+            }
           }, {
             val shown = d.items.asReversed().filter {
               itemsQuery.isBlank() || "${it.item} ${it.from} ${it.location}".contains(itemsQuery, ignoreCase = true)
             }
             DialogSection(t.dialogs.receivedItems(d.items.size))
-            if (shown.isEmpty()) Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
-            Paged(shown, 50, reset = itemsQuery) { i ->
+            val receivedRow: @Composable (ReceivedItemView) -> Unit = { i ->
               ListRow {
                 Txt(buildAnnotatedString {
                   withStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = p.item(i.flags))) { append(i.item) }
@@ -253,12 +297,17 @@ fun WorldDetail(
                 }, size = 13.sp)
               }
             }
+            when {
+              receivedRows != null -> WindowedColumn(receivedRows, empty = { Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted) }, row = receivedRow)
+              shown.isEmpty() -> Txt(t.dialogs.nothingYet, size = 13.sp, color = p.muted)
+              else -> WindowedColumn(shown, row = receivedRow)
+            }
           })
         }
         WorldTab.CONNECTIONS -> Column {
           DialogSection(t.dialogs.connections(d.sessions.size))
           if (d.sessions.isEmpty()) Txt(t.dialogs.noClientYet, size = 13.sp, color = p.muted)
-          Paged(d.sessions.asReversed(), 20) { c ->
+          WindowedColumn(d.sessions.asReversed()) { c ->
             ListRow {
               Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Dot(if (c.end == null) p.ok else p.muted, 7.dp)

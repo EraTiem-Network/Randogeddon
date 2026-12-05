@@ -46,7 +46,9 @@ import net.eratiem.randogeddon.webapp.ui.ListingState
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
 import net.eratiem.randogeddon.webapp.ui.Mono
 import net.eratiem.randogeddon.webapp.ui.Pill
-import net.eratiem.randogeddon.webapp.ui.RangePager
+import net.eratiem.randogeddon.webapp.ui.RangeAnswer
+import net.eratiem.randogeddon.webapp.ui.WindowedColumnIndexed
+import net.eratiem.randogeddon.webapp.ui.WindowedRows
 import net.eratiem.randogeddon.webapp.ui.SearchAndFilter
 import net.eratiem.randogeddon.webapp.ui.Section
 import net.eratiem.randogeddon.webapp.ui.Txt
@@ -60,34 +62,38 @@ private const val PATHS = 50
 
 /**
  * A list of the spoiler log that the tracker filters and pages (a big seed's is too long for a browser): which slot
- * and what text it is narrowed to, and which rows ([state]), and the page shown ([page]: `null` while the first one
+ * and what text it is narrowed to, and which rows ([state]), and its rows as a windowed list ([rows]; the first answer
  * loads).
  */
-private class Listing<T>(val state: ListingState<String?>, val page: T?, val problem: String?)
+private class Listing<R>(val state: ListingState<String?>, val rows: WindowedRows<R>, val problem: String?)
 
 /**
- * The [path] list of session [id]'s spoiler log, [count] at a time: asked for again when the slot, the search (a
- * moment after the last key) or the page changes; a new slot or search starts at its first page.
+ * The [path] list of session [id]'s spoiler log as a windowed list, [count] rows a range ([rows]: an answer's rows):
+ * asked for anew when the slot or the search (a moment after the last key) changes.
  */
 @Composable
-private fun <T> rememberListing(id: String, path: String, count: Int, decode: (String) -> T): Listing<T> {
+private fun <T, R> rememberListing(id: String, path: String, count: Int, decode: (String) -> T, rows: (T) -> RangeAnswer<R>): Listing<R> {
   val state = rememberListingState(id, null as String?, SpoilerFindings.MAX_QUERY)
-  var page by remember(id) { mutableStateOf<T?>(null) }
   var problem by remember(id) { mutableStateOf<String?>(null) }
   val q = state.needle
   val slot = state.filter
-  val from = state.from
-  LaunchedEffect(id, slot, q, from) {
-    // Typing on restarts this: only what stays for a moment is asked for
+  // Typing on restarts this: only what stays for a moment is asked for
+  var settled by remember(id) { mutableStateOf(q) }
+  LaunchedEffect(q) {
     if (q.isNotEmpty()) delay(SEARCH_DELAY_MS)
-    val url = "api/sessions/${id.pathSegment()}/spoiler/$path?from=$from&count=$count" +
-      (slot?.let { "&slot=${it.percentEncoded()}" } ?: "") + (if (q.isEmpty()) "" else "&q=${q.percentEncoded()}")
-    when (val answer = call("GET", url, null, decode)) {
-      is Answer.Ok -> { page = answer.value; problem = null }
-      is Answer.Failed -> problem = answer.message
+    settled = q
+  }
+  val windowed = remember(id, slot, settled) {
+    WindowedRows(count) { from, n ->
+      val url = "api/sessions/${id.pathSegment()}/spoiler/$path?from=$from&count=$n" +
+        (slot?.let { "&slot=${it.percentEncoded()}" } ?: "") + (if (settled.isEmpty()) "" else "&q=${settled.percentEncoded()}")
+      when (val answer = call("GET", url, null, decode)) {
+        is Answer.Ok -> { problem = null; rows(answer.value) }
+        is Answer.Failed -> { problem = answer.message; null }
+      }
     }
   }
-  return Listing(state, page, problem)
+  return Listing(state, windowed, problem)
 }
 
 /** A listing's search and its slot ([search]: the search field's width, or the whole line's on a phone). */
@@ -190,26 +196,27 @@ internal fun SpoilerSettingsView(id: String, narrow: Boolean) {
 internal fun SpoilerPlacementsView(id: String, slots: List<String>, narrow: Boolean) {
   val p = LocalPalette.current
   val t = LocalTexts.current
-  val listing = rememberListing(id, "placements", PLACEMENTS) { ApiJson.decodeFromString(SpoilerPlacements.serializer(), it) }
+  val listing = rememberListing(id, "placements", PLACEMENTS, { ApiJson.decodeFromString(SpoilerPlacements.serializer(), it) }) {
+    RangeAnswer(it.total, it.from, it.placements)
+  }
   Section(t.spoiler.placements, subtitle = t.spoiler.placementsSubtitle, actions = {
     if (!narrow) ListingSearch(listing, slots, t.spoiler.searchSteps, Modifier.width(220.dp))
   }) {
     if (narrow) ListingSearch(listing, slots, t.spoiler.searchSteps, Modifier.fillMaxWidth())
     listing.problem?.let { Txt(it, size = 12.5.sp, color = p.trap) }
     Column(Modifier.fillMaxWidth().card(p)) {
-      val page = listing.page
+      val total = listing.rows.total
       when {
-        page == null -> if (listing.problem == null) Txt(t.dialogs.loading, color = p.muted, modifier = Modifier.padding(16.dp))
-        page.placements.isEmpty() -> Txt(t.common.nothingFound, color = p.muted, modifier = Modifier.padding(16.dp))
+        total == null -> if (listing.problem == null) Txt(t.dialogs.loading, color = p.muted, modifier = Modifier.padding(16.dp))
+        total == 0 -> Txt(t.common.nothingFound, color = p.muted, modifier = Modifier.padding(16.dp))
         else -> {
           Column(Modifier.fillMaxWidth().padding(horizontal = if (narrow) 8.dp else 16.dp, vertical = 10.dp)) {
             if (!narrow) StepHeader()
-            page.placements.forEachIndexed { j, placement ->
+            WindowedColumnIndexed(listing.rows, maxHeight = 600.dp) { j, placement ->
               val step = Step(placement.item, placement.receiver, placement.location, placement.finder, placement.checked)
               if (narrow) StepCard(step, odd = j % 2 == 1) else StepRow(step, odd = j % 2 == 1)
             }
           }
-          RangePager(page.from, page.placements.size, page.total, PLACEMENTS) { listing.state.go(it) }
         }
       }
     }
@@ -225,10 +232,12 @@ internal fun SpoilerPlacementsView(id: String, slots: List<String>, narrow: Bool
 internal fun SpoilerPathsView(id: String, slots: List<String>, narrow: Boolean) {
   val p = LocalPalette.current
   val t = LocalTexts.current
-  val listing = rememberListing(id, "paths", PATHS) { ApiJson.decodeFromString(SpoilerPaths.serializer(), it) }
-  val page = listing.page
+  val listing = rememberListing(id, "paths", PATHS, { ApiJson.decodeFromString(SpoilerPaths.serializer(), it) }) {
+    RangeAnswer(it.total, it.from, it.paths)
+  }
+  val total = listing.rows.total
   // Folded at first; which ones are unfolded is forgotten with the page
-  var open by remember(page) { mutableStateOf(emptySet<Int>()) }
+  var open by remember(listing.rows) { mutableStateOf(emptySet<Int>()) }
   Section(t.spoiler.paths, subtitle = t.spoiler.pathsSubtitle, actions = {
     if (!narrow) ListingSearch(listing, slots, t.spoiler.searchPaths, Modifier.width(220.dp))
   }) {
@@ -236,10 +245,10 @@ internal fun SpoilerPathsView(id: String, slots: List<String>, narrow: Boolean) 
     listing.problem?.let { Txt(it, size = 12.5.sp, color = p.trap) }
     Column(Modifier.fillMaxWidth().card(p)) {
       when {
-        page == null -> if (listing.problem == null) Txt(t.dialogs.loading, color = p.muted, modifier = Modifier.padding(16.dp))
-        page.paths.isEmpty() -> Txt(t.common.nothingFound, color = p.muted, modifier = Modifier.padding(16.dp))
+        total == null -> if (listing.problem == null) Txt(t.dialogs.loading, color = p.muted, modifier = Modifier.padding(16.dp))
+        total == 0 -> Txt(t.common.nothingFound, color = p.muted, modifier = Modifier.padding(16.dp))
         else -> {
-          page.paths.forEachIndexed { i, path ->
+          WindowedColumnIndexed(listing.rows, maxHeight = 600.dp) { i, path ->
             if (i > 0) Divider()
             FoldRow(i in open, { open = if (i in open) open - i else open + i }, narrow) {
               SlotTag(path.slot)
@@ -262,7 +271,6 @@ internal fun SpoilerPathsView(id: String, slots: List<String>, narrow: Boolean) 
               }
             }
           }
-          RangePager(page.from, page.paths.size, page.total, PATHS) { listing.state.go(it) }
         }
       }
     }

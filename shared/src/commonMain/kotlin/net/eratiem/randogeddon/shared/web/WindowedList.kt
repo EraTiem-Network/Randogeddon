@@ -155,6 +155,18 @@ class WindowedList<T>(
     version++
   }
 
+  /**
+   * The list changed on the server (a slot's new state): the rows are asked for again where they are shown, while its
+   * length and heights stay, so that it doesn't move; answers asked for before are dropped.
+   */
+  fun refresh() {
+    rows.clear()
+    pending = null
+    shift = 0
+    generation++
+    version++
+  }
+
   /** Starts afresh (a new filter or search): nothing loaded, the total not known, answers asked for before dropped. */
   fun reset() {
     rows.clear()
