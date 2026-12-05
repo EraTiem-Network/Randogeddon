@@ -37,6 +37,8 @@ interface TrackerPackTexts {
   /** The game's checks couldn't be counted (its locations weren't read: the notes say why). */
   val notCounted: String
   fun maps(n: Int, images: Int): String
+  /** How many item cells its item grid has in its compact layout and in all of its main one (only those above 0). */
+  fun itemGrid(compact: Int, all: Int): String
   val inUse: String
   val inUseTip: String
   fun notes(n: Int): String
@@ -86,6 +88,14 @@ internal object EnglishTrackerPacks : TrackerPackTexts {
     n == 1 && images == 1 -> "1 map"
     images == n -> "$n maps"
     else -> "$n maps, $images with an image"
+  }
+  override fun itemGrid(compact: Int, all: Int): String {
+    val items = { n: Int -> if (n == 1) "1 item" else "$n items" }
+    return "Item grid: " + when {
+      compact > 0 && all > 0 -> "${items(compact)} in the compact layout, $all in all"
+      compact > 0 -> "${items(compact)} in the compact layout"
+      else -> "${items(all)} in all"
+    }
   }
   override val inUse = "in use"
   override val inUseTip = "Its maps are shown for its game's slots. Switching it on confirms its game, and switches off " +
@@ -138,6 +148,14 @@ internal object GermanTrackerPacks : TrackerPackTexts {
     n == 1 && images == 1 -> "1 Karte"
     images == n -> "$n Karten"
     else -> "$n Karten, $images mit Bild"
+  }
+  override fun itemGrid(compact: Int, all: Int): String {
+    val items = { n: Int -> if (n == 1) "1 Item" else "$n Items" }
+    return "Item-Raster: " + when {
+      compact > 0 && all > 0 -> "${items(compact)} im kompakten Layout, $all insgesamt"
+      compact > 0 -> "${items(compact)} im kompakten Layout"
+      else -> "${items(all)} insgesamt"
+    }
   }
   override val inUse = "in Gebrauch"
   override val inUseTip = "Seine Karten werden für die Slots seines Spiels gezeigt. Das Einschalten bestätigt sein Spiel und " +

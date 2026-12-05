@@ -5,8 +5,9 @@ import kotlinx.serialization.Serializable
 // A tracker pack is a PopTracker pack (a zip) an Administrator uploaded for a game: its maps and where its locations
 // are on them, read as data. Its own logic (its access rules, its Lua) is never run by Randogeddon itself: only
 // PopTracker runs it, as a program of its own in the gateway (PackLogic.kt). The gateway keeps each pack under
-// `trackerpacks/<id>/` of its data directory (the zip, the map images of the variant in use, and `pack.json`: a
-// [PreparedPack]); the tracker reads those files to hand a slot its map.
+// `trackerpacks/<id>/` of its data directory (the zip, the map images of the variant in use, the sheets of its item
+// images, and `pack.json`: a [PreparedPack]); the tracker reads those files to hand a slot its map and its item grid
+// (PackItems.kt).
 
 /** One place on a pack's map: a square that stands for one of the pack's locations, with that location's checks. */
 @Serializable
@@ -26,7 +27,8 @@ data class PackPlace(
 
 /**
  * `GET /api/sessions/{id}/player/{slot}/pack`: the map of the tracker pack in use for the slot's game; 404 when its game
- * has none in use. Its places only with the checks the slot really has (a place left without one isn't there).
+ * has none in use. Its places only with the checks the slot really has (a place left without one isn't there). Since
+ * 0.24.11 also the pack's item grid ([items]), its sheets at `api/sessions/{id}/player/{slot}/pack/items/{n}`.
  */
 @Serializable
 data class SlotPackMap(
@@ -37,6 +39,12 @@ data class SlotPackMap(
   val maps: List<PackMapView> = emptyList(),
   /** The slot's locations (checked ones too) no place on any map stands for, sorted: "not on this map". */
   val unplaced: List<String> = emptyList(),
+  /**
+   * The pack's item grid ([PreparedPack.items]), each of its sheets' [PackSheet.file] the image's path relative to the
+   * page (`api/sessions/{id}/player/{slot}/pack/items/{n}`, `n` its index); `null`: the pack has none (no item layout,
+   * or prepared by a reader before 5). How each item looks now comes with the pack's logic ([PackLogic.items]).
+   */
+  val items: PackItems? = null,
 )
 
 /** One map of a [SlotPackMap]. */
@@ -92,7 +100,7 @@ data class PreparedMap(
 /**
  * A tracker pack as the gateway prepared it (`trackerpacks/<id>/pack.json`): what its manifest says, its assignment
  * (the game, the variant, whether it is in use), the maps of that variant with their places and checks, the counts,
- * what wasn't taken, and which of its tabs shows which maps.
+ * what wasn't taken, which of its tabs shows which maps, and its item grid.
  */
 @Serializable
 data class PreparedPack(
@@ -142,6 +150,12 @@ data class PreparedPack(
    * first. Empty: none matched, or a reader before 4.
    */
   val checkSections: Map<String, String> = emptyMap(),
+  /**
+   * The pack's item grid: its broadcast layout and the item content of its main layout, the items their cells name,
+   * the sheets of their images (files in the pack's directory) and what `@disabled` stands for. `null`: a reader before
+   * 5, or no layout of the pack has an item.
+   */
+  val items: PackItems? = null,
 )
 
 /**
@@ -180,6 +194,12 @@ data class TrackerPackInfo(
   val notes: List<String> = emptyList(),
   val size: Long = 0,
   val uploadedAt: Long = 0,
+  /**
+   * How many item cells (not blank) its item grid's layouts have: the broadcast layout ([PackItems.compact]) and the
+   * main one's item content ([PackItems.all]); 0: none (or a reader before 5).
+   */
+  val itemsCompact: Int = 0,
+  val itemsAll: Int = 0,
 )
 
 /** `GET /api/admin/trackerpacks`: the packs, and the games they can be for (of [release], the newest). */
