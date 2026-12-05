@@ -121,7 +121,7 @@ import net.eratiem.randogeddon.webapp.ui.Icon
 import net.eratiem.randogeddon.webapp.ui.IconButton
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
 import net.eratiem.randogeddon.webapp.ui.PageButton
-import net.eratiem.randogeddon.webapp.ui.Paged
+import net.eratiem.randogeddon.webapp.ui.WindowedColumn
 import net.eratiem.randogeddon.webapp.ui.Palette
 import net.eratiem.randogeddon.webapp.ui.Select
 import net.eratiem.randogeddon.webapp.ui.Tip
@@ -618,7 +618,7 @@ private fun PackMap(
           Column((if (large) Modifier.fillMaxWidth().weight(1f).scrolling() else Modifier.fillMaxWidth()).padding(top = if (tabs) 10.dp else 0.dp)) {
             Txt(t.dialogs.mapImageMissing, size = 13.sp, color = p.muted, modifier = Modifier.padding(bottom = 6.dp))
             val listed = map.places.indices.filter(shown)
-            Paged(listed, 20, reset = state.filter to index) { i -> PlaceRow(map.places[i], missing, available, used, sent) }
+            WindowedColumn(listed) { i -> PlaceRow(map.places[i], missing, available, used, sent) }
           }
         } else {
           // The frame: in the panel as tall as the image at its width (within bounds), over the window all there is
@@ -1004,7 +1004,7 @@ private fun UnplacedChecks(
       (if (large) Modifier.heightIn(max = 220.dp).scrolling() else Modifier).fillMaxWidth().padding(horizontal = 12.dp),
       verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-      Paged(listed, 50) { check ->
+      WindowedColumn(listed) { check ->
         checkState(check, missing, available, pack)?.let { CheckLine(check, it, found[check]) }
       }
     }

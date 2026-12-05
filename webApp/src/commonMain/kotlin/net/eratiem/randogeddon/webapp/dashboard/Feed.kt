@@ -1,5 +1,13 @@
 package net.eratiem.randogeddon.webapp.dashboard
 
+import net.eratiem.randogeddon.shared.EventRange
+import net.eratiem.randogeddon.shared.FeedKind
+import net.eratiem.randogeddon.shared.feedOf
+import net.eratiem.randogeddon.shared.web.pathSegment
+import net.eratiem.randogeddon.webapp.api.loadRange
+import net.eratiem.randogeddon.webapp.ui.RangeAnswer
+import net.eratiem.randogeddon.webapp.ui.WindowedColumn
+import net.eratiem.randogeddon.webapp.ui.WindowedRows
 import net.eratiem.randogeddon.shared.web.feedSlot
 import net.eratiem.randogeddon.webapp.ui.GameIconImages
 import net.eratiem.randogeddon.webapp.ui.GameIconOnly
@@ -72,7 +80,6 @@ import net.eratiem.randogeddon.webapp.ui.FilterField
 import net.eratiem.randogeddon.webapp.ui.Icon
 import net.eratiem.randogeddon.webapp.ui.IconButton
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
-import net.eratiem.randogeddon.webapp.ui.PagerRow
 import net.eratiem.randogeddon.webapp.ui.Section
 import net.eratiem.randogeddon.webapp.ui.Select
 import net.eratiem.randogeddon.webapp.ui.Tip
@@ -171,34 +178,18 @@ internal val STATS_BESIDE = 160.dp * 3 + 12.dp * 2
 /** The side feed is never shorter than this, even next to a single small person card. */
 internal val MIN_SIDE_HEIGHT = 420.dp
 
-/** How many of the feed's events show at once; the arrows under them go to newer and older ones. */
-private const val FEED_PAGE = 50
-
-/** Whether [q] is in any of the event's names or texts. */
-private fun FeedEvent.says(q: String): Boolean = listOfNotNull(
-  playerName, senderName, receiverName, finderName, itemName, locationName, message, cheatBy, cheatSlot, cheatValue,
-  link, linkSource,
-).any { it.contains(q, ignoreCase = true) }
-
-/** The events of the filters *Keys & goals* and *Connections & chat*. */
-private val KEY_EVENTS = setOf(EventType.UNLOCK, EventType.GOAL, EventType.RELEASE, EventType.COLLECT)
-private val OTHER_EVENTS = setOf(EventType.CHAT, EventType.JOIN, EventType.PART, EventType.COUNTDOWN, EventType.CHEAT)
-
 /** How many lines an event's text has at most: a chat line can be long, and every viewer's feed shows it. */
 private const val EVENT_LINES = 6
 
-private enum class FeedKind {
-  ALL, PROGRESSION, ITEMS, KEYS, HINTS, LINKS, OTHER;
-
-  fun label(f: FeedTexts): String = when (this) {
-    ALL -> f.allEvents
-    PROGRESSION -> f.progression
-    ITEMS -> f.items
-    KEYS -> f.keysAndGoals
-    HINTS -> f.hints
-    LINKS -> f.links
-    OTHER -> f.connectionsAndChat
-  }
+/** The filter's name. */
+private fun FeedKind.label(f: FeedTexts): String = when (this) {
+  FeedKind.ALL -> f.allEvents
+  FeedKind.PROGRESSION -> f.progression
+  FeedKind.ITEMS -> f.items
+  FeedKind.KEYS -> f.keysAndGoals
+  FeedKind.HINTS -> f.hints
+  FeedKind.LINKS -> f.links
+  FeedKind.OTHER -> f.connectionsAndChat
 }
 
 /** The live feed; [onPosition] and [onHide] `null`: without the buttons to place or hide it (a past session). */
@@ -251,64 +242,67 @@ internal fun FeedBody(s: Summary, modifier: Modifier, position: FeedPosition, fi
   var kind by remember(session) { mutableStateOf(FeedKind.ALL) }
   var query by remember(session) { mutableStateOf("") }
   val q = query.trim()
-  // The id of the event on top; null: the newest (new ones come in on top). On another page the events stay put
-  var top by remember(session) { mutableStateOf<Long?>(null) }
-  // Filtered when the events or the filters change, not on every recomposition
-  val events = remember(s.events, who, kind, q) {
-    val slot = who
-    s.events.asReversed().filter { e ->
-      (slot == null || e.slot == slot || e.sender == slot || e.receiver == slot || e.finder == slot) &&
-        (q.isEmpty() || e.says(q)) &&
-        when (kind) {
-          FeedKind.ALL -> true
-          FeedKind.PROGRESSION -> (e.type == EventType.ITEM || e.type == EventType.HANDOUT) && e.flags and ItemFlags.PROGRESSION != 0
-          FeedKind.ITEMS -> e.type == EventType.ITEM || e.type == EventType.HANDOUT
-          FeedKind.KEYS -> e.type in KEY_EVENTS
-          FeedKind.HINTS -> e.type == EventType.HINT
-          FeedKind.LINKS -> e.type == EventType.LINK
-          FeedKind.OTHER -> e.type in OTHER_EVENTS
-        }
+  val base = FeedSource.watchBase ?: session?.let { "api/sessions/${it.pathSegment()}" }
+  // By ranges from the server (all it keeps, filtered there as a whole), new ones on top as they come; without a
+  // session's path the events of the state
+  val rows = remember(base, who, kind, q) {
+    base?.let { b ->
+      val slots = who?.let { "&slots=$it" }.orEmpty()
+      WindowedRows { from, count ->
+        loadRange("$b/events?kind=${kind.key}$slots", from, count, q, EventRange.serializer()) { RangeAnswer(it.total, it.from, it.events) }
+      }
     }
   }
-  val topIndex = top?.let { id -> events.indexOfFirst { it.id <= id }.coerceAtLeast(0) } ?: 0
-  val page = events.drop(topIndex).take(FEED_PAGE)
-  val scroll = rememberScrollState()
-  // A page turned starts at its top
-  LaunchedEffect(top) { scroll.scrollTo(0) }
+  val filterSlots = who?.let { setOf(it) }
+  LiveEvents(rows, s.events, filterSlots, kind, q)
+  val events = remember(s.events, who, kind, q) { if (rows == null) feedOf(s.events, filterSlots, kind, q) else emptyList() }
   Column(modifier) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
       Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        Select(listOf<Pair<Int?, String>>(null to t.feed.everyone) + s.players.map { it.slot to it.name }, who, { who = it; top = null })
-        Select(FeedKind.entries.map { it to it.label(t.feed) }, kind, { kind = it; top = null })
+        Select(listOf<Pair<Int?, String>>(null to t.feed.everyone) + s.players.map { it.slot to it.name }, who, { who = it })
+        Select(FeedKind.entries.map { it to it.label(t.feed) }, kind, { kind = it })
       }
-      FilterField(query, { query = it.take(100); top = null }, t.common.search, Modifier.fillMaxWidth(), clearable = true)
+      FilterField(query, { query = it.take(100) }, t.common.search, Modifier.fillMaxWidth(), clearable = true)
     }
     Divider()
-    if (events.isEmpty()) {
-      val all = who == null && kind == FeedKind.ALL && q.isEmpty()
+    val all = who == null && kind == FeedKind.ALL && q.isEmpty()
+    val nothing: @Composable () -> Unit = {
       Txt(if (all) t.feed.nothingYet else t.feed.nothingFound, color = p.muted, modifier = Modifier.padding(16.dp))
-    } else {
-      Column(
-        (if (fillHeight) Modifier.weight(1f) else Modifier.heightIn(max = if (position == FeedPosition.BELOW) 520.dp else 640.dp))
-          .scrolling(scroll).padding(vertical = 4.dp)
-      ) {
-        val icons = GameIconImages.paths.orEmpty()
-        val iconRoom = s.players.any { it.game in icons }
-        page.forEach { e ->
-          key(e.id) { FeedRow(e, feedSlot(e)?.let { slot -> s.players.firstOrNull { it.slot == slot }?.game }, iconRoom) }
-        }
-      }
     }
-    // Which events these are, counted from the newest, and the pages above (newer) and below (older)
-    if (events.size > FEED_PAGE) {
-      Divider()
-      PagerRow(
-        t.feed.eventsOf(t.number(topIndex + 1), t.number(topIndex + page.size), t.number(events.size)), t.feed.newer, t.feed.older,
-        onEarlier = if (topIndex > 0) ({ top = (topIndex - FEED_PAGE).let { if (it <= 0) null else events[it].id } }) else null,
-        onLater = if (topIndex + FEED_PAGE < events.size) ({ top = events[topIndex + FEED_PAGE].id }) else null,
-        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp), upDown = true,
-      )
+    val icons = GameIconImages.paths.orEmpty()
+    val iconRoom = s.players.any { it.game in icons }
+    val row: @Composable (FeedEvent) -> Unit = { e ->
+      FeedRow(e, feedSlot(e)?.let { slot -> s.players.firstOrNull { it.slot == slot }?.game }, iconRoom)
     }
+    val listModifier = (if (fillHeight) Modifier.weight(1f) else Modifier).padding(vertical = 4.dp)
+    val most = if (fillHeight) null else if (position == FeedPosition.BELOW) 520.dp else 640.dp
+    when {
+      rows != null -> WindowedColumn(rows, listModifier, maxHeight = most, empty = nothing, row = row)
+      events.isEmpty() -> nothing()
+      else -> WindowedColumn(events, listModifier, maxHeight = most, key = { it.id }, row = row)
+    }
+  }
+}
+
+/** Where the feed's events come from by ranges on a share link's page (its path); `null`: a session's own. */
+internal object FeedSource {
+  var watchBase: String? = null
+}
+
+/**
+ * The events of the live state ([events], oldest first) that are newer than [rows] has, put on top of it as they
+ * come: those the feed's filters ([slots], [kind], [q]) show. Before the first answer: none (it has them).
+ */
+@Composable
+internal fun LiveEvents(rows: WindowedRows<FeedEvent>?, events: List<FeedEvent>, slots: Set<Int>?, kind: FeedKind, q: String) {
+  if (rows == null) return
+  val seen = remember(rows) { longArrayOf(events.lastOrNull()?.id ?: 0L) }
+  val newest = events.lastOrNull()?.id
+  LaunchedEffect(rows, newest) {
+    if (rows.total == null) return@LaunchedEffect
+    val after = maxOf(seen[0], rows[0]?.id ?: 0L)
+    seen[0] = maxOf(after, newest ?: 0L)
+    rows.insert(feedOf(events.filter { it.id > after }, slots, kind, q))
   }
 }
 

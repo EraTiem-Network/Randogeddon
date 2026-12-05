@@ -37,6 +37,8 @@ class WatchRepository(private val scope: CoroutineScope, private val token: Stri
   /** The token as a part of the API's paths (the route lets only a token's characters through; encoded all the same). */
   private val path = "api/watch/${token.pathSegment()}"
 
+  override val base: String get() = path
+
   fun start() {
     if (close != null) return
     scope.launch {
