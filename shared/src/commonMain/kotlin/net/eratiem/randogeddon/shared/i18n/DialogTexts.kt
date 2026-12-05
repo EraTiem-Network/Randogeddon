@@ -98,6 +98,21 @@ interface DialogTexts {
   fun mapUnplaced(n: Int, available: Int): String
   /** After a long list of a place's checks cut short: how many more it has. */
   fun mapMore(n: Int): String
+  /**
+   * The tracker pack's item grid with the map: the switch between its two layouts, the pack's compact one (its
+   * broadcast layout) and all the item grids of its main one.
+   */
+  val itemsCompact: String
+  val itemsAll: String
+  /** The grid's line while PopTracker doesn't run for the slot: the items as it reported them last, [ago] ("5m ago"). */
+  fun itemsLastKnown(ago: String): String
+  /** Nothing known of the items yet: PopTracker is starting for the slot, or doesn't run now (only with the game server). */
+  val itemsStarting: String
+  val itemsNotKnown: String
+  /** The large map's button that shows or hides the item grid beside it. */
+  val itemsToggle: String
+  /** An item's note on the grid: how many it has, and of how many where the pack sets a most ([max]; -1: none). */
+  fun itemCount(count: Int, max: Int): String
   val allDone: String
   /** A dialog's buttons at its top right: closes it, or goes back to the view it was opened from (a page too). */
   val close: String
@@ -232,6 +247,7 @@ internal object EnglishDialogs : DialogTexts {
     PackLogicStatus.BUSY -> "The pack's own logic is busy for other slots: try again later"
     PackLogicStatus.FAILED -> "The pack's own logic didn't start: it is tried again in a minute"
     PackLogicStatus.GATEWAY_UNAVAILABLE -> "The pack's own logic can't be reached at the moment"
+    PackLogicStatus.SLOT_LOCKED -> "This slot is still locked: the pack's own logic starts once its key is found"
   }
   override val mapPackLogicOn = "Pack's logic"
   override val mapOurLogic = "Our logic"
@@ -251,6 +267,13 @@ internal object EnglishDialogs : DialogTexts {
   override fun mapUnplaced(n: Int, available: Int) =
     "Not on this map: $n ${if (n == 1) "check" else "checks"}${if (available > 0) " ($available available)" else ""}"
   override fun mapMore(n: Int) = "and $n more"
+  override val itemsCompact = "Compact"
+  override val itemsAll = "All"
+  override fun itemsLastKnown(ago: String) = "As the pack's own tracker last saw it, $ago"
+  override val itemsStarting = "The pack's own tracker is starting…"
+  override val itemsNotKnown = "Not known yet: the pack's own tracker runs while the game server is awake"
+  override val itemsToggle = "Show or hide the pack's items"
+  override fun itemCount(count: Int, max: Int) = if (max >= 0) "$count of $max" else "$count"
   override val allDone = "All done!"
   override val close = "Close"
   override val back = "Back"
@@ -323,6 +346,7 @@ internal object GermanDialogs : DialogTexts {
     PackLogicStatus.BUSY -> "Die eigene Logik des Packs ist für andere Slots belegt: später noch einmal versuchen"
     PackLogicStatus.FAILED -> "Die eigene Logik des Packs ist nicht gestartet: in einer Minute wird es neu versucht"
     PackLogicStatus.GATEWAY_UNAVAILABLE -> "Die eigene Logik des Packs ist gerade nicht erreichbar"
+    PackLogicStatus.SLOT_LOCKED -> "Dieser Slot ist noch gesperrt: Die eigene Logik des Packs startet, sobald sein Schlüssel gefunden ist"
   }
   override val mapPackLogicOn = "Logik des Packs"
   override val mapOurLogic = "Unsere Logik"
@@ -342,6 +366,13 @@ internal object GermanDialogs : DialogTexts {
   override fun mapUnplaced(n: Int, available: Int) =
     "Nicht auf dieser Karte: $n ${if (n == 1) "Check" else "Checks"}${if (available > 0) " ($available erreichbar)" else ""}"
   override fun mapMore(n: Int) = "und $n weitere"
+  override val itemsCompact = "Kompakt"
+  override val itemsAll = "Alle"
+  override fun itemsLastKnown(ago: String) = "So, wie der eigene Tracker des Packs es zuletzt sah, $ago"
+  override val itemsStarting = "Der eigene Tracker des Packs startet…"
+  override val itemsNotKnown = "Noch nicht bekannt: Der eigene Tracker des Packs läuft, solange der Spielserver wach ist"
+  override val itemsToggle = "Die Items des Packs zeigen oder verbergen"
+  override fun itemCount(count: Int, max: Int) = if (max >= 0) "$count von $max" else "$count"
   override val allDone = "Alles erledigt!"
   override val close = "Schließen"
   override val back = "Zurück"

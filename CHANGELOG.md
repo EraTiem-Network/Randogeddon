@@ -9,6 +9,63 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.11: The pack's item grid
+No schema change. The gateway and the tracker belong together: an older gateway reports no items (the grid then says
+it knows nothing yet), an older tracker doesn't ask for them. Each tracker pack is prepared again by itself at the
+gateway's first start (reader 5), which now also runs Archipelago's Python once a pack (`pack_sprites.py`, a few seconds).
+
+Added:
+- A slot's panel shows the item grid of its game's tracker pack with the map: under the map in the Map tab, beside the
+  map when it is over the window or in full screen (below it where the window is higher than wide, or where a wide
+  layout would be drawn at less than three quarters of its size in the column), with a button in the large map's bar
+  that hides and shows it (remembered, `ap-map-items`). Where the pack has both, a switch chooses
+  between its compact layout (the pack's broadcast view, shown first) and all item grids of its main layout
+  (remembered, `ap-items-layout`). To look at only: the pack's tabs can be switched, nothing else is clicked. A hover
+  note names the item and its count.
+- Each item is drawn as PopTracker has it right now: the slot's PopTracker says which image an item shows and with
+  which of the pack's image effects (greyed while not found, an overlay, a dimmed or less saturated picture), its
+  count and the text a pack writes on it. Randogeddon works out none of that itself. The states come about once a
+  second while the grid is shown.
+- With the game server asleep (no PopTracker runs) the grid shows the items as the pack's own tracker last saw them,
+  and says since when. They are kept through the tracker's restart and in a finished session's archive, so a finished
+  session still shows each slot's last inventory. A slot still locked has none.
+- The gateway reads a pack's items and item layouts when it prepares the pack (as data; its Lua is never run by the
+  reader) and puts the item images on one or a few image sheets, each image made as small as it is ever shown: a pack
+  with 19 MB of item images is two sheets of 4.5 MB together, most are one sheet under 1 MB. An Administrator's pack
+  list says how many items each layout has, and what wasn't taken.
+
+Changed:
+- `GET …/player/{slot}/pack` also gives the pack's item layouts (`items`); `GET …/player/{slot}/pack/items/{n}` is a
+  sheet's image; `GET …/player/{slot}/pack/logic?items=true` adds the items' states (without the parameter the answer
+  is as before).
+- The gateway's Lua in front of a pack's own also reports the items (`RG-ITEMS` lines): each item code looked up once,
+  a few a frame, then only read.
+
+### 0.24.10: The game's map fits its frame; a locked slot has no available checks
+No schema change. Both images belong together only as far as 0.24.9 said (a gateway older than 0.24.9 takes the
+tracker's background questions as a map's); the gateway itself works as in 0.24.9, and never says `SLOT_LOCKED`.
+
+Changed:
+- The game's map from its tracker pack shows whole in its frame by default: its shape kept, in the middle, a small one
+  enlarged, and again after a resize or when another map is shown. In the slot's panel the frame is as tall as the map
+  at its width (240 to 600 dp); over the window and in the browser's full screen it takes the room left. The generated
+  map keeps its own scrolling and gets only the frame's look.
+- No scrollbars on the game's map any more: the wheel and a pinch zoom at the pointer, a drag moves the map, a double
+  click shows it whole. A bar in the frame's corner has smaller, larger, the whole map, and an auto-fit toggle (filled
+  while it holds; zooming or moving turns it off for that view), remembered in the browser (`ap-map-autofit`).
+- The maps' buttons are tabs joined to the frame (the shown one in the frame's colour with an accent line); the
+  dropdown that takes their place where they don't fit is shaped as a tab too.
+
+Fixed:
+- A slot still locked (its key not found) has no available checks again: the pack's own logic doesn't count it. The
+  tracker doesn't ask the gateway about it in the background (no PopTracker runs for it), a pack count kept of it goes
+  at the next round and is never shown meanwhile, also not from a dashboard kept by 0.24.9 (its summary and its
+  details): its count is Randogeddon's logic's, 0, without the pack's mark. Once its key is found it is asked and
+  counted like any other slot from the next round on.
+- A locked slot's game map doesn't show the pack's own logic: `…/pack/logic` answers `SLOT_LOCKED` for it without
+  asking the gateway (a viewer opening it starts no PopTracker either), and the map shows Randogeddon's logic with the
+  line "This slot is still locked: the pack's own logic starts once its key is found". The map's image and places stay.
+
 ### 0.24.9: The available checks from the pack's logic
 No schema change. Both images of this version belong together: an older gateway takes the tracker's own questions for
 the pack's logic as a map's (they would push the maps' PopTrackers out), and an older tracker doesn't ask them (the

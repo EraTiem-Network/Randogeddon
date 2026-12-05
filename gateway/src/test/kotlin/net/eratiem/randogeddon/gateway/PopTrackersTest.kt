@@ -11,6 +11,7 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import net.eratiem.randogeddon.shared.PackItemState
 import net.eratiem.randogeddon.shared.PackLogicStatus
 
 class PopTrackersTest {
@@ -30,6 +31,85 @@ class PopTrackersTest {
       mapOf("@Deku Tree/Boss Room/Queen Gohma" to PopSection(6, 1, true), "@Kokiri Forest/Shop/" to PopSection(5, 0, false)),
       state.sections,
     )
+  }
+
+  @Test
+  fun `the items' line gives each item's state by its code, an entry not as our Lua writes it left out`() {
+    var state = PopTrackerState(emptyMap(), emptyList(), 0)
+    assertNull(readPopTrackerLine("RG-ITEMS {not json", state, 2))
+    assertNull(readPopTrackerLine("RG-ITEMS [1]", state, 2))
+    state = readPopTrackerLine(
+      "RG-ITEMS {" +
+        """"lamp":["toggle",1,0,0,"images/lamp.png","","#ff0"],""" +
+        """"sword":["progressive",0,2,0,"images/sword2.png:@disabled,grey","",""],""" +
+        """"key \"small\"":["consumable",1,0,3,"images/key.png","3",""],""" +
+        """"made":["custom",0,0,0,"images/made.png:overlay|images/x.png","Lv 2",""],""" +
+        """"short":["toggle",1,0,0,"a.png",""],""" +
+        """"text":["toggle","1",0,0,"a.png","",""],""" +
+        """"half":["toggle",1,1.5,0,"a.png","",""],""" +
+        """"bare":[toggle,1,0,0,"a.png","",""],""" +
+        """"flag":["toggle",true,0,0,"a.png","",""],""" +
+        """"none":null,"obj":{"a":1}}""",
+      state, 5,
+    )!!
+    assertEquals(5, state.itemsAt)
+    assertEquals(
+      mapOf(
+        "lamp" to PackItemState("images/lamp.png", "toggle", active = true, badgeColor = "#ff0"),
+        "sword" to PackItemState("images/sword2.png:@disabled,grey", "progressive", stage = 2),
+        "key \"small\"" to PackItemState("images/key.png", "consumable", active = true, count = 3, badge = "3"),
+        "made" to PackItemState("images/made.png:overlay|images/x.png", "custom", badge = "Lv 2"),
+      ),
+      state.items,
+    )
+    // None found: an empty report, still one
+    val none = readPopTrackerLine("RG-ITEMS {}", state, 9)!!
+    assertEquals(emptyMap(), none.items)
+    assertEquals(9, none.itemsAt)
+  }
+
+  @Test
+  fun `the items' line cuts long texts and takes four thousand items at most`() {
+    val state = PopTrackerState(emptyMap(), emptyList(), 0)
+    val long = "x".repeat(1_000)
+    val one = readPopTrackerLine("""RG-ITEMS {"a":["$long",1,0,0,"$long","$long","$long"]}""", state, 1)!!.items.getValue("a")
+    assertEquals(PackItemState("x".repeat(400), "x".repeat(60), true, 0, 0, "x".repeat(60), "x".repeat(60)), one)
+    val many = (1..4_500).joinToString(",", "{", "}") { """"c$it":["toggle",0,0,0,"i.png","",""]""" }
+    val items = readPopTrackerLine("RG-ITEMS $many", state, 1)!!.items
+    assertEquals(4_000, items.size)
+    // The first ones, in the line's order
+    assertTrue("c1" in items && "c4000" in items && "c4001" !in items)
+  }
+
+  @Test
+  fun `the items' states stay through later state and tab lines, and the sections through an items' line`() {
+    var state = PopTrackerState(emptyMap(), emptyList(), 0)
+    state = readPopTrackerLine("""RG-STATE {"@A/B":[6,1,1]}""", state, 1)!!
+    state = readPopTrackerLine("""RG-ITEMS {"lamp":["toggle",1,0,0,"lamp.png","",""]}""", state, 2)!!
+    state = readPopTrackerLine("""RG-STATE {"@A/B":[7,0,1]}""", state, 3)!!
+    state = readPopTrackerLine("""RG-TAB "Cave"""", state, 4)!!
+    state = readPopTrackerLine("""Loading items from "items/items.json"...""", state, 5)!!
+    assertNull(readPopTrackerLine("""Did not find object for code "lamp2".""", state, 6))
+    assertEquals(mapOf("lamp" to PackItemState("lamp.png", "toggle", active = true)), state.items)
+    assertEquals(2, state.itemsAt)
+    assertEquals(mapOf("@A/B" to PopSection(7, 0, true)), state.sections)
+    assertEquals(3, state.updated)
+    // A later items' line puts its states in place of the last ones; the sections stay
+    state = readPopTrackerLine("""RG-ITEMS {"lamp":["toggle",0,0,0,"lamp.png:@disabled","",""]}""", state, 7)!!
+    assertEquals(mapOf("lamp" to PackItemState("lamp.png:@disabled", "toggle")), state.items)
+    assertEquals(7, state.itemsAt)
+    assertEquals(mapOf("@A/B" to PopSection(7, 0, true)), state.sections)
+    assertEquals(listOf("Cave"), state.tabs)
+  }
+
+  @Test
+  fun `the items' Lua names each code once, its strings escaped, empty ones left out`() {
+    val lua = itemsLua(listOf("lamp", "", "key \"small\"", "back\\slash", "tab\there", "lamp", "Schlüssel"))
+    assertTrue(
+      "RG_ITEMS = {\n  \"lamp\",\n  \"key \\\"small\\\"\",\n  \"back\\\\slash\",\n  \"tab\\009here\",\n  \"Schlüssel\",\n}\n" in lua,
+      lua,
+    )
+    assertEquals(MAX_ITEM_CODES, itemsLua((1..5_000).map { "c$it" }).lines().count { it.startsWith("  \"c") })
   }
 
   @Test
@@ -61,11 +141,17 @@ class PopTrackersTest {
       "Other/outside.txt" to "no",
     )
     val dest = dir.resolve("run")
-    runCopy(bytes, "Meadow/", "v", listOf(PackSection("@A/B", emptyList())), dest)
+    runCopy(bytes, "Meadow/", "v", listOf(PackSection("@A/B", emptyList())), dest, items = listOf("lamp", "", "key \"small\""))
     assertEquals("-- the pack's", dest.resolve("scripts/rg_pack_init.lua").readText())
     assertEquals("-- the variant's", dest.resolve("v/scripts/rg_pack_init.lua").readText())
     assertTrue("rg_pack_init.lua" in dest.resolve("scripts/init.lua").readText())
+    assertTrue("rg_items.lua" in dest.resolve("scripts/init.lua").readText())
     assertTrue("@A/B" in dest.resolve("v/scripts/rg_sections.lua").readText())
+    // The items' codes beside the sections, in each folder with ours
+    for (folder in listOf("scripts", "v/scripts")) {
+      val items = dest.resolve("$folder/rg_items.lua").readText()
+      assertTrue("RG_ITEMS = {\n  \"lamp\",\n  \"key \\\"small\\\"\",\n}\n" in items, items)
+    }
     assertTrue(dest.resolve("maps/a.png").exists())
     assertFalse(dest.resolve("outside.txt").exists())
     assertFalse("versions_url" in dest.resolve("manifest.json").readText())
@@ -74,6 +160,8 @@ class PopTrackersTest {
     runCopy(bytes, "Meadow", "", emptyList(), dest)
     assertFalse(dest.resolve("stale.txt").exists())
     assertEquals("-- the variant's", dest.resolve("v/scripts/init.lua").readText())
+    // No items asked for: an empty list
+    assertTrue("RG_ITEMS = {\n}\n" in dest.resolve("scripts/rg_items.lua").readText())
   }
 
   /**
@@ -91,6 +179,21 @@ class PopTrackersTest {
     assertTrue(found.isEmpty(), "Tracker assigned at line(s) ${found.map { it.index + 1 }}")
     assertTrue(code.any { "print(\"RG-TAB \"" in it }, "no RG-TAB line")
     assertTrue(code.any { "UiHint" in it }, "UiHint isn't wrapped")
+  }
+
+  /**
+   * Reading a property a PopTracker 0.36.0 item doesn't have prints the item's name on PopTracker's output: our Lua file
+   * reads the items' properties through `read(item, …)` only, and only those that every item of its kind has.
+   */
+  @Test
+  fun `our Lua file reads only the items' properties PopTracker has, and prints the items' line`() {
+    val lua = requireNotNull(javaClass.getResourceAsStream("/poptracker/randogeddon.lua")).use { it.readBytes().toString(Charsets.UTF_8) }
+    val code = lua.lines().joinToString("\n") { it.substringBefore("--") }
+    val read = Regex("""read\(item, "(\w+)"\)""").findAll(code).map { it.groupValues[1] }.toSet()
+    assertEquals(setOf("Type", "Active", "CurrentStage", "AcquiredCount", "Icon", "IconMods", "BadgeText", "BadgeTextColor"), read)
+    assertFalse(Regex("""\bitem\s*\.\s*\w|\bitem\s*\[""").containsMatchIn(code), "an item's property read past read()")
+    assertTrue("print(\"RG-ITEMS \"" in code, "no RG-ITEMS line")
+    assertTrue("LoadScript(\"scripts/rg_items.lua\")" in code, "rg_items.lua isn't loaded")
   }
 
   @Test

@@ -102,9 +102,10 @@ class LiveSession(
   /** The snapshot kept of it, while its tracker hasn't been connected since its start; `null` then: the live state. */
   val shownKept: ArchivedSession? get() = kept?.takeIf { !tracker.connectedOnce }
 
+  /** Reads what was kept of it; a slot still locked keeps no pack count from it (one kept by 0.24.9, see [withoutLockedPacks]). */
   suspend fun loadKept() {
     val snapshot = snapshots?.let { store -> runCatching { store.of(id) }.getOrNull() }?.takeIf { !it.final } ?: return
-    kept = runCatching { ApiJson.decodeFromString(ArchivedSession.serializer(), snapshot.json) }.getOrNull()
+    kept = runCatching { ApiJson.decodeFromString(ArchivedSession.serializer(), snapshot.json) }.getOrNull()?.withoutLockedPacks()
   }
 
   /** Every slot's details, as the tracker knows them (the World Locks slot isn't one). */
@@ -114,7 +115,10 @@ class LiveSession(
   /**
    * Keeps what its dashboard shows now in the database, for while its tracker isn't connected; only once the tracker
    * has been (else it knows less than what is kept), and not over its archive. With it the state its events made, up to
-   * the last one heard: the tracker's next start replays only the events after it.
+   * the last one heard: the tracker's next start replays only the events after it. That state holds each slot's last
+   * known pack items too (`SessionState.keptJson`), so they are there after a restart while no PopTracker runs; they
+   * change no version, so they are written whenever it is kept anyway, last when the connection ends (the game server
+   * went to sleep, see [keepWhenDue]) and when the tracker stops.
    */
   suspend fun keep() {
     val store = snapshots ?: return
@@ -262,11 +266,15 @@ class LiveSession(
    * Asks the pack's own logic ([logics], in the background) about each of its slots whose game has a pack in use
    * ([packs], by game) and that has checks left, one slot after another, while it isn't finished, its tracker is
    * connected and its game server is awake (see [packAsks]); otherwise its kept pack counts are the last known. A slot
-   * whose game has no pack in use any more loses its pack count. `false`: the gateway has no PopTracker (every pack count
-   * of it is dropped, and nothing more is asked).
+   * still locked isn't asked (see `SessionState.openChecks`); it, and a slot whose game has no pack in use any more,
+   * loses its pack count. `false`: the gateway has no PopTracker (every pack count of it is dropped, and nothing more
+   * is asked). The items a running PopTracker reports become the slot's last known ones through [logics]' own
+   * `onReport` (the viewers' reports as well, see [LiveSessions.packLogics]); here a slot's last known items go where
+   * another pack is in use for its game now (or none), or the slot is still locked.
    */
   suspend fun askPackLogic(logics: PackLogics, packs: Map<String, LoadedPack>): Boolean {
     tracker.dropPacksOtherThan(packs.keys)
+    tracker.dropPackItemsOtherThan(packs.mapValues { it.value.pack.id })
     val (connected, open) = tracker.read { connected to openChecks() }
     val asks = packAsks(finished, asleep, connected, open, packs.keys)
     if (asks.isEmpty()) {
@@ -334,7 +342,7 @@ class LiveSession(
       players = shown.players.map { p ->
         if (p.available != null) return@map p
         val k = keptAvailable[p.slot]
-        // The pack's count, if it was one, as the last known
+        // The pack's count, if it was one, as the last known (never one of a slot still locked: see loadKept)
         p.copy(
           available = k?.available, availablePack = k?.availablePack?.let { false }, finishable = k?.finishable,
           logicMismatch = k?.logicMismatch,
@@ -608,18 +616,23 @@ class LiveSessions(
   private val snapshots: SessionSnapshotStore,
   private val packs: TrackerPackFiles,
 ) {
-  /**
-   * The pack's own logic of the slots from the gateway's PopTrackers: the viewers' questions (the map's route) and the
-   * sessions' own background ones for the available checks ([LiveSession.askPackLogic]), each kept apart.
-   */
-  val packLogics = PackLogics({ id, slot, background -> gameServer.popTracker(id, slot, background) })
-
   /** Until when no background question goes to the gateway: it said it has no PopTracker (asked again a minute later). */
   @Volatile
   private var noPopTrackerUntil = 0L
 
   private val mutex = Mutex()
   private val sessions = ConcurrentHashMap<String, LiveSession>()
+
+  /**
+   * The pack's own logic of the slots from the gateway's PopTrackers: the viewers' questions (the map's route) and the
+   * sessions' own background ones for the available checks ([LiveSession.askPackLogic]), each kept apart. Each answer
+   * of either kind gives the slot its last known items, where a running PopTracker reported some
+   * (`SessionState.onPackItems`): kept in its session's state, and with it when that is kept next ([LiveSession.keep]).
+   */
+  val packLogics = PackLogics(
+    { id, slot, background -> gameServer.popTracker(id, slot, background) },
+    onReport = { id, slot, report -> sessions[id]?.tracker?.onPackItems(slot, report) },
+  )
   // The sessions' change pollers, for as long as the application runs
   private val streams = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   // Every session's tracker connections, until the tracker stops

@@ -49,6 +49,7 @@ class PopTrackerReports(
     val state = view.state?.takeIf { view.status == PackLogicStatus.RUNNING }
     return PopTrackerReport(
       view.status, view.pack, state?.sections.orEmpty(), state?.tabs.orEmpty(), state?.updated?.takeIf { it > 0 },
+      items = state?.items.orEmpty(), itemsAt = state?.itemsAt?.takeIf { it > 0 },
     )
   }
 }

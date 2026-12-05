@@ -24,6 +24,7 @@ import kotlin.io.path.writeBytes
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import kotlin.uuid.Uuid
 import net.eratiem.randogeddon.database.DatabaseConfig
@@ -35,10 +36,17 @@ import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.server.session.slotLocationsOf
 import net.eratiem.randogeddon.server.session.slotPackMap
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.PackItem
+import net.eratiem.randogeddon.shared.PackItemNode
+import net.eratiem.randogeddon.shared.PackItemState
+import net.eratiem.randogeddon.shared.PackItems
 import net.eratiem.randogeddon.shared.PackLevel
 import net.eratiem.randogeddon.shared.PackLogic
 import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PackMapView
+import net.eratiem.randogeddon.shared.PackNodeKind
+import net.eratiem.randogeddon.shared.PackSheet
+import net.eratiem.randogeddon.shared.PackSprite
 import net.eratiem.randogeddon.shared.PackTab
 import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.PopTrackerSection
@@ -65,6 +73,24 @@ class TrackerPackRoutesTest {
   private val data: Path = Files.createTempDirectory("data")
   private val packs = data.resolve("trackerpacks")
   private val image = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 1, 2, 3)
+  private val sheet = byteArrayOf(0x89.toByte(), 0x50, 0x4E, 0x47, 9, 8, 7)
+
+  /** The pack's item layouts: one grid of two items, their images on one sheet. */
+  private val layouts = PackItems(
+    compact = PackItemNode(PackNodeKind.GRID, rows = listOf(listOf(0, -1, 1))),
+    items = listOf(PackItem("lamp", "Lamp", "toggle"), PackItem("rope", "Rope", "consumable", max = 3)),
+    sheets = listOf(
+      PackSheet("items/0-fedcba9876543210.png", hash = "fedcba9876543210", width = 64, height = 32),
+      // Names that lead elsewhere (none the gateway writes), and one whose file isn't there
+      PackSheet("items/../pack.json", "application/json", "x"),
+      PackSheet("../../secret.txt", "text/plain", "y"),
+      PackSheet("items/0-0000000000000000.png", hash = "z"),
+    ),
+    sprites = mapOf(
+      "images/lamp.png" to PackSprite(0, 0, 0, 32, 32, 32, 32),
+      "images/rope.png" to PackSprite(0, 32, 0, 32, 32, 64, 64),
+    ),
+  )
 
   private val meadow = PreparedPack(
     "meadow_pack-1.2.0", "Meadow Map Pack", "Meadow Quest", "meadow_pack", "1.2.0", game = "Meadow Quest", inUse = true,
@@ -81,11 +107,13 @@ class TrackerPackRoutesTest {
     ),
     tabs = listOf(PackTab("Below", listOf("Cave"))),
     checkSections = mapOf("Bucket" to "@Old Well/Bucket", "Chest" to "@Oak/Chest"),
+    items = layouts,
   )
 
   init {
     write(meadow)
     packs.resolve(meadow.id).resolve("maps/0-0123456789abcdef.png").writeBytes(image)
+    packs.resolve(meadow.id).resolve("items/0-fedcba9876543210.png").writeBytes(sheet)
     // Not in use
     write(meadow.copy(id = "lantern-1", game = "Lantern Run", inUse = false))
     // A pack whose file names images outside its maps/ (none the gateway writes): never read
@@ -103,24 +131,41 @@ class TrackerPackRoutesTest {
   private fun write(pack: PreparedPack) {
     val dir = packs.resolve(pack.id).createDirectories()
     dir.resolve("maps").createDirectories()
+    dir.resolve("items").createDirectories()
     dir.resolve("pack.json").writeText(ApiJson.encodeToString(PreparedPack.serializer(), pack))
   }
+
+  /** The items' states PopTracker reports now, and the last known ones of a slot whose PopTracker doesn't run. */
+  private val now = mapOf(
+    "lamp" to PackItemState("images/lamp.png", "toggle", active = true),
+    "rope" to PackItemState("images/rope.png", "consumable", count = 2),
+  )
+  private val lastKnown = PopTrackerReport(
+    PackLogicStatus.RUNNING, meadow.id, items = mapOf("lamp" to PackItemState("images/lamp.png:@disabled", "toggle")), itemsAt = 50,
+  )
 
   private val slots = mapOf(
     1 to SlotLocations("Meadow Quest", setOf("Bucket", "Chest", "Gone")),
     2 to SlotLocations("Lantern Run", setOf("Lamp Room")),
     3 to SlotLocations("Evil Game", setOf("Bucket")),
-    4 to SlotLocations("Meadow Quest", setOf("Bucket"), finished = true),
+    // Finished: its last items from its archive
+    4 to SlotLocations("Meadow Quest", setOf("Bucket"), finished = true, items = lastKnown),
+    5 to SlotLocations("Meadow Quest", setOf("Bucket", "Chest"), locked = true, items = lastKnown),
+    // Its game server asleep: with its last items known, without, with those of another pack
+    6 to SlotLocations("Meadow Quest", setOf("Bucket"), items = lastKnown),
+    7 to SlotLocations("Meadow Quest", setOf("Bucket")),
+    8 to SlotLocations("Meadow Quest", setOf("Bucket"), items = lastKnown.copy(pack = "meadow_pack-1.1.0")),
   )
 
   /** What the stand-in gateway was asked for (session/slot; a background question marked so: the map's never is). */
   private val asked = mutableListOf<String>()
   private val logics = PackLogics({ id, slot, background ->
     asked += if (background) "$id/$slot/background" else "$id/$slot"
-    PopTrackerReport(
+    if (slot >= 6) PopTrackerReport(PackLogicStatus.SERVER_NOT_RUNNING)
+    else PopTrackerReport(
       PackLogicStatus.RUNNING, meadow.id,
       mapOf("@Old Well/Bucket" to PopTrackerSection(6, 1), "@Oak/Chest" to PopTrackerSection(5, 1, visible = false)),
-      listOf("Below"), 77,
+      listOf("Below"), 77, items = now, itemsAt = 76,
     )
   })
 
@@ -146,7 +191,7 @@ class TrackerPackRoutesTest {
 
   @Test
   fun `a slot's map has only its own checks, and the rest of them as not on it`() {
-    val map = slotPackMap(meadow, setOf("Bucket", "Chest", "Gone", "Attic")) { "image/$it" }
+    val map = slotPackMap(meadow, setOf("Bucket", "Chest", "Gone", "Attic"), { "sheet/$it" }) { "image/$it" }
     assertEquals(
       SlotPackMap(
         "Meadow Map Pack", "1.2.0",
@@ -159,9 +204,78 @@ class TrackerPackRoutesTest {
           PackMapView("Cave", null, null, null, 16, 0, emptyList()),
         ),
         unplaced = listOf("Attic", "Gone"),
+        // The item layouts as the pack's file has them, each sheet where it is
+        items = layouts.copy(sheets = layouts.sheets.mapIndexed { i, sheet -> sheet.copy(file = "sheet/$i") }),
       ),
       map,
     )
+    // A pack without item layouts: none
+    assertNull(slotPackMap(meadow.copy(items = null), setOf("Bucket"), { "sheet/$it" }) { "image/$it" }.items)
+  }
+
+  @Test
+  fun `a member gets the pack's item layouts with the slot's map, each image sheet by where it is`() = test {
+    val response = client.get("/api/sessions/brave-otter/player/1/pack") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(HttpStatusCode.OK, response.status)
+    val items = ApiJson.decodeFromString(SlotPackMap.serializer(), response.bodyAsText()).items
+    assertEquals((0..3).map { "api/sessions/brave-otter/player/1/pack/items/$it" }, items?.sheets?.map { it.file })
+    // Everything else as the pack's file has it (the hashes too: what a browser asks again by)
+    assertEquals(layouts.copy(sheets = layouts.sheets.mapIndexed { i, sheet -> sheet.copy(file = items!!.sheets[i].file) }), items)
+  }
+
+  @Test
+  fun `an item image sheet comes with its ETag, a second ask for the same is 304, none is read from outside its pack's items`() = test {
+    val response = client.get("/api/sessions/brave-otter/player/1/pack/items/0") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(HttpStatusCode.OK, response.status)
+    assertTrue(sheet.contentEquals(response.readRawBytes()))
+    assertEquals("image/png", response.headers[HttpHeaders.ContentType])
+    assertEquals("\"fedcba9876543210\"", response.headers[HttpHeaders.ETag])
+    val again = client.get("/api/sessions/brave-otter/player/1/pack/items/0") {
+      cookie(SESSION_COOKIE, "a")
+      header(HttpHeaders.IfNoneMatch, "W/\"fedcba9876543210\"")
+    }
+    assertEquals(HttpStatusCode.NotModified, again.status)
+    assertEquals(0, again.readRawBytes().size)
+    // Names that lead elsewhere, a file that isn't there, a sheet that isn't, a slot without a pack
+    for (path in listOf("1/pack/items/1", "1/pack/items/2", "1/pack/items/3", "1/pack/items/4", "1/pack/items/-1", "2/pack/items/0")) {
+      val failed = client.get("/api/sessions/brave-otter/player/$path") { cookie(SESSION_COOKIE, "a") }
+      assertEquals(HttpStatusCode.NotFound, failed.status, path)
+      val body = failed.bodyAsText()
+      assertTrue("not for the web" !in body && "Meadow" !in body, path)
+    }
+    assertEquals(HttpStatusCode.BadRequest, client.get("/api/sessions/brave-otter/player/1/pack/items/x") { cookie(SESSION_COOKIE, "a") }.status)
+    // Only the session's members
+    assertEquals(HttpStatusCode.Unauthorized, client.get("/api/sessions/brave-otter/player/1/pack/items/0").status)
+    assertEquals(HttpStatusCode.Forbidden, client.get("/api/sessions/brave-otter/player/1/pack/items/0") { cookie(SESSION_COOKIE, "m") }.status)
+  }
+
+  @Test
+  fun `the items' states come only when asked for, a running PopTracker's now, else the slot's last known`() = test {
+    suspend fun logic(slot: Int, items: Boolean = true): PackLogic {
+      val response = client.get("/api/sessions/brave-otter/player/$slot/pack/logic${if (items) "?items=true" else ""}") {
+        cookie(SESSION_COOKIE, "a")
+      }
+      assertEquals(HttpStatusCode.OK, response.status, "$slot")
+      return ApiJson.decodeFromString(PackLogic.serializer(), response.bodyAsText())
+    }
+    // Not asked for: none, as before
+    assertEquals(null to null, logic(1, items = false).let { it.items to it.itemsAt })
+    // Running: PopTracker's now, and when it reported them
+    logic(1).let {
+      assertEquals(PackLogicStatus.RUNNING, it.status)
+      assertEquals(now, it.items)
+      assertEquals(76L, it.itemsAt)
+    }
+    // The game server not running: the last known and when they were reported; none known, or of another pack: none
+    assertEquals(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING, items = lastKnown.items, itemsAt = 50), logic(6))
+    assertEquals(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING), logic(6, items = false))
+    assertEquals(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING), logic(7))
+    assertEquals(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING), logic(8))
+    // A finished session: its archive's final ones, nothing asked
+    assertEquals(PackLogic(PackLogicStatus.SERVER_NOT_RUNNING, items = lastKnown.items, itemsAt = 50), logic(4))
+    // A slot still locked: none, also none last known, nothing asked
+    assertEquals(PackLogic(PackLogicStatus.SLOT_LOCKED), logic(5))
+    assertEquals(setOf("brave-otter/1", "brave-otter/6", "brave-otter/7", "brave-otter/8"), asked.toSet())
   }
 
   @Test
@@ -254,6 +368,15 @@ class TrackerPackRoutesTest {
     assertEquals(HttpStatusCode.NotFound, client.get("/api/sessions/brave-otter/player/9/pack/logic") { cookie(SESSION_COOKIE, "a") }.status)
     assertEquals(HttpStatusCode.BadRequest, client.get("/api/sessions/brave-otter/player/x/pack/logic") { cookie(SESSION_COOKIE, "a") }.status)
     assertEquals(1, asked.size)
+  }
+
+  @Test
+  fun `a slot still locked has its map but not the pack's logic, and no PopTracker is asked for it`() = test {
+    assertEquals(HttpStatusCode.OK, client.get("/api/sessions/brave-otter/player/5/pack") { cookie(SESSION_COOKIE, "a") }.status)
+    val response = client.get("/api/sessions/brave-otter/player/5/pack/logic") { cookie(SESSION_COOKIE, "a") }
+    assertEquals(HttpStatusCode.OK, response.status)
+    assertEquals(PackLogic(PackLogicStatus.SLOT_LOCKED), ApiJson.decodeFromString(PackLogic.serializer(), response.bodyAsText()))
+    assertTrue(asked.isEmpty(), "$asked")
   }
 
   @Test

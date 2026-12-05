@@ -8,7 +8,9 @@ import kotlinx.serialization.Serializable
 // asks). Only while the game server runs: it is never started or woken for it. The gateway reports each section's
 // state ([PopTrackerReport]), the tracker turns that into each check's level ([PackLogic]). Since 0.24.9 the tracker
 // also asks by itself, for every slot with a pack in use and checks left while the game server is awake: the pack's
-// reachable checks are the slot's available ones ([PlayerSummary.availablePack]).
+// reachable checks are the slot's available ones ([PlayerSummary.availablePack]). Since 0.24.11 it also reports how
+// each item of the pack's item grid looks now ([PackItemState], PackItems.kt), kept by the tracker as the slot's last
+// known while PopTracker doesn't run.
 
 /** Whether a slot's pack logic is there, and if not why: one line in the web app (`Texts.dialogs.mapPackLogic`). */
 @Serializable
@@ -36,6 +38,12 @@ enum class PackLogicStatus {
 
   /** The gateway didn't answer (or is older than the tracker and has no PopTracker at all). */
   GATEWAY_UNAVAILABLE,
+
+  /**
+   * The slot is still locked, its key not found (since 0.24.9.1): its available checks are none, and the pack's logic
+   * isn't asked for it until then (the tracker says it without asking the gateway, which never does).
+   */
+  SLOT_LOCKED,
 }
 
 /**
@@ -61,11 +69,15 @@ enum class PackLevel {
  * `GET /api/sessions/{id}/player/{slot}/pack/logic`: the pack's own logic for a slot's pack map ([SlotPackMap]), for
  * the session's members; 404 (`NO_TRACKER_PACK`) where the slot's game has no pack in use, as the map's route. Asked
  * every few seconds while a pack map is open: the tracker keeps an answer for a second per slot, and asks the gateway
- * once for all who look at the same slot.
+ * once for all who look at the same slot. With `?items=true` (since 0.24.11, while the pack's item grid is shown) also
+ * its items' states ([items]).
  */
 @Serializable
 data class PackLogic(
-  /** Whether the levels below are PopTracker's now; anything but [PackLogicStatus.RUNNING]: they are empty. */
+  /**
+   * Whether the levels below are PopTracker's now; anything but [PackLogicStatus.RUNNING]: they are empty (the items'
+   * states are then the last known, [items]).
+   */
   val status: PackLogicStatus,
   /**
    * Each check's level, by its Archipelago location name (the names of [PackPlace.checks]): the level of the pack's
@@ -87,6 +99,14 @@ data class PackLogic(
   val map: String? = null,
   /** When PopTracker last reported its states (epoch ms); `null`: not yet. */
   val reportedAt: Long? = null,
+  /**
+   * Only asked for with `?items=true`: each item of the pack's item grid as PopTracker has it, by its code
+   * ([PackItem.code]). With [status] [PackLogicStatus.RUNNING] PopTracker's now; with any other status the last ones
+   * known for the slot (as of [itemsAt]). `null`: none known, or not asked for.
+   */
+  val items: Map<String, PackItemState>? = null,
+  /** When PopTracker last reported [items] (epoch ms); `null`: none known. */
+  val itemsAt: Long? = null,
 )
 
 /**
@@ -109,6 +129,13 @@ data class PopTrackerReport(
   val tabs: List<String> = emptyList(),
   /** When it last reported its sections (epoch ms); `null`: not yet. */
   val reportedAt: Long? = null,
+  /**
+   * Each item of the pack's item grid as PopTracker has it now, by its code ([PackItem.code]; only the codes that
+   * resolved to an item): only with RUNNING.
+   */
+  val items: Map<String, PackItemState> = emptyMap(),
+  /** When it last reported [items] (epoch ms); `null`: not yet. */
+  val itemsAt: Long? = null,
 )
 
 /** A section's state as PopTracker gives it. */

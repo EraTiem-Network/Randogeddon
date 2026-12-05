@@ -152,13 +152,19 @@ fun WorldDetail(
   LaunchedEffect(slot, changed, mapShown) {
     if (mapShown && (mapState.pack == null || mapState.pack == PackAnswer.Failed)) mapState.pack = repository.pack(slot)
   }
-  // The pack's own logic while the game's map is shown (in the panel or over the window, one loop for both): every 3
-  // seconds, every 15 while there is none (a pack or PopTracker may come); not on the generated map
-  val logicAsked = mapShown && MapSource.game && (mapState.pack as? PackAnswer.Found)?.map?.maps?.isNotEmpty() == true
-  LaunchedEffect(slot, logicAsked) {
+  // The pack's own logic while the game's map is shown (in the panel or over the window, one loop for both), or the
+  // pack's item grid (with either map, or none): every 3 seconds, every 15 while there is none (a pack or PopTracker
+  // may come). The items' states are asked for only while the grid is shown: in the panel's Map tab, or over the
+  // window unless hidden there
+  val packFound = (mapState.pack as? PackAnswer.Found)?.map
+  val gameMapShown = MapSource.game && packFound?.maps?.isNotEmpty() == true
+  val gridShown = hasItemGrid(packFound?.items) &&
+    (if (mapSize == MapSize.PANEL) chosen == WorldTab.MAP else MapSource.items)
+  val logicAsked = mapShown && (gameMapShown || gridShown)
+  LaunchedEffect(slot, logicAsked, gridShown) {
     if (!logicAsked) return@LaunchedEffect
     while (true) {
-      val logic = repository.packLogic(slot)
+      val logic = repository.packLogic(slot, items = gridShown)
       mapState.take(logic)
       pollWait(logicPollMs(logic))
     }

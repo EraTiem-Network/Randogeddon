@@ -134,6 +134,15 @@ http:
   `POPTRACKER_FPS` frames a second (4). One that ends by itself or doesn't connect and report within a minute is tried
   again a minute later at the earliest, said in the gateway's log. `data/poptracker/` holds their homes (`homes/`) and the packs' copies they run on (`packs/`, one per
   pack, variant and reader version), both made anew at each start of the gateway.
+- **The packs' item grids (since 0.24.11):** when the gateway prepares a tracker pack (at its upload, when its game or
+  variant changes, and once for each pack at the first start of a gateway with a newer reader), it also reads the
+  pack's items and item layouts and has Archipelago's Python put the item images on image sheets
+  (`pack_sprites.py` beside `list_games.py` in each Archipelago home; Pillow from Archipelago's own locked
+  requirements; as Archipelago's user, two minutes at most, a few seconds on the packs tried). The sheets lie in
+  `data/trackerpacks/<id>/items/` (PNG, 2048 pixels a side at most, eight at most). Without an Archipelago release in
+  the gateway, or when the script fails, a pack keeps its item grid without pictures and its row in the pack list says
+  so. The items' states come from the same PopTracker as the logic (about one more line of output a second, no further
+  process); the last ones known are kept in the session's kept state and in a finished session's archive.
 - **PopTracker's way to the game servers:** each PopTracker connects to the gateway only, on `127.0.0.1` inside the
   gateway's container (`POPTRACKER_PORT`; 0, the default: a free port at each start; never published, and a
   connection from anywhere else is closed), with a key made for its run in the address (one connection, forgotten

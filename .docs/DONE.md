@@ -2196,6 +2196,41 @@ games' real map images moved to Later.*
     panel's list with the mark, no errors in the console; with the gateway paused for a moment the count turned
     grey as the last known one (the details said so too), and live again afterwards
 
+- [x] 0.24.9 released and live on 2026-12-04 (the user: "merged, also update live then"): the signed tag on the
+  merge, the images and the bridge's builds published, the audit clean, the pre-release on the forge and on
+  GitHub. The published images ran in the local demo first, with the same check as on the build from the branch:
+  six seconds after the made-up pack was put in use the slot's count was the pack's (65, ours 37), the same 65
+  names as counted by hand. Live switched at 01:35 UTC with nobody connected (the game server asleep since 23:44),
+  the database dumped before, the schema unchanged (30), the three services healthy, the health check 200, no
+  errors in their logs, the gateway with eight PopTrackers at once. In a browser on live: the dashboard loads
+  without errors; no slot has a pack's count yet (the game server sleeps, and the kept dashboard is from before
+  this version), as expected
+- [x] 0.24.9's first wake on live, seen on 2026-12-04 at 01:39 UTC (a player connected four minutes after the
+  switch): the six PopTrackers started within ten seconds, one or two at a time, each connected two seconds after
+  its start, before our own logic was running (half a minute later). Three minutes in: 566, 531, 191, 191, 138 and
+  124 MB (1.7 GB together; the two large ones are new, the pack with 378 maps among them), 37 % of one core
+  together; the gateway at 2.5 of its 5 GiB, the machine with 4.4 GB still free. No warnings beyond the tracker's
+  two while the game server started
+- [x] 0.24.9.1, a locked slot has no available checks (the user on 2026-12-04, minutes after 0.24.9 went live:
+  "locked slot should still show 0 available"). A slot still locked with a tracker pack had shown its pack's
+  count: PopTracker knows nothing of the lock. Fixed by an Opus subagent with one rule in the tracker: a locked
+  slot isn't asked about in the background (so no PopTracker runs for it), a count kept for it is dropped and
+  never shown (also one in a kept dashboard of 0.24.9), and from the round after its key is found it is counted
+  like any other. Added by me: its game map's logic route says that the slot is locked without asking the
+  gateway, so the map shows our logic with that line. Tests: shared 108, gateway 242 (one skipped), tracker 265,
+  none failed; the web app compiles. Tried on the images built from the tree, as the local demo with the made-up
+  pack in use for a game with a slot locked in one session and unlocked in the other: the locked one showed 0
+  with no pack's count in the dashboard and its details, its map's route said locked, and no PopTracker started
+  for it in three looks eight seconds apart; the unlocked one had the pack's count (12) and its PopTracker. A
+  slot whose key was found during an earlier look got its PopTracker within seconds of that
+- [x] The release that holds the panel's map (below) and the locked slot's fix is 0.24.10, not 0.24.9.1: the
+  panel's pull request #51 (the pack's map fits its frame) was merged without a version or a changelog entry
+  while the fix lay uncommitted, so, as the user decided for 0.24.6 on 2026-12-03, the release gets a step of its
+  own and a changelog entry that names both. The fix was put on top of the merged branch (one conflict, at the
+  end of this file, both sides kept); on the combined tree: shared 111 tests, gateway 242 (one skipped), tracker
+  265, none failed, the web app and the tracker's integration tests compile. The panel's map wasn't seen in a
+  browser by the panel or by me yet (in TODO.md)
+
 ### The pack's map fits its frame (board task "PopTracker map always fits its frame")
 - Design by Fable; decided by the owner on 2026-12-04: the generated map keeps its own scrolling (only the frame's
   look), a small map is enlarged to fill its frame, the plain wheel always zooms
@@ -2209,6 +2244,67 @@ games' real map images moved to Later.*
   their place is shaped as a tab too
 - Tests: shared `PackMapTest` (fit, keeping on the frame, zoom at a point, the wheel, the panel's frame height); the
   web app builds; not seen in a browser (in TODO.md)
+
+- [x] 0.24.10 released on 2026-12-04 (the user: "merged, and update live then"): the signed tag on the merge, the
+  images and the bridge's builds published, the audit clean, the pre-release on the forge and on GitHub. The
+  published images ran in the local demo: a slot locked there showed 0 with no pack's count and its map's route
+  said locked, no PopTracker for it; once its key was found it showed our count while its PopTracker started and
+  the pack's count seconds later; an unlocked slot of the same game had the pack's count all along. In a browser
+  on that demo, the panel's fitted map for the first time: whole in its frame and in the middle, the maps as tabs
+  joined to the frame, the wheel zooming at the pointer and auto-fit turning off with it, a drag moving the map,
+  a double click on the map and the auto-fit button showing it whole again, the corner bar's zoom filling the
+  frame's width, Follow still switching the map; no errors in the console. Not switched on live then: a player
+  was connected (the game server awake since 13:17 UTC), and the user, asked again, chose to wait
+- [x] 0.24.10 live on 2026-12-05 (the user: "update live" on 2026-12-04 with three slots connected, asked again;
+  then "update now" the next day): switched at 13:49 UTC with no slot connected (the last player had left a minute
+  before; checked per slot from the game server's join and leave lines since its last start), the database dumped
+  before, the schema unchanged (30), the three services healthy, the health check 200, no errors in their logs. In
+  a browser on live, with the game server asleep: the four slots still locked show 0 without a pack's count in
+  the dashboard and their details, and the two of them whose game has a pack answer "locked" on their map's
+  logic route (the case that had only been in a test: a dashboard kept by 0.24.9 with pack counts for locked
+  slots); five other slots show their pack's last known count; no errors in the console
+- [x] 0.24.11, the pack's item grid (step 3 of the pack's own logic; the user on 2026-12-05: "now the pack's item
+  grid"; decided that day: both of a pack's item layouts with a switch, and with the map). Built:
+  - Found first, by trying PopTracker 0.36.0 on four real packs and reading its documentation and source: an item's
+    `Icon` is readable from Lua and names the image PopTracker shows for it right now with its image mods
+    (`FILE:mod,mod`, the file as the pack writes it, a leading slash kept), as are its count and its badge text; so
+    the web app draws what PopTracker says and works out no item's look itself. A code resolves to the first loaded
+    item that has it (stage codes too); each lookup gives a new object and one that finds nothing is costly and
+    logs a line, an unknown property logs the item's name, and a callback that runs too long is aborted: each code
+    is looked up once, a few a frame, and only named properties are read. No hooks on the items
+  - The gateway's reader (version 5) reads the variant's items files and its layouts into two trees (compact: the
+    broadcast layout; all: the main layout's item content, its tabs kept, a tab with a map left out; among several
+    definitions of a root the one with the most item cells) and has Archipelago's Python (`pack_sprites.py`, Pillow
+    from Archipelago's locked requirements) put the item images on sheets, each as small as it is ever shown
+  - Our Lua reports the items (`RG-ITEMS`), the gateway passes them on in its report, the tracker gives them with
+    `…/pack/logic?items=true` and keeps the last ones a slot's PopTracker reported: in the session's kept state
+    (through a restart, through the game server's sleep) and in a finished session's archive (apart from what
+    `/archive` sends); dropped when another pack is in use for the game or the slot is still locked
+  - The web app's grid under the map in the Map tab and beside the large map (below it where the layout would be
+    drawn smaller than three quarters of its size in the column, or the window is higher than wide), on a dark
+    surface in both themes, with the Compact / All switch, the pack's tabs, a hover note, a line where the states
+    are the last known ones or why none are known, and a button in the large map's bar that hides it
+  - Tried: the unit tests (shared 135, gateway 265 with 1 skipped, tracker 274), the integration tests (79), the
+    Python tests of the sheets in a container with Pillow 13 (7). The reader on all twelve real packs from live:
+    every cell code an item in ten of them (one code without an item in each of the other two), every wanted
+    image found but one, 14 to 121 items in the compact layouts and 23 to 467 in the main ones, no compact layout
+    in two packs; the sheets of all twelve made in under two seconds each (one sheet of 250 KB to 2.2 MB, two for
+    the pack with 19 MB of item images). In the local demo from the working tree: a made-up pack with every item
+    type whose Lua turns items on as the slot receives them (states there two seconds after the upload and
+    changing with the received items: toggles, a count green at its most, a staged item, a badge over its base
+    item, an overlay, a dimmed picture, a text written by Lua, an item made by Lua, a code without an item as an
+    empty cell), and three real packs set for demo games (114, 140 and 467 items reported, no icon without a
+    picture; their grids greyed, as those slots play another game). In a browser on that demo: both layouts, the
+    tabs, overlapping cells, a single item at its own size, the hover note, the large map with the grid beside
+    it, a real pack's wide main layout too small in a 440 dp column (the column's cap dropped and the grid put
+    below where it would get too small, seen after the tracker was built again), the last known line with the
+    gateway paused, the dex of a pack with 238 small grids in three tabs at phone width, no errors in the console
+    or the services' logs. PopTracker's memory with the final Lua, sampled each minute for eight minutes on the
+    pack with the most Lua-made items: 213 MB from the first sample to the last (56 and 48 MB for two others);
+    a finished demo session: each slot's items from its archive on the logic route, none in `/archive`
+  - Made by the main session besides the builders' work, each a small edit: two pass-through methods in
+    `TrackerService.kt`, the `packItems` field of `ArchivedSession`, the baker's wiring in the gateway's
+    `Application.kt`, and the two constraint reads in `SlotMap`
 
 ### Windowed lists (board task "All paged lists become windowed lazy lists with a full-length scroll bar")
 - Decided by the owner on 2026-12-05: range routes for the feed's events and a slot's checks and items; the other
@@ -2224,4 +2320,3 @@ games' real map images moved to Later.*
   bar, Page up/down, Home and End) instead of `Paged`, `RangePager` and the page arrows: the feed, a person's and a
   slot's dialog, the pack map's lists, the playthrough, the spoiler's placements, paths and full log, the logs; built,
   not seen in a browser (in TODO.md)
-

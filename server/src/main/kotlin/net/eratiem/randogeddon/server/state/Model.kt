@@ -7,6 +7,7 @@ import kotlinx.serialization.json.jsonPrimitive
 import net.eratiem.randogeddon.server.util.int
 import net.eratiem.randogeddon.server.util.long
 import net.eratiem.randogeddon.shared.ConnectionSession
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SlotMap
 
 /** `NetUtils.ClientStatus` */
@@ -94,6 +95,13 @@ class Player(val slot: Int, val name: String, val game: String) {
   var packJudged: Set<Long>? = null
   var packReachable: Set<Long> = emptySet()
   var packLive: Boolean = false
+
+  /**
+   * Its items as its PopTracker last reported them (a running one's report with only its pack, its items and when: see
+   * `SessionState.onPackItems`); `null`: none known. The last known while no PopTracker runs; never in its summary or
+   * details (they go to every viewer on every change), only to who asks for them.
+   */
+  var packItems: PopTrackerReport? = null
 
   /**
    * Its checks available now where the pack's logic counts them, the one rule for its count and its list: of its open

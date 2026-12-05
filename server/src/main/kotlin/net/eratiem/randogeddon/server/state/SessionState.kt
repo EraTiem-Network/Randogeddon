@@ -14,6 +14,7 @@ import kotlinx.serialization.json.longOrNull
 import net.eratiem.randogeddon.database.SessionEventStore
 import net.eratiem.randogeddon.server.session.PackCount
 import net.eratiem.randogeddon.server.session.Room
+import net.eratiem.randogeddon.server.session.lastItemsOf
 import net.eratiem.randogeddon.server.util.array
 import net.eratiem.randogeddon.server.util.bool
 import net.eratiem.randogeddon.server.util.int
@@ -44,6 +45,7 @@ import net.eratiem.randogeddon.shared.PersonSummary
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.PlayerStatus
 import net.eratiem.randogeddon.shared.PlayerSummary
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.ReceivedItemView
 import net.eratiem.randogeddon.shared.SentItemView
 import net.eratiem.randogeddon.shared.Summary
@@ -128,6 +130,11 @@ private data class SavedState(
   val handoutsShown: Set<Long> = emptySet(),
   /** The copies hinted by their slot alone (in the tracker's own baseline only, never shown). */
   val slotHints: List<SlotHint> = emptyList(),
+  /**
+   * Each slot's last known pack items, as its PopTracker last reported them (`SessionState.onPackItems`): there after a
+   * restart while no PopTracker runs (since 0.24.11).
+   */
+  val packItems: Map<Int, PopTrackerReport> = emptyMap(),
 )
 
 /**
@@ -449,13 +456,27 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   /** The logic was built again: every slot is asked anew (its map too, kept until then). */
   fun forgetAvailableAsks() = players.values.forEach { it.availableAsked = null; it.mapAsked = false }
 
-  /** Every slot's game and the names of its open checks, for the pack's own logic (the lock games' slots aren't asked). */
-  fun openChecks(): Map<Int, Pair<String, Set<String>>> {
-    val lockSlots = lockSlots()
-    return players.values.filter { it.slot !in lockSlots && it.game !in LOCK_GAMES }.associate { p ->
-      p.slot to (p.game to p.missing.filter { it !in p.checked }.mapTo(mutableSetOf()) { locationName(it, p.slot) })
-    }
+  /**
+   * Every slot's game and the names of its open checks, for the pack's own logic: only the slots it counts
+   * ([packCounts]; the lock games' slots and the ones still locked aren't asked).
+   */
+  fun openChecks(): Map<Int, Pair<String, Set<String>>> = players.values.filter { packCounts(it) }.associate { p ->
+    p.slot to (p.game to p.missing.filter { it !in p.checked }.mapTo(mutableSetOf()) { locationName(it, p.slot) })
   }
+
+  /**
+   * Whether the pack's own logic counts [p]'s available checks, the one rule for it: not for a slot of the lock games
+   * (it holds keys, nobody plays it), nor for one still locked ([lock]: its key not found), whose available checks are
+   * none as the session's logic counts them and whose pack isn't asked (no PopTracker runs for it) until its key is
+   * found. A pack count kept for a slot it doesn't count is never shown ([packAvailableOf]) and goes at the next round
+   * ([dropPacksOtherThan]).
+   */
+  private fun packCounts(p: Player, lock: LockInfo? = lockOf(p.slot)): Boolean =
+    p.slot !in lockSlots() && p.game !in LOCK_GAMES && lock?.unlocked != false
+
+  /** [p]'s available checks by its pack ([Player.packAvailable]) where the pack counts them ([packCounts]); else `null`. */
+  private fun packAvailableOf(p: Player, lock: LockInfo? = lockOf(p.slot)): Set<Long>? =
+    if (packCounts(p, lock)) p.packAvailable() else null
 
   /**
    * What the background question for [slot]'s pack logic gave ([count], see `packCountOf`): a live judgement (its
@@ -494,9 +515,12 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     touch()
   }
 
-  /** The pack counts of the slots whose game isn't one of [games] (no pack in use for it any more, or no PopTracker) go. */
+  /**
+   * The pack counts of the slots whose game isn't one of [games] (no pack in use for it any more, or no PopTracker) go,
+   * and those of the slots the pack doesn't count ([packCounts]: one still locked, kept from before 0.24.9.1).
+   */
   fun dropPacksOtherThan(games: Set<String>) {
-    val gone = players.values.filter { it.packJudged != null && it.game !in games }
+    val gone = players.values.filter { it.packJudged != null && (it.game !in games || !packCounts(it)) }
     if (gone.isEmpty()) return
     gone.forEach(::dropPack)
     touch()
@@ -506,6 +530,37 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     p.packJudged = null
     p.packReachable = emptySet()
     p.packLive = false
+  }
+
+  /**
+   * What [slot]'s PopTracker reported ([report]: to a viewer or to the tracker's own background question): a running
+   * one's items, where it reported some, are the slot's last known ones from now on ([lastItemsOf]); any other report
+   * leaves the last known as they are (a PopTracker that doesn't run now drops nothing). None for a slot the pack
+   * doesn't count ([packCounts]). Nothing every viewer hears of (no new [version]): only who asks for the items gets
+   * them, and they are kept with the state ([keptJson]) when it is kept next.
+   */
+  fun onPackItems(slot: Int, report: PopTrackerReport) {
+    val p = players[slot]?.takeIf { packCounts(it) } ?: return
+    p.packItems = lastItemsOf(report) ?: return
+  }
+
+  /** [slot]'s last known items ([onPackItems]); `null`: none known, or a slot the pack doesn't count (one still locked). */
+  fun lastPackItems(slot: Int): PopTrackerReport? = players[slot]?.takeIf { packCounts(it) }?.packItems
+
+  /** Every slot's last known items ([lastPackItems]), by slot: for a finished session's archive. */
+  fun lastPackItems(): Map<Int, PopTrackerReport> =
+    players.values.filter { packCounts(it) }.mapNotNull { p -> p.packItems?.let { p.slot to it } }.toMap()
+
+  /**
+   * The last known items of the slots whose game's pack in use ([packs]: game -> the pack's ID) isn't the one they are
+   * of (another pack in use, or none) go, and those of the slots the pack doesn't count ([packCounts]: one still
+   * locked). Nothing every viewer hears of, as [onPackItems].
+   */
+  fun dropPackItemsOtherThan(packs: Map<String, String>) {
+    for (p in players.values) {
+      val pack = p.packItems?.pack ?: continue
+      if (packs[p.game] != pack || !packCounts(p)) p.packItems = null
+    }
   }
 
   /** Progression items [p] received from a location (not the starting inventory, not a cheat's). */
@@ -906,6 +961,9 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     }
   }
 
+  /** Whether [slot] is still locked: it starts locked and none of its keys is found yet. */
+  fun stillLocked(slot: Int): Boolean = lockOf(slot)?.unlocked == false
+
   /** The keys that open [slotName]'s world (raw names, as the lock slot's data has them); any one of them opens it. */
   fun keysTo(slotName: String): List<String> = locks.entries.filter { slotName in it.value }.map { it.key }
 
@@ -1043,7 +1101,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       val total = p.total
       val lock = lockOf(p.slot)
       val checks = progressionChecks(p)
-      val packAvailable = p.packAvailable()
+      val packAvailable = packAvailableOf(p, lock)
       PlayerSummary(
         slot = p.slot,
         name = p.alias,
@@ -1061,8 +1119,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
         progressionChecks = checks?.locations,
         progressionChecked = checks?.checked ?: 0,
         sent = checks?.sent,
-        // The pack's own logic's where it judged an open check, live only while its PopTracker reports and the tracker
-        // is connected
+        // The pack's own logic's where it judged an open check (never for a slot still locked), live only while its
+        // PopTracker reports and the tracker is connected
         available = packAvailable?.size ?: p.available,
         availablePack = packAvailable?.let { p.packLive && connected },
         finishable = p.finishable,
@@ -1123,7 +1181,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   fun playerDetail(slot: Int): PlayerDetail? {
     val p = players[slot] ?: return null
     val checks = progressionChecks(p)
-    val packAvailable = p.packAvailable()
+    val packAvailable = packAvailableOf(p)
     return PlayerDetail(
       slot = slot,
       name = p.alias,
@@ -1327,6 +1385,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       handoutsSent = handoutsSent.toSet(),
       handoutsShown = handoutsShown.toSet(),
       slotHints = slotHints.values.toList(),
+      packItems = lastPackItems(),
     )
   }
 
@@ -1378,6 +1437,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     slotHints.clear()
     data.slotHints.forEach { slotHints[HintKey(it.finder, it.location)] = it }
     since.forEach { (key, hint) -> slotHints.putIfAbsent(key, hint) }
+    // The last items known when it was kept, where none were reported since (never shown of another pack: see the routes)
+    data.packItems.forEach { (s, items) -> players[s]?.let { p -> if (p.packItems == null) p.packItems = items } }
     // The history file had no release times: its feed has them (its last 500 events)
     data.events.filter { it.type == EventType.RELEASE }.forEach { e ->
       e.slot?.let { players[it] }?.let { p -> p.releasedAt = minOf(e.ts, p.releasedAt ?: e.ts) }
