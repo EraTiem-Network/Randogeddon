@@ -127,6 +127,22 @@ class TextsTest {
   }
 
   @Test
+  fun `a pack's item grid names only the layouts with cells, and a count without a most has none`() {
+    for (language in Language.entries) {
+      val texts = texts(language)
+      val both = texts.trackerPacks.itemGrid(12, 34)
+      val compact = texts.trackerPacks.itemGrid(12, 0)
+      val all = texts.trackerPacks.itemGrid(0, 34)
+      assertTrue("12" in both && "34" in both, "${language.label}: $both")
+      assertTrue("12" in compact && "0" !in compact, "${language.label}: $compact")
+      assertTrue("34" in all && "0" !in all, "${language.label}: $all")
+      assertTrue(compact.length < both.length && all.length < both.length, language.label)
+      assertEquals("7", texts.dialogs.itemCount(7, -1), language.label)
+      assertTrue(texts.dialogs.itemCount(7, 9).let { "7" in it && "9" in it }, language.label)
+    }
+  }
+
+  @Test
   fun `numbers and times are written as the language writes them`() {
     assertEquals("12,345", English.number(12345))
     assertEquals("12.345", German.number(12345))

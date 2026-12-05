@@ -61,8 +61,9 @@ private const val MAX_NOTES = 40
  * PopTracker takes them), and the tabs of the pack's layouts with the maps each one shows.
  * 4: each matched location's section code (`PreparedPack.checkSections`), for the pack's own logic from PopTracker: a
  * prepared file without them would show no level of the pack's on its map.
+ * 5: the pack's items and item layouts, its item images on sheets (`PreparedPack.items`, [readItems]).
  */
-internal const val PACK_READER = 4
+internal const val PACK_READER = 5
 
 /**
  * PopTracker's JSON: comments (`//`, `/* */`) and trailing commas are common in packs, as are keys a reader doesn't know.
@@ -167,7 +168,7 @@ private fun leadsOut(name: String): Boolean = name.startsWith("/") || name.split
 /** A JSON file of a pack: `.json`, or `.jsonc` (JSON with comments, as many packs name theirs: the same to this reader). */
 internal fun isJson(name: String): Boolean = name.endsWith(".json", ignoreCase = true) || name.endsWith(".jsonc", ignoreCase = true)
 
-private fun isLua(name: String): Boolean = name.endsWith(".lua", ignoreCase = true)
+internal fun isLua(name: String): Boolean = name.endsWith(".lua", ignoreCase = true)
 
 private fun isText(name: String): Boolean = isJson(name) || isLua(name)
 
@@ -263,6 +264,11 @@ internal fun packPath(given: String): String? {
 private fun JsonObject.text(key: String): String? =
   (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.content?.trim()?.take(200)?.ifEmpty { null }
 
+/** [text] and [number] for the pack's other readers (PackItemsReader.kt); other files have a `text` of their own. */
+internal fun JsonObject.packText(key: String): String? = text(key)
+
+internal fun JsonObject.packNumber(key: String): Double? = number(key)
+
 /** A number, or a string that is one (`"x": "120"`: packs write either). */
 private fun JsonObject.number(key: String): Double? = (this[key] as? JsonPrimitive)?.let { value ->
   if (value.isString) value.content.trim().toDoubleOrNull()?.takeIf { it.isFinite() } else value.doubleOrNull
@@ -277,6 +283,7 @@ private fun JsonElement?.texts(): List<String> =
 private val ADD_MAPS = Regex("""Tracker\s*:\s*AddMaps\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\)""")
 private val ADD_LOCATIONS = Regex("""Tracker\s*:\s*AddLocations\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\)""")
 private val ADD_LAYOUTS = Regex("""Tracker\s*:\s*AddLayouts\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\)""")
+private val ADD_ITEMS = Regex("""Tracker\s*:\s*AddItems\s*\(\s*(?:"([^"\n]*)"|'([^'\n]*)')\s*\)""")
 private val LUA_BLOCK = Regex("""\[(=*)\[""")
 /** The ID table's start: `LOCATION_MAPPING = {` as most packs name it, or `Locations.MAPPING = {` (Ship of Harkinian's). */
 private val MAPPING_START = Regex("""(?:\bLOCATION_MAPPING|\bLocations\s*\.\s*MAPPING)\s*=\s*\{""")
@@ -290,7 +297,7 @@ private val MAPPING_KEY = Regex(
 /** A name assigned at the start of a line (`local` before it or not), with what is assigned (to the line's end). */
 private val LUA_ASSIGNMENT = Regex("""(?m)^[ \t]*(?:local[ \t]+)?($LUA_NAME)[ \t]*=(?!=)[ \t]*(.*?)[ \t;]*$""")
 private val LUA_NUMBER = Regex("^(?:$LUA_INTEGER)$")
-private val LUA_STRING = Regex(""""((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'""")
+internal val LUA_STRING = Regex(""""((?:[^"\\\n]|\\.)*)"|'((?:[^'\\\n]|\\.)*)'""")
 
 /**
  * [lua] without its comments (`-- …` to the line's end, `--[[ … ]]` and `--[==[ … ]==]`), its strings kept: a call
@@ -549,10 +556,11 @@ private fun PackContents.visibleJson(variant: String): List<String> {
 }
 
 /** The kinds of JSON files a pack's Lua names, each by its call (`Tracker:AddMaps("…")`). */
-private enum class PackFileKind(val call: Regex, private val label: String) {
+internal enum class PackFileKind(val call: Regex, private val label: String) {
   MAPS(ADD_MAPS, "maps file"),
   LOCATIONS(ADD_LOCATIONS, "locations file"),
-  LAYOUTS(ADD_LAYOUTS, "layouts file");
+  LAYOUTS(ADD_LAYOUTS, "layouts file"),
+  ITEMS(ADD_ITEMS, "items file");
 
   override fun toString() = label
 }
@@ -562,7 +570,7 @@ private enum class PackFileKind(val call: Regex, private val label: String) {
  * like it ([looksLike]); notes for named ones that aren't there, or weren't read (no JSON file, or one too large: its
  * own note says so), and for the files taken by their content instead.
  */
-private fun PackContents.filesOf(variant: String, kind: PackFileKind, notes: MutableList<String>, looksLike: (JsonElement) -> Boolean): List<String> {
+internal fun PackContents.filesOf(variant: String, kind: PackFileKind, notes: MutableList<String>, looksLike: (JsonElement) -> Boolean): List<String> {
   val luas = texts.filterKeys { isLua(it) && !elsewhere(it, variant) }
   val named = declaredFiles(luas, kind.call).distinct()
   val found = named.mapNotNull { path ->
@@ -834,7 +842,7 @@ private const val MAX_LAYOUT_NODES = 100_000
  * a node (an object with a `type`), or of its `layouts` (older packs'), or the file as one node with `content` (an older
  * pack's broadcast view, `tracker_broadcast`).
  */
-private fun layoutsIn(element: JsonElement): Map<String, JsonObject> {
+internal fun layoutsIn(element: JsonElement): Map<String, JsonObject> {
   val fields = element as? JsonObject ?: return emptyMap()
   (fields["layouts"] as? JsonObject)?.let { return layoutNodes(it) }
   if (fields.text("type") != null && "content" in fields) return mapOf("tracker_broadcast" to fields)
@@ -845,7 +853,7 @@ private fun layoutNodes(fields: JsonObject): Map<String, JsonObject> =
   fields.entries.mapNotNull { (key, value) -> (value as? JsonObject)?.takeIf { it.text("type") != null }?.let { key to it } }.toMap()
 
 /** A layouts file: an object of layouts, each a node with a `type` (and nothing else), or one of the older shapes. */
-private fun looksLikeLayouts(element: JsonElement): Boolean {
+internal fun looksLikeLayouts(element: JsonElement): Boolean {
   val fields = element as? JsonObject ?: return false
   if (fields["layouts"] is JsonObject || (fields.text("type") != null && "content" in fields)) return layoutsIn(fields).isNotEmpty()
   return fields.isNotEmpty() && layoutNodes(fields).size == fields.size

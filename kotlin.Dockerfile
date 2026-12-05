@@ -314,7 +314,7 @@ RUN groupadd --gid 1100 archipelago \
       > /usr/local/lib/python3.12/site-packages/randogeddon.pth \
  && setpriv --version && choom --version && prlimit --version
 COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py archipelago/spoiler_run.py archipelago/logic_run.py \
-     archipelago/seed_info.py ./
+     archipelago/seed_info.py archipelago/pack_sprites.py ./
 # Our own apworlds (World Locks, Lockageddon), next to the bundled worlds
 COPY apworlds/ worlds/
 # Compiled now: Archipelago's user can't write __pycache__ here, so every listing of the games, generation and game

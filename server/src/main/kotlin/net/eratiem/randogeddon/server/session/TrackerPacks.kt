@@ -12,8 +12,10 @@ import kotlin.io.path.name
 import net.eratiem.randogeddon.server.config.TrackerConfig
 import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.PackItems
 import net.eratiem.randogeddon.shared.PackMapView
 import net.eratiem.randogeddon.shared.PlayerDetail
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.PreparedPack
 import net.eratiem.randogeddon.shared.SlotPackMap
 import org.koin.core.annotation.Single
@@ -26,22 +28,33 @@ private val PACK_ID = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,119}$")
 /** A map image's file in its pack's directory, as the gateway names them: in `maps/`, nothing more. */
 private val IMAGE_FILE = Regex("^maps/[A-Za-z0-9][A-Za-z0-9._-]*$")
 
-/** The largest `pack.json` read, and the largest map image (the gateway takes none larger). */
+/** An item image sheet's file in its pack's directory, as the gateway names them: in `items/`, nothing more. */
+private val SHEET_FILE = Regex("^items/[A-Za-z0-9][A-Za-z0-9._-]*$")
+
+/** The largest `pack.json` read, the largest map image and the largest item image sheet (the gateway makes none larger). */
 private const val MAX_PREPARED = 64L * 1024 * 1024
 private const val MAX_IMAGE = 32L * 1024 * 1024
+private const val MAX_SHEET = 16L * 1024 * 1024
 
 /** A tracker pack as the tracker read it: its directory and its prepared file. */
 class LoadedPack(val dir: Path, val pack: PreparedPack)
 
-/** A map's image: its bytes, its media type, and its hash (its ETag). */
+/** A map's image or an item image sheet: its bytes, its media type, and its hash (its ETag). */
 class PackImage(val bytes: ByteArray, val type: String, val hash: String)
 
 /**
  * What a slot has of its game: the game, and the names of all its locations (checked ones and the ones left);
  * [finished]: its session is finished (no game server runs for it any more); [locked]: the slot is still locked (its
- * key not found: the pack's own logic isn't asked for it).
+ * key not found: the pack's own logic isn't asked for it); [items]: its last known items, as its PopTracker last
+ * reported them ([lastItemsOf]; a finished session's from its archive), `null`: none known.
  */
-data class SlotLocations(val game: String, val names: Set<String>, val finished: Boolean = false, val locked: Boolean = false)
+data class SlotLocations(
+  val game: String,
+  val names: Set<String>,
+  val finished: Boolean = false,
+  val locked: Boolean = false,
+  val items: PopTrackerReport? = null,
+)
 
 /**
  * The tracker packs the gateway prepared, read from its data directory (`trackerpacks/<id>/pack.json`, mounted
@@ -91,23 +104,39 @@ class TrackerPackFiles(config: TrackerConfig) {
   fun image(loaded: LoadedPack, index: Int): PackImage? {
     val map = loaded.pack.maps.getOrNull(index) ?: return null
     val name = map.image?.takeIf { IMAGE_FILE.matches(it) } ?: return null
-    val dir = loaded.dir.normalize()
-    val file = dir.resolve(name).normalize()
-    if (!file.startsWith(dir.resolve("maps"))) return null
+    return file(loaded, name, "maps", MAX_IMAGE)?.let { PackImage(it, map.type ?: "application/octet-stream", map.hash ?: name) }
+  }
+
+  /**
+   * [loaded]'s item image sheet [index] ([PackItems.sheets]); `null`: no such sheet, the pack has no item layouts, or
+   * its file isn't a regular one in the pack's `items/` (a name that leads elsewhere, a link, one too large).
+   */
+  fun sheet(loaded: LoadedPack, index: Int): PackImage? {
+    val sheet = loaded.pack.items?.sheets?.getOrNull(index) ?: return null
+    val name = sheet.file.takeIf { SHEET_FILE.matches(it) } ?: return null
+    return file(loaded, name, "items", MAX_SHEET)?.let { PackImage(it, sheet.type, sheet.hash.ifEmpty { name }) }
+  }
+
+  /** The bytes of [name] in [loaded]'s directory, only a regular file (no link) in its [dir] and of [max] bytes at most. */
+  private fun file(loaded: LoadedPack, name: String, dir: String, max: Long): ByteArray? {
+    val root = loaded.dir.normalize()
+    val file = root.resolve(name).normalize()
+    if (!file.startsWith(root.resolve(dir))) return null
     return runCatching {
       if (!Files.isRegularFile(file, LinkOption.NOFOLLOW_LINKS)) return null
-      val bytes = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS).use { it.readNBytes((MAX_IMAGE + 1).toInt()) }
-      if (bytes.size > MAX_IMAGE) return null
-      PackImage(bytes, map.type ?: "application/octet-stream", map.hash ?: name)
+      val bytes = Files.newInputStream(file, LinkOption.NOFOLLOW_LINKS).use { it.readNBytes((max + 1).toInt()) }
+      bytes.takeIf { it.size <= max }
     }.getOrNull()
   }
 }
 
 /**
  * [pack]'s map for a slot that has the locations [names]: each place with only the checks among them (a place left
- * without one isn't there), each map's image at [imageOf] its index, and the slot's locations no place stands for.
+ * without one isn't there), each map's image at [imageOf] its index, and the slot's locations no place stands for; with
+ * the pack's item layouts as its file has them ([PreparedPack.items], `null`: none), each image sheet at [sheetOf] its
+ * index.
  */
-fun slotPackMap(pack: PreparedPack, names: Set<String>, imageOf: (Int) -> String): SlotPackMap {
+fun slotPackMap(pack: PreparedPack, names: Set<String>, sheetOf: (Int) -> String, imageOf: (Int) -> String): SlotPackMap {
   val placed = mutableSetOf<String>()
   val maps = pack.maps.mapIndexed { i, map ->
     val places = map.places.mapNotNull { place ->
@@ -119,7 +148,8 @@ fun slotPackMap(pack: PreparedPack, names: Set<String>, imageOf: (Int) -> String
       map.name, imageOf(i).takeIf { image }, map.width.takeIf { image }, map.height.takeIf { image }, map.size, map.border, places,
     )
   }
-  return SlotPackMap(pack.name, pack.version, maps, names.filter { it !in placed }.sorted())
+  val items = pack.items?.let { items -> items.copy(sheets = items.sheets.mapIndexed { i, sheet -> sheet.copy(file = sheetOf(i)) }) }
+  return SlotPackMap(pack.name, pack.version, maps, names.filter { it !in placed }.sorted(), items = items)
 }
 
 /**

@@ -40,9 +40,10 @@ interface SessionSource {
 
   /**
    * The pack's own logic for the slot's game map (PopTracker's, [PackLogic]); `null`: none (its game has no pack in use,
-   * it couldn't be had now, or the source has none: a share link).
+   * it couldn't be had now, or the source has none: a share link). [items]: with the states of the pack's item grid
+   * ([PackLogic.items]; asked for only while the grid is shown).
    */
-  suspend fun packLogic(slot: Int): PackLogic? = null
+  suspend fun packLogic(slot: Int, items: Boolean = false): PackLogic? = null
 
   /** Point hints are (or were) in play: the slot view shows hint points then. */
   val pointHints: Boolean
@@ -164,9 +165,10 @@ class TrackerRepository(private val scope: CoroutineScope) : SessionSource {
   }
 
   // 404: its game has no pack in use; anything else that isn't the logic: none now either (asked again, more slowly)
-  override suspend fun packLogic(slot: Int): PackLogic? {
+  override suspend fun packLogic(slot: Int, items: Boolean): PackLogic? {
     val id = _selected.value ?: return null
-    val result = Platform.request("GET", "api/sessions/${id.pathSegment()}/player/$slot/pack/logic") ?: return null
+    val query = if (items) "?items=true" else ""
+    val result = Platform.request("GET", "api/sessions/${id.pathSegment()}/player/$slot/pack/logic$query") ?: return null
     if (result.status != 200) return null
     return runCatching { ApiJson.decodeFromString(PackLogic.serializer(), result.body) }.getOrNull()
   }

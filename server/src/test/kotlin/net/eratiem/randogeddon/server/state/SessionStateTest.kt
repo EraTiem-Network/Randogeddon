@@ -21,9 +21,14 @@ import net.eratiem.randogeddon.shared.MapNeedView
 import net.eratiem.randogeddon.shared.MapRegion
 import net.eratiem.randogeddon.shared.MapRegionView
 import net.eratiem.randogeddon.shared.MapView
+import net.eratiem.randogeddon.shared.PackItemState
+import net.eratiem.randogeddon.shared.PackLogicStatus
+import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.PlayerStatus
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SentItemView
 import net.eratiem.randogeddon.shared.SlotMap
+import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.Totals
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -1086,6 +1091,99 @@ class SessionStateTest {
     assertEquals(listOf("Chest A", "Chest B"), s.playerDetail(2)!!.packAvailableLocations)
     s.dropPacksOtherThan(setOf("APQuest"))
     assertEquals(2 to true, of(2))
+  }
+
+  /** A running PopTracker's report of [pack] with its items ([codes], each with an image of its own) as of [at]. */
+  private fun itemsReport(pack: String, at: Long, vararg codes: String) = PopTrackerReport(
+    PackLogicStatus.RUNNING, pack, items = codes.associateWith { PackItemState("images/$it.png", "toggle", active = true) }, itemsAt = at,
+  )
+
+  @Test
+  fun `a slot's last items are a running PopTracker's, never every viewer's, kept while none runs, gone with its pack`() {
+    val s = makeState()
+    s.connected = true
+    val version = s.version
+    s.onPackItems(1, itemsReport("meadow-1", 1_000, "lamp", "rope"))
+    assertEquals(itemsReport("meadow-1", 1_000, "lamp", "rope"), s.lastPackItems(1))
+    assertEquals(null, s.lastPackItems(2))
+    // Nothing for every viewer: no new version, nothing of them in the summary or the details
+    assertEquals(version, s.version)
+    assertFalse("lamp.png" in ApiJson.encodeToString(Summary.serializer(), s.summary("t", null)))
+    assertFalse("lamp.png" in ApiJson.encodeToString(PlayerDetail.serializer(), s.playerDetail(1)!!))
+    // PopTracker not running, running without items yet, no PopTracker at all: the last known stay
+    s.onPackItems(1, PopTrackerReport(PackLogicStatus.SERVER_NOT_RUNNING))
+    s.onPackItems(1, PopTrackerReport(PackLogicStatus.RUNNING, "meadow-1", reportedAt = 3_000))
+    s.onPackItems(1, PopTrackerReport(PackLogicStatus.NO_POPTRACKER))
+    s.packNotLive()
+    s.onPackCount(1, PackCount.Dropped)
+    s.dropPacksOtherThan(emptySet())
+    assertEquals(1_000L, s.lastPackItems(1)?.itemsAt)
+    // A newer report: its items
+    s.onPackItems(1, itemsReport("meadow-1", 2_000, "lamp"))
+    assertEquals(setOf("lamp") to 2_000L, s.lastPackItems(1)?.let { it.items.keys to it.itemsAt })
+    // The same pack still in use: they stay; another one in use for the game, or none: they go
+    s.onPackItems(2, itemsReport("meadow-1", 2_000, "rope"))
+    s.dropPackItemsOtherThan(mapOf("APQuest" to "meadow-1"))
+    assertEquals(setOf(1, 2), s.lastPackItems().keys)
+    s.dropPackItemsOtherThan(mapOf("APQuest" to "meadow-2"))
+    assertEquals(emptyMap(), s.lastPackItems())
+    s.onPackItems(1, itemsReport("meadow-2", 4_000, "lamp"))
+    s.dropPackItemsOtherThan(emptyMap())
+    assertEquals(null, s.lastPackItems(1))
+    assertEquals(version, s.version)
+  }
+
+  @Test
+  fun `a slot's last items come back with the state kept, and a report heard since its start wins`() {
+    val s = makeState()
+    s.onPackItems(1, itemsReport("meadow-1", 1_000, "lamp"))
+    s.onPackItems(2, itemsReport("meadow-1", 1_500, "rope"))
+    val kept = s.keptJson()
+    // A history file of before has none
+    assertFalse("lamp.png" in s.historyJson())
+
+    val t = makeState()
+    t.onPackItems(2, itemsReport("meadow-1", 5_000, "rope", "lamp"))
+    t.loadSaved(kept)
+    t.applySaved()
+    assertEquals(itemsReport("meadow-1", 1_000, "lamp"), t.lastPackItems(1))
+    assertEquals(5_000L, t.lastPackItems(2)?.itemsAt)
+    // Kept again as they are now
+    val u = makeState()
+    u.loadSaved(t.keptJson())
+    u.applySaved()
+    assertEquals(t.lastPackItems(), u.lastPackItems())
+  }
+
+  @Test
+  fun `a slot still locked keeps no last items, one kept of it goes, and once its key is found it does`() {
+    // Kept while its locks weren't known yet
+    val before = SessionState { 0L }.apply {
+      onRoomInfo(roomInfo)
+      onConnected(2, json(
+        """{"cmd":"Connected","team":0,"slot":2,"players":[],"slot_info":{"2":{"name":"Alice-Locked","game":"APQuest","type":1}},
+           "checked_locations":[],"missing_locations":[10,11]}"""
+      ))
+      onPackItems(2, itemsReport("meadow-1", 500, "rope"))
+    }
+    val s = lockedSession()
+    s.loadSaved(before.keptJson())
+    s.applySaved()
+    // Never shown, nor kept again; the next round drops it
+    assertEquals(null, s.lastPackItems(2))
+    assertFalse("rope.png" in s.keptJson())
+    s.dropPackItemsOtherThan(mapOf("APQuest" to "meadow-1"))
+    assertEquals(null, s.players[2]!!.packItems)
+    // Its PopTracker's report (none is asked for it) and the World Locks slot's: not kept; the open slot's is
+    s.onPackItems(1, itemsReport("meadow-1", 1_000, "lamp"))
+    s.onPackItems(2, itemsReport("meadow-1", 1_000, "lamp"))
+    s.onPackItems(4, itemsReport("meadow-1", 1_000, "lamp"))
+    assertEquals(setOf(1), s.lastPackItems().keys)
+    // Bob finds its key
+    s.onReceivedItems(4, json("""{"index":0,"items":[${item(7400000, 11, 3, 1)}]}"""))
+    s.onPackItems(2, itemsReport("meadow-1", 2_000, "lamp"))
+    s.dropPackItemsOtherThan(mapOf("APQuest" to "meadow-1"))
+    assertEquals(setOf(1, 2), s.lastPackItems().keys)
   }
 
   @Test

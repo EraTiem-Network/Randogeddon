@@ -47,6 +47,7 @@ import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableSlot
 import net.eratiem.randogeddon.shared.LocksFound
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import java.lang.invoke.MethodHandles
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -147,6 +148,12 @@ class TrackerService(
 
   /** The pack counts of the slots whose game isn't one of [games] go (see [SessionState.dropPacksOtherThan]). */
   suspend fun dropPacksOtherThan(games: Set<String>) = update { dropPacksOtherThan(games) }
+
+  /** What [slot]'s PopTracker reported: its items the slot's last known ones (see [SessionState.onPackItems]). */
+  suspend fun onPackItems(slot: Int, report: PopTrackerReport) = update { onPackItems(slot, report) }
+
+  /** The last known items of slots whose game's pack in use isn't theirs go (see [SessionState.dropPackItemsOtherThan]). */
+  suspend fun dropPackItemsOtherThan(packs: Map<String, String>) = update { dropPackItemsOtherThan(packs) }
 
   /** Brings its history back once (the slots, the baseline), follows its events, and stays connected until cancelled. */
   fun start(scope: CoroutineScope): Job = scope.launch {

@@ -22,6 +22,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.PackSheet
 import net.eratiem.randogeddon.shared.PreparedMap
 import net.eratiem.randogeddon.shared.PreparedPack
 import net.eratiem.randogeddon.shared.TrackerPackInfo
@@ -30,6 +31,7 @@ import net.eratiem.randogeddon.shared.TrackerPackResult
 import net.eratiem.randogeddon.shared.TrackerPackSetting
 import net.eratiem.randogeddon.shared.TrackerPackUpload
 import net.eratiem.randogeddon.shared.TrackerPackVariant
+import net.eratiem.randogeddon.shared.web.packItemCellCount
 import org.slf4j.LoggerFactory
 
 private val logger = LoggerFactory.getLogger("net.eratiem.randogeddon.gateway.TrackerPacks")
@@ -53,8 +55,9 @@ data class PackGames(val release: String?, val games: List<String>, val problem:
 /**
  * The tracker packs (PopTracker packs, uploaded in the admin panel): each in a directory of its own under [dir]
  * (`trackerpacks/<id>/`), with its zip as uploaded (`pack.zip`), the map images of its variant in use (`maps/`, under
- * names of our own) and what the tracker reads (`pack.json`, a [PreparedPack]): its maps with their places and each
- * place's checks as Archipelago's location names, matched with its game's locations ([locations], name to ID). Written
+ * names of our own), the sheets of its item images (`items/`, made by [sprites]) and what the tracker reads
+ * (`pack.json`, a [PreparedPack]): its maps with their places and each place's checks as Archipelago's location names,
+ * matched with its game's locations ([locations], name to ID), and its item grid ([readItems]). Written
  * when a pack is uploaded, and again when its game or variant changes or an older reader prepared it ([refresh]); each
  * file beside its place first and moved there then, so the tracker reads the one before or this one. One change at a
  * time; at most one pack in use per game.
@@ -64,6 +67,8 @@ class TrackerPacks(
   private val games: suspend () -> PackGames,
   private val locations: suspend (game: String) -> Map<String, Long>,
   private val clock: () -> Long = System::currentTimeMillis,
+  /** Makes the sheets of a pack's item images ([PackSprites.bake]); without it a pack's item grid has no pictures. */
+  private val sprites: SpriteBaker = NO_SPRITES,
 ) {
   private val mutex = Mutex()
 
@@ -110,7 +115,9 @@ class TrackerPacks(
       if (stamp.isRegularFile() && runCatching { stamp.readText() }.getOrNull() == pack.stamp) return@withContext dest
       val bytes = folder().read("${pack.id}/pack.zip", MAX_PACK_BYTES)
       val contents = readPack(bytes)
-      runCopy(bytes, contents.root, pack.variant, contents.layout(pack.variant, null).sections, dest)
+      // The codes its item grid's cells name: PopTracker is asked how each looks
+      val items = read(pack.id)?.items?.items.orEmpty().map { it.code }
+      runCopy(bytes, contents.root, pack.variant, contents.layout(pack.variant, null).sections, dest, items = items)
       stamp.writeText(pack.stamp)
       processUser?.let { user -> Files.walk(dest).use { paths -> paths.forEach { user.readable(it) } } }
       copies.listDirectoryEntries().filter { it.name.startsWith("${pack.id}~") && it.name != dest.name }.forEach {
@@ -275,8 +282,9 @@ class TrackerPacks(
   /**
    * Prepares pack [id] from [contents] for [game] (`null`: matched with the suggested one, if any) and [variant]
    * (`null`, or one it doesn't have: the first with maps): its maps' images written (only the ones a map names, of a
-   * kind taken and not too large; one that is there already under its name is the same), then its `pack.json`, then
-   * the images it no longer names deleted. Where the game's locations can't be read, its checks aren't matched (a note
+   * kind taken and not too large; one that is there already under its name is the same), its item grid with the sheets
+   * of its item images (none where they can't be made: a note says why), then its `pack.json`, then the images and
+   * sheets it no longer names deleted. Where the game's locations can't be read, its checks aren't matched (a note
    * says why); with [strict] nothing is written then, a [TrackerPackProblem] says why.
    */
   private suspend fun prepare(
@@ -327,15 +335,39 @@ class TrackerPacks(
           info?.width?.takeIf { written != null }, info?.height?.takeIf { written != null }, map.size, map.border, map.places,
         )
       }
+      // Its item grid, the images on sheets (one that is there already under its name is the same)
+      val grid = contents.readItems(chosen)
+      val items = grid.items?.let { found ->
+        val baked = if (grid.images.isEmpty()) SpriteSheets() else try {
+          sprites(contents.bytes, grid.images)
+        } catch (e: CancellationException) {
+          throw e
+        } catch (e: Exception) {
+          logger.warn("Tracker pack {}: its item images aren't on sheets: {}", id, e.message)
+          notes += "Its item images couldn't be put on sheets (${e.message}): its item grid shows them without pictures"
+          SpriteSheets()
+        }
+        notes += baked.notes
+        if (baked.sheets.isNotEmpty()) folder.folder("$id/items")
+        val sheets = baked.sheets.mapIndexed { n, sheet ->
+          val hash = sha256(sheet.bytes).take(16)
+          val name = "items/$n-$hash.png"
+          if (folder.file("$id/$name") == null) folder.write("$id/$name", sheet.bytes)
+          PackSheet(name, "image/png", hash, sheet.width, sheet.height)
+        }
+        found.copy(sheets = sheets, sprites = baked.sprites)
+      }
       val manifest = contents.manifest
       val prepared = PreparedPack(
         id, manifest.name, manifest.gameName, manifest.uid, manifest.version, variants, game, chosen, inUse, matchWith, maps,
-        layout.locations, layout.placed, layout.unmatched, cut(layout.notes + notes), contents.bytes.size.toLong(), uploadedAt,
-        PACK_READER, layout.tabs, layout.checkSections,
+        layout.locations, layout.placed, layout.unmatched, cut((layout.notes + grid.notes + notes).distinct()),
+        contents.bytes.size.toLong(), uploadedAt, PACK_READER, layout.tabs, layout.checkSections, items = items,
       )
       write(prepared)
       val kept = maps.mapNotNull { it.image?.removePrefix("maps/") }.toSet()
       folder.files("$id/maps").keys.filter { it !in kept }.forEach { folder.delete("$id/maps/$it") }
+      val keptSheets = items?.sheets.orEmpty().map { it.file.removePrefix("items/") }.toSet()
+      folder.files("$id/items").keys.filter { it !in keptSheets }.forEach { folder.delete("$id/items/$it") }
       prepared
     }
     return pack
@@ -360,6 +392,7 @@ private fun info(pack: PreparedPack, games: List<String>) = TrackerPackInfo(
   pack.id, pack.name, pack.gameName, pack.version, pack.variants, pack.game, pack.variant, pack.inUse,
   suggestion(pack.gameName, games), pack.matchedWith, pack.maps.size, pack.maps.count { it.image != null },
   pack.locations, pack.placed, pack.unmatched, pack.notes, pack.size, pack.uploadedAt,
+  itemsCompact = packItemCellCount(pack.items?.compact), itemsAll = packItemCellCount(pack.items?.all),
 )
 
 private fun sha256(bytes: ByteArray): String =

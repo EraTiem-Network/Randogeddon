@@ -42,17 +42,30 @@ phases (1 to 23) are in [DONE.md](DONE.md).
     - found while building, left as it is: a check of a hidden section that has no level of the pack's isn't
       hidden (`PackLogics.kt` takes the level first); one failed poll drops the map to our logic and takes the
       switch away for up to 15 seconds; a status text is held to one line and may be cut at narrow widths
-- [ ] 0.24.10 (the panel's map that fits its frame, and a locked slot without available checks; in DONE.md),
-      after its merge: the signed tag, the publish, the pre-release on the forge and on GitHub; live only on the
-      user's word and only while nobody plays. Until then live (0.24.9) shows a locked slot with a pack by its
-      pack's count
-    - not seen or tried: a browser, for both parts (the fitted map, its corner bar, the tabs: the panel's list
-      of what to look at is further down; the map's line for a locked slot and its squares by our logic); a
-      locked slot's count on a server that already kept a pack's count for it (live's case: cleaned when the
-      kept dashboard is read, in a test only); the tracker's integration tests (compiled, not run); the images
-      built from the combined tree (the demo ran on the fix before the panel's map was merged under it)
-    - to do with the release: the published images in the local demo with a look at the map in a browser, before
-      live
+- [ ] 0.24.11 (the pack's item grid, in DONE.md), still to do after its pull request: the merge by the user, the
+      signed tag, the published images checked in the demo (the item grid with a pack there; the sheets made by the
+      image's own Python as Archipelago's user, which only the image can show), the pre-release on the forge and on
+      GitHub; on live only on the user's word (each of the twelve packs is prepared again at the gateway's first
+      start, a few seconds each)
+- [ ] 0.24.11, not seen or tried yet: a real pack on a slot of its own game (the items turning on as the player
+      finds them; only a made-up pack's Lua was seen doing that, the real packs ran on slots of other games); a
+      pack whose Lua makes its grid's items (none of the twelve places one in a grid; the made-up pack did); the
+      grid in the day theme, on a touch screen (a tap for the note), in full screen, and below the large map in a
+      window higher than wide; the Administrator's pack list with the item counts in a browser; a slot still
+      locked in a browser (its line; the route's answer is tested); the note's stage name; what a pack's
+      `overlay_background` and a negative font size look like; the tracker's restart while the game server
+      sleeps (the kept state's items are tested, not seen); more than eight sheets or a pack over the limits
+- [ ] 0.24.11, known and left: the grid lies under the map in the panel, and the wheel over the map zooms the map,
+      so the panel is scrolled beside the map or by its bar (as since 0.24.10 for what lies under the map); an
+      item's picture is shown as PopTracker names it, so an image a pack's Lua builds a path for at run time has
+      a picture only if that path is written out somewhere in its Lua; a composed colour effect isn't cut off at
+      white between two effects as PopTracker does (differs only for a brightness above 1 followed by another)
+- [ ] 0.24.10 on live (since 2026-12-05 13:49 UTC, in DONE.md), not seen or tried yet:
+    - with a player awake: a locked slot's key found on live (its PopTracker starting then), and that no
+      PopTracker starts for the slots still locked
+    - the fitted map over the window and in full screen, at phone width, on a touch screen, day theme; the
+      map's line for a locked slot in a browser (its route's answer was seen); the tracker's integration tests
+      (compiled, not run)
     - my addition, told to the user, theirs to undo: a locked slot's game map doesn't show the pack's logic
       until its key is found
 - [ ] 0.24.9 on live (since 2026-12-04 01:35 UTC, in DONE.md), still to see: it changes what runs there, one
@@ -295,7 +308,21 @@ phases (1 to 23) are in [DONE.md](DONE.md).
             - [x] Step 2, the map: built in 0.24.8 (in DONE.md)
             - [x] Step 2, the rest: the slot's available checks from the pack's logic, built in 0.24.9 (in
                   DONE.md; what is left to see, above)
-            - [ ] Step 3: the pack's item grid (its layouts and item images, with the items' states from PopTracker)
+            - [x] Step 3: the pack's item grid (its layouts and item images, with the items' states from PopTracker):
+                  built in 0.24.11 (in DONE.md; what is left to see, above).
+                  Asked for on 2026-12-05 ("now the pack's item grid"). Decided by the user that day: both of a pack's
+                  item layouts with a switch (the compact one first: its broadcast layout, made for streams, which
+                  eleven of the twelve packs on live have; "All": the item grids of its main layout), and with the
+                  map: under the game's map in the Map tab, beside it when the map is over the window or in full
+                  screen. Taken without asking: arranged as the pack arranges it and made smaller to fit; to look at
+                  only (nothing to click); with the game server asleep the last known states, said so, as the
+                  available checks; the item images made small when the pack is prepared (the gateway's Python has
+                  Pillow)
+                  Also taken without asking, and said to the user: the grid on a dark surface in both themes (packs
+                  draw their icons for PopTracker's dark window); the last known states not dimmed (a dimmed item
+                  would look like one not found), a line says so; in "All" a tab of the pack that holds a map is
+                  left out; among several definitions of a layout the one with the most items; beside the large
+                  map only where the layout stays readable there, else below it
 - [ ] Game icons in place of the initials square (board task, 2026-12-02): built (in DONE.md). Decided by the user
       on 2026-12-02: kept in `data/gameicons/` through the gateway; besides every GameChip also the feed lines;
       4 MB and 2048×2048 at most, "larger and 'compact' it to a standard size for each view" (made 128 pixels on

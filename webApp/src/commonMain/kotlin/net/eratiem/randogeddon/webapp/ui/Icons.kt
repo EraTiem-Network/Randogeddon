@@ -75,7 +75,7 @@ private fun IconButtonBox(onClick: () -> Unit, icon: Icon, modifier: Modifier, t
 /** [THEME]: half light, half dark, the automatic mode; [SUN] light, [MOON] dark. */
 enum class Icon { THEME, SUN, MOON, CLOSE, CHEVRON, LOCK, KEY, FLAG, FEED, BACK, LOGOUT, ADMIN, CHECK, USER, STAR, BULB, GIFT, LINK, CLOCK, HOURGLASS,
   RELEASE, PAUSE, CIRCLE, SEARCH, TRAP, SKULL, POWER, SERVER, SIGNPOST, RECEIVED, SENT, COPY, EYE, EYE_OFF, EXPAND, SHRINK, PIN,
-  FLAG_OPEN, ZOOM_IN, ZOOM_OUT, ZOOM_FIT, AUTO_FIT, MAP }
+  FLAG_OPEN, ZOOM_IN, ZOOM_OUT, ZOOM_FIT, AUTO_FIT, MAP, GRID }
 
 @Composable
 fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
@@ -406,6 +406,13 @@ fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
         // Its folds
         drawLine(color, Offset(w * .37f, w * .14f), Offset(w * .37f, w * .74f), stroke * .8f, StrokeCap.Round)
         drawLine(color, Offset(w * .63f, w * .26f), Offset(w * .63f, w * .86f), stroke * .8f, StrokeCap.Round)
+      }
+
+      // Four small squares, two by two: a tracker pack's item grid
+      Icon.GRID -> listOf(.14f, .56f).forEach { y ->
+        listOf(.14f, .56f).forEach { x ->
+          drawRoundRect(color, Offset(w * x, w * y), Size(w * .3f, w * .3f), CornerRadius(w * .06f), style = Stroke(stroke))
+        }
       }
 
       // Two stacked server units: how long the game server ran

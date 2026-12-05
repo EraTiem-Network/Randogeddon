@@ -160,7 +160,7 @@ class SessionLifecycle(
       gameServer.control(id, "start")
     } catch (e: Exception) {
       // No game server free after all (or no gateway): it stays finished, with its archive
-      finishes.finish(session.seedName, session.finish?.finishedBy, finishedAt, archive = archives.read(id)?.let(archives::encode))
+      finishes.finish(session.seedName, session.finish?.finishedBy, finishedAt, archive = archives.whole(id)?.let(archives::encode))
       throw e
     }
     archives.forget(id)
@@ -190,7 +190,8 @@ class SessionLifecycle(
     ).withPackNotLive()
     val details = session.details()
       .map { d -> d.copy(sessions = d.sessions.map { if (it.end == null) it.copy(end = ms) else it }).withPackNotLive() }
-    val archived = ArchivedSession(summary, details, by)
+    // Each slot's last known pack items: its final inventory stays to be seen
+    val archived = ArchivedSession(summary, details, by, packItems = session.tracker.read { lastPackItems() })
     // The archive and the finish in one transaction: a stop in between leaves neither half
     finishes.finish(session.seedName, by, now, archive = archives.encode(archived))
     archives.remember(session.id, archived)

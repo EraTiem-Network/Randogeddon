@@ -7,6 +7,7 @@ import net.eratiem.randogeddon.server.util.string
 import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.ArchivedSession
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SessionIds
 import org.koin.core.annotation.Single
 import java.lang.invoke.MethodHandles
@@ -32,7 +33,15 @@ private val logger = logger(MethodHandles.lookup().lookupClass())
  */
 @Single
 class Archives(private val config: TrackerConfig, private val snapshots: SessionSnapshotStore) {
+  /** Each archive as it is shown, without its slots' last pack items: those are in [packItems], only for who asks. */
   private val cache = ConcurrentHashMap<String, ArchivedSession>()
+  private val packItems = ConcurrentHashMap<String, Map<Int, PopTrackerReport>>()
+
+  /** [archived] as session [id]'s, its slots' pack items apart. */
+  private fun keep(id: String, archived: ArchivedSession) {
+    cache[id] = if (archived.packItems.isEmpty()) archived else archived.copy(packItems = emptyMap())
+    if (archived.packItems.isEmpty()) packItems.remove(id) else packItems[id] = archived.packItems
+  }
 
   fun dir(id: String): Path {
     require(SessionIds.valid(id)) { "Not a session ID: $id" }
@@ -48,7 +57,7 @@ class Archives(private val config: TrackerConfig, private val snapshots: Session
     // Read once: the imported ones are known from their files
     for ((id, json) in kept + importFiles(kept.keys)) {
       runCatching { ApiJson.decodeFromString(ArchivedSession.serializer(), json) }
-        .onSuccess { cache[id] = it }
+        .onSuccess { keep(id, it) }
         .onFailure { logger.warn("Could not read {}'s archive: {}", id, it.message) }
     }
     logger.info("{} archived sessions", cache.size)
@@ -81,20 +90,33 @@ class Archives(private val config: TrackerConfig, private val snapshots: Session
    * (`SessionFinishStore.finish`): it is read from here from now on.
    */
   fun remember(id: String, archived: ArchivedSession) {
-    cache[id] = archived
+    keep(id, archived)
   }
 
+  /** Session [id]'s archive as it is shown, without its slots' last pack items ([packItems]); `null`: none. */
   fun read(id: String): ArchivedSession? = cache[id]
+
+  /**
+   * Each slot's last pack items in session [id]'s archive (as its PopTracker last reported them, by slot): only for who
+   * asks for a slot's (`…/pack/logic?items=true`), never with the rest of it.
+   */
+  fun packItems(id: String): Map<Int, PopTrackerReport> = packItems[id].orEmpty()
+
+  /** Session [id]'s archive whole, its slots' pack items with it: as it is kept in the database. */
+  fun whole(id: String): ArchivedSession? =
+    cache[id]?.let { archived -> packItems[id]?.let { archived.copy(packItems = it) } ?: archived }
 
   /** The session is reopened: it is live again (its archive is its last snapshot until the tracker writes one). */
   suspend fun forget(id: String) {
     snapshots.reopen(id)
     cache.remove(id)
+    packItems.remove(id)
   }
 
   /** The session is deleted: its snapshot or archive goes, and its files of before. */
   suspend fun delete(id: String) {
     cache.remove(id)
+    packItems.remove(id)
     snapshots.delete(id)
     if (SessionIds.valid(id)) dir(id).toFile().deleteRecursively()
   }

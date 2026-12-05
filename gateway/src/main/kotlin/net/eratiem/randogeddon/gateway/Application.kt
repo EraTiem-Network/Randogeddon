@@ -317,6 +317,8 @@ fun main() {
       else apworlds.release(release).let { PackGames(release, it.games.map { g -> g.game }, it.error) }
     },
     locations = { game -> apworlds.locations(archipelago.newest, game) },
+    // Their item images put on sheets by Archipelago's Python (pack_sprites.py, beside list_games.py)
+    sprites = PackSprites(archipelago)::bake,
   )
   val popTrackerReports = PopTrackerReports(sessions, trackerPacks, popTrackers, popTrackerCopies)
   if (popTrackers.enabled) {

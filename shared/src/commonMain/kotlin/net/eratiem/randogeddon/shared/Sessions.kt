@@ -239,6 +239,12 @@ data class ArchivedSession(
   val summary: Summary,
   val details: List<PlayerDetail> = emptyList(),
   val finishedBy: String? = null,
+  /**
+   * Each slot's last pack items, as its PopTracker last reported them (since 0.24.11; a running report with only its
+   * pack, its items and when): its final inventory, for `…/pack/logic?items=true` only (the tracker keeps them apart
+   * from what `/archive` sends).
+   */
+  val packItems: Map<Int, PopTrackerReport> = emptyMap(),
 )
 
 /** `POST /api/admin/sessions/{id}/keep`: [keep] disables the session's auto-deletion. */
