@@ -2210,3 +2210,18 @@ games' real map images moved to Later.*
 - Tests: shared `PackMapTest` (fit, keeping on the frame, zoom at a point, the wheel, the panel's frame height); the
   web app builds; not seen in a browser (in TODO.md)
 
+### Windowed lists (board task "All paged lists become windowed lazy lists with a full-length scroll bar")
+- Decided by the owner on 2026-12-05: range routes for the feed's events and a slot's checks and items; the other
+  lists, which the web app has whole, windowed in the browser; the state keeps sending the newest 200 events, the
+  older ones come by scrolling
+- New routes (members' and share links'): `…/events?from&count&slots&kind&q`, `…/player/<slot>/checks?list=`,
+  `…/player/<slot>/items?list=`, each filtered as a whole on the server and answered with its total (`RangeRoutes.kt`,
+  the filters in shared `Ranges.kt`, the types in the native-image metadata)
+- shared `WindowedList`: batches in the direction of scrolling, rows far away dropped (heights kept) and loaded again,
+  the total from the first answer, the visible area filled, live rows on top keeping the place, a refresh on change,
+  a new filter starting afresh; tested in `WindowedListTest`, the routes in `RangeRoutesTest`, the filters in `RangesTest`
+- Web app: `WindowedColumn` (a lazy list as long as the whole list, rows not loaded shown as *Loading…*, its own scroll
+  bar, Page up/down, Home and End) instead of `Paged`, `RangePager` and the page arrows: the feed, a person's and a
+  slot's dialog, the pack map's lists, the playthrough, the spoiler's placements, paths and full log, the logs; built,
+  not seen in a browser (in TODO.md)
+

@@ -23,6 +23,17 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 
 *The user on 2026-11-23: the new locks' APWorld "done in Phase 24 as all the currently Later will be as well".*
 
+- [ ] Windowed lists (board task "All paged lists become windowed lazy lists", in DONE.md), built and tested
+  without a browser: **unchecked in a browser** (no PostgreSQL here for page-look, and the canvas can't be clicked):
+  the feed (docked, floating, share link), a person's and a slot's dialog (checks, items, connections, activity),
+  the pack map's places and checks, the playthrough, the spoiler's placements, paths and full log, every log tab.
+  To see: rows load while scrolling and the bar doesn't jump; new events on top keep the place unless on top; a
+  short list stops loading; Page up/down, Home, End once a list has the focus; day and dark, a phone's width; the
+  log's and the full log's search jumps to the line found. Lists inside a dialog are now boxes of their own (at most
+  420 dp, the spoiler's 600 dp) with their own scroll bar inside the dialog's
+- [ ] Open (owner): the events route serves what the tracker keeps in memory (`MAX_EVENTS` = 500 per session, the
+  archive's 200 for a finished one), not the whole history in `session_events`; reading older ones from the
+  database would be a step of its own
 - [ ] 0.24.7's game icons, still to try on live (its section was looked at in a browser on 2026-12-03, in
       DONE.md): a real upload through its file picker with a large picture (shrunk before it is sent), then the
       chip, the feed's line, a locked slot's icon, replace and remove. The user's to do: an upload shows to the
