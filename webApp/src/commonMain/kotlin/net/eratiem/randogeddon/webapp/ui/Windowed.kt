@@ -82,7 +82,8 @@ class WindowedRows<T>(batch: Int = 50, val load: suspend (from: Int, count: Int)
     val first = s.firstVisibleItemIndex
     if (first > 0 || s.firstVisibleItemScrollOffset > 0) {
       val offset = s.firstVisibleItemScrollOffset
-      scope?.launch { s.scrollToItem(WindowedList.keptFirst(maxOf(first, 1), rows.size), offset) }
+      // Moved down by as many rows (also when only part of the top row is scrolled past)
+      scope?.launch { s.scrollToItem(first + rows.size, offset) }
     }
   }
 
