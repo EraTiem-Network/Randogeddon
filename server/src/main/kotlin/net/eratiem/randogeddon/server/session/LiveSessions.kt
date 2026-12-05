@@ -42,6 +42,7 @@ import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.ArchivedSession
+import net.eratiem.randogeddon.shared.FeedEvent
 import net.eratiem.randogeddon.shared.AvailableRequest
 import net.eratiem.randogeddon.shared.GameServerStatus
 import net.eratiem.randogeddon.shared.LogicStatus
@@ -374,6 +375,16 @@ class LiveSession(
   }
 
   suspend fun summary(): Summary = mutex.withLock { current().first }
+
+  /**
+   * Every event its feed keeps, oldest first, for the events route: a finished session's as archived, the kept ones
+   * while its tracker isn't connected yet, else the tracker's.
+   */
+  suspend fun feedEvents(): List<FeedEvent> {
+    if (finished) archives.read(id)?.let { return it.summary.events }
+    shownKept?.let { return it.summary.events }
+    return tracker.read { feedEvents() }
+  }
 
   /**
    * The summary for one of its viewers. [reasons]: with why a slot's logic doesn't fit, for whoever may read it

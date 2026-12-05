@@ -1193,6 +1193,9 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * everyone; the feed has its hint line already). Left out when shown, whichever of the two was kept first; a console
    * line of the very same text goes with it.
    */
+  /** Every event the feed keeps ([MAX_EVENTS]), oldest first, as shown: the events route's. */
+  fun feedEvents(): List<FeedEvent> = shownEvents().map(::render)
+
   private fun shownEvents(): List<FeedEvent> {
     if (slotHints.isEmpty()) return events.toList()
     // As the feed keeps a chat line ([chatLine])

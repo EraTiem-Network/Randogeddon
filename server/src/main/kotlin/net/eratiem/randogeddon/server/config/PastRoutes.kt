@@ -69,6 +69,11 @@ fun Route.sessionRoutes(
       session(sessions) { call.respondText(it.json(it.readsLogicReasons(call.actor)), ContentType.Application.Json) }
     }
     get("/player/{slot}") { session(sessions) { playerDetail(it, archives, it.readsLogicReasons(call.actor)) } }
+    // The long lists by ranges: the feed's events, a slot's checks and items
+    rangeRoutes(
+      events = { sessions.get(parameters["id"].orEmpty())?.feedEvents() },
+      detail = { slot -> sessions.get(parameters["id"].orEmpty())?.let { detailOf(it, archives, slot) } },
+    )
     // Its map from the tracker pack in use for its game, the map's images, and the pack's own logic (PopTracker's)
     trackerPackRoutes(packs, packLogics) { slot -> sessions.get(call.parameters["id"].orEmpty())?.let { slotLocations(it, archives, slot) } }
     connectionRoute(config, sessions, slotPasswords)
@@ -213,9 +218,7 @@ internal fun Route.connectionRoute(config: TrackerConfig, sessions: LiveSessions
 internal suspend fun RoutingContext.playerDetail(live: LiveSession, archives: Archives, reasons: Boolean) {
   val slot = call.parameters["slot"]?.toIntOrNull() ?: return call.respond(HttpStatusCode.BadRequest)
   // A running session's kept one while its tracker isn't connected yet
-  val archived = if (live.finished) archives.read(live.id) else live.shownKept
-  val detail = (if (archived != null) archived.details.firstOrNull { it.slot == slot } else live.tracker.read { playerDetail(slot) })
-    ?: return call.respond(HttpStatusCode.NotFound)
+  val detail = detailOf(live, archives, slot) ?: return call.respond(HttpStatusCode.NotFound)
   call.respond(if (reasons) detail else detail.withoutLogicReason())
 }
 
