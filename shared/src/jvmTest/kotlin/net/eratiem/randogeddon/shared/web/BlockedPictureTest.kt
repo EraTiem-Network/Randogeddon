@@ -433,6 +433,75 @@ class BlockedPictureTest {
     assertEquals(BlockedBy.ALL, tower.fork(tower.box("Tower")))
   }
 
+  /** The keys of the boxes of the checks named [checks]: every box of each (a check can stand in several). */
+  private fun BlockedPicture.keysOf(vararg checks: String) = checks.flatMap { c -> boxes.filter { it.check == c }.map { it.key } }
+
+  @Test
+  fun `a release takes the kept boxes with a name, in the picture's order`() {
+    val p = blockedPicture(vault, all = true)
+    // Kept in another order than the picture's: the picture's wins
+    val kept = p.keysOf("Market", "Cave", "Vault", "Shed").toSet()
+    assertEquals(
+      listOf(
+        PictureCheck("Alice".hashCode(), "Alice", "Vault"), PictureCheck("Bob".hashCode(), "Bob", "Shed"),
+        PictureCheck("Dave".hashCode(), "Dave", "Market"), PictureCheck("Fay".hashCode(), "Fay", "Cave"),
+      ),
+      p.toRelease(kept),
+    )
+    // Nothing kept, nothing taken
+    assertTrue(p.toRelease(emptySet()).isEmpty())
+  }
+
+  @Test
+  fun `a release leaves out kept items, boxes without a name and checked ones`() {
+    val p = blockedPicture(vault, all = true)
+    // A kept pill (and its way) counts for nothing
+    assertTrue(p.toRelease(setOf(p.items[p.item("Silver Key")].key)).isEmpty())
+    assertEquals(listOf("Tower"), p.toRelease(setOf(p.items[p.item("Silver Key")].key) + p.keysOf("Tower")).map { it.check })
+    // Without the checks' names: only the check asked about has one
+    val unnamed = blockedPicture(
+      owned(blocked("Alice", need("Glass Key", reachable("Bob"), blocked("Carol", need("Rope", reachable("Dave")))), location = "Door")),
+      all = true,
+    )
+    assertEquals(4, unnamed.boxes.size)
+    assertEquals(listOf("Door"), unnamed.toRelease(unnamed.boxes.map { it.key }.toSet()).map { it.check })
+    // Checked already: left out; reachable, blocked and unknown ones taken
+    val unknown = step("Dave", BlockedState.UNKNOWN, "Cave", note = BlockedNote.DEPTH)
+    val checked = blockedPicture(
+      owned(blocked("Alice", need("Bronze Key", step("Bob", BlockedState.CHECKED, "Shed"), reachable("Carol", "Pool"), unknown), location = "Gate")),
+      all = true,
+    )
+    assertEquals(listOf("Gate", "Pool", "Cave"), checked.toRelease(checked.boxes.map { it.key }.toSet()).map { it.check })
+  }
+
+  @Test
+  fun `a release takes a check that stands in several boxes once`() {
+    // Carol's crank lies on both ways to the gate
+    val twice = owned(
+      step(
+        "Alice", BlockedState.BLOCKED, "Gate", BlockedBy.ALL,
+        listOf(
+          need("Red Gem", blocked("Bob", need("Lever", reachable("Carol", "Crank")), location = "Altar")),
+          need("Blue Gem", blocked("Dave", need("Rope", reachable("Carol", "Crank")), location = "Pool")),
+        ),
+      ),
+    )
+    val p = blockedPicture(twice, all = true)
+    assertEquals(2, p.boxes.count { it.check == "Crank" })
+    assertEquals(listOf("Gate", "Altar", "Crank", "Pool"), p.toRelease(p.boxes.map { it.key }.toSet()).map { it.check })
+    // Either of its boxes kept alone takes it
+    for (key in p.keysOf("Crank")) assertEquals(listOf(PictureCheck("Carol".hashCode(), "Carol", "Crank")), p.toRelease(setOf(key)))
+    // The same name in another slot is another check
+    val two = owned(
+      step(
+        "Alice", BlockedState.BLOCKED, "Gate", BlockedBy.ALL,
+        listOf(need("Red Gem", reachable("Bob", "Crank")), need("Blue Gem", reachable("Carol", "Crank"))),
+      ),
+    )
+    val q = blockedPicture(two, all = true)
+    assertEquals(listOf("Bob", "Carol"), q.toRelease(q.keysOf("Crank").toSet()).map { it.slotName })
+  }
+
   @Test
   fun `the same answer gives the same picture`() {
     for (all in listOf(false, true)) for (make in listOf({ blockedPicture(vault, all) }, { blockedPicture(deep, all) }, { blockedItemPicture(key, all) })) {
