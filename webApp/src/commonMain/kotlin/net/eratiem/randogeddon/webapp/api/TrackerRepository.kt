@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.AvailableBy
+import net.eratiem.randogeddon.shared.AvailableByChoice
 import net.eratiem.randogeddon.shared.Connection
 import net.eratiem.randogeddon.shared.FontScope
 import net.eratiem.randogeddon.shared.Me
@@ -44,6 +46,12 @@ interface SessionSource {
    * ([PackLogic.items]; asked for only while the grid is shown).
    */
   suspend fun packLogic(slot: Int, items: Boolean = false): PackLogic? = null
+
+  /**
+   * Sets which logic counts [slot]'s available checks ([PlayerDetail.availableBy]), for everyone who sees the slot:
+   * whether the server took it. Only where the slot's detail says this viewer may ([PlayerDetail.availableByChangeable]).
+   */
+  suspend fun availableBy(slot: Int, by: AvailableBy): Boolean
 
   /** Point hints are (or were) in play: the slot view shows hint points then. */
   val pointHints: Boolean
@@ -176,6 +184,14 @@ class TrackerRepository(private val scope: CoroutineScope) : SessionSource {
     val result = Platform.request("GET", "api/sessions/${id.pathSegment()}/player/$slot/pack/logic$query") ?: return null
     if (result.status != 200) return null
     return runCatching { ApiJson.decodeFromString(PackLogic.serializer(), result.body) }.getOrNull()
+  }
+
+  // 204: set (the next summary has the panel load the slot again); anything else: not taken
+  override suspend fun availableBy(slot: Int, by: AvailableBy): Boolean {
+    val id = _selected.value ?: return false
+    val body = ApiJson.encodeToString(AvailableByChoice.serializer(), AvailableByChoice(by))
+    val result = Platform.request("PUT", "api/sessions/${id.pathSegment()}/player/$slot/available-by", body)
+    return result != null && result.status in 200..299
   }
 
   override val pointHints: Boolean get() = summary.value?.hintSettings?.pointHints != false
