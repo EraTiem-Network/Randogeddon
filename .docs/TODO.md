@@ -31,10 +31,13 @@ phases (1 to 23) are in [DONE.md](DONE.md).
   short list stops loading; Page up/down, Home, End once a list has the focus; day and dark, a phone's width; the
   log's and the full log's search jumps to the line found. Lists inside a dialog are now boxes of their own (at most
   420 dp, the spoiler's 600 dp) with their own scroll bar inside the dialog's
-- [ ] **0.24.15 after its switch to live** (built, in DONE.md): the slot's PopTracker that asked about its pack's
-  update runs on and reports (its line in the gateway's log, no failure); every pack's copy written anew once
-  (`...~r5~c2`, the `~r5` folders gone). Not seen with the real PopTracker: a run ended for a console question (no
-  question comes up any more; tested with a stand-in process)
+- [ ] **0.24.16, the Blocked check's picture with the map's sizes** (built, in DONE.md), not seen: the page's real
+  full screen (the browser gives it to no automated click; the step itself and the way back were seen), a large
+  real answer over the window, a phone's width. Read as: the picture gets the map's size steps; if the user meant
+  more by "not fit in frame" (such as never shown scaled down), that is still open
+- [ ] 0.24.15 on live (in DONE.md), not seen: a run ended for a console question with the real PopTracker (no
+  question comes up any more; tested with a stand-in process); the reports of the slot whose PopTracker hung as
+  the website shows them (its process runs on without a failure, which it couldn't without reporting)
 - [ ] 0.24.14 on live, not seen: a player's real text client (the game server's log has our own connections as
   "not sent")
 - [ ] **0.24.14, the Blocked check for a check or an item as a picture** (built, in DONE.md): not seen yet at a

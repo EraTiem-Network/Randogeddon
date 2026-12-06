@@ -2519,7 +2519,7 @@ we created. (use fable for designs)", and after both were built: "can wen includ
   program in the image the question goes to the console, where nobody answers and it is asked again at once. Its
   place among the eight went to another slot's PopTracker. The fix is 0.24.15 (in TODO.md)
 
-### 0.24.15 (built on 2026-12-06, by the main session with one builder; uncommitted when this was written)
+### 0.24.15 (built on 2026-12-06, by the main session with one builder)
 
 *Found on live after 0.24.14's switch (above); the user's report behind it, on 2026-12-06: "somehow clients get
 notified, because of poptracker".*
@@ -2541,5 +2541,38 @@ notified, because of poptracker".*
   (past the two minutes after which the same pack failed on live), their environment as meant, the copy
   `...~r5~c2` without `versions_url` and without the mark, `/nonexistent` not there in the image, no errors in the
   gateway's log
-- [ ] Not seen: a run ended for a console question with the real PopTracker (a stand-in process in the test); the
-  real pack on live
+- [ ] Not seen: a run ended for a console question with the real PopTracker (a stand-in process in the test)
+- [x] **Released on 2026-12-06** (PR #59, merge `c0f06275`, tag `v0.24.15` signed): images published and checked
+  (tracker, gateway, minecraft, each as 0.24.15 and latest), pre-releases on the forge and on GitHub; the demo on
+  the published images came up with both sessions and no errors (its game port on 38291, as before)
+- [x] **Live since 2026-12-06 19:56 UTC**, on the user's word ("merged, also update live then (ignore that someone
+  is connected this once)"; two slots were connected and came back within a minute and a half). Schema 30, a dump
+  before the switch. Seen there: all services healthy, no errors in tracker, gateway and minecraft; ten copies
+  written anew, all ten folders `...~r5~c2`, none with a `versions_url` or a byte order mark, the `~r5` folders
+  gone; eight PopTrackers (2.2 GB together) up for three and a half minutes at 3 to 14 % of a core each, the one
+  that hung before among them, with no failure, no stop and no console question (on 0.24.14 it failed after two
+  minutes every time)
+
+### 0.24.16 (built on 2026-12-06, by the main session with one builder; uncommitted when this was written)
+
+*The user, 2026-12-06: "for the blocked check: It should work like the map with full screens and not fit in
+frame". Read as: the picture gets the map's size steps instead of its frame in the card alone.*
+
+- [x] The map's two size buttons at the picture (the right end of the line with Picture | Text, only for the
+  picture): over the whole window, then full screen, and a step back. Over the window a dialog as the map's: a line
+  with the slot and the check (or the item's own line), the info tip and the buttons, the picture in all the height
+  left, the cut note and the summary under it. The card keeps its frame empty meanwhile. Back in the card on Esc,
+  the button, another slot, check or item, a new lookup, the choice of Text
+- [x] `BlockedPictureView` takes the frame it is given (`fill`); the view shown first follows the frame when it
+  changes, a view moved by hand is kept. The kept ways are the same in both places, move and zoom each place's own
+- [x] The size steps with the page's full screen are one helper now (`MapSizing`, `rememberMapSize` beside
+  `MapSize`), used by the slot's map and the picture
+- [x] By the main session after the first look in the browser: a picture smaller than the large frame lies in its
+  middle (it lay in the top left corner of an almost empty window)
+- [x] Tried: the web app compiles, shared tests 209. In the demo from the tree in a browser (the app 1500 by 900):
+  the buttons in the card; a check's answer over the window (heading, picture, summary), a way kept there shown in
+  the card too after Esc; the step to full screen and back (the buttons change; the page itself didn't go to full
+  screen: the browser refuses it to an automated click); an item's answer with one pill, in the middle of the
+  frame under the item's line; a new lookup after it in the card. The slot's map: over the window and back with Esc,
+  as before
+- [ ] Not seen: the page's real full screen and Esc out of it, a large real answer, a phone's width
