@@ -2305,6 +2305,20 @@ games' real map images moved to Later.*
   - Made by the main session besides the builders' work, each a small edit: two pass-through methods in
     `TrackerService.kt`, the `packItems` field of `ArchivedSession`, the baker's wiring in the gateway's
     `Application.kt`, and the two constraint reads in `SlotMap`
+- [x] 0.24.11 released on 2026-12-05 (the user: "merged"): the signed tag on the merge, the images and the
+  bridge's builds published, the audit clean, the pre-release on the forge and on GitHub. The published images ran
+  in the local demo: the made-up item pack uploaded there had its sheet made by the image's own Python (the one
+  thing only the image could show), its layouts on the pack route and its items' states two seconds after the
+  upload, changing as the pack's Lua turns them; a real pack set for a demo game was prepared in eight seconds
+  (121 and 140 items, one sheet of 150 KB, all 140 states reported, no icon without a picture). In a browser on
+  that demo: the real pack's grid under its map in the Map tab, both layouts with the switch, counts on the
+  items, no errors in the console or the services' logs. Not switched on live: the user didn't ask for it
+- [x] 0.24.11 live on 2026-12-05 (the user: "update live"): switched at 23:40 UTC with no slot connected (every
+  slot had left, the game server asleep since 23:31 UTC; checked per slot from its join and leave lines), the
+  database dumped before, the schema unchanged (30), the services healthy, the health check 200, no errors in
+  their logs. The gateway prepared all twelve packs again by itself (reader 4 to 5) in two minutes, about ten
+  seconds each, the same maps and placed locations as before, and each has its sheet of item images (one sheet
+  each, 150 KB to 2.8 MB). Not looked at in a browser: with the game server asleep no slot has items to show yet
 
 ### Windowed lists (board task "All paged lists become windowed lazy lists with a full-length scroll bar")
 - Decided by the owner on 2026-12-05: range routes for the feed's events and a slot's checks and items; the other
@@ -2320,3 +2334,53 @@ games' real map images moved to Later.*
   bar, Page up/down, Home and End) instead of `Paged`, `RangePager` and the page arrows: the feed, a person's and a
   slot's dialog, the pack map's lists, the playthrough, the spoiler's placements, paths and full log, the logs; built,
   not seen in a browser (in TODO.md)
+
+### 0.24.12 (built on 2026-12-06, by the main session with three builders; uncommitted when this was written)
+- [x] The windowed lists (above) go into this version (the user: "pull and include in next build"): pulled, the
+  web app built with them for the first time (the panel can't), a changelog entry written for them
+- [x] "add a switch in slot panels to use our or poptracker available checks if both are available", and by the
+  user's note to the mockups "This should only be changeable for slot owners, session managers and admins", by
+  the panel's number pills: the slot's own setting on the tracker (`AvailableBy`, `PUT …/player/{slot}/available-by`),
+  kept with the session's kept state, the pack's until someone chooses; the panel's and the dashboard's count, the
+  Checks tab's lists (the range route too) and the pack's mark follow it; the pack's list is sent whatever the
+  choice, and its PopTracker runs on. Seen in the demo as the Administrator: the switch, ours and back, the pill,
+  the lists and the dashboard's row changing with it
+- [x] "rework the map panel with fable. I think we should use like 3 sub view instead of switching settings
+  around": Generated, Mixed and Pack logic as the tabs of the map's frame (the user's choice of three mockups), the
+  pack's maps (chips or a dropdown), Follow and the filter in a strip on top, the legend with its counts at the
+  foot, one line under the frame; the Pack logic view never shows our logic: while its PopTracker doesn't run, the
+  pack's last known checks, muted, with a line (the user's choice), and a single missed answer keeps the last
+  running one for ten seconds (this also ends the map dropping to our logic after one failed poll, an open point of
+  0.24.9). One key in the browser (`ap-map-view`), the two old ones read once. Seen in the demo: all three views in
+  the panel and over the window, a made-up pack's two maps as chips and a real pack's 56 as a dropdown, the muted
+  last known view with the gateway paused and live again after, a phone's width (the tabs on one line, the filter
+  on a second)
+- [x] "Also use fable for again a rework of the generated map view. Provide some options, because currently Lines
+  are confusing; Panels still to much spaced away; We could put regions in 'parent panels'": three options
+  sketched by the main session on made-up maps beside today's (a calm tree, a tree of parent panels, nested
+  panels without lines; a page with pictures), the user chose the tree of parent panels and the connections
+  besides the tree "On hover, plus a button for all". Built: a region's panel takes in its name groups, the regions
+  behind it that lead nowhere further and a lock before only such; smaller gaps; the tree's lines in one quiet
+  colour, the branches' colours and marks gone; the other connections as data (`MapLayout.connections`), drawn as
+  curves for the hovered panel, all at once on a button in the strip (`ap-map-links`), a small mark with their
+  number on each panel. Measured on the test's samples: the map with many connections 869 by 1240 dp (before 1100
+  by 1125: a fifth narrower, a tenth taller, 13 % less area), the one with name groups 1171 by 546 (before 1187 by
+  945), the one with branches 1211 by 431 (before 1529 by 325: 5 % more area). The preview pictures in
+  `.docs/map-preview/` are made again
+- [x] "when I click on a panel it should keep the lines from the hover shown until i click (without dragging) into
+  empty space or click on another panel. holding ctrl while click adds the clicked panel with it's lines to the
+  current shown ones": pins by a click (`MapPins.kt`: by region name, so they survive a new layout), Ctrl or
+  Command adds or takes out, a click into empty space anywhere in the map's view clears, a press that moved more
+  than 4 dp is a drag. Seen in the demo on a slot with a real region graph: hover, pin, another panel, Ctrl, clear
+  inside and outside the laid-out map, the button for all, the same pins in the panel and over the window. Found
+  and fixed there: a click outside the laid-out map didn't clear; a click into empty space scrolled the panel by
+  what the frame was cut off (the map's view now takes its mouse presses)
+- [x] The user on 2026-12-07: "the items from pack should only be visible in mixed and pack not in generated":
+  one rule in shared (`itemGridWith`), used where the grid is placed and where its states are asked for; with a
+  pack that has no map the grid stays with the generated map (the main session's reading). A small edit by the
+  main session itself (two lines in `PackMap.kt` and `PlayerDialog.kt`, the rule and its test); the shared tests
+  (173) and the web app's build pass, not seen in a browser (in TODO.md)
+- Tried: unit tests (shared 172, gateway 265 with 1 skipped, tracker 284), the integration tests (database and
+  tracker, no failure), the web app's build; the demo from the working tree (native images), no errors in the
+  tracker's and the gateway's logs. Made by the main session besides the builders' work: one constant renamed in
+  `MapViewFrame.kt` (it had another file's name in the same package, the web build failed on it)
