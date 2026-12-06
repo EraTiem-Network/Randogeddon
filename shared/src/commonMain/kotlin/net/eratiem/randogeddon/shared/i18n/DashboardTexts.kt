@@ -78,6 +78,14 @@ interface DashboardTexts {
   val availablePackLastKnown: String
   val availablePackSome: String
   /**
+   * The slot panel's switch of which logic counts its available checks, where both know them (the tracker pack's and
+   * the session's): its label, its two ways, and its tip.
+   */
+  val availableBy: String
+  val availableByPack: String
+  val availableByOurs: String
+  val availableByTip: String
+  /**
    * A slot whose goal is in reach with what it has now (its logic says so), as a pill before its state: its tooltip, and
    * while the logic doesn't run.
    */
@@ -307,6 +315,12 @@ internal object EnglishDashboard : DashboardTexts {
   override val availablePackSome =
     "Available, together: some of these slots are counted by their tracker pack's logic (PopTracker), which runs only " +
       "while the game server does."
+  override val availableBy = "Available by"
+  override val availableByPack = "Pack"
+  override val availableByOurs = "Ours"
+  override val availableByTip =
+    "Which logic counts this slot's available checks: its tracker pack's own (PopTracker) or the session's. " +
+      "For everyone who sees this slot."
   override val finishableTip = "Finishable: its goal is in reach with what it has now"
   override val finishableLastKnown =
     "Finishable, as last known: the logic isn't running. It starts with the game server; this is told anew once it runs completely."
@@ -451,6 +465,12 @@ internal object GermanDashboard : DashboardTexts {
   override val availablePackSome =
     "Verfügbar, zusammen: Einige dieser Slots werden nach der Logik ihres Tracker-Packs gezählt (PopTracker), die nur " +
       "läuft, solange der Spielserver läuft."
+  override val availableBy = "Verfügbar nach"
+  override val availableByPack = "Pack"
+  override val availableByOurs = "Unsere"
+  override val availableByTip =
+    "Welche Logik die verfügbaren Checks dieses Slots zählt: die eigene seines Tracker-Packs (PopTracker) oder die der " +
+      "Session. Für alle, die diesen Slot sehen."
   override val finishableTip = "Abschließbar: Sein Ziel ist mit dem erreichbar, was er jetzt hat"
   override val finishableLastKnown =
     "Abschließbar, zuletzt bekannt: Die Logik läuft nicht. Sie startet mit dem Spielserver; das wird neu gesagt, sobald sie vollständig läuft."

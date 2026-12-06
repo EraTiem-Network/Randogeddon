@@ -21,7 +21,8 @@ import net.eratiem.randogeddon.shared.i18n.texts
 /**
  * A game's map from its tracker pack: a square's parts by its checks' states, which squares a filter shows, the counts,
  * the map shown first, the zoom and the squares' size on screen, what is under the pointer and what its note lists; by
- * the pack's own logic each check's state, the hidden ones, the legend, the map followed, and its status line.
+ * the pack's own logic each check's state, the hidden ones, the legend, the map followed, and its status line (the item
+ * grid's). The three views of the map are in [PackMapViewsTest].
  */
 class PackMapTest {
   private fun place(name: String, x: Int, y: Int, vararg checks: String, size: Int = 0) =
@@ -315,12 +316,16 @@ class PackMapTest {
 
   @Test
   fun `the legend lists ours as before, the pack's states only where the map has one, checked and reachable always`() {
-    assertEquals(listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.AVAILABLE), legendStates(StateCounts(), pack = false))
-    assertEquals(listOf(LocationState.CHECKED, LocationState.AVAILABLE), legendStates(StateCounts(), pack = true))
+    val three = listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.AVAILABLE)
+    assertEquals(three, legendStates(StateCounts(), MapLogic.OURS))
+    assertEquals(listOf(LocationState.CHECKED, LocationState.AVAILABLE), legendStates(StateCounts(), MapLogic.PACK))
     assertEquals(
       listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.INSPECT, LocationState.SEQUENCE_BREAK, LocationState.AVAILABLE),
-      legendStates(StateCounts(open = 1, sequenceBreak = 2, inspect = 3), pack = true),
+      legendStates(StateCounts(open = 1, sequenceBreak = 2, inspect = 3), MapLogic.PACK),
     )
+    // The pack's last known: available or not reachable, whatever the counts; nothing known: checked and open only
+    assertEquals(three, legendStates(StateCounts(), MapLogic.PACK_LAST_KNOWN))
+    assertEquals(listOf(LocationState.CHECKED, LocationState.OPEN), legendStates(StateCounts(available = 2, open = 1), MapLogic.NONE))
   }
 
   @Test
@@ -356,26 +361,7 @@ class PackMapTest {
   }
 
   @Test
-  fun `the logic's line is kept after an answer that can say something, and says why the pack's logic isn't there`() {
-    assertFalse(keepsLogicLine(PackLogicStatus.NO_POPTRACKER))
-    assertFalse(keepsLogicLine(PackLogicStatus.NO_PACK))
-    assertFalse(keepsLogicLine(PackLogicStatus.SERVER_NOT_RUNNING))
-    assertTrue(keepsLogicLine(PackLogicStatus.RUNNING))
-    assertTrue(keepsLogicLine(PackLogicStatus.BUSY))
-    assertEquals(PackLogicStatus.STARTING, logicLine(PackLogicStatus.STARTING, packChosen = false))
-    assertEquals(PackLogicStatus.FAILED, logicLine(PackLogicStatus.FAILED, packChosen = true))
-    assertEquals(PackLogicStatus.GATEWAY_UNAVAILABLE, logicLine(PackLogicStatus.GATEWAY_UNAVAILABLE, packChosen = true))
-    assertEquals(PackLogicStatus.RUNNING, logicLine(PackLogicStatus.RUNNING, packChosen = true))
-    assertNull(logicLine(PackLogicStatus.RUNNING, packChosen = false))
-    assertNull(logicLine(PackLogicStatus.SERVER_NOT_RUNNING, packChosen = true))
-    assertNull(logicLine(null, packChosen = true))
-  }
-
-  @Test
-  fun `a slot still locked says so on its map's line, in every language`() {
-    assertTrue(keepsLogicLine(PackLogicStatus.SLOT_LOCKED))
-    assertEquals(PackLogicStatus.SLOT_LOCKED, logicLine(PackLogicStatus.SLOT_LOCKED, packChosen = true))
-    assertEquals(PackLogicStatus.SLOT_LOCKED, logicLine(PackLogicStatus.SLOT_LOCKED, packChosen = false))
+  fun `a slot still locked says so on the item grid's line, in every language`() {
     assertEquals(
       "This slot is still locked: the pack's own logic starts once its key is found",
       English.dialogs.mapPackLogic(PackLogicStatus.SLOT_LOCKED),

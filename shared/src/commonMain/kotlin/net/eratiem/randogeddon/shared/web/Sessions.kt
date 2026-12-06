@@ -1,5 +1,6 @@
 package net.eratiem.randogeddon.shared.web
 
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.PlayerStatus
 import net.eratiem.randogeddon.shared.PlayerSummary
@@ -66,7 +67,16 @@ fun availableLive(pack: Boolean?, logicRunning: Boolean): Boolean = pack ?: logi
 
 /**
  * The checks a slot's panel lists as available now: the pack's where its count is the pack's
- * ([PlayerDetail.packAvailableLocations]), else the session's logic's ([PlayerDetail.availableLocations]). The maps keep
- * using the session's logic's list for *Our logic*.
+ * ([PlayerDetail.packAvailableLocations], unless the slot's choice is the session's logic, [PlayerDetail.availableBy]),
+ * else the session's logic's ([PlayerDetail.availableLocations]). The maps keep using the session's logic's list for
+ * *Our logic*.
  */
-fun shownAvailable(detail: PlayerDetail): List<String> = detail.packAvailableLocations ?: detail.availableLocations
+fun shownAvailable(detail: PlayerDetail): List<String> =
+  if (countsByPack(detail)) detail.packAvailableLocations.orEmpty() else detail.availableLocations
+
+/**
+ * Whether [detail]'s available checks are the pack's: the pack counts for the slot ([PlayerDetail.packAvailableLocations])
+ * and its choice isn't the session's logic ([PlayerDetail.availableBy]).
+ */
+fun countsByPack(detail: PlayerDetail): Boolean =
+  detail.packAvailableLocations != null && detail.availableBy != AvailableBy.OURS
