@@ -157,6 +157,9 @@ internal object EnglishProblems : ProblemTexts {
       NO_UNHINTED_COPY -> "Every ${a("value")} of ${a("slot")} is checked or hinted already"
       ALREADY_HINTED -> "${a("value")} in ${a("slot")} is hinted already"
       SERVER_NOT_RUNNING -> "The game server isn't running"
+      LOGIC_NOT_RUNNING -> "The session's logic isn't running: it runs while the game server is awake"
+      LOGIC_NO_ANSWER -> "The session's logic gave no answer for this check: its slot's world may not fit the seed, or the " +
+        "logic stopped meanwhile"
       ALREADY_FINISHED -> "${a("id")} is finished already"
       NOT_FINISHED -> "${a("id")} isn't finished"
       COMPLETED_NO_REOPEN -> "${a("id")} was completed (100 %); a completed session can't be reopened"
@@ -359,6 +362,9 @@ internal object GermanProblems : ProblemTexts {
       NO_UNHINTED_COPY -> "Jedes ${a("value")} von ${a("slot")} ist schon gecheckt oder als Hinweis bekannt"
       ALREADY_HINTED -> "Zu ${a("value")} in ${a("slot")} gibt es schon einen Hinweis"
       SERVER_NOT_RUNNING -> "Der Spielserver läuft nicht"
+      LOGIC_NOT_RUNNING -> "Die Logik der Session läuft nicht: Sie läuft, solange der Spielserver wach ist"
+      LOGIC_NO_ANSWER -> "Die Logik der Session hat für diesen Check keine Antwort gegeben: Die Welt seines Slots passt " +
+        "vielleicht nicht zum Seed, oder die Logik hat inzwischen angehalten"
       ALREADY_FINISHED -> "${a("id")} ist schon beendet"
       NOT_FINISHED -> "${a("id")} ist nicht beendet"
       COMPLETED_NO_REOPEN -> "${a("id")} war komplett (100 %); eine komplette Session kann nicht wieder geöffnet werden"

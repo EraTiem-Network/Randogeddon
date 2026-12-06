@@ -10,6 +10,7 @@ import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.MapNeedView
 import net.eratiem.randogeddon.shared.MapRegionView
 import net.eratiem.randogeddon.shared.MapView
@@ -22,7 +23,9 @@ import net.eratiem.randogeddon.shared.palettes
  * the connections besides the tree listed, not drawn. It also writes each of its maps as a page to
  * `build/map-preview/` (light and dark): a sketch of the layout with the canvas's rules (`WorldMap.kt` in the web app
  * draws the real one), to look at without the whole stack; the pictures in `.docs/map-preview/` are these pages (see
- * `.docs/DEVELOPMENT.md`).
+ * `.docs/DEVELOPMENT.md`). Where the environment variable `REAL_MAP` names a file with a slot's map (a [MapView] as
+ * JSON, the web API's form), that map's page is written too (`real-dark.html`) and its size printed; such a file is
+ * never part of the repository.
  */
 class WorldMapTest {
   private fun region(name: String, locations: Int) = MapRegionView(name, List(locations) { "$name ${it + 1}" })
@@ -93,13 +96,75 @@ class WorldMapTest {
     MapView(regions, tree + more, blocked = (20 until regions.size).filter { it % 7 == 0 })
   }
 
-  private val maps = listOf("branching" to branching, "dense" to dense, "crowded" to crowded, "grouped" to grouped, "chains" to chains)
+  /**
+   * Four tall towers from the start fill its first column far down; below them a gate one key opens, and behind it nine
+   * tall halls (each with a closet), two of them also joined besides the tree: by today's look taller than
+   * [MapMeasures.COMFORT].
+   */
+  private val walled = MapView(
+    regions = listOf(region("Start", 1)) + List(4) { region("Tower ${it + 1}", 40) } + List(4) { region("Cellar ${it + 1}", 2) } +
+      region("Gate", 3) + List(9) { region("Hall ${it + 1}", 30) } + List(9) { region("Closet ${it + 1}", 2) },
+    links = ((1..4).map { 0 to it } + (1..4).map { it to it + 4 } + listOf(0 to 9) + (10..18).map { 9 to it } + (10..18).map { it to it + 9 } + listOf(10 to 12))
+      .map { listOf(it.first, it.second) },
+    blocked = (9..27).toList(),
+    needs = listOf(MapNeedView(9, "Key")),
+  )
+
+  /**
+   * The walled one with a stair from the last tower to a tall loft (with a garret): the loft rises to the top of its
+   * column, so the stair's piece out would run on at one height into the gate's branch into the third hall.
+   */
+  private val landing = walled.copy(
+    regions = walled.regions + listOf(region("Stair", 1), region("Loft", 72), region("Garret", 1)),
+    links = walled.links + listOf(listOf(4, 28), listOf(28, 29), listOf(29, 30)),
+  )
+
+  private val maps = listOf(
+    "branching" to branching, "dense" to dense, "crowded" to crowded, "grouped" to grouped, "chains" to chains, "walled" to walled,
+    "landing" to landing,
+  )
 
   /** The pieces of [line], each from one corner to the next. */
   private fun pieces(line: MapLine) = line.points.zipWithNext()
 
   /** Where each node is reached from in the tree (a region behind a lock panel: the panel). */
   private fun parents(nodes: List<MapNode>) = nodes.indices.flatMap { p -> nodes[p].children.map { it to p } }.toMap()
+
+  /** Where each box of the tree is reached from (a box behind a lock panel that is a box: the panel). */
+  private fun reachedFrom(nodes: List<MapNode>) =
+    nodes.indices.filter { nodes[it].box }.flatMap { p -> nodes[p].children.filter { nodes[it].box }.map { it to p } }.toMap()
+
+  /**
+   * Today's look (0.24.12, before boxes rose): where it puts each box below the box it is reached from (a first box at
+   * its height, the others below; a short branch up beside a long one's far columns), and each part's height by it (by
+   * its first box).
+   */
+  private fun todaysLook(nodes: List<MapNode>): Pair<FloatArray, Map<Int, Float>> {
+    val offset = FloatArray(nodes.size)
+    fun onward(i: Int) = nodes[i].children.filter { nodes[it].box }
+    // Column by column from a box's own: where its first box there starts and its last ends, from its top
+    fun shape(at: Int): Pair<MutableList<Float>, MutableList<Float>> {
+      val top = mutableListOf(0f)
+      val bottom = mutableListOf(nodes[at].height)
+      for (child in onward(at)) {
+        val (ownTop, ownBottom) = shape(child)
+        var y = if (bottom.size > 1) bottom[1] + MapMeasures.ROW_GAP else 0f
+        for (d in 1 until ownTop.size) if (d + 1 < bottom.size) y = max(y, bottom[d + 1] + MapMeasures.ROW_GAP - ownTop[d])
+        offset[child] = y
+        for (d in ownTop.indices) {
+          if (d + 1 < top.size) {
+            bottom[d + 1] = max(bottom[d + 1], y + ownBottom[d])
+          } else {
+            top += y + ownTop[d]
+            bottom += y + ownBottom[d]
+          }
+        }
+      }
+      return top to bottom
+    }
+    val firsts = nodes.indices.filter { nodes[it].box } - reachedFrom(nodes).keys
+    return offset to firsts.associateWith { shape(it).second.max() }
+  }
 
   /** A region that leads nowhere further: no children, and not split into name groups. */
   private fun leaf(nodes: List<MapNode>, i: Int) = nodes[i].children.isEmpty() && nodes[i].inner.none { nodes[it].group }
@@ -386,18 +451,19 @@ class WorldMapTest {
         for ((a, b) in boxes.zipWithNext()) {
           assertTrue(b.y >= a.y + a.height + MapMeasures.ROW_GAP - 0.01f, "$name: ${a.name} and ${b.name} apart")
         }
-        // A box's children all stand before the next box's: the tree's lines down the gap don't run on each other
+        // A box's children all stand before the next box's (the tree's order)
         val parents = boxes.filter { onward(it).isNotEmpty() }
         for ((a, b) in parents.zipWithNext()) {
-          val last = onward(a).maxOf { it.y }
-          assertTrue(last < onward(b).minOf { it.y } && last < b.y, "$name: ${a.name}'s children before ${b.name}'s")
+          assertTrue(onward(a).maxOf { it.y } < onward(b).minOf { it.y }, "$name: ${a.name}'s children before ${b.name}'s")
         }
-        for (box in parents) assertEquals(box.y, onward(box).minOf { it.y }, "$name: ${box.name}'s first child at its height")
       }
-      // The columns apart, each as wide as its widest box
-      val columns = nodes.filter { it.box }.groupBy { it.column }.toSortedMap().values.map { boxes -> boxes.first().x to boxes.maxOf { it.width } }
-      for ((a, b) in columns.zipWithNext()) assertEquals(a.first + a.second + MapMeasures.COLUMN_GAP, b.first, name)
-      assertEquals(columns.last().let { it.first + it.second } + MapMeasures.MARGIN, layout.width, name)
+      // The columns apart, each as wide as its widest box, the gap after it as wide as its trunks' lanes need
+      val columns = nodes.filter { it.box }.groupBy { it.column }.toSortedMap().map { (column, boxes) -> Triple(column, boxes.first().x, boxes.maxOf { it.width }) }
+      for ((a, b) in columns.zipWithNext()) {
+        val lanes = layout.lines.filter { it.kind == MapLineKind.TRUNK && nodes[it.from].column == a.first }.map { it.points.last().x }.distinct().size
+        assertEquals(a.second + a.third + MapMeasures.COLUMN_GAP + (max(1, lanes) - 1) * MapMeasures.LANE, b.second, name)
+      }
+      assertEquals(columns.last().let { it.second + it.third } + MapMeasures.MARGIN, layout.width, name)
     }
   }
 
@@ -421,20 +487,107 @@ class WorldMapTest {
         }
         val (start, end) = line.points.first() to line.points.last()
         if (line.kind == MapLineKind.TRUNK) {
-          assertTrue(start.x == from.x + from.width && start.y > from.y && start.y < from.y + MapMeasures.HEADER, "$what starts at its box")
+          // Out of its box's right edge at its heading; a second one of the box (down) from the first one's corner
+          assertTrue(start.y > from.y && start.y < from.y + MapMeasures.HEADER, "$what starts at its box's height")
+          val corner = layout.lines.any { it !== line && it.kind == MapLineKind.TRUNK && it.from == line.from && it.points[1] == start }
+          assertTrue(start.x == from.x + from.width || corner, "$what starts at its box")
         } else {
           assertTrue(end.x == to.x && end.y > to.y && end.y < to.y + MapMeasures.HEADER, "$what ends at its box")
         }
       }
-      // The trunks down the same gap don't run on each other
-      val trunks = layout.lines.filter { it.kind == MapLineKind.TRUNK }.map { line ->
-        line.points.last().let { Triple(it.x, line.points[1].y, it.y) }
+    }
+  }
+
+  @Test
+  fun `a box's trunk runs from the highest to the lowest of it and its children, beside a trunk of its gap whose heights overlap`() {
+    var beside = 0
+    for ((name, map) in maps) {
+      val layout = layoutMap(map)
+      val nodes = layout.nodes
+      // Each box's trunk (its lines together): where down the gap, and from where to where
+      val trunks = layout.lines.filter { it.kind == MapLineKind.TRUNK }.groupBy { it.from }.mapValues { (_, lines) ->
+        val x = lines.first().points.last().x
+        val heights = lines.flatMap { it.points }.filter { it.x == x }.map { it.y }
+        Triple(x, heights.min(), heights.max())
       }
-      for ((i, a) in trunks.withIndex()) for (b in trunks.drop(i + 1)) {
-        if (abs(a.first - b.first) > 0.01f) continue
-        assertTrue(a.second > b.third || b.second > a.third, "$name: two trunks on each other at x=${a.first}")
+      val right = nodes.filter { it.box }.groupBy { it.column }.mapValues { (_, boxes) -> boxes.maxOf { it.x + it.width } }
+      val left = nodes.filter { it.box }.groupBy { it.column }.mapValues { (_, boxes) -> boxes.first().x }
+      for ((at, trunk) in trunks) {
+        val node = nodes[at]
+        val what = "$name: ${node.name}'s trunk"
+        val own = layout.lines.filter { it.kind == MapLineKind.TRUNK && it.from == at }
+        assertTrue(own.all { line -> line.points.all { it.x == trunk.first || it == line.points.first() } }, what)
+        // Its piece out of the box, and its children's headings' middle
+        val out = own.first().points.first().y
+        val heights = listOf(out) + node.children.map { nodes[it] }.filter { it.box }.map { it.y + MapMeasures.HEADER / 2 }
+        assertEquals(heights.min(), trunk.second, "$what from the highest")
+        assertEquals(heights.max(), trunk.third, "$what to the lowest")
+        assertTrue(trunk.first > right.getValue(node.column) && trunk.first < left.getValue(node.column + 1), "$what in its gap")
+      }
+      // Two of one gap whose heights overlap: beside each other; in one lane: apart
+      val list = trunks.entries.toList()
+      for ((i, a) in list.withIndex()) for (b in list.drop(i + 1)) {
+        if (nodes[a.key].column != nodes[b.key].column) continue
+        val (p, q) = a.value to b.value
+        val what = "$name: ${nodes[a.key].name}'s and ${nodes[b.key].name}'s trunks"
+        if (p.second <= q.third && q.second <= p.third) {
+          assertTrue(abs(p.first - q.first) > 0.01f, "$what beside each other")
+          beside++
+        } else if (abs(p.first - q.first) < 0.01f) {
+          assertTrue(p.second >= q.third + MapMeasures.ROW_GAP || q.second >= p.third + MapMeasures.ROW_GAP, "$what apart")
+        }
       }
     }
+    assertTrue(beside > 0, "trunks beside each other")
+    // The gate behind the key: its halls begin above it and end below it, its trunk two lines from its corner
+    val layout = layoutMap(walled)
+    val gate = layout.nodes[9]
+    val (up, down) = layout.lines.filter { it.kind == MapLineKind.TRUNK && it.from == 9 }
+    assertEquals(listOf(gate.x + gate.width, up.points[1].x), up.points.map { it.x }.distinct())
+    assertTrue(up.points.last().y < gate.y)
+    assertEquals(listOf(up.points[1], MapPoint(up.points[1].x, layout.nodes[18].y + MapMeasures.HEADER / 2)), down.points)
+  }
+
+  @Test
+  fun `no piece straight across runs on at one height into another trunk's in its gap`() {
+    for ((name, map) in maps) {
+      val layout = layoutMap(map)
+      val nodes = layout.nodes
+      // Every piece straight across: its trunk's box, and its height
+      val across = layout.lines.flatMap { line -> pieces(line).filter { (a, b) -> a.y == b.y && a.x != b.x }.map { line.from to it.first.y } }
+      for ((i, a) in across.withIndex()) for (b in across.drop(i + 1)) {
+        if (a.first == b.first || nodes[a.first].column != nodes[b.first].column) continue
+        val what = "$name: ${nodes[a.first].name}'s and ${nodes[b.first].name}'s pieces"
+        assertTrue(abs(a.second - b.second) >= MapMeasures.APART - 0.01f, "$what at ${a.second} and ${b.second}")
+      }
+    }
+    // The stair's piece out leaves its heading above its middle: there the gate's branch into the third hall runs
+    val layout = layoutMap(landing)
+    val (stair, hall) = listOf(28, 12).map { layout.nodes[it] }
+    val middle = stair.y + MapMeasures.HEADER / 2
+    assertEquals(middle, hall.y + MapMeasures.HEADER / 2)
+    assertTrue(layout.lines.any { it.kind == MapLineKind.BRANCH && it.from == 9 && it.to == 12 && it.points.all { p -> p.y == middle } })
+    val out = layout.lines.first { it.kind == MapLineKind.TRUNK && it.from == 28 }.points.first()
+    assertEquals(MapPoint(stair.x + stair.width, middle - MapMeasures.APART), out)
+  }
+
+  @Test
+  fun `a box's tree lines are the way into it and its own trunk with its branches, an inner panel's its box's`() {
+    val layout = layoutMap(walled)
+    val lines = layout.lines
+    fun of(vararg picks: (MapLine) -> Boolean) = lines.indices.filter { i -> picks.any { it(lines[i]) } }
+    val panel = layout.nodes.indexOfFirst { it.lock }
+    // The gate: the key panel's trunk and its branch into the gate, the gate's two trunk lines and nine branches
+    val gate = of({ it.from == panel }, { it.from == 9 })
+    assertEquals(1 + 1 + 2 + 9, gate.size)
+    assertEquals(gate, layout.treeLinesOf(9))
+    // A hall: the gate's trunk and the branch into it, nothing of its own (its closet is inside it)
+    assertEquals(of({ it.kind == MapLineKind.TRUNK && it.from == 9 }, { it.to == 12 }), layout.treeLinesOf(12))
+    // The closet inside it: the same
+    assertEquals(layout.treeLinesOf(12), layout.treeLinesOf(21))
+    // The start: its own trunk and its branches only
+    assertEquals(of({ it.from == 0 }), layout.treeLinesOf(0))
+    assertTrue(layout.treeLinesOf(0).isNotEmpty())
   }
 
   @Test
@@ -471,6 +624,127 @@ class WorldMapTest {
     assertEquals(yard.y, shed.y)
     // As tall as the rooms
     assertEquals(2 * MapMeasures.MARGIN + 8 * room + 7 * MapMeasures.ROW_GAP, layout.height)
+  }
+
+  @Test
+  fun `what stands behind a box low in its column starts at the top of its own columns`() {
+    val layout = layoutMap(walled)
+    val nodes = layout.nodes
+    val panel = nodes.single { it.lock }
+    val (start, gate) = listOf(0, 9).map { nodes[it] }
+    val halls = (10..18).map { nodes[it] }
+    val inside = MapMeasures.INNER_HEADER + MapMeasures.DOT_STEP + MapMeasures.INNER_PADDING + MapMeasures.INSET
+    val tower = MapMeasures.HEADER + 4 * MapMeasures.DOT_STEP + MapMeasures.PADDING + inside
+    val hall = MapMeasures.HEADER + 3 * MapMeasures.DOT_STEP + MapMeasures.PADDING + inside
+    assertEquals(tower, nodes[4].height)
+    assertEquals(hall, halls.first().height)
+    // The key's panel a box below the towers, the gate level with it a column further
+    assertTrue(panel.box && gate.box)
+    assertEquals(listOf(1, 2, 3), listOf(panel.column, gate.column, halls.first().column))
+    assertEquals(start.y + 4 * (tower + MapMeasures.ROW_GAP), panel.y)
+    assertEquals(panel.y, gate.y)
+    // The halls from the top of their column on, below each other
+    assertEquals(start.y, halls.first().y)
+    halls.zipWithNext { a, b -> assertEquals(a.y + hall + MapMeasures.ROW_GAP, b.y) }
+    // As tall as the halls (more than COMFORT). By today's look (0.24.12) the halls began at the gate's height: 1381 dp
+    assertEquals(2 * MapMeasures.MARGIN + 9 * hall + 8 * MapMeasures.ROW_GAP, layout.height)
+    assertTrue(layout.height > 2 * MapMeasures.MARGIN + MapMeasures.COMFORT)
+    assertTrue(layout.height < 0.7f * 1381f, "${layout.height} tall")
+  }
+
+  @Test
+  fun `a map with room keeps each box level with the first box it leads to, the others below, and a chain stays one row`() {
+    // From the start a north and a south wing, to a tower and a well with something inside each: as before
+    val map = MapView(
+      listOf(region("Start", 1), region("North", 50), region("South", 50), region("Tower", 1), region("Bell", 1), region("Well", 1), region("Bucket", 1)),
+      links(0 to 1, 0 to 2, 1 to 3, 3 to 4, 2 to 5, 5 to 6),
+    )
+    val layout = layoutMap(map)
+    val nodes = layout.nodes
+    var level = 0
+    for (node in nodes.filter { it.box }) {
+      val onward = node.children.map { nodes[it] }.filter { it.box }
+      val first = onward.firstOrNull() ?: continue
+      assertEquals(node.y, first.y, "${node.name} level with ${first.name}")
+      for ((a, b) in onward.zipWithNext()) assertTrue(b.y > a.y, "${b.name} below ${a.name}")
+      level++
+    }
+    assertEquals(3, level)
+    val wing = MapMeasures.HEADER + 5 * MapMeasures.DOT_STEP + MapMeasures.PADDING
+    assertEquals(nodes[1].y + wing + MapMeasures.ROW_GAP, nodes[2].y)
+    assertEquals(2 * MapMeasures.MARGIN + 2 * wing + MapMeasures.ROW_GAP, layout.height)
+    // A chain: its boxes in one row, its lines straight across
+    val chain = layoutMap(MapView(listOf("A", "B", "C", "D", "E").map { region(it, 1) }, links(0 to 1, 1 to 2, 2 to 3, 3 to 4)))
+    val boxes = chain.nodes.filter { it.box }
+    assertEquals(4, boxes.size)
+    assertEquals(1, boxes.map { it.y }.toSet().size)
+    assertEquals(2 * MapMeasures.MARGIN + boxes.maxOf { it.height }, chain.height)
+    assertTrue(chain.lines.all { line -> line.points.all { it.y == line.points.first().y } })
+  }
+
+  @Test
+  fun `a part no taller than COMFORT by today's look comes out as that, a taller one as tall as COMFORT or its boxes need`() {
+    var kept = 0
+    for ((name, map) in maps) {
+      val layout = layoutMap(map)
+      val nodes = layout.nodes
+      val from = reachedFrom(nodes)
+      val (offset, looks) = todaysLook(nodes)
+      fun first(i: Int): Int = from[i]?.let { first(it) } ?: i
+      val boxes = nodes.indices.filter { nodes[it].box }
+      for ((part, tall) in looks) {
+        val own = boxes.filter { first(it) == part }
+        val height = own.maxOf { nodes[it].y + nodes[it].height } - nodes[part].y
+        val what = "$name: the part from ${nodes[part].name}"
+        if (tall <= MapMeasures.COMFORT) {
+          assertEquals(tall, height, what)
+          for (i in own) if (i != part) assertEquals(nodes[from.getValue(i)].y + offset[i], nodes[i].y, "$what: ${nodes[i].name}")
+          kept++
+        } else {
+          assertTrue(height >= MapMeasures.COMFORT - 0.01f && height < tall, "$what: $height tall, $tall by today's look")
+        }
+      }
+    }
+    // Branching, crowded, grouped and chains as before; dense (1224 dp by today's look) as tall as COMFORT
+    assertTrue(kept >= 4)
+    assertEquals(2 * MapMeasures.MARGIN + MapMeasures.COMFORT, layoutMap(dense).height)
+  }
+
+  @Test
+  fun `a box stands as near where today's look has it below the box it is reached from as the boxes below it and the part's height allow`() {
+    var moved = 0
+    for ((name, map) in maps) {
+      val layout = layoutMap(map)
+      val nodes = layout.nodes
+      val from = reachedFrom(nodes)
+      val (offset, _) = todaysLook(nodes)
+      fun first(i: Int): Int = from[i]?.let { first(it) } ?: i
+      // Each part's lowest edge
+      val boxes = nodes.indices.filter { nodes[it].box }
+      val bottoms = boxes.groupBy { first(it) }.mapValues { (_, part) -> part.maxOf { nodes[it].y + nodes[it].height } }
+      for (column in boxes.groupBy { nodes[it].column }.values) {
+        val sorted = column.sortedBy { nodes[it].y }
+        sorted.forEachIndexed { k, i ->
+          val node = nodes[i]
+          val near = from[i]?.let { nodes[it].y + offset[i] } ?: return@forEachIndexed
+          val what = "$name: ${node.name}"
+          if (abs(node.y - near) < 0.01f) return@forEachIndexed
+          moved++
+          if (node.y < near) {
+            // Above it: further down it would pass the box below it, or make its part taller
+            val below = sorted.getOrNull(k + 1)?.takeIf { first(it) == first(i) }
+            val onBelow = below != null && abs(nodes[below].y - node.y - node.height - MapMeasures.ROW_GAP) < 0.01f
+            assertTrue(onBelow || abs(node.y + node.height - bottoms.getValue(first(i))) < 0.01f, "$what can't go further down")
+          } else {
+            // Below it: it stands as high as its column is free (right below the box above it, or at its part's top)
+            val above = sorted.getOrNull(k - 1)?.takeIf { first(it) == first(i) }
+            val onAbove = above != null && abs(node.y - nodes[above].y - nodes[above].height - MapMeasures.ROW_GAP) < 0.01f
+            assertTrue(onAbove || abs(node.y - nodes[first(i)].y) < 0.01f, "$what can't go further up")
+          }
+        }
+      }
+    }
+    assertTrue(moved > 0, "boxes off their parents' height")
   }
 
   @Test
@@ -613,6 +887,13 @@ class WorldMapTest {
     // The hovered one: an edge in the accent colour, a dashed one around each it connects to, and a curve to each
     val accent = hex(p.brandStart)
     val hovered = nodes.indices.maxByOrNull { nodes[it].connections * nodes.size - it }?.takeIf { nodes[it].connections > 0 }
+    // Its own lines of the tree again, in the text's colour (a branch into a lock panel in the lock's)
+    for (line in hovered?.let { layout.treeLinesOf(it) }.orEmpty().map { layout.lines[it] }) {
+      append(
+        """<polyline fill="none" stroke-linejoin="round" points="${line.points.joinToString(" ") { "${it.x},${it.y}" }}" """ +
+          """stroke="${if (line.lock) hex(p.warn) else hex(p.text)}" stroke-width="${MapMeasures.TREE_LINE}"${if (line.blocked) """ stroke-dasharray="4 4"""" else ""}/>""",
+      )
+    }
     val at = hovered?.let { nodes[it].rect }
     if (hovered != null && at != null) rect(MapRect(at.x - 1.5f, at.y - 1.5f, at.width + 3f, at.height + 3f), "none", accent, 9f, false, 2f)
     for (other in hovered?.let { layout.connectionsOf(it) }.orEmpty().map { nodes[it].rect }) {
@@ -641,9 +922,15 @@ class WorldMapTest {
   fun `the maps as pages to look at`() {
     val (light, dark) = palettes(Theme.entries.first())
     val folder = File("build/map-preview").apply { mkdirs() }
+    fun page(layout: MapLayout, p: ThemeColors) =
+      """<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:${hex(p.background)}">${svg(layout, p)}</body></html>"""
     for ((name, map) in maps) for (p in listOf(light, dark)) {
-      val page = """<!doctype html><html><head><meta charset="utf-8"></head><body style="margin:0;background:${hex(p.background)}">${svg(layoutMap(map), p)}</body></html>"""
-      File(folder, "$name-${if (p.dark) "dark" else "light"}.html").writeText(page)
+      File(folder, "$name-${if (p.dark) "dark" else "light"}.html").writeText(page(layoutMap(map), p))
     }
+    // A real slot's map, where REAL_MAP names a file of one: dark only, its size printed
+    val real = System.getenv("REAL_MAP")?.takeIf { it.isNotBlank() } ?: return
+    val layout = layoutMap(ApiJson.decodeFromString(MapView.serializer(), File(real).readText()))
+    File(folder, "real-dark.html").writeText(page(layout, dark))
+    println("The real map: ${layout.width} by ${layout.height} dp")
   }
 }
