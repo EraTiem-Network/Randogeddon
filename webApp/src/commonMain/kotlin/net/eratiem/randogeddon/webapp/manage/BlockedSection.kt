@@ -33,17 +33,22 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.BlockedBy
 import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedState
 import net.eratiem.randogeddon.shared.BlockedStep
+import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.CheatNames
+import net.eratiem.randogeddon.shared.CheatRequest
 import net.eratiem.randogeddon.shared.LogicStatus
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.web.BlockedLine
 import net.eratiem.randogeddon.shared.web.BlockedLineKind
+import net.eratiem.randogeddon.shared.web.PictureCheck
 import net.eratiem.randogeddon.shared.web.blockedItemLines
 import net.eratiem.randogeddon.shared.web.blockedItemPicture
 import net.eratiem.randogeddon.shared.web.blockedItemSummaryText
@@ -52,6 +57,7 @@ import net.eratiem.randogeddon.shared.web.blockedPicture
 import net.eratiem.randogeddon.shared.web.blockedSummaryText
 import net.eratiem.randogeddon.webapp.api.AdminCache
 import net.eratiem.randogeddon.webapp.api.Answer
+import net.eratiem.randogeddon.webapp.api.call
 import net.eratiem.randogeddon.webapp.api.load
 import net.eratiem.randogeddon.webapp.api.pollWait
 import net.eratiem.randogeddon.webapp.app.LocalTexts
@@ -113,6 +119,19 @@ private object BlockedConsent {
 /** A slot to pick: its number, its name as the dashboard shows it, its game, how many checks it has done. */
 private data class SlotChoice(val slot: Int, val name: String, val game: String, val checked: Int)
 
+/** How many of the checks to release the question names, the rest counted. */
+private const val RELEASE_NAMED = 8
+
+/**
+ * After a release the tracker hears of the checks from the game server a moment later: how often the last one released
+ * is looked for among its slot's open checks before the lookup is asked again, and how long between two looks.
+ */
+private const val RELEASE_SEEN_TRIES = 15
+private const val RELEASE_SEEN_MS = 400L
+
+/** Where the question before a release stands: in the card under the picture's line, or in the dialog over the window. */
+private enum class ReleaseQuestion { CARD, WINDOW }
+
 /**
  * What blocks a check of running session [id], for its Session-Managers, its support ([support]: their routes for the
  * slot's open checks) and Administrators: pick a slot (one with checks left) and one of its open checks, and the
@@ -131,6 +150,15 @@ private data class SlotChoice(val slot: Int, val name: String, val game: String,
  * frame in the card, or in a dialog over the whole window (and in full screen) filling all the height its heading (the
  * slot and the check, or the item's own line), the note that the answer was cut and the summary leave it; its frame in
  * the card stays empty meanwhile. Back in the card when the dialog is dismissed, the answer goes or the text is chosen.
+ *
+ * Since 0.24.17 the checks kept in the picture can be released: a button with their count ([BlockedPicture.toRelease]:
+ * the kept boxes' checks with a name, not checked yet, each once) at the picture's line in the card and in the dialog's
+ * heading asks once more there ([Confirm]: which ones, a cheat logged with the viewer's name and shown in the live feed),
+ * then checks each by the cheat that checks a location ([CheatAction.LOCATION]), one after the other, on the viewer's
+ * path (a Session-Manager's or support's); it stops at the first failure. The slot goes by its number
+ * ([CheatRequest.number]): the picture knows it by the name the dashboard shows (an alias perhaps), the server takes the
+ * name the game server knows from the number. A line says how it went (it stays until another slot, check or item
+ * is chosen), and the lookup is asked again with the picture kept meanwhile and its size kept for that answer.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -157,6 +185,13 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
   // The ways kept in the picture, by their keys: the same in both forms
   var pins by remember(id) { mutableStateOf(emptySet<String>()) }
   var problem by remember(id) { mutableStateOf<String?>(null) }
+  // A release of the kept checks: where its question stands, while it runs, how it went (apart from [problem], which a
+  // new lookup clears: it stays until another slot, check or item is chosen)
+  var releaseQuestion by remember(id) { mutableStateOf<ReleaseQuestion?>(null) }
+  var releasing by remember(id) { mutableStateOf(false) }
+  var releaseOutcome by remember(id) { mutableStateOf<Pair<Boolean, String>?>(null) }
+  // The answer that follows a release keeps the picture's size (once)
+  var keepSize by remember(id) { mutableStateOf(false) }
 
   // The slots with checks left and whether the logic runs, from the session's state (as the logic's section reads it)
   LaunchedEffect(id) {
@@ -204,15 +239,18 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
     if (location != null && open?.contains(location) != true) location = null
   }
 
-  fun lookUp() {
+  // [keep]: asked again after a release: the answer at hand stays until the new one comes, which keeps the size
+  fun lookUp(keep: Boolean = false) {
     val s = slot ?: return
     val l = location
     val i = item
     if (if (byItem) i == null else l == null) return
     asking = true
     problem = null
-    result = null
-    itemResult = null
+    if (!keep) {
+      result = null
+      itemResult = null
+    }
     if (i != null && byItem) {
       scope.launch {
         val answer = cache.repository(id).blockedItem(s, i, withNames)
@@ -220,6 +258,8 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
         if (slot == s && byItem && item == i) {
           when (answer) {
             is Answer.Ok -> {
+              // Only a changed answer moves the size's effect below, which takes the flag back
+              if (keep && answer.value != itemResult) keepSize = true
               itemResult = answer.value
               pins = emptySet()
             }
@@ -237,6 +277,7 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
       if (slot == s && !byItem && location == l) {
         when (answer) {
           is Answer.Ok -> {
+            if (keep && answer.value != result) keepSize = true
             result = answer.value
             pins = emptySet()
           }
@@ -245,6 +286,49 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
       }
       asking = false
     }
+  }
+
+  // The kept checks released one after the other, by the cheat that checks a location on the viewer's path; stopped at
+  // the first failure. Then the lookup at hand is asked again
+  fun release(checks: List<PictureCheck>) {
+    releaseQuestion = null
+    releasing = true
+    releaseOutcome = null
+    val path = if (support) "api/sessions/$id/support" else "api/sessions/$id/manage/cheat"
+    scope.launch {
+      var done = 0
+      var failed: Pair<PictureCheck, String>? = null
+      for (check in checks) {
+        // The slot by its number: the server names it as the game server knows it
+        val request = CheatRequest(CheatAction.LOCATION, slot = check.slotName, value = check.check, number = check.slot)
+        when (val answer = call("POST", path, ApiJson.encodeToString(CheatRequest.serializer(), request)) { }) {
+          is Answer.Ok -> done++
+          is Answer.Failed -> {
+            failed = check to answer.message
+            break
+          }
+        }
+      }
+      releaseOutcome = failed?.let { (check, message) ->
+        false to t.blockedReleaseFailed(done, checks.size, check.slotName, check.check, message)
+      } ?: (true to t.blockedReleased(done))
+      // Asked again only once the tracker knows the last one released as checked (or after a few seconds): asked at
+      // once, the answer would still be the one from before
+      checks.getOrNull(done - 1)?.let { last ->
+        repeat(RELEASE_SEEN_TRIES) {
+          val open = load("api/sessions/$id/player/${last.slot}", PlayerDetail.serializer())?.missing
+          if (open != null && last.check !in open) return@let
+          delay(RELEASE_SEEN_MS)
+        }
+      }
+      releasing = false
+      lookUp(keep = true)
+    }
+  }
+
+  // Another slot, check or item chosen (or the switch between a check and an item): a release's outcome goes
+  fun chosen() {
+    releaseOutcome = null
   }
   // Another slot, question, check or item: the chain (or the failure) of the one before goes
   LaunchedEffect(slot, byItem, location, item) {
@@ -260,22 +344,28 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
   // section goes)
   val sizing = rememberMapSize(id)
   // Back in the card when the answer goes or another comes (another slot, check or item, a new lookup) or the text is
-  // chosen; not when only its form changes (every way)
-  LaunchedEffect(result, itemResult, asText) { sizing.change(MapSize.PANEL) }
+  // chosen; not when only its form changes (every way), nor for the answer that follows a release (once)
+  LaunchedEffect(result, itemResult, asText) {
+    if (keepSize) keepSize = false else sizing.change(MapSize.PANEL)
+  }
+  // The checks a release would take, of those kept
+  val toRelease = remember(picture, pins) { picture?.toRelease(pins).orEmpty() }
+  // The question before a release goes when the kept ones change, the text is chosen, or the dialog goes or comes
+  LaunchedEffect(pins, asText, sizing.size == MapSize.PANEL) { releaseQuestion = null }
 
   Section(t.blockedSection, subtitle = t.blockedSectionSubtitle, actions = { InfoTip(t.blockedTip) }) {
     Column(Modifier.fillMaxWidth().card(p).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
       val ready = slot != null && (if (byItem) item != null else location != null) && !asking && !confirming && logicRunning
       val forSlot: @Composable (Modifier) -> Unit = { modifier ->
         SearchableSelect(
-          slots.orEmpty().map { Triple<Int?, String, String>(it.slot, it.name, it.game) }, slot, { slot = it },
+          slots.orEmpty().map { Triple<Int?, String, String>(it.slot, it.name, it.game) }, slot, { chosen(); slot = it },
           modifier, placeholder = if (slots == null) "…" else t.blockedSlot, minHeight = CONTROL_HEIGHT,
         )
       }
       val forCheck: @Composable (Modifier) -> Unit = { modifier ->
         val open = locations
         SearchableSelect(
-          open.orEmpty().map { Triple<String?, String, String>(it, it, "") }, location, { location = it },
+          open.orEmpty().map { Triple<String?, String, String>(it, it, "") }, location, { chosen(); location = it },
           modifier, chip = false, minHeight = CONTROL_HEIGHT,
           placeholder = when {
             slot == null -> t.blockedPickSlotFirst
@@ -288,7 +378,7 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
       val forItem: @Composable (Modifier) -> Unit = { modifier ->
         val names = items
         SearchableSelect(
-          names.orEmpty().map { Triple<String?, String, String>(it, it, "") }, item, { item = it },
+          names.orEmpty().map { Triple<String?, String, String>(it, it, "") }, item, { chosen(); item = it },
           modifier, chip = false, minHeight = CONTROL_HEIGHT,
           placeholder = when {
             slot == null -> t.blockedPickSlotFirst
@@ -301,6 +391,7 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
       // A check or an item: as the map's filter has its choices
       val what: @Composable () -> Unit = {
         SegmentedChoice(listOf(false to t.blockedCheck, true to t.blockedItem), byItem, {
+          if (it != byItem) chosen()
           byItem = it
           Platform.saveSetting(WHAT_KEY, if (it) "item" else null)
         }, small = true)
@@ -372,6 +463,11 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
         }
       }
       problem?.let { Txt(it, size = 12.5.sp, color = p.trap) }
+      // How the last release went, as the cheats say it
+      val released: @Composable () -> Unit = {
+        releaseOutcome?.let { (ok, text) -> Txt(text, size = 12.5.sp, color = if (ok) p.ok else p.trap) }
+      }
+      released()
       // The answer at hand: its lines and its summary in the words of a check's or an item's
       val checkAnswer = result
       val itemAnswer = itemResult
@@ -382,8 +478,30 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
       }
       if (picture != null && answered != null) {
         val (lines, summary) = answered
+        // The kept checks released: the button with their count (coloured as the cheats' send button is for the same
+        // viewer), off while they are released or the lookup is asked; its question where it was clicked ([at])
+        val releaseButton: @Composable (ReleaseQuestion) -> Unit = { at ->
+          if (toRelease.isNotEmpty()) {
+            Button(
+              if (releasing) t.blockedReleasing else t.blockedRelease(toRelease.size), enabled = !releasing && !asking,
+              danger = !support,
+            ) { releaseQuestion = at }
+          }
+        }
+        val releaseConfirm: @Composable (ReleaseQuestion) -> Unit = { at ->
+          val checks = toRelease
+          if (releaseQuestion == at && checks.isNotEmpty() && !releasing) {
+            // The first ones as "slot · check", the rest counted
+            val named = checks.take(RELEASE_NAMED).joinToString(", ") { "${it.slotName} · ${it.check}" } +
+              if (checks.size > RELEASE_NAMED) " " + t.blockedReleaseMore(checks.size - RELEASE_NAMED) else ""
+            Confirm(
+              t.blockedReleaseConfirm(checks.size, named, support), t.blockedReleaseYes, danger = true,
+              onYes = { release(checks) }, onCancel = { releaseQuestion = null },
+            )
+          }
+        }
         Divider()
-        // The picture first, or the text chain; at the line's end the picture's sizes, as the map has them
+        // The picture first, or the text chain; at the line's end the release and the picture's sizes, as the map has them
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           SegmentedChoice(listOf(false to t.blockedPicture, true to t.blockedText), asText, {
             asText = it
@@ -392,9 +510,11 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
           if (!asText) {
             InfoTip(t.blockedPictureTip)
             Spacer(Modifier.weight(1f))
+            releaseButton(ReleaseQuestion.CARD)
             SizeButtons(sizing.size, sizing::change)
           }
         }
+        if (!asText) releaseConfirm(ReleaseQuestion.CARD)
         if (asText) {
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { lines.forEach { BlockedRow(it) } }
         } else {
@@ -420,8 +540,18 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
                       // The item's own line, as above the picture in the card
                       Box(Modifier.weight(1f)) { lines.firstOrNull()?.let { BlockedRow(it) } }
                     }
+                    releaseButton(ReleaseQuestion.WINDOW)
                     InfoTip(t.blockedPictureTip)
                     SizeButtons(sizing.size, sizing::change)
+                  }
+                  // A release's question under the heading (the dialog stays), how it went, the lookup asked again
+                  releaseConfirm(ReleaseQuestion.WINDOW)
+                  released()
+                  if (asking) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                      Working(p.accent)
+                      Txt(t.blockedAsking, size = 12.5.sp, color = p.muted)
+                    }
                   }
                   Box(Modifier.weight(1f).fillMaxWidth()) { BlockedPictureView(picture, pins, fill = true) { pins = it } }
                   if (picture.cut) Txt(t.blockedCut, size = 12.5.sp, color = p.muted)
