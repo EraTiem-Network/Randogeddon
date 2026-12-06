@@ -31,11 +31,41 @@ phases (1 to 23) are in [DONE.md](DONE.md).
   short list stops loading; Page up/down, Home, End once a list has the focus; day and dark, a phone's width; the
   log's and the full log's search jumps to the line found. Lists inside a dialog are now boxes of their own (at most
   420 dp, the spoiler's 600 dp) with their own scroll bar inside the dialog's
-- [ ] 0.24.13 (what blocks a check, in the Session-Management panel and Support's view; the generated map
-      using its empty space; both in DONE.md) is built and lies **uncommitted in the working tree** on the local
-      branch `phase/twentyfour-after-0.24.12`. Still to do: the commits, the push and the pull request on the
-      user's word; after its merge the signed tag, the published images checked in the demo, the pre-releases; on
-      live only on the user's word
+- [ ] **0.24.14 after its switch to live** (built, in DONE.md; the user on 2026-12-06: "somehow clients get notified,
+  because of poptracker"): read in the gateway's log what the looping slot's PopTracker wrote before it failed (or
+  whether it runs now, with 2 minutes to answer), and fix what keeps that pack busy; check that no line of our own
+  connections reaches a real text client
+- [ ] **0.24.14, the Blocked check for a check or an item as a picture** (built, in DONE.md): not seen yet at a
+  phone's width, in Support's view, and with a large real session (how big every way gets, how long an item with
+  many copies takes)
+- [ ] **Creating a session together on the website** (the user on 2026-12-06: "New session creation -> Create a
+  session with name and invite users (existing or real invite to randogeddon) they can then choose a game and
+  create the yaml on the website. So we need saved settings for every slot until the session is generated (which
+  means they should be editable until then). Session Managers can play too if he/she wants, but also can only
+  manage without slots. And they can remove and edit slots of other users. Users can "lock in" there settings. And
+  when everyone has logged in their current created slots, the generate button can be pushed, if all other
+  settings (hint, locks, whatever we had as conditions before) are set too."):
+  - a session is created with a name, and people are invited to it: existing accounts, or a real invitation to
+    Randogeddon for someone who has none yet
+  - each invited person chooses a game and makes its YAML on the website; every slot's settings are saved and
+    stay editable until the session is generated
+  - a Session-Manager may play too (slots of their own) or only manage without a slot, and can remove and edit
+    other people's slots
+  - a person can "lock in" their settings; once everyone has locked in the slots they made, and the session's
+    other settings are set (hints, locks, the conditions there were before), Generate can be pressed
+- [ ] **An animation when a game was unlocked** (the user on 2026-12-06: "Animation when a game got unlocked the
+  next time you enter the randogeddon page or if you're already on. Maybe even with a fancy unlock sound."): shown
+  at once to someone who has the page open, else the next time they come to it; perhaps with an unlock sound
+- [ ] **The same for completed and released slots** (the user on 2026-12-06: "same as before, but for
+  completed/released slots"): an animation (and perhaps a sound) when a slot reached its goal or was released, at
+  once or at the next visit
+- [ ] 0.24.13 on live (since 2026-12-06 12:25 UTC, in DONE.md), to watch and to think about:
+  - a lookup works out the whole tree (every way, six items and six places a check, eight deep) although the
+    panel shows the short chain first: 0.3 to 8.3 seconds on the live session, 7.7 seconds once in the demo, and
+    the session's other logic questions wait that long. Working out the short chain first and the rest only for
+    "show every way" would make the usual lookup quick
+  - one slot's PopTracker (the same pack each time) and its "Ping timeout": not only after a start, as noted
+    first; it never stopped (see 0.24.14 below)
 - [ ] 0.24.13, not seen or tried yet: a lookup as Support and as a Session-Manager in a browser (the route's
       roles are tested; seen as the Administrator), with the game server asleep (the button off and its note; the
       409 is tested), on a session with a lock slot (a key in the chain; tested), on a large real session (how

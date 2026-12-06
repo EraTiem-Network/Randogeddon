@@ -158,6 +158,11 @@ http:
   It follows a chain 8 checks deep, with at most 6 items a check and 6 places an item. Each lookup is a line in the
   tracker's log (`looked up what blocks`, who, the session, the slot, the check); nothing goes to the feed or the
   database. No logic running (the game server asleep): the panel says so and asks nothing.
+  Since 0.24.14 the same can be asked from an item (`"blocked_item"`,
+  `POST /internal/sessions/{id}/logic/blocked-item`): where the copies of a slot's item still to come lie, each
+  check followed with the same limits (the item counts as the top of the chain, its checks are one deep), logged by
+  the logic as "Where an item of slot N lies" and by the tracker as `looked up where <item> of slot N lies`; the list
+  of a slot's item names (`.../manage/blocked/items`) asks the logic nothing and isn't logged.
 - **PopTracker's way to the game servers:** each PopTracker connects to the gateway only, on `127.0.0.1` inside the
   gateway's container (`POPTRACKER_PORT`; 0, the default: a free port at each start; never published, and a
   connection from anywhere else is closed), with a key made for its run in the address (one connection, forgotten
@@ -165,6 +170,24 @@ http:
   room's password, which PopTracker never sees: no slot's password is on any command line. Only what a tracker reads
   passes; a pack's checks, chat, data storage writes, bounces and status updates are dropped (`PopTracker for <session>/<slot>:
   <kind> not passed on`, once per kind and connection). It counts as no player and adds nothing to the feed.
+- **Randogeddon's own connections to a game server (since 0.24.14):** the tracker's per slot, the gateway's listener
+  and room capture and each PopTracker's reach MultiServer on the WebSocket path `/randogeddon-own`
+  (`OWN_CONNECTION_PATH` in `shared/.../GameServer.kt` and `OWN_PATH` in `archipelago/serve.py`: the two must stay
+  the same). `serve.py` leaves out MultiServer's Join, Part and TagsChanged texts for those connections; the game
+  server's log still has each one, as `Notice (all), not sent (a connection of Randogeddon's own): ...`. The relay
+  connects players without a path, so they are announced as ever; a connection whose path can't be read is announced
+  too.
+- **A PopTracker that fails (since 0.24.14):** `docker compose logs gateway | grep 'PopTracker for <session>/<slot>'`
+  shows `... failed (failure N in a row): <why>; tried again in S s at the earliest`, then `... wrote L lines (C
+  characters): a RG-STATE, b RG-ITEMS, c RG-TAB, d others; the last k of those others:` and one `... wrote: <line>`
+  each (cut at 300 characters; the run's key shows as `***`). The reasons: "its connection ended (Ping timeout)" (it
+  didn't answer the gateway's ping for 2 minutes), "it closed its connection", "the game server closed the
+  connection", "no report since it connected", "no report for N s" (it reported, then wrote no state for 2 minutes),
+  "it ended by itself (exit code X)", "it didn't start". A large count of others, or of `RG-ITEMS`, is a run that
+  floods its output. The slot's next run waits 1, 2, 4, 8, 16, then 30 minutes; the count starts anew after a run
+  that worked for 10 minutes, with another pack or variant, or after an hour without a failure. No warning: the
+  gateway ended the run itself (nobody asked for it for a while, the game server sleeps, room for another slot's, a
+  new pack).
 - **The gateway's two users:** the gateway is uid 1000 and owns `data/`; Archipelago's processes (the game servers,
   generations, APWorld code) are uid 1100 and get only the session folders, which the gateway gives to group 1100
   at each start (the host needs no group of that number). Its container starts as root with `cap_add: [SETUID,

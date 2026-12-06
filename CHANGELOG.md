@@ -9,6 +9,51 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.14: Our own connections aren't announced in the players' clients; a PopTracker that keeps failing waits; Blocked check for a check or an item, as a picture
+No schema change. The web app, the tracker and the gateway belong together: the tracker connects to the game servers
+on a path of its own, which only this gateway's game servers know (with an older gateway its connections are still
+announced), and an item's lookup is a new question to the session's logic (with an older gateway it says that the
+logic gave no answer).
+
+Fixed:
+- Players' text clients no longer get "... tracking <game> has joined", "... has stopped tracking the game" or a
+  tags change for Randogeddon's own connections to a game server (the tracker's per slot, the gateway's listener and
+  each PopTracker's). These connect on a path of their own (`/randogeddon-own`), and the game server tells the
+  clients nothing of them; its log still has each one, marked "not sent". Games, and a player's own trackers and text
+  clients, are announced as before.
+- A PopTracker whose connection ends by itself is no longer started again at once, for ever. On the running session
+  one slot's PopTracker stopped answering 44 seconds after each start and was started again two seconds later, about
+  75 times an hour, each time with a join and a leave line in every text client. Such an end now counts as a
+  failure: the slot's next run waits 1 minute, and twice as long with each failure in a row, up to 30 minutes. A run
+  that worked for 10 minutes, or another pack or variant for the slot, starts the count anew. A run ended because
+  its game server stopped or went to sleep is no failure.
+
+Added:
+- **Blocked check asks about a check or an item.** A switch Check | Item after the slot (`ap-blocked-what`): with
+  Item the field lists the items of the slot's game, and the answer says where the item's copies still to come lie
+  and what blocks those checks, or that all are found, or that the seed has none for the slot. For the same people
+  as a check's lookup, with the same question before the first lookup in a session and the same line in the
+  tracker's log (`GET .../manage/blocked/items?slot=`, `.../manage/blocked/item?slot=&item=&checks=`).
+- **The answer as a picture**, slots as panels: each step of the chain is a column, the checks of one slot sit
+  together in that slot's panel, the items stand between the columns in the feed's colours with lines from the check
+  that waits for them to the checks their copies lie at; what a slot can reach now is green, and where a check
+  waits for several items its lines say "one of" or "all of". The pointer on a box or an item shows its way and
+  dims the rest, a click keeps it, Ctrl (or Command) adds or takes out, a click into empty space clears; dragging
+  moves the picture, the wheel zooms, a button fits it. The text chain stays behind Picture | Text
+  (`ap-blocked-view`, the picture first); both ticks ("with the checks' names", "show every way") work for both.
+- Why a PopTracker failed: its last 40 lines of output (each cut at 300 characters, its run's key masked) and how
+  much it wrote go to the gateway's log with the failure (`PopTracker for <session>/<slot> failed (failure N in a
+  row): ...`, then `... wrote: ...`).
+
+Changed:
+- A PopTracker has 2 minutes to answer the gateway's ping (15 seconds before): a pack that is busy right after it
+  connected is no longer cut off. Whether a run is of use is judged by its reports: one that reported and then wrote
+  no state for 2 minutes counts as failed.
+- The short form of the chain follows the nearest way, the one its closing sentence counts: of several items that
+  would each do, the one with the fewest items to something a slot can do now; of an item's copies, the place with
+  the fewest. Before, it followed the first that led anywhere, which could be a longer way than the sentence named.
+  The sentence names the slots that way ends at.
+
 ### 0.24.13: What blocks a check; the generated map uses its empty space
 No schema change. The gateway and the tracker belong together (a new question to the session's logic): with an older
 gateway the lookup says that the logic gave no answer.
