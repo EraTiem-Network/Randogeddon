@@ -49,6 +49,14 @@ data class GameServerState(
 const val SAVE_UNREADABLE_EXIT = 3
 
 /**
+ * The path of the WebSocket request with which Randogeddon's own connections reach a game server's MultiServer (the
+ * tracker's, the gateway's listener, its PopTrackers' and its room capture): `archipelago/serve.py` knows the same one
+ * (`OWN_PATH`) and has MultiServer tell the clients nothing of their joining, leaving or changing tags. A player's
+ * connection never has it: players reach MultiServer only through the gateway's relay, which connects without a path.
+ */
+const val OWN_CONNECTION_PATH = "/randogeddon-own"
+
+/**
  * It stays stopped because its save can't be read ([SAVE_UNREADABLE_EXIT]), at the first start: not a server that
  * crashed again and again.
  */

@@ -22,9 +22,15 @@ import kotlin.uuid.Uuid
 import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.server.account.LoginCheck
 import net.eratiem.randogeddon.server.state.blockedAnswer
+import net.eratiem.randogeddon.server.state.blockedItemFound
 import net.eratiem.randogeddon.server.state.blockedSession
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedItem
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemNames
+import net.eratiem.randogeddon.shared.BlockedItemRequest
+import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.BlockedStep
 import net.eratiem.randogeddon.shared.SessionRole
@@ -56,8 +62,12 @@ class BlockedRoutesTest {
   private var running = true
   private var answer: BlockedCheck? = blockedAnswer
 
-  /** The questions the logic was asked. */
+  /** What the logic answers about an item. */
+  private var itemAnswer: BlockedItemFound? = blockedItemFound
+
+  /** The questions the logic was asked, about checks and about items. */
   private val asked = mutableListOf<BlockedRequest>()
+  private val askedItems = mutableListOf<BlockedItemRequest>()
 
   /** brave-otter runs, quiet-heron is finished; any other session isn't there. */
   private fun checksOf(id: String): BlockedChecks? = if (id !in setOf("brave-otter", "quiet-heron")) null else object : BlockedChecks {
@@ -66,6 +76,10 @@ class BlockedRoutesTest {
     override suspend fun question(slot: Int, location: String) = state.blockedQuestion(slot, location)
     override suspend fun ask(request: BlockedRequest) = answer.also { asked += request }
     override suspend fun named(answer: BlockedCheck, checks: Boolean) = state.blockedStep(answer, checks)
+    override suspend fun itemNames(slot: Int) = state.blockedItemNames(slot)
+    override suspend fun itemQuestion(slot: Int, item: String) = state.blockedItemQuestion(slot, item)
+    override suspend fun askItem(request: BlockedItemRequest) = itemAnswer.also { askedItems += request }
+    override suspend fun namedItem(slot: Int, found: BlockedItemFound, checks: Boolean) = state.blockedItemStep(slot, found, checks)
   }
 
   /** As the tracker wires it: under the managers' routes, with a route of theirs beside it. */
@@ -101,6 +115,26 @@ class BlockedRoutesTest {
   }
 
   private suspend fun HttpResponse.step(): BlockedStep = ApiJson.decodeFromString(BlockedStep.serializer(), bodyAsText())
+
+  private suspend fun ApplicationTestBuilder.item(
+    who: String,
+    slot: Any = 1,
+    item: String = "Rope",
+    checks: Boolean? = null,
+    id: String = "brave-otter",
+  ): HttpResponse {
+    val names = checks?.let { "&checks=$it" }.orEmpty()
+    return client.get("/api/sessions/$id/manage/blocked/item?slot=$slot&item=${item.encodeURLParameter()}$names") {
+      cookie(SESSION_COOKIE, who)
+    }
+  }
+
+  private suspend fun ApplicationTestBuilder.items(who: String, slot: Any = 1, id: String = "brave-otter"): HttpResponse =
+    client.get("/api/sessions/$id/manage/blocked/items?slot=$slot") { cookie(SESSION_COOKIE, who) }
+
+  private suspend fun HttpResponse.itemStep(): BlockedItemStep = ApiJson.decodeFromString(BlockedItemStep.serializer(), bodyAsText())
+
+  private suspend fun HttpResponse.names(): BlockedItemNames = ApiJson.decodeFromString(BlockedItemNames.serializer(), bodyAsText())
 
   @Test
   fun `a Session-Manager, support and an Administrator may look it up, a player and a watcher not`() = test {
@@ -176,5 +210,99 @@ class BlockedRoutesTest {
     // A name with a space, encoded as the web app sends it
     assertEquals(HttpStatusCode.OK, blocked("m", location = "Chest B").status)
     assertEquals(11L, asked.single().location)
+  }
+
+  @Test
+  fun `a Session-Manager, support and an Administrator may look up where an item lies and the items' names, a player and a watcher not`() = test {
+    for (who in listOf("m", "s", "x")) {
+      val response = item(who)
+      assertEquals(HttpStatusCode.OK, response.status, "$who: ${response.bodyAsText()}")
+      assertEquals("Rope", response.itemStep().need.item)
+      val names = items(who)
+      assertEquals(HttpStatusCode.OK, names.status, "$who: ${names.bodyAsText()}")
+      assertEquals(listOf("arrow", "Lamp", "Rope", "Sword"), names.names().items)
+    }
+    for (who in listOf("p", "w")) {
+      for (response in listOf(item(who), items(who))) {
+        assertEquals(HttpStatusCode.Forbidden, response.status, who)
+        assertTrue("ONLY_ROLES" in response.bodyAsText(), response.bodyAsText())
+      }
+    }
+    assertEquals(HttpStatusCode.Forbidden, item("o").status)
+    assertEquals(HttpStatusCode.Forbidden, items("o").status)
+    assertEquals(HttpStatusCode.Unauthorized, client.get("/api/sessions/brave-otter/manage/blocked/item?slot=1&item=Rope").status)
+    assertEquals(HttpStatusCode.Unauthorized, client.get("/api/sessions/brave-otter/manage/blocked/items?slot=1").status)
+    // Only the three lookups of an item asked the logic, each about every slot and the keys found; the names didn't
+    assertEquals(3, askedItems.size)
+    assertTrue(asked.isEmpty())
+    assertEquals(listOf(1, 2, 3), askedItems.first().slots.map { it.slot })
+    assertEquals(102L to 1, askedItems.first().item to askedItems.first().slot)
+    assertEquals(4, askedItems.first().locks?.slot)
+  }
+
+  @Test
+  fun `where an item lies names its slot and the checks only with the tick, with how many copies the seed has`() = test {
+    val plain = item("s").itemStep()
+    assertEquals(Triple(1, "Alice-HK", "APQuest"), Triple(plain.slot, plain.slotName, plain.game))
+    assertEquals(2, plain.placed)
+    assertEquals("Rope" to "Alice-HK", plain.need.item to plain.need.playerName)
+    assertEquals(1, plain.need.copies)
+    val carol = plain.need.at.single()
+    // No check is the one asked about: none is named without the tick
+    assertEquals("Carol" to null, carol.slotName to carol.location)
+    val key = carol.needs.single()
+    assertEquals("Key to Carol" to "Locks", key.item to key.playerName)
+    assertEquals("Alice-HK" to null, key.at.single().slotName to key.at.single().location)
+    assertEquals(plain, item("s", checks = false).itemStep())
+
+    val named = item("m", checks = true).itemStep()
+    assertEquals("Chest A", named.need.at.single().location)
+    assertEquals("Chest B", named.need.at.single().needs.single().at.single().location)
+    // An item the seed hasn't for the slot: nothing to follow, passed on as the logic says
+    itemAnswer = BlockedItemFound(BlockedItem(103, 1))
+    val none = item("x", item = "arrow").itemStep()
+    assertEquals(0 to emptyList(), none.placed to none.need.at)
+    assertEquals("arrow", none.need.item)
+  }
+
+  @Test
+  fun `no logic is a 409 for an item, as is no answer and a finished session, the names need no logic`() = test {
+    running = false
+    val off = item("m")
+    assertEquals(HttpStatusCode.Conflict, off.status)
+    assertTrue("LOGIC_NOT_RUNNING" in off.bodyAsText(), off.bodyAsText())
+    assertTrue(askedItems.isEmpty())
+    assertEquals(HttpStatusCode.OK, items("m").status)
+    running = true
+    itemAnswer = null
+    val none = item("s")
+    assertEquals(HttpStatusCode.Conflict, none.status)
+    assertTrue("LOGIC_NO_ANSWER" in none.bodyAsText(), none.bodyAsText())
+    for (finished in listOf(item("x", id = "quiet-heron"), items("x", id = "quiet-heron"))) {
+      assertEquals(HttpStatusCode.Conflict, finished.status)
+      assertTrue("SESSION_FINISHED" in finished.bodyAsText(), finished.bodyAsText())
+    }
+  }
+
+  @Test
+  fun `an unknown session, slot or item is a 404 for an item and the names, a lock slot too`() = test {
+    assertEquals(HttpStatusCode.NotFound, item("x", id = "lost-lantern").status)
+    assertEquals(HttpStatusCode.NotFound, items("x", id = "lost-lantern").status)
+    for (slot in listOf<Any>(9, 4, "x")) {
+      for (response in listOf(item("m", slot = slot), items("m", slot = slot))) {
+        assertEquals(HttpStatusCode.NotFound, response.status, "$slot")
+        assertTrue("NO_SLOT" in response.bodyAsText(), response.bodyAsText())
+      }
+    }
+    for (name in listOf("Kite", "rope", "")) {
+      val response = item("m", item = name)
+      assertEquals(HttpStatusCode.NotFound, response.status, name)
+      assertTrue("NOT_AN_ITEM" in response.bodyAsText(), response.bodyAsText())
+    }
+    assertTrue(askedItems.isEmpty())
+    // An item of the slot's game: the logic is asked about its ID
+    itemAnswer = BlockedItemFound(BlockedItem(101, 1))
+    assertEquals(HttpStatusCode.OK, item("m", item = "Lamp").status)
+    assertEquals(101L, askedItems.single().item)
   }
 }

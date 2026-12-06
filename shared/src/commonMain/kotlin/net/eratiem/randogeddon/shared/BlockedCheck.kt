@@ -133,3 +133,49 @@ data class BlockedNeed(
   val at: List<BlockedStep> = emptyList(),
   val copies: Int = 0,
 )
+// Where an item lies (since 0.24.14): the same chain asked from an item of a slot instead of a check: the checks that
+// hold its copies not found yet, and what blocks those.
+
+/**
+ * Tracker → gateway: `POST /internal/sessions/{id}/logic/blocked-item`: where [item] (its ID) of [slot] (the slot that
+ * gets it) still lies and what blocks those checks. [slots], [locks], [depth] and [most] as [BlockedRequest].
+ */
+@Serializable
+data class BlockedItemRequest(
+  val slots: List<AvailableSlot>,
+  val slot: Int,
+  val item: Long,
+  val locks: LocksFound? = null,
+  val depth: Int = 8,
+  val most: Int = 6,
+)
+
+/**
+ * The logic's answer about an item: [item] with the checks that hold a copy of it not found yet, each followed on
+ * ([BlockedItem.at], [BlockedItem.copies]), and [placed]: how many copies of it the seed has for the slot in all,
+ * found or not (0: none, it isn't in this seed for that slot).
+ */
+@Serializable
+data class BlockedItemFound(val item: BlockedItem, val placed: Int = 0)
+
+/**
+ * `GET /api/sessions/{id}/manage/blocked/item?slot=…&item=…&checks=…` (an Administrator, the session's
+ * Session-Managers and its support): where the item still lies, by names. [slot], [slotName], [game]: the slot asked
+ * about; [need]: the item and its copies' checks, as in a check's chain (the checks' names only with `checks=true`);
+ * [placed] as [BlockedItemFound].
+ */
+@Serializable
+data class BlockedItemStep(
+  val slot: Int,
+  val slotName: String,
+  val game: String,
+  val need: BlockedNeed,
+  val placed: Int = 0,
+)
+
+/**
+ * `GET /api/sessions/{id}/manage/blocked/items?slot=…` (the same people): the names of the items the slot can be asked
+ * about, sorted: its game's items as the game server names them. Says nothing about where anything lies.
+ */
+@Serializable
+data class BlockedItemNames(val items: List<String>)

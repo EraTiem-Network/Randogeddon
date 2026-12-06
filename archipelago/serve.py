@@ -21,9 +21,16 @@ The save (AP_<seed>.apsave beside the seed):
 - it is written to AP_<seed>.apsave.tmp and then moved over the save: a server ended while it saves leaves the last
   save whole
 
+Randogeddon's own connections (the tracker's, the gateway's listener, its PopTrackers' and its room capture) ask for
+the path OWN_PATH in their WebSocket request; players can't (they reach MultiServer only through the gateway's relay,
+which connects without a path). MultiServer tells the clients nothing of one of those joining, leaving or changing its
+tags (its log still has it, marked as not sent); everything else it does for them is as for any client (the slot's
+client status, its connection time). A connection whose path can't be read is announced, as every other one.
+
 Everything else is plain MultiServer: the arguments are passed through unchanged.
 """
 import asyncio
+import contextvars
 import logging
 import os
 import select
@@ -42,6 +49,11 @@ BROKEN_KEPT = 3
 # The start of the line that says the save can't be read, and the exit code then
 SAVE_PROBLEM = "[randogeddon-save] "
 SAVE_PROBLEM_EXIT = 3
+# The path of the WebSocket request of Randogeddon's own connections (the gateway and the tracker know the same one:
+# OWN_CONNECTION_PATH in shared/.../GameServer.kt)
+OWN_PATH = "/randogeddon-own"
+# What MultiServer tells everyone of one client (the type of its PrintJSON) that isn't told of Randogeddon's own
+OWN_NOTICES = ("Join", "Part", "TagsChanged")
 
 
 def flag(name: str) -> bool:
@@ -201,6 +213,7 @@ load_save = MultiServer.Context.init_save
 make_save = MultiServer.Context.get_save
 apply_save = MultiServer.Context.set_save
 write_save = MultiServer.Context._save
+notice_all = MultiServer.Context.broadcast_text_all
 # One save written at a time (the saving thread, a save on the console's /save, the one at exit)
 saving = threading.Lock()
 
@@ -284,8 +297,71 @@ def _save(self, exit_save: bool = False) -> bool:
         return True
 
 
+# The client whose notices are made now, while it is one of Randogeddon's own (set by quietly()). Each asyncio task
+# has a value of its own: another client's notices, made meanwhile in its own task, go out as ever
+quiet_client = contextvars.ContextVar("quiet_client", default=None)
+
+
+def request_path(socket):
+    """The path [socket]'s WebSocket request asked for, without its query; `None`: it can't be read."""
+    # Depends on (websockets 13.1): websockets.serve (MultiServer's) giving the legacy server protocol, which has the
+    # path in `path`; the newer API (websockets.asyncio.server) has it in `request.path`. Both with the query, if any.
+    for read in (lambda: socket.request.path, lambda: socket.path):
+        try:
+            path = read()
+        except Exception:
+            continue
+        if isinstance(path, str):
+            return path.split("?", 1)[0]
+    return None
+
+
+def own(client) -> bool:
+    """Whether [client]'s connection came in on OWN_PATH (a trailing slash aside); not if its path can't be read."""
+    try:
+        path = request_path(client.socket)
+    except Exception:
+        return False
+    if path is None:
+        return False
+    return (path[:-1] if path.endswith("/") else path) == OWN_PATH
+
+
+# Depends on (Archipelago 0.6.8): Context.broadcast_text_all(self, text, additional_arguments) telling every client
+# with text [text], its PrintJSON's type, team and slot in additional_arguments (for "Join", "Part" and "TagsChanged":
+# those of the client they are about), called on the context (so the class's is looked up at each call). Only those
+# three types of the quiet client's own team and slot are left out; whatever else is told meanwhile goes out.
+def broadcast_text_all(self, text: str, additional_arguments: dict = {}):
+    client = quiet_client.get()
+    arguments = additional_arguments if isinstance(additional_arguments, dict) else {}
+    if (client is not None and arguments.get("type") in OWN_NOTICES
+            and (arguments.get("team"), arguments.get("slot")) == (client.team, client.slot)):
+        self.logger.info("Notice (all), not sent (a connection of Randogeddon's own): %s", text)
+        return
+    notice_all(self, text, additional_arguments)
+
+
+def quietly(original):
+    """
+    [original] (a coroutine function of the context, a client and more) with nothing told to everyone of that client's
+    joining, leaving or new tags while it runs, if it is one of Randogeddon's own (see broadcast_text_all). Whatever
+    else it does happens as before.
+    """
+    async def wrapped(ctx, client, *args):
+        token = quiet_client.set(client if own(client) else None)
+        try:
+            return await original(ctx, client, *args)
+        finally:
+            quiet_client.reset(token)
+
+    return wrapped
+
+
 def install() -> None:
-    """MultiServer with the save's handling, the passwords and the hint switches (see the module's description)."""
+    """
+    MultiServer with the save's handling, the passwords, the hint switches and nothing told of Randogeddon's own
+    connections (see the module's description).
+    """
     MultiServer.Context.init_save = init_save
     MultiServer.Context.set_save = set_save
     MultiServer.Context.get_save = get_save
@@ -317,6 +393,16 @@ def install() -> None:
         # packets LocationScouts (create_as_hint) and CreateHints. Another binding lets games hint again, without an
         # error. A packet that isn't an object goes on to Archipelago's own answer (InvalidPacket).
         MultiServer.process_client_cmd = process_client_cmd
+
+    # Depends on (Archipelago 0.6.8): on_client_joined(ctx, client) and on_client_left(ctx, client), coroutines of the
+    # module that process_client_cmd (its Connect) and on_client_disconnected look up in it at each call, and
+    # process_client_cmd(ctx, client, args) (its ConnectUpdate; server() looks it up at each packet), each telling
+    # everyone of the client through ctx.broadcast_text_all while it runs (or in a task it starts, which takes the
+    # context along); the client's connection in client.socket. Another shape: they are told as before, without an
+    # error.
+    MultiServer.Context.broadcast_text_all = broadcast_text_all
+    for name in ("on_client_joined", "on_client_left", "process_client_cmd"):
+        setattr(MultiServer, name, quietly(getattr(MultiServer, name)))
 
 
 def main() -> None:

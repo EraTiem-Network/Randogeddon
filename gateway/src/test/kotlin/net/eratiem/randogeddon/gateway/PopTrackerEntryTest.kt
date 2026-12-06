@@ -15,6 +15,7 @@ import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -45,11 +46,23 @@ class PopTrackerEntryTest {
   /** What the stand-in MultiServer got, each packet as its JSON. */
   private val seen = CopyOnWriteArrayList<JsonObject>()
 
+  /** The warnings of the runs' failures ([PopTrackers]' log). */
+  private val warnings = CopyOnWriteArrayList<String>()
+
+  /** Each entry's ping interval and answer time, as its connection had them at its end. */
+  private val pings = CopyOnWriteArrayList<Pair<Long, Long>>()
+
   private val launch = PopTrackerLaunch("brave-otter", "Alice-HK", "meadow-1", dir.resolve("pack"), "")
 
+  /**
+   * The gateway's entry with a stand-in MultiServer behind it, and a PopTracker's run started for it. [running]: whether
+   * the session's game server runs (asked at each look); [refuse]: MultiServer refuses the `Connect`; [closeAfterConnect]:
+   * it closes the connection right after it let it in.
+   */
   private fun entry(
-    running: Boolean = true,
+    running: () -> Boolean = { true },
     refuse: Boolean = false,
+    closeAfterConnect: Boolean = false,
     block: suspend (url: (String) -> String, client: HttpClient, trackers: PopTrackers, secret: String) -> Unit,
   ) = runBlocking {
     val multiServer = embeddedServer(Netty, port = 0) {
@@ -63,6 +76,10 @@ class PopTrackerEntryTest {
             seen += packets
             if (packets.any { it["cmd"]?.jsonPrimitive?.content == "Connect" }) {
               send(Frame.Text(if (refuse) """[{"cmd":"ConnectionRefused","errors":["InvalidSlot"]}]""" else """[{"cmd":"Connected","slot":1}]"""))
+              if (closeAfterConnect) {
+                close(CloseReason(CloseReason.Codes.NORMAL, "Bye"))
+                return@webSocket
+              }
             }
           }
         }
@@ -70,7 +87,7 @@ class PopTrackerEntryTest {
     }.start()
     val upstream = "ws://localhost:${multiServer.engine.resolvedConnectors().first().port}/"
     val commands = mutableListOf<List<String>>()
-    val trackers = PopTrackers(PopTrackerConfig("/opt/poptracker/poptracker"), dir.resolve("homes")) { command, _ ->
+    val trackers = PopTrackers(PopTrackerConfig("/opt/poptracker/poptracker"), dir.resolve("homes"), warn = { warnings += it }) { command, _ ->
       commands += command
       ProcessBuilder("sleep", "30").start()
     }
@@ -83,9 +100,10 @@ class PopTrackerEntryTest {
             close(CloseReason(CloseReason.Codes.VIOLATED_POLICY, "Not here"))
             return@webSocket
           }
-          popTrackerEntry(client, trackers, call.parameters["key"].orEmpty()) { id ->
-            if (running && id == "brave-otter") GameServerAddress(upstream, "r00m-9f2c4e1a") else null
+          popTrackerEntry(client, trackers, call.parameters["key"].orEmpty(), goneGraceMillis = 300) { id ->
+            if (running() && id == "brave-otter") GameServerAddress(upstream, "r00m-9f2c4e1a") else null
           }
+          pings += pingIntervalMillis to timeoutMillis
         }
       }
     }.start()
@@ -188,7 +206,7 @@ class PopTrackerEntryTest {
 
   @Test
   fun `a game server that doesn't run isn't reached, and a refused Connect fails the run`() {
-    entry(running = false) { url, client, _, secret ->
+    entry(running = { false }) { url, client, _, secret ->
       client.webSocket(url(secret)) { assertEquals(CloseReason.Codes.TRY_AGAIN_LATER.code, closed()?.code) }
       assertTrue(seen.isEmpty())
     }
@@ -199,6 +217,51 @@ class PopTrackerEntryTest {
         next()
       }
       assertEquals(PackLogicStatus.FAILED, trackers.view("brave-otter/1", launch).status)
+    }
+  }
+
+  @Test
+  fun `PopTracker gets two minutes to answer the entry's ping, the ping itself as the gateway's WebSockets have it`() =
+    entry { url, client, trackers, secret ->
+      client.webSocket(url(secret)) {
+        next()
+        close()
+      }
+      withTimeoutOrNull(5.seconds) { while (pings.isEmpty()) delay(20) }
+      assertEquals(listOf(30_000L to POPTRACKER_ANSWER_MILLIS), pings.toList())
+      // It closed its connection by itself: the run failed, and says why
+      withTimeoutOrNull(5.seconds) { while (trackers.running > 0) delay(20) }
+      assertEquals(PackLogicStatus.FAILED, trackers.view("brave-otter/1", launch).status)
+      assertTrue(warnings.any { "failed (failure 1 in a row): it closed its connection" in it }, "$warnings")
+    }
+
+  /** Let in (after [roomInfo], once the entry reached the game server), then ended by the entry. */
+  private suspend fun DefaultClientWebSocketSession.connectAndWait(roomInfo: () -> Unit = {}) {
+    next()
+    roomInfo()
+    send(Frame.Text("""[{"cmd":"Connect","name":"Alice-HK","password":"","game":"","tags":["Tracker"]}]"""))
+    assertEquals("Connected", cmd(Json.parseToJsonElement(next()).jsonArray.single().jsonObject))
+    // The game server's side ended: the entry ends PopTracker's
+    assertEquals(CloseReason.Codes.TRY_AGAIN_LATER.code, closed()?.code)
+  }
+
+  @Test
+  fun `the game server closing the connection fails the run while it runs on, not where it went away`() {
+    // It runs on: the run failed, and says why
+    entry(closeAfterConnect = true) { url, client, trackers, secret ->
+      client.webSocket(url(secret)) { connectAndWait() }
+      withTimeoutOrNull(5.seconds) { while (trackers.running > 0) delay(20) }
+      assertEquals(PackLogicStatus.FAILED, trackers.view("brave-otter/1", launch).status)
+      assertTrue(warnings.any { "failed (failure 1 in a row): the game server closed the connection" in it }, "$warnings")
+    }
+    warnings.clear()
+    // It ended (or sleeps) in the meantime: no failure, the next look starts a run at once
+    val running = AtomicBoolean(true)
+    entry(running = running::get, closeAfterConnect = true) { url, client, trackers, secret ->
+      client.webSocket(url(secret)) { connectAndWait { running.set(false) } }
+      withTimeoutOrNull(5.seconds) { while (trackers.running > 0) delay(20) }
+      assertEquals(PackLogicStatus.STARTING, trackers.view("brave-otter/1", launch).status)
+      assertTrue(warnings.isEmpty(), "$warnings")
     }
   }
 

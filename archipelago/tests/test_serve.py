@@ -1,12 +1,18 @@
 """serve.py without Archipelago: a stand-in MultiServer whose Context loads and writes its save as Archipelago 0.6.8's
-does (MultiServer.py: Context.init_save, _save, set_save).
+does (MultiServer.py: Context.init_save, _save, set_save), and tells everyone of a client's joining, new tags and
+leaving as it does (on_client_joined, process_client_cmd's ConnectUpdate, on_client_left). Randogeddon's own
+connections are tried with Archipelago's own MultiServer too, where there is one (AP_HOME names its directory, as in
+the gateway's image; else that test is skipped).
 
 Run from the repository: python -m unittest discover -s archipelago/tests
 """
+import asyncio
 import io
+import json
 import logging
 import os
 import pickle
+import subprocess
 import sys
 import tempfile
 import types
@@ -14,7 +20,8 @@ import unittest
 import zlib
 from contextlib import redirect_stdout
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+HERE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+sys.path.insert(0, HERE)
 
 
 def stub_multiserver() -> types.ModuleType:
@@ -46,6 +53,13 @@ def stub_multiserver() -> types.ModuleType:
             self.server_password = "admin"
             self.item_cheat = True
             self.fail_save = False
+            self.told = []
+            self.client_game_state = {}
+            self.client_connection_timers = {}
+
+        # As Archipelago's: a text to every client, its PrintJSON's arguments beside it
+        def broadcast_text_all(self, text, additional_arguments={}):
+            self.told.append({"text": text, **additional_arguments})
 
         # As Archipelago's: a save it can't read is logged, and it goes on with an empty game
         def init_save(self, enabled=True):
@@ -87,11 +101,46 @@ def stub_multiserver() -> types.ModuleType:
     class ClientMessageProcessor:
         commands = {}
 
+    # As Archipelago's, cut to what serve.py changes: the slot's status and connection time, and what everyone is told.
+    # Each looks the others up in the module at each call, as MultiServer.py does
+    async def on_client_joined(ctx, client):
+        if ctx.client_game_state.get((client.team, client.slot), "unknown") == "unknown":
+            ctx.client_game_state[client.team, client.slot] = "connected"
+        ctx.broadcast_text_all(
+            f"Player{client.slot} (Team #{client.team + 1}) tracking Game has joined. Client(0.5.1), {client.tags}.",
+            {"type": "Join", "team": client.team, "slot": client.slot, "tags": client.tags})
+        ctx.client_connection_timers[client.team, client.slot] = "joined"
+
+    async def on_client_left(ctx, client):
+        ctx.client_game_state[client.team, client.slot] = "unknown"
+        ctx.client_connection_timers[client.team, client.slot] = "left"
+        ctx.broadcast_text_all(
+            f"Player{client.slot} (Team #{client.team + 1}) has stopped tracking the game. {client.tags}.",
+            {"type": "Part", "team": client.team, "slot": client.slot})
+
+    async def on_client_disconnected(ctx, client):
+        if client.auth:
+            await multiserver.on_client_left(ctx, client)
+
     async def process_client_cmd(ctx, client, args):
-        pass
+        cmd = args.get("cmd")
+        if cmd == "Connect" and not client.auth:
+            client.auth = True
+            await multiserver.on_client_joined(ctx, client)
+        elif cmd == "ConnectUpdate" and set(args["tags"]) != set(client.tags):
+            old, client.tags = client.tags, args["tags"]
+            ctx.broadcast_text_all(
+                f"Player{client.slot} (Team #{client.team + 1}) has changed tags from {old} to {client.tags}.",
+                {"type": "TagsChanged", "team": client.team, "slot": client.slot, "tags": client.tags})
+        elif cmd == "Say":
+            ctx.broadcast_text_all(f"Player{client.slot}: {args['text']}",
+                                   {"type": "Chat", "team": client.team, "slot": client.slot, "message": args["text"]})
 
     multiserver.Context = Context
     multiserver.ClientMessageProcessor = ClientMessageProcessor
+    multiserver.on_client_joined = on_client_joined
+    multiserver.on_client_left = on_client_left
+    multiserver.on_client_disconnected = on_client_disconnected
     multiserver.process_client_cmd = process_client_cmd
     return multiserver
 
@@ -258,6 +307,230 @@ class PasswordTest(unittest.TestCase):
             self.assertIn("within 0.2 s", str(ended.exception.code))
         finally:
             os.close(write)
+
+
+def connection(path=None, request_path=None):
+    """A client's connection as websockets has it: the legacy server protocol's `path`, the newer API's `request.path`
+    (neither: one whose path can't be read)."""
+    socket = types.SimpleNamespace()
+    if path is not None:
+        socket.path = path
+    if request_path is not None:
+        socket.request = types.SimpleNamespace(path=request_path)
+    return socket
+
+
+class Unreadable:
+    """A connection whose path raises as it is read."""
+
+    @property
+    def path(self):
+        raise RuntimeError("closed")
+
+
+def client(socket, slot=1):
+    return types.SimpleNamespace(socket=socket, team=0, slot=slot, tags=["Tracker", "NoText"], auth=False)
+
+
+# What everyone is told of a client that isn't Randogeddon's own, in order: as before
+ANNOUNCED = ["Join", "TagsChanged", "Chat", "Part"]
+
+
+class OwnConnectionTest(unittest.TestCase):
+    """Randogeddon's own connections (on serve.OWN_PATH) join, change their tags and leave without a word to the
+    clients; everything else is as before, also for them."""
+
+    def lifetime(self, socket) -> tuple:
+        """
+        A client on [socket] connects, changes its tags, says something and leaves: the types of what everyone was
+        told, and its slot's status and connection time after it joined and after it left.
+        """
+        ctx = MULTISERVER.Context("unused")
+        one = client(socket)
+
+        async def run():
+            await MULTISERVER.process_client_cmd(ctx, one, {"cmd": "Connect"})
+            joined = (ctx.client_game_state[0, 1], ctx.client_connection_timers[0, 1])
+            await MULTISERVER.process_client_cmd(ctx, one, {"cmd": "ConnectUpdate", "tags": ["PopTracker", "Tracker"]})
+            await MULTISERVER.process_client_cmd(ctx, one, {"cmd": "Say", "text": "hello"})
+            await MULTISERVER.on_client_disconnected(ctx, one)
+            return joined, (ctx.client_game_state[0, 1], ctx.client_connection_timers[0, 1])
+
+        joined, left = asyncio.run(run())
+        self.assertIsNone(serve.quiet_client.get())
+        return [notice["type"] for notice in ctx.told], joined, left
+
+    def test_an_own_connection_joins_and_leaves_without_a_word(self):
+        told, joined, left = self.lifetime(connection(path=serve.OWN_PATH))
+        # What it says itself still goes out
+        self.assertEqual(["Chat"], told)
+        self.assertEqual(("connected", "joined"), joined)
+        self.assertEqual(("unknown", "left"), left)
+
+    def test_the_newer_api_a_query_and_a_trailing_slash_are_read_too(self):
+        for socket in (connection(request_path=serve.OWN_PATH), connection(path=serve.OWN_PATH + "/"),
+                       connection(path=serve.OWN_PATH + "?from=tracker"),
+                       connection(request_path=serve.OWN_PATH + "/?from=tracker")):
+            with self.subTest(socket=socket):
+                self.assertEqual(["Chat"], self.lifetime(socket)[0])
+
+    def test_every_other_connection_is_announced_as_before(self):
+        for socket in (connection(path="/"), connection(path=""), connection(path=serve.OWN_PATH + "-tracker"),
+                       connection(path=serve.OWN_PATH + "/more"), connection(path=serve.OWN_PATH.upper()),
+                       connection(path="/x" + serve.OWN_PATH), connection(path=serve.OWN_PATH.encode()),
+                       connection(request_path="/"), connection(), Unreadable()):
+            with self.subTest(socket=socket):
+                told, joined, left = self.lifetime(socket)
+                self.assertEqual(ANNOUNCED, told)
+                self.assertEqual(("connected", "joined"), joined)
+                self.assertEqual(("unknown", "left"), left)
+
+    def test_another_clients_notices_go_out_meanwhile(self):
+        ctx = MULTISERVER.Context("unused")
+        own = client(connection(path=serve.OWN_PATH))
+        # A player on the same slot, joining while the own connection's joining waits
+        player = client(connection(path="/"))
+        go = None
+
+        async def slow_join(ctx, joining):
+            await go.wait()
+            ctx.broadcast_text_all("own", {"type": "Join", "team": joining.team, "slot": joining.slot})
+
+        async def run():
+            nonlocal go
+            go = asyncio.Event()
+            waiting = asyncio.create_task(serve.quietly(slow_join)(ctx, own))
+            await asyncio.sleep(0)
+            await MULTISERVER.process_client_cmd(ctx, player, {"cmd": "Connect"})
+            go.set()
+            await waiting
+
+        asyncio.run(run())
+        self.assertEqual(["Join"], [notice["type"] for notice in ctx.told])
+        self.assertIn("has joined", ctx.told[0]["text"])
+
+    def test_only_the_own_clients_joining_leaving_and_tags_are_left_out(self):
+        ctx = MULTISERVER.Context("unused")
+        own = client(connection(path=serve.OWN_PATH))
+        token = serve.quiet_client.set(own)
+        try:
+            ctx.broadcast_text_all("another slot", {"type": "Join", "team": 0, "slot": 2})
+            ctx.broadcast_text_all("another team", {"type": "Part", "team": 1, "slot": 1})
+            ctx.broadcast_text_all("a goal", {"type": "Goal", "team": 0, "slot": 1})
+            ctx.broadcast_text_all("no arguments")
+            ctx.broadcast_text_all("left out", {"type": "TagsChanged", "team": 0, "slot": 1})
+        finally:
+            serve.quiet_client.reset(token)
+        self.assertEqual(["another slot", "another team", "a goal", "no arguments"], [n["text"] for n in ctx.told])
+
+
+# Run in a process of its own (this module's stand-in is MultiServer here) with Archipelago's own MultiServer and
+# serve.py's patches: argv Archipelago's directory, serve.py's, and the paths to try ("-": none readable). Prints one
+# JSON line per path: what a player's text client was told (the PrintJSON types), and whether the slot's status and
+# connection time were set when the client joined and when it left. Its one slot and game are made up (as in
+# send_location_probe.py); the client connects as a tracker without text, as Randogeddon's do.
+REAL_MULTISERVER = r'''
+import asyncio, json, os, sys
+ap_home, here = sys.argv[1], sys.argv[2]
+os.chdir(ap_home)
+sys.path[:0] = [ap_home, here]
+import MultiServer
+from NetUtils import ClientStatus, NetworkSlot, SlotType
+from Utils import Version, version_tuple
+import serve
+serve.install()
+
+GAME = "Probe Game"
+
+
+def multidata():
+    return {
+        "version": tuple(version_tuple),
+        "minimum_versions": {"server": (0, 1, 6), "clients": {}},
+        "slot_info": {1: NetworkSlot("Alpha", GAME, SlotType.player)},
+        "seed_name": "probe",
+        "connect_names": {"Alpha": (0, 1)},
+        "locations": {1: {}},
+        "slot_data": {1: {}},
+        "er_hint_data": {},
+        "precollected_items": {1: []},
+        "precollected_hints": {1: []},
+        "datapackage": {GAME: {"item_name_to_id": {}, "item_name_groups": {}, "checksum": "probe",
+                               "location_name_to_id": {}, "location_name_groups": {}}},
+    }
+
+
+class Socket:
+    """A connection as websockets.serve's legacy protocol has it: its request's path (None: none); closed, so nothing
+    is sent to it."""
+
+    def __init__(self, path=None):
+        if path is not None:
+            self.path = path
+        self.extensions = []
+        self.open = False
+
+
+async def run(path):
+    ctx = MultiServer.Context("localhost", 0, "", "", 1, 10, False)
+    ctx._load(multidata(), False)
+    # A player's text client, in already: what everyone is told, it is sent (in a task of its own)
+    watcher = MultiServer.Client(Socket("/"), ctx)
+    watcher.auth, watcher.team, watcher.slot, watcher.tags = True, 0, 1, ["TextOnly"]
+    ctx.endpoints.append(watcher)
+    told = []
+
+    async def send(endpoints, message):
+        if watcher in list(endpoints):
+            told.append(message)
+
+    ctx.broadcast_send_encoded_msgs = send
+    client = MultiServer.Client(Socket(path), ctx)
+    ctx.endpoints.append(client)
+    await MultiServer.process_client_cmd(ctx, client, {
+        "cmd": "Connect", "password": "", "game": "", "name": "Alpha", "uuid": "probe", "version": Version(0, 6, 8),
+        "items_handling": 0, "tags": ["Tracker", "NoText"], "slot_data": False})
+    joined = [ctx.client_game_state[0, 1] == ClientStatus.CLIENT_CONNECTED, (0, 1) in ctx.client_connection_timers]
+    await MultiServer.process_client_cmd(ctx, client, {"cmd": "ConnectUpdate",
+                                                       "tags": ["PopTracker", "Tracker", "NoText"]})
+    ctx.client_connection_timers.pop((0, 1), None)
+    await ctx.disconnect(client)
+    left = [ctx.client_game_state[0, 1] == ClientStatus.CLIENT_UNKNOWN, (0, 1) in ctx.client_connection_timers]
+    await asyncio.sleep(0.5)
+    return {"path": path, "told": [packet.get("type") for text in told for packet in json.loads(text)],
+            "joined": joined, "left": left}
+
+
+for path in sys.argv[3:]:
+    print(json.dumps(asyncio.run(run(None if path == "-" else path))))
+'''
+
+AP_HOME = os.environ.get("AP_HOME", "")
+
+
+@unittest.skipUnless(os.path.isfile(os.path.join(AP_HOME, "MultiServer.py")),
+                     "AP_HOME is not set to an Archipelago release's directory")
+class OwnConnectionArchipelagoTest(unittest.TestCase):
+    """The same with Archipelago's own MultiServer: what serve.py's patches depend on is there as they expect it."""
+
+    def test_own_connections_are_quiet_with_archipelagos_multiserver(self):
+        own = [serve.OWN_PATH, serve.OWN_PATH + "/?from=tracker"]
+        others = ["/", serve.OWN_PATH + "-tracker", "-"]
+        done = subprocess.run([sys.executable, "-c", REAL_MULTISERVER, AP_HOME, HERE] + own + others,
+                              capture_output=True, text=True, timeout=300,
+                              env={**os.environ, "AP_HOME": AP_HOME, "SKIP_REQUIREMENTS_UPDATE": "true"})
+        self.assertEqual(0, done.returncode, done.stdout[-2000:] + "\n" + done.stderr[-3000:])
+        results = {}
+        for line in done.stdout.splitlines():
+            if line.startswith('{"path"'):
+                result = json.loads(line)
+                results["-" if result["path"] is None else result["path"]] = result
+        self.assertEqual(own + others, list(results), done.stdout[-2000:])
+        for path, result in results.items():
+            with self.subTest(path=path):
+                self.assertEqual([] if path in own else ["Join", "TagsChanged", "Part"], result["told"])
+                self.assertEqual([True, True], result["joined"])
+                self.assertEqual([True, True], result["left"])
 
 
 if __name__ == "__main__":

@@ -100,9 +100,10 @@ private fun cutLink(packet: JsonObject): JsonObject = buildJsonObject {
  * What happens on each running game server, heard by the gateway and written into the database
  * ([SessionEventStore], through [append]): the tracker reads it from there, so nothing is lost while the tracker isn't
  * connected (it restarts, or the player who wakes a sleeping session is in before it). The gateway starts every game
- * server and is there whenever one runs: one connection each (a `Tracker` client, like the tracker's own), from the
- * moment the server accepts clients ([started]) until it ends ([ended]); both are written too, so the tracker knows
- * that nobody is connected any more. Players are let in once it listens ([awaitListening]).
+ * server and is there whenever one runs: one connection each (a `Tracker` client, like the tracker's own, which
+ * MultiServer doesn't announce to the clients: [ownGameServerUrl]), from the moment the server accepts clients
+ * ([started]) until it ends ([ended]); both are written too, so the tracker knows that nobody is connected any more.
+ * Players are let in once it listens ([awaitListening]).
  */
 class SessionEvents(
   private val append: suspend (id: String, atMs: Long, kind: String, packet: String) -> Unit,
@@ -133,7 +134,7 @@ class SessionEvents(
       while (isActive) {
         try {
           val slot = room.firstSlot() ?: error("no slot in ${room.path.fileName}")
-          listen(id, "ws://localhost:$port", slot, password().orEmpty(), listening)
+          listen(id, ownGameServerUrl(port), slot, password().orEmpty(), listening)
           pause = 1
         } catch (e: CancellationException) {
           throw e

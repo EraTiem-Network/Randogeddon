@@ -34,6 +34,8 @@ import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableRequest
 import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemRequest
 import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.LogLines
 import net.eratiem.randogeddon.shared.LogicProgress
@@ -272,6 +274,24 @@ class Logic(
     )
     val node = ask(run, question, blockedTime)?.get("blocked") as? JsonObject ?: return null
     return runCatching { ApiJson.decodeFromJsonElement(BlockedCheck.serializer(), node) }.getOrNull()
+  }
+
+  /**
+   * Where [BlockedItemRequest.item] of [BlockedItemRequest.slot] still lies: the checks that hold its copies not found
+   * yet, each with what blocks it, as [blocked] has an item a check waits for, and how many copies the seed places for
+   * the slot; `null` as for [blocked]. Asked as the script reads it: the slots and the keys found as for [available],
+   * the item and how far to follow its checks under `"blocked_item"`; see [ask].
+   */
+  suspend fun blockedItem(id: String, request: BlockedItemRequest): BlockedItemFound? {
+    val run = runs[id]?.takeIf { it.status == LogicStatus.RUNNING } ?: return null
+    val fields = ApiJson.encodeToJsonElement(BlockedItemRequest.serializer(), request).jsonObject
+    // {"slots": […], "locks": {…}, "blocked_item": {"slot": 3, "item": 456, "depth": 8, "most": 6}}
+    val question = JsonObject(
+      fields.filterKeys { it == "slots" || it == "locks" } +
+        ("blocked_item" to JsonObject(fields.filterKeys { it in setOf("slot", "item", "depth", "most") })),
+    )
+    val found = ask(run, question, blockedTime)?.get("blocked_item") as? JsonObject ?: return null
+    return runCatching { ApiJson.decodeFromJsonElement(BlockedItemFound.serializer(), found) }.getOrNull()
   }
 
   /**

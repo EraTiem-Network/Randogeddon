@@ -2436,3 +2436,65 @@ games' real map images moved to Later.*
   the services' logs. Made by the main session besides the builders' work: the contract's types
   (`BlockedCheck.kt`), `internal` on the web app's new call (the build failed on it), a missing import in the
   gateway's new test
+- [x] 0.24.13 released on 2026-12-06 (the user: "merged, also update live then"; pull request #57): the signed tag
+  on the merge, the images and the bridge's builds published, the audit clean, the pre-release on the forge and on
+  GitHub. The published images ran in the local demo: the lookup answered on the native images, also for a
+  session with a lock slot (a key of the lock slot in the chain, the case that had only been in a test), with the
+  404s; 0.0 to 7.7 seconds an answer; no errors in the services' logs
+- [x] 0.24.13 live on 2026-12-06 at 12:25 UTC (two slots were connected, asked again, the user chose "Switch
+  now"): the database dumped before, the schema unchanged (30), the services healthy, the health check 200, no
+  errors in their logs; both players were back within twenty seconds, the logic running a minute later. Three
+  lookups on the live session through the signed-in browser (only their time and size looked at): 0.3, 2.8 and
+  8.3 seconds, 5 to 69 checks in an answer, none cut off for time
+
+### 0.24.14 (built on 2026-12-06, by the main session with five builders; uncommitted when this was written)
+
+*The user on 2026-12-06, with a picture of a text client full of "tracking ... has joined" and "has stopped tracking"
+lines: "somehow clients get notified, because of poptracker".*
+
+- [x] Found on live (looked at only): one slot's PopTracker in a loop since the gateway's start at 12:25 UTC
+  (started, connected, 44 seconds later "Ping timeout", started again two seconds later; about 110 times in 90
+  minutes, the other seven running for hours). It stops reading its socket a few seconds after it connected (the
+  gateway's ping lay unread in its receive queue) while its one thread uses about 70 % of a core with thousands of
+  blocking calls a second. The note of the same morning that it loses its connection "in the first minutes" after a
+  start was wrong: it never stopped
+- [x] MultiServer tells the clients nothing of Randogeddon's own connections: they connect on the path
+  `/randogeddon-own` (the tracker's per slot, the gateway's listener and room capture, each PopTracker's upstream),
+  and `serve.py` leaves out the Join, Part and TagsChanged texts of a client that came in on it (its log has them
+  as "not sent"); players come through the relay without a path and are announced as before
+- [x] A PopTracker whose connection ends by itself counts as failed; failures in a row wait 1, 2, 4, 8, 16, then 30
+  minutes; a run that worked for 10 minutes, another pack or variant, or an hour without a failure starts anew; a
+  game server that stopped or sleeps is no failure
+- [x] A failed PopTracker's last 40 lines of output and how much it wrote go to the gateway's log, its run's key
+  masked
+- [x] A PopTracker has 2 minutes to answer the gateway's ping; one that reported and then wrote no state for 2
+  minutes counts as failed
+- [x] Tests: shared 190, gateway 281 (1 skipped), tracker 293, the web app compiles; the wrappers' Python tests ran
+  in the image's build, one of them against the real MultiServer. In the demo from the tree: 14 connections of our
+  own "not sent" at the start, a PopTracker's join "not sent" too, the simulated players and their own tracker
+  connections announced; a PopTracker killed by hand twice: failure 1 with its lines and 60 seconds, failure 2 with
+  120 seconds, nothing started in between
+*The user on 2026-12-06: "Then for the 'blocked check' selection for location or item + show the path like the map view
+we created. (use fable for designs)", and after both were built: "can wen include everything in 0.24.14?"*
+
+- [x] Decided by mockups: the path as a picture with **slots as panels** (each step a column, a slot's checks in its
+  panel, the items on the lines between, what can be reached now green), and **a switch Check | Item** after the
+  slot. Decided by the main session: the text chain stays behind Picture | Text (the picture first); the item's name
+  in a pill on the line, in the feed's colours; "one of" and "all of" where a check's lines part
+- [x] The logic answers where an item of a slot still lies (`"blocked_item"`: its copies' checks not found yet, each
+  followed as in a check's chain, and how many the seed has in all), the gateway passes it on
+  (`POST /internal/sessions/{id}/logic/blocked-item`), the tracker lists a slot's item names and answers by names
+  (`.../manage/blocked/items`, `.../manage/blocked/item`), for the same people, with its own log line
+- [x] The section: Check | Item (`ap-blocked-what`), Picture | Text (`ap-blocked-view`), the picture laid out in
+  `shared` (tested, with preview pages) and drawn on a canvas: hover shows a way, a click keeps it, Ctrl adds, drag,
+  wheel and a fit button
+- [x] The short form follows the nearest way, the one its closing sentence counts (seen in the demo: the first copy's
+  check was a long chain while the sentence said "1 item away"); the sentence names the slots that way ends at
+- [x] Built in a working copy of its own beside the fix (`.worktrees/02415`) and put into the main tree on the user's
+  word (no file in both but the changelog and the operations notes). Tests on the tree with both: shared 209, gateway
+  284 (1 skipped), tracker 301, the web app compiles; the demo from it: item lookups by the tracker's routes (0.01 to
+  0.6 seconds, the 404s), our own connections "not sent". The section itself was seen in a browser on the demo of the
+  working copy (the same code): the switch, the list, the picture, hover, click, Ctrl, drag, wheel, fit, the text
+  view, every way, no console errors
+- [ ] Not seen: a player's real text client beside it (the game server's log was read instead); the looping pack's
+  PopTracker with the new patience (only on live, after the switch)

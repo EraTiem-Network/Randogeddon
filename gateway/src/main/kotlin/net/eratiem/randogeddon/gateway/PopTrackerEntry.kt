@@ -4,14 +4,18 @@ import io.ktor.client.HttpClient
 import io.ktor.client.plugins.websocket.webSocket
 import io.ktor.server.websocket.DefaultWebSocketServerSession
 import io.ktor.websocket.CloseReason
+import io.ktor.websocket.DefaultWebSocketSession
 import io.ktor.websocket.Frame
 import io.ktor.websocket.close
 import io.ktor.websocket.readText
 import java.net.InetAddress
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonElement
@@ -45,6 +49,35 @@ private const val OWN_TAG = "PopTracker"
 
 /** The tags every `Connect` and `ConnectUpdate` of a PopTracker has: a tracker without text, never a game's client. */
 private val TRACKER_TAGS = listOf("Tracker", "NoText")
+
+/**
+ * How long PopTracker may take to answer the entry's ping (sent after 30 s without a frame, as the gateway's WebSockets
+ * are set; Ktor's 15 s otherwise). PopTracker reads its socket only between its frames, and one frame of a pack's Lua
+ * can take long, most of all right after it connected (the slot's items and data come in then): with 15 s a busy one
+ * was cut off ("Ping timeout") and started again and again. Whether a run is alive and of use is judged by
+ * [START_MILLIS] and its reports ([STALE_MILLIS]), not by the ping: it is left to find a connection that is truly gone.
+ */
+internal const val POPTRACKER_ANSWER_MILLIS = 2 * 60_000L
+
+/**
+ * How long after the game server's side of a PopTracker's connection ended the entry looks whether that game server
+ * still runs: when it ends, sleeps or crashed, its connections end a moment before the gateway sees it (and ends its
+ * PopTrackers, [PopTrackers.stopSession]); that is no failure of the pack.
+ */
+internal const val GONE_GRACE_MILLIS = 3_000L
+
+/** What ended a PopTracker's connection first: its own side ([popTracker]) or the game server's, and [why]. */
+private class Ending(val popTracker: Boolean, val why: String)
+
+/** [session]'s close reason for a log, ` (NORMAL: its words)`; empty where it has none within a second. */
+private suspend fun closeOf(session: DefaultWebSocketSession): String {
+  val reason = withTimeoutOrNull(1_000) { session.closeReason.await() } ?: return ""
+  val message = printable(reason.message).takeIf { it.isNotEmpty() }?.let { ": $it" }.orEmpty()
+  return " (${reason.knownReason ?: reason.code}$message)"
+}
+
+/** [e] for a log: its message, else its kind. */
+private fun reasonOf(e: Throwable): String = printable(e.message ?: e::class.simpleName)
 
 /** Where a session's game server listens while it runs, and the room password it lets clients in with. */
 data class GameServerAddress(val url: String, val roomPassword: String?)
@@ -148,13 +181,22 @@ private fun connectAnswer(text: String, why: (String) -> Unit): Boolean? {
  * connection came in already), forwarded to its session's game server at [gameServer] (`null`: it doesn't run; never
  * started or woken for this) as a tracker of the run's slot ([trackerFrame] one way, [forPopTracker] the other).
  * However it ends, its run ends with it ([PopTrackers.left]); a `Connect` the game server refuses fails the run.
+ *
+ * PopTracker gets [POPTRACKER_ANSWER_MILLIS] to answer this connection's ping. An end of its side (it closed the
+ * connection, didn't answer the ping, or its process ended) fails the run, with why; so does an end of the game server's
+ * side while that game server runs on [goneGraceMillis] later ([GONE_GRACE_MILLIS]: the same address and room password
+ * as at the start). One whose game server went away (ended, sleeps, started again) or didn't run doesn't fail, nor one
+ * the gateway ended (it is gone from [trackers] before its connection ends).
  */
 suspend fun DefaultWebSocketServerSession.popTrackerEntry(
   http: HttpClient,
   trackers: PopTrackers,
   secret: String,
+  goneGraceMillis: Long = GONE_GRACE_MILLIS,
   gameServer: suspend (session: String) -> GameServerAddress?,
 ) {
+  // Its own time to answer; the ping itself stays as the gateway's WebSockets have it
+  timeoutMillis = POPTRACKER_ANSWER_MILLIS
   val slot = trackers.enter(secret)
   if (slot == null) {
     logger.info("Refused a PopTracker's connection: no run has its key (any more), or its connection came in already")
@@ -162,42 +204,88 @@ suspend fun DefaultWebSocketServerSession.popTrackerEntry(
     return
   }
   val client = this
+  // Why the run failed, for its end; null: it didn't (its game server went away or didn't run, the gateway ended it)
+  var failure: String? = null
+  var target: GameServerAddress? = null
+
+  // The game server that ran at the start went away since (a moment given for the gateway to see it)
+  suspend fun gone(address: GameServerAddress): Boolean {
+    delay(goneGraceMillis)
+    val gone = gameServer(slot.session) != address
+    if (gone) logger.info("PopTracker for {}: its game server went away", slot.key)
+    return gone
+  }
+
   try {
-    val target = gameServer(slot.session)
-    if (target == null) {
+    val address = gameServer(slot.session)
+    if (address == null) {
       close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "The game server doesn't run"))
       return
     }
+    target = address
     // Each kind of packet dropped is said once a connection
     val said = mutableSetOf<String>()
     val dropped: (String) -> Unit = { kind -> if (said.add(kind)) logger.info("PopTracker for {}: {} not passed on", slot.key, printable(kind)) }
     var answered = false
-    http.webSocket(target.url) {
+    val ending = AtomicReference<Ending?>()
+    http.webSocket(address.url) {
       val upstream = this
       coroutineScope {
         val down = launch {
-          for (frame in upstream.incoming) {
-            if (frame !is Frame.Text) continue
-            val text = frame.readText()
-            if (!answered) {
-              connectAnswer(text) { why -> trackers.refused(secret, why.ifEmpty { "no reason given" }) }?.let { ok ->
-                answered = ok
-                if (ok) {
-                  trackers.connected(secret)
-                  logger.info("PopTracker for {} connected to its game server", slot.key)
+          val reason = try {
+            for (frame in upstream.incoming) {
+              if (frame !is Frame.Text) continue
+              val text = frame.readText()
+              if (!answered) {
+                connectAnswer(text) { why -> trackers.refused(secret, why.ifEmpty { "no reason given" }) }?.let { ok ->
+                  answered = ok
+                  if (ok) {
+                    trackers.connected(secret)
+                    logger.info("PopTracker for {} connected to its game server", slot.key)
+                  }
                 }
               }
+              // Its RoomInfo comes first of all: what comes once it is in passes as it is
+              try {
+                client.send(Frame.Text(if (answered) text else forPopTracker(text)))
+              } catch (e: CancellationException) {
+                throw e
+              } catch (e: Exception) {
+                ending.compareAndSet(null, Ending(true, "its connection ended (${reasonOf(e)})"))
+                return@launch
+              }
             }
-            // Its RoomInfo comes first of all: what comes once it is in passes as it is
-            client.send(Frame.Text(if (answered) text else forPopTracker(text)))
+            "the game server closed the connection${closeOf(upstream)}"
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            "the connection to the game server ended (${reasonOf(e)})"
           }
+          ending.compareAndSet(null, Ending(false, reason))
         }
         val up = launch {
-          for (frame in client.incoming) {
-            if (frame !is Frame.Text) continue
-            // The room's password of the game server that runs: one started again ends this connection
-            trackerFrame(frame.readText(), slot.slot, target.roomPassword.orEmpty(), dropped)?.let { upstream.send(Frame.Text(it)) }
+          val reason = try {
+            for (frame in client.incoming) {
+              if (frame !is Frame.Text) continue
+              // The room's password of the game server that runs: one started again ends this connection
+              val text = trackerFrame(frame.readText(), slot.slot, address.roomPassword.orEmpty(), dropped) ?: continue
+              try {
+                upstream.send(Frame.Text(text))
+              } catch (e: CancellationException) {
+                throw e
+              } catch (e: Exception) {
+                ending.compareAndSet(null, Ending(false, "the connection to the game server ended (${reasonOf(e)})"))
+                return@launch
+              }
+            }
+            "it closed its connection${closeOf(client)}"
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            // Its ping unanswered for POPTRACKER_ANSWER_MILLIS: "Ping timeout"
+            "its connection ended (${reasonOf(e)})"
           }
+          ending.compareAndSet(null, Ending(true, reason))
         }
         select {
           down.onJoin {}
@@ -209,12 +297,21 @@ suspend fun DefaultWebSocketServerSession.popTrackerEntry(
       upstream.close()
     }
     runCatching { client.close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "Connection ended")) }
+    val first = ending.get()
+    failure = when {
+      first == null -> null
+      first.popTracker -> first.why
+      gone(address) -> null
+      else -> first.why
+    }
   } catch (e: CancellationException) {
     throw e
   } catch (e: Exception) {
-    logger.info("PopTracker for {}: its connection ended ({})", slot.key, e.message ?: e::class.simpleName)
+    logger.info("PopTracker for {}: its connection ended ({})", slot.key, reasonOf(e))
     runCatching { client.close(CloseReason(CloseReason.Codes.TRY_AGAIN_LATER, "Connection ended")) }
+    // Its game server not reached (or lost): its failure only where that game server runs on
+    failure = target?.let { address -> "the connection to the game server ended (${reasonOf(e)})".takeUnless { gone(address) } }
   } finally {
-    trackers.left(secret)
+    trackers.left(secret, failure)
   }
 }

@@ -48,6 +48,7 @@ import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.AvailableSlot
 import net.eratiem.randogeddon.shared.LocksFound
+import net.eratiem.randogeddon.shared.OWN_CONNECTION_PATH
 import net.eratiem.randogeddon.shared.PopTrackerReport
 import java.lang.invoke.MethodHandles
 import java.nio.file.Path
@@ -74,6 +75,13 @@ fun trackerClient(): HttpClient = HttpClient(CIO) {
     extensions { install(WebSocketDeflateExtension) }
   }
 }
+
+/**
+ * Where a tracker's connections reach the game server running on [port] of the gateway's [host] (MultiServer itself,
+ * not the gateway's relay): on [OWN_CONNECTION_PATH], so MultiServer tells the clients nothing of their joining or
+ * leaving.
+ */
+fun trackerServerUrl(host: String, port: Int): String = "ws://$host:$port$OWN_CONNECTION_PATH"
 
 /**
  * Follows the room through the Archipelago network protocol and feeds [SessionState].

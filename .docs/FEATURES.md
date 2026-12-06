@@ -364,7 +364,7 @@ its start and keeps a snapshot of each dashboard (`session_snapshots`), so nothi
   Stored with the account. **Languages:** English and German, stored with the account.
 - **Install:** a PWA (*Install app* / *Add to Home Screen*); needs WebAssembly GC (Safari 18.2+, Chrome 119+,
   Firefox 120+). The login form is plain HTML, so password managers fill it.
-- **Limitations:** each tracker connection posts "X tracking … has joined"; the feed shows the last 500 events.
+- **Limitations:** the feed shows the last 500 events.
 
 ## Names nobody should have
 

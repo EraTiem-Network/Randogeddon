@@ -31,6 +31,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import net.eratiem.randogeddon.shared.BlockedBy
+import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedState
 import net.eratiem.randogeddon.shared.BlockedStep
 import net.eratiem.randogeddon.shared.CheatNames
@@ -39,7 +40,11 @@ import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.web.BlockedLine
 import net.eratiem.randogeddon.shared.web.BlockedLineKind
+import net.eratiem.randogeddon.shared.web.blockedItemLines
+import net.eratiem.randogeddon.shared.web.blockedItemPicture
+import net.eratiem.randogeddon.shared.web.blockedItemSummaryText
 import net.eratiem.randogeddon.shared.web.blockedLines
+import net.eratiem.randogeddon.shared.web.blockedPicture
 import net.eratiem.randogeddon.shared.web.blockedSummaryText
 import net.eratiem.randogeddon.webapp.api.AdminCache
 import net.eratiem.randogeddon.webapp.api.Answer
@@ -47,6 +52,7 @@ import net.eratiem.randogeddon.webapp.api.load
 import net.eratiem.randogeddon.webapp.api.pollWait
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.app.Platform
+import net.eratiem.randogeddon.webapp.dashboard.SegmentedChoice
 import net.eratiem.randogeddon.webapp.dashboard.percentEncoded
 import net.eratiem.randogeddon.webapp.ui.Button
 import net.eratiem.randogeddon.webapp.ui.Check
@@ -68,6 +74,12 @@ private const val CHECK_NAMES_KEY = "ap-blocked-checks"
 
 /** Whether the chain is drawn as the whole tree (every way) rather than the short form, remembered in this browser. */
 private const val EVERY_WAY_KEY = "ap-blocked-all"
+
+/** Whether an item is asked about rather than a check, remembered in this browser. */
+private const val WHAT_KEY = "ap-blocked-what"
+
+/** Whether the answer is drawn as text rather than as the picture, remembered in this browser. */
+private const val VIEW_KEY = "ap-blocked-view"
 
 /** How often the section reads the session's slots and whether its logic runs (its dashboard's state: seldom). */
 private const val ASK_STATE_MS = 15_000L
@@ -101,6 +113,11 @@ private data class SlotChoice(val slot: Int, val name: String, val game: String,
  * (remembered in this browser). The session's first lookup asks first ([BlockedConsent]). Only while its logic runs.
  * The short form reads as a chain; the second tick ("every way", remembered too) draws the whole tree from the same
  * answer.
+ *
+ * Since 0.24.14 a switch (Check | Item, remembered) asks about one of the slot's items instead: where its copies still
+ * to come lie and what blocks those checks ([blockedItemLines]). The answer is drawn as a picture first
+ * ([BlockedPictureView]: slots as panels, the way of what is hovered or kept standing out) or as the text chain
+ * (Picture | Text, remembered); the kept ways go with a new answer and stay when only the form changes.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -113,12 +130,19 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
   var slot by remember(id) { mutableStateOf<Int?>(null) }
   var locations by remember(id) { mutableStateOf<List<String>?>(null) }
   var location by remember(id) { mutableStateOf<String?>(null) }
+  var byItem by remember { mutableStateOf(Platform.loadSetting(WHAT_KEY) == "item") }
+  var items by remember(id) { mutableStateOf<List<String>?>(null) }
+  var item by remember(id) { mutableStateOf<String?>(null) }
   var withNames by remember { mutableStateOf(Platform.loadSetting(CHECK_NAMES_KEY) == "true") }
   // Drawn again from the answer at hand when it changes, without asking again
   var everyWay by remember { mutableStateOf(Platform.loadSetting(EVERY_WAY_KEY) == "true") }
+  var asText by remember { mutableStateOf(Platform.loadSetting(VIEW_KEY) == "text") }
   var asking by remember(id) { mutableStateOf(false) }
   var confirming by remember(id) { mutableStateOf(false) }
   var result by remember(id) { mutableStateOf<BlockedStep?>(null) }
+  var itemResult by remember(id) { mutableStateOf<BlockedItemStep?>(null) }
+  // The ways kept in the picture, by their keys: the same in both forms
+  var pins by remember(id) { mutableStateOf(emptySet<String>()) }
   var problem by remember(id) { mutableStateOf<String?>(null) }
 
   // The slots with checks left and whether the logic runs, from the session's state (as the logic's section reads it)
@@ -134,10 +158,27 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
   val picked = slots?.firstOrNull { it.slot == slot }
   // A slot done meanwhile isn't one to pick any more
   LaunchedEffect(slots) { if (slot != null && slots != null && picked == null) slot = null }
-  // Another slot starts without a check
+  // Another slot starts without a check or an item
   LaunchedEffect(slot) {
     locations = null
     location = null
+    item = null
+  }
+  // The slot's items, while an item is asked about: again for another slot
+  LaunchedEffect(slot, byItem) {
+    items = null
+    val s = slot ?: return@LaunchedEffect
+    if (!byItem) return@LaunchedEffect
+    when (val answer = cache.repository(id).blockedItems(s)) {
+      is Answer.Ok -> {
+        items = answer.value.items
+        if (item != null && item !in answer.value.items) item = null
+      }
+      is Answer.Failed -> {
+        items = emptyList()
+        problem = answer.message
+      }
+    }
   }
   // The slot's open checks, as the cheats get them (by its name); again when it checked something. Where its name isn't
   // the one the game server knows (an alias), from its details by its number
@@ -152,31 +193,60 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
 
   fun lookUp() {
     val s = slot ?: return
-    val l = location ?: return
+    val l = location
+    val i = item
+    if (if (byItem) i == null else l == null) return
     asking = true
     problem = null
     result = null
+    itemResult = null
+    if (i != null && byItem) {
+      scope.launch {
+        val answer = cache.repository(id).blockedItem(s, i, withNames)
+        // Only for the item still picked: another one picked meanwhile shows nothing of this one
+        if (slot == s && byItem && item == i) {
+          when (answer) {
+            is Answer.Ok -> {
+              itemResult = answer.value
+              pins = emptySet()
+            }
+            is Answer.Failed -> problem = answer.message
+          }
+        }
+        asking = false
+      }
+      return
+    }
+    if (l == null) return
     scope.launch {
       val answer = cache.repository(id).blocked(s, l, withNames)
       // Only for the check still picked: another one picked meanwhile shows nothing of this one
-      if (slot == s && location == l) {
+      if (slot == s && !byItem && location == l) {
         when (answer) {
-          is Answer.Ok -> result = answer.value
+          is Answer.Ok -> {
+            result = answer.value
+            pins = emptySet()
+          }
           is Answer.Failed -> problem = answer.message
         }
       }
       asking = false
     }
   }
-  // Another slot or check: the chain (or the failure) of the one before goes
-  LaunchedEffect(slot, location) {
+  // Another slot, question, check or item: the chain (or the failure) of the one before goes
+  LaunchedEffect(slot, byItem, location, item) {
     result = null
+    itemResult = null
     problem = null
+  }
+  // The picture of the answer at hand, in the form chosen
+  val picture = remember(result, itemResult, everyWay) {
+    result?.let { blockedPicture(it, everyWay) } ?: itemResult?.let { blockedItemPicture(it, everyWay) }
   }
 
   Section(t.blockedSection, subtitle = t.blockedSectionSubtitle, actions = { InfoTip(t.blockedTip) }) {
     Column(Modifier.fillMaxWidth().card(p).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-      val ready = slot != null && location != null && !asking && !confirming && logicRunning
+      val ready = slot != null && (if (byItem) item != null else location != null) && !asking && !confirming && logicRunning
       val forSlot: @Composable (Modifier) -> Unit = { modifier ->
         SearchableSelect(
           slots.orEmpty().map { Triple<Int?, String, String>(it.slot, it.name, it.game) }, slot, { slot = it },
@@ -196,6 +266,26 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
           },
         )
       }
+      val forItem: @Composable (Modifier) -> Unit = { modifier ->
+        val names = items
+        SearchableSelect(
+          names.orEmpty().map { Triple<String?, String, String>(it, it, "") }, item, { item = it },
+          modifier, chip = false, minHeight = CONTROL_HEIGHT,
+          placeholder = when {
+            slot == null -> t.blockedPickSlotFirst
+            names == null -> "…"
+            names.isEmpty() -> t.blockedNoItems
+            else -> t.blockedPickItem
+          },
+        )
+      }
+      // A check or an item: as the map's filter has its choices
+      val what: @Composable () -> Unit = {
+        SegmentedChoice(listOf(false to t.blockedCheck, true to t.blockedItem), byItem, {
+          byItem = it
+          Platform.saveSetting(WHAT_KEY, if (it) "item" else null)
+        }, small = true)
+      }
       val tick: @Composable () -> Unit = {
         // Side by side; on a phone one below the other where they don't fit
         FlowRow(
@@ -214,25 +304,32 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
       }
       // The first lookup of the session asks first
       val ask: @Composable () -> Unit = {
-        Button(t.blockedAsk, enabled = ready) { if (BlockedConsent.given(id)) lookUp() else confirming = true }
+        Button(if (byItem) t.blockedAskItem else t.blockedAsk, enabled = ready) {
+          if (BlockedConsent.given(id)) lookUp() else confirming = true
+        }
       }
       BoxWithConstraints(Modifier.fillMaxWidth()) {
         if (maxWidth < NARROW) {
           // A phone: one below the other, each as wide as the card
           Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             forSlot(Modifier.fillMaxWidth())
-            forCheck(Modifier.fillMaxWidth())
+            what()
+            if (byItem) forItem(Modifier.fillMaxWidth()) else forCheck(Modifier.fillMaxWidth())
             tick()
             ask()
           }
         } else {
-          // The pickers on one line, the tick and the button on the next (as the mockup has them)
+          // The slot and the switch on one line, the check or the item on the next, the ticks and the button on the
+          // last (as the mockup has them)
           Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
               Txt(t.blockedSlot, size = 13.sp, color = p.muted)
               forSlot(Modifier.width(220.dp))
-              Txt(t.blockedCheck, size = 13.sp, color = p.muted)
-              forCheck(Modifier.weight(1f))
+              what()
+            }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+              Txt(if (byItem) t.blockedItem else t.blockedCheck, size = 13.sp, color = p.muted)
+              if (byItem) forItem(Modifier.weight(1f)) else forCheck(Modifier.weight(1f))
             }
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
               tick()
@@ -256,12 +353,34 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
         }
       }
       problem?.let { Txt(it, size = 12.5.sp, color = p.trap) }
-      result?.let { top ->
+      // The answer at hand: its lines and its summary in the words of a check's or an item's
+      val checkAnswer = result
+      val itemAnswer = itemResult
+      val answered = when {
+        checkAnswer != null -> blockedLines(checkAnswer, all = everyWay) to blockedSummaryText(checkAnswer, t)
+        itemAnswer != null -> blockedItemLines(itemAnswer, all = everyWay) to blockedItemSummaryText(itemAnswer, t)
+        else -> null
+      }
+      if (picture != null && answered != null) {
+        val (lines, summary) = answered
         Divider()
-        Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-          blockedLines(top, all = everyWay).forEach { BlockedRow(it) }
+        // The picture first, or the text chain
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          SegmentedChoice(listOf(false to t.blockedPicture, true to t.blockedText), asText, {
+            asText = it
+            Platform.saveSetting(VIEW_KEY, if (it) "text" else null)
+          }, small = true)
+          if (!asText) InfoTip(t.blockedPictureTip)
         }
-        Txt(blockedSummaryText(top, t), size = 13.sp, weight = FontWeight.SemiBold)
+        if (asText) {
+          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { lines.forEach { BlockedRow(it) } }
+        } else {
+          // An item's own line above its picture (the picture starts at its pill)
+          if (itemAnswer != null) lines.firstOrNull()?.let { BlockedRow(it) }
+          BlockedPictureView(picture, pins) { pins = it }
+          if (picture.cut) Txt(t.blockedCut, size = 12.5.sp, color = p.muted)
+        }
+        Txt(summary, size = 13.sp, weight = FontWeight.SemiBold)
       }
     }
   }
@@ -328,6 +447,18 @@ private fun BlockedRow(line: BlockedLine) {
         BlockedLineKind.OTHER_ITEMS -> Words(t.blockedOtherItems(line.count))
         BlockedLineKind.MORE_PLACES -> Words(t.blockedMorePlaces(line.count))
         BlockedLineKind.CUT -> Words(t.blockedCut)
+        BlockedLineKind.ITEM -> {
+          // The item asked about in its classification's colour, whose it is, how many copies are still to come
+          Txt(line.item.orEmpty(), size = LINE_SIZE, weight = FontWeight.Bold, color = p.item(line.flags))
+          Words("·")
+          SlotName(line.slot, line.game)
+          Words("·")
+          when {
+            line.count > 0 -> Words(t.blockedItemCopies(line.count), p.text)
+            line.placed == 0 -> Words(t.blockedItemNotInSeed)
+            else -> Words(t.blockedItemAllFound, p.ok)
+          }
+        }
       }
     }
   }

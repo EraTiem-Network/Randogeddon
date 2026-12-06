@@ -425,8 +425,14 @@ def chain(node) -> tuple:
     return node["slot"], node["location"], node["state"], node["by"] or node["note"], needs
 
 
+def item_chain(found) -> tuple:
+    """[found] (the answer where an item lies) in short: (how many copies placed, its item in short as chain has it)."""
+    need = found["item"]
+    return found["placed"], (need["item"], need["player"], need["copies"], [chain(at) for at in need["at"]])
+
+
 class BlockedTest(unittest.TestCase):
-    """What blocks a check: the chain across the slots to what would open it."""
+    """What blocks a check, or where an item lies: the chain across the slots to what would open it."""
 
     def setUp(self):
         logic_run.MAP_REGIONS.clear()
@@ -469,6 +475,12 @@ class BlockedTest(unittest.TestCase):
         asked = {"slots": entries, "blocked": {"slot": slot, "location": location, **question}}
         with redirect_stdout(io.StringIO()):
             return logic_run.blocked(self.logic, set(answered), asked, seconds)
+
+    def ask_item(self, slot, item, checked=None, slots=(1, 2, 3), answered=(1, 2, 3), seconds=20, **question):
+        entries = [{"slot": s, "items": [], "checked": (checked or {}).get(s, [])} for s in slots]
+        asked = {"slots": entries, "blocked_item": {"slot": slot, "item": item, **question}}
+        with redirect_stdout(io.StringIO()):
+            return logic_run.blocked_item(self.logic, set(answered), asked, seconds)
 
     def test_a_reachable_check(self):
         self.assertEqual((1, 11, "REACHABLE", None, []), chain(self.ask(1, 11)))
@@ -587,6 +599,73 @@ class BlockedTest(unittest.TestCase):
         state = self.logic.state(1, [])
         self.assertEqual([11, 17], self.logic.available(1, state, set()))
 
+    def test_an_item_with_one_copy_behind_a_chain(self):
+        found = self.ask_item(1, 100)
+        self.assertEqual(
+            (1, (100, 1, 1, [
+                (2, 20, "BLOCKED", "ANY", [(200, 2, 1, [
+                    (3, 30, "BLOCKED", "ANY", [(300, 3, 1, [(1, 11, "REACHABLE", None, [])])]),
+                ])]),
+            ])),
+            item_chain(found),
+        )
+        # As the tracker reads it: every field of BlockedItemFound and BlockedItem
+        self.assertEqual({"item", "placed"}, set(found))
+        self.assertEqual({"item", "player", "at", "copies"}, set(found["item"]))
+        json.dumps(found)
+
+    def test_an_item_shows_what_a_check_needing_it_shows_below_it(self):
+        for depth in (8, 2, 1):
+            claw = self.ask(1, 10, depth=depth)["needs"][0]
+            self.assertEqual(item_chain({"item": claw, "placed": 1}), item_chain(self.ask_item(1, 100, depth=depth)))
+        # Depth 2: the claw's check is worked out, the wheel's isn't followed
+        self.assertEqual(
+            (1, (100, 1, 1, [(2, 20, "BLOCKED", "ANY", [(200, 2, 1, [(3, 30, "UNKNOWN", "DEPTH", [])])])])),
+            item_chain(self.ask_item(1, 100, depth=2)),
+        )
+
+    def test_an_items_copies_reachable_first_most_cut_copies_count_all(self):
+        # The bell: in the belfry (its slot reaches it now) and in the pit (behind the wheel)
+        self.assertEqual([(3, 32, "REACHABLE"), (2, 24, "BLOCKED")],
+                         [chain(at)[:3] for at in self.ask_item(1, 104)["item"]["at"]])
+        found = self.ask_item(1, 104, most=1)
+        self.assertEqual((2, (104, 1, 2, [(3, 32, "REACHABLE", None, [])])), item_chain(found))
+
+    def test_an_item_whose_copies_are_all_found(self):
+        self.assertEqual((2, (104, 1, 0, [])), item_chain(self.ask_item(1, 104, checked={3: [32], 2: [24]})))
+        # One found: the other is still to come
+        self.assertEqual([(2, 24)], [(at["slot"], at["location"])
+                                     for at in self.ask_item(1, 104, checked={3: [32]})["item"]["at"]])
+
+    def test_an_item_not_in_the_seed(self):
+        self.assertEqual((0, (999, 1, 0, [])), item_chain(self.ask_item(1, 999)))
+        # Another slot's item isn't this slot's: the claw is slot 1's
+        self.assertEqual((0, (100, 2, 0, [])), item_chain(self.ask_item(2, 100)))
+
+    def test_a_filler_item_is_found_too(self):
+        # A check's chain names progression items only; asked about, any item is
+        self.assertEqual((1, (301, 3, 1, [(1, 17, "REACHABLE", None, [])])), item_chain(self.ask_item(3, 301)))
+
+    def test_an_item_of_a_slot_without_an_answer(self):
+        self.assertIsNone(self.ask_item(2, 200, answered=(1, 3)))
+        # A copy's slot without an answer
+        self.assertEqual((1, (100, 1, 1, [(2, 20, "UNKNOWN", "NO_LOGIC", [])])),
+                         item_chain(self.ask_item(1, 100, answered=(1, 3))))
+
+    def test_an_item_out_of_time(self):
+        self.assertEqual((1, (100, 1, 1, [(2, 20, "UNKNOWN", "TIME", [])])),
+                         item_chain(self.ask_item(1, 100, seconds=-1)))
+        # The time runs out while the wheel's check is looked at: the claw's check stands, the rest isn't worked out
+        clock = [0.0]
+        tower = self.locations[2]
+        tower.rule = lambda state: clock.__setitem__(0, 100.0) or state.has("Jetpack", 3)
+        with mock.patch.object(logic_run, "time", types.SimpleNamespace(monotonic=lambda: clock[0])):
+            found = self.ask_item(1, 100)
+        self.assertEqual(
+            (1, (100, 1, 1, [(2, 20, "BLOCKED", "ANY", [(200, 2, 1, [(3, 30, "UNKNOWN", "TIME", [])])])])),
+            item_chain(found),
+        )
+
 
 class BlockedKeysTest(unittest.TestCase):
     """What blocks a check behind a lock: the lock slot's key, still to come."""
@@ -619,6 +698,17 @@ class BlockedKeysTest(unittest.TestCase):
 
     def test_the_key_found(self):
         self.assertEqual((1, 10, "REACHABLE", None, []), chain(self.ask({"slot": 7, "items": [7000]}, checked=[20])))
+
+    def ask_item(self, checked=()):
+        asked = {"slots": [{"slot": 1, "items": [], "checked": []}, {"slot": 2, "items": [], "checked": list(checked)}],
+                 "locks": {"slot": 7, "items": []}, "blocked_item": {"slot": 7, "item": 7000}}
+        with redirect_stdout(io.StringIO()):
+            return logic_run.blocked_item(self.logic, {1, 2, 7}, asked)
+
+    def test_where_the_key_lies(self):
+        # Asked as the lock slot's item: the check that holds it, in another slot
+        self.assertEqual((1, (7000, 7, 1, [(2, 20, "REACHABLE", None, [])])), item_chain(self.ask_item()))
+        self.assertEqual((1, (7000, 7, 0, [])), item_chain(self.ask_item(checked=[20])))
 
 
 class SayTest(unittest.TestCase):

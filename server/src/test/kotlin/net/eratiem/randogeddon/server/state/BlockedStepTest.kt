@@ -4,12 +4,17 @@ import io.ktor.http.HttpStatusCode
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import net.eratiem.randogeddon.server.admin.SessionProblem
+import net.eratiem.randogeddon.server.config.blockedItemNames
+import net.eratiem.randogeddon.server.config.blockedItemQuestion
 import net.eratiem.randogeddon.server.config.blockedQuestion
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableSlot
 import net.eratiem.randogeddon.shared.BlockedBy
 import net.eratiem.randogeddon.shared.BlockedCheck
 import net.eratiem.randogeddon.shared.BlockedItem
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemRequest
+import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedNeed
 import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.BlockedState
@@ -30,7 +35,8 @@ private fun item(item: Int, location: Int, player: Int, flags: Int = 0) =
 /**
  * A session for what blocks a check: Alice-HK (slot 1) and Bob-Lantern (2) play, Carol (3) is locked, Locks (4) is the
  * World Locks slot holding Carol's key. Alice checked Chest A and received a Sword (useful, flags 2) from Bob's Chest A
- * besides her starting Lamp; Carol's Chest A holds Alice's Rope (a progression item, from scouting it).
+ * besides her starting Lamp; Carol's Chest A holds Alice's Rope (a progression item, from scouting it). The game's
+ * items have an arrow too, named in small letters.
  */
 internal fun blockedSession(): SessionState {
   val slotInfo = """{"1":{"name":"Alice-HK","game":"APQuest","type":1},
@@ -54,7 +60,7 @@ internal fun blockedSession(): SessionState {
     onConnected(3, connected(3, listOf(), listOf(10, 11, 12)))
     onConnected(4, connected(4, listOf(), listOf()))
     onDataPackage(json(
-      """{"data":{"games":{"APQuest":{"item_name_to_id":{"Sword":100,"Lamp":101,"Rope":102},
+      """{"data":{"games":{"APQuest":{"item_name_to_id":{"Sword":100,"Lamp":101,"Rope":102,"arrow":103},
            "location_name_to_id":{"Chest A":10,"Chest B":11,"Boss":12}},
            "World Locks":{"item_name_to_id":{"World Key 1":7400000},"location_name_to_id":{}}}}}"""
     ))
@@ -83,6 +89,12 @@ internal val blockedAnswer = BlockedCheck(
     ),
   ),
 )
+
+/**
+ * The logic's answer about where Alice-HK's Rope lies: the seed has two copies for her, one still to come, in Carol's
+ * Chest A, which needs the key to Carol, in Alice-HK's Chest B (reachable now).
+ */
+internal val blockedItemFound = BlockedItemFound(blockedAnswer.needs.single(), placed = 2)
 
 /** What blocks a check, as the tracker asks the logic and names its answer. */
 class BlockedStepTest {
@@ -145,5 +157,57 @@ class BlockedStepTest {
     val step = s.blockedStep(sword, checks = false)
     assertEquals("Bob-Lantern" to "Chest B", step.slotName to step.location)
     assertEquals(BlockedNeed("Sword", 2, "Alice-HK", listOf(BlockedStep(3, "Carol", "APQuest", null, BlockedState.REACHABLE)), 1), step.needs.single())
+  }
+
+  @Test
+  fun `the question about an item has its ID in the slot's game, with every slot and the keys found`() {
+    val s = blockedSession()
+    val slots = s.logicSlots()
+    assertEquals(BlockedItemRequest(slots, 1, 102, locks = LocksFound(4, emptyList())), s.blockedItemQuestion(1, "Rope"))
+    assertEquals(103L, s.itemId(2, "arrow"))
+    assertNull(s.itemId(1, "rope"))
+    assertNull(s.itemId(9, "Rope"))
+  }
+
+  @Test
+  fun `no such slot, a lock slot or no such item is a 404 for an item's question`() {
+    val s = blockedSession()
+    for (slot in listOf(9, 4)) {
+      val e = assertFailsWith<SessionProblem> { s.blockedItemQuestion(slot, "World Key 1") }
+      assertEquals(HttpStatusCode.NotFound to Problem.NO_SLOT, e.status to e.refusal.problem)
+      val names = assertFailsWith<SessionProblem> { s.blockedItemNames(slot) }
+      assertEquals(HttpStatusCode.NotFound to Problem.NO_SLOT, names.status to names.refusal.problem)
+    }
+    // Names are matched as they are written; another game's item isn't the slot's
+    for (item in listOf("rope", "World Key 1", "")) {
+      val e = assertFailsWith<SessionProblem> { s.blockedItemQuestion(1, item) }
+      assertEquals(HttpStatusCode.NotFound to Problem.NOT_AN_ITEM, e.status to e.refusal.problem)
+      assertEquals(mapOf("value" to item, "slot" to "Alice-HK"), e.refusal.args)
+    }
+  }
+
+  @Test
+  fun `a slot's items' names are its game's, each once, sorted without regard to case`() {
+    val s = blockedSession()
+    assertEquals(listOf("arrow", "Lamp", "Rope", "Sword"), s.blockedItemNames(1).items)
+    assertEquals(s.blockedItemNames(1), s.blockedItemNames(3))
+  }
+
+  @Test
+  fun `where an item lies by names, the checks' names only where asked for`() {
+    val s = blockedSession()
+    val key = BlockedStep(1, "Alice-HK", "APQuest", null, BlockedState.REACHABLE)
+    val carol = BlockedStep(
+      3, "Carol", "APQuest", null, BlockedState.BLOCKED, BlockedBy.ANY,
+      needs = listOf(BlockedNeed("Key to Carol", 0, "Locks", listOf(key), 1)),
+    )
+    // The rope's flags from scouting Carol's Chest A, as in a check's chain; no check named without the tick
+    val expected = BlockedItemStep(1, "Alice-HK", "APQuest", BlockedNeed("Rope", ItemFlags.PROGRESSION, "Alice-HK", listOf(carol), 1), 2)
+    assertEquals(expected, s.blockedItemStep(1, blockedItemFound, checks = false))
+    val named = s.blockedItemStep(1, blockedItemFound, checks = true)
+    val carolNamed = named.need.at.single()
+    assertEquals("Chest A", carolNamed.location)
+    assertEquals("Chest B", carolNamed.needs.single().at.single().location)
+    assertEquals(expected.copy(need = expected.need.copy(at = emptyList())), named.copy(need = named.need.copy(at = emptyList())))
   }
 }

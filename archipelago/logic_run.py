@@ -35,6 +35,12 @@ it answers with that only: {"blocked": <the check: {"slot", "location", "state",
 through the checks that hold what it waits for (see Blocked; the tracker's BlockedCheck), within BLOCKED_SECONDS
 (`null`: no answer for that slot). The usual questions wait while it runs. Each slot's state is built and kept as for a
 usual question; what is tried on top goes into copies only.
+Asked with "blocked_item" in its place, the same asked from an item (where it still lies):
+    {"slots": [...], "locks": {...}, "blocked_item": {"slot": 3, "item": 456, "depth": 8, "most": 6}}
+it answers with that only: {"blocked_item": {"item": {"item", "player", "at": [<checks>], "copies"}, "placed": n}}, item
+456 that slot 3 gets as a check's chain names an item it waits for, with the checks that hold a copy of it not found yet
+followed on the same way and with the same limits, and how many copies of it the seed places for that slot in all (see
+blocked_item; the tracker's BlockedItemFound; `null`: no answer for that slot).
 Ready: {"ready": true, "slots": [<the slots answered>], "mismatches": {"3": "<what didn't fit>"}}. Everything else it
 prints is its log.
 """
@@ -600,11 +606,13 @@ class Blocked:
     slot reaches now first), each followed the same way. A check already above in the chain is UNKNOWN with LOOP, one
     deeper than "depth" checks with DEPTH; a check worked out once is used again as it is where it comes again. After
     [seconds] (or BLOCKED_NODES checks in the answer) every check not worked out yet is UNKNOWN with TIME.
+    The question is [asked]'s [key]: "blocked" (a check), or "blocked_item" (an item, see blocked_item; its "depth" and
+    "most" alike).
     """
 
     def __init__(self, logic: Logic, answered: set, asked: dict, seconds: float = BLOCKED_SECONDS,
-                 most_nodes: int = BLOCKED_NODES):
-        question = asked["blocked"]
+                 most_nodes: int = BLOCKED_NODES, key: str = "blocked"):
+        question = asked[key]
         self.logic = logic
         self.answered = answered
         self.entries = {int(entry["slot"]): entry for entry in asked.get("slots", [])}
@@ -774,14 +782,19 @@ class Blocked:
             return str(world[pair[0]].item_id_to_name.get(pair[1], ""))
 
         named.sort(key=lambda pair: (not any(map(self.reachable_now, candidates[pair])), name(pair), pair))
-        needs = []
-        for receiver, code in named[:self.most]:
-            places = sorted(candidates[receiver, code],
-                            key=lambda place: (not self.reachable_now(place), place.player, place.address))
-            at = [self.node(place.player, place.address, path) for place in places[:self.most]]
-            needs.append({"item": code, "player": receiver, "at": at, "copies": len(places)})
+        needs = [self.need(receiver, code, candidates[receiver, code], path) for receiver, code in named[:self.most]]
         return blocked_check(slot, address, "BLOCKED", by=by, needs=needs, more=max(len(named) - self.most, 0),
                              enough=enough)
+
+    def need(self, receiver: int, code: int, places: list, path: tuple) -> dict:
+        """
+        Item [code] of [receiver] in the chain (the tracker's BlockedItem): the locations not checked yet that hold a
+        copy ([places]), "most" of them followed below the checks [path] (those their slot reaches now first), and how
+        many there are.
+        """
+        places = sorted(places, key=lambda place: (not self.reachable_now(place), place.player, place.address))
+        at = [self.node(place.player, place.address, path) for place in places[:self.most]]
+        return {"item": code, "player": receiver, "at": at, "copies": len(places)}
 
 
 def blocked(logic: Logic, answered: set, asked: dict, seconds: float = BLOCKED_SECONDS):
@@ -795,6 +808,32 @@ def blocked(logic: Logic, answered: set, asked: dict, seconds: float = BLOCKED_S
     work = Blocked(logic, answered, asked, seconds)
     found = work.node(slot, int(question["location"]))
     print(f"What blocks a check of slot {slot}: {len(work.worked)} checks worked out in "
+          f"{time.monotonic() - started:.1f} s", flush=True)
+    return found
+
+
+def blocked_item(logic: Logic, answered: set, asked: dict, seconds: float = BLOCKED_SECONDS):
+    """
+    The answer to question [asked]'s "blocked_item": where item "item" that slot "slot" gets still lies and what blocks
+    those checks, as a check's chain names an item it waits for (Blocked.need), the item as the chain's top: the
+    locations of any slot not checked yet that hold a copy of it for that slot (an item link's for each of its slots;
+    any classification), "most" of them, each followed as in Blocked. "depth" counts as for a check asked about, the
+    item standing where that check stands: its copies' checks are one deep, so the same "depth" shows below them what a
+    check's chain shows below its item. "placed": how many locations hold a copy for that slot in all, checked or not
+    (its starting inventory isn't placed); 0: none in this seed. `None`: its slot has no answer (not built, its
+    locations differ).
+    """
+    question = asked["blocked_item"]
+    slot, code = int(question["slot"]), int(question["item"])
+    if slot not in answered:
+        return None
+    started = time.monotonic()
+    work = Blocked(logic, answered, asked, seconds, key="blocked_item")
+    every = logic.placed().get(slot, {}).get(code, [])
+    places = [place for place in every if place.address not in work.checked.get(place.player, ())]
+    # Not a check: no check's key is like it, so none of the chain below counts as a loop back to it
+    found = {"item": work.need(slot, code, places, (("item", slot, code),)), "placed": len(every)}
+    print(f"Where an item of slot {slot} lies: {len(work.worked)} checks worked out in "
           f"{time.monotonic() - started:.1f} s", flush=True)
     return found
 
@@ -844,6 +883,10 @@ def main() -> None:
             if isinstance(asked.get("blocked"), dict):
                 # What blocks a check: that answer only
                 say({"blocked": blocked(logic, answered, asked)})
+                continue
+            if isinstance(asked.get("blocked_item"), dict):
+                # Where an item lies: that answer only
+                say({"blocked_item": blocked_item(logic, answered, asked)})
                 continue
             locks = logic.locks(asked)
             answers = {}
