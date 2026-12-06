@@ -2061,6 +2061,23 @@
       ]
     },
     {
+      "type": "net.eratiem.randogeddon.shared.AvailableByChoice",
+      "fields": [
+        {
+          "name": "Companion"
+        }
+      ]
+    },
+    {
+      "type": "net.eratiem.randogeddon.shared.AvailableByChoice$Companion",
+      "methods": [
+        {
+          "name": "serializer",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "net.eratiem.randogeddon.shared.SpoilerSettings",
       "fields": [
         {

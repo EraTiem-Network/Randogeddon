@@ -6,6 +6,7 @@ import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonPrimitive
 import net.eratiem.randogeddon.server.util.int
 import net.eratiem.randogeddon.server.util.long
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.ConnectionSession
 import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SlotMap
@@ -102,6 +103,12 @@ class Player(val slot: Int, val name: String, val game: String) {
    * details (they go to every viewer on every change), only to who asks for them.
    */
   var packItems: PopTrackerReport? = null
+
+  /**
+   * Which logic counts its available checks where both know them (`SessionState.availableByOf`), as chosen in its
+   * panel; `null`: never chosen, the pack's ([AvailableBy.PACK]). Kept with the state ([SessionState.keptJson]).
+   */
+  var availableBy: AvailableBy? = null
 
   /**
    * Its checks available now where the pack's logic counts them, the one rule for its count and its list: of its open

@@ -11,6 +11,7 @@ import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import io.ktor.server.sse.sse
+import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.server.account.LoginCheck
 import net.eratiem.randogeddon.server.account.SlotPasswords
 import net.eratiem.randogeddon.server.admin.GameServerUnavailable
@@ -68,12 +69,17 @@ fun Route.sessionRoutes(
     get("/state") {
       session(sessions) { call.respondText(it.json(it.readsLogicReasons(call.actor)), ContentType.Application.Json) }
     }
-    get("/player/{slot}") { session(sessions) { playerDetail(it, archives, it.readsLogicReasons(call.actor)) } }
+    // With whether the viewer may change which logic counts its available checks
+    get("/player/{slot}") {
+      session(sessions) { playerDetail(it, archives, it.readsLogicReasons(call.actor), viewer = call.actor) }
+    }
     // The long lists by ranges: the feed's events, a slot's checks and items
     rangeRoutes(
       events = { sessions.get(parameters["id"].orEmpty())?.feedEvents() },
       detail = { slot -> sessions.get(parameters["id"].orEmpty())?.let { detailOf(it, archives, slot) } },
     )
+    // Which logic counts a slot's available checks: chosen by who plays it, its Session-Managers and Administrators
+    availableByRoute { sessions.get(parameters["id"].orEmpty())?.slotChoices() }
     // Its map from the tracker pack in use for its game, the map's images, and the pack's own logic (PopTracker's)
     trackerPackRoutes(packs, packLogics) { slot -> sessions.get(call.parameters["id"].orEmpty())?.let { slotLocations(it, archives, slot) } }
     connectionRoute(config, sessions, slotPasswords)
@@ -213,13 +219,17 @@ internal fun Route.connectionRoute(config: TrackerConfig, sessions: LiveSessions
 
 /**
  * The details of the path's `{slot}` of [live]; a finished session's from its archive, else maybe its kept snapshot.
- * [reasons]: with why its logic doesn't fit ([readsLogicReasons]); else the warning without it.
+ * [reasons]: with why its logic doesn't fit ([readsLogicReasons]); else the warning without it. [viewer]: the member who
+ * asks, told whether they may change which logic counts its available checks ([mayChangeAvailableBy]); `null` (a share
+ * link): never.
  */
-internal suspend fun RoutingContext.playerDetail(live: LiveSession, archives: Archives, reasons: Boolean) {
+internal suspend fun RoutingContext.playerDetail(live: LiveSession, archives: Archives, reasons: Boolean, viewer: User? = null) {
   val slot = call.parameters["slot"]?.toIntOrNull() ?: return call.respond(HttpStatusCode.BadRequest)
   // A running session's kept one while its tracker isn't connected yet
   val detail = detailOf(live, archives, slot) ?: return call.respond(HttpStatusCode.NotFound)
-  call.respond(if (reasons) detail else detail.withoutLogicReason())
+  val shown = if (reasons) detail else detail.withoutLogicReason()
+  val changeable = viewer != null && live.mayChangeAvailableBy(viewer, detail)
+  call.respond(if (changeable) shown.copy(availableByChangeable = true) else shown)
 }
 
 /** The session of the path's `{id}`, or 404. */
