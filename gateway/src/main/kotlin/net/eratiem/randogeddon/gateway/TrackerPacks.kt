@@ -103,14 +103,15 @@ class TrackerPacks(
   }
 
   /**
-   * The copy PopTracker runs [pack] on ([runCopy]), in [copies]: one per pack, variant and [PACK_READER], written once and
-   * used again while the pack's preparation is the same ([PackInUse.stamp]), written anew once it was prepared again.
-   * The copies of the pack's other variants and preparations go then. Readable by Archipelago's user, who runs it.
+   * The copy PopTracker runs [pack] on ([runCopy]), in [copies]: one per pack, variant, [PACK_READER] and [RUN_COPY],
+   * written once and used again while the pack's preparation is the same ([PackInUse.stamp]), written anew once it was
+   * prepared again, or an earlier [RUN_COPY] wrote it. The copies of the pack's other variants, preparations and
+   * revisions go then. Readable by Archipelago's user, who runs it.
    */
   internal suspend fun runCopy(pack: PackInUse, copies: Path): Path = copying.withLock {
     withContext(Dispatchers.IO) {
       // `~` is in no pack's ID: the copies of one pack are known by their start
-      val dest = copies.createDirectories().resolve("${pack.id}~${pack.variant.replace(UNSAFE, "_")}~r$PACK_READER")
+      val dest = copies.createDirectories().resolve("${pack.id}~${pack.variant.replace(UNSAFE, "_")}~r$PACK_READER~c$RUN_COPY")
       val stamp = dest.resolve(COPY_STAMP)
       if (stamp.isRegularFile() && runCatching { stamp.readText() }.getOrNull() == pack.stamp) return@withContext dest
       val bytes = folder().read("${pack.id}/pack.zip", MAX_PACK_BYTES)

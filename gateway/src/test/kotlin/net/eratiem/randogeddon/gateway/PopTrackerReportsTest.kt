@@ -140,7 +140,7 @@ class PopTrackerReportsTest {
     assertEquals(1, f.started.size)
     val command = f.started.single()
     assertEquals("Alice-HK", command[command.indexOf("--ap-slot") + 1])
-    assertTrue(command.last().endsWith("meadow-1~~r$PACK_READER"), command.last())
+    assertTrue(command.last().endsWith("meadow-1~~r$PACK_READER~c$RUN_COPY"), command.last())
     assertEquals(1, f.trackers.running)
     // Nobody plays: it goes to sleep with PopTracker running, and PopTracker ends with it
     assertEquals(0, f.sessions.get("brave-otter")?.players)

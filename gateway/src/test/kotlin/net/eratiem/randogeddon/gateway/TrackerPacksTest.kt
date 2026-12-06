@@ -268,7 +268,7 @@ class TrackerPacksTest {
     val pack = assertNotNull(runBlocking { packs.inUse("Meadow Quest") })
     assertEquals(id, pack.id)
     val copy = runBlocking { packs.runCopy(pack, copies) }
-    assertEquals("$id~~r$PACK_READER", copy.name)
+    assertEquals("$id~~r$PACK_READER~c$RUN_COPY", copy.name)
     assertTrue("rg_pack_init.lua" in copy.resolve("scripts/init.lua").readText())
     assertTrue("@Old Well/Bucket" in copy.resolve("scripts/rg_sections.lua").readText())
     // Used again while the pack is as it was
@@ -287,6 +287,42 @@ class TrackerPacksTest {
     runBlocking { packs.set(id, TrackerPackSetting("Meadow Quest", null, inUse = false)) }
     assertNull(runBlocking { packs.inUse("Meadow Quest") })
     assertEquals(listOf(copy.name), copies.listDirectoryEntries().map { it.name })
+  }
+
+  @Test
+  fun `a copy an earlier revision wrote is written anew once, without the pack being prepared again`() {
+    val manifest = "\uFEFF" + """{"name": "Meadow Map Pack", "game_name": "meadow quest", "package_uid": "meadow pack", """ +
+      """"package_version": "1", "versions_url": "https://example.invalid/versions.json"}"""
+    val id = assertNotNull(
+      upload(
+        zip(
+          "manifest.json" to manifest,
+          "scripts/init.lua" to """Tracker:AddMaps("maps/maps.json") Tracker:AddLocations("locations/world.json")""",
+          "maps/maps.json" to """[{"name": "Overworld", "img": "images/overworld.png"}]""",
+          "locations/world.json" to """[{"name": "Old Well", "sections": [{"name": "Bucket"}], "map_locations": [{"map": "Overworld", "x": 1, "y": 2}]}]""",
+          "images/overworld.png" to png(64, 48),
+        ),
+      ).pack,
+    ).id
+    runBlocking { packs.set(id, TrackerPackSetting("Meadow Quest", null, inUse = true)) }
+    val pack = assertNotNull(runBlocking { packs.inUse("Meadow Quest") })
+    // The copy as the revision before wrote it, of this very preparation: its manifest as uploaded
+    val copies = dir.resolveSibling("${dir.fileName}-earlier-copies")
+    val earlier = Files.createDirectories(copies.resolve("$id~~r$PACK_READER"))
+    earlier.resolve("manifest.json").writeText(manifest)
+    earlier.resolve(".randogeddon-stamp").writeText(pack.stamp)
+    val copy = runBlocking { packs.runCopy(pack, copies) }
+    assertEquals("$id~~r$PACK_READER~c$RUN_COPY", copy.name)
+    assertEquals(listOf(copy.name), copies.listDirectoryEntries().map { it.name })
+    val written = copy.resolve("manifest.json").readText()
+    assertFalse("versions_url" in written, written)
+    assertTrue(written.startsWith("{\"name\":\"Meadow Map Pack\""), written)
+    // Once: used again after that; the pack wasn't prepared again
+    copy.resolve("marker").writeText("kept")
+    assertEquals(copy, runBlocking { packs.runCopy(pack, copies) })
+    assertTrue(copy.resolve("marker").exists())
+    assertEquals(PACK_READER, prepared(id).reader)
+    assertEquals(0, runBlocking { packs.refresh() })
   }
 
   /** What the stand-in for pack_sprites.py was asked, and the sheet it makes (every image at its corner). */

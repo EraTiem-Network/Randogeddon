@@ -165,6 +165,42 @@ class PopTrackersTest {
     assertTrue("RG_ITEMS = {\n}\n" in dest.resolve("scripts/rg_items.lua").readText())
   }
 
+  /** As three of ten packs on the running server: their manifests kept their update check through the copy. */
+  @Test
+  fun `the run copy drops the update check also from a manifest with a byte order mark`() {
+    val bytes = zip(
+      "Meadow/manifest.json" to "\uFEFF" +
+        """{"name": "Meadow", "package_uid": "meadow", "versions_url": "https://example.invalid/v.json", /* a note */}""",
+      "Meadow/scripts/init.lua" to "-- the pack's",
+    )
+    val dest = dir.resolve("bom")
+    runCopy(bytes, "Meadow/", "", emptyList(), dest)
+    val manifest = dest.resolve("manifest.json").readText()
+    assertFalse("versions_url" in manifest, manifest)
+    assertEquals("""{"name":"Meadow","package_uid":"meadow"}""", manifest)
+    assertEquals("-- the pack's", dest.resolve("scripts/rg_pack_init.lua").readText())
+  }
+
+  @Test
+  fun `PopTracker is started without certificates, and they reach its process`() {
+    val home = dir.resolve("home")
+    val environment = popTrackerEnvironment(home)
+    assertEquals(NO_CERTIFICATES, environment["SSL_CERT_FILE"])
+    assertEquals(NO_CERTIFICATES, environment["SSL_CERT_DIR"])
+    assertFalse(Path.of(NO_CERTIFICATES).exists())
+    assertEquals(home.toString(), environment["HOME"])
+    assertEquals("dummy", environment["SDL_VIDEODRIVER"])
+    assertEquals("dummy", environment["SDL_AUDIODRIVER"])
+    // Past startProcess's filter of the gateway's environment, as PopTracker is started (here as the gateway's user)
+    val process = startProcess(
+      listOf("sh", "-c", "printf '%s|%s|%s' \"\$SSL_CERT_FILE\" \"\$SSL_CERT_DIR\" \"\$SDL_VIDEODRIVER\""), null,
+      extra = environment, user = null,
+    )
+    val out = process.inputStream.bufferedReader().use { it.readText() }
+    process.waitFor()
+    assertEquals("$NO_CERTIFICATES|$NO_CERTIFICATES|dummy", out)
+  }
+
   /**
    * Our Lua file leaves the global `Tracker` PopTracker's own object: with a table in its place (one that passed every
    * call on, to note the tab switches) PopTracker 0.36.0 read every section as not reachable (level 0), with or without
@@ -780,6 +816,72 @@ class PopTrackersTest {
     assertEquals("PopTracker for s/1 wrote: Connecting to ws://127.0.0.1:40999/poptracker/***", log[2])
     assertTrue(log.drop(3).all { it == "PopTracker for s/1 wrote: Error in scripts/logic.lua:12: attempt to index a nil value" }, "$log")
     assertTrue(log.none { secret in it }, "$log")
+  }
+
+  /**
+   * As PopTracker 0.36.0 asked on the running server about a pack's update, without a dialog program and with its input
+   * closed: the question again and again, at once (80 million lines in two minutes there).
+   */
+  @Test
+  fun `a run that asks a question on its console is ended at once and counted with its last lines`() {
+    var process: Process? = null
+    val f = fixture(
+      start = { _, _ ->
+        val script = Files.createTempFile(dir, "pt", ".sh")
+        script.writeText(
+          "printf '%s\\n' 'RG-STATE {\"@A/B\":[6,1,1]}' 'A pack update to version 2.0.0 is available.' " +
+            "'Download from https://example.invalid/meadow.zip ?'\n" +
+            "while true; do printf 'y/n: \\n\\n'; done\n",
+        )
+        ProcessBuilder("sh", script.toString()).redirectErrorStream(true).start().also { process = it }
+      },
+    )
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    // Counted by its reading thread, without a look
+    waitFor { f.warnings.any { " failed (failure " in it } }
+    assertEquals(
+      "PopTracker for s/1 failed (failure 1 in a row): it asked a question on its console (nobody answers there); " +
+        "tried again in 60 s at the earliest",
+      lastFailure(f),
+    )
+    waitFor { process?.isAlive == false }
+    assertFalse(assertNotNull(process).isAlive)
+    assertEquals(0, f.trackers.running)
+    // Read up to its question and no further; its last lines hold the question's text
+    val log = f.warnings.toList()
+    assertTrue(log[1].startsWith("PopTracker for s/1 wrote 4 lines ("), log[1])
+    assertTrue(": 1 RG-STATE, 0 RG-ITEMS, 0 RG-TAB, 3 others; " in log[1], log[1])
+    assertEquals(
+      listOf("A pack update to version 2.0.0 is available.", "Download from https://example.invalid/meadow.zip ?", "y/n: ")
+        .map { "PopTracker for s/1 wrote: $it" },
+      log.drop(2),
+    )
+    // It waits as any other failure does
+    assertEquals(PackLogicStatus.FAILED, f.trackers.view("s/1", launch).status)
+    assertEquals(1, f.started.size)
+  }
+
+  @Test
+  fun `a line that holds a console question among other text is none, and its run runs on`() {
+    assertTrue(asksOnConsole("y/n: "))
+    assertTrue(asksOnConsole("y/n:"))
+    assertTrue(asksOnConsole("  [O]kay/[C]ancel: "))
+    assertTrue(asksOnConsole("[Y]es/[N]o/[C]ancel: "))
+    assertFalse(asksOnConsole("Overwrite the save? y/n: "))
+    assertFalse(asksOnConsole("y/n"))
+    assertFalse(asksOnConsole("y/n: yes"))
+    assertFalse(asksOnConsole("Y/N:"))
+    assertFalse(asksOnConsole(""))
+    assertFalse(asksOnConsole(" ".repeat(60) + "y/n: "))
+    val f = fixture(
+      start = standIn("""RG-STATE {"@A/B":[6,1,1]}""", "Lua: answer y/n: in the pack's settings", "y/n", "Choose (y/n:)"),
+    )
+    f.trackers.view("s/1", launch)
+    connect(f)
+    pass(f, 60_000)
+    assertEquals(PackLogicStatus.RUNNING, f.trackers.view("s/1", launch).status)
+    assertTrue(f.warnings.isEmpty(), "${f.warnings}")
+    f.trackers.stopAll()
   }
 
   @Test

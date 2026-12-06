@@ -229,6 +229,25 @@ internal class PopTrackerOutput(private val secret: String) {
   }
 }
 
+/**
+ * The questions PopTracker's dialogs ask on its console where the system has no dialog program (tinyfiledialogs), as a
+ * line of its output, trimmed: each waits for an answer on its standard input, which is closed, and so asks again at
+ * once, without end (a pack update found: hundreds of thousands of lines a second, nothing else done).
+ */
+private val CONSOLE_QUESTIONS = setOf("y/n:", "[O]kay/[C]ancel:", "[Y]es/[N]o/[C]ancel:")
+
+/** The longest line of a run's output looked at as a console question ([asksOnConsole]): the questions with room. */
+private const val MAX_QUESTION_LINE = 40
+
+/** Why a run that asked a question on its console failed ([asksOnConsole]). */
+internal const val ASKED_ON_CONSOLE = "it asked a question on its console (nobody answers there)"
+
+/**
+ * Whether [line] of a run's output is one of PopTracker's console questions ([CONSOLE_QUESTIONS]), trimmed; a line that
+ * only holds one among other text isn't. Read for every line: a longer line is no question by its length alone.
+ */
+internal fun asksOnConsole(line: String): Boolean = line.length <= MAX_QUESTION_LINE && line.trim() in CONSOLE_QUESTIONS
+
 /** The most codes a run copy asks PopTracker about ([itemsLua]), and the most item states taken of its line. */
 internal const val MAX_ITEM_CODES = 4_000
 
@@ -334,11 +353,19 @@ private val OUR_LUA: String by lazy {
 }
 
 /**
+ * The revision of what [runCopy] writes, in the copy's folder's name ([TrackerPacks.runCopy]): a copy an earlier one
+ * wrote is written anew once (and removed), without the packs being prepared again ([PACK_READER]).
+ * 2: the manifest without its `versions_url` also where it starts with a byte order mark.
+ */
+internal const val RUN_COPY = 2
+
+/**
  * The copy of a pack PopTracker runs on, in [dest] (made anew): every file of the zip [bytes] below its [root], the
  * pack's `scripts/init.lua` (its [variant]'s and the root's) renamed `scripts/rg_pack_init.lua` with ours in its place,
  * the [sections] and the codes of the [items] to report for ours ([itemsLua]), and the manifest without its
- * `versions_url` (PopTracker would ask the internet for updates). The zip was checked at its upload (its size, its
- * entries, no path out of it); an entry leading out is skipped even so.
+ * `versions_url` (PopTracker would ask the internet for updates, and where its host isn't one PopTracker trusts, ask on
+ * its console first, without end), read as [readPack] reads it: a byte order mark before it taken away. The zip was
+ * checked at its upload (its size, its entries, no path out of it); an entry leading out is skipped even so.
  */
 internal fun runCopy(
   bytes: ByteArray, root: String, variant: String, sections: List<PackSection>, dest: Path, items: List<String> = emptyList(),
@@ -372,7 +399,9 @@ internal fun runCopy(
   }
   val manifest = fresh.resolve("manifest.json")
   if (manifest.exists()) {
-    runCatching { PackJson.parseToJsonElement(Files.readString(manifest)) as? JsonObject }.getOrNull()?.let { fields ->
+    // As the pack reader reads it: with a byte order mark before it, it wouldn't parse and would keep its versions_url
+    val text = Files.readAllBytes(manifest).decodeToString().removePrefix("\uFEFF")
+    runCatching { PackJson.parseToJsonElement(text) as? JsonObject }.getOrNull()?.let { fields ->
       manifest.writeText(JsonObject(fields - "versions_url").toString())
     }
   }
@@ -397,10 +426,11 @@ private fun newSecret(): String = ByteArray(32).also(random::nextBytes).let { Ba
  * too ([left]), and its key is forgotten with it: a key works once, and only while its run lasts.
  *
  * A run failed where it ended by itself (its process, or its connection while its game server runs on), didn't start,
- * didn't connect and report within [START_MILLIS], reported and then fell silent for [STALE_MILLIS], or wasn't let in by
- * the game server: the failure is logged as a warning with why, and with the run's last lines of output
- * ([PopTrackerOutput]). Its slot's failures in a row are counted, and its next run waits [retryWait] (longer after each),
- * for a viewer's question as well; a run that worked ([WORKED_MILLIS]) ends the count, and so does another launch for
+ * didn't connect and report within [START_MILLIS], reported and then fell silent for [STALE_MILLIS], wasn't let in by
+ * the game server, or asked a question on its console ([asksOnConsole]: ended by its reading thread as it reads the
+ * question, and counted right there): the failure is logged as a warning with why, and with the run's last lines of
+ * output ([PopTrackerOutput]). Its slot's failures in a row are counted, and its next run waits [retryWait] (longer
+ * after each), for a viewer's question as well; a run that worked ([WORKED_MILLIS]) ends the count, and so does another launch for
  * the slot (another pack, variant or preparation of it starts at once). A run the gateway ends itself ([stop],
  * [stopSession], [stopIdle], [stopAll], another launch, room at the cap) or whose game server went away didn't fail, and
  * nothing of its output is logged.
@@ -429,6 +459,10 @@ class PopTrackers(
 
     /** Its one connection came in. */
     val entered = AtomicBoolean()
+
+    /** It asked a question on its console ([asksOnConsole]) and was ended for it: its failure, whatever ends it next. */
+    @Volatile
+    var askedOnConsole = false
 
     /** When MultiServer let it in (`Connected`); 0: not yet. */
     @Volatile
@@ -522,10 +556,11 @@ class PopTrackers(
   }
 
   /**
-   * Why [run] failed by [now]: it ended by itself, didn't connect and report within [START_MILLIS] of its start, or
-   * reported and then wrote no state line for [STALE_MILLIS]; `null`: it didn't (yet).
+   * Why [run] failed by [now]: it asked a question on its console, ended by itself, didn't connect and report within
+   * [START_MILLIS] of its start, or reported and then wrote no state line for [STALE_MILLIS]; `null`: it didn't (yet).
    */
   private fun failure(run: Run, now: Long): String? = when {
+    run.askedOnConsole -> ASKED_ON_CONSOLE
     !run.process.isAlive -> "it ended by itself (exit code ${runCatching { run.process.exitValue() }.getOrNull()})"
     run.reported -> (now - run.state.updated).takeIf { it > STALE_MILLIS }?.let { "no report for ${it / 1000} s" }
     now - run.started > START_MILLIS ->
@@ -533,13 +568,26 @@ class PopTrackers(
     else -> null
   }
 
-  /** [run] failed ([why]): ended (its last output read on for a moment), and counted with its last lines ([counted]). */
+  /**
+   * [run] failed ([why]; [ASKED_ON_CONSOLE] where it asked a question on its console, whatever found it ended first):
+   * ended (its last output read on for a moment), and counted with its last lines ([counted]).
+   */
   private fun fail(run: Run, why: String): PopTrackerView {
     end(run.key)
-    // Its last lines (a crash says why at its end): its output is read until it closes, or for a moment at most
-    runCatching { run.reader?.join(Duration.ofMillis(DRAIN_MILLIS)) }
-    counted(run.key, run.launch, why.replace(run.secret, "***"), run.output)
+    // Its last lines (a crash says why at its end): its output is read until it closes, or for a moment at most; not
+    // where its reading thread is the one failing it (it read all of them)
+    run.reader?.takeIf { it !== Thread.currentThread() }?.let { runCatching { it.join(Duration.ofMillis(DRAIN_MILLIS)) } }
+    counted(run.key, run.launch, if (run.askedOnConsole) ASKED_ON_CONSOLE else why.replace(run.secret, "***"), run.output)
     return PopTrackerView(PackLogicStatus.FAILED, run.launch.pack)
+  }
+
+  /**
+   * [run] asked a question on its console and was ended for it by its reading thread: it failed, counted at once (no
+   * look has to find it), where it is still its slot's run (nothing where the gateway ended it already).
+   */
+  @Synchronized
+  private fun failAsked(run: Run) {
+    if (runs[run.key] === run) fail(run, ASKED_ON_CONSOLE)
   }
 
   /**
@@ -573,12 +621,20 @@ class PopTrackers(
     run.reader = Thread.ofVirtual().name("poptracker-$key").start {
       runCatching {
         process.inputStream.bufferedReader().useLines { lines ->
-          lines.forEach { line ->
+          for (line in lines) {
             run.output.add(line)
+            if (asksOnConsole(line)) {
+              // Nobody answers: it would ask again at once, without end. Ended right here, forcibly (SDL may take a
+              // plain end as a quit event, which a waiting question never reads), its output read no further
+              run.askedOnConsole = true
+              process.endTree()
+              break
+            }
             readPopTrackerLine(line, run.state, clock())?.let { run.state = it }
           }
         }
       }
+      if (run.askedOnConsole) failAsked(run)
     }
     runs[key] = run
     bySecret[secret] = run
@@ -610,13 +666,13 @@ class PopTrackers(
   /**
    * The connection of the run whose key [secret] is ended: so does the run. [failure]: why it failed (it ended by
    * itself: PopTracker's side, or the game server's while that runs on); `null`: not the run's doing (its game server
-   * went away, or didn't run), it is started anew at the next look. Nothing where the run was ended already (by the
-   * gateway: its connection ends after that).
+   * went away, or didn't run), it is started anew at the next look; but one that asked a question on its console failed
+   * for that. Nothing where the run was ended already (by the gateway: its connection ends after that).
    */
   @Synchronized
   fun left(secret: String, failure: String?) {
     val run = bySecret[secret]?.takeIf { runs[it.key] === it } ?: return
-    if (failure == null) stop(run.key) else fail(run, failure)
+    if (failure == null && !run.askedOnConsole) stop(run.key) else fail(run, failure ?: ASKED_ON_CONSOLE)
   }
 
   /** Ends [key]'s PopTracker, if one runs (not a failure); its key is forgotten. */
@@ -667,12 +723,25 @@ class PopTrackers(
   val running: Int get() = runs.values.count { it.process.isAlive }
 }
 
+/** A path that is nothing: where PopTracker is told its certificates are ([popTrackerEnvironment]). */
+internal const val NO_CERTIFICATES = "/nonexistent"
+
 /**
- * PopTracker as Archipelago's processes run ([startProcess]: their user, no secret in its environment), with its own
- * [home] and SDL without a screen or sound.
+ * What PopTracker's environment gets besides [startProcess]'s: its own [home], SDL without a screen or sound, and no
+ * certificates (`SSL_CERT_FILE`, `SSL_CERT_DIR` naming [NO_CERTIFICATES]). Without its own bundle (removed in the image)
+ * it would take the system's, read its community pack list and each pack's updates at every start (not to be turned
+ * off), and where it finds one ask on its console, without end ([asksOnConsole]); with none, no HTTPS request gets
+ * through and it runs on. It needs none: its one connection is the forwarding entry's, `ws://127.0.0.1`.
+ */
+internal fun popTrackerEnvironment(home: Path): Map<String, String> = mapOf(
+  "HOME" to home.toString(), "SDL_VIDEODRIVER" to "dummy", "SDL_AUDIODRIVER" to "dummy",
+  "SSL_CERT_FILE" to NO_CERTIFICATES, "SSL_CERT_DIR" to NO_CERTIFICATES,
+)
+
+/**
+ * PopTracker as Archipelago's processes run ([startProcess]: their user, no secret in its environment; the variables it
+ * adds pass that filter), with [popTrackerEnvironment].
  */
 private fun startPopTracker(command: List<String>, home: Path): Process = startProcess(
-  command, home = Path.of(command.first()).parent,
-  extra = mapOf("HOME" to home.toString(), "SDL_VIDEODRIVER" to "dummy", "SDL_AUDIODRIVER" to "dummy"),
-  oomScore = OOM_FIRST,
+  command, home = Path.of(command.first()).parent, extra = popTrackerEnvironment(home), oomScore = OOM_FIRST,
 )
