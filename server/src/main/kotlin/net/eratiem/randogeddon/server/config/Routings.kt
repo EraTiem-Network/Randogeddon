@@ -113,6 +113,8 @@ fun Application.routings(trackerConfig: TrackerConfig) {
           roles = setOf(SessionRole.MANAGER)
         }
         manageRoutes(gameServer, sessionAdmin, lifecycle, cheats, sessions, list, logins, gameServerLimit, spoilerRuns, logicRuns, minecraftRuns, people)
+        // What blocks a check: its support too, by the route's own guard
+        blockedRoute(logins) { sessions.get(parameters["id"].orEmpty())?.blockedChecks(gameServer) }
       }
       // Which games have an icon, and the icons' pictures
       gameIconRoutes(gameIcons)
