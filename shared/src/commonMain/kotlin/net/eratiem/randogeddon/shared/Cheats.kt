@@ -62,6 +62,12 @@ data class CheatRequest(
    * slot whose world holds the copy or key, or its location there too.
    */
   val detail: HintDetail = HintDetail.SLOT,
+  /**
+   * The slot by its number instead of [slot], for a caller that knows the slot only as it is shown (an alias isn't the
+   * name the game server knows); where it is given the server takes the slot's name from it, and [slot] only says what
+   * was shown.
+   */
+  val number: Int? = null,
 )
 
 /** What an item or key hint names: only the slot whose world holds the item or key, or its location there too. */

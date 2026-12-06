@@ -2553,7 +2553,7 @@ notified, because of poptracker".*
   that hung before among them, with no failure, no stop and no console question (on 0.24.14 it failed after two
   minutes every time)
 
-### 0.24.16 (built on 2026-12-06, by the main session with one builder; uncommitted when this was written)
+### 0.24.16 (built on 2026-12-06, by the main session with one builder)
 
 *The user, 2026-12-06: "for the blocked check: It should work like the map with full screens and not fit in
 frame". Read as: the picture gets the map's size steps instead of its frame in the card alone.*
@@ -2576,3 +2576,32 @@ frame". Read as: the picture gets the map's size steps instead of its frame in t
   frame under the item's line; a new lookup after it in the card. The slot's map: over the window and back with Esc,
   as before
 - [ ] Not seen: the page's real full screen and Esc out of it, a large real answer, a phone's width
+- [x] **Released on 2026-12-06** (PR #60, merge `4ef991e4`, tag `v0.24.16` signed): images published and checked
+  (tracker, gateway, minecraft, each as 0.24.16 and latest), pre-releases on the forge and on GitHub; the demo on
+  the published images came up with both sessions and no errors. Not on live (no word for it yet)
+
+### 0.24.17 (built on 2026-12-06, by the main session with one builder; uncommitted when this was written)
+
+*The user, 2026-12-06: "also in the new blocked checks view: I want to select checks there (multiple with CTRL)
+and have a release button (cheat release location) with double check if I want to."*
+
+- [x] Which checks a release takes (`BlockedPicture.toRelease`, tested): the kept boxes with a name that aren't
+  checked, each once, in the picture's order; kept items count for nothing
+- [x] The button "Release N checks" at the picture's line in the card and in the heading over the window; it asks
+  once more there, naming each check with its slot (eight at most, the rest counted) and that it is a cheat logged
+  with the viewer's name and shown in the live feed; then one location cheat per check, one after the other, on
+  the viewer's path (a Session-Manager's or support's), stopped at the first failure; a line says how it went
+- [x] The slot goes by its number: the picture knows a slot by the name shown, which may be an alias. The
+  builder's first answer to that guessed the game server's name from the slot's open checks; the main session had
+  it taken out (a cheat must not land on a guessed slot). `CheatRequest.number` instead: the tracker takes the
+  name the game server knows from the number (`bySlotNumber`, tested); the cheats' section sends names as before
+- [x] By the main session after the first try in the browser: asked again at once, the lookup still gave the answer
+  from before (the tracker hears of a check a moment later). The release now looks for the last released check
+  among its slot's open checks (every 0.4 s, 6 s at most) before it asks again; the picture and its size (card or
+  window) stay through that answer
+- [x] Tried: shared tests 212, server tests 303, the web app compiles. In the demo from the tree in a browser: a
+  slot given an alias, its check kept, the button, the question, released: the cheat's log and the game server's
+  command name the real slot, the check is gone from its open ones; three checks of three slots kept with Ctrl in
+  a large picture over the window, released together: all three in the cheats' log, the outcome line, the picture
+  renewed in place (two copies fewer to come), the window kept
+- [ ] Not seen: support's view, a release that fails on the way, the page's real full screen, a real session

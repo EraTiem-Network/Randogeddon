@@ -209,6 +209,16 @@ class BlockedPicture(
   }
 
   /**
+   * The checks a release takes (since 0.24.17) of what is kept ([kept]: keys, [keys]): those of the kept boxes that have
+   * a name and aren't checked already (reachable, blocked and unknown ones are taken), each once (the same check of the
+   * same slot can stand in several boxes), in the picture's order. Kept items count for nothing.
+   */
+  fun toRelease(kept: Set<String>): List<PictureCheck> =
+    boxes.filter { it.key in kept && it.state != BlockedState.CHECKED }
+      .mapNotNull { box -> box.check?.let { PictureCheck(box.slot, box.slotName, it) } }
+      .distinct()
+
+  /**
    * What [box]'s items are to it where its lines part (it waits for two items or more drawn): one of them is enough
    * ([BlockedBy.ANY], "one of") or all are needed ([BlockedBy.ALL], "all of"); `null`: no such point.
    */
@@ -217,6 +227,12 @@ class BlockedPicture(
     return by.takeIf { (it == BlockedBy.ANY || it == BlockedBy.ALL) && waits[box].size >= 2 }
   }
 }
+
+/**
+ * A check a release takes ([BlockedPicture.toRelease]): its slot ([slot], its number; [slotName], its name as the
+ * dashboard shows it) and its name ([check]).
+ */
+data class PictureCheck(val slot: Int, val slotName: String, val check: String)
 
 /** A box ([item] false) or an item's pill, by its index. */
 data class PictureSpot(val item: Boolean, val index: Int)

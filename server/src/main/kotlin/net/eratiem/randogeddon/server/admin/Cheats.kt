@@ -165,6 +165,17 @@ internal fun cheatText(admin: String, action: CheatAction, slot: String, value: 
 }
 
 /**
+ * [request] with its slot by the name the game server knows: where it names the slot by its number
+ * ([CheatRequest.number]), the name [nameOf] gives for that number ([CheatRequest.slot] only said what was shown, an
+ * alias perhaps); a [SessionProblem] where there is no such slot, as for an unknown name. Without a number, as it is.
+ */
+internal inline fun bySlotNumber(request: CheatRequest, nameOf: (Int) -> String?): CheatRequest {
+  val number = request.number ?: return request
+  val name = nameOf(number) ?: throw SessionProblem(HttpStatusCode.BadRequest, Problem.NO_SLOT, "slot" to number)
+  return request.copy(slot = name)
+}
+
+/**
  * Cheats from the admin panel: items, checks, release and collect, and free hints if the session allows them. They
  * go to the session's server console; every one is logged with the admin's name and shown in its live feed. A hint
  * names one place: a location not hinted yet, or one copy of an item that is neither checked nor hinted (with its
@@ -337,11 +348,13 @@ class Cheats(
 
   /**
    * [byRole]: `administrator`, `manager` or `support`; the log and the feed say so. [freeHints]: hints without the
-   * session's cheat hints (support gives them).
+   * session's cheat hints (support gives them). [asked]'s slot by its number where it names one ([bySlotNumber]).
    */
-  suspend fun run(id: String, request: CheatRequest, admin: String, byRole: String = "administrator", freeHints: Boolean = false) {
+  suspend fun run(id: String, asked: CheatRequest, admin: String, byRole: String = "administrator", freeHints: Boolean = false) {
     val session = sessions.require(id)
     val tracker = session.tracker
+    // The slot by the name the game server knows, before anything looks at it
+    val request = bySlotNumber(asked) { number -> tracker.read { slotName(number) } }
     if (session.finished) throw SessionProblem(HttpStatusCode.Conflict, Problem.SESSION_FINISHED)
     if (request.action in HINTS && !freeHints && session.options?.cheatHints != true) {
       throw SessionProblem(HttpStatusCode.Forbidden, Problem.NO_CHEAT_HINTS)

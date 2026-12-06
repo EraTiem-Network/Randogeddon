@@ -4,6 +4,7 @@ import kotlinx.coroutines.runBlocking
 import net.eratiem.randogeddon.database.DatabaseConfig
 import net.eratiem.randogeddon.server.config.TrackerConfig
 import net.eratiem.randogeddon.shared.CheatAction
+import net.eratiem.randogeddon.shared.CheatRequest
 import net.eratiem.randogeddon.shared.HintDetail
 import net.eratiem.randogeddon.shared.HintPick
 import net.eratiem.randogeddon.shared.Problem
@@ -215,6 +216,35 @@ class CheatsTest {
     assertEquals("Hint: the key to Carol and Dave is somewhere in Bob's world.", keyHintLine(listOf("Carol", "Dave"), "Bob"))
     val line = keyHintLine(listOf("Carol\n/release Ann"), "Bob\r\n")
     assertTrue(line.startsWith("Hint: ") && line.none { it.isISOControl() })
+  }
+
+  /** The game server's names by slot number: Bob plays as Bobby (his alias). */
+  private val names = mapOf(1 to "Alice", 2 to "Bob")
+
+  @Test
+  fun `a slot named by its number goes by the game server's name, not the alias shown`() {
+    val asked = CheatRequest(CheatAction.LOCATION, "Bobby", "Old Well", number = 2)
+    val request = bySlotNumber(asked) { names[it] }
+    assertEquals(asked.copy(slot = "Bob"), request)
+    // The command and the log's and feed's line as for Bob asked by his name
+    val byName = CheatRequest(CheatAction.LOCATION, "Bob", "Old Well")
+    assertEquals(cheatCommand(byName.action, byName.slot, byName.value), cheatCommand(request.action, request.slot, request.value))
+    assertEquals("/send_location \"Bob\" \"Old Well\"", cheatCommand(request.action, request.slot, request.value))
+    assertEquals("Ada checked Old Well in Bob", cheatText("Ada", request.action, request.slot, request.value))
+    // The number wins over another slot's name
+    assertEquals("Bob", bySlotNumber(CheatRequest(CheatAction.LOCATION, "Alice", "Old Well", number = 2)) { names[it] }.slot)
+  }
+
+  @Test
+  fun `a slot number that names no slot is refused as an unknown slot`() {
+    val refused = assertFailsWith<SessionProblem> {
+      bySlotNumber(CheatRequest(CheatAction.LOCATION, "Bobby", "Old Well", number = 9)) { names[it] }
+    }
+    assertEquals(Problem.NO_SLOT, refused.refusal.problem)
+    assertEquals("9", refused.refusal.args["slot"])
+    // Without a number the request is as it was, whatever its name
+    val plain = CheatRequest(CheatAction.LOCATION, "Bobby", "Old Well")
+    assertEquals(plain, bySlotNumber(plain) { error("not asked") })
   }
 
   @Test

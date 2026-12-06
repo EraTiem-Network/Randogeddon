@@ -243,6 +243,19 @@ interface SessionAdminTexts {
   val blockedBoxUnclear: String
   val blockedBoxNever: String
   val blockedBoxMoreBesides: String
+  /**
+   * Releasing the checks kept in the picture (since 0.24.17), each by the cheat that checks a location: the button with
+   * their count [n], its label while they are released, the question before ([checks]: the first ones as "slot · check",
+   * [blockedReleaseMore] after them; [support]: the session's support asks), its yes, and how it went: all [n] released,
+   * or [done] of [n] before [check] of [slot] failed with the server's [message] (the rest not tried).
+   */
+  fun blockedRelease(n: Int): String
+  val blockedReleasing: String
+  fun blockedReleaseConfirm(n: Int, checks: String, support: Boolean): String
+  fun blockedReleaseMore(n: Int): String
+  val blockedReleaseYes: String
+  fun blockedReleased(n: Int): String
+  fun blockedReleaseFailed(done: Int, n: Int, slot: String, check: String, message: String): String
   /** The session's hosted Minecraft servers (Minecraft Dig): each one's state, start and stop, its log (Administrators). */
   val minecraftSection: String
   val minecraftSectionSubtitle: String
@@ -576,7 +589,8 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val blockedPictureTip = "Each step of the chain is a column; a slot's checks sit together in its panel, " +
     "the items between the columns. Green: a slot can reach it now. The pointer on a check or an item shows its way; " +
     "a click keeps it, a click on another shows that one instead, with Ctrl (or Command) a click adds it or takes it " +
-    "out, a click into empty space lets go. Drag to move the picture, the wheel zooms."
+    "out, a click into empty space lets go. The kept checks can be released by the button beside this: each is checked " +
+    "by the cheat that checks a location. Drag to move the picture, the wheel zooms."
   override val blockedFit = "Show the whole picture"
   override val blockedOneOf = "one of"
   override val blockedAllOf = "all of"
@@ -590,6 +604,17 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val blockedBoxUnclear = "several ways, no single item"
   override val blockedBoxNever = "never reached"
   override val blockedBoxMoreBesides = "all of these and more besides"
+  override fun blockedRelease(n: Int) = if (n == 1) "Release 1 check" else "Release $n checks"
+  override val blockedReleasing = "Releasing…"
+  override fun blockedReleaseConfirm(n: Int, checks: String, support: Boolean) =
+    (if (n == 1) "Release 1 check: $checks. It counts" else "Release $n checks: $checks. Each counts") +
+      " as checked, its item goes to whoever it belongs to; ${if (support) "your help as support" else "a cheat"}, " +
+      "logged with your name and shown in the live feed. Release ${if (n == 1) "it" else "them"}?"
+  override fun blockedReleaseMore(n: Int) = "and $n more"
+  override val blockedReleaseYes = "Release"
+  override fun blockedReleased(n: Int) = if (n == 1) "Released: 1 check counts as checked." else "Released: $n checks count as checked."
+  override fun blockedReleaseFailed(done: Int, n: Int, slot: String, check: String, message: String) =
+    "Released $done of $n ${if (n == 1) "check" else "checks"}, then $slot · $check failed: $message"
   override val minecraftSection = "Minecraft"
   override val minecraftSectionSubtitle = "the Minecraft Dig slots' servers, reached through Randogeddon Bridge"
   override fun minecraftState(status: MinecraftStatus, players: String) = when (status) {
@@ -949,8 +974,9 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val blockedPictureTip = "Jeder Schritt der Kette ist eine Spalte; die Checks eines Slots stehen zusammen in " +
     "seinem Kasten, die Items zwischen den Spalten. Grün: Ein Slot kann ihn jetzt erreichen. Der Zeiger auf einem Check " +
     "oder Item zeigt seinen Weg; ein Klick hält ihn fest, ein Klick auf einen anderen zeigt stattdessen diesen, mit " +
-    "Strg (oder Command) fügt ein Klick ihn hinzu oder nimmt ihn heraus, ein Klick ins Leere lässt los. Ziehen " +
-    "verschiebt das Bild, das Mausrad zoomt."
+    "Strg (oder Command) fügt ein Klick ihn hinzu oder nimmt ihn heraus, ein Klick ins Leere lässt los. Die " +
+    "festgehaltenen Checks lassen sich mit dem Knopf daneben freigeben: Jeder wird mit dem Cheat gecheckt, der einen " +
+    "Ort checkt. Ziehen verschiebt das Bild, das Mausrad zoomt."
   override val blockedFit = "Ganzes Bild zeigen"
   override val blockedOneOf = "eins davon"
   override val blockedAllOf = "alle davon"
@@ -964,6 +990,17 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val blockedBoxUnclear = "mehrere Wege, keins allein"
   override val blockedBoxNever = "wird nie erreicht"
   override val blockedBoxMoreBesides = "alle davon und noch mehr"
+  override fun blockedRelease(n: Int) = if (n == 1) "1 Check freigeben" else "$n Checks freigeben"
+  override val blockedReleasing = "Wird freigegeben…"
+  override fun blockedReleaseConfirm(n: Int, checks: String, support: Boolean) =
+    (if (n == 1) "1 Check freigeben: $checks. Er gilt" else "$n Checks freigeben: $checks. Jeder gilt") +
+      " als gecheckt, sein Item geht an den, dem es gehört; ${if (support) "deine Hilfe als Support" else "ein Cheat"}, " +
+      "mit deinem Namen protokolliert und im Live-Feed gezeigt. Freigeben?"
+  override fun blockedReleaseMore(n: Int) = "und $n weitere"
+  override val blockedReleaseYes = "Freigeben"
+  override fun blockedReleased(n: Int) = if (n == 1) "Freigegeben: 1 Check gilt als gecheckt." else "Freigegeben: $n Checks gelten als gecheckt."
+  override fun blockedReleaseFailed(done: Int, n: Int, slot: String, check: String, message: String) =
+    "$done von $n ${if (n == 1) "Check" else "Checks"} freigegeben, dann schlug $slot · $check fehl: $message"
   override val minecraftSection = "Minecraft"
   override val minecraftSectionSubtitle = "die Server der Minecraft-Dig-Slots, erreichbar über Randogeddon Bridge"
   override fun minecraftState(status: MinecraftStatus, players: String) = when (status) {
