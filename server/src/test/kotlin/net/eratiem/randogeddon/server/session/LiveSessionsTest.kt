@@ -2,6 +2,9 @@ package net.eratiem.randogeddon.server.session
 
 import net.eratiem.randogeddon.database.SessionSetup
 import net.eratiem.randogeddon.database.User
+import net.eratiem.randogeddon.server.ap.trackerServerUrl
+import net.eratiem.randogeddon.shared.OWN_CONNECTION_PATH
+import java.net.URI
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -32,6 +35,12 @@ class LiveSessionsTest {
     assertEquals(null, personIn(setup(null), bob, archived))
     // With members of its own: by them
     assertEquals(null, personIn(setup(null, mapOf(bob.id to "Bob")), alice, archived))
+  }
+
+  @Test
+  fun `the tracker reaches MultiServer on the path of Randogeddon's own connections, which it doesn't announce`() {
+    assertEquals("ws://gateway:38281$OWN_CONNECTION_PATH", trackerServerUrl("gateway", 38281))
+    assertEquals(OWN_CONNECTION_PATH, URI(trackerServerUrl("gateway", 38281)).path)
   }
 
   @Test

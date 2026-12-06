@@ -36,6 +36,7 @@ import net.eratiem.randogeddon.server.admin.SessionProblem
 import net.eratiem.randogeddon.server.admin.cheatCommand
 import net.eratiem.randogeddon.server.ap.TrackerService
 import net.eratiem.randogeddon.server.ap.trackerClient
+import net.eratiem.randogeddon.server.ap.trackerServerUrl
 import net.eratiem.randogeddon.server.config.TrackerConfig
 import net.eratiem.randogeddon.server.state.LOCK_GAMES
 import net.eratiem.randogeddon.server.util.logger
@@ -88,7 +89,7 @@ class LiveSession(
   val roomJson: Path = config.dataDir.resolve("sessions").resolve(id).resolve("room.json")
 
   val tracker = TrackerService(archives.history(id), roomJson, id, events, snapshots, http, { server?.roomPassword }) {
-    server?.port?.let { "ws://${config.gatewayHost}:$it" }
+    server?.port?.let { trackerServerUrl(config.gatewayHost, it) }
   }
 
   /**

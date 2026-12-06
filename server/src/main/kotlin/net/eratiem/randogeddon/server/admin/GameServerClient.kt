@@ -46,6 +46,8 @@ import net.eratiem.randogeddon.shared.MinecraftServers
 import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableRequest
 import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemRequest
 import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PopTrackerReport
@@ -74,7 +76,10 @@ private const val POPTRACKER_TIMEOUT_MS = 5_000L
 /** How long the gateway is given to hear of changed locks ([GameServerClient.locksChanged]). */
 private const val LOCKS_TIMEOUT_MS = 5_000L
 
-/** How long the gateway is given to say what blocks a check ([GameServerClient.blocked]): the logic may take 25 s. */
+/**
+ * How long the gateway is given to say what blocks a check or where an item lies ([GameServerClient.blocked],
+ * [GameServerClient.blockedItem]): the logic may take 25 s.
+ */
 private const val BLOCKED_TIMEOUT_MS = 40_000L
 
 /** The gateway didn't answer as expected; [status] for the admin panel (502 when it can't be reached at all). */
@@ -228,16 +233,30 @@ class GameServerClient(private val config: TrackerConfig) : GameIconGateway {
    * found); `null`: it has no running logic or no answer for that slot (404), or the gateway can't be reached or didn't
    * answer in time. Given [BLOCKED_TIMEOUT_MS]: an answer may take 25 seconds.
    */
-  suspend fun blocked(id: String, request: BlockedRequest): BlockedCheck? {
+  suspend fun blocked(id: String, request: BlockedRequest): BlockedCheck? =
+    logicQuestion("${session(id)}/logic/blocked", BlockedRequest.serializer(), request, BlockedCheck.serializer())
+
+  /**
+   * Where an item still lies and what blocks those checks, as session [id]'s logic works it out ([request]: the item,
+   * every slot's state, the keys found); `null` as for [blocked], with the same time given.
+   */
+  suspend fun blockedItem(id: String, request: BlockedItemRequest): BlockedItemFound? =
+    logicQuestion("${session(id)}/logic/blocked-item", BlockedItemRequest.serializer(), request, BlockedItemFound.serializer())
+
+  /**
+   * [asked] posted to the logic's [url], its answer read with [answer]; `null`: none (404: no running logic or no answer
+   * for that slot), or the gateway can't be reached or didn't answer in [BLOCKED_TIMEOUT_MS].
+   */
+  private suspend fun <Q, A> logicQuestion(url: String, question: KSerializer<Q>, asked: Q, answer: KSerializer<A>): A? {
     val response = try {
-      request { postJson("${session(id)}/logic/blocked", BlockedRequest.serializer(), request, timeoutMs = BLOCKED_TIMEOUT_MS) }
+      request { postJson(url, question, asked, timeoutMs = BLOCKED_TIMEOUT_MS) }
     } catch (e: GameServerUnavailable) {
       return null
     }
     return when {
       response.status == HttpStatusCode.NotFound -> null
       response.status.isSuccess() ->
-        runCatching { ApiJson.decodeFromString(BlockedCheck.serializer(), response.bodyAsText()) }.getOrElse { unexpected(response) }
+        runCatching { ApiJson.decodeFromString(answer, response.bodyAsText()) }.getOrElse { unexpected(response) }
       else -> unexpected(response)
     }
   }

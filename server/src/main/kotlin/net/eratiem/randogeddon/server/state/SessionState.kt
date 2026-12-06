@@ -30,6 +30,8 @@ import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.AvailableSlot
 import net.eratiem.randogeddon.shared.BlockedCheck
 import net.eratiem.randogeddon.shared.BlockedItem
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedNeed
 import net.eratiem.randogeddon.shared.BlockedStep
 import net.eratiem.randogeddon.shared.CheatAction
@@ -430,6 +432,16 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     players[slot]?.let { p -> (p.missing + p.checked).firstOrNull { locationName(it, slot) == name } }
 
   /**
+   * The names of [slot]'s game's items, as the data package has them (the cheats' names, [cheatNames]); `null`: no such
+   * slot. Empty until the data package came.
+   */
+  fun itemNamesOf(slot: Int): Collection<String>? = players[slot]?.let { p -> itemNames[p.game]?.values.orEmpty() }
+
+  /** [slot]'s game's item named [name] ([itemNamesOf]); `null`: it has none of that name (or there is no such slot). */
+  fun itemId(slot: Int, name: String): Long? =
+    players[slot]?.let { p -> itemNames[p.game]?.entries?.firstOrNull { it.value == name }?.key }
+
+  /**
    * The logic's [check] of what blocks a check, by names: each check's slot by its name (as the dashboard names it, a
    * lock slot too) and game, its location's name only where [checks] asks for them (the check asked about, [top],
    * always); each item by its name in its own slot ([BlockedItem.player]: a key of the lock slot by the worlds it opens,
@@ -442,18 +454,32 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     location = locationName(check.location, check.slot).takeIf { checks || top },
     state = check.state,
     by = check.by,
-    needs = check.needs.map { need ->
-      BlockedNeed(
-        item = displayItemName(need.item, need.player),
-        flags = itemFlags(need.item, need.player, need.at),
-        playerName = playerName(need.player),
-        at = need.at.map { blockedStep(it, checks, top = false) },
-        copies = need.copies,
-      )
-    },
+    needs = check.needs.map { blockedNeed(it, checks) },
     more = check.more,
     enough = check.enough,
     note = check.note,
+  )
+
+  /**
+   * The logic's [found] about where an item of [slot] still lies, by names: [slot] by its name and game, the item and
+   * the checks that hold its copies as in [blockedStep] (none of them is the check asked about: their names only where
+   * [checks] asks for them).
+   */
+  fun blockedItemStep(slot: Int, found: BlockedItemFound, checks: Boolean): BlockedItemStep = BlockedItemStep(
+    slot = slot,
+    slotName = playerName(slot),
+    game = gameOf(slot).orEmpty(),
+    need = blockedNeed(found.item, checks),
+    placed = found.placed,
+  )
+
+  /** [need] by names, for [blockedStep] and [blockedItemStep]: its places' checks named only where [checks] asks for them. */
+  private fun blockedNeed(need: BlockedItem, checks: Boolean): BlockedNeed = BlockedNeed(
+    item = displayItemName(need.item, need.player),
+    flags = itemFlags(need.item, need.player, need.at),
+    playerName = playerName(need.player),
+    at = need.at.map { blockedStep(it, checks, top = false) },
+    copies = need.copies,
   )
 
   /**
