@@ -183,11 +183,21 @@ http:
   each (cut at 300 characters; the run's key shows as `***`). The reasons: "its connection ended (Ping timeout)" (it
   didn't answer the gateway's ping for 2 minutes), "it closed its connection", "the game server closed the
   connection", "no report since it connected", "no report for N s" (it reported, then wrote no state for 2 minutes),
-  "it ended by itself (exit code X)", "it didn't start". A large count of others, or of `RG-ITEMS`, is a run that
-  floods its output. The slot's next run waits 1, 2, 4, 8, 16, then 30 minutes; the count starts anew after a run
+  "it ended by itself (exit code X)", "it didn't start", "it asked a question on its console (nobody answers
+  there)" (since 0.24.15: ended at that line; the last lines hold the question). A large count of others, or of
+  `RG-ITEMS`, is a run that floods its output. The slot's next run waits 1, 2, 4, 8, 16, then 30 minutes; the count starts anew after a run
   that worked for 10 minutes, with another pack or variant, or after an hour without a failure. No warning: the
   gateway ended the run itself (nobody asked for it for a while, the game server sleeps, room for another slot's, a
   new pack).
+- **PopTracker and the internet (since 0.24.15):** PopTracker asks the internet for its community pack list and
+  each pack's updates at every start, which can't be turned off, and asks on its console where it finds an update
+  (or where a pack's own update address is on a host it doesn't trust): a question nobody answers, asked again
+  without end (seen on the running session with 0.24.14: 80.5 million lines in two minutes). So its processes are
+  started with `SSL_CERT_FILE` and `SSL_CERT_DIR` naming a path that doesn't exist (`/nonexistent`): no HTTPS
+  request gets through (`HTTP: SSL handshake failed` and `Nowhere to check for updates of <pack>` in its output,
+  which is as it should be), and its one connection, to the gateway on `127.0.0.1`, needs none. The copy it runs on
+  (`data/poptracker/packs/<pack>~<variant>~r<reader>~c<copy>`) has no `versions_url`. A newer version of a pack is
+  never fetched by itself: upload it in the admin panel.
 - **The gateway's two users:** the gateway is uid 1000 and owns `data/`; Archipelago's processes (the game servers,
   generations, APWorld code) are uid 1100 and get only the session folders, which the gateway gives to group 1100
   at each start (the host needs no group of that number). Its container starts as root with `cap_add: [SETUID,

@@ -254,9 +254,12 @@ RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
 
 # PopTracker (https://github.com/black-sliver/PopTracker, GPL-3.0-only), pinned: its Linux release for the packs' own
 # logic (gateway/.../PopTrackers.kt) and its full source beside it, which the GPL asks to be offered with the program
-# (/opt/poptracker/source/). Run as a program of its own, unchanged; nothing of it is linked to the gateway. Its
-# certificate bundle is removed: it asks the internet for pack lists and updates at every start (not to be turned
-# off), which then can't be read. The release is built on Ubuntu 22.04 (glibc 2.35), so Debian 12's glibc runs it.
+# (/opt/poptracker/source/). Run as a program of its own, unchanged; nothing of it is linked to the gateway. It asks
+# the internet for its pack list and each pack's updates at every start (not to be turned off), and asks on its console
+# where it finds one, without end. Its own certificate bundle is removed, but that alone doesn't stop it: it then takes
+# the system's. Its environment does (SSL_CERT_FILE and SSL_CERT_DIR naming nothing, set where the gateway starts it:
+# startPopTracker in PopTrackers.kt), so no list can be read. The release is built on Ubuntu 22.04 (glibc 2.35), so
+# Debian 12's glibc runs it.
 FROM archipelago AS poptracker
 ADD --checksum=sha256:497c0e18211a5326f1dc82a1908865798e1271a6c0a654ba0337d1ddbf200954 \
     https://github.com/black-sliver/PopTracker/releases/download/v0.36.0/poptracker_0-36-0_ubuntu-22-04-x86_64.tar.xz /tmp/poptracker.tar.xz

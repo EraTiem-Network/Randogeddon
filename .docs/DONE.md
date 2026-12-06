@@ -2496,5 +2496,50 @@ we created. (use fable for designs)", and after both were built: "can wen includ
   0.6 seconds, the 404s), our own connections "not sent". The section itself was seen in a browser on the demo of the
   working copy (the same code): the switch, the list, the picture, hover, click, Ctrl, drag, wheel, fit, the text
   view, every way, no console errors
-- [ ] Not seen: a player's real text client beside it (the game server's log was read instead); the looping pack's
-  PopTracker with the new patience (only on live, after the switch)
+- [ ] Not seen: a player's real text client beside it (the game server's log was read instead)
+- [x] 0.24.14 released on 2026-12-06 (the user: "merged, also update live then"; pull request #58): the signed tag
+  on the merge, the images and the bridge's builds published, the audit clean, the pre-release on the forge and on
+  GitHub. The published images ran in the local demo (its game port on 38291 in the demo's copy: another program on
+  this machine held 38281): 14 connections of our own "not sent", the simulated players and their own tracker
+  connections announced, an item's lookup answered on the native images with its 404s, no errors in the services'
+  logs. A lookup took 0.01 to 13 seconds there, in the demo's first minutes (0.01 to 0.6 from the tree before;
+  the main session's guess: early on nearly every check is blocked, so the chains are long)
+- [x] 0.24.14 live on 2026-12-06 at 17:15 UTC (three slots were connected, asked again, the user chose "Switch
+  now"): the database dumped before, the schema unchanged (30), the services healthy, the health check 200, no
+  errors in their logs; the three players were back within seconds, the logic running half a minute later. In the
+  game server's log 39 connections of our own "not sent" in the first minutes; announced with a tracker's tags
+  were only three connections that came in before any PopTracker of ours was started (the players' own trackers,
+  as meant)
+- [x] Why the one slot's PopTracker hangs, read on live after the switch: it ran 2 minutes, reported state three
+  times and items once, then failed with "no report for 120 s" (failure 1, 60 seconds), and its output said why:
+  80.5 million lines (2.8 GB) in those two minutes, the same question over and over: a pack update to a newer
+  version is available, download it, "y/n:". PopTracker 0.36.0 looks every loaded pack up in its community pack
+  list on the internet by the pack's ID, whatever the manifest says (taking `versions_url` out of the copy, as
+  the gateway does, doesn't stop it, and `check_for_updates` is only about PopTracker itself); with no dialog
+  program in the image the question goes to the console, where nobody answers and it is asked again at once. Its
+  place among the eight went to another slot's PopTracker. The fix is 0.24.15 (in TODO.md)
+
+### 0.24.15 (built on 2026-12-06, by the main session with one builder; uncommitted when this was written)
+
+*Found on live after 0.24.14's switch (above); the user's report behind it, on 2026-12-06: "somehow clients get
+notified, because of poptracker".*
+
+- [x] Tried in the image with a made-up pack that carries a listed pack's ID and an old version: the question
+  without end as on live (2.5 GB in 20 seconds); with `SSL_CERT_FILE` and `SSL_CERT_DIR` naming nothing the list
+  can't be read and nothing is asked; a pack's own `versions_url` on a host PopTracker doesn't trust asks "Load
+  update information from ...?" in the same loop, certificates or not. Read in PopTracker 0.36.0's source (the
+  archive in the image, and upstream): the lookup has no switch, the removed certificate bundle falls back to the
+  system's, the console questions are tinyfiledialogs' (`y/n:`, `[O]kay/[C]ancel:`, `[Y]es/[N]o/[C]ancel:`)
+- [x] PopTracker's processes get no certificates (`popTrackerEnvironment`); the image's comment corrected
+- [x] The copy's manifest loses its `versions_url` also with a byte order mark; the copies have a revision of their
+  own (`~c2`) and are written anew once, without the packs being prepared again
+- [x] A run that asks on its console is ended at that line by its reading thread and counted as failed with its
+  last lines
+- [x] Tests: gateway 289 (1 skipped). One expected text in a new test was wrong (a comma for a colon), corrected by
+  the main session. In the demo from the tree: the made-up pack with the listed ID, a byte order mark and an
+  untrusted update address uploaded and in use; two PopTrackers on it ran on at 2 % of a core with no failure
+  (past the two minutes after which the same pack failed on live), their environment as meant, the copy
+  `...~r5~c2` without `versions_url` and without the mark, `/nonexistent` not there in the image, no errors in the
+  gateway's log
+- [ ] Not seen: a run ended for a console question with the real PopTracker (a stand-in process in the test); the
+  real pack on live

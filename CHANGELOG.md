@@ -9,6 +9,28 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.15: A PopTracker asks nothing on its console any more: no pack update question without end
+No schema change. Only the gateway changed. At its first start each tracker pack's copy for PopTracker is written
+anew once (`PopTracker's copy of variant ... written` in its log); the packs themselves aren't prepared again.
+
+Fixed:
+- A slot's PopTracker no longer hangs on a pack update. PopTracker looks every pack up in its public community pack
+  list by the pack's ID, at every start, whatever the pack's manifest says, and where it finds a newer version it
+  asks whether to download it. Without a dialog program it asks on its console, where nobody answers, and asks again
+  at once, without end: on the running session one slot's PopTracker wrote 80.5 million lines in two minutes and
+  reported nothing more (0.24.14 made that run fail and wait, and its output said why). PopTracker's processes now
+  get no certificates (`SSL_CERT_FILE` and `SSL_CERT_DIR` naming nothing), so no list and no update can be read and
+  nothing is asked; it needs none, its one connection goes to the gateway. The image had its own certificate bundle
+  removed for that, but PopTracker then took the system's.
+- A pack's copy for PopTracker loses its manifest's `versions_url` also where the manifest starts with a byte order
+  mark. Such a manifest was left as it was, and an update address on a host PopTracker doesn't trust leads to the
+  same question without end ("Load update information from ...?").
+
+Added:
+- A PopTracker that asks a question on its console even so (`y/n:`, `[O]kay/[C]ancel:`, `[Y]es/[N]o/[C]ancel:`) is
+  ended at that line and counts as failed: `PopTracker for <session>/<slot> failed (failure N in a row): it asked a
+  question on its console (nobody answers there)`, with its last lines, which hold the question, and the usual wait.
+
 ### 0.24.14: Our own connections aren't announced in the players' clients; a PopTracker that keeps failing waits; Blocked check for a check or an item, as a picture
 No schema change. The web app, the tracker and the gateway belong together: the tracker connects to the game servers
 on a path of its own, which only this gateway's game servers know (with an older gateway its connections are still
