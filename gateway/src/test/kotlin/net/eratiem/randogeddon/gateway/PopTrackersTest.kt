@@ -2,6 +2,7 @@ package net.eratiem.randogeddon.gateway
 
 import java.nio.file.Files
 import java.nio.file.Path
+import java.util.Collections
 import kotlin.io.path.exists
 import kotlin.io.path.readText
 import kotlin.io.path.writeText
@@ -234,22 +235,51 @@ class PopTrackersTest {
 
   private val launch = PopTrackerLaunch("s", "Link", "meadow-1", dir.resolve("pack"), "v", "1")
 
-  private class Fixture(val trackers: PopTrackers, val started: MutableList<List<String>>, var now: Long)
+  /** A stand-in PopTracker: how [fixture]'s are started, its runs' commands ([started]), its clock, its warnings. */
+  private class Fixture(
+    val trackers: PopTrackers, val started: MutableList<List<String>>, var now: Long, val warnings: MutableList<String>,
+  )
 
   private fun fixture(atOnce: Int = 2, start: ((List<String>, Path) -> Process)? = null): Fixture {
     val started = mutableListOf<List<String>>()
+    val warnings = Collections.synchronizedList(mutableListOf<String>())
     lateinit var fixture: Fixture
     val lines = start ?: standIn("""RG-STATE {"@A/B":[6,1,1]}""", """RG-TAB "Cave"""")
     val trackers = PopTrackers(
       PopTrackerConfig("/opt/poptracker/poptracker", atOnce = atOnce, idleMillis = 600_000), dir.resolve("homes"), { fixture.now },
-      entryUrl = { "ws://127.0.0.1:40999/poptracker/$it" },
+      entryUrl = { "ws://127.0.0.1:40999/poptracker/$it" }, warn = { warnings += it },
     ) { command, home ->
       started += command
       assertTrue(home.resolve(".config/PopTracker/PopTracker.json").readText().contains("\"check_for_updates\": false"))
       lines(command, home)
     }
-    fixture = Fixture(trackers, started, 1_000L)
+    fixture = Fixture(trackers, started, 1_000L, warnings)
     return fixture
+  }
+
+  /** [f]'s last run let in, connected, and reporting (its stand-in's state lines read since); its key. */
+  private fun connect(f: Fixture, key: String = "s/1", launch: PopTrackerLaunch = this.launch): String {
+    val secret = secretOf(f.started.last())
+    assertNotNull(f.trackers.enter(secret))
+    f.trackers.connected(secret)
+    waitFor { f.trackers.view(key, launch).status == PackLogicStatus.RUNNING }
+    assertEquals(PackLogicStatus.RUNNING, f.trackers.view(key, launch).status)
+    return secret
+  }
+
+  /**
+   * [f]'s clock moved on by [millis], a minute at a time, with [key]'s running stand-in's state lines read at each step
+   * (asked for by a viewer, or by the [background]): it keeps reporting through.
+   */
+  private fun pass(f: Fixture, millis: Long, key: String = "s/1", launch: PopTrackerLaunch = this.launch, background: Boolean = false) {
+    var left = millis
+    while (left > 0) {
+      val step = minOf(left, 60_000L)
+      f.now += step
+      left -= step
+      waitFor { f.trackers.view(key, launch, background).state?.updated == f.now }
+      assertEquals(f.now, f.trackers.view(key, launch, background).state?.updated)
+    }
   }
 
   @Test
@@ -283,8 +313,9 @@ class PopTrackersTest {
     assertEquals("Cave", view?.state?.tabs?.last())
     assertEquals("meadow-1", view?.pack)
     assertEquals(1, f.started.size)
-    // Its connection ends: so does the run, and its key with it; the next look starts it anew, with another key
-    f.trackers.left(secret)
+    // Its connection ends with its game server gone (not its failure): so does the run, and its key with it; the next
+    // look starts it anew, with another key
+    f.trackers.left(secret, null)
     assertEquals(0, f.trackers.running)
     assertNull(f.trackers.enter(secret))
     assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
@@ -421,17 +452,18 @@ class PopTrackersTest {
     f.now += 10
     f.trackers.connected(secret)
     waitFor { f.trackers.view("s/1", launch, background = true).status == PackLogicStatus.RUNNING }
-    f.now += 500_000
-    // The background goes on asking for s/1: it stays past its viewer's idle time
+    // The background goes on asking for s/1 (and it goes on reporting): it stays past its viewer's idle time
+    pass(f, 500_000, background = true)
     assertEquals(PackLogicStatus.RUNNING, f.trackers.view("s/1", launch, background = true).status)
     f.now += 100_001
     f.trackers.stopIdle()
     assertEquals(1, f.trackers.running)
     assertNull(f.trackers.enter(secretOf(f.started[1])))
-    // Nobody asks any more: it ends too
+    // Nobody asks any more: it ends too, as idle, not as failed
     f.now += 500_000
     f.trackers.stopIdle()
     assertEquals(0, f.trackers.running)
+    assertTrue(f.warnings.isEmpty(), "${f.warnings}")
   }
 
   @Test
@@ -465,6 +497,289 @@ class PopTrackersTest {
     // One that can't be started at all
     val broken = fixture(start = { _, _ -> error("no such program") })
     assertEquals(PackLogicStatus.FAILED, broken.trackers.view("s/1", launch).status)
+  }
+
+  @Test
+  fun `the wait after failures in a row doubles from a minute up to half an hour`() {
+    assertEquals(listOf(60_000L, 120_000L, 240_000L, 480_000L, 960_000L, 1_800_000L, 1_800_000L), (1..7).map(::retryWait))
+    assertEquals(RETRY_CAP_MILLIS, retryWait(1_000))
+  }
+
+  /** The last failure line of [f]'s log. */
+  private fun lastFailure(f: Fixture): String = f.warnings.toList().last { " failed (failure " in it }
+
+  /** The loop seen on the running server: started, connected, its connection ended 44 s later, again and again. */
+  @Test
+  fun `a connection that ends by itself again and again waits longer each time, for a viewer too`() {
+    val f = fixture()
+    for ((n, wait) in listOf(60_000L, 120_000L, 240_000L, 480_000L, 960_000L, 1_800_000L, 1_800_000L).withIndex()) {
+      assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+      assertEquals(n + 1, f.started.size)
+      val secret = secretOf(f.started.last())
+      assertNotNull(f.trackers.enter(secret))
+      f.now += 2_000
+      f.trackers.connected(secret)
+      f.now += 44_000
+      f.trackers.left(secret, "its connection ended (Ping timeout)")
+      assertEquals(0, f.trackers.running)
+      assertEquals(
+        "PopTracker for s/1 failed (failure ${n + 1} in a row): its connection ended (Ping timeout); " +
+          "tried again in ${wait / 1000} s at the earliest",
+        lastFailure(f),
+      )
+      // Nothing starts while it waits: not for a viewer, not for the background, nor at the idle sweep
+      f.now += wait - 1
+      f.trackers.stopIdle()
+      assertEquals(PackLogicStatus.FAILED, f.trackers.view("s/1", launch).status)
+      assertEquals(PackLogicStatus.FAILED, f.trackers.view("s/1", launch, background = true).status)
+      assertEquals(n + 1, f.started.size)
+      f.now += 1
+    }
+    assertEquals(7, f.warnings.count { " failed (failure " in it })
+    f.trackers.stopAll()
+  }
+
+  @Test
+  fun `a run that reported for ten minutes ends its slot's failures in a row, a shorter one doesn't`() {
+    val f = fixture()
+    // Two failures in a row
+    repeat(2) { n ->
+      f.trackers.view("s/1", launch)
+      f.trackers.left(secretOf(f.started.last()), "it closed its connection")
+      f.now += retryWait(n + 1)
+    }
+    // Nine minutes of reports, then its connection ends: the third in a row
+    f.trackers.view("s/1", launch)
+    var secret = connect(f)
+    pass(f, WORKED_MILLIS - 60_000)
+    f.trackers.left(secret, "its connection ended (Ping timeout)")
+    assertTrue("failure 3 in a row" in lastFailure(f) && "tried again in 240 s" in lastFailure(f), lastFailure(f))
+    // Ten minutes of reports: its failure is the first in a row
+    f.now += retryWait(3)
+    f.trackers.view("s/1", launch)
+    secret = connect(f)
+    pass(f, WORKED_MILLIS)
+    f.trackers.left(secret, "its connection ended (Ping timeout)")
+    assertTrue("failure 1 in a row" in lastFailure(f) && "tried again in 60 s" in lastFailure(f), lastFailure(f))
+    // One more, then one that worked and was stopped on purpose: the next failure is the first in a row again
+    f.now += retryWait(1)
+    f.trackers.view("s/1", launch)
+    f.trackers.left(secretOf(f.started.last()), "it closed its connection")
+    assertTrue("failure 2 in a row" in lastFailure(f), lastFailure(f))
+    f.now += retryWait(2)
+    f.trackers.view("s/1", launch)
+    connect(f)
+    pass(f, WORKED_MILLIS)
+    f.trackers.stop("s/1")
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    f.trackers.left(secretOf(f.started.last()), "it closed its connection")
+    assertTrue("failure 1 in a row" in lastFailure(f), lastFailure(f))
+    f.trackers.stopAll()
+  }
+
+  @Test
+  fun `a run the gateway ends itself, or whose game server went away, didn't fail`() {
+    val f = fixture(atOnce = 1)
+    fun last() = secretOf(f.started.last())
+    // Stopped, its connection's end coming after
+    f.trackers.view("s/1", launch)
+    var secret = last()
+    f.trackers.stop("s/1")
+    f.trackers.left(secret, "its connection ended (EOF)")
+    // Its game server went away, as the entry found
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    f.trackers.left(last(), null)
+    // Its session's runs ended (the game server ended or sleeps), the connection's end from the game server coming after
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    secret = last()
+    f.trackers.stopSession("s")
+    f.trackers.left(secret, "the game server closed the connection")
+    // Another launch for the slot
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    secret = last()
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch.copy(variant = "w")).status)
+    f.trackers.left(secret, "it closed its connection")
+    // Room made at the cap for another slot
+    secret = last()
+    f.now += BUSY_MILLIS
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/2", launch.copy(slot = "Zelda")).status)
+    f.trackers.left(secret, "it closed its connection")
+    // Not asked for any more
+    secret = last()
+    f.now += 600_001
+    f.trackers.stopIdle()
+    f.trackers.left(secret, "it closed its connection")
+    assertEquals(0, f.trackers.running)
+    // The gateway's stop
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    secret = last()
+    f.trackers.stopAll()
+    f.trackers.left(secret, "it closed its connection")
+    assertTrue(f.warnings.isEmpty(), "${f.warnings}")
+    assertEquals(7, f.started.size)
+    // Nothing waits
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    assertEquals(8, f.started.size)
+    f.trackers.stopAll()
+  }
+
+  @Test
+  fun `another pack, variant or preparation for the slot starts at once, the failures before not counted`() {
+    val f = fixture()
+    repeat(2) { n ->
+      f.trackers.view("s/1", launch)
+      f.trackers.left(secretOf(f.started.last()), "it closed its connection")
+      if (n == 0) f.now += retryWait(1)
+    }
+    assertEquals(PackLogicStatus.FAILED, f.trackers.view("s/1", launch).status)
+    // Another variant while it waits: started at once, and its own failure is its first
+    val other = launch.copy(variant = "w")
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", other).status)
+    assertEquals(3, f.started.size)
+    f.trackers.left(secretOf(f.started.last()), "it closed its connection")
+    assertTrue("failure 1 in a row" in lastFailure(f), lastFailure(f))
+    // The variant before again, while the other one waits: at once, its failures before forgotten
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch).status)
+    f.trackers.left(secretOf(f.started.last()), "it closed its connection")
+    assertTrue("failure 1 in a row" in lastFailure(f), lastFailure(f))
+    // Another preparation of the pack
+    assertEquals(PackLogicStatus.STARTING, f.trackers.view("s/1", launch.copy(stamp = "2")).status)
+    assertEquals(5, f.started.size)
+    f.trackers.stopAll()
+  }
+
+  @Test
+  fun `a slot's failures in a row are forgotten an hour after the last one, not before`() {
+    val f = fixture()
+    f.trackers.view("s/1", launch)
+    f.trackers.left(secretOf(f.started.last()), "it closed its connection")
+    f.now += FAILURES_KEPT_MILLIS
+    f.trackers.stopIdle()
+    f.trackers.view("s/1", launch)
+    f.trackers.left(secretOf(f.started.last()), "it closed its connection")
+    assertTrue("failure 2 in a row" in lastFailure(f), lastFailure(f))
+    f.now += FAILURES_KEPT_MILLIS + 1
+    f.trackers.stopIdle()
+    f.trackers.view("s/1", launch)
+    f.trackers.left(secretOf(f.started.last()), "it closed its connection")
+    assertTrue("failure 1 in a row" in lastFailure(f), lastFailure(f))
+    f.trackers.stopAll()
+  }
+
+  /** A stand-in that reports until [quiet] exists, then writes one line more and nothing after, running on (it hangs). */
+  private fun hanging(quiet: Path): (List<String>, Path) -> Process = { _, _ ->
+    val script = Files.createTempFile(dir, "pt", ".sh")
+    script.writeText(
+      "while [ ! -e '$quiet' ]; do printf '%s\\n' 'RG-STATE {\"@A/B\":[6,1,1]}'; sleep 0.05; done\n" +
+        "echo 'Lua: still busy'\nexec sleep 60\n",
+    )
+    ProcessBuilder("sh", script.toString()).redirectErrorStream(true).start()
+  }
+
+  @Test
+  fun `a run that reported and then fell silent for two minutes failed, at the next look or the idle sweep`() {
+    val quiet = dir.resolve("quiet")
+    val f = fixture(start = hanging(quiet))
+    f.trackers.view("s/1", launch)
+    connect(f)
+    quiet.writeText("")
+    Thread.sleep(300)
+    // Two minutes after its last report: still running, with that report
+    f.now += STALE_MILLIS
+    assertEquals(PackLogicStatus.RUNNING, f.trackers.view("s/1", launch).status)
+    f.now += 1
+    assertEquals(PackLogicStatus.FAILED, f.trackers.view("s/1", launch).status)
+    assertEquals(0, f.trackers.running)
+    assertTrue("failed (failure 1 in a row): no report for 120 s;" in f.warnings.first(), "${f.warnings}")
+    assertTrue("PopTracker for s/1 wrote: Lua: still busy" in f.warnings, "${f.warnings}")
+
+    val quieter = dir.resolve("quieter")
+    val g = fixture(start = hanging(quieter))
+    g.trackers.view("s/1", launch)
+    connect(g)
+    quieter.writeText("")
+    Thread.sleep(300)
+    g.now += STALE_MILLIS + 1
+    g.trackers.stopIdle()
+    assertEquals(0, g.trackers.running)
+    assertTrue("no report for 120 s" in g.warnings.first(), "${g.warnings}")
+    assertEquals(PackLogicStatus.FAILED, g.trackers.view("s/1", launch).status)
+  }
+
+  @Test
+  fun `a run's output keeps its last forty other lines, cut and without its key, and counts ours`() {
+    val secret = "Zq3-x_9".repeat(6) + "A"
+    val output = PopTrackerOutput(secret)
+    val written = mutableListOf<String>()
+    fun write(line: String) {
+      written += line
+      output.add(line)
+    }
+    write("""RG-STATE {"@A/B":[6,1,1]}""")
+    write("RG-ITEMS {}")
+    write("RG-ITEMS {}")
+    write("""RG-TAB "Cave"""")
+    write("""Loading locations from "locations/cave.json"...""")
+    for (i in 1..50) write("line $i")
+    write("--ap-host ws://127.0.0.1:40999/poptracker/$secret --ap-slot Link")
+    write("x".repeat(1_000))
+    write("bell\u0007 and escape\u001b[31m red")
+    val report = output.report("s/1")
+    assertEquals(
+      "PopTracker for s/1 wrote ${written.size} lines (${written.sumOf { it.length + 1L }} characters): 1 RG-STATE, 2 RG-ITEMS, " +
+        "1 RG-TAB, ${written.size - 4} others; the last 40 of those others:",
+      report.first(),
+    )
+    assertEquals(
+      (14..50).map { "line $it" } +
+        listOf("--ap-host ws://127.0.0.1:40999/poptracker/*** --ap-slot Link", "x".repeat(300) + "…", "bell? and escape?[31m red"),
+      report.drop(1).map { it.removePrefix("PopTracker for s/1 wrote: ") },
+    )
+    assertTrue(report.drop(1).all { it.startsWith("PopTracker for s/1 wrote: ") })
+    assertTrue(report.none { secret in it })
+    // The key wherever it starts within the kept part, also across the cut; one starting past the cut isn't kept at all
+    assertEquals("p".repeat(290) + "***…", keptLine("p".repeat(290) + secret + "tail".repeat(50), secret))
+    assertEquals("p".repeat(299) + "***…", keptLine("p".repeat(299) + secret + "t", secret))
+    assertEquals("p".repeat(300) + "…", keptLine("p".repeat(300) + secret, secret))
+    assertEquals("a *** b ***", keptLine("a $secret b $secret", secret))
+    assertEquals("short", keptLine("short", secret))
+    // Nothing written: the counts alone
+    assertEquals(
+      listOf("PopTracker for s/2 wrote 0 lines (0 characters): 0 RG-STATE, 0 RG-ITEMS, 0 RG-TAB, 0 others"),
+      PopTrackerOutput(secret).report("s/2"),
+    )
+  }
+
+  @Test
+  fun `a failed run's last lines go to the log without its key, a run ended on purpose logs nothing`() {
+    // PopTracker printing the address it connects to, with the run's key in it
+    val f = fixture(
+      start = { command, _ ->
+        val script = Files.createTempFile(dir, "pt", ".sh")
+        script.writeText(
+          "echo \"Connecting to \$1\"\n" +
+            "while true; do printf '%s\\n' 'RG-STATE {}' 'Error in scripts/logic.lua:12: attempt to index a nil value'; sleep 0.05; done\n",
+        )
+        ProcessBuilder("sh", script.toString(), command[command.indexOf("--ap-host") + 1]).redirectErrorStream(true).start()
+      },
+    )
+    f.trackers.view("s/1", launch)
+    Thread.sleep(300)
+    f.trackers.stop("s/1")
+    assertTrue(f.warnings.isEmpty(), "${f.warnings}")
+    f.trackers.view("s/1", launch)
+    val secret = secretOf(f.started.last())
+    Thread.sleep(300)
+    f.trackers.left(secret, "it closed its connection ($secret)")
+    val log = f.warnings.toList()
+    assertEquals(
+      "PopTracker for s/1 failed (failure 1 in a row): it closed its connection (***); tried again in 60 s at the earliest",
+      log[0],
+    )
+    assertTrue(Regex("""PopTracker for s/1 wrote \d+ lines \(\d+ characters\): [1-9]\d* RG-STATE, 0 RG-ITEMS, 0 RG-TAB, [1-9]\d* others; .*""").matches(log[1]), log[1])
+    assertEquals("PopTracker for s/1 wrote: Connecting to ws://127.0.0.1:40999/poptracker/***", log[2])
+    assertTrue(log.drop(3).all { it == "PopTracker for s/1 wrote: Error in scripts/logic.lua:12: attempt to index a nil value" }, "$log")
+    assertTrue(log.none { secret in it }, "$log")
   }
 
   @Test

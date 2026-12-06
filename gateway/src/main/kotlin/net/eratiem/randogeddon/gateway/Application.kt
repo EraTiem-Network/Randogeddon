@@ -245,7 +245,7 @@ fun main() {
             events.started(id, port(), room) { server.roomPassword }
             logic.serverRunning(id)
             // What a client needs before its Connect, for the next time it sleeps: only a Connect wakes it then
-            val url = "ws://localhost:${port()}"
+            val url = ownGameServerUrl(port())
             background.launch { KeptRoom.of(dir).capture(http, url, seedFile) }
           },
           onEnded = { _ ->
@@ -428,7 +428,8 @@ fun main() {
               }
               // The gateway listens before a player is in, so the tracker hears of this one too
               events.awaitListening(session.id)
-              "ws://localhost:$port"
+              // Nothing the player sent goes into it: MultiServer tells the clients of their joining as ever
+              playerGameServerUrl(port)
             },
             passwords = session.passwords::current, locked = session.passwords::locked, connections = connections,
             joined = { slot -> if (slot in rulesOf(session).hosted) null else session.joined() }, clients = session.clients,
@@ -459,7 +460,7 @@ fun main() {
             }
             popTrackerEntry(http, popTrackers, call.parameters["key"].orEmpty()) { id ->
               sessions.get(id)?.takeIf { it.server.state.status == GameServerStatus.RUNNING }?.let { session ->
-                session.port?.let { GameServerAddress("ws://localhost:$it", session.server.roomPassword) }
+                session.port?.let { GameServerAddress(ownGameServerUrl(it), session.server.roomPassword) }
               }
             }
           }

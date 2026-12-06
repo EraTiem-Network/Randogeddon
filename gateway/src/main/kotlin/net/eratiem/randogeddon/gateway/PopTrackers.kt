@@ -5,6 +5,7 @@ import java.nio.file.Files
 import java.nio.file.Path
 import java.nio.file.StandardCopyOption
 import java.security.SecureRandom
+import java.time.Duration
 import java.util.Base64
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicBoolean
@@ -52,8 +53,39 @@ class PopTrackerConfig(
 /** How long a run may take from its start until it connected and reported since: then it counts as failed. */
 internal const val START_MILLIS = 60_000L
 
-/** How long after a failed run the slot's next one starts at the earliest (a pack that can't run isn't started on and on). */
+/**
+ * How long after a failed run the slot's next one starts at the earliest, after its first failure in a row (a pack that
+ * can't run isn't started on and on); doubled after each further one, up to [RETRY_CAP_MILLIS] ([retryWait]).
+ */
 internal const val RETRY_MILLIS = 60_000L
+
+/** The longest a slot's next run waits after failures in a row ([retryWait]). */
+internal const val RETRY_CAP_MILLIS = 30 * 60_000L
+
+/**
+ * A run that connected, reported, and still reported this long after its start worked: when it ends (or at its own
+ * failure at the latest), its slot's failures in a row before it are forgotten.
+ */
+internal const val WORKED_MILLIS = 10 * 60_000L
+
+/**
+ * A slot's failures in a row are forgotten after this long without a new one ([PopTrackers.stopIdle]): longer than the
+ * longest wait and a run's [START_MILLIS] after it, so the run after the longest wait still counts on from them.
+ */
+internal const val FAILURES_KEPT_MILLIS = 2 * RETRY_CAP_MILLIS
+
+/**
+ * A run that reported but then wrote no state line for this long failed (it hangs: its last state would show as running
+ * for ever). Our Lua writes one at least every half minute (`QUIET_FRAMES` in randogeddon.lua): four of its quiet times.
+ */
+internal const val STALE_MILLIS = 2 * 60_000L
+
+/** How long a failed run's output is read on after it was ended, for its last lines in the log. */
+private const val DRAIN_MILLIS = 300L
+
+/** The wait before a slot's next run after its [failures]-th failure in a row: [RETRY_MILLIS] doubled, at most [RETRY_CAP_MILLIS]. */
+internal fun retryWait(failures: Int): Long =
+  (RETRY_MILLIS shl (failures - 1).coerceIn(0, 20)).coerceAtMost(RETRY_CAP_MILLIS)
 
 /**
  * A run a viewer looked at within this long isn't stopped for another one at the cap ([PopTrackerConfig.atOnce]): the
@@ -121,6 +153,81 @@ private val FILE_LOADED = Regex("""^Loading (maps|locations|items|layouts) from 
 private const val STATE_LINE = "RG-STATE "
 private const val TAB_LINE = "RG-TAB "
 private const val ITEMS_LINE = "RG-ITEMS "
+
+/** The most lines of a run's own output kept for the log of its failure (its last ones). */
+internal const val OUTPUT_LINES = 40
+
+/** The most characters kept of one line of a run's output (a longer one is cut, `…` after it). */
+internal const val OUTPUT_LINE_CHARS = 300
+
+/**
+ * [line] of a run's output as it is kept: its first [OUTPUT_LINE_CHARS] characters (`…` after a cut), the run's key
+ * [secret] made `***` wherever it starts within them (PopTracker may print its command line, or the entry's address it
+ * connects to, both with the key), control characters made `?` ([withoutControls], as [printable] makes them). Only the
+ * kept part is looked at.
+ */
+internal fun keptLine(line: String, secret: String): String {
+  val end = minOf(line.length, OUTPUT_LINE_CHARS)
+  val kept = StringBuilder(end + 4)
+  var at = 0
+  while (at < end) {
+    if (secret.isNotEmpty() && line[at] == secret[0] && line.startsWith(secret, at)) {
+      kept.append("***")
+      at += secret.length
+    } else {
+      kept.append(line[at])
+      at++
+    }
+  }
+  if (line.length > OUTPUT_LINE_CHARS) kept.append('…')
+  return withoutControls(kept.toString(), '?')
+}
+
+/**
+ * What one run wrote on its output, for the log when it fails: the last [OUTPUT_LINES] of its lines that aren't our
+ * Lua's (`RG-STATE `, `RG-ITEMS `, `RG-TAB `), each as [keptLine] makes it (its key [secret] taken out before it is
+ * kept), in a ring of that fixed size; and how many lines and characters it wrote in all, and how many of each of ours
+ * (a run that floods its output shows by them). Our own lines are only counted. Written by the run's reading thread,
+ * read when it fails.
+ */
+internal class PopTrackerOutput(private val secret: String) {
+  private val ring = arrayOfNulls<String>(OUTPUT_LINES)
+  private var next = 0
+  private var lines = 0L
+  private var chars = 0L
+  private var states = 0L
+  private var items = 0L
+  private var tabs = 0L
+
+  /** One line read of its output (without its line break). */
+  @Synchronized
+  fun add(line: String) {
+    lines++
+    chars += line.length + 1L
+    when {
+      line.startsWith(STATE_LINE) -> states++
+      line.startsWith(ITEMS_LINE) -> items++
+      line.startsWith(TAB_LINE) -> tabs++
+      else -> {
+        ring[next] = keptLine(line, secret)
+        next = (next + 1) % OUTPUT_LINES
+      }
+    }
+  }
+
+  /**
+   * The log's lines of it for the run [key] (`<session>/<slot>`): first what it wrote in all, then each kept line,
+   * oldest first, as `PopTracker for <key> wrote: <line>`.
+   */
+  @Synchronized
+  fun report(key: String): List<String> {
+    val kept = (0 until OUTPUT_LINES).mapNotNull { ring[(next + it) % OUTPUT_LINES] }
+    val others = lines - states - items - tabs
+    val head = "PopTracker for $key wrote $lines lines ($chars characters): $states RG-STATE, $items RG-ITEMS, $tabs RG-TAB, " +
+      "$others others" + if (kept.isEmpty()) "" else "; the last ${kept.size} of those others:"
+    return listOf(head) + kept.map { "PopTracker for $key wrote: $it" }
+  }
+}
 
 /** The most codes a run copy asks PopTracker about ([itemsLua]), and the most item states taken of its line. */
 internal const val MAX_ITEM_CODES = 4_000
@@ -287,15 +394,24 @@ private fun newSecret(): String = ByteArray(32).also(random::nextBytes).let { Ba
  *
  * Each run has a key of its own, made at its start: PopTracker connects with it in its entry's path ([entryUrl]), and
  * the entry lets in one connection with it ([enter]), for the run's slot alone. When that connection ends the run ends
- * too ([left]), and its key is forgotten with it: a key works once, and only while its run lasts. A run that ends by
- * itself, doesn't connect and report within [START_MILLIS], or isn't let in by the game server, failed: its slot's next
- * one starts [RETRY_MILLIS] later at the earliest.
+ * too ([left]), and its key is forgotten with it: a key works once, and only while its run lasts.
+ *
+ * A run failed where it ended by itself (its process, or its connection while its game server runs on), didn't start,
+ * didn't connect and report within [START_MILLIS], reported and then fell silent for [STALE_MILLIS], or wasn't let in by
+ * the game server: the failure is logged as a warning with why, and with the run's last lines of output
+ * ([PopTrackerOutput]). Its slot's failures in a row are counted, and its next run waits [retryWait] (longer after each),
+ * for a viewer's question as well; a run that worked ([WORKED_MILLIS]) ends the count, and so does another launch for
+ * the slot (another pack, variant or preparation of it starts at once). A run the gateway ends itself ([stop],
+ * [stopSession], [stopIdle], [stopAll], another launch, room at the cap) or whose game server went away didn't fail, and
+ * nothing of its output is logged.
  */
 class PopTrackers(
   private val config: PopTrackerConfig,
   private val homes: Path,
   private val clock: () -> Long = System::currentTimeMillis,
   private val entryUrl: (secret: String) -> String = { "ws://127.0.0.1:${config.port}/$POPTRACKER_PATH/$it" },
+  /** Where a failure's lines go (each one line of the log); the tests read them here. */
+  private val warn: (String) -> Unit = { line -> LoggerFactory.getLogger(PopTrackers::class.java).warn(line) },
   private val start: (command: List<String>, home: Path) -> Process = ::startPopTracker,
 ) {
   private val logger = LoggerFactory.getLogger(PopTrackers::class.java)
@@ -304,6 +420,13 @@ class PopTrackers(
     val key: String, val launch: PopTrackerLaunch, val secret: String, val process: Process, val started: Long,
     @Volatile var state: PopTrackerState,
   ) {
+    /** What it wrote besides our Lua's lines, and how much ([PopTrackerOutput]). */
+    val output = PopTrackerOutput(secret)
+
+    /** The thread reading its output. */
+    @Volatile
+    var reader: Thread? = null
+
     /** Its one connection came in. */
     val entered = AtomicBoolean()
 
@@ -325,15 +448,23 @@ class PopTrackers(
     /** It connected and reported since: not starting any more. */
     val reported: Boolean get() = connectedAt > 0 && state.updated >= connectedAt
 
+    /** It connected, reported, and still reported [WORKED_MILLIS] after its start. */
+    val worked: Boolean get() = reported && state.updated - started >= WORKED_MILLIS
+
     /** A viewer asked for it within [BUSY_MILLIS] of [now]: it isn't stopped for another slot's. */
     fun viewedLately(now: Long): Boolean = viewed?.let { now - it < BUSY_MILLIS } == true
   }
 
+  /**
+   * A slot's failures in a row, for its [launch]: [count] of them, the last at [last], its next run not before [until].
+   */
+  private class Failures(val launch: PopTrackerLaunch, val count: Int, val last: Long, val until: Long)
+
   private val runs = ConcurrentHashMap<String, Run>()
   private val bySecret = ConcurrentHashMap<String, Run>()
 
-  /** The slots whose last run failed, until when no new one starts. */
-  private val failed = ConcurrentHashMap<String, Long>()
+  /** The slots whose runs failed lately, by their keys. */
+  private val failed = ConcurrentHashMap<String, Failures>()
 
   val enabled: Boolean get() = config.binary.isNotBlank()
 
@@ -344,8 +475,9 @@ class PopTrackers(
 
   /**
    * [key]'s PopTracker as it is now: running (connected, and reported since: its state), starting, or why not; started
-   * first where none runs, or anew where its [launch] changed, its last one failed [RETRY_MILLIS] ago or longer, and
-   * there is room ([PopTrackerConfig.atOnce]).
+   * first where none runs, or anew where its [launch] changed, its slot's wait after its last failure is over
+   * ([retryWait]; at once for another launch than the one that failed), and there is room ([PopTrackerConfig.atOnce]).
+   * One that failed by now ([failure]) is ended and counted.
    *
    * [background]: the tracker's own regular question, nobody looking (it keeps the dashboard's available checks). It
    * never stops another run: at the cap it is [PackLogicStatus.BUSY], and while [BACKGROUND_STARTS] runs are still
@@ -357,20 +489,19 @@ class PopTrackers(
   fun view(key: String, launch: PopTrackerLaunch, background: Boolean = false): PopTrackerView {
     if (!enabled) return PopTrackerView(PackLogicStatus.NO_POPTRACKER)
     val now = clock()
+    // Another pack, variant or preparation for the slot: the failures of the one before don't hold it back
+    failed[key]?.takeIf { it.launch != launch }?.let { failed.remove(key) }
     runs[key]?.let { run ->
       if (run.launch != launch) {
         stop(key)
         return@let
       }
       if (background) run.asked = now else run.viewed = now
-      if (!run.process.isAlive) return fail(run, "it ended by itself (exit code ${runCatching { run.process.exitValue() }.getOrNull()})")
+      failure(run, now)?.let { why -> return fail(run, why) }
       if (run.reported) return PopTrackerView(PackLogicStatus.RUNNING, launch.pack, run.state)
-      if (now - run.started > START_MILLIS) {
-        return fail(run, if (run.connectedAt > 0) "no report since it connected" else "it didn't connect within ${START_MILLIS / 1000} s")
-      }
       return PopTrackerView(PackLogicStatus.STARTING, launch.pack)
     }
-    failed[key]?.let { until -> if (now < until) return PopTrackerView(PackLogicStatus.FAILED, launch.pack) else failed.remove(key) }
+    failed[key]?.takeIf { now < it.until }?.let { return PopTrackerView(PackLogicStatus.FAILED, launch.pack) }
     val cap = config.atOnce.coerceAtLeast(1)
     if (background) {
       if (runs.size >= cap) return PopTrackerView(PackLogicStatus.BUSY, launch.pack)
@@ -382,49 +513,77 @@ class PopTrackers(
         ?: return PopTrackerView(PackLogicStatus.BUSY, launch.pack)
       stop(idlest.key)
     }
-    val run = launch(key, launch, now)
-    if (run == null) {
-      failed[key] = now + RETRY_MILLIS
+    val run = runCatching { launch(key, launch, now) }.getOrElse {
+      counted(key, launch, "it didn't start: ${it.message ?: it::class.simpleName}", null)
       return PopTrackerView(PackLogicStatus.FAILED, launch.pack)
     }
     if (background) run.asked = now else run.viewed = now
     return PopTrackerView(PackLogicStatus.STARTING, launch.pack)
   }
 
-  /** [run] failed ([why], said once): ended, and its slot's next run waits [RETRY_MILLIS]. */
+  /**
+   * Why [run] failed by [now]: it ended by itself, didn't connect and report within [START_MILLIS] of its start, or
+   * reported and then wrote no state line for [STALE_MILLIS]; `null`: it didn't (yet).
+   */
+  private fun failure(run: Run, now: Long): String? = when {
+    !run.process.isAlive -> "it ended by itself (exit code ${runCatching { run.process.exitValue() }.getOrNull()})"
+    run.reported -> (now - run.state.updated).takeIf { it > STALE_MILLIS }?.let { "no report for ${it / 1000} s" }
+    now - run.started > START_MILLIS ->
+      if (run.connectedAt > 0) "no report since it connected" else "it didn't connect within ${START_MILLIS / 1000} s"
+    else -> null
+  }
+
+  /** [run] failed ([why]): ended (its last output read on for a moment), and counted with its last lines ([counted]). */
   private fun fail(run: Run, why: String): PopTrackerView {
-    logger.warn("PopTracker for {} failed: {}; tried again in {} s at the earliest", run.key, why, RETRY_MILLIS / 1000)
-    stop(run.key)
-    failed[run.key] = clock() + RETRY_MILLIS
+    end(run.key)
+    // Its last lines (a crash says why at its end): its output is read until it closes, or for a moment at most
+    runCatching { run.reader?.join(Duration.ofMillis(DRAIN_MILLIS)) }
+    counted(run.key, run.launch, why.replace(run.secret, "***"), run.output)
     return PopTrackerView(PackLogicStatus.FAILED, run.launch.pack)
   }
 
-  private fun launch(key: String, launch: PopTrackerLaunch, now: Long): Run? {
+  /**
+   * One more failure in a row of [key]'s slot for [launch] (the first where the failures before were another launch's):
+   * its next run waits [retryWait]. Logged as warnings: the failure with [why], the wait and its place in the row, then
+   * what the run wrote ([output]'s report; `null`: it didn't start).
+   */
+  private fun counted(key: String, launch: PopTrackerLaunch, why: String, output: PopTrackerOutput?) {
+    val now = clock()
+    val count = (failed[key]?.takeIf { it.launch == launch }?.count ?: 0) + 1
+    val wait = retryWait(count)
+    failed[key] = Failures(launch, count, now, now + wait)
+    warn("PopTracker for $key failed (failure $count in a row): $why; tried again in ${wait / 1000} s at the earliest")
+    output?.report(key)?.forEach(warn)
+  }
+
+  /** [key]'s run started for [launch] at [now]; it throws where it can't be started. */
+  private fun launch(key: String, launch: PopTrackerLaunch, now: Long): Run {
     val home = homes.resolve(key.replace(Regex("[^A-Za-z0-9_.-]"), "_"))
-    return runCatching {
-      @OptIn(kotlin.io.path.ExperimentalPathApi::class)
-      home.deleteRecursively()
-      // No question about update checks at its first start, a low frame rate, and no autosave of an earlier run
-      val settings = home.resolve(".config/PopTracker").createDirectories()
-      settings.resolve("PopTracker.json").writeText(
-        """{"format_version": 1, "check_for_updates": false, "fps_limit": ${config.fps}, "software_fps_limit": ${config.fps}}""",
-      )
-      processUser?.let { user -> generateSequence(settings) { it.parent }.takeWhile { it.startsWith(home) }.forEach { user.share(it) } }
-      val secret = newSecret()
-      val process = start(command(launch, secret), home)
-      val run = Run(key, launch, secret, process, now, PopTrackerState(emptyMap(), emptyList(), 0))
-      Thread.ofVirtual().name("poptracker-$key").start {
-        runCatching {
-          process.inputStream.bufferedReader().useLines { lines ->
-            lines.forEach { line -> readPopTrackerLine(line, run.state, clock())?.let { run.state = it } }
+    @OptIn(kotlin.io.path.ExperimentalPathApi::class)
+    home.deleteRecursively()
+    // No question about update checks at its first start, a low frame rate, and no autosave of an earlier run
+    val settings = home.resolve(".config/PopTracker").createDirectories()
+    settings.resolve("PopTracker.json").writeText(
+      """{"format_version": 1, "check_for_updates": false, "fps_limit": ${config.fps}, "software_fps_limit": ${config.fps}}""",
+    )
+    processUser?.let { user -> generateSequence(settings) { it.parent }.takeWhile { it.startsWith(home) }.forEach { user.share(it) } }
+    val secret = newSecret()
+    val process = start(command(launch, secret), home)
+    val run = Run(key, launch, secret, process, now, PopTrackerState(emptyMap(), emptyList(), 0))
+    run.reader = Thread.ofVirtual().name("poptracker-$key").start {
+      runCatching {
+        process.inputStream.bufferedReader().useLines { lines ->
+          lines.forEach { line ->
+            run.output.add(line)
+            readPopTrackerLine(line, run.state, clock())?.let { run.state = it }
           }
         }
       }
-      runs[key] = run
-      bySecret[secret] = run
-      logger.info("PopTracker started for {} (pack {})", key, launch.pack)
-      run
-    }.onFailure { logger.warn("PopTracker didn't start for {}: {}", key, it.message) }.getOrNull()
+    }
+    runs[key] = run
+    bySecret[secret] = run
+    logger.info("PopTracker started for {} (pack {})", key, launch.pack)
+    return run
   }
 
   /**
@@ -448,37 +607,56 @@ class PopTrackers(
     bySecret[secret]?.takeIf { runs[it.key] === it }?.let { fail(it, "the game server refused it: $why") }
   }
 
-  /** The connection of the run whose key [secret] is ended: so does the run (it is started anew at the next look). */
+  /**
+   * The connection of the run whose key [secret] is ended: so does the run. [failure]: why it failed (it ended by
+   * itself: PopTracker's side, or the game server's while that runs on); `null`: not the run's doing (its game server
+   * went away, or didn't run), it is started anew at the next look. Nothing where the run was ended already (by the
+   * gateway: its connection ends after that).
+   */
   @Synchronized
-  fun left(secret: String) {
-    bySecret[secret]?.takeIf { runs[it.key] === it }?.let { stop(it.key) }
+  fun left(secret: String, failure: String?) {
+    val run = bySecret[secret]?.takeIf { runs[it.key] === it } ?: return
+    if (failure == null) stop(run.key) else fail(run, failure)
   }
 
-  /** Ends [key]'s PopTracker, if one runs; its key is forgotten. */
+  /** Ends [key]'s PopTracker, if one runs (not a failure); its key is forgotten. */
   @Synchronized
   fun stop(key: String) {
-    runs.remove(key)?.let { run ->
-      bySecret.remove(run.secret)
-      run.process.destroy()
-      logger.info("PopTracker stopped for {}", key)
-    }
+    end(key)
   }
 
-  /** Ends session [session]'s PopTrackers (its game server ended, or sleeps). */
+  /**
+   * [key]'s run ended and forgotten with its key (first, so its connection's end finds it gone), if one runs; one that
+   * worked ends its slot's failures in a row.
+   */
+  private fun end(key: String): Run? = runs.remove(key)?.also { run ->
+    bySecret.remove(run.secret)
+    run.process.destroy()
+    logger.info("PopTracker stopped for {}", key)
+    if (run.worked) failed.remove(key)
+  }
+
+  /**
+   * Ends session [session]'s PopTrackers (its game server ended, or sleeps): not their failure. Their slots' failures in
+   * a row stay (a pack that fails fails again once the game server is woken).
+   */
   @Synchronized
   fun stopSession(session: String) {
     runs.values.filter { it.launch.session == session }.forEach { stop(it.key) }
   }
 
   /**
-   * Ends those not asked for (by a viewer or the background, the later of the two) for [PopTrackerConfig.idleMillis],
-   * and forgets those that ended by themselves.
+   * Ends those not asked for (by a viewer or the background, the later of the two) for [PopTrackerConfig.idleMillis];
+   * of the others, those that failed by now ([failure]: ended by themselves, starting too long, silent too long) fail.
+   * Forgets the failures in a row of slots without a new one for [FAILURES_KEPT_MILLIS].
    */
   @Synchronized
   fun stopIdle() {
     val now = clock()
-    runs.values.filter { !it.process.isAlive || now - it.seen > config.idleMillis }.forEach { stop(it.key) }
-    failed.entries.removeIf { it.value < now }
+    for (run in runs.values.toList()) {
+      if (now - run.seen > config.idleMillis) stop(run.key) else failure(run, now)?.let { fail(run, it) }
+    }
+    failed.entries.removeIf { now - it.value.last > FAILURES_KEPT_MILLIS }
   }
 
   /** Ends all of them (the gateway's stop). */

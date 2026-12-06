@@ -25,6 +25,8 @@ import net.eratiem.randogeddon.shared.AvailableSlot
 import net.eratiem.randogeddon.shared.BlockedBy
 import net.eratiem.randogeddon.shared.BlockedCheck
 import net.eratiem.randogeddon.shared.BlockedItem
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemRequest
 import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.BlockedState
 import net.eratiem.randogeddon.shared.LocksFound
@@ -60,6 +62,17 @@ private val BLOCKED_CHAIN = BlockedCheck(
   needs = listOf(
     BlockedItem(item = 100, player = 1, at = listOf(BlockedCheck(2, 20, BlockedState.REACHABLE)), copies = 1),
   ),
+)
+
+/** The script's answer where an item lies: one of its two copies is still to come, in slot 2's reachable check. */
+private const val BLOCKED_ITEM_ANSWER = """{"blocked_item": {"item": {"item": 100, "player": 1, "at": [{"slot": 2, """ +
+  """"location": 20, "state": "REACHABLE", "by": null, "needs": [], "more": 0, "enough": true, "note": null}], """ +
+  """"copies": 1}, "placed": 2}}"""
+
+/** [BLOCKED_ITEM_ANSWER] as the gateway reads it. */
+private val BLOCKED_ITEM_FOUND = BlockedItemFound(
+  BlockedItem(item = 100, player = 1, at = listOf(BlockedCheck(2, 20, BlockedState.REACHABLE)), copies = 1),
+  placed = 2,
 )
 
 /**
@@ -99,6 +112,8 @@ class LogicTest {
         while read -r question; do
           echo "${'$'}question" >> "${'$'}(dirname "${'$'}1")/questions"
           case "${'$'}question" in
+            *'"blocked_item"'*'"item":404'*) echo '[randogeddon-logic] {"blocked_item": null}';;
+            *'"blocked_item"'*) echo '[randogeddon-logic] $BLOCKED_ITEM_ANSWER';;
             *'"location":404'*) echo '[randogeddon-logic] {"blocked": null}';;
             *) echo '[randogeddon-logic] $BLOCKED_ANSWER';;
           esac
@@ -237,6 +252,64 @@ class LogicTest {
       // No answer for the slot; a session whose logic isn't running
       assertEquals(HttpStatusCode.NotFound, ask("blocked-owl", blockedQuestion.copy(location = 404)).status)
       assertEquals(HttpStatusCode.NotFound, ask("quick-fox", blockedQuestion).status)
+    }
+  }
+
+  private val itemQuestion = BlockedItemRequest(
+    listOf(AvailableSlot(1, listOf(5L), emptyList()), AvailableSlot(2, emptyList(), listOf(21L))),
+    slot = 1,
+    item = 100,
+    locks = LocksFound(9, listOf(77L)),
+    depth = 3,
+    most = 2,
+  )
+
+  @Test
+  fun `where an item lies is asked as the script reads it and answered with its checks`() = runBlocking<Unit> {
+    logic.serverRunning("blocked-owl")
+    await { logic.progress("blocked-owl")?.status == LogicStatus.RUNNING }
+    assertEquals(BLOCKED_ITEM_FOUND, logic.blockedItem("blocked-owl", itemQuestion))
+    // The slots and the keys found as for the available checks, the item and how far to follow its checks under
+    // "blocked_item"
+    val asked = data.resolve("sessions/blocked-owl/questions").readLines().first()
+    val expected = """{"slots":[{"slot":1,"items":[5],"checked":[]},{"slot":2,"items":[],"checked":[21]}],""" +
+      """"locks":{"slot":9,"items":[77]},"blocked_item":{"slot":1,"item":100,"depth":3,"most":2},"id":1}"""
+    assertEquals(expected, asked)
+  }
+
+  @Test
+  fun `no item's checks without an answer for the slot or without a running logic`() = runBlocking<Unit> {
+    // Not running
+    assertNull(logic.blockedItem("blocked-owl", itemQuestion))
+    logic.serverRunning("blocked-owl")
+    await { logic.progress("blocked-owl")?.status == LogicStatus.RUNNING }
+    // The logic has no answer for it
+    assertNull(logic.blockedItem("blocked-owl", itemQuestion.copy(item = 404)))
+    // The next question gets its own answer, a check's question too
+    assertEquals(BLOCKED_ITEM_FOUND, logic.blockedItem("blocked-owl", itemQuestion))
+    assertEquals(BLOCKED_CHAIN, logic.blocked("blocked-owl", blockedQuestion))
+  }
+
+  @Test
+  fun `the blocked-item route answers where the item lies, or 404`() {
+    runBlocking {
+      logic.serverRunning("blocked-owl")
+      await { logic.progress("blocked-owl")?.status == LogicStatus.RUNNING }
+    }
+    testApplication {
+      application { install(ContentNegotiation) { json(ApiJson) } }
+      routing { route("/internal/sessions/{id}") { logicQuestions(logic) } }
+      suspend fun ask(id: String, request: BlockedItemRequest) =
+        client.post("/internal/sessions/$id/logic/blocked-item") {
+          contentType(ContentType.Application.Json)
+          setBody(ApiJson.encodeToString(BlockedItemRequest.serializer(), request))
+        }
+      val answer = ask("blocked-owl", itemQuestion)
+      assertEquals(HttpStatusCode.OK, answer.status)
+      assertEquals(BLOCKED_ITEM_FOUND, ApiJson.decodeFromString(BlockedItemFound.serializer(), answer.bodyAsText()))
+      // No answer for the slot; a session whose logic isn't running
+      assertEquals(HttpStatusCode.NotFound, ask("blocked-owl", itemQuestion.copy(item = 404)).status)
+      assertEquals(HttpStatusCode.NotFound, ask("quick-fox", itemQuestion).status)
     }
   }
 }

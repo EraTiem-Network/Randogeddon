@@ -25,6 +25,8 @@ import net.eratiem.randogeddon.shared.ApworldRemoval
 import net.eratiem.randogeddon.shared.ApworldTry
 import net.eratiem.randogeddon.shared.AvailableRequest
 import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemRequest
 import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.RandogeddonVersion
 import net.eratiem.randogeddon.shared.ApworldUpload
@@ -325,6 +327,12 @@ internal fun Route.logicQuestions(logic: Logic) {
   post("/logic/blocked") {
     val id = sessionId() ?: return@post
     logic.blocked(id, call.receive<BlockedRequest>())?.let { call.respond<BlockedCheck>(it) }
+      ?: call.respond(HttpStatusCode.NotFound, ApiError("No logic's answer for session $id"))
+  }
+  // Where an item of a slot still lies and what blocks those checks (404 as for what blocks a check)
+  post("/logic/blocked-item") {
+    val id = sessionId() ?: return@post
+    logic.blockedItem(id, call.receive<BlockedItemRequest>())?.let { call.respond<BlockedItemFound>(it) }
       ?: call.respond(HttpStatusCode.NotFound, ApiError("No logic's answer for session $id"))
   }
 }

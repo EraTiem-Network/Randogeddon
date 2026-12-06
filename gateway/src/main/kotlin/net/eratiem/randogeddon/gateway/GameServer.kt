@@ -14,6 +14,7 @@ import net.eratiem.randogeddon.shared.GameServerState
 import net.eratiem.randogeddon.shared.GameServerStatus
 import net.eratiem.randogeddon.shared.LogLine
 import net.eratiem.randogeddon.shared.LogLines
+import net.eratiem.randogeddon.shared.OWN_CONNECTION_PATH
 import org.slf4j.LoggerFactory
 import java.io.BufferedWriter
 import java.nio.file.Path
@@ -32,6 +33,15 @@ private const val LOG_LINES = 10_000
  * `<seed>.apsave.broken-<time>`) and ends, not starting a new game over it.
  */
 internal const val SAVE_REFUSED = "[randogeddon-save] "
+
+/**
+ * Where a connection of the gateway's own (its listener, its PopTrackers', its room capture) reaches the game server
+ * running on [port]: on [OWN_CONNECTION_PATH], so MultiServer tells the clients nothing of its joining or leaving.
+ */
+internal fun ownGameServerUrl(port: Int): String = "ws://localhost:$port$OWN_CONNECTION_PATH"
+
+/** Where the relay takes a player's connection to the game server running on [port]: without a path, announced as ever. */
+internal fun playerGameServerUrl(port: Int): String = "ws://localhost:$port"
 
 /**
  * One start of MultiServer: the command line, extra environment variables and the directory to run in. [firstLines]:
