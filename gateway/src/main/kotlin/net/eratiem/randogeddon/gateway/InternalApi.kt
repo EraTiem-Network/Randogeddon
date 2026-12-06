@@ -24,6 +24,8 @@ import net.eratiem.randogeddon.shared.ApiError
 import net.eratiem.randogeddon.shared.ApworldRemoval
 import net.eratiem.randogeddon.shared.ApworldTry
 import net.eratiem.randogeddon.shared.AvailableRequest
+import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.RandogeddonVersion
 import net.eratiem.randogeddon.shared.ApworldUpload
 import net.eratiem.randogeddon.shared.CommandRequest
@@ -234,11 +236,7 @@ fun Route.internalApi(
           val id = sessionId() ?: return@get
           call.respond(minecraft.log(id, since()))
         }
-        // Its logic: how many of each slot's locations it can check now (no content: it isn't running)
-        post("/logic/available") {
-          val id = sessionId() ?: return@post
-          logic.available(id, call.receive<AvailableRequest>())?.let { call.respond(it) } ?: call.respond(HttpStatusCode.NoContent)
-        }
+        logicQuestions(logic)
         // The pack's own logic for its slot {slot} (its number) from PopTracker, started where none runs (only while its
         // game server runs: never started or woken for it); ?background=true: the tracker's own question, nobody
         // looking (it takes only a free place, see PopTrackers.view); 404: no such session or player's slot
@@ -316,6 +314,21 @@ fun Route.internalApi(
 }
 
 /** The `{id}` of the path, if it is a session ID; otherwise answers 400 and gives `null`. */
+/** The questions to a session's logic, under `/internal/sessions/{id}`. */
+internal fun Route.logicQuestions(logic: Logic) {
+  // How many of each slot's locations it can check now (no content: it isn't running)
+  post("/logic/available") {
+    val id = sessionId() ?: return@post
+    logic.available(id, call.receive<AvailableRequest>())?.let { call.respond(it) } ?: call.respond(HttpStatusCode.NoContent)
+  }
+  // What blocks a slot's check (404: it isn't running, or it has no answer for that slot)
+  post("/logic/blocked") {
+    val id = sessionId() ?: return@post
+    logic.blocked(id, call.receive<BlockedRequest>())?.let { call.respond<BlockedCheck>(it) }
+      ?: call.respond(HttpStatusCode.NotFound, ApiError("No logic's answer for session $id"))
+  }
+}
+
 private suspend fun RoutingContext.sessionId(): String? {
   val id = call.parameters["id"]
   if (id == null || !SessionIds.valid(id)) {
