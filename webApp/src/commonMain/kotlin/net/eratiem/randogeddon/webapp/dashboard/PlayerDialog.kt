@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -163,8 +162,9 @@ fun WorldDetail(
     }
   }
   // The map's size: larger than its panel it lies over the whole window, and at its largest the page is in full
-  // screen. Esc leaves full screen past the page: the map stays over the window then
-  var mapSize by remember(slot) { mutableStateOf(MapSize.PANEL) }
+  // screen. Esc leaves full screen past the page: the map stays over the window then ([rememberMapSize])
+  val sizing = rememberMapSize(slot)
+  val mapSize = sizing.size
   // The game's map from its tracker pack, its choice and zoom: the same in the panel and over the window. Asked for
   // once the map is shown; asked again while it couldn't be had (not when its game has none)
   val mapState = remember(slot) { SlotMapState() }
@@ -189,17 +189,7 @@ fun WorldDetail(
       pollWait(logicPollMs(logic))
     }
   }
-  fun sizeMap(size: MapSize) {
-    if ((size == MapSize.FULL_SCREEN) != (mapSize == MapSize.FULL_SCREEN)) Platform.fullScreen(size == MapSize.FULL_SCREEN)
-    mapSize = size
-  }
-  DisposableEffect(slot) {
-    val stop = Platform.onFullScreenChange { on -> if (!on && mapSize == MapSize.FULL_SCREEN) mapSize = MapSize.WINDOW }
-    onDispose {
-      stop()
-      if (mapSize == MapSize.FULL_SCREEN) Platform.fullScreen(false)
-    }
-  }
+  fun sizeMap(size: MapSize) = sizing.change(size)
 
   val d = detail
   val percent = if (d == null) 0.0 else percentOf(d.checked, d.total)

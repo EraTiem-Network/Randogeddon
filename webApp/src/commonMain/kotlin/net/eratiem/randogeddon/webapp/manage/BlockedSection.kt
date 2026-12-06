@@ -1,6 +1,7 @@
 package net.eratiem.randogeddon.webapp.manage
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -9,6 +10,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -29,6 +31,8 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import kotlinx.coroutines.launch
 import net.eratiem.randogeddon.shared.BlockedBy
 import net.eratiem.randogeddon.shared.BlockedItemStep
@@ -52,8 +56,11 @@ import net.eratiem.randogeddon.webapp.api.load
 import net.eratiem.randogeddon.webapp.api.pollWait
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.app.Platform
+import net.eratiem.randogeddon.webapp.dashboard.MapSize
 import net.eratiem.randogeddon.webapp.dashboard.SegmentedChoice
+import net.eratiem.randogeddon.webapp.dashboard.SizeButtons
 import net.eratiem.randogeddon.webapp.dashboard.percentEncoded
+import net.eratiem.randogeddon.webapp.dashboard.rememberMapSize
 import net.eratiem.randogeddon.webapp.ui.Button
 import net.eratiem.randogeddon.webapp.ui.Check
 import net.eratiem.randogeddon.webapp.ui.Divider
@@ -65,6 +72,7 @@ import net.eratiem.randogeddon.webapp.ui.LocalPalette
 import net.eratiem.randogeddon.webapp.ui.NARROW
 import net.eratiem.randogeddon.webapp.ui.SearchableSelect
 import net.eratiem.randogeddon.webapp.ui.Section
+import net.eratiem.randogeddon.webapp.ui.Selectable
 import net.eratiem.randogeddon.webapp.ui.Txt
 import net.eratiem.randogeddon.webapp.ui.Working
 import net.eratiem.randogeddon.webapp.ui.card
@@ -118,6 +126,11 @@ private data class SlotChoice(val slot: Int, val name: String, val game: String,
  * to come lie and what blocks those checks ([blockedItemLines]). The answer is drawn as a picture first
  * ([BlockedPictureView]: slots as panels, the way of what is hovered or kept standing out) or as the text chain
  * (Picture | Text, remembered); the kept ways go with a new answer and stay when only the form changes.
+ *
+ * Since 0.24.16 the picture has the map's sizes, by the map's two buttons ([SizeButtons], [rememberMapSize]): in its
+ * frame in the card, or in a dialog over the whole window (and in full screen) filling all the height its heading (the
+ * slot and the check, or the item's own line), the note that the answer was cut and the summary leave it; its frame in
+ * the card stays empty meanwhile. Back in the card when the dialog is dismissed, the answer goes or the text is chosen.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -243,6 +256,12 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
   val picture = remember(result, itemResult, everyWay) {
     result?.let { blockedPicture(it, everyWay) } ?: itemResult?.let { blockedItemPicture(it, everyWay) }
   }
+  // The picture's size, as the map's: its place in the card, over the whole window, or in full screen (left when the
+  // section goes)
+  val sizing = rememberMapSize(id)
+  // Back in the card when the answer goes or another comes (another slot, check or item, a new lookup) or the text is
+  // chosen; not when only its form changes (every way)
+  LaunchedEffect(result, itemResult, asText) { sizing.change(MapSize.PANEL) }
 
   Section(t.blockedSection, subtitle = t.blockedSectionSubtitle, actions = { InfoTip(t.blockedTip) }) {
     Column(Modifier.fillMaxWidth().card(p).padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -364,21 +383,53 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
       if (picture != null && answered != null) {
         val (lines, summary) = answered
         Divider()
-        // The picture first, or the text chain
+        // The picture first, or the text chain; at the line's end the picture's sizes, as the map has them
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
           SegmentedChoice(listOf(false to t.blockedPicture, true to t.blockedText), asText, {
             asText = it
             Platform.saveSetting(VIEW_KEY, if (it) "text" else null)
           }, small = true)
-          if (!asText) InfoTip(t.blockedPictureTip)
+          if (!asText) {
+            InfoTip(t.blockedPictureTip)
+            Spacer(Modifier.weight(1f))
+            SizeButtons(sizing.size, sizing::change)
+          }
         }
         if (asText) {
           Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { lines.forEach { BlockedRow(it) } }
         } else {
           // An item's own line above its picture (the picture starts at its pill)
           if (itemAnswer != null) lines.firstOrNull()?.let { BlockedRow(it) }
-          BlockedPictureView(picture, pins) { pins = it }
+          // Over the window its frame stays here empty, so the card keeps its height
+          BlockedPictureView(picture, pins, away = sizing.size != MapSize.PANEL) { pins = it }
           if (picture.cut) Txt(t.blockedCut, size = 12.5.sp, color = p.muted)
+          // Over the whole window (and in full screen): what was asked about above it, its own buttons take it back
+          if (sizing.size != MapSize.PANEL) {
+            Dialog(onDismissRequest = { sizing.change(MapSize.PANEL) }, properties = DialogProperties(usePlatformDefaultWidth = false)) {
+              Selectable {
+                Column(Modifier.fillMaxSize().background(p.panel).padding(12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                  Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    if (checkAnswer != null) {
+                      // The slot, then the check on one line, cut where it doesn't fit
+                      Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                        SlotName(checkAnswer.slotName, checkAnswer.game)
+                        Words("·")
+                        Txt(checkAnswer.location.orEmpty(), size = LINE_SIZE, weight = FontWeight.Bold, maxLines = 1, modifier = Modifier.weight(1f))
+                      }
+                    } else {
+                      // The item's own line, as above the picture in the card
+                      Box(Modifier.weight(1f)) { lines.firstOrNull()?.let { BlockedRow(it) } }
+                    }
+                    InfoTip(t.blockedPictureTip)
+                    SizeButtons(sizing.size, sizing::change)
+                  }
+                  Box(Modifier.weight(1f).fillMaxWidth()) { BlockedPictureView(picture, pins, fill = true) { pins = it } }
+                  if (picture.cut) Txt(t.blockedCut, size = 12.5.sp, color = p.muted)
+                  Txt(summary, size = 13.sp, weight = FontWeight.SemiBold)
+                }
+              }
+            }
+          }
         }
         Txt(summary, size = 13.sp, weight = FontWeight.SemiBold)
       }

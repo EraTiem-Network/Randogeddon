@@ -13,7 +13,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -79,6 +81,7 @@ import net.eratiem.randogeddon.shared.web.mapKeys
 import net.eratiem.randogeddon.shared.web.pinnedNodes
 import net.eratiem.randogeddon.webapp.app.LocalFonts
 import net.eratiem.randogeddon.webapp.app.LocalTexts
+import net.eratiem.randogeddon.webapp.app.Platform
 import net.eratiem.randogeddon.webapp.ui.Dot
 import net.eratiem.randogeddon.webapp.ui.DrawnIcon
 import net.eratiem.randogeddon.webapp.ui.Icon
@@ -94,6 +97,45 @@ internal enum class MapState { CHECKED, OPEN, AVAILABLE }
 
 /** How large the map is shown: in its panel, over the whole window, or with the page in full screen. */
 internal enum class MapSize { PANEL, WINDOW, FULL_SCREEN }
+
+/**
+ * A view's [MapSize] (the map's, the Blocked check's picture's) with the page's full screen going along: [change] takes
+ * the page into full screen and out of it on the way to and from [MapSize.FULL_SCREEN] (the browser allows the way in only
+ * from a click, so only a click changes it there). Esc leaves full screen past the page: the size is over the window
+ * then. Made by [rememberMapSize], which leaves full screen when the view goes.
+ */
+@Stable
+internal class MapSizing {
+  var size by mutableStateOf(MapSize.PANEL)
+    private set
+
+  fun change(to: MapSize) {
+    if ((to == MapSize.FULL_SCREEN) != (size == MapSize.FULL_SCREEN)) Platform.fullScreen(to == MapSize.FULL_SCREEN)
+    size = to
+  }
+
+  /** The page entered ([on]) or left full screen: left past the page (Esc), the size is over the window. */
+  fun fullScreenChanged(on: Boolean) {
+    if (!on && size == MapSize.FULL_SCREEN) size = MapSize.WINDOW
+  }
+}
+
+/**
+ * A [MapSizing], in its panel at first and anew for each [key]; one that goes (or whose [key] changes) in full screen
+ * leaves it.
+ */
+@Composable
+internal fun rememberMapSize(key: Any?): MapSizing {
+  val sizing = remember(key) { MapSizing() }
+  DisposableEffect(sizing) {
+    val stop = Platform.onFullScreenChange(sizing::fullScreenChanged)
+    onDispose {
+      stop()
+      if (sizing.size == MapSize.FULL_SCREEN) Platform.fullScreen(false)
+    }
+  }
+  return sizing
+}
 
 /** [location]'s state on the map: checked unless it is among the [missing] ones, of those available now or open. */
 private fun worldState(location: String, missing: Set<String>, available: Set<String>): MapState = when {

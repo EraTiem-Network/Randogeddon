@@ -581,7 +581,7 @@ internal fun <T> SegmentedChoice(options: List<Pair<T, String>>, value: T, onCha
 
 /** A step larger (its panel, the window, full screen) and a step back. */
 @Composable
-private fun SizeButtons(size: MapSize, onSize: (MapSize) -> Unit) {
+internal fun SizeButtons(size: MapSize, onSize: (MapSize) -> Unit) {
   val t = LocalTexts.current
   if (size != MapSize.FULL_SCREEN) {
     Tip(if (size == MapSize.PANEL) t.dialogs.mapToWindow else t.dialogs.mapToFullScreen) {
