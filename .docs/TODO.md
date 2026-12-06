@@ -31,17 +31,34 @@ phases (1 to 23) are in [DONE.md](DONE.md).
   short list stops loading; Page up/down, Home, End once a list has the focus; day and dark, a phone's width; the
   log's and the full log's search jumps to the line found. Lists inside a dialog are now boxes of their own (at most
   420 dp, the spoiler's 600 dp) with their own scroll bar inside the dialog's
-- [ ] 0.24.12 (the slot's choice of available checks, the Map tab's three views, the generated map as a tree of
-      parent panels with its connections on hover and by click, and the panel's windowed lists; all in DONE.md)
-      is built and lies **uncommitted in the working tree** on the local branch `phase/twentyfour-after-0.24.11`
-      (the user had the PC shut down when it was done, 2026-12-06). Still to do: the commits, the push and the
-      pull request on the user's word; after its merge the signed tag, the published images checked in the demo,
-      the pre-releases; on live only on the user's word
-- [ ] 0.24.12, the user on 2026-12-07: "the items from pack should only be visible in mixed and pack not in
-      generated": built that day (the grid and its button show with the Mixed and the Pack logic view only, and
-      its states are asked for only then; where a pack has an item grid but no map, so that there are no views
-      to choose, the grid still shows with the generated map, my reading, else it could never be seen); the
-      shared rule tested, the web app built, **not seen in a browser yet**
+- [ ] 0.24.13 (what blocks a check, in the Session-Management panel and Support's view; the generated map
+      using its empty space; both in DONE.md) is built and lies **uncommitted in the working tree** on the local
+      branch `phase/twentyfour-after-0.24.12`. Still to do: the commits, the push and the pull request on the
+      user's word; after its merge the signed tag, the published images checked in the demo, the pre-releases; on
+      live only on the user's word
+- [ ] 0.24.13, not seen or tried yet: a lookup as Support and as a Session-Manager in a browser (the route's
+      roles are tested; seen as the Administrator), with the game server asleep (the button off and its note; the
+      409 is tested), on a session with a lock slot (a key in the chain; tested), on a large real session (how
+      long it takes: 0.0 to 0.8 seconds in the demo of six slots; the limit is 20 seconds, and the session's other
+      logic questions wait that long); the chain at a phone's width; the risen map of a real large slot in a
+      browser (its layout was run on that slot's real structure and looked at as a picture; in the demo a slot of
+      some 40 regions was seen)
+- [ ] 0.24.13, known and left: a lookup holds the session's usual logic questions while it runs; the item's
+      colour in the chain is plain where the tracker has no classification for it at hand; a slot renamed with an
+      alias gets its open checks from the slot's details (the cheats' names route goes by the real name); a map
+      taller than 900 dp by the old rule changes its look as it grows past that (below it nothing changes)
+- [ ] The user asked on 2026-12-06 (a side question) whether the running session's whole history is kept, to
+      animate a run-through at its end. Found on live (read only): the database has every event since its first
+      start (some 35,000, each with its time; no hints), nothing is pruned while the session exists, but the
+      events are deleted with the session and a finished session's archive keeps the last 200 only, the session
+      isn't marked to be kept, and the tracker has no way yet to read the whole history from the database (the
+      open point on the events route below). Nothing was asked to be built; before that session ends: keep it,
+      or export its events
+- [ ] 0.24.12 on live (since 2026-12-06 10:25 UTC, in DONE.md), watched for half an hour after the switch: the
+      eight PopTrackers stayed at 2.7 GB together and the gateway at 3.3 of 5 GiB (0.24.9's first wake was 1.7 GB
+      with six); one slot's PopTracker lost its connection three times in the first three minutes ("Ping
+      timeout", started again by itself each time) and none after. To look at again when more slots are played
+      at once: the memory's headroom (1.7 GiB) with the limit of eight
 - [ ] 0.24.12, not seen or tried yet: the switch as someone who may not change it (another player, support, a
       watcher, a share link: the route's refusals and the detail's flag are tested, the panel without the switch
       wasn't looked at); the choice through the tracker's restart in the demo (tested, not seen); the day theme in
@@ -82,9 +99,6 @@ phases (1 to 23) are in [DONE.md](DONE.md).
     - found while building, left as it is: a check of a hidden section that has no level of the pack's isn't
       hidden (`PackLogics.kt` takes the level first); a status text is held to one line and may be cut at narrow
       widths (the map dropping to our logic after one failed poll is gone with 0.24.12's Pack logic view)
-- [ ] 0.24.11 on live (since 2026-12-05 23:40 UTC, in DONE.md), still to see there: a real slot's grid once a
-      player wakes the game server (asleep at the switch, so no slot has reported items yet and each grid says it
-      knows nothing), the items turning on as that player finds them, and the gateway's memory with the items read
 - [ ] 0.24.11's changelog says a pack with 19 MB of item images makes two sheets of 4.5 MB together: on live each
       of the twelve packs has one sheet (150 KB to 2.8 MB, the largest for the pack that was meant). Find out
       where the two came from (another variant, or a measurement before the images were made smaller) and correct

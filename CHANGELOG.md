@@ -9,6 +9,35 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.13: What blocks a check; the generated map uses its empty space
+No schema change. The gateway and the tracker belong together (a new question to the session's logic): with an older
+gateway the lookup says that the logic gave no answer.
+
+Added:
+- **Blocked check**, a section in the Session-Management panel and in Support's view of a running session: pick a
+  slot and one of its open checks, and it shows what the check waits for across the slots, as a chain: the item it
+  needs, the slot that item lies in, what that check needs in turn, down to something a slot can reach now (or to
+  where the items wait for each other, or the logic never reaches it). Where one of several items is enough the
+  first is followed and the others are counted; where several are all needed each is shown; a line under the chain
+  says how many items away the check is and with which slots the next step is. Ticks show the checks' names along
+  the chain (`ap-blocked-checks`) and every way instead of the short chain (`ap-blocked-all`). For Administrators,
+  the session's Session-Managers and its support (`GET …/manage/blocked?slot=&location=&checks=`), not for players.
+  It tells where items lie: the first lookup in a session asks before it shows anything, as the spoiler log does;
+  nothing is written to the live feed, the tracker's log notes who looked up which check. It answers while the
+  session's logic runs (the game server awake); a lookup may take up to about 20 seconds on a large session and
+  holds the session's other logic questions for that time.
+- On the generated map, the box under the pointer and every pinned one show their own tree lines strongly (the way
+  into the box and on to what it leads to), besides their other connections as before.
+
+Changed:
+- The generated map uses its empty space: a box no longer has to start at the height of the box it is reached from.
+  A map taller than about a screen (900 dp) closes up: every box may rise as far as its column is free, and stands
+  as near its old place as the smaller height allows; lines then also run upwards, and trunks that share a gap run
+  beside each other. A map that is not that tall looks exactly as before. A large slot's map of 162 regions went
+  from about 4,330 by 3,870 to 4,330 by 2,150.
+- No line of the generated map continues at the same height into another box's line any more (a box's line leaves a
+  little higher or lower where it would).
+
 ### 0.24.12: Windowed lists; a slot's choice of available checks; the map's three views; the generated map in parent panels
 No schema change. The web app and the tracker belong together (new routes, new fields). A slot's choice of its
 available checks is kept with the session's state, through a restart. The browser's map choices move to one key
