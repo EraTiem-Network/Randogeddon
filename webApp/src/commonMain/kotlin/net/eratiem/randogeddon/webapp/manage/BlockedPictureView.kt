@@ -93,10 +93,11 @@ import net.eratiem.randogeddon.webapp.ui.Palette
 import net.eratiem.randogeddon.webapp.ui.Tip
 
 // The Blocked check section's answer as a picture (since 0.24.14): the shared layout ([BlockedPicture]) drawn on one
-// canvas in a frame as wide as the card, moved by dragging and zoomed with the wheel (or a pinch), the way of what is
-// under the pointer standing out, kept by a click as on the generated map ([clickPins]).
+// canvas in a frame as wide as the card (since 0.24.16 also all the room of a dialog over the whole window or in full
+// screen, the map's sizes), moved by dragging and zoomed with the wheel (or a pinch), the way of what is under the
+// pointer standing out, kept by a click as on the generated map ([clickPins]).
 
-/** The frame at its tallest and its lowest (dp): a taller picture is moved in it. */
+/** The frame in the card at its tallest and its lowest (dp): a taller picture is moved in it. */
 private const val FRAME_MOST = 520f
 private const val FRAME_LEAST = 120f
 
@@ -127,11 +128,17 @@ private data class PictureView(val scale: Float, val x: Float, val y: Float)
 
 /**
  * [view] kept on a frame [frameWidth] by [frameHeight] showing a picture [width] by [height] (dp): along each side, a
- * picture no larger than the frame at its start (the chain begins at the left), a larger one covering it (no gap at
- * either edge).
+ * picture no larger than the frame at its start (the chain begins at the left) or, [centred], in its middle (the frame
+ * over the window, far larger than a small picture); a larger one covering it (no gap at either edge).
  */
-private fun keep(view: PictureView, frameWidth: Float, frameHeight: Float, width: Float, height: Float): PictureView {
-  fun along(at: Float, frame: Float, shown: Float) = if (shown <= frame) 0f else at.coerceIn(frame - shown, 0f)
+private fun keep(
+  view: PictureView, frameWidth: Float, frameHeight: Float, width: Float, height: Float, centred: Boolean = false,
+): PictureView {
+  fun along(at: Float, frame: Float, shown: Float) = when {
+    shown > frame -> at.coerceIn(frame - shown, 0f)
+    centred -> (frame - shown) / 2
+    else -> 0f
+  }
   return view.copy(x = along(view.x, frameWidth, width * view.scale), y = along(view.y, frameHeight, height * view.scale))
 }
 
@@ -141,14 +148,15 @@ private fun fitScale(frameWidth: Float, frameHeight: Float, width: Float, height
 
 /**
  * The view shown first in a frame [frameWidth] wide, and the frame's height: the whole picture where it fits at no less
- * than [START_LEAST] of its size, else at that and moved to the start's height; the frame as tall as that needs, within
- * [FRAME_LEAST] and [FRAME_MOST].
+ * than [START_LEAST] of its size, else at that and moved to the start's height; the frame [given] tall where it is given
+ * one (a picture smaller than that frame lies in its middle), else as tall as that needs, within [FRAME_LEAST] and
+ * [FRAME_MOST].
  */
-private fun startView(picture: BlockedPicture, frameWidth: Float): Pair<PictureView, Float> {
-  val scale = fitScale(frameWidth, FRAME_MOST, picture.width, picture.height).coerceAtLeast(START_LEAST)
-  val frameHeight = (picture.height * scale).coerceIn(FRAME_LEAST, FRAME_MOST)
+private fun startView(picture: BlockedPicture, frameWidth: Float, given: Float? = null): Pair<PictureView, Float> {
+  val scale = fitScale(frameWidth, given ?: FRAME_MOST, picture.width, picture.height).coerceAtLeast(START_LEAST)
+  val frameHeight = given ?: (picture.height * scale).coerceIn(FRAME_LEAST, FRAME_MOST)
   val start = picture.boxes.firstOrNull { it.start }?.middle ?: picture.items.firstOrNull { it.start }?.middle ?: 0f
-  val view = keep(PictureView(scale, 0f, frameHeight / 2 - start * scale), frameWidth, frameHeight, picture.width, picture.height)
+  val view = keep(PictureView(scale, 0f, frameHeight / 2 - start * scale), frameWidth, frameHeight, picture.width, picture.height, given != null)
   return view to frameHeight
 }
 
@@ -201,14 +209,25 @@ private fun DrawScope.rounded(rect: MapRect, colour: Color, corner: Float, d: Fl
 
 /**
  * The picture of a Blocked check answer ([picture]) in a frame as wide as the card and as tall as it needs (up to
- * [FRAME_MOST]): slots as panels, checks as boxes, items as pills, lines with arrow heads between them. A drag moves it,
- * the wheel (or a pinch) zooms at the pointer, the button in its corner shows it whole. The way of the box or pill
- * under the pointer stands out (back to the start and everything below it); a click keeps it ([pins], changed by
- * [onPins], by [BlockedPicture.keys]), a click on another shows that one instead, with Ctrl (or Command) a click adds or
- * takes out, a click into empty space lets go, as on the generated map.
+ * [FRAME_MOST]), or with [fill] as wide and as tall as the room it is given (the dialog over the window): slots as
+ * panels, checks as boxes, items as pills, lines with arrow heads between them. A drag moves it, the wheel (or a pinch)
+ * zooms at the pointer, the button in its corner shows it whole. The way of the box or pill under the pointer stands out
+ * (back to the start and everything below it); a click keeps it ([pins], changed by [onPins], by [BlockedPicture.keys]),
+ * a click on another shows that one instead, with Ctrl (or Command) a click adds or takes out, a click into empty space
+ * lets go, as on the generated map. [away]: the picture is shown over the window meanwhile, so its frame keeps its place
+ * here empty.
+ *
+ * A frame whose size changes while it is shown (the window resized, full screen coming or going) keeps a view moved by
+ * hand (kept in the new frame); the view shown first is worked out anew.
  */
 @Composable
-internal fun BlockedPictureView(picture: BlockedPicture, pins: Set<String>, onPins: (Set<String>) -> Unit) {
+internal fun BlockedPictureView(
+  picture: BlockedPicture,
+  pins: Set<String>,
+  fill: Boolean = false,
+  away: Boolean = false,
+  onPins: (Set<String>) -> Unit,
+) {
   val p = LocalPalette.current
   val t = LocalTexts.current.sessionAdmin
   val fonts = LocalFonts.current
@@ -303,17 +322,21 @@ internal fun BlockedPictureView(picture: BlockedPicture, pins: Set<String>, onPi
     }
   }
 
-  BoxWithConstraints(Modifier.fillMaxWidth()) {
+  BoxWithConstraints(if (fill) Modifier.fillMaxSize() else Modifier.fillMaxWidth()) {
     val frameWidth = maxWidth.value
-    val (first, frameHeight) = remember(picture, frameWidth) { startView(picture, frameWidth) }
-    val view = manual?.let { keep(it, frameWidth, frameHeight, picture.width, picture.height) } ?: first
+    // To fill: all the height it is given (where it has a bound; else as tall as in the card)
+    val given = if (fill && constraints.hasBoundedHeight) maxHeight.value else null
+    val (first, frameHeight) = remember(picture, frameWidth, given) { startView(picture, frameWidth, given) }
+    // In a frame it is given, a picture smaller than the frame lies in its middle
+    val centred = given != null
+    val view = manual?.let { keep(it, frameWidth, frameHeight, picture.width, picture.height, centred) } ?: first
     val current by rememberUpdatedState(view)
     val fit = fitScale(frameWidth, frameHeight, picture.width, picture.height)
     val least = leastZoom(fit)
     val most = mostZoom(fit)
     fun zoomed(from: PictureView, scale: Float, atX: Float, atY: Float): PictureView {
       val ratio = scale / from.scale
-      return keep(PictureView(scale, atX - (atX - from.x) * ratio, atY - (atY - from.y) * ratio), frameWidth, frameHeight, picture.width, picture.height)
+      return keep(PictureView(scale, atX - (atX - from.x) * ratio, atY - (atY - from.y) * ratio), frameWidth, frameHeight, picture.width, picture.height, centred)
     }
     val shape = RoundedCornerShape(10.dp)
     // A click (a press released within a few dp of it, as on the generated map) keeps the way of what it is on, or lets
@@ -360,7 +383,7 @@ internal fun BlockedPictureView(picture: BlockedPicture, pins: Set<String>, onPi
               next = zoomed(next, scale, centroid.x / density, centroid.y / density)
             }
             if (pan != Offset.Zero) {
-              next = keep(next.copy(x = next.x + pan.x / density, y = next.y + pan.y / density), frameWidth, frameHeight, picture.width, picture.height)
+              next = keep(next.copy(x = next.x + pan.x / density, y = next.y + pan.y / density), frameWidth, frameHeight, picture.width, picture.height, centred)
             }
             if (next != current) manual = next
           }
@@ -397,22 +420,25 @@ internal fun BlockedPictureView(picture: BlockedPicture, pins: Set<String>, onPi
           }
         },
     ) {
-      Canvas(Modifier.fillMaxSize()) {
-        val d = density
-        withTransform({
-          translate(view.x * d, view.y * d)
-          scale(view.scale, view.scale, Offset.Zero)
-        }) {
-          drawPicture(picture, texts, icons, way, hot, p, ground, boxGround, reachGround, d)
+      // Shown over the window meanwhile: the frame alone, not the picture a second time
+      if (!away) {
+        Canvas(Modifier.fillMaxSize()) {
+          val d = density
+          withTransform({
+            translate(view.x * d, view.y * d)
+            scale(view.scale, view.scale, Offset.Zero)
+          }) {
+            drawPicture(picture, texts, icons, way, hot, p, ground, boxGround, reachGround, d)
+          }
         }
-      }
-      // Shows the whole picture again (faint while it is as shown first)
-      Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) {
-        Tip(t.blockedFit) {
-          IconButton(
-            { manual = PictureView(fit, 0f, 0f) }, Icon.ZOOM_FIT, Modifier.size(28.dp),
-            tint = if (manual == null) p.muted else null, background = p.panel,
-          )
+        // Shows the whole picture again (faint while it is as shown first)
+        Box(Modifier.align(Alignment.BottomEnd).padding(6.dp)) {
+          Tip(t.blockedFit) {
+            IconButton(
+              { manual = PictureView(fit, 0f, 0f) }, Icon.ZOOM_FIT, Modifier.size(28.dp),
+              tint = if (manual == null) p.muted else null, background = p.panel,
+            )
+          }
         }
       }
     }

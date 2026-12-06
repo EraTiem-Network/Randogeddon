@@ -9,6 +9,21 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.16: The Blocked check's picture has the map's sizes: over the whole window and in full screen
+No schema change. Only the web app changed.
+
+Changed:
+- The picture of a Blocked check answer (Session-Management panel) is no longer held in its frame in the card alone
+  (at most 520 dp tall). At the right end of its line with Picture | Text it has the map's two buttons: a step larger
+  (over the whole window, then full screen) and a step back. Over the window it takes all the height there is, under
+  a line with the slot and the check asked about (or the item's own line), with the note that the answer was cut and
+  the summary under it. The ways kept by a click are the same in both places; the move and the zoom are each place's
+  own. A picture smaller than that large frame lies in its middle, at its own size at most; the whole picture is
+  shown first where it fits at 70 % of its size or more, else it starts at 70 % at the start's height, as in the
+  card. Esc in full screen leaves the picture over the window, Esc there (or the button) takes it back into the
+  card, and so does another slot, check or item, a new lookup, and the choice of Text.
+- The map's size steps and the picture's are one piece of code now (the slot's map behaves as before).
+
 ### 0.24.15: A PopTracker asks nothing on its console any more: no pack update question without end
 No schema change. Only the gateway changed. At its first start each tracker pack's copy for PopTracker is written
 anew once (`PopTracker's copy of variant ... written` in its log); the packs themselves aren't prepared again.
