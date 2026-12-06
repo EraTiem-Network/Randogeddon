@@ -9,6 +9,26 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.17: The checks kept in the Blocked check's picture can be released
+No schema change. The web app and the tracker belong together (a release names its slot by a number the tracker
+before this one doesn't read).
+
+Added:
+- The Blocked check's picture (Session-Management panel, for Session-Managers, support and Administrators) releases
+  the checks kept in it. Keeping is the picture's own: a click keeps a check, with Ctrl (or Command) a click adds
+  one or takes it out. While at least one kept check has a name and isn't checked yet, a button "Release N checks"
+  stands at the picture's line, in the card and over the window. It asks once more, naming each check with its slot
+  (the first eight, the rest counted), then checks them one after the other by the cheat that checks a location: as
+  that cheat, each is logged with the name of who did it and shown in the live feed. It stops at the first one that
+  fails and says which. Afterwards the lookup is asked again, so the picture shows what is checked now; over the
+  window it stays there. Checks without a name (the tick "with the names of the checks" off) and checked ones are
+  not taken; kept items count for nothing.
+
+Changed:
+- A cheat can name its slot by its number (`number` in the request): the picture knows a slot by the name the
+  dashboard shows, which may be an alias, and the tracker takes the name the game server knows from the number. The
+  cheats' own section sends names as before.
+
 ### 0.24.16: The Blocked check's picture has the map's sizes: over the whole window and in full screen
 No schema change. Only the web app changed.
 

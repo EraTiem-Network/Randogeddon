@@ -31,7 +31,20 @@ phases (1 to 23) are in [DONE.md](DONE.md).
   short list stops loading; Page up/down, Home, End once a list has the focus; day and dark, a phone's width; the
   log's and the full log's search jumps to the line found. Lists inside a dialog are now boxes of their own (at most
   420 dp, the spoiler's 600 dp) with their own scroll bar inside the dialog's
-- [ ] **0.24.16, the Blocked check's picture with the map's sizes** (built, in DONE.md), not seen: the page's real
+- [ ] **0.24.17, release checks from the Blocked check's picture** (built, in DONE.md), not seen: support's view
+  (their path and wording), a release that fails on the way, the page's real full screen, a real session. To
+  think about: the boxes on a kept check's way stand out too, though only the kept ones (the accent edge) are
+  released; the question names them
+- [ ] **Available checks behind a locked door** (the user, 2026-12-06: "we have a problem with available checks:
+  If I search for the skyview temple small key from SSHD slot in blocked checks it shows that the bomb bag is
+  needed. But why is every grass patch behind the door shown as available/reachable?"). Found (read on the
+  running server, 2026-12-06): the slot has no tracker pack, so the count is the session's logic, which asks the
+  game's apworld; that apworld lists every grass patch of a dungeon in the dungeon's first room (Skyview Temple:
+  about 650 patches, none in the rooms behind its key doors; Earth Temple: 141 of 141), each with the rule "sword
+  or beetle or bombs or bow or whip". The key doors are rules of the rooms' exits, which the grass never passes.
+  Nothing of ours is wrong; the apworld's generator believes the same. Open, the user's to decide: report it to
+  the apworld's author; whether we should do anything about such a world on our side
+- [ ] **0.24.16, the Blocked check's picture with the map's sizes** (released, not on live; in DONE.md), not seen: the page's real
   full screen (the browser gives it to no automated click; the step itself and the way back were seen), a large
   real answer over the window, a phone's width. Read as: the picture gets the map's size steps; if the user meant
   more by "not fit in frame" (such as never shown scaled down), that is still open
