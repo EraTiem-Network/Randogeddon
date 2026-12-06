@@ -6,9 +6,13 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.AvailableBy
+import net.eratiem.randogeddon.shared.AvailableByChoice
+import net.eratiem.randogeddon.shared.CheckList
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.PlayerStatus
 import net.eratiem.randogeddon.shared.PlayerSummary
+import net.eratiem.randogeddon.shared.checksOf
 
 class AvailablePackTest {
   private fun world(pack: Boolean?) = PlayerSummary(
@@ -53,6 +57,46 @@ class AvailablePackTest {
     assertEquals(listOf("Chest B"), shownAvailable(detail(listOf("Chest B"), null)))
     // The pack reaches none: an empty list, not the session's logic's
     assertEquals(emptyList<String>(),shownAvailable(detail(listOf("Chest B"), emptyList())))
+  }
+
+  @Test
+  fun `the panel lists the session's logic's checks where the slot's choice is ours, the pack's otherwise`() {
+    val both = detail(listOf("Chest B"), listOf("Chest A", "Chest C"))
+    val ours = both.copy(availableBy = AvailableBy.OURS, available = 1, availablePack = null)
+    assertEquals(listOf("Chest B"), shownAvailable(ours))
+    assertFalse(countsByPack(ours))
+    // The pack's list stays for the maps whatever the choice
+    assertEquals(listOf("Chest A", "Chest C"), ours.packAvailableLocations)
+    assertEquals(listOf("Chest A", "Chest C"), shownAvailable(both.copy(availableBy = AvailableBy.PACK)))
+    assertTrue(countsByPack(both.copy(availableBy = AvailableBy.PACK)))
+    // Nothing to choose (only one of them known): as before
+    assertEquals(listOf("Chest A", "Chest C"), shownAvailable(both))
+    assertEquals(listOf("Chest B"), shownAvailable(detail(listOf("Chest B"), null)))
+    assertFalse(countsByPack(detail(listOf("Chest B"), null)))
+  }
+
+  @Test
+  fun `the range route's lists follow the slot's choice`() {
+    val ours = detail(listOf("Chest B"), listOf("Chest A", "Chest C")).copy(availableBy = AvailableBy.OURS)
+    assertEquals(listOf("Chest B"), checksOf(ours, CheckList.AVAILABLE, ""))
+    assertEquals(listOf("Chest A", "Chest C"), checksOf(ours, CheckList.MISSING, ""))
+    val pack = ours.copy(availableBy = AvailableBy.PACK)
+    assertEquals(listOf("Chest A", "Chest C"), checksOf(pack, CheckList.AVAILABLE, ""))
+    assertEquals(listOf("Chest B"), checksOf(pack, CheckList.MISSING, ""))
+  }
+
+  @Test
+  fun `a detail from before 0_24_12 has nothing to choose, and the choice reads back as it was sent`() {
+    val json = """{"slot":1,"name":"Link","game":"Game","items":[],"missing":["Chest A"],"checked":0,"total":1,
+      "available":1,"availableLocations":["Chest A"],"availablePack":true,"packAvailableLocations":[]}"""
+    val read = ApiJson.decodeFromString(PlayerDetail.serializer(), json)
+    assertNull(read.availableBy)
+    assertFalse(read.availableByChangeable)
+    val ours = read.copy(availableBy = AvailableBy.OURS, availableByChangeable = true)
+    assertEquals(ours, ApiJson.decodeFromString(PlayerDetail.serializer(), ApiJson.encodeToString(PlayerDetail.serializer(), ours)))
+    val body = ApiJson.encodeToString(AvailableByChoice.serializer(), AvailableByChoice(AvailableBy.OURS))
+    assertEquals(AvailableByChoice(AvailableBy.OURS), ApiJson.decodeFromString(AvailableByChoice.serializer(), body))
+    assertEquals(AvailableBy.PACK, ApiJson.decodeFromString(AvailableByChoice.serializer(), """{"by":"PACK"}""").by)
   }
 
   @Test

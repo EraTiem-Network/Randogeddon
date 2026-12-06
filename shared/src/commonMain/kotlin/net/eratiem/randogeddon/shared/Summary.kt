@@ -207,11 +207,12 @@ data class PlayerSummary(
   /**
    * Its unchecked locations its logic reaches with the items it has: the checks it can make now (the session's logic
    * counts them, see [Summary.logic]; where its game has a tracker pack in use, the pack's own logic, see
-   * [availablePack]); `null`: not known.
+   * [availablePack], unless the slot's choice is the session's, see [PlayerDetail.availableBy]); `null`: not known.
    */
   val available: Int? = null,
   /**
-   * Where [available] comes from (since 0.24.9). `null`: the session's logic alone. Otherwise the pack's own logic
+   * Where [available] comes from (since 0.24.9). `null`: the session's logic alone (also where the slot's choice is
+   * the session's logic, [PlayerDetail.availableBy], since 0.24.12). Otherwise the pack's own logic
    * (PopTracker, run for every slot whose game has a tracker pack in use while the game server is awake): a check
    * counts where the pack's level of its section is reachable (sequence break and inspect only don't), and a check the
    * pack has no section for, hides, or has no level for is counted by the session's logic. `true`: its PopTracker
@@ -378,21 +379,38 @@ data class PlayerDetail(
   val progressionChecks: Int? = null,
   val progressionChecked: Int = 0,
   val sent: Int? = null,
-  /** The count shown: the pack's (with its own logic's where the pack doesn't judge) where [availablePack] isn't `null`. */
+  /**
+   * The count shown: the pack's (with its own logic's where the pack doesn't judge) where [availablePack] isn't `null`,
+   * else the session's logic's (also where the slot's choice is ours, [availableBy]).
+   */
   val available: Int? = null,
   /**
    * Of its remaining locations, the ones the session's logic reaches now (the last known while it doesn't run): always
    * that logic's, also where [available] is the pack's (the maps' *Our logic*).
    */
   val availableLocations: List<String> = emptyList(),
-  /** As [PlayerSummary.availablePack] (since 0.24.9). */
+  /** As [PlayerSummary.availablePack] (since 0.24.9): `null` where the session's logic counts, also by [availableBy]. */
   val availablePack: Boolean? = null,
   /**
-   * The checks [available] counts where it is the pack's ([availablePack] not `null`): of its remaining locations, the
-   * ones the pack's logic reaches, and those it doesn't judge that the session's logic reaches; sorted. `null`: the
-   * count is the session's logic's alone ([availableLocations]).
+   * The checks the pack's logic counts wherever the pack counts for the slot, whatever its choice ([availableBy]): of
+   * its remaining locations, the ones the pack's logic reaches, and those it doesn't judge that the session's logic
+   * reaches; sorted (live or the last known, as [availablePack] where it is the count). `null`: the pack doesn't count
+   * for it (no pack, a lock game's slot, one still locked): the count is the session's logic's alone
+   * ([availableLocations]).
    */
   val packAvailableLocations: List<String>? = null,
+  /**
+   * Which logic counts its available checks, where both know them (since 0.24.12): the pack counts for it
+   * ([packAvailableLocations] not `null`) and the session's logic knows its count. The slot's own setting, kept on the
+   * server, the same for everyone who sees it; [AvailableBy.PACK] unless changed. `null`: it hasn't both, there is
+   * nothing to choose.
+   */
+  val availableBy: AvailableBy? = null,
+  /**
+   * This viewer may change [availableBy]: one who plays the slot, a Session-Manager of the session or an Administrator,
+   * while the session runs (`PUT …/player/{slot}/available-by`). Never on a share link or in a finished session.
+   */
+  val availableByChangeable: Boolean = false,
   /** As [PlayerSummary.finishable]. */
   val finishable: Boolean? = null,
   val deaths: Int = 0,
@@ -407,6 +425,17 @@ data class PlayerDetail(
   /** As [PlayerSummary.logicMismatch]: its available checks and its map may be wrong, and why. */
   val logicMismatch: String? = null,
 )
+
+/**
+ * Which logic counts a slot's available checks where both know them ([PlayerDetail.availableBy]): its tracker pack's own
+ * (PopTracker's, [PACK]) or the session's ([OURS]).
+ */
+@Serializable
+enum class AvailableBy { PACK, OURS }
+
+/** `PUT /api/sessions/{id}/player/{slot}/available-by`: the logic that counts the slot's available checks from now on. */
+@Serializable
+data class AvailableByChoice(val by: AvailableBy)
 
 /**
  * A slot's map: its regions with their locations' names (its start first), and which connect (pairs of indices).

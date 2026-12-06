@@ -15,6 +15,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -26,6 +27,8 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.launch
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.CheckRange
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.ReceivedItemRange
@@ -42,6 +45,8 @@ import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.i18n.number
 import net.eratiem.randogeddon.shared.web.logicPollMs
+import net.eratiem.randogeddon.shared.web.countsByPack
+import net.eratiem.randogeddon.shared.web.itemGridWith
 import net.eratiem.randogeddon.shared.web.shownAvailable
 import net.eratiem.randogeddon.webapp.api.PackAnswer
 import net.eratiem.randogeddon.webapp.api.SessionSource
@@ -142,6 +147,21 @@ fun WorldDetail(
   LaunchedEffect(changed) {
     if (changed != firstChange) listOfNotNull(availableRows, restRows, sentRows, receivedRows).forEach { it.refresh() }
   }
+  // Which logic counts its available checks, while a change of it is on the way: shown at once, the detail's own again
+  // once it is loaded anew (or the change failed)
+  val scope = rememberCoroutineScope()
+  var choosing by remember(slot) { mutableStateOf<AvailableBy?>(null) }
+  fun chooseAvailableBy(by: AvailableBy) {
+    if (choosing != null) return
+    choosing = by
+    scope.launch {
+      if (repository.availableBy(slot, by)) {
+        repository.player(slot)?.let { detail = it }
+        listOfNotNull(availableRows, restRows).forEach { it.refresh() }
+      }
+      choosing = null
+    }
+  }
   // The map's size: larger than its panel it lies over the whole window, and at its largest the page is in full
   // screen. Esc leaves full screen past the page: the map stays over the window then
   var mapSize by remember(slot) { mutableStateOf(MapSize.PANEL) }
@@ -153,12 +173,12 @@ fun WorldDetail(
     if (mapShown && (mapState.pack == null || mapState.pack == PackAnswer.Failed)) mapState.pack = repository.pack(slot)
   }
   // The pack's own logic while the game's map is shown (in the panel or over the window, one loop for both), or the
-  // pack's item grid (with either map, or none): every 3 seconds, every 15 while there is none (a pack or PopTracker
+  // pack's item grid (with the pack's views, [itemGridWith]): every 3 seconds, every 15 while there is none (a pack or PopTracker
   // may come). The items' states are asked for only while the grid is shown: in the panel's Map tab, or over the
   // window unless hidden there
   val packFound = (mapState.pack as? PackAnswer.Found)?.map
   val gameMapShown = MapSource.game && packFound?.maps?.isNotEmpty() == true
-  val gridShown = hasItemGrid(packFound?.items) &&
+  val gridShown = hasItemGrid(packFound?.items) && itemGridWith(MapSource.view, packFound?.maps?.isNotEmpty() == true) &&
     (if (mapSize == MapSize.PANEL) chosen == WorldTab.MAP else MapSource.items)
   val logicAsked = mapShown && (gameMapShown || gridShown)
   LaunchedEffect(slot, logicAsked, gridShown) {
@@ -202,9 +222,30 @@ fun WorldDetail(
     val played = d.sessions.sumOf { (it.end ?: now) - it.start }
     Column(Modifier.scrolling().padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
       Bars(Progress.of(d), height = 8.dp)
-      FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-        world?.let { FinishablePill(it) }
-        ProgressPills(Progress.of(d))
+      // Its numbers, and at the row's end which logic counts its available checks, for who may change that (the pack's
+      // mark at the count says it to everyone else)
+      val switched = (choosing ?: d.availableBy)?.takeIf { d.availableByChangeable }
+      if (switched != null && twoColumns) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+          FlowRow(
+            Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(4.dp),
+          ) {
+            world?.let { FinishablePill(it) }
+            ProgressPills(Progress.of(d))
+          }
+          AvailableBySwitch(switched, ::chooseAvailableBy)
+        }
+      } else {
+        // Narrow: after the pills, on a line of its own where they leave no room
+        FlowRow(
+          horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp),
+          itemVerticalAlignment = Alignment.CenterVertically,
+        ) {
+          world?.let { FinishablePill(it) }
+          ProgressPills(Progress.of(d))
+          if (switched != null) AvailableBySwitch(switched, ::chooseAvailableBy)
+        }
       }
       // Time facts of this world
       Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -227,7 +268,8 @@ fun WorldDetail(
             // What its logic reaches now: the pack's where its count is the pack's, with the pack's mark and note (current or
             // the last known by the pack alone, muted then as the dashboard's pill)
             val shown = listedAvailable.filter(matches)
-            val byPack = d.packAvailableLocations != null
+            // By the slot's choice where both logics know its count
+            val byPack = countsByPack(d)
             val packLive = d.availablePack == true
             val packTip = if (packLive) t.dashboard.availablePackTip else t.dashboard.availablePackLastKnown
             val rowColor = if (byPack && !packLive) p.muted else p.ok
@@ -343,6 +385,26 @@ fun WorldDetail(
           SlotMap(d, missingSet, availableSet, mapState, mapSize, ::sizeMap)
         }
       }
+    }
+  }
+}
+
+/**
+ * Which logic counts the slot's available checks ([PlayerDetail.availableBy]), where both know them: its tracker pack's
+ * own or the session's, for everyone who sees the slot. [value]: the one in use (the new one while its change is on the
+ * way).
+ */
+@Composable
+private fun AvailableBySwitch(value: AvailableBy, onChange: (AvailableBy) -> Unit) {
+  val p = LocalPalette.current
+  val t = LocalTexts.current
+  Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+    Txt(t.dashboard.availableBy, size = 12.5.sp, color = p.muted, maxLines = 1)
+    Tip(t.dashboard.availableByTip) {
+      // The pack's as `true`: the way Segments takes its two choices
+      Segments(
+        listOf(true to t.dashboard.availableByPack, false to t.dashboard.availableByOurs), value == AvailableBy.PACK,
+      ) { pack -> onChange(if (pack) AvailableBy.PACK else AvailableBy.OURS) }
     }
   }
 }

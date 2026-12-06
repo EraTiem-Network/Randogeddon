@@ -9,6 +9,54 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.12: Windowed lists; a slot's choice of available checks; the map's three views; the generated map in parent panels
+No schema change. The web app and the tracker belong together (new routes, new fields). A slot's choice of its
+available checks is kept with the session's state, through a restart. The browser's map choices move to one key
+(`ap-map-view`); the two old ones (`ap-map-source`, `ap-map-logic`) are read once and then removed.
+
+Added:
+- All paged lists are windowed lists with a scroll bar as long as the whole list: rows load while scrolling, new rows
+  on top keep the place, Page up and down, Home and End work once a list has the focus. The feed's events and a slot's
+  checks and items come by ranges from the tracker, filtered there as a whole
+  (`GET …/events?from&count&slots&kind&q`, `…/player/{slot}/checks?list=`, `…/player/{slot}/items?list=`, for members
+  and share links); the other lists are windowed in the browser. The page arrows are gone.
+- A slot whose available checks are known both from the session's logic and from its tracker pack's own (PopTracker)
+  has a switch by its panel's number pills: *Available by* Pack or Ours. It is the slot's setting, not the viewer's:
+  the panel's count and lists, the dashboard's count and the pack's mark at it follow it for everyone. Only the
+  players of the slot, the session's Session-Managers and Administrators see the switch and may change it
+  (`PUT …/player/{slot}/available-by`); the pack's is in use until someone chooses. The pack's count is still kept
+  while ours is in use, so switching back is immediate. Not changeable in a finished session.
+- The generated map's connections besides its tree can be looked at one panel at a time: the pointer on a panel shows
+  its connections as curves and marks the panels at their ends; a click keeps them shown, a click on another panel
+  shows that one's instead, Ctrl (or Command) with a click adds a panel or takes it out again, a click into empty
+  space clears them (a drag that scrolls the map doesn't). A small mark on a panel says how many connections it has,
+  and a button in the map's strip draws all of them at once, faintly (remembered, `ap-map-links`).
+
+Changed:
+- A slot's Map tab has three views in place of its two switches, as the tabs of the map's frame: **Generated** (the
+  map made from the session's logic), **Mixed** (the game's map from its tracker pack, coloured by the session's
+  logic) and **Pack logic** (the game's map by the pack's own logic). What belongs to a view sits in the frame: the
+  pack's maps (chips, or a dropdown where they don't fit), Follow and the filter in a strip on top, the legend with
+  its counts in a strip at the foot, and one line under the frame that says what the view is and its state. Without
+  a pack's map there are no tabs, and the frame holds the generated map alone.
+- The pack's item grid shows with the Mixed and the Pack logic view only, not with the generated map (its button
+  over the window likewise, and its states are asked for only then). Where a pack has an item grid but no map, the
+  grid stays with the generated map, the only one there.
+- The Pack logic view never shows the session's logic any more. While the pack's PopTracker isn't running (the game
+  server asleep, starting, not reached) it shows the pack's last known available checks in muted colours and says so;
+  where the pack never reported, or the slot is still locked, only checked and open. A single missed answer doesn't
+  flip the map: the last running answer is kept for ten seconds.
+- The generated map is a tree of parent panels: a region's panel takes in its name groups, the regions behind it that
+  lead nowhere further, and a lock with what it opens where none of that leads on; only regions that lead on are
+  boxes of the tree. The gaps are smaller, no room is kept for other lines, and the tree's lines are one quiet colour
+  (the branches' colours and marks are gone). The connections besides the tree are no longer drawn all the time (see
+  above). A map with many connections is about a fifth narrower and far calmer; one whose checks sit in one region's
+  name groups is about half the size.
+
+Fixed:
+- 0.24.11's notes said that a pack with 19 MB of item images makes two sheets of 4.5 MB together. On live each of
+  the twelve packs has one sheet, the largest 2.8 MB.
+
 ### 0.24.11: The pack's item grid
 No schema change. The gateway and the tracker belong together: an older gateway reports no items (the grid then says
 it knows nothing yet), an older tracker doesn't ask for them. Each tracker pack is prepared again by itself at the

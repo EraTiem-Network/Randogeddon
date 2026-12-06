@@ -7,6 +7,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.web.pathSegment
@@ -75,6 +76,9 @@ class WatchRepository(private val scope: CoroutineScope, private val token: Stri
   }
 
   override suspend fun player(slot: Int): PlayerDetail? = load("$path/player/$slot", PlayerDetail.serializer())
+
+  // Read-only: a watcher changes nothing (the server has no such route for a share link)
+  override suspend fun availableBy(slot: Int, by: AvailableBy): Boolean = false
 
   override val pointHints: Boolean get() = summary.value?.hintSettings?.pointHints != false
 

@@ -276,7 +276,7 @@ fun ArchivedSession.withoutLockedPacks(): ArchivedSession {
   }
   val details = details.map { d ->
     if (d.slot in locked && (d.availablePack != null || d.packAvailableLocations != null)) {
-      d.copy(available = 0, availablePack = null, packAvailableLocations = null)
+      d.copy(available = 0, availablePack = null, packAvailableLocations = null, availableBy = null)
     } else d
   }
   if (players == summary.players && details == this.details) return this

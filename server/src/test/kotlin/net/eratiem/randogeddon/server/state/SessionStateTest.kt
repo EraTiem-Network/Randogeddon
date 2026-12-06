@@ -14,7 +14,9 @@ import net.eratiem.randogeddon.server.session.withoutLogicReasons
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.ArchivedSession
 import net.eratiem.randogeddon.shared.AvailableAnswer
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.CheatAction
+import net.eratiem.randogeddon.shared.CheckList
 import net.eratiem.randogeddon.shared.EventType
 import net.eratiem.randogeddon.shared.LocksFound
 import net.eratiem.randogeddon.shared.MapNeedView
@@ -30,6 +32,8 @@ import net.eratiem.randogeddon.shared.SentItemView
 import net.eratiem.randogeddon.shared.SlotMap
 import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.Totals
+import net.eratiem.randogeddon.shared.checksOf
+import net.eratiem.randogeddon.shared.web.shownAvailable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -285,6 +289,106 @@ class SessionStateTest {
     assertEquals(2 to null, alice().let { it.available to it.availablePack })
     assertEquals(null, s.playerDetail(1)!!.packAvailableLocations)
     assertEquals(2, s.playerDetail(1)!!.available)
+  }
+
+  @Test
+  fun `a slot whose count both logics know has a choice, the pack's unless chosen, and the pack's list stays either way`() {
+    val s = makeState()
+    s.connected = true
+    fun alice() = s.summary("t", null).players.first { it.slot == 1 }
+    // The session's logic doesn't know its count yet: nothing to choose, also with the pack's count
+    assertEquals(null, s.chooseAvailableBy(1, AvailableBy.OURS))
+    val judged = PackCount.Live(PackJudged(setOf("Chest B", "Chest C"), setOf("Chest C")))
+    s.onPackCount(1, judged)
+    assertEquals(null, s.playerDetail(1)!!.availableBy)
+    assertEquals(null, s.chooseAvailableBy(1, AvailableBy.OURS))
+    // Both: the session's logic reaches every open check, the pack Chest C and (not judging it) Boss
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 3, 2 to 0), locations = mapOf(1 to listOf(11L, 12L, 13L))))
+    s.playerDetail(1)!!.let { detail ->
+      assertEquals(AvailableBy.PACK, detail.availableBy)
+      assertEquals(2 to true, detail.available to detail.availablePack)
+      assertEquals(listOf("Boss", "Chest C"), shownAvailable(detail))
+      // Per viewer, never in the state's own
+      assertFalse(detail.availableByChangeable)
+    }
+    assertEquals(2 to true, alice().let { it.available to it.availablePack })
+    // Bob has no pack count, slot 9 isn't there: nothing to choose
+    assertEquals(null, s.playerDetail(2)!!.availableBy)
+    assertEquals(null, s.chooseAvailableBy(2, AvailableBy.OURS))
+    assertEquals(null, s.chooseAvailableBy(9, AvailableBy.OURS))
+    // Ours: the count and the list are the session's logic's, no pack mark; the pack's list stays (the maps)
+    var version = s.version
+    assertEquals(true, s.chooseAvailableBy(1, AvailableBy.OURS))
+    assertTrue(s.version > version)
+    assertEquals(3 to null, alice().let { it.available to it.availablePack })
+    s.playerDetail(1)!!.let { detail ->
+      assertEquals(AvailableBy.OURS, detail.availableBy)
+      assertEquals(3 to null, detail.available to detail.availablePack)
+      assertEquals(listOf("Boss", "Chest C"), detail.packAvailableLocations)
+      assertEquals(listOf("Boss", "Chest B", "Chest C"), shownAvailable(detail))
+      // The range route's lists as well
+      assertEquals(listOf("Boss", "Chest B", "Chest C"), checksOf(detail, CheckList.AVAILABLE, ""))
+      assertEquals(emptyList(), checksOf(detail, CheckList.MISSING, ""))
+    }
+    // The same again: nothing new for the dashboard
+    version = s.version
+    assertEquals(false, s.chooseAvailableBy(1, AvailableBy.OURS))
+    assertEquals(version, s.version)
+    // Its PopTracker goes on being heard: its count is kept, not shown
+    s.onPackCount(1, PackCount.Kept)
+    assertEquals(3 to null, alice().let { it.available to it.availablePack })
+    // Back to the pack's: at once, as its last known count
+    assertEquals(true, s.chooseAvailableBy(1, AvailableBy.PACK))
+    assertEquals(2 to false, alice().let { it.available to it.availablePack })
+    // The pack's count gone: nothing to choose, the choice stays for when it is back
+    s.chooseAvailableBy(1, AvailableBy.OURS)
+    s.onPackCount(1, PackCount.Dropped)
+    assertEquals(null, s.playerDetail(1)!!.availableBy)
+    assertEquals(3 to null, alice().let { it.available to it.availablePack })
+    s.onPackCount(1, judged)
+    assertEquals(AvailableBy.OURS, s.playerDetail(1)!!.availableBy)
+    assertEquals(3 to null, alice().let { it.available to it.availablePack })
+  }
+
+  @Test
+  fun `a slot's choice comes back with the state kept, one made since its start wins, and a state kept before reads as the pack's`() {
+    fun counted(state: SessionState) = state.apply {
+      connected = true
+      onAvailable(availableAsks(), AvailableAnswer(mapOf(1 to 3, 2 to 2), locations = mapOf(1 to listOf(11L, 12L, 13L), 2 to listOf(20L, 21L))))
+      onPackCount(1, PackCount.Live(PackJudged(setOf("Chest C"), emptySet())))
+      onPackCount(2, PackCount.Live(PackJudged(setOf("Pot"), emptySet())))
+    }
+    val s = counted(makeState())
+    assertEquals(true, s.chooseAvailableBy(1, AvailableBy.OURS))
+    // Bob's chosen as it was: kept all the same
+    assertEquals(false, s.chooseAvailableBy(2, AvailableBy.PACK))
+    val kept = s.keptJson()
+    // A history file of before has none
+    assertFalse("OURS" in s.historyJson())
+
+    val t = counted(makeState())
+    assertEquals(true, t.chooseAvailableBy(2, AvailableBy.OURS))
+    t.loadSaved(kept)
+    t.applySaved()
+    assertEquals(AvailableBy.OURS, t.playerDetail(1)!!.availableBy)
+    assertEquals(3, t.summary("t", null).players.first { it.slot == 1 }.available)
+    // Bob's was chosen since its start
+    assertEquals(AvailableBy.OURS, t.playerDetail(2)!!.availableBy)
+    // Kept again as it is now
+    val u = makeState()
+    u.loadSaved(t.keptJson())
+    u.applySaved()
+    counted(u)
+    assertEquals(listOf(AvailableBy.OURS, AvailableBy.OURS), listOf(1, 2).map { u.playerDetail(it)!!.availableBy })
+
+    // Kept by a tracker of before (no choices in it): the pack's
+    val older = JsonObject(ApiJson.parseToJsonElement(kept).jsonObject - "availableBy").toString()
+    val v = makeState()
+    v.loadSaved(older)
+    v.applySaved()
+    counted(v)
+    assertEquals(listOf(AvailableBy.PACK, AvailableBy.PACK), listOf(1, 2).map { v.playerDetail(it)!!.availableBy })
+    assertEquals(2, v.summary("t", null).players.first { it.slot == 1 }.available)
   }
 
   @Test

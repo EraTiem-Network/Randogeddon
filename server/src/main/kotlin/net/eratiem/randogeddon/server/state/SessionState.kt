@@ -26,6 +26,7 @@ import net.eratiem.randogeddon.server.util.playerText
 import net.eratiem.randogeddon.server.util.string
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableAnswer
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.AvailableSlot
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.CheatNames
@@ -135,6 +136,8 @@ private data class SavedState(
    * restart while no PopTracker runs (since 0.24.11).
    */
   val packItems: Map<Int, PopTrackerReport> = emptyMap(),
+  /** Each slot's choice of the logic that counts its available checks, where one was made (since 0.24.12). */
+  val availableBy: Map<Int, AvailableBy> = emptyMap(),
 )
 
 /**
@@ -477,6 +480,39 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   /** [p]'s available checks by its pack ([Player.packAvailable]) where the pack counts them ([packCounts]); else `null`. */
   private fun packAvailableOf(p: Player, lock: LockInfo? = lockOf(p.slot)): Set<Long>? =
     if (packCounts(p, lock)) p.packAvailable() else null
+
+  /**
+   * Which logic counts [p]'s available checks where both know them, the one rule for it: the pack counts them
+   * ([packAvailable], [packAvailableOf]) and the session's logic knows its count ([Player.available]); then its choice
+   * ([Player.availableBy], the pack's unless chosen otherwise). `null`: it hasn't both, there is nothing to choose.
+   */
+  private fun availableByOf(p: Player, packAvailable: Set<Long>?): AvailableBy? =
+    if (packAvailable != null && p.available != null) p.availableBy ?: AvailableBy.PACK else null
+
+  /**
+   * [p]'s available checks by its pack where they are its count: where the pack counts them ([packAvailable]) and the
+   * slot's choice isn't the session's logic ([availableByOf]); else `null` (the session's logic counts).
+   */
+  private fun packShownOf(p: Player, packAvailable: Set<Long>?): Set<Long>? =
+    packAvailable?.takeIf { availableByOf(p, it) != AvailableBy.OURS }
+
+  /** [slot]'s name as the game server knows it (not its alias): who plays it is set by it; `null`: no such slot. */
+  fun slotName(slot: Int): String? = players[slot]?.takeIf { it.slot !in lockSlots() && it.game !in LOCK_GAMES }?.name
+
+  /**
+   * [slot]'s choice of the logic that counts its available checks ([by]), only where both know them ([availableByOf]):
+   * `null` where it hasn't both (or there is no such slot), nothing changed. The pack's count and list stay kept either
+   * way (its PopTracker is asked as before), so a change back shows at once. The dashboard hears of it only where the
+   * choice changed (`true`); `false`: it was so already.
+   */
+  fun chooseAvailableBy(slot: Int, by: AvailableBy): Boolean? {
+    val p = players[slot] ?: return null
+    val before = availableByOf(p, packAvailableOf(p)) ?: return null
+    p.availableBy = by
+    if (before == by) return false
+    touch()
+    return true
+  }
 
   /**
    * What the background question for [slot]'s pack logic gave ([count], see `packCountOf`): a live judgement (its
@@ -1101,7 +1137,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       val total = p.total
       val lock = lockOf(p.slot)
       val checks = progressionChecks(p)
-      val packAvailable = packAvailableOf(p, lock)
+      val packAvailable = packShownOf(p, packAvailableOf(p, lock))
       PlayerSummary(
         slot = p.slot,
         name = p.alias,
@@ -1119,8 +1155,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
         progressionChecks = checks?.locations,
         progressionChecked = checks?.checked ?: 0,
         sent = checks?.sent,
-        // The pack's own logic's where it judged an open check (never for a slot still locked), live only while its
-        // PopTracker reports and the tracker is connected
+        // The pack's own logic's where it judged an open check (never for a slot still locked) and the slot's choice
+        // isn't the session's logic, live only while its PopTracker reports and the tracker is connected
         available = packAvailable?.size ?: p.available,
         availablePack = packAvailable?.let { p.packLive && connected },
         finishable = p.finishable,
@@ -1182,6 +1218,9 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     val p = players[slot] ?: return null
     val checks = progressionChecks(p)
     val packAvailable = packAvailableOf(p)
+    // The count by the slot's choice where both know it; the pack's list goes with it whatever the choice (the maps)
+    val by = availableByOf(p, packAvailable)
+    val packShown = packShownOf(p, packAvailable)
     return PlayerDetail(
       slot = slot,
       name = p.alias,
@@ -1201,12 +1240,13 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       progressionChecks = checks?.locations,
       progressionChecked = checks?.checked ?: 0,
       sent = checks?.sent,
-      // As in the summary: the pack's where it judged an open check
-      available = packAvailable?.size ?: p.available,
+      // As in the summary: the pack's where it judged an open check, unless the slot's choice is the session's logic
+      available = packShown?.size ?: p.available,
       // Still remaining (a check since the last count is no longer available); always the session logic's
       availableLocations = (p.availableLocations intersect p.missing.toSet()).map { locationName(it, slot) }.sorted(),
-      availablePack = packAvailable?.let { p.packLive && connected },
+      availablePack = packShown?.let { p.packLive && connected },
       packAvailableLocations = packAvailable?.map { locationName(it, slot) }?.sorted(),
+      availableBy = by,
       finishable = p.finishable,
       deaths = p.deaths,
       trapLinks = p.trapLinks,
@@ -1386,6 +1426,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       handoutsShown = handoutsShown.toSet(),
       slotHints = slotHints.values.toList(),
       packItems = lastPackItems(),
+      availableBy = players.mapNotNull { (s, p) -> p.availableBy?.let { s to it } }.toMap(),
     )
   }
 
@@ -1439,6 +1480,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     since.forEach { (key, hint) -> slotHints.putIfAbsent(key, hint) }
     // The last items known when it was kept, where none were reported since (never shown of another pack: see the routes)
     data.packItems.forEach { (s, items) -> players[s]?.let { p -> if (p.packItems == null) p.packItems = items } }
+    // Each slot's choice of the logic that counts its available checks, where none was made since
+    data.availableBy.forEach { (s, by) -> players[s]?.let { p -> if (p.availableBy == null) p.availableBy = by } }
     // The history file had no release times: its feed has them (its last 500 events)
     data.events.filter { it.type == EventType.RELEASE }.forEach { e ->
       e.slot?.let { players[it] }?.let { p -> p.releasedAt = minOf(e.ts, p.releasedAt ?: e.ts) }

@@ -143,6 +143,13 @@ http:
   the gateway, or when the script fails, a pack keeps its item grid without pictures and its row in the pack list says
   so. The items' states come from the same PopTracker as the logic (about one more line of output a second, no further
   process); the last ones known are kept in the session's kept state and in a finished session's archive.
+- **Which logic counts a slot's available checks (since 0.24.12):** where a slot has both the session's logic and
+  its pack's, the pack's counts until someone chooses otherwise for that slot (`PUT …/player/{slot}/available-by`
+  with `{"by":"PACK"}` or `{"by":"OURS"}`: the players of the slot, the session's Session-Managers, Administrators;
+  not on share links, not in a finished session). The choice is the slot's, for everyone who sees it, and is kept
+  with the session's kept state (no schema change; a state kept by an older tracker reads as the pack's). With ours
+  in use the slot's PopTracker runs on as before and its count is still kept, so nothing is saved by choosing ours:
+  it only changes which number is shown. The Map tab's views don't follow it (each view says which logic it shows).
 - **PopTracker's way to the game servers:** each PopTracker connects to the gateway only, on `127.0.0.1` inside the
   gateway's container (`POPTRACKER_PORT`; 0, the default: a free port at each start; never published, and a
   connection from anywhere else is closed), with a key made for its run in the address (one connection, forgotten

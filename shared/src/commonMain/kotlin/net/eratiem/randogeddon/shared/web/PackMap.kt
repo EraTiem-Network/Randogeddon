@@ -10,8 +10,9 @@ import net.eratiem.randogeddon.shared.PackMapView
 import net.eratiem.randogeddon.shared.PackPlace
 
 // A game's own map from its tracker pack, as the slot panel draws it: each place a square on the map's image, in the
-// states of its checks as the pack's own logic sees them (PopTracker's, PackLogic, while it runs and is chosen) or as
-// Randogeddon's does. What can be worked out without drawing is here, so that it is tested on the JVM.
+// states of its checks as the pack's own logic sees them (PopTracker's, PackLogic, or the pack's last known available
+// checks) or as Randogeddon's does, by the view shown (PackMapViews.kt). What can be worked out without drawing is here,
+// so that it is tested on the JVM.
 
 /**
  * A location of a slot: checked, open (not reached by the logic now, or not known; by the pack's logic: not
@@ -32,26 +33,6 @@ data class PackStates(val levels: Map<String, PackLevel> = emptyMap(), val hidde
 /** [logic]'s states where it runs; `null`: it doesn't (any status but running), or there is no answer. */
 fun packStates(logic: PackLogic?): PackStates? =
   logic?.takeIf { it.status == PackLogicStatus.RUNNING }?.let { PackStates(it.levels, it.hidden.toSet()) }
-
-/** The statuses of the pack's logic that say nothing on the map: no PopTracker, no pack, the game server not running. */
-private val SILENT = setOf(PackLogicStatus.NO_POPTRACKER, PackLogicStatus.NO_PACK, PackLogicStatus.SERVER_NOT_RUNNING)
-
-/**
- * Whether an answer of the pack's logic with [status] keeps a line below the map's header from then on: any but the
- * silent ones, so that the line doesn't come and go (and the map jump) while the status changes between answers.
- */
-fun keepsLogicLine(status: PackLogicStatus): Boolean = status !in SILENT
-
-/**
- * What that line says ([status]: `null`, nothing): why the pack's logic isn't there while it starts, is busy, failed or
- * can't be reached; that it is the pack's logic where it runs and is chosen ([packChosen]); else nothing.
- */
-fun logicLine(status: PackLogicStatus?, packChosen: Boolean): PackLogicStatus? = when (status) {
-  null -> null
-  PackLogicStatus.RUNNING -> status.takeIf { packChosen }
-  in SILENT -> null
-  else -> status
-}
 
 /** How long the web app waits before it asks for the pack's logic again: every 3 s, and every 15 s where none can come soon. */
 fun logicPollMs(logic: PackLogic?): Long =
@@ -94,9 +75,10 @@ fun locationState(location: String, missing: Set<String>, available: Set<String>
 }
 
 /**
- * [location]'s state on the map. Without [pack] by Randogeddon's logic ([locationState]). By the pack's: checked unless
- * it is among the [missing] ones (whatever the pack says); not shown at all (`null`) where the pack hides it; else by its
- * level (reachable available now, not reachable open); one without a level of the pack's by Randogeddon's logic.
+ * [location]'s state on the map. Without [pack] by [available] ([locationState]: Randogeddon's logic, or the pack's last
+ * known list). By the pack's: checked unless it is among the [missing] ones (whatever the pack says); not shown at all
+ * (`null`) where the pack hides it; else by its level (reachable available now, not reachable open); one without a level
+ * of the pack's by [available] (the pack's list, which counts such a check by Randogeddon's logic).
  */
 fun checkState(location: String, missing: Set<String>, available: Set<String>, pack: PackStates?): LocationState? {
   if (pack == null || location !in missing) return locationState(location, missing, available)
@@ -173,14 +155,18 @@ fun placeShown(place: PackPlace, filter: LocationFilter, missing: Set<String>, a
   countStates(place.checks, missing, available, pack).shownBy(filter)
 
 /**
- * The states a map's legend lists, in its order: by Randogeddon's logic checked, open, available now; by the pack's
- * ([pack]) checked, not reachable, inspect, sequence break, reachable, each of the middle three only where [counts] has
- * one of it.
+ * The states a map's legend lists, in its order, by the [logic] that colours it: by Randogeddon's and by the pack's
+ * last known checked, open (not reachable), available now; by the pack's live checked, not reachable, inspect,
+ * sequence break, reachable, each of the middle three only where [counts] has one of it; with nothing known checked
+ * and open.
  */
-fun legendStates(counts: StateCounts, pack: Boolean): List<LocationState> =
-  if (!pack) listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.AVAILABLE)
-  else listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.INSPECT, LocationState.SEQUENCE_BREAK, LocationState.AVAILABLE)
-    .filter { it == LocationState.CHECKED || it == LocationState.AVAILABLE || counts[it] > 0 }
+fun legendStates(counts: StateCounts, logic: MapLogic): List<LocationState> = when (logic) {
+  MapLogic.OURS, MapLogic.PACK_LAST_KNOWN -> listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.AVAILABLE)
+  MapLogic.NONE -> listOf(LocationState.CHECKED, LocationState.OPEN)
+  MapLogic.PACK ->
+    listOf(LocationState.CHECKED, LocationState.OPEN, LocationState.INSPECT, LocationState.SEQUENCE_BREAK, LocationState.AVAILABLE)
+      .filter { it == LocationState.CHECKED || it == LocationState.AVAILABLE || counts[it] > 0 }
+}
 
 /** A place's name as shown, and the area above it (empty: none). */
 data class PlaceTitle(val area: String, val name: String)

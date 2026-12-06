@@ -45,6 +45,7 @@ import net.eratiem.randogeddon.server.util.string
 import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableAnswer
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.AvailableSlot
 import net.eratiem.randogeddon.shared.LocksFound
 import net.eratiem.randogeddon.shared.PopTrackerReport
@@ -154,6 +155,10 @@ class TrackerService(
 
   /** The last known items of slots whose game's pack in use isn't theirs go (see [SessionState.dropPackItemsOtherThan]). */
   suspend fun dropPackItemsOtherThan(packs: Map<String, String>) = update { dropPackItemsOtherThan(packs) }
+
+  /** [slot]'s choice of the logic that counts its available checks (see [SessionState.chooseAvailableBy]). */
+  suspend fun chooseAvailableBy(slot: Int, by: AvailableBy): Boolean? =
+    mutex.withLock { state.chooseAvailableBy(slot, by) }
 
   /** Brings its history back once (the slots, the baseline), follows its events, and stays connected until cancelled. */
   fun start(scope: CoroutineScope): Job = scope.launch {
