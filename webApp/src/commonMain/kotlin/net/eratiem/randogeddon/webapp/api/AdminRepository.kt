@@ -9,6 +9,8 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import net.eratiem.randogeddon.shared.AdminSessionView
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.BlockedItemNames
+import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedStep
 import net.eratiem.randogeddon.shared.CheatView
 import net.eratiem.randogeddon.shared.CommandRequest
@@ -57,6 +59,19 @@ class AdminRepository(private val id: String) {
   internal suspend fun blocked(slot: Int, location: String, checks: Boolean): Answer<BlockedStep> = call(
     "GET", "api/sessions/$id/manage/blocked?slot=$slot&location=${location.percentEncoded()}&checks=$checks", null,
     BlockedStep.serializer(),
+  )
+
+  /** The names of the items [slot] (its number) can be asked about ([blockedItem]); says nothing of where they lie. */
+  internal suspend fun blockedItems(slot: Int): Answer<BlockedItemNames> =
+    call("GET", "api/sessions/$id/manage/blocked/items?slot=$slot", null, BlockedItemNames.serializer())
+
+  /**
+   * Where [slot]'s item [item] (its name) still lies and what blocks those checks, as [blocked] answers for a check: the
+   * item's copies still to come with the chain below each, the checks' names where [checks]; else the refusal's words.
+   */
+  internal suspend fun blockedItem(slot: Int, item: String, checks: Boolean): Answer<BlockedItemStep> = call(
+    "GET", "api/sessions/$id/manage/blocked/item?slot=$slot&item=${item.percentEncoded()}&checks=$checks", null,
+    BlockedItemStep.serializer(),
   )
 
   private fun onEvent(type: String, data: String) {
