@@ -28,6 +28,10 @@ import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.AvailableSlot
+import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedItem
+import net.eratiem.randogeddon.shared.BlockedNeed
+import net.eratiem.randogeddon.shared.BlockedStep
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.CheatNames
 import net.eratiem.randogeddon.shared.ConnectionSession
@@ -79,6 +83,9 @@ private fun aliasOf(alias: String?, name: String): String = alias?.let { playerT
 
 /** The links between games the feed shows: the tracker listens for their `Bounced` packets by these tags. */
 val LINK_TAGS = listOf("DeathLink", "TrapLink")
+
+/** The feed's lines that name an item with its flags. */
+private val ITEM_EVENTS = setOf(EventType.ITEM, EventType.HANDOUT, EventType.UNLOCK, EventType.HINT)
 
 private data class Group(val name: String, val game: String)
 
@@ -402,13 +409,69 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * again when the World Locks slot received another key ([locksFound]): a key opens a world the logic had locked.
    */
   fun availableAsks(): List<AvailableSlot> {
-    val lockSlots = lockSlots()
     val keys = locksFound()?.items?.size ?: 0
-    return players.values.filter { it.slot !in lockSlots && it.game !in LOCK_GAMES }.mapNotNull { p ->
-      val received = p.items.filter { it.location != STARTING_INVENTORY }.map { it.item }
-      AvailableSlot(p.slot, received, p.checked.toList())
-        .takeIf { p.availableAsked != Triple(received.size, p.checked.size, keys) }
+    return logicSlots().filter { a -> players[a.slot]?.availableAsked != Triple(a.items.size, a.checked.size, keys) }
+  }
+
+  /**
+   * Every slot the session's logic is asked about (not the lock slots), with what it received (without the starting
+   * inventory: the logic has it) and checked: [availableAsks]' slots whether they changed or not, as a question about
+   * what blocks a check gives them (the chain runs through every slot's checks).
+   */
+  fun logicSlots(): List<AvailableSlot> {
+    val lockSlots = lockSlots()
+    return players.values.filter { it.slot !in lockSlots && it.game !in LOCK_GAMES }.map { p ->
+      AvailableSlot(p.slot, p.items.filter { it.location != STARTING_INVENTORY }.map { it.item }, p.checked.toList())
     }
+  }
+
+  /** [slot]'s location named [name], checked or not; `null`: it has none of that name (or there is no such slot). */
+  fun locationId(slot: Int, name: String): Long? =
+    players[slot]?.let { p -> (p.missing + p.checked).firstOrNull { locationName(it, slot) == name } }
+
+  /**
+   * The logic's [check] of what blocks a check, by names: each check's slot by its name (as the dashboard names it, a
+   * lock slot too) and game, its location's name only where [checks] asks for them (the check asked about, [top],
+   * always); each item by its name in its own slot ([BlockedItem.player]: a key of the lock slot by the worlds it opens,
+   * as [displayItemName] has it), with its flags where they are at hand ([itemFlags]).
+   */
+  fun blockedStep(check: BlockedCheck, checks: Boolean, top: Boolean = true): BlockedStep = BlockedStep(
+    slot = check.slot,
+    slotName = playerName(check.slot),
+    game = gameOf(check.slot).orEmpty(),
+    location = locationName(check.location, check.slot).takeIf { checks || top },
+    state = check.state,
+    by = check.by,
+    needs = check.needs.map { need ->
+      BlockedNeed(
+        item = displayItemName(need.item, need.player),
+        flags = itemFlags(need.item, need.player, need.at),
+        playerName = playerName(need.player),
+        at = need.at.map { blockedStep(it, checks, top = false) },
+        copies = need.copies,
+      )
+    },
+    more = check.more,
+    enough = check.enough,
+    note = check.note,
+  )
+
+  /**
+   * The flags (classification) of [item] for [receiver], as the feed has them: from a copy it received, a feed line or a
+   * hint of one, the lock slots' scouting of one of [at], or the scouting of the progression items there; 0 where none
+   * of them is at hand.
+   */
+  private fun itemFlags(item: Long, receiver: Int, at: List<BlockedCheck>): Int {
+    players[receiver]?.items?.firstOrNull { it.item == item }?.let { return it.flags }
+    events.lastOrNull { it.item == item && it.receiver == receiver && it.type in ITEM_EVENTS }?.let { return it.flags }
+    hints.values.firstOrNull { it.item == item && it.receivingPlayer == receiver }?.let { return it.itemFlags }
+    for (place in at) {
+      if (place.slot in lockSlots()) {
+        lockScouted[place.location]?.takeIf { it.item == item && it.player == receiver }?.let { return it.flags }
+      }
+      if (progressionPlacements[place.slot]?.get(place.location) == receiver) return ItemFlags.PROGRESSION
+    }
+    return 0
   }
 
   /**

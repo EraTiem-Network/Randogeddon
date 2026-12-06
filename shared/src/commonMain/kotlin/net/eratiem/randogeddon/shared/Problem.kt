@@ -42,6 +42,8 @@ enum class Problem {
   ONLY_ADMINISTRATORS_SEED, SEED_TOO_LARGE, SEED_GONE, SEED_IN_USE, NO_SUCH_TIME_ZONE,
   // A generation World Locks refused: too few filler items in the other worlds for its keys, no world left open
   GENERATION_LOCK_FILLERS, GENERATION_ALL_LOCKED,
+  // What blocks a check (since 0.24.13): the session's logic doesn't run, or gave no answer
+  LOGIC_NOT_RUNNING, LOGIC_NO_ANSWER,
   // The locks' form: a SyncLock with a single slot, a number of keys out of range
   SYNC_LOCK_ALONE, KEYS_RANGE,
   // Accounts kept out by an Administrator

@@ -2375,7 +2375,7 @@ games' real map images moved to Later.*
   inside and outside the laid-out map, the button for all, the same pins in the panel and over the window. Found
   and fixed there: a click outside the laid-out map didn't clear; a click into empty space scrolled the panel by
   what the frame was cut off (the map's view now takes its mouse presses)
-- [x] The user on 2026-12-07: "the items from pack should only be visible in mixed and pack not in generated":
+- [x] The user on 2026-12-06: "the items from pack should only be visible in mixed and pack not in generated":
   one rule in shared (`itemGridWith`), used where the grid is placed and where its states are asked for; with a
   pack that has no map the grid stays with the generated map (the main session's reading). A small edit by the
   main session itself (two lines in `PackMap.kt` and `PlayerDialog.kt`, the rule and its test); the shared tests
@@ -2384,3 +2384,55 @@ games' real map images moved to Later.*
   tracker, no failure), the web app's build; the demo from the working tree (native images), no errors in the
   tracker's and the gateway's logs. Made by the main session besides the builders' work: one constant renamed in
   `MapViewFrame.kt` (it had another file's name in the same package, the web build failed on it)
+- [x] 0.24.12 released on 2026-12-06 (the user: "merged, also update live then"; pull request #56): the signed tag
+  on the merge, the images and the bridge's builds published, the audit clean, the pre-release on the forge and on
+  GitHub. The published images ran in the local demo: the new routes answered on the native image (the slot's
+  choice set to ours and back with the counts and the range list following, 400 for a wrong body, 409 for a slot
+  without both; the events' and the checks' ranges), and in a browser the pack's item grid showed with the Pack
+  logic view and not with the Generated one (the change of 2026-12-06 that had not been seen before), the switch
+  by the pills and the three views as before; no errors in the console or the services' logs
+- [x] 0.24.12 live on 2026-12-06 at 10:25 UTC (the user: "merged, also update live then"; one slot was connected,
+  asked again, the user chose "Switch now"): the database dumped before, the schema unchanged (30), the services
+  healthy, the health check 200, no errors in their logs; the connected player was back ten seconds after the
+  gateway's start, the game server and the logic running a minute later, eight PopTrackers started. Seen in a
+  browser on live, on that played slot of a game with a real pack: the switch by the pills (not touched), the
+  generated map of a real slot in parent panels with lock frames and no item grid under it, the browser's old
+  setting (`ap-map-source`) read as the Generated view, the Pack logic view live with the pack's own states (74
+  maps in a dropdown), and under it **the item grid of a played slot for the first time**: 115 items, 66 found, in
+  their own pictures with counts, the pack's groups, a hover note; no errors in the console. The browser's view
+  was set back to Generated afterwards
+
+### 0.24.13 (built on 2026-12-06, by the main session with three builders; uncommitted when this was written)
+- [x] "Can you add a functionality in Session-Management panel to check where the current block for a check is?
+  Like Check X in Slot A is blocked by Item Y in Slot B which is blocked by Item Z in Slot C ..." and "supportes
+  should also be able to check that"; by mockups: a section in the panel, a lookup treated like the spoiler log.
+  Built: the session's logic answers a new question (`logic_run.py`, `"blocked"`): the items still to come that
+  open a check (one alone; else those it can't do without, and whether they are enough; else "several ways" or
+  "never"), where their copies lie, and the same for those checks, eight deep, with loops, a time limit of 20
+  seconds and limits on its size; the gateway passes it on (`POST …/logic/blocked`), the tracker asks with every
+  slot's state and names the answer (`GET …/manage/blocked`, for Administrators, Session-Managers and support;
+  the checks' names along the chain only when asked; logged, not in the feed), and the panel's section **Blocked
+  check** (after the cheats, also in Support's view) shows it as a short chain by default (the first of the items
+  of which one is enough, the first place of an item, the rest counted) or every way on a tick, with a line on how
+  many items away the check is and with whom the next step is. Seen in the demo from the tree as the Administrator:
+  the pickers, the question before the first lookup, chains through two and three slots (0.0 to 0.8 seconds an
+  answer), the names with the tick, the 404s, the lookups in the tracker's log. Found and fixed there: answers of
+  hundreds of lines (the short chain became the default), branch marks, arrows and check marks that the app's
+  font doesn't have (drawn now), a chain that stayed after another pick
+- [x] "a lot of space above", "a lot of space on the left", "I'd love if we can make the map more usable with using
+  that space" (two pictures of a large slot's generated map): three ways sketched on that slot's real structure
+  (162 regions; region names and counts taken from live into the scratch folder only), the user chose **boxes rise
+  into free space**. Built: every box may stand as high as its column is free and then moves back as near its old
+  place as a smaller height allows; a map no taller than 900 dp by the old rule stays exactly as it was (the main
+  session's addition after seeing the first build on small maps: there the risen lines were harder to follow);
+  trunks that overlap in a gap run beside each other; a box's line never continues at one height into another
+  trunk's branch; the hovered and pinned boxes' own tree lines stand out. That slot's map: 4,326 by 3,873 before,
+  4,332 by 2,151 now (`REAL_MAP` in `WorldMapTest` writes such a page from a file outside the repository); the
+  samples within 900 dp unchanged, the dense one 875 by 916 (before 869 by 1,240). Seen in the demo: a slot's map
+  with the new layout, hover and pin with the tree lines standing out. Not chosen: wrapping at the window's width,
+  each lock's part on its own. The preview pictures are made again (one new: `walled-dark.png`)
+- Tried: unit tests (shared 190, gateway 268 with 1 skipped, tracker 292; the logic helper's 47 Python tests by
+  its builder), the integration tests (no failure), the web app's build, the demo from the tree with no errors in
+  the services' logs. Made by the main session besides the builders' work: the contract's types
+  (`BlockedCheck.kt`), `internal` on the web app's new call (the build failed on it), a missing import in the
+  gateway's new test

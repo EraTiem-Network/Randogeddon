@@ -150,6 +150,14 @@ http:
   with the session's kept state (no schema change; a state kept by an older tracker reads as the pack's). With ours
   in use the slot's PopTracker runs on as before and its count is still kept, so nothing is saved by choosing ours:
   it only changes which number is shown. The Map tab's views don't follow it (each view says which logic it shows).
+- **What blocks a check (since 0.24.13):** the lookup in the Session-Management panel (Administrators,
+  Session-Managers, support) is one question to the session's logic process (`logic_run.py`, `"blocked"`), through the
+  gateway (`POST /internal/sessions/{id}/logic/blocked`). It works on copies of the slots' states and changes nothing,
+  but the process answers one question at a time: a lookup holds the session's usual logic questions (the available
+  counts, the maps) until it is answered, 20 seconds at the most (then what wasn't worked out says "took too long").
+  It follows a chain 8 checks deep, with at most 6 items a check and 6 places an item. Each lookup is a line in the
+  tracker's log (`looked up what blocks`, who, the session, the slot, the check); nothing goes to the feed or the
+  database. No logic running (the game server asleep): the panel says so and asks nothing.
 - **PopTracker's way to the game servers:** each PopTracker connects to the gateway only, on `127.0.0.1` inside the
   gateway's container (`POPTRACKER_PORT`; 0, the default: a free port at each start; never published, and a
   connection from anywhere else is closed), with a key made for its run in the address (one connection, forgotten

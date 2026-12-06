@@ -45,6 +45,8 @@ import net.eratiem.randogeddon.shared.MinecraftLogs
 import net.eratiem.randogeddon.shared.MinecraftServers
 import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableRequest
+import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SessionServers
@@ -71,6 +73,9 @@ private const val POPTRACKER_TIMEOUT_MS = 5_000L
 
 /** How long the gateway is given to hear of changed locks ([GameServerClient.locksChanged]). */
 private const val LOCKS_TIMEOUT_MS = 5_000L
+
+/** How long the gateway is given to say what blocks a check ([GameServerClient.blocked]): the logic may take 25 s. */
+private const val BLOCKED_TIMEOUT_MS = 40_000L
 
 /** The gateway didn't answer as expected; [status] for the admin panel (502 when it can't be reached at all). */
 class GameServerUnavailable(val status: HttpStatusCode, message: String) : Exception(message)
@@ -214,6 +219,25 @@ class GameServerClient(private val config: TrackerConfig) : GameIconGateway {
     return when {
       response.status == HttpStatusCode.NoContent -> null
       response.status.isSuccess() -> ApiJson.decodeFromString(AvailableAnswer.serializer(), response.bodyAsText())
+      else -> unexpected(response)
+    }
+  }
+
+  /**
+   * What blocks a check, as session [id]'s logic works it out ([request]: the check, every slot's state, the keys
+   * found); `null`: it has no running logic or no answer for that slot (404), or the gateway can't be reached or didn't
+   * answer in time. Given [BLOCKED_TIMEOUT_MS]: an answer may take 25 seconds.
+   */
+  suspend fun blocked(id: String, request: BlockedRequest): BlockedCheck? {
+    val response = try {
+      request { postJson("${session(id)}/logic/blocked", BlockedRequest.serializer(), request, timeoutMs = BLOCKED_TIMEOUT_MS) }
+    } catch (e: GameServerUnavailable) {
+      return null
+    }
+    return when {
+      response.status == HttpStatusCode.NotFound -> null
+      response.status.isSuccess() ->
+        runCatching { ApiJson.decodeFromString(BlockedCheck.serializer(), response.bodyAsText()) }.getOrElse { unexpected(response) }
       else -> unexpected(response)
     }
   }

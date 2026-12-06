@@ -1,5 +1,6 @@
 package net.eratiem.randogeddon.shared.web
 
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
@@ -47,10 +48,25 @@ object MapMeasures {
   const val LOCK_ICON = 12f
   /** Kept free at the end of an inner lock panel's heading for its mark of the connections besides the tree (⇄n). */
   const val MARK_ROOM = 22f
-  /** Between two columns of boxes; the tree's line runs down this far before the next column. */
+  /**
+   * Between two columns of boxes; the tree's line runs up or down this far before the next column. Where trunks of
+   * one gap overlap in height, each further one runs [LANE] before the one nearer the next column, the gap wider by as
+   * much.
+   */
   const val COLUMN_GAP = 20f
   const val TRUNK = 10f
+  const val LANE = 6f
+  /**
+   * Between two pieces straight across of different trunks in one gap, at the least: closer, they read as one line (a
+   * box's piece out to its trunk leaves its heading off its middle by as much where it would).
+   */
+  const val APART = 5f
   const val ROW_GAP = 5f
+  /**
+   * How tall a part of the map may be, about a screen: one that today's rule (each box level with the first it leads
+   * to) lays out no taller keeps that look; a taller one is as tall as this, or as its boxes risen into free space need.
+   */
+  const val COMFORT = 900f
   /** Between the parts of a map that aren't reached from each other. */
   const val PART_GAP = 22f
   /** Around the map, inside its panel. */
@@ -162,8 +178,9 @@ class MapNode(
 }
 
 /**
- * What a line of the tree is: its line out of a box and down beside the boxes it leads to ([TRUNK]), or the piece
- * from there into one of them ([BRANCH]).
+ * What a line of the tree is: its line out of a box and up or down beside the boxes it leads to ([TRUNK]; where the
+ * box stands between them, a second one from the first one's corner down), or the piece from there into one of them
+ * ([BRANCH]).
  */
 enum class MapLineKind { TRUNK, BRANCH }
 
@@ -217,6 +234,23 @@ class MapLayout(
 
   /** What [node] connects to besides the tree (indices of [nodes]). */
   fun connectionsOf(node: Int): List<Int> = ends.getOrElse(node) { emptyList() }
+
+  /**
+   * The tree's lines of [node] (indices of [lines], in their order): the way into its box from the box it is reached
+   * from (that box's trunk and the branch into it), and its box's own trunk with the branches to what it leads to. An
+   * inner panel: those of the box it is in.
+   */
+  fun treeLinesOf(node: Int): List<Int> {
+    var box = node
+    while (box in nodes.indices && !nodes[box].box) box = nodes[box].inside
+    if (box !in nodes.indices) return emptyList()
+    val into = lines.indexOfFirst { it.kind == MapLineKind.BRANCH && it.to == box }
+    val from = lines.getOrNull(into)?.from
+    return lines.indices.filter { i ->
+      val line = lines[i]
+      i == into || line.from == box || (line.kind == MapLineKind.TRUNK && line.from == from)
+    }
+  }
 
   /** What is at [x], [y] (dp): the innermost panel there, or `null`. */
   fun at(x: Float, y: Float): Int? {
@@ -281,12 +315,18 @@ fun nameGroups(locations: List<String>): Pair<List<String>, List<Pair<String, Li
  * A region's box holds, below its own dots, its name groups ([nameGroups]) and what it leads to that leads nowhere
  * further: a region without children (unless it is split into name groups), and a lock panel all of whose regions
  * lead nowhere further (with them inside it). Where they are tall together they stand in two or three columns, the
- * box as wide as they need. What leads on is a box of its own in the next column (a lock panel before it too): below
- * each other from the box's own height on, each as high as each column it and what it leads to take is free there (a
- * short branch goes up beside a long one's far columns). A column is as wide as its widest box. Parts that can't be
- * reached from the start follow below it, each from its own first box.
+ * box as wide as they need. What leads on is a box of its own in the next column (a lock panel before it too). A
+ * column's boxes stand below each other in the tree's order (a box's children all before the next box's), each as high
+ * as its column is free, then each moved back down as near as that column's boxes below it and the part's height allow
+ * to where today's look has it below the box it is reached from (its first box level with it, the others below; a
+ * short branch up beside a long one's far columns). A part that today's look lays out no taller than
+ * [MapMeasures.COMFORT] comes out as that; a taller one closes up (what stands behind a box low in its column starts at
+ * the top of its own columns). A column is as wide as its widest box. Parts that can't be reached from the start follow
+ * below it, each laid out on its own.
  *
- * The tree's lines join the boxes ([MapLayout.lines]) in the gap between two columns: none crosses a box or another.
+ * The tree's lines join the boxes ([MapLayout.lines]) in the gap between two columns: a box's trunk from the highest
+ * to the lowest of its own height and its children's, beside another one of the gap where their heights overlap. None
+ * crosses a box or lies on another trunk, and no piece straight across runs on at one height into another trunk's.
  * The connections besides the tree are listed once each ([MapLayout.connections]), not drawn as lines: one from a
  * region that is reached to a region right behind a lock panel ends at the panel (once for each region; none beside
  * the tree's own way through the panel).
@@ -491,23 +531,18 @@ fun layoutMap(map: MapView): MapLayout {
     node.height = if (node.inner.isEmpty()) own else bottom - MapMeasures.INNER_GAP + MapMeasures.INSET
   }
 
-  // Each box at the top of its room; the boxes it leads to below each other in the next column from its own height
-  // on. One stands as high as each column its own boxes and what they lead to take is free there: below the boxes
-  // before it in every one of them, not below all that the ones before it lead to (a short branch goes up beside a long
-  // one's far columns). So a column's boxes keep the tree's order, and a box's children all stand before the next box's
+  // Today's look first, for each part: each box at the top of its room, the boxes it leads to below each other in the
+  // next column from its own height on, each as high as each column it and what it leads to take is free there (a
+  // short branch goes up beside a long one's far columns). It gives each box's wish (where it stands below the box it
+  // is reached from) and the part's height by it
   val onward = List(nodes.size) { i -> nodes[i].children.filter { nodes[it].box } }
-  // Where each box stands below the one it is reached from
   val offset = FloatArray(nodes.size)
-  var deepest = 0
   // A box's room, column by column from its own: where its first box there starts and its last ends, from its top
   class Room(val top: MutableList<Float>, val bottom: MutableList<Float>)
-  fun shape(at: Int, column: Int): Room {
-    val node = nodes[at]
-    node.column = column
-    deepest = max(deepest, column)
-    val room = Room(mutableListOf(0f), mutableListOf(node.height))
+  fun shape(at: Int): Room {
+    val room = Room(mutableListOf(0f), mutableListOf(nodes[at].height))
     for (child in onward[at]) {
-      val own = shape(child, column + 1)
+      val own = shape(child)
       // Its first box at the box's height at the earliest, and below what stands before it in each of its columns
       var y = if (room.bottom.size > 1) room.bottom[1] + MapMeasures.ROW_GAP else 0f
       for (d in 1 until own.top.size) if (d + 1 < room.bottom.size) y = max(y, room.bottom[d + 1] + MapMeasures.ROW_GAP - own.top[d])
@@ -523,24 +558,96 @@ fun layoutMap(map: MapView): MapLayout {
     }
     return room
   }
-  fun place(at: Int, top: Float) {
-    nodes[at].y = top
-    for (child in onward[at]) place(child, top + offset[child])
+  // Then each box as high as its column is free: in the tree's order (a box, then what it leads to, each in the next
+  // column), each at the top of what is left of its column. So a column's boxes keep the tree's order, and a box's
+  // children all stand before the next box's. The part may be as tall as today's look ([MapMeasures.COMFORT] at the
+  // most), or as this needs where it needs more. Then each box moves back down as near its wish (below the box it is
+  // reached from, where that one stands now) as it can without making its part taller and without passing the box
+  // below it (the columns from the start outwards, each from its lowest box up; none goes above where it stood): a
+  // part with room comes out as today's look, a crowded one closes up. Each part on its own, below the one before
+  // The box each one is reached from; -1: a part's first
+  val reachedFrom = IntArray(nodes.size) { -1 }
+  for (at in nodes.indices) for (child in onward[at]) reachedFrom[child] = at
+  var deepest = 0
+  // The part being placed: its top, where each of its columns is free from, and each column's boxes in order
+  var top = MapMeasures.MARGIN
+  val free = mutableListOf<Float>()
+  val part = mutableListOf<MutableList<Int>>()
+  fun rise(at: Int, column: Int) {
+    val node = nodes[at]
+    node.column = column
+    deepest = max(deepest, column)
+    if (column == free.size) {
+      free += top
+      part += mutableListOf<Int>()
+    }
+    node.y = free[column]
+    free[column] = node.y + node.height + MapMeasures.ROW_GAP
+    part[column] += at
+    for (child in onward[at]) rise(child, column + 1)
   }
-  var y = MapMeasures.MARGIN
   for (root in roots) {
-    val room = shape(root, 0)
-    place(root, y)
-    y += room.bottom.max() + MapMeasures.PART_GAP
+    val looks = shape(root).bottom.max()
+    free.clear()
+    part.clear()
+    rise(root, 0)
+    val height = max(free.max() - top - MapMeasures.ROW_GAP, min(looks, MapMeasures.COMFORT))
+    for (boxes in part) {
+      var below = top + height + MapMeasures.ROW_GAP
+      for (at in boxes.asReversed()) {
+        val node = nodes[at]
+        val wish = reachedFrom[at].let { if (it < 0) node.y else nodes[it].y + offset[at] }
+        node.y = max(node.y, min(wish, below - MapMeasures.ROW_GAP - node.height))
+        below = node.y
+      }
+    }
+    top += height + MapMeasures.PART_GAP
   }
-  val bottom = y - MapMeasures.PART_GAP
+  val bottom = top - MapMeasures.PART_GAP
 
-  // The columns, each as wide as its widest box, a gap between them
+  // The tree's trunks: each box's from the highest to the lowest of its piece out and its children's headings'
+  // middle. A box's piece out leaves its heading at its middle; where a branch of another trunk of its gap is closer
+  // than [MapMeasures.APART] to that, as far from that branch on the side away from it (branches stand further apart
+  // than a heading is tall, so that side is free). Those of one gap whose heights overlap run beside each other, each
+  // in a lane of its own (the first one free from the next column backwards, the trunks taken from the highest down)
+  val half = MapMeasures.HEADER / 2
+  val trunks = nodes.indices.filter { nodes[it].box && onward[it].isNotEmpty() }
+  val branches = trunks.groupBy { nodes[it].column }.mapValues { (_, gap) -> gap.flatMap { at -> onward[at].map { at to nodes[it].y + half } } }
+  val out = FloatArray(nodes.size)
+  val high = FloatArray(nodes.size)
+  val low = FloatArray(nodes.size)
+  for (at in trunks) {
+    val middle = nodes[at].y + half
+    val near = branches.getValue(nodes[at].column).firstOrNull { (other, y) -> other != at && abs(y - middle) < MapMeasures.APART }?.second
+    out[at] = when {
+      near == null -> middle
+      near >= middle -> near - MapMeasures.APART
+      else -> near + MapMeasures.APART
+    }
+    high[at] = min(out[at], onward[at].minOf { nodes[it].y + half })
+    low[at] = max(out[at], onward[at].maxOf { nodes[it].y + half })
+  }
+  val lane = IntArray(nodes.size)
+  val lanes = IntArray(deepest + 1) { 1 }
+  for ((column, gap) in trunks.groupBy { nodes[it].column }) {
+    // Where each lane's last trunk ends
+    val ends = mutableListOf<Float>()
+    for (at in gap.sortedBy { high[it] }) {
+      val open = ends.indexOfFirst { it + MapMeasures.ROW_GAP <= high[at] }
+      lane[at] = if (open >= 0) open else ends.size.also { ends += 0f }
+      ends[lane[at]] = low[at]
+    }
+    lanes[column] = max(1, ends.size)
+  }
+
+  // The columns, each as wide as its widest box, a gap between them as wide as its lanes need
   val columnWidth = FloatArray(deepest + 1)
   for (node in nodes) if (node.box) columnWidth[node.column] = max(columnWidth[node.column], node.width)
   val left = FloatArray(deepest + 1)
   left[0] = MapMeasures.MARGIN
-  for (column in 1..deepest) left[column] = left[column - 1] + columnWidth[column - 1] + MapMeasures.COLUMN_GAP
+  for (column in 1..deepest) {
+    left[column] = left[column - 1] + columnWidth[column - 1] + MapMeasures.COLUMN_GAP + (lanes[column - 1] - 1) * MapMeasures.LANE
+  }
   for (node in nodes) if (node.box) node.x = left[node.column]
   // The inner panels in their boxes; and each one's heading and dots
   nodes.forEachIndexed { i, node ->
@@ -565,23 +672,29 @@ fun layoutMap(map: MapView): MapLayout {
     node.dots = MapPoint(node.x + side, node.y + if (node.box) MapMeasures.HEADER else MapMeasures.INNER_HEADER)
   }
 
-  // The tree: one line from each box to the boxes it leads to: out of its right edge into the gap, down it before the
-  // next column, and a piece off to each target's left edge (its first target stands at its own height: straight
-  // across)
+  // The tree: from each box to the boxes it leads to, out of its right edge into the gap to its lane, up or down it
+  // before the next column (where the box stands between its children, both: a second line from the first one's
+  // corner down), and a piece off to each target's left edge (a target at the box's own height: straight across)
   val lines = mutableListOf<MapLine>()
-  nodes.forEachIndexed { at, node ->
-    val targets = onward[at]
-    if (targets.isEmpty()) return@forEachIndexed
-    val from = node.y + MapMeasures.HEADER / 2
-    val trunk = left[node.column + 1] - MapMeasures.TRUNK
-    val last = targets.maxOf { nodes[it].y } + MapMeasures.HEADER / 2
-    lines += MapLine(
-      MapLineKind.TRUNK, at, at, node.blocked, false,
-      listOf(MapPoint(node.x + node.width, from), MapPoint(trunk, from), MapPoint(trunk, last)),
-    )
-    for (child in targets) {
+  for (at in trunks) {
+    val node = nodes[at]
+    val from = out[at]
+    val trunk = left[node.column + 1] - MapMeasures.TRUNK - lane[at] * MapMeasures.LANE
+    val out = listOf(MapPoint(node.x + node.width, from), MapPoint(trunk, from))
+    fun trunkLine(points: List<MapPoint>) {
+      lines += MapLine(MapLineKind.TRUNK, at, at, node.blocked, false, points)
+    }
+    when {
+      from <= high[at] -> trunkLine(out + MapPoint(trunk, low[at]))
+      from >= low[at] -> trunkLine(out + MapPoint(trunk, high[at]))
+      else -> {
+        trunkLine(out + MapPoint(trunk, high[at]))
+        trunkLine(listOf(MapPoint(trunk, from), MapPoint(trunk, low[at])))
+      }
+    }
+    for (child in onward[at]) {
       val target = nodes[child]
-      val into = target.y + MapMeasures.HEADER / 2
+      val into = target.y + half
       lines += MapLine(MapLineKind.BRANCH, at, child, node.blocked || target.blocked, target.lock, listOf(MapPoint(trunk, into), MapPoint(target.x, into)))
     }
   }

@@ -33,6 +33,8 @@ import kotlinx.serialization.json.longOrNull
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableRequest
+import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.LogLines
 import net.eratiem.randogeddon.shared.LogicProgress
 import net.eratiem.randogeddon.shared.LogicStatus
@@ -93,6 +95,8 @@ class Logic(
   private val stages: SpoilerStages = SpoilerStages(dirs),
   /** How long an answer may take. */
   private val answerTime: Duration = 60.seconds,
+  /** How long an answer of what blocks a check may take: the script's own 20 s, the slots' states, a question before. */
+  private val blockedTime: Duration = answerTime + 30.seconds,
 ) {
   private val builds = Semaphore(atOnce)
   private val runs = ConcurrentHashMap<String, Run>()
@@ -205,47 +209,14 @@ class Logic(
 
   /**
    * How many of each asked slot's unchecked locations its logic reaches; `null`: it isn't running, or no answer came
-   * within [answerTime]. The question is passed on as it is (with the keys found, [AvailableRequest.locks]), with its
-   * number (`id`): an answer that gives it back is taken for it only, and a late one of a question before is dropped
-   * when it comes. A script that doesn't give it back answers in order: the late answers it owes are dropped as they
-   * come, within this question's one wait (not a wait of its own for each). Every question gets an answer line (one
-   * that can't be read counts as a failed one), so none is lost on the way.
+   * within [answerTime]. The question is passed on as it is (with the keys found, [AvailableRequest.locks]), see [ask].
    */
   suspend fun available(id: String, request: AvailableRequest): AvailableAnswer? {
     val run = runs[id]?.takeIf { it.status == LogicStatus.RUNNING } ?: return null
-    val process = run.process ?: return null
-    return run.asking.withLock {
-      val number = ++run.asked
-      // One line, as the script reads it: {"slots": [{"slot": …, "items": […], "checked": […]}], …, "id": 7}
-      val question = ApiJson.encodeToJsonElement(AvailableRequest.serializer(), request).jsonObject
-      val line = JsonObject(question + ("id" to JsonPrimitive(number))).toString()
-      val written = runCatching {
-        withContext(Dispatchers.IO) {
-          process.outputStream.write((line + "\n").toByteArray())
-          process.outputStream.flush()
-        }
-      }.isSuccess
-      if (!written) return@withLock null
-      val until = TimeSource.Monotonic.markNow() + answerTime
-      var answer: JsonObject? = null
-      while (answer == null) {
-        val left = -until.elapsedNow()
-        val received = if (left.isPositive()) withTimeoutOrNull(left) { run.answers.receiveCatching() } else null
-        if (received == null) {
-          run.owed++
-          return@withLock null
-        }
-        val message = received.getOrNull() ?: return@withLock null
-        val answered = (message["id"] as? JsonPrimitive)?.longOrNull
-        when {
-          answered != null -> if (answered == number) answer = message
-          // Without its number: the late ones come first
-          run.owed > 0 -> run.owed--
-          else -> answer = message
-        }
-      }
-      val reply = answer ?: return@withLock null
-      val answers = reply["available"]?.jsonObject ?: return@withLock null
+    // One line, as the script reads it: {"slots": [{"slot": …, "items": […], "checked": […]}], …}
+    val question = ApiJson.encodeToJsonElement(AvailableRequest.serializer(), request).jsonObject
+    return ask(run, question, answerTime)?.let { reply ->
+      val answers = reply["available"]?.jsonObject ?: return null
       // Each slot's reachable locations (a number from a logic before 0.21.8: only how many)
       val locations = answers.entries.mapNotNull { (slot, found) ->
         (found as? JsonArray)?.let { list -> slot.toInt() to list.mapNotNull { it.jsonPrimitive.longOrNull } }
@@ -282,6 +253,65 @@ class Logic(
         run.mismatches.filterKeys { it in asked },
         finishable,
       )
+    }
+  }
+
+  /**
+   * What blocks [BlockedRequest.location] of [BlockedRequest.slot]: the chain to what would open it, as the logic works
+   * it out within its own time (`logic_run.py`'s BLOCKED_SECONDS); `null`: it isn't running, it has no answer for that
+   * slot, or no answer came within [blockedTime]. Asked as the script reads it: the slots and the keys found as for
+   * [available], the check and how far to follow the chain under `"blocked"`; see [ask].
+   */
+  suspend fun blocked(id: String, request: BlockedRequest): BlockedCheck? {
+    val run = runs[id]?.takeIf { it.status == LogicStatus.RUNNING } ?: return null
+    val fields = ApiJson.encodeToJsonElement(BlockedRequest.serializer(), request).jsonObject
+    // {"slots": […], "locks": {…}, "blocked": {"slot": 3, "location": 123, "depth": 8, "most": 6}}
+    val question = JsonObject(
+      fields.filterKeys { it == "slots" || it == "locks" } +
+        ("blocked" to JsonObject(fields.filterKeys { it in setOf("slot", "location", "depth", "most") })),
+    )
+    val node = ask(run, question, blockedTime)?.get("blocked") as? JsonObject ?: return null
+    return runCatching { ApiJson.decodeFromJsonElement(BlockedCheck.serializer(), node) }.getOrNull()
+  }
+
+  /**
+   * [question] asked of [run]'s script, one at a time; its answer line, or `null` where none came within [wait]. It is
+   * sent with its number (`id`): an answer that gives it back is taken for it only, and a late one of a question before
+   * is dropped when it comes. A script that doesn't give it back answers in order: the late answers it owes are dropped
+   * as they come, within this question's one wait (not a wait of its own for each). Every question gets an answer line
+   * (one that can't be read counts as a failed one), so none is lost on the way.
+   */
+  private suspend fun ask(run: Run, question: JsonObject, wait: Duration): JsonObject? {
+    val process = run.process ?: return null
+    return run.asking.withLock {
+      val number = ++run.asked
+      val line = JsonObject(question + ("id" to JsonPrimitive(number))).toString()
+      val written = runCatching {
+        withContext(Dispatchers.IO) {
+          process.outputStream.write((line + "\n").toByteArray())
+          process.outputStream.flush()
+        }
+      }.isSuccess
+      if (!written) return@withLock null
+      val until = TimeSource.Monotonic.markNow() + wait
+      var answer: JsonObject? = null
+      while (answer == null) {
+        val left = -until.elapsedNow()
+        val received = if (left.isPositive()) withTimeoutOrNull(left) { run.answers.receiveCatching() } else null
+        if (received == null) {
+          run.owed++
+          return@withLock null
+        }
+        val message = received.getOrNull() ?: return@withLock null
+        val answered = (message["id"] as? JsonPrimitive)?.longOrNull
+        when {
+          answered != null -> if (answered == number) answer = message
+          // Without its number: the late ones come first
+          run.owed > 0 -> run.owed--
+          else -> answer = message
+        }
+      }
+      answer
     }
   }
 
