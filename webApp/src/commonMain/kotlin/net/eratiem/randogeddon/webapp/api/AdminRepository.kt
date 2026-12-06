@@ -9,12 +9,14 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import net.eratiem.randogeddon.shared.AdminSessionView
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.BlockedStep
 import net.eratiem.randogeddon.shared.CheatView
 import net.eratiem.randogeddon.shared.CommandRequest
 import net.eratiem.randogeddon.shared.GameServerState
 import net.eratiem.randogeddon.shared.LogLine
 import net.eratiem.randogeddon.shared.LogLines
 import net.eratiem.randogeddon.webapp.app.Platform
+import net.eratiem.randogeddon.webapp.dashboard.percentEncoded
 
 /** As many lines as the gateway keeps of a game server's output; the panel shows them a page at a time. */
 private const val MAX_LOG_LINES = 10_000
@@ -46,6 +48,16 @@ class AdminRepository(private val id: String) {
 
   suspend fun command(line: String): String? =
     post("api/sessions/$id/manage/command", ApiJson.encodeToString(CommandRequest.serializer(), CommandRequest(line)))
+
+  /**
+   * What blocks [slot]'s (its number) check [location] (its name), as the session's logic works it out: the chain, with
+   * the checks' names along it where [checks]; else the refusal's words (the logic doesn't run, no such check). For its
+   * Session-Managers, its support and Administrators; the answer may take up to half a minute.
+   */
+  internal suspend fun blocked(slot: Int, location: String, checks: Boolean): Answer<BlockedStep> = call(
+    "GET", "api/sessions/$id/manage/blocked?slot=$slot&location=${location.percentEncoded()}&checks=$checks", null,
+    BlockedStep.serializer(),
+  )
 
   private fun onEvent(type: String, data: String) {
     when (type) {

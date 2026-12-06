@@ -184,7 +184,8 @@ private class NodeTexts(val names: List<TextLayoutResult>, val count: TextLayout
  * The connections besides the tree aren't lines of the map: a panel says how many it has (⇄n); while the pointer is on
  * it they are curves in the accent colour to the panels at their other ends. A click on a panel keeps them shown
  * ([pins], changed by [onPins]: a click on another shows that one's instead, with Ctrl or Command both, a click into
- * empty space none); [all] draws every one of them faintly. Drawn on one canvas (a slot can have a thousand locations),
+ * empty space none); [all] draws every one of them faintly. The hovered and the pinned panels' own lines of the tree
+ * (the way into their box and its trunk with its branches) stand out in the text's colour. Drawn on one canvas (a slot can have a thousand locations),
  * its curves on another over it. A view onto it in the map's frame ([GeneratedView]): in the panel as tall as the map at
  * most, [large] over the window all the room there is; larger than its view, it is scrolled.
  */
@@ -411,17 +412,28 @@ internal fun WorldMap(
           }
         }
       }
-      // Over it, the connections besides the tree: all of them faintly where asked for; the pinned panels' and the
-      // hovered one's in the accent, the panels at their other ends with a dashed edge, the panels themselves a full one
+      // Over it, the pinned panels' and the hovered one's tree lines again (the way into its box and its box's own
+      // trunk with its branches: [MapLayout.treeLinesOf]) in the text's colour at full strength, a branch into a lock
+      // panel in the lock's; then the connections besides the tree: all of them faintly where asked for; the pinned
+      // panels' and the hovered one's in the accent, the panels at their other ends with a dashed edge, the panels
+      // themselves a full one
       Canvas(Modifier.size(layout.width.dp, layout.height.dp)) {
         val d = density
+        val hot = (pinned + listOfNotNull(hoveredNode)).distinct()
+        val treeDashes = PathEffect.dashPathEffect(floatArrayOf(4f * d, 4f * d))
+        for (i in hot.flatMap { layout.treeLinesOf(it) }.distinct()) {
+          val tree = layout.lines[i]
+          drawPath(
+            tree.path(d), if (tree.lock) p.warn else p.text,
+            style = Stroke(TREE_LINE * d, cap = StrokeCap.Butt, join = StrokeJoin.Round, pathEffect = if (tree.blocked) treeDashes else null),
+          )
+        }
         val dashes = PathEffect.dashPathEffect(floatArrayOf(4f * d, 3f * d))
         val line = Stroke(CONNECTION_LINE * d, cap = StrokeCap.Round)
         if (all) {
           val faint = Stroke(CONNECTION_LINE * 0.75f * d, cap = StrokeCap.Round)
           for (c in layout.connections) drawPath(curve(layout.nodes[c.from].rect, layout.nodes[c.to].rect, d), accent.copy(alpha = ALL_STRENGTH), style = faint)
         }
-        val hot = (pinned + listOfNotNull(hoveredNode)).distinct()
         val drawn = mutableSetOf<Pair<Int, Int>>()
         for (n in hot) for (other in layout.connectionsOf(n)) {
           if (!drawn.add(minOf(n, other) to maxOf(n, other))) continue

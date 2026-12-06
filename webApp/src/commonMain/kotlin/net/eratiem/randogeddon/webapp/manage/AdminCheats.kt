@@ -52,8 +52,8 @@ import net.eratiem.randogeddon.webapp.ui.Tip
 import net.eratiem.randogeddon.webapp.ui.Txt
 import net.eratiem.randogeddon.webapp.ui.card
 
-/** The pickers are as tall as the button next to them. */
-private val CONTROL_HEIGHT = 34.dp
+/** The pickers are as tall as the button next to them (the blocked check's section's too). */
+internal val CONTROL_HEIGHT = 34.dp
 
 /** Which copy an item hint names, remembered in this browser. */
 private const val HINT_PICK_KEY = "ap-hint-pick"
