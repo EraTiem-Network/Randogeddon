@@ -1,6 +1,7 @@
 package net.eratiem.randogeddon.shared.web
 
 import net.eratiem.randogeddon.shared.BlockedBy
+import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedNeed
 import net.eratiem.randogeddon.shared.BlockedNote
 import net.eratiem.randogeddon.shared.BlockedState
@@ -9,7 +10,9 @@ import net.eratiem.randogeddon.shared.i18n.SessionAdminTexts
 
 // What blocks a check (0.24.13), the panel's section "Blocked check": the chain the tracker answers ([BlockedStep]) as a
 // flat list of lines, each with its depth, so the web app only draws them; and the summary under it (how many items the
-// check is away, with which slots the next steps are). Worked out here, tested on the JVM.
+// check is away, with which slots the next steps are). Worked out here, tested on the JVM. Since 0.24.14 the same for
+// an item asked about ([blockedItemLines]); the short form's choice of way is shared with the picture
+// ([followedNeeds], [followedPlaces]; `BlockedPicture.kt`).
 
 /** The most lines the chain is drawn with; after them one line says it goes on ([BlockedLineKind.CUT]). */
 const val MAX_BLOCKED_LINES = 300
@@ -57,13 +60,21 @@ enum class BlockedLineKind {
 
   /** The chain goes on beyond [MAX_BLOCKED_LINES]: the rest isn't drawn. */
   CUT,
+
+  /**
+   * The item asked about (since 0.24.14), at depth 0: its name and classification, whose it is ([BlockedLine.slot]) and
+   * how many copies of it are still to come ([BlockedLine.count]); none: all found already, or, where
+   * [BlockedLine.placed] is 0, the seed has none for the slot. Its places follow ([PLACE]).
+   */
+  ITEM,
 }
 
 /**
  * A line of the chain at [depth] (0: the check asked about). [slot] and [game]: the slot it names; [check]: the check's
  * name, where the names were asked for (always on the first line); [item] and [flags]: the item and its classification
  * (the feed's colours). [further]: its words are about a check further down the chain ("that check needs"), not the
- * one asked about.
+ * one asked about. [placed]: on the line of an item asked about ([BlockedLineKind.ITEM]), how many copies of it the
+ * seed has for the slot in all.
  */
 data class BlockedLine(
   val depth: Int,
@@ -80,7 +91,60 @@ data class BlockedLine(
   val note: BlockedNote? = null,
   val further: Boolean = false,
   val listed: Boolean = false,
+  val placed: Int = 0,
 )
+
+/** [step]'s word for the items it names: a logic of before might leave it out (items named are then any of them). */
+internal fun blockedBy(step: BlockedStep): BlockedBy = step.by ?: if (step.needs.isNotEmpty()) BlockedBy.ANY else BlockedBy.UNCLEAR
+
+/**
+ * What a form follows of a check's items ([needs], each with its index in the answer): every one, or in the short form
+ * ([short]) of items any one of which is enough only the nearest ([nearestOf]: the fewest items to something a slot can
+ * do now, as the summary counts them). [more]: items not named that are said as such; [otherItems]: in the short form,
+ * the others, named or not.
+ */
+internal class FollowedNeeds(val needs: List<IndexedValue<BlockedNeed>>, val more: Int, val otherItems: Int, val short: Boolean)
+
+/** What the text chain and the picture follow of [step]'s items, by [by] ([blockedBy]); [all]: every way. */
+internal fun followedNeeds(step: BlockedStep, by: BlockedBy, all: Boolean): FollowedNeeds =
+  if (!all && by == BlockedBy.ANY && step.needs.isNotEmpty()) {
+    val i = nearestOf(step.needs.map { needWay(it) })
+    FollowedNeeds(listOf(IndexedValue(i, step.needs[i])), 0, step.needs.size - 1 + step.more, short = true)
+  } else {
+    FollowedNeeds(step.needs.withIndex().toList(), step.more, 0, short = false)
+  }
+
+/**
+ * What a form follows of an item's places ([places], each with its index in the answer): every one, or in the short
+ * form the nearest ([nearestOf]). [copies]: how many copies are still to come in all; [left]: those not followed (not
+ * named, or left out by the short form).
+ */
+internal class FollowedPlaces(val places: List<IndexedValue<BlockedStep>>, val left: Int, val copies: Int)
+
+/** What the text chain and the picture follow of [need]'s places; [all]: every way. */
+internal fun followedPlaces(need: BlockedNeed, all: Boolean): FollowedPlaces {
+  val copies = maxOf(need.copies, need.at.size)
+  val places = if (!all && need.at.isNotEmpty()) {
+    val i = nearestOf(need.at.map { wayOf(it) })
+    listOf(IndexedValue(i, need.at[i]))
+  } else {
+    need.at.withIndex().toList()
+  }
+  return FollowedPlaces(places, copies - places.size, copies)
+}
+
+/**
+ * The index of the nearest of [ways] (as [nearest] picks: the fewest items, an exact count before an "at least" one;
+ * of equal ones the first in the answer's order); the first where none leads to anything that can be done now.
+ */
+private fun nearestOf(ways: List<Way?>): Int {
+  var best = -1
+  ways.forEachIndexed { i, way ->
+    val held = ways.getOrNull(best)
+    if (way != null && (held == null || way.items < held.items || (way.items == held.items && way.exact && !held.exact))) best = i
+  }
+  return best.coerceAtLeast(0)
+}
 
 /** The lines being made, at most [max]; [all]: every way, else the short form ([blockedLines]); [cut]: more didn't fit. */
 private class LineList(private val max: Int, val all: Boolean) {
@@ -100,11 +164,12 @@ private class LineList(private val max: Int, val all: Boolean) {
  * one place takes one line ("needs X → lies in Y"), with what that place waits for below it; one with several copies
  * still to come its places below it. At most [max] lines, then a last one saying the chain goes on.
  *
- * The short form (the default; [all] `false`) reads as a chain, one line a step: of items any one of which is enough
- * only the first is followed (the logic puts first those whose copy a slot can reach now), then one line for the others
- * ([BlockedLineKind.OTHER_ITEMS]); every item that is needed is shown; of an item's places only the first is followed
- * (they come reachable first), on the item's own line, then one line for the others ([BlockedLineKind.MORE_PLACES]).
- * [all]: the whole tree, every item and every place.
+ * The short form (the default; [all] `false`) reads as a chain, one line a step, along the nearest way as the summary
+ * counts it ([blockedSummary]): of items any one of which is enough only the nearest is followed (the fewest items to
+ * something a slot can do now, an exact count before an "at least" one; of equal ones, or where none leads to anything
+ * that can be done now, the first in the answer's order), then one line for the others ([BlockedLineKind.OTHER_ITEMS]);
+ * every item that is needed is shown; of an item's places only the nearest is followed, on the item's own line, then
+ * one line for the others ([BlockedLineKind.MORE_PLACES]). [all]: the whole tree, every item and every place.
  */
 fun blockedLines(top: BlockedStep, all: Boolean = false, max: Int = MAX_BLOCKED_LINES): List<BlockedLine> {
   val list = LineList(max, all)
@@ -126,24 +191,23 @@ private fun LineList.body(step: BlockedStep, depth: Int, further: Boolean) {
     BlockedState.REACHABLE -> add(BlockedLine(depth, BlockedLineKind.REACHABLE, slot = step.slotName, game = step.game))
     BlockedState.UNKNOWN -> add(BlockedLine(depth, BlockedLineKind.NOT_FOLLOWED, note = step.note))
     BlockedState.BLOCKED -> {
-      // Without a word for them, items named are any of them (a logic of before might leave it out)
-      val by = step.by ?: if (step.needs.isNotEmpty()) BlockedBy.ANY else BlockedBy.UNCLEAR
+      val by = blockedBy(step)
       when (by) {
         BlockedBy.UNCLEAR, BlockedBy.NEVER -> add(BlockedLine(depth, BlockedLineKind.HEADING, by = by, further = further))
         BlockedBy.ANY, BlockedBy.ALL -> {
           val enough = by == BlockedBy.ANY || step.enough
-          if (!all && by == BlockedBy.ANY && step.needs.isNotEmpty()) {
+          val followed = followedNeeds(step, by, all)
+          if (followed.short) {
             // The short form: the first of the items, any one of which is enough, and a line for the others
-            need(step.needs.first(), depth, further, listed = false)
-            val others = step.needs.size - 1 + step.more
-            if (others > 0) add(BlockedLine(depth, BlockedLineKind.OTHER_ITEMS, count = others))
+            need(followed.needs.single().value, depth, further, listed = false)
+            if (followed.otherItems > 0) add(BlockedLine(depth, BlockedLineKind.OTHER_ITEMS, count = followed.otherItems))
           } else if (step.needs.size == 1 && step.more == 0 && enough) {
             // One item that alone opens it: its own line, no heading
             need(step.needs.single(), depth, further, listed = false)
           } else {
             add(BlockedLine(depth, BlockedLineKind.HEADING, by = by, enough = enough, further = further))
-            step.needs.forEach { need(it, depth + 1, further, listed = true) }
-            if (step.more > 0) add(BlockedLine(depth + 1, BlockedLineKind.MORE, count = step.more))
+            followed.needs.forEach { need(it.value, depth + 1, further, listed = true) }
+            if (followed.more > 0) add(BlockedLine(depth + 1, BlockedLineKind.MORE, count = followed.more))
           }
         }
       }
@@ -153,11 +217,11 @@ private fun LineList.body(step: BlockedStep, depth: Int, further: Boolean) {
 
 /** [need] at [depth]: where it lies, and what each of its places waits for in turn. */
 private fun LineList.need(need: BlockedNeed, depth: Int, further: Boolean, listed: Boolean) {
-  val places = need.at
-  val copies = maxOf(need.copies, places.size)
+  val followed = followedPlaces(need, all)
+  val copies = followed.copies
   // One place, or the short form's first: on the item's own line
-  if (places.isNotEmpty() && (copies == 1 || !all)) {
-    val at = places.first()
+  if (followed.places.isNotEmpty() && (copies == 1 || !all)) {
+    val at = followed.places.first().value
     add(
       BlockedLine(
         depth, BlockedLineKind.NEEDS, slot = at.slotName, game = at.game, check = at.location, item = need.item,
@@ -165,21 +229,51 @@ private fun LineList.need(need: BlockedNeed, depth: Int, further: Boolean, liste
       ),
     )
     body(at, depth + 1, further = true)
-    if (copies > 1) add(BlockedLine(depth + 1, BlockedLineKind.MORE_PLACES, count = copies - 1))
+    if (followed.left > 0) add(BlockedLine(depth + 1, BlockedLineKind.MORE_PLACES, count = followed.left))
     return
   }
   add(BlockedLine(depth, BlockedLineKind.NEEDS, item = need.item, flags = need.flags, count = copies, further = further, listed = listed))
-  places.forEach { at ->
-    add(BlockedLine(depth + 1, BlockedLineKind.PLACE, slot = at.slotName, game = at.game, check = at.location))
-    body(at, depth + 2, further = true)
+  places(followed, depth + 1)
+}
+
+/** The [followed] places of an item, each at [depth] with what it waits for below it, then a line for the rest. */
+private fun LineList.places(followed: FollowedPlaces, depth: Int) {
+  followed.places.forEach { (_, at) ->
+    add(BlockedLine(depth, BlockedLineKind.PLACE, slot = at.slotName, game = at.game, check = at.location))
+    body(at, depth + 1, further = true)
   }
-  if (copies > places.size) add(BlockedLine(depth + 1, BlockedLineKind.MORE, count = copies - places.size))
+  if (followed.left > 0) {
+    // The short form's other copies; every way: those the answer doesn't name
+    val kind = if (!all && followed.places.isNotEmpty()) BlockedLineKind.MORE_PLACES else BlockedLineKind.MORE
+    add(BlockedLine(depth, kind, count = followed.left))
+  }
+}
+
+/**
+ * The chain from an item asked about ([top]): its own line ([BlockedLineKind.ITEM]), then each place a copy of it still
+ * lies at with what that check waits for in turn, as an item's places in [blockedLines] (the short form: the first
+ * place, with a line for the others). At most [max] lines, then a last one saying the chain goes on.
+ */
+fun blockedItemLines(top: BlockedItemStep, all: Boolean = false, max: Int = MAX_BLOCKED_LINES): List<BlockedLine> {
+  val list = LineList(max, all)
+  val need = top.need
+  val followed = followedPlaces(need, all)
+  list.add(
+    BlockedLine(
+      0, BlockedLineKind.ITEM, slot = top.slotName, game = top.game, item = need.item, flags = need.flags,
+      count = followed.copies, placed = top.placed,
+    ),
+  )
+  list.places(followed, 1)
+  if (list.cut) list.lines += BlockedLine(0, BlockedLineKind.CUT)
+  return list.lines
 }
 
 /**
  * The summary under the chain: how [top] stands; [items]: how many items it is away at the least, by the shortest way
  * to something a slot can do now (`null`: no such way is known); [exact]: nothing unknown lies on that way (else it is
- * about that many); [next]: the slots that can collect something of the chain now, each once, in the chain's order.
+ * about that many); [next]: the slots that can collect something now at the ends of the way the short form draws
+ * ([blockedLines]; every item that is needed, each to its nearest place), each once, in the chain's order.
  */
 data class BlockedSummary(val state: BlockedState, val items: Int?, val exact: Boolean, val next: List<String>)
 
@@ -199,8 +293,7 @@ private fun wayOf(step: BlockedStep): Way? = when (step.state) {
   BlockedState.CHECKED, BlockedState.REACHABLE -> Way(0, true)
   BlockedState.UNKNOWN -> null
   BlockedState.BLOCKED -> {
-    val by = step.by ?: if (step.needs.isNotEmpty()) BlockedBy.ANY else BlockedBy.UNCLEAR
-    when (by) {
+    when (blockedBy(step)) {
       BlockedBy.UNCLEAR, BlockedBy.NEVER -> null
       // The nearest of the items; one not named might be nearer
       BlockedBy.ANY -> nearest(step.needs.mapNotNull { needWay(it) })?.let { it.copy(exact = it.exact && step.more == 0) }
@@ -221,10 +314,27 @@ private fun needWay(need: BlockedNeed): Way? =
 /** The shortest of [ways], an exact one before one that isn't of the same length; `null`: none. */
 private fun nearest(ways: List<Way>): Way? = ways.minWithOrNull(compareBy<Way> { it.items }.thenBy { !it.exact })
 
-/** The slots of the chain's checks that can be reached now, into [into] in the chain's order. */
+/**
+ * The slots whose checks the short form ends at that can be reached now, into [into] in the chain's order: the way it
+ * draws (of one-is-enough items the nearest, of an item's places the nearest; every item that is needed), so the
+ * summary never names a nearer way than the one shown.
+ */
 private fun reachable(step: BlockedStep, into: MutableList<String>) {
-  if (step.state == BlockedState.REACHABLE) into += step.slotName
-  step.needs.forEach { need -> need.at.forEach { reachable(it, into) } }
+  when (step.state) {
+    BlockedState.REACHABLE -> into += step.slotName
+    BlockedState.BLOCKED -> {
+      val by = blockedBy(step)
+      if (by == BlockedBy.ANY || by == BlockedBy.ALL) {
+        followedNeeds(step, by, all = false).needs.forEach { (_, need) -> reachable(need, into) }
+      }
+    }
+    BlockedState.CHECKED, BlockedState.UNKNOWN -> Unit
+  }
+}
+
+/** [need]'s places the short form follows, as [reachable]. */
+private fun reachable(need: BlockedNeed, into: MutableList<String>) {
+  followedPlaces(need, all = false).places.forEach { (_, at) -> reachable(at, into) }
 }
 
 /** [names] as prose with [and]: `A`, `A and B`, `A, B and C`. */
@@ -243,9 +353,33 @@ fun blockedSummaryText(top: BlockedStep, t: SessionAdminTexts): String {
     BlockedState.REACHABLE -> t.blockedReachableNow(check, top.slotName)
     BlockedState.BLOCKED, BlockedState.UNKNOWN -> {
       val away = summary.items?.let { t.blockedAway(check, it, summary.exact) } ?: t.blockedNoWay(check)
-      val next = if (summary.next.isEmpty()) t.blockedNothingNow
-      else t.blockedNext(namesList(summary.next, t.blockedAnd), several = summary.next.size > 1)
-      "$away $next"
+      "$away ${nextText(summary.next, t)}"
+    }
+  }
+}
+
+/** The summary's second sentence: with which slots the next steps are ([next]), or that nothing can be done now. */
+private fun nextText(next: List<String>, t: SessionAdminTexts): String =
+  if (next.isEmpty()) t.blockedNothingNow else t.blockedNext(namesList(next, t.blockedAnd), several = next.size > 1)
+
+/**
+ * The sentence under the chain from an item asked about ([top]), in [t]'s words: that the seed has none of it for the
+ * slot, or that every copy is found already; else how many items away the nearest copy still to come is (by the
+ * shortest way to something a slot can do now; 0: a slot can collect it now) and with which slots the next steps are.
+ */
+fun blockedItemSummaryText(top: BlockedItemStep, t: SessionAdminTexts): String {
+  val need = top.need
+  val copies = maxOf(need.copies, need.at.size)
+  return when {
+    copies == 0 && top.placed == 0 -> t.blockedItemNotPlaced(need.item, top.slotName)
+    copies == 0 -> t.blockedItemFoundAll(need.item, top.slotName)
+    else -> {
+      // The nearest of its places (the one the short form draws); a copy not named might be nearer
+      val way = nearest(need.at.mapNotNull { wayOf(it) })
+      val next = mutableListOf<String>()
+      reachable(need, next)
+      val away = way?.let { t.blockedItemAway(need.item, it.items, it.exact && copies <= need.at.size) } ?: t.blockedNoWay(need.item)
+      "$away ${nextText(next.distinct(), t)}"
     }
   }
 }

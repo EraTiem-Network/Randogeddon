@@ -4,6 +4,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
 import net.eratiem.randogeddon.shared.BlockedBy
+import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedNeed
 import net.eratiem.randogeddon.shared.BlockedNote
 import net.eratiem.randogeddon.shared.BlockedState
@@ -14,6 +15,7 @@ import net.eratiem.randogeddon.shared.web.BlockedLineKind.CHECK
 import net.eratiem.randogeddon.shared.web.BlockedLineKind.CHECKED
 import net.eratiem.randogeddon.shared.web.BlockedLineKind.CUT
 import net.eratiem.randogeddon.shared.web.BlockedLineKind.HEADING
+import net.eratiem.randogeddon.shared.web.BlockedLineKind.ITEM
 import net.eratiem.randogeddon.shared.web.BlockedLineKind.MORE
 import net.eratiem.randogeddon.shared.web.BlockedLineKind.MORE_PLACES
 import net.eratiem.randogeddon.shared.web.BlockedLineKind.NEEDS
@@ -106,17 +108,22 @@ class BlockedChecksTest {
     assertEquals(BlockedNote.LOOP, lines[10].note)
     assertEquals(listOf(1, 1), listOf(lines[11].count, lines[12].count))
 
-    // The nearest is the lamp at Dave's, one item; not exact (a copy and an item not named might be nearer)
+    // The nearest is the lamp at Dave's, one item; not exact (a copy and an item not named might be nearer). The next
+    // step is where the short form ends: the lamp, not the sword after it
     val summary = blockedSummary(top)
-    assertEquals(BlockedSummary(BlockedState.BLOCKED, 1, false, listOf("Carol", "Dave")), summary)
+    assertEquals(BlockedSummary(BlockedState.BLOCKED, 1, false, listOf("Dave")), summary)
     assertEquals(
-      "Door is about 1 item away. The next steps are with Carol and Dave.",
+      "Door is about 1 item away. The next step is with Dave.",
       blockedSummaryText(top, English.sessionAdmin),
     )
     assertEquals(
-      "Door ist etwa 1 Item entfernt. Die nächsten Schritte liegen bei Carol und Dave.",
+      "Door ist etwa 1 Item entfernt. Der nächste Schritt liegt bei Dave.",
       blockedSummaryText(top, German.sessionAdmin),
     )
+    // The short form takes that way too: the lamp, though the sword comes first in the answer
+    val short = blockedLines(top)
+    assertEquals(listOf(CHECK, NEEDS, REACHABLE, MORE_PLACES, OTHER_ITEMS), short.map { it.kind })
+    assertEquals("Lamp" to "Dave", short[1].item to short[1].slot)
   }
 
   @Test
@@ -128,9 +135,10 @@ class BlockedChecksTest {
       by = BlockedBy.ALL,
       location = "Cliff",
     )
-    assertEquals(BlockedSummary(BlockedState.BLOCKED, 3, true, listOf("Xena", "Zoe", "Carol")), blockedSummary(top))
+    // The next steps: where the short form ends, each needed item at its nearest place (the hook at Zoe's, not Bob's)
+    assertEquals(BlockedSummary(BlockedState.BLOCKED, 3, true, listOf("Xena", "Zoe")), blockedSummary(top))
     assertEquals(
-      "Cliff is 3 items away. The next steps are with Xena, Zoe and Carol.",
+      "Cliff is 3 items away. The next steps are with Xena and Zoe.",
       blockedSummaryText(top, English.sessionAdmin),
     )
     // Every way: the hook's two places below it
@@ -143,7 +151,7 @@ class BlockedChecksTest {
   }
 
   @Test
-  fun `the short form follows the first of items any one of which is enough, with a line for the others`() {
+  fun `the short form follows the first of items equally near, any one of which is enough, with a line for the others`() {
     val top = blocked(
       "Alice",
       need("Sword", reachable("Bob")), need("Axe", reachable("Carol")), need("Club", reachable("Dave")),
@@ -160,13 +168,13 @@ class BlockedChecksTest {
     val more = step("Alice", BlockedState.BLOCKED, "Door", BlockedBy.ANY, listOf(need("Sword", reachable("Bob"))), more = 3)
     assertEquals(listOf(CHECK, NEEDS, REACHABLE, OTHER_ITEMS), blockedLines(more).map { it.kind })
     assertEquals(3, blockedLines(more).last().count)
-    // Every way: all three under their heading; the summary the same either way
+    // Every way: all three under their heading; the summary the same either way, its next step where the short form ends
     assertEquals(listOf(CHECK, HEADING, NEEDS, REACHABLE, NEEDS, REACHABLE, NEEDS, REACHABLE), blockedLines(top, all = true).map { it.kind })
-    assertEquals(BlockedSummary(BlockedState.BLOCKED, 1, true, listOf("Bob", "Carol", "Dave")), blockedSummary(top))
+    assertEquals(BlockedSummary(BlockedState.BLOCKED, 1, true, listOf("Bob")), blockedSummary(top))
   }
 
   @Test
-  fun `the short form follows an item's first place, with a line for its other copies`() {
+  fun `the short form follows an item's nearest place, with a line for its other copies`() {
     val top = blocked(
       "Alice",
       need("Lamp", blocked("Dave", need("Oil", reachable("Erin"))), reachable("Fay"), reachable("Gus"), reachable("Hal")),
@@ -174,11 +182,12 @@ class BlockedChecksTest {
     )
     val lines = blockedLines(top)
     assertEquals(
-      listOf(CHECK to 0, NEEDS to 1, NEEDS to 2, REACHABLE to 3, MORE_PLACES to 2),
+      listOf(CHECK to 0, NEEDS to 1, REACHABLE to 2, MORE_PLACES to 2),
       lines.map { it.kind to it.depth },
     )
-    // The first place on the item's own line, as "needs Lamp → lies in Dave"
-    assertEquals("Lamp" to "Dave", lines[1].item to lines[1].slot)
+    // The nearest place on the item's own line, as "needs Lamp → lies in Fay" (Dave's copy, first in the answer, is an
+    // item further away)
+    assertEquals("Lamp" to "Fay", lines[1].item to lines[1].slot)
     assertEquals(3, lines.last().count)
     assertEquals("+ 3 more places", English.sessionAdmin.blockedMorePlaces(3))
     assertEquals("+ 3 weitere Orte", German.sessionAdmin.blockedMorePlaces(3))
@@ -187,8 +196,8 @@ class BlockedChecksTest {
       listOf(CHECK, NEEDS, PLACE, NEEDS, REACHABLE, PLACE, REACHABLE, PLACE, REACHABLE, PLACE, REACHABLE),
       blockedLines(top, all = true).map { it.kind },
     )
-    // The summary from the whole answer: Fay's copy is nearer than the one shown
-    assertEquals(BlockedSummary(BlockedState.BLOCKED, 1, true, listOf("Erin", "Fay", "Gus", "Hal")), blockedSummary(top))
+    // The summary tells the same way: the lamp at Fay's, one item
+    assertEquals(BlockedSummary(BlockedState.BLOCKED, 1, true, listOf("Fay")), blockedSummary(top))
   }
 
   @Test
@@ -244,6 +253,98 @@ class BlockedChecksTest {
     assertEquals(0, cut.last().depth)
     // The summary goes by the whole chain
     assertEquals(10, blockedSummary(chain).items)
+  }
+
+  private fun asked(need: BlockedNeed, placed: Int = need.copies) = BlockedItemStep(5, "Alice", "Game of Alice", need, placed)
+
+  @Test
+  fun `an item asked about is a line of its own, then its places and what blocks them`() {
+    val top = asked(need("Glass Key", blocked("Bob", need("Rope", reachable("Carol"))), reachable("Dave"), copies = 3), placed = 4)
+    val lines = blockedItemLines(top)
+    // The short form: the nearest place (Dave's, reachable now), a line for the other copies
+    assertEquals(listOf(ITEM to 0, PLACE to 1, REACHABLE to 2, MORE_PLACES to 1), lines.map { it.kind to it.depth })
+    assertEquals(Triple("Glass Key", "Alice", 3), Triple(lines[0].item, lines[0].slot, lines[0].count))
+    assertEquals(4 to 1, lines[0].placed to lines[0].flags)
+    assertEquals("Dave", lines[1].slot)
+    assertEquals(2, lines.last().count)
+    // Every way: each place, and the copy not named
+    assertEquals(listOf(ITEM, PLACE, NEEDS, REACHABLE, PLACE, REACHABLE, MORE), blockedItemLines(top, all = true).map { it.kind })
+    assertEquals(1, blockedItemLines(top, all = true).last().count)
+    // Dave can collect a copy now: the way the short form draws
+    assertEquals(
+      "A copy of Glass Key can be collected now. The next step is with Dave.",
+      blockedItemSummaryText(top, English.sessionAdmin),
+    )
+    assertEquals(
+      "Ein Exemplar von Glass Key lässt sich jetzt einsammeln. Der nächste Schritt liegt bei Dave.",
+      blockedItemSummaryText(top, German.sessionAdmin),
+    )
+    // One copy, behind an item
+    val one = asked(need("Glass Key", blocked("Bob", need("Rope", reachable("Carol")))))
+    assertEquals("Glass Key is 1 item away. The next step is with Carol.", blockedItemSummaryText(one, English.sessionAdmin))
+    assertEquals(listOf(ITEM, PLACE, NEEDS, REACHABLE), blockedItemLines(one).map { it.kind })
+  }
+
+  @Test
+  fun `of three copies the short form and the summary take the nearest, not the first in the answer`() {
+    // The first copy's check needs all of three items, chains behind two of them; the second is two items away, the
+    // third one item
+    val far = step(
+      "Bob", BlockedState.BLOCKED, "Tower", BlockedBy.ALL,
+      listOf(
+        need("Rope", blocked("Carol", need("Hook", reachable("Dave")))),
+        need("Lamp", blocked("Erin", need("Oil", reachable("Fay")))),
+        need("Map", reachable("Gus")),
+      ),
+    )
+    val middle = blocked("Hal", need("Torch", blocked("Ivy", need("Coal", reachable("Jo")))))
+    val near = blocked("Kim", need("Spade", reachable("Lu")))
+    val top = asked(need("Glass Key", far, middle, near))
+    val lines = blockedItemLines(top)
+    assertEquals(listOf(ITEM to 0, PLACE to 1, NEEDS to 2, REACHABLE to 3, MORE_PLACES to 1), lines.map { it.kind to it.depth })
+    assertEquals(Triple("Kim", "Spade", "Lu"), Triple(lines[1].slot, lines[2].item, lines[2].slot))
+    assertEquals(2, lines.last().count)
+    // The summary tells that same way, and names where it ends
+    assertEquals("Glass Key is 1 item away. The next step is with Lu.", blockedItemSummaryText(top, English.sessionAdmin))
+    // The picture alike: Kim's check in the first column, the others as "+ 2 more places"
+    val picture = blockedItemPicture(top)
+    assertEquals(listOf("Kim"), picture.items.first().to.map { picture.boxes[it].slotName })
+    assertEquals(2, picture.items.first().morePlaces)
+    assertEquals(listOf("Glass Key", "Spade"), picture.items.map { it.item })
+    // A check whose items any one of which is enough: the near one, though the far one comes first
+    val check = blocked("Alice", need("Key", far), need("Spade", reachable("Lu")), location = "Door")
+    assertEquals(listOf("Spade"), blockedLines(check).filter { it.kind == NEEDS }.map { it.item })
+    assertEquals(listOf("Spade"), blockedPicture(check).items.map { it.item })
+    assertEquals("Door is 1 item away. The next step is with Lu.", blockedSummaryText(check, English.sessionAdmin))
+    // Every way keeps the answer's order
+    assertEquals(listOf("Bob", "Hal", "Kim"), blockedItemLines(top, all = true).filter { it.kind == PLACE }.map { it.slot })
+  }
+
+  @Test
+  fun `an item all found or not in the seed is its line alone, and the summary says which`() {
+    val found = asked(need("Lamp", copies = 0), placed = 2)
+    assertEquals(listOf(ITEM), blockedItemLines(found).map { it.kind })
+    assertEquals(0 to 2, blockedItemLines(found)[0].count to blockedItemLines(found)[0].placed)
+    assertEquals("Every copy of Lamp for Alice is found already.", blockedItemSummaryText(found, English.sessionAdmin))
+    assertEquals("Alle Exemplare von Lamp für Alice sind schon gefunden.", blockedItemSummaryText(found, German.sessionAdmin))
+    val none = asked(need("Lamp", copies = 0), placed = 0)
+    assertEquals(0, blockedItemLines(none)[0].placed)
+    assertEquals("Lamp isn't in this seed for Alice.", blockedItemSummaryText(none, English.sessionAdmin))
+    assertEquals("Lamp kommt in diesem Seed für Alice nicht vor.", blockedItemSummaryText(none, German.sessionAdmin))
+    // Copies still to come but none named: where they lie isn't known
+    val unknown = asked(need("Lamp", copies = 2), placed = 2)
+    assertEquals(listOf(ITEM to 0, MORE to 1), blockedItemLines(unknown).map { it.kind to it.depth })
+    assertEquals("No way to Lamp can be told now. Nothing can be done for it now.", blockedItemSummaryText(unknown, English.sessionAdmin))
+  }
+
+  @Test
+  fun `an item's long chain is cut, with a line saying it goes on`() {
+    var chain: BlockedStep = reachable("Last")
+    repeat(10) { chain = blocked("Slot $it", need("Item $it", chain)) }
+    val top = asked(need("Gem", chain))
+    // The item, its place, ten items, the slot that can reach the last
+    assertEquals(13, blockedItemLines(top).size)
+    assertEquals(listOf(ITEM, PLACE, NEEDS, NEEDS, CUT), blockedItemLines(top, max = 4).map { it.kind })
   }
 
   @Test
