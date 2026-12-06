@@ -31,10 +31,12 @@ phases (1 to 23) are in [DONE.md](DONE.md).
   short list stops loading; Page up/down, Home, End once a list has the focus; day and dark, a phone's width; the
   log's and the full log's search jumps to the line found. Lists inside a dialog are now boxes of their own (at most
   420 dp, the spoiler's 600 dp) with their own scroll bar inside the dialog's
-- [ ] **0.24.14 after its switch to live** (built, in DONE.md; the user on 2026-12-06: "somehow clients get notified,
-  because of poptracker"): read in the gateway's log what the looping slot's PopTracker wrote before it failed (or
-  whether it runs now, with 2 minutes to answer), and fix what keeps that pack busy; check that no line of our own
-  connections reaches a real text client
+- [ ] **0.24.15 after its switch to live** (built, in DONE.md): the slot's PopTracker that asked about its pack's
+  update runs on and reports (its line in the gateway's log, no failure); every pack's copy written anew once
+  (`...~r5~c2`, the `~r5` folders gone). Not seen with the real PopTracker: a run ended for a console question (no
+  question comes up any more; tested with a stand-in process)
+- [ ] 0.24.14 on live, not seen: a player's real text client (the game server's log has our own connections as
+  "not sent")
 - [ ] **0.24.14, the Blocked check for a check or an item as a picture** (built, in DONE.md): not seen yet at a
   phone's width, in Support's view, and with a large real session (how big every way gets, how long an item with
   many copies takes)
