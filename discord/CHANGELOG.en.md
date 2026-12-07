@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.24.21
+**Fixed**
+- Cheats: a location whose name ends in a space (a few in Elden Ring) can now be checked; it was refused as not open.
+
 ## 0.24.20
 **Fixed**
 - Cheats: checking hundreds of locations at once no longer freezes the game server. They now go to it in a few commands instead of one each, so nobody gets disconnected and the live feed shows what they sent.

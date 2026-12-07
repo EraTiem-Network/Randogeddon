@@ -11,6 +11,19 @@ Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.21: A cheat for a location whose name ends in a space
+No schema change. The tracker alone changes; it needs the gateway of 0.24.20 or later (`/send_locations`).
+
+Fixed:
+- A cheat for a location whose name ends in a space was refused as "none of the open locations" (on live: 5 of an
+  Elden Ring slot's locations, such as `LL/RVV: Golden Seed - seedtree to SW `). The list of open locations keeps
+  the game's name with its space, but the tracker trimmed the asked name before comparing it with the list. Now a
+  name matches as it is, else trimmed, else the one name of the list that is the same without its end spaces (two
+  such names: refused); the cheat, its log and the live feed use the name as the game has it. An item's name is
+  matched the same way. A single location now goes by its ID too (`/send_locations <slot> <ID>`, as a cheat for
+  several does since 0.24.20), since Archipelago's `/send_location` joins the words it is given and loses a name's
+  end space; where the tracker doesn't know the ID, it goes by name as before.
+
 ### 0.24.20: A cheat for many locations no longer holds the game server; marking text no longer scrolls the page
 No schema change. The tracker and the gateway belong together: the tracker sends a console command that only this
 gateway's game server knows (`/send_locations`); they are released and switched together.

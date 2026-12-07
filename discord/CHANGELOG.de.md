@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.24.21
+**Behoben**
+- Cheats: Ein Ort, dessen Name mit einem Leerzeichen endet (ein paar in Elden Ring), lässt sich jetzt checken; er wurde als nicht offen abgelehnt.
+
 ## 0.24.20
 **Behoben**
 - Cheats: Hunderte Orte auf einmal zu checken, friert den Spielserver nicht mehr ein. Sie gehen jetzt in wenigen Befehlen statt einzeln an ihn, also fliegt niemand raus und der Live-Feed zeigt, was sie verschickt haben.

@@ -2793,7 +2793,7 @@ with the fire of A1 and we're good", then "You made the background black instead
 state: shared 231, tracker 328, gateway 290 (one skipped), database 68, the logic process's 61, the web app
 compiles.
 
-### 0.24.20 (built on 2026-12-07; not committed yet)
+### 0.24.20 (built on 2026-12-07)
 
 *The user, 2026-12-07, on live with 0.24.19: "We had to release 425 checks and used the new machanic. It worked, but
 the server was hardstack and nothing was logged in live feed. only the cheat itself. and clients got diconnected.
@@ -2837,3 +2837,30 @@ jumps/scrolls when clicking in. and marking is just buggy in general."*
   also seconds after; the same in the spoiler log's placements; Tab still scrolls the page down to a focused field
 - [ ] Not seen: Ctrl+C after marking (the headless browser has no clipboard to read); a phone's touch; the
   dialogs. Noticed, not changed: a selection in one part stays marked while another is made in a different part
+
+### 0.24.21 (built on 2026-12-07)
+
+*The user, 2026-12-07, on live with 0.24.20: "the last run might have messed up the mass release. We cannot check
+some locations of [an Elden Ring slot]. Can you check?", "if you find anything misaligned also check for the 425
+release for [the other slot]", then the panel's answer for one of them: "LL/RVV: Golden Seed - seedtree to SW ist
+keiner der offenen Orte von [the slot]".*
+
+**A cheat for a location whose name ends in a space was refused.**
+
+- [x] Looked at on live (read only): both mass releases are fully in the game server's save (all 425 of the one
+  slot's and all 439 of the other's locations checked; the save written at the switch to 0.24.20 and the one after
+  it hold the same checks); nothing was lost. The second one (21:33 UTC, still 0.24.19) held the game server for
+  about four minutes like the first. Both slots' state 5 in the save is Archipelago's "connected", not the goal (30)
+- [x] The cause: the game's (Elden Ring's) name of the location ends in a space; the open locations the tracker
+  lists keep it, but the tracker trimmed the asked name before comparing it with them, so it was in no list. In
+  the live session 5 open locations of that slot end in a space, no item name and no other game's
+- [x] The fix (`server/.../admin/Cheats.kt`): `knownName` matches a cheat's name as it is, else trimmed, else the
+  one name of the list that is the same without its end spaces (two such names: refused); everything after it uses
+  the name as the game has it. A single location goes by its ID too (`oneLocationCommand`: `/send_locations
+  <world> <ID>`, else `/send_location` by name as before), since the console's `/send_location` joins its words
+  and loses a name's end space; a cheat for several with one pick goes the same way
+- [x] Tests: tracker 334 (names with an end space found with and without it, single and several, items and
+  incoming locations; two names differing only by end spaces; the single location's command with and without an ID)
+- [ ] Not seen: in the demo (its games have no such name) and on live with the 5 locations. Not checked: whether
+  the spoiler log's placements keep a name's end space (a location checked to a slot from another world and an
+  item hint use them; such a location matches trimmed and goes by name if its ID isn't found)
