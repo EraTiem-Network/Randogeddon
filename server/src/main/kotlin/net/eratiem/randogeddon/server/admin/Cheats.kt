@@ -17,7 +17,9 @@ import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.server.util.secureRandom
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.server.session.stepLocation
+import net.eratiem.randogeddon.server.state.AvailableNow
 import net.eratiem.randogeddon.server.state.SlotHint
+import net.eratiem.randogeddon.shared.AvailableUnknown
 import net.eratiem.randogeddon.shared.HintDetail
 import net.eratiem.randogeddon.shared.HintPick
 import net.eratiem.randogeddon.shared.CheatLogEntry
@@ -29,6 +31,8 @@ import net.eratiem.randogeddon.shared.GameServerStatus
 import net.eratiem.randogeddon.shared.IncomingCheck
 import net.eratiem.randogeddon.shared.LOCK_CHEATS
 import net.eratiem.randogeddon.shared.LockedSlot
+import net.eratiem.randogeddon.shared.LogicProgress
+import net.eratiem.randogeddon.shared.LogicStatus
 import net.eratiem.randogeddon.shared.MAX_CHEAT_COPIES
 import net.eratiem.randogeddon.shared.MAX_CHEAT_PICKS
 import net.eratiem.randogeddon.shared.Problem
@@ -330,6 +334,32 @@ internal fun picksText(admin: String, action: CheatAction, record: PicksRecord, 
 }
 
 /**
+ * The slot's locations available now for the cheats' list ([CheatNames.availableLocations]), or why the logic can't say
+ * ([CheatNames.availableUnknown]), from what its count of available checks on the dashboard is made of ([now]; `null`:
+ * no such slot). Only while its game server runs and the tracker is connected to it ([running]). Then its pack's list
+ * where that is its count ([AvailableNow.pack]), else the session's logic's ([logic]) while that runs and has counted
+ * the slot ([AvailableNow.ours]).
+ */
+internal fun availableLocations(
+  running: Boolean,
+  logic: LogicProgress?,
+  now: AvailableNow?,
+): Pair<List<String>?, AvailableUnknown?> =
+  when {
+    now == null -> null to AvailableUnknown.NO_LOGIC
+    !running -> null to AvailableUnknown.NOT_RUNNING
+    now.pack != null -> now.pack to null
+    logic == null -> null to AvailableUnknown.NO_LOGIC
+    logic.status == LogicStatus.STARTING -> null to AvailableUnknown.LOGIC_STARTING
+    logic.status == LogicStatus.FAILED -> null to AvailableUnknown.LOGIC_FAILED
+    logic.status != LogicStatus.RUNNING -> null to AvailableUnknown.LOGIC_STOPPED
+    now.ours != null -> now.ours to null
+    // Asked, without a count: no answer for its game
+    now.asked -> null to AvailableUnknown.NO_LOGIC
+    else -> null to AvailableUnknown.NOT_YET
+  }
+
+/**
  * How many copies of each item the seed places for [slot] ([placed]: the spoiler log's placements a hint can name,
  * [hintable]: real items at real locations), checked or not, by the item's name.
  */
@@ -479,14 +509,21 @@ class Cheats(
   /**
    * The slot's items and open locations, and the open locations of other worlds holding one of its items (from the
    * spoiler log's placements, if it has them; checking one of those sends the item to the slot). With the placements,
-   * also how many copies of each item the seed places for the slot ([itemCopies]).
+   * also how many copies of each item the seed places for the slot ([itemCopies]). Since 0.24.19 also which of its open
+   * locations are available now, as its count of available checks counts them ([availableLocations]): read from what
+   * the tracker keeps of both logics' last answers (the session's logic is asked every few seconds about each slot
+   * whose items or checks changed), so the names come as fast as before.
    */
   suspend fun names(id: String, slot: String): CheatNames {
     val session = sessions.require(id)
     val found = session.tracker.read { cheatNames(slot) } ?: throw SessionProblem(HttpStatusCode.NotFound, Problem.NO_SLOT, "slot" to slot)
     val hinted = session.tracker.read { hintedLocations() }
+    val (available, unknown) = availableOf(session, slot)
     // A hinted location isn't hinted again
-    val names = found.copy(hintLocations = found.locations.filter { it !in hinted[slot].orEmpty() }, hintItems = found.items)
+    val names = found.copy(
+      hintLocations = found.locations.filter { it !in hinted[slot].orEmpty() }, hintItems = found.items,
+      availableLocations = available, availableUnknown = unknown,
+    )
     val placed = placed(session)
     if (placed.isEmpty()) return names
     val open = session.tracker.read { openLocations() }
@@ -504,6 +541,17 @@ class Cheats(
       incoming = incoming, placementsKnown = true, hintItems = items(hinted), slotHintItems = items(both(hinted, slotHinted)),
       itemCopies = itemCopies(mine, slot),
     )
+  }
+
+  /**
+   * [slot]'s locations available now, or why the logic can't say ([availableLocations]): its game server running as
+   * the gateway last said, and the tracker connected to it.
+   */
+  private suspend fun availableOf(session: LiveSession, slot: String): Pair<List<String>?, AvailableUnknown?> {
+    val (connected, now) = session.tracker.read { connected to availableNow(slot) }
+    val server = session.server
+    val running = connected && server?.state?.status == GameServerStatus.RUNNING
+    return availableLocations(running, server?.logic, now)
   }
 
   /** The seed's placements from its spoiler log; empty without them (or without a log). */
