@@ -2578,9 +2578,10 @@ frame". Read as: the picture gets the map's size steps instead of its frame in t
 - [ ] Not seen: the page's real full screen and Esc out of it, a large real answer, a phone's width
 - [x] **Released on 2026-12-06** (PR #60, merge `4ef991e4`, tag `v0.24.16` signed): images published and checked
   (tracker, gateway, minecraft, each as 0.24.16 and latest), pre-releases on the forge and on GitHub; the demo on
-  the published images came up with both sessions and no errors. Not on live (no word for it yet)
+  the published images came up with both sessions and no errors. On live since 2026-12-07 10:34 UTC (together
+  with 0.24.17, on the user's word "update live")
 
-### 0.24.17 (built on 2026-12-06, by the main session with one builder; uncommitted when this was written)
+### 0.24.17 (built on 2026-12-06, by the main session with one builder)
 
 *The user, 2026-12-06: "also in the new blocked checks view: I want to select checks there (multiple with CTRL)
 and have a release button (cheat release location) with double check if I want to."*
@@ -2605,3 +2606,67 @@ and have a release button (cheat release location) with double check if I want t
   a large picture over the window, released together: all three in the cheats' log, the outcome line, the picture
   renewed in place (two copies fewer to come), the window kept
 - [ ] Not seen: support's view, a release that fails on the way, the page's real full screen, a real session
+- [x] **Released on 2026-12-06** (PR #61, merge `d971c863`, tag `v0.24.17` signed): images published and checked
+  (tracker, gateway, minecraft, each as 0.24.17 and latest), pre-releases on the forge and on GitHub; the demo on
+  the published images came up with both sessions and no errors. On live since 2026-12-07 10:34 UTC (the user:
+  "update live"; nobody was connected, the game server asleep; all containers healthy, no errors); before it live ran
+  0.24.15
+
+### 0.24.18 (built on 2026-12-07, by the main session with six builders)
+
+*The user, 2026-12-07: "currently blocked checks are cut off. Can we add a check to resolve them fully?" and, while
+it was built: "Please also include a rework for releaseing items/locations (using fable) to make it easier. They
+should be selectable for multiple items or locations and release them all at once (also only one cheat log entry
+then)".*
+
+**The Blocked check resolved fully.** The user's answers: the cut they saw is the box "the chain is deep enough
+here"; a full lookup may take 5 minutes; a check that comes up on several ways: "Just connect all lines to that
+check. instead of referencing it."
+
+- [x] The script (`logic_run.py`, `Blocked`): with `full` the chain goes 64 deep with every item and place, for at
+  most 300 s or 20000 checks; each check is worked out once and gets a number (`ref`), and where it comes again
+  the answer has a stub with that number (`again`), in every lookup, full or not. The gateway waits 370 s for a
+  full answer, the tracker 7 minutes
+- [x] The tracker (`FullBlocked`): one full lookup a session as a job; the routes answer `202` with how long it
+  has run until it is done, `409` (`BLOCKED_FULL_BUSY`) to another question meanwhile, a normal lookup included;
+  the answer kept 2 minutes for the state it was first given for (found in review: the builder's first version
+  dropped a done answer when anything was checked while it was worked out, which in a played session is always);
+  the session's `available` questions wait and are asked once after
+- [x] Lines and picture (`shared/web`): stubs resolved to their check; the picture one box a check with all its
+  lines (`PictureBox.parents`), columns by the longest way, a kept box's way up along every parent; the text names
+  a check where it comes again as followed above; a full answer up to 1000 boxes and 2000 lines
+- [x] The web app: the tick "resolve fully", the asking line with the time, asking again every 2 s; the picture
+  draws only what is in its frame and measures texts when they are first drawn; the text chain a windowed list
+- [x] Decided by the main session: one box a check in every answer, not only a full one; one full lookup a session
+  at a time; the lookup after a release asks the way the answer at hand was asked; no way to stop a full lookup
+  once asked
+
+**A cheat for several items or locations.** Designed by the main session, mockups shown first. The user's choices:
+a list with ticks; a count per item ("If we can get from logic if it is a reusable item, we can include that only
+these have the count option. otherwise just use it on every item"); asking once more only for several.
+
+- [x] Shared: `CheatPick`, `CheatRequest.picks`, at most 500 picks and 99 copies, `CheatLogEntry.count` and
+  `values`, `CheatNames.itemCopies`, the feed event's `cheatCount`
+- [x] The tracker (`Cheats.runPicks`): every pick looked at before anything is sent (the single cheat's problems;
+  new ones: `CHEAT_PICKS_ACTION`, `TOO_MANY_PICKS`, `CHEAT_COPIES`); the same location twice counts once, the same
+  item twice adds up; one command a copy or location; one log line, one cheat log entry, one feed event; what went
+  out before the game server stopped is recorded; one pick of one copy is the single cheat as before. Schema 31:
+  `cheat_log.pick_count` and `pick_values`, `slot_name` widened to 255 (several slots in one line)
+- [x] The count: not offered where the seed places exactly one copy of the item for the slot (`itemCopies`, from
+  the spoiler log's placements; the logic doesn't say whether an item can be used several times)
+- [x] The web app (`CheatSection`): the list with ticks (search, picked, "all shown", "none", the count's - and +),
+  the button with its count, the question for two or more, one request; the log's line with the count opens to
+  all of them; the feed's line with the count. The Blocked check's release is one request with a pick a check
+- [x] By the main session after the first try in the browser: the count's "+" lay under the list's scroll bar (a
+  click moved the list) and a ticked row was 2 px higher; the builder gave the rows room at their end and one height
+- [x] Tried: python 61, shared 223, tracker 324, gateway 290 (1 skipped), database 68 (with the migration from
+  schema 30) all pass; the web app compiles. In the demo from the tree, over its API: a full lookup gives 202, then
+  200, the kept answer at once, no stub without its check; three locations, three copies of one item with another,
+  a bad pick (400, nothing sent), another action with picks (400), one pick of one: the log's entries and the
+  feed's events as described. In a headless browser: three items ticked, the question, one log line; "all shown"
+  on a search, four locations checked, the log's line opened to all four; the feed's line; the tick "resolve
+  fully" with its asking line and the picture; a chain with checks on several ways as one box each, a kept box
+  lighting both its ways; two kept checks released as one cheat, the picture renewed
+- [ ] Not seen: a full lookup that takes minutes (the demo's take a second) or reaches a limit; the busy answer in
+  the page; support's view of the cheats; a phone's width; a location checked to the slot through the list; the
+  game server stopping on the way; a real session

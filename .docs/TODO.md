@@ -31,7 +31,17 @@ phases (1 to 23) are in [DONE.md](DONE.md).
   short list stops loading; Page up/down, Home, End once a list has the focus; day and dark, a phone's width; the
   log's and the full log's search jumps to the line found. Lists inside a dialog are now boxes of their own (at most
   420 dp, the spoiler's 600 dp) with their own scroll bar inside the dialog's
-- [ ] **0.24.17, release checks from the Blocked check's picture** (built, in DONE.md), not seen: support's view
+- [ ] **0.24.18, the Blocked check resolved fully** (in DONE.md), not seen: a full lookup that takes minutes or
+  reaches a limit (300 s, 20000 checks, 1000 boxes, 2000 lines; the demo's chains are 4 deep and take a second,
+  the depth beyond 8 is covered by the script's tests alone); the line for a second question while one runs; a
+  real session. To think about: a chain whose checks are shared a lot (seen in the demo: a score check waiting
+  for 18 items) draws many long lines across boxes in between; a kept box lights its ways, which is how to read
+  it. Not built: a way to stop a full lookup once asked; the gateway's wait at its lock has no limit; a tracker
+  that reconnects to the gateway ends a running full lookup without an answer
+- [ ] **0.24.18, a cheat for several items or locations** (in DONE.md), not seen: support's view; a phone's
+  width; a location checked to the slot through the list; the game server stopping on the way; more than 500 kept
+  checks released from the Blocked check's picture (they go in parts of 500, a log entry each); a real session
+- [ ] **0.24.17, release checks from the Blocked check's picture** (on live since 2026-12-07 10:34 UTC), not seen: support's view
   (their path and wording), a release that fails on the way, the page's real full screen, a real session. To
   think about: the boxes on a kept check's way stand out too, though only the kept ones (the accent edge) are
   released; the question names them
@@ -44,7 +54,7 @@ phases (1 to 23) are in [DONE.md](DONE.md).
   or beetle or bombs or bow or whip". The key doors are rules of the rooms' exits, which the grass never passes.
   Nothing of ours is wrong; the apworld's generator believes the same. Open, the user's to decide: report it to
   the apworld's author; whether we should do anything about such a world on our side
-- [ ] **0.24.16, the Blocked check's picture with the map's sizes** (released, not on live; in DONE.md), not seen: the page's real
+- [ ] **0.24.16, the Blocked check's picture with the map's sizes** (on live since 2026-12-07 10:34 UTC; in DONE.md), not seen: the page's real
   full screen (the browser gives it to no automated click; the step itself and the way back were seen), a large
   real answer over the window, a phone's width. Read as: the picture gets the map's size steps; if the user meant
   more by "not fit in frame" (such as never shown scaled down), that is still open
