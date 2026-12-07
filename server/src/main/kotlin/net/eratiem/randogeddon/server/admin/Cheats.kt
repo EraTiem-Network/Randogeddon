@@ -269,33 +269,69 @@ internal data class PicksSent(
   val failure: Exception? = null,
 )
 
+/** At most this many location IDs go in one `/send_locations` ([locationsCommand]): a console line of a few KB. */
+internal const val LOCATIONS_A_COMMAND = 200
+
 /**
- * Sends [planned] ([action]) to the console one after the other through [send] (`false`: no game server took it): one
- * command a copy of an item, one a location. Stops at the first that isn't taken or fails.
+ * The console command that checks several of [world]'s locations at once, by their [ids]: the game server's own
+ * (`archipelago/serve.py`). Archipelago's `/send_location` looks a name up by its likeness to every location name of
+ * the game, about half a second where a game has many thousands of them, and the console runs the lines waiting for
+ * it without letting the server do anything else in between: hundreds of them held the server for minutes, and every
+ * client's connection timed out (0.24.19, 425 locations of one slot).
  */
-internal suspend fun sendPicks(action: CheatAction, planned: List<PlannedPick>, send: suspend (String) -> Boolean): PicksSent {
-  val done = mutableListOf<PlannedPick>()
+internal fun locationsCommand(world: String, ids: List<Long>): String =
+  "/send_locations ${consoleWord(world)} ${ids.joinToString(" ")}"
+
+/**
+ * Sends [planned] ([action]) to the console through [send] (`false`: no game server took it): the locations whose IDs
+ * [ids] has (by their world and name) in one command a world, [LOCATIONS_A_COMMAND] at most ([locationsCommand]),
+ * then one command a copy of an item, and one a location of the others (by name). Stops at the first that isn't taken
+ * or fails. What was done is given in the order asked.
+ */
+internal suspend fun sendPicks(
+  action: CheatAction,
+  planned: List<PlannedPick>,
+  ids: Map<Pair<String, String>, Long> = emptyMap(),
+  send: suspend (String) -> Boolean,
+): PicksSent {
+  val done = HashMap<Pair<String, String>, PlannedPick>()
   val commands = mutableListOf<String>()
+  fun sent(stopped: Boolean = false, failure: Exception? = null) =
+    PicksSent(planned.mapNotNull { done[it.world to it.value] }, commands, stopped, failure)
+  // `null`: taken; else how it ended
+  suspend fun go(command: String): PicksSent? {
+    val taken = try {
+      send(command)
+    } catch (e: CancellationException) {
+      throw e
+    } catch (e: Exception) {
+      return sent(stopped = true, failure = e)
+    }
+    if (!taken) return sent(stopped = true)
+    commands += command
+    return null
+  }
+  if (action == CheatAction.LOCATION) {
+    val byId = planned.filter { (it.world to it.value) in ids }
+    for ((world, picks) in byId.groupBy { it.world }) {
+      for (part in picks.chunked(LOCATIONS_A_COMMAND)) {
+        go(locationsCommand(world, part.map { ids.getValue(it.world to it.value) }))?.let { return it }
+        part.forEach { done[it.world to it.value] = it }
+      }
+    }
+  }
   for (pick in planned) {
+    if ((pick.world to pick.value) in done) continue
     val command = cheatCommand(action, pick.world, pick.value)
     for (copy in 0 until pick.count) {
-      val taken = try {
-        send(command)
-      } catch (e: CancellationException) {
-        throw e
-      } catch (e: Exception) {
-        if (copy > 0) done += pick.copy(count = copy)
-        return PicksSent(done, commands, stopped = true, failure = e)
+      go(command)?.let { ended ->
+        if (copy > 0) done[pick.world to pick.value] = pick.copy(count = copy)
+        return if (copy > 0) sent(ended.stopped, ended.failure) else ended
       }
-      if (!taken) {
-        if (copy > 0) done += pick.copy(count = copy)
-        return PicksSent(done, commands, stopped = true)
-      }
-      commands += command
     }
-    done += pick
+    done[pick.world to pick.value] = pick
   }
-  return PicksSent(done, commands)
+  return sent()
 }
 
 /**
@@ -615,9 +651,9 @@ class Cheats(
 
   /**
    * A cheat for several items or locations ([CheatRequest.picks]): every pick looked at first ([planPicks]; one that
-   * fails refuses all, nothing sent), then one console command a copy or a location, one after the other
-   * ([sendPicks]), and recorded once ([recordPicks]). One pick of one copy goes as the single cheat. Where the game
-   * server stops taking them on the way, what was carried out is recorded, then the refusal goes out (nothing recorded
+   * fails refuses all, nothing sent), then the console commands ([sendPicks]: since 0.24.20 the locations by their
+   * IDs, many in one command; one command a copy of an item), and recorded once ([recordPicks]). One pick of one copy
+   * goes as the single cheat. Where the game server stops taking them on the way, what was carried out is recorded, then the refusal goes out (nothing recorded
    * where nothing was carried out).
    */
   private suspend fun runPicks(session: LiveSession, request: CheatRequest, admin: String, byRole: String) {
@@ -639,7 +675,15 @@ class Cheats(
       val command = cheatCommand(request.action, pick.world, pick.value)
       return carryOut(session, command, request.action, pick.world, pick.value, admin, byRole, about = pick.slot.takeIf { it != pick.world })
     }
-    val sent = sendPicks(request.action, planned) { gameServer.command(session.id, it) }
+    // The locations' IDs, by their world and name: they go several at once (a name the tracker can't place goes alone)
+    val ids: Map<Pair<String, String>, Long> = if (request.action != CheatAction.LOCATION) {
+      emptyMap()
+    } else {
+      planned.groupBy { it.world }.flatMap { (world, picks) ->
+        tracker.read { locationIds(world, picks.map { it.value }) }.map { (name, id) -> (world to name) to id }
+      }.toMap()
+    }
+    val sent = sendPicks(request.action, planned, ids) { gameServer.command(session.id, it) }
     if (sent.done.isNotEmpty()) recordPicks(session, request.action, sent, admin, byRole)
     sent.failure?.let { throw it }
     if (sent.stopped) throw SessionProblem(HttpStatusCode.Conflict, Problem.SERVER_NOT_RUNNING)

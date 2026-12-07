@@ -311,6 +311,46 @@ class CheatsTest {
   }
 
   @Test
+  fun `locations whose IDs are known go many in one command a world, the others by name after them`() {
+    val picks = slotted((1..12).map { CheatPick("Grass $it") } + CheatPick("Old Well") + CheatPick("Lake Chest", from = "Bob"))
+    val planned = planPicks(CheatAction.LOCATION, picks, open, known)
+    // Old Well's ID isn't known (a name the tracker can't place)
+    val ids = (1..12).associate { ("Alice-HK" to "Grass $it") to it.toLong() } + (("Bob" to "Lake Chest") to 70L)
+    val sent = mutableListOf<String>()
+    val result = runBlocking { sendPicks(CheatAction.LOCATION, planned, ids) { sent += it; true } }
+    assertEquals(
+      listOf(
+        "/send_locations \"Alice-HK\" ${(1..12).joinToString(" ")}",
+        "/send_locations \"Bob\" 70",
+        "/send_location \"Alice-HK\" \"Old Well\"",
+      ),
+      sent,
+    )
+    assertEquals(sent, result.commands)
+    // Done in the order asked, whatever order they went in
+    assertEquals(planned, result.done)
+    assertEquals(false, result.stopped)
+  }
+
+  @Test
+  fun `many locations go in parts and a part not taken keeps the parts before it`() {
+    val many = (1..450).map { PlannedPick("Alice-HK", "Alice-HK", "Blade $it") }
+    val ids = many.associate { (it.world to it.value) to it.value.removePrefix("Blade ").toLong() }
+    val sent = mutableListOf<String>()
+    val all = runBlocking { sendPicks(CheatAction.LOCATION, many, ids) { sent += it; true } }
+    assertEquals(listOf(LOCATIONS_A_COMMAND, LOCATIONS_A_COMMAND, 50), sent.map { it.split(' ').size - 2 })
+    assertEquals(many, all.done)
+    // The game server stops after the first part: only that one is done
+    var taken = 1
+    val stopped = runBlocking { sendPicks(CheatAction.LOCATION, many, ids) { taken-- > 0 } }
+    assertEquals(many.take(LOCATIONS_A_COMMAND), stopped.done)
+    assertEquals(true, stopped.stopped)
+    assertEquals(1, stopped.commands.size)
+    // A world's name is quoted as for every console command
+    assertEquals("/send_locations \"Bob \\\"B\\\"\" 1 2", locationsCommand("Bob \"B\"", listOf(1L, 2L)))
+  }
+
+  @Test
   fun `the same location twice is checked once, the same item twice as often as both say`() {
     val locations = listOf(CheatPick("Grass 1"), CheatPick("Grass 2"), CheatPick(" Grass 1 "))
     assertEquals(listOf("Grass 1", "Grass 2"), planPicks(CheatAction.LOCATION, slotted(locations), open, known).map { it.value })
