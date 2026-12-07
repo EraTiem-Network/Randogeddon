@@ -56,10 +56,12 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlin.math.abs
 import kotlin.math.ceil
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.roundToInt
+import kotlin.math.sign
 import net.eratiem.randogeddon.shared.BlockedBy
 import net.eratiem.randogeddon.shared.BlockedState
 import net.eratiem.randogeddon.shared.web.BlockedPicture
@@ -72,9 +74,9 @@ import net.eratiem.randogeddon.shared.web.PictureMeasures.ITEM_HEIGHT
 import net.eratiem.randogeddon.shared.web.PictureMeasures.ITEM_SIDE
 import net.eratiem.randogeddon.shared.web.PictureMeasures.LINE
 import net.eratiem.randogeddon.shared.web.PictureMeasures.LINE_SHOWN
+import net.eratiem.randogeddon.shared.web.PictureMeasures.LINK_CORNER
 import net.eratiem.randogeddon.shared.web.PictureMeasures.LINK_ROOM
 import net.eratiem.randogeddon.shared.web.PictureMeasures.PANEL_HEADER
-import net.eratiem.randogeddon.shared.web.PictureMeasures.PANEL_INSET
 import net.eratiem.randogeddon.shared.web.PictureSpot
 import net.eratiem.randogeddon.shared.web.PictureWay
 import net.eratiem.randogeddon.shared.web.badgeWidth
@@ -95,7 +97,8 @@ import net.eratiem.randogeddon.webapp.ui.Tip
 // The Blocked check section's answer as a picture (since 0.24.14): the shared layout ([BlockedPicture]) drawn on one
 // canvas in a frame as wide as the card (since 0.24.16 also all the room of a dialog over the whole window or in full
 // screen, the map's sizes), moved by dragging and zoomed with the wheel (or a pinch), the way of what is under the
-// pointer standing out, kept by a click as on the generated map ([clickPins]).
+// pointer standing out, kept by a click as on the generated map ([clickPins]). Since 0.24.19 its lines are level and
+// upright pieces with rounded corners, and lines that run together are drawn as one line ([PictureLines]).
 
 /** The frame in the card at its tallest and its lowest (dp): a taller picture is moved in it. */
 private const val FRAME_MOST = 520f
@@ -118,6 +121,20 @@ private const val MARK_ROOM = 16f
 /** An arrow head at a line's end: its length and half its width (dp). */
 private const val ARROW = 6f
 private const val ARROW_HALF = 3.5f
+
+/**
+ * The words where a box's lines part ("one of", "all of"): where they begin after the box's edge, their room at most,
+ * the ground under them beyond them on each side, how far above the line's middle that ground ends, how tall the band
+ * above the line is that they may fill, how far an upright line stays from their ground, and the least room they are
+ * drawn in (dp).
+ */
+private const val WORDS_AT = 3f
+private const val WORDS_MOST = 52f
+private const val WORDS_PAD = 2f
+private const val WORDS_ABOVE = 2f
+private const val WORDS_BAND = 18f
+private const val WORDS_CLEAR = 2.5f
+private const val WORDS_LEAST = 14f
 
 /** The start's count of copies: its badge's height and the room beside its number (dp). */
 private const val BADGE = 14f
@@ -190,9 +207,11 @@ private class PictureTexts(
   /** Each item's name and whose it is after it (`null`: its waiting check's own slot), the start's count of copies. */
   val labels: Lazily<Pair<TextLayoutResult, TextLayoutResult?>>,
   val count: TextLayoutResult?,
-  /** "one of" and "all of", where a box's lines part. */
-  val oneOf: TextLayoutResult,
-  val allOf: TextLayoutResult,
+  /**
+   * Each box's words where its lines part, "one of" or "all of", in the room [PictureLines.words] leaves them (since
+   * 0.24.19 cut short where an upright line passes close beside the box); `null`: none.
+   */
+  val words: Lazily<TextLayoutResult?>,
 )
 
 /** A box's colour of how it stands: reachable now good, blocked a trap's, the rest muted (as the text chain has them). */
@@ -202,15 +221,133 @@ private fun Palette.state(state: BlockedState): Color = when (state) {
   BlockedState.CHECKED, BlockedState.UNKNOWN -> muted
 }
 
-/** A link's curve as a path, at [d] pixels a dp. */
-private fun curve(points: List<MapPoint>, d: Float) = Path().apply {
-  val (start, first, second, end) = points
-  moveTo(start.x * d, start.y * d)
-  cubicTo(first.x * d, first.y * d, second.x * d, second.y * d, end.x * d, end.y * d)
+/** A corner of a line: its point, the way the line comes in and the way it goes on ([direction]). */
+private data class Corner(val at: MapPoint, val inward: Int, val outward: Int)
+
+/** Which way a piece from [from] to [to] runs: 0 right, 1 left, 2 down, 3 up (level: below 2). */
+private fun direction(from: MapPoint, to: MapPoint): Int = when {
+  to.x > from.x -> 0
+  to.x < from.x -> 1
+  to.y > from.y -> 2
+  else -> 3
 }
 
-/** An arrow head pointing right with its tip at [tip] (dp), at [d] pixels a dp. */
-private fun arrow(tip: MapPoint, d: Float) = Path().apply {
+/** A level or upright piece's length. */
+private fun length(from: MapPoint, to: MapPoint): Float = abs(to.x - from.x) + abs(to.y - from.y)
+
+/**
+ * The shape of [picture]'s lines, worked out once for the picture (dp; since 0.24.19, its links being polylines of level
+ * and upright pieces).
+ *
+ * [radii]: each link's radius at each of its points (0 at its ends and where it doesn't turn). A corner is rounded by
+ * [LINK_CORNER], at most half the shorter of its two pieces; lines that run together turn at the same point the same
+ * way, and they take the least radius any of them may have there, so that their rounded corners lie on each other too
+ * (else a line joining others shortly before a corner would round it tighter, and two lines would show there).
+ *
+ * [bounds]: each link's least and most of its points (its rounded corners stay inside them), so a line is drawn where it
+ * passes through the frame also where both its ends lie outside it.
+ *
+ * [words]: each box's room for its words where its lines part (0: none, or too little to be drawn): [WORDS_MOST], less
+ * where an upright line passes beside the box at the words' height (a branch of its own lines turning up early, or
+ * another line's), so that the words' ground never hides a line.
+ */
+private class PictureLines(picture: BlockedPicture) {
+  val radii: List<FloatArray>
+  val bounds: List<MapRect>
+  val words: FloatArray
+
+  init {
+    val links = picture.links
+    // The least radius a line may have at each corner, over every line turning there the same way
+    val corners = HashMap<Corner, Float>()
+    fun corner(points: List<MapPoint>, i: Int) =
+      Corner(points[i], direction(points[i - 1], points[i]), direction(points[i], points[i + 1]))
+    for (link in links) {
+      val points = link.points
+      for (i in 1 until points.size - 1) {
+        val key = corner(points, i)
+        // Both pieces level or both upright: no corner
+        val own = if (key.inward / 2 == key.outward / 2) 0f
+        else minOf(LINK_CORNER, length(points[i - 1], points[i]) / 2, length(points[i], points[i + 1]) / 2)
+        corners[key] = corners[key]?.let { min(it, own) } ?: own
+      }
+    }
+    radii = links.map { link ->
+      val points = link.points
+      FloatArray(points.size) { i -> if (i == 0 || i == points.size - 1) 0f else corners.getValue(corner(points, i)) }
+    }
+    bounds = links.map { link ->
+      val points = link.points.ifEmpty { listOf(MapPoint(0f, 0f)) }
+      val left = points.minOf { it.x }
+      val top = points.minOf { it.y }
+      MapRect(left, top, points.maxOf { it.x } - left, points.maxOf { it.y } - top)
+    }
+
+    // Every upright piece (its x, its top and its bottom), by x
+    val upright = links.flatMap { link ->
+      link.points.zipWithNext().filter { (a, b) -> a.x == b.x && a.y != b.y }
+        .map { (a, b) -> Triple(a.x, min(a.y, b.y), max(a.y, b.y)) }
+    }.sortedBy { it.first }
+    val far = WORDS_AT + WORDS_MOST + WORDS_PAD + WORDS_CLEAR
+    words = FloatArray(picture.boxes.size) { b ->
+      if (picture.fork(b) == null) return@FloatArray 0f
+      val box = picture.boxes[b]
+      val edge = box.rect.right
+      // The band the words stand in: above the line leaving the box at its middle
+      val bottom = box.middle - WORDS_ABOVE
+      val top = bottom - WORDS_BAND
+      // The first upright piece right of the box's edge (pieces sorted by x)
+      var from = 0
+      var to = upright.size
+      while (from < to) {
+        val mid = (from + to) / 2
+        if (upright[mid].first <= edge) from = mid + 1 else to = mid
+      }
+      var room = WORDS_MOST
+      var k = from
+      while (k < upright.size && upright[k].first < edge + far) {
+        val (x, high, low) = upright[k]
+        if (high < bottom && low > top) {
+          room = min(room, x - WORDS_CLEAR - WORDS_PAD - (edge + WORDS_AT))
+          break
+        }
+        k++
+      }
+      if (room < WORDS_LEAST) 0f else room
+    }
+  }
+}
+
+/**
+ * A link's line added to this path at [d] pixels a dp (since 0.24.19): its level and upright pieces, each corner rounded
+ * by its radius in [radii] (a quadratic around the corner's point). Where it enters its target level, it stops half an
+ * arrow head short: the head drawn over its end covers the rest, so a translucent line isn't doubled under it.
+ */
+private fun Path.addLink(points: List<MapPoint>, radii: FloatArray, d: Float) {
+  if (points.size < 2) return
+  val first = points.first()
+  moveTo(first.x * d, first.y * d)
+  for (i in 1 until points.size - 1) {
+    val at = points[i]
+    val r = radii[i]
+    if (r <= 0f) {
+      lineTo(at.x * d, at.y * d)
+      continue
+    }
+    val before = points[i - 1]
+    val after = points[i + 1]
+    lineTo((at.x - (at.x - before.x).sign * r) * d, (at.y - (at.y - before.y).sign * r) * d)
+    quadraticTo(at.x * d, at.y * d, (at.x + (after.x - at.x).sign * r) * d, (at.y + (after.y - at.y).sign * r) * d)
+  }
+  val end = points.last()
+  val before = points[points.size - 2]
+  val short = if (end.y != before.y || end.x <= before.x) 0f
+  else min(ARROW / 2, end.x - before.x - radii[points.size - 2]).coerceAtLeast(0f)
+  lineTo((end.x - short) * d, end.y * d)
+}
+
+/** An arrow head pointing right with its tip at [tip] (dp) added to this path, at [d] pixels a dp. */
+private fun Path.addArrow(tip: MapPoint, d: Float) {
   moveTo(tip.x * d, tip.y * d)
   lineTo((tip.x - ARROW) * d, (tip.y - ARROW_HALF) * d)
   lineTo((tip.x - ARROW) * d, (tip.y + ARROW_HALF) * d)
@@ -241,8 +378,12 @@ private fun DrawScope.rounded(rect: MapRect, colour: Color, corner: Float, d: Fl
  * Since 0.24.18 a check is one box however many items lie at it: the lines of all of them end at its box, also where it
  * is laid out under another item far away ([BlockedPicture.links] has each line; the way of what is hovered or kept,
  * [BlockedPicture.wayOf], goes up along every one). An answer resolved fully can have up to a thousand boxes: a frame
- * draws only what meets it (panels, boxes, pills, the words where lines part, lines by their curve's bounds), and each
+ * draws only what meets it (panels, boxes, pills, the words where lines part, lines by their points' bounds), and each
  * text is laid out the first time it is drawn and kept for the picture ([PictureTexts]).
+ *
+ * Since 0.24.19 the lines are level and upright pieces with rounded corners ([PictureLines]): the lines to one box merge
+ * on their way to it and arrive as one, a box's or an item's lines leave as one and branch; lines that run together are
+ * drawn as one line, with one arrow head at a box or pill.
  */
 @Composable
 internal fun BlockedPictureView(
@@ -281,6 +422,7 @@ internal fun BlockedPictureView(
     }
   }
 
+  val lines = remember(picture) { PictureLines(picture) }
   val measurer = rememberTextMeasurer(cacheSize = 0)
   val texts = remember(picture, p, fonts, t, pixels, paths) {
     fun style(size: Float, colour: Color, weight: FontWeight = FontWeight.Normal) =
@@ -338,8 +480,12 @@ internal fun BlockedPictureView(
         name to owner
       },
       count = picture.items.firstOrNull { it.start }?.let { one(it.copies.toString(), style(10f, p.onBrand, FontWeight.Bold), 40f) },
-      oneOf = one(t.blockedOneOf, style(9.5f, p.muted, FontWeight.Medium), PANEL_INSET + LINK_ROOM - 4f),
-      allOf = one(t.blockedAllOf, style(9.5f, p.muted, FontWeight.Medium), PANEL_INSET + LINK_ROOM - 4f),
+      words = Lazily(picture.boxes.size) { b ->
+        val by = picture.fork(b)
+        val room = lines.words[b]
+        if (by == null || room <= 0f) null
+        else one(if (by == BlockedBy.ANY) t.blockedOneOf else t.blockedAllOf, style(9.5f, p.muted, FontWeight.Medium), room)
+      },
     )
   }
   // The way shown: the pinned boxes' and pills' and the hovered one's, together; `null`: none
@@ -459,7 +605,7 @@ internal fun BlockedPictureView(
             translate(view.x * d, view.y * d)
             scale(view.scale, view.scale, Offset.Zero)
           }) {
-            drawPicture(picture, texts, icons, way, hot, p, ground, boxGround, reachGround, d, shown)
+            drawPicture(picture, lines, texts, icons, way, hot, p, ground, boxGround, reachGround, d, shown)
           }
         }
         // Shows the whole picture again (faint while it is as shown first)
@@ -480,21 +626,15 @@ internal fun BlockedPictureView(
 private fun meets(rect: MapRect, other: MapRect, grow: Float = 0f): Boolean =
   rect.x - grow <= other.right && rect.right + grow >= other.x && rect.y - grow <= other.bottom && rect.bottom + grow >= other.y
 
-/** The bounds of a line's curve: a cubic stays inside its points' hull, so within their least and most. */
-private fun bounds(points: List<MapPoint>): MapRect {
-  val left = points.minOf { it.x }
-  val top = points.minOf { it.y }
-  return MapRect(left, top, points.maxOf { it.x } - left, points.maxOf { it.y } - top)
-}
-
 /**
- * [picture] at [d] pixels a dp (the frame's move and zoom applied around it): the panels with their slots, the lines,
- * the words where a box's lines part, the boxes and the pills, each only where it meets [shown] (what the frame shows,
- * dp of the picture). With [way] (what is hovered or kept, [hot]): its lines in the accent and wider, the rest dimmed,
- * an accent edge round each of [hot].
+ * [picture] at [d] pixels a dp (the frame's move and zoom applied around it): the panels with their slots, the lines
+ * (their shapes [lines]), the words where a box's lines part, the boxes and the pills, each only where it meets [shown]
+ * (what the frame shows, dp of the picture). With [way] (what is hovered or kept, [hot]): its lines in the accent and
+ * wider, the rest dimmed, an accent edge round each of [hot].
  */
 private fun DrawScope.drawPicture(
   picture: BlockedPicture,
+  lines: PictureLines,
   texts: PictureTexts,
   icons: Map<String, ImageBitmap>,
   way: PictureWay?,
@@ -534,27 +674,46 @@ private fun DrawScope.drawPicture(
     game?.let { drawText(it, topLeft = Offset(x * d + name.size.width + ICON_GAP * d, middle * d - it.size.height / 2f), alpha = a) }
   }
 
-  // The lines: thin and quiet, the way shown in the accent and wider; an arrow head at each far end. Also the lines to a
-  // box laid out under another item, drawn across as the others
+  // The lines: thin and quiet, the way shown in the accent and wider over them; one arrow head at each far end. Since
+  // 0.24.19 every quiet line goes into one path and the way's into another, each stroked once: lines that run together
+  // (the same pieces, as the lines to one box from where they merge, or a box's lines until they branch) are one line of
+  // the usual strength, not a translucent line drawn over itself. A line is drawn where its points' bounds meet the
+  // frame (also a long one whose ends both lie outside it)
+  val quiet = Path()
+  val shownWay = Path()
+  // Each far end (all lines to one box or pill end at one point): whether a line of the way ends there
+  val heads = LinkedHashMap<MapPoint, Boolean>()
   picture.links.forEachIndexed { i, link ->
-    if (!meets(bounds(link.points), shown, LINE_SHOWN + ARROW_HALF)) return@forEachIndexed
+    if (link.points.size < 2 || !meets(lines.bounds[i], shown, LINE_SHOWN + ARROW_HALF)) return@forEachIndexed
     val on = way != null && i in way.links
-    val colour = if (on) p.accent else p.muted.copy(alpha = 0.75f * strength(false))
-    drawPath(curve(link.points, d), colour, style = Stroke((if (on) LINE_SHOWN else LINE) * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
-    drawPath(arrow(link.points.last(), d), colour)
+    (if (on) shownWay else quiet).addLink(link.points, lines.radii[i], d)
+    val tip = link.points.last()
+    heads[tip] = on || heads[tip] == true
   }
+  val quietColour = p.muted.copy(alpha = 0.75f * strength(false))
+  drawPath(quiet, quietColour, style = Stroke(LINE * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+  drawPath(shownWay, p.accent, style = Stroke(LINE_SHOWN * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
+  val quietHeads = Path()
+  val shownHeads = Path()
+  for ((tip, on) in heads) (if (on) shownHeads else quietHeads).addArrow(tip, d)
+  drawPath(quietHeads, quietColour)
+  drawPath(shownHeads, p.accent)
 
-  // Where a box's lines part: whether one of its items is enough or all are needed, on the frame's ground
+  // Where a box's lines part: whether one of its items is enough or all are needed, on the frame's ground. They stand
+  // beside the box above the line leaving it (its middle), their ground ending [WORDS_ABOVE] above that line; an upright
+  // line passing close beside them has cut their room short ([PictureLines.words]), so their ground hides no line
   picture.boxes.indices.forEach { b ->
     val box = picture.boxes[b]
     // The words stand beside the box, in the room where the lines run
     if (!meets(box.rect, shown, LINK_ROOM)) return@forEach
-    val by = picture.fork(b) ?: return@forEach
-    val words = if (by == BlockedBy.ANY) texts.oneOf else texts.allOf
+    val words = texts.words[b] ?: return@forEach
     val a = strength(way != null && b in way.boxes)
-    val left = (box.rect.right + 3f) * d
-    val top = box.middle * d - words.size.height - 2f * d
-    drawRoundRect(ground.copy(alpha = 0.85f), Offset(left - 2f * d, top), Size(words.size.width + 4f * d, words.size.height.toFloat()), CornerRadius(3f * d))
+    val left = (box.rect.right + WORDS_AT) * d
+    val top = (box.middle - WORDS_ABOVE) * d - words.size.height
+    drawRoundRect(
+      ground.copy(alpha = 0.85f), Offset(left - WORDS_PAD * d, top), Size(words.size.width + 2 * WORDS_PAD * d, words.size.height.toFloat()),
+      CornerRadius(3f * d),
+    )
     drawText(words, topLeft = Offset(left, top), alpha = a)
   }
 

@@ -1,5 +1,6 @@
 package net.eratiem.randogeddon.webapp.manage
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -12,6 +13,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -104,6 +107,12 @@ private const val PICKS_NAMED = 8
 /** How many of a cheat's items or locations its logged [net.eratiem.randogeddon.shared.CheatLogEntry.value] names. */
 private const val LOG_NAMED = 3
 
+/**
+ * How often the names are loaded again while the list has only the locations available now: the tracker asks the logic
+ * every few seconds about each slot whose items or checks changed.
+ */
+private const val AVAILABLE_EVERY_MS = 5_000L
+
 /** The search's words: each must be in a row's name, without regard to case. */
 private val SPACES = Regex("\\s+")
 
@@ -113,6 +122,34 @@ private val SPACES = Regex("\\s+")
  * once for the slot).
  */
 private data class PickRow(val key: String, val label: String, val countable: Boolean = false)
+
+/**
+ * A small button that stays pressed: filled in the accent colour while [on], as the supported games' source filters
+ * are, faint while off (as [SmallButton]); grey and not pressable while not [enabled]. Space or Enter from the keyboard
+ * turns it too.
+ */
+@Composable
+private fun SwitchChip(text: String, on: Boolean, enabled: Boolean, onChange: (Boolean) -> Unit) {
+  val p = LocalPalette.current
+  Txt(
+    text, size = 12.sp, weight = FontWeight.SemiBold, maxLines = 1,
+    color = when {
+      !enabled -> p.muted
+      on -> p.onBrand
+      else -> p.accent
+    },
+    modifier = Modifier.focusRing(CircleShape).clip(CircleShape)
+      .background(
+        when {
+          !enabled -> p.muted.copy(alpha = 0.12f)
+          on -> p.accent
+          else -> p.accent.copy(alpha = 0.1f)
+        },
+      )
+      .then(if (enabled) Modifier.hand().toggleable(on, role = Role.Switch) { onChange(it) } else Modifier)
+      .padding(horizontal = 10.dp, vertical = 4.dp),
+  )
+}
 
 /** Another world's location, as a row's key: the world and the location. */
 private fun incomingKey(world: String, location: String) = "$world\u0000$location"
@@ -149,6 +186,12 @@ private fun shownPick(action: CheatAction, incoming: Boolean, key: String, count
  * one goes at once. Either way it is one request ([CheatRequest.picks]), one cheat logged and shown in the live feed
  * once; afterwards the picks are cleared. A logged cheat for several says how many and names the first few; a click
  * on it shows all of them below it.
+ *
+ * Since 0.24.19 the list of "check a location" from the slot has a switch "available": pressed, it lists only the
+ * slot's locations the logic reaches now ([CheatNames.availableLocations], as the slot's count of available checks on
+ * the dashboard counts them; loaded again every few seconds while pressed); the search and "all shown" work inside
+ * those, picks it hides stay picked and counted. Not pressable where the logic can't say, its tip says why
+ * ([CheatNames.availableUnknown]); off again with another slot, action or direction.
  */
 @Composable
 fun CheatSection(
@@ -198,6 +241,9 @@ fun CheatSection(
   var picks by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
   var query by remember { mutableStateOf("") }
   var confirming by remember { mutableStateOf(false) }
+  // Check a location from the slot: only its locations the logic reaches now ([CheatNames.availableLocations]); off
+  // again with another slot, action or direction, and where the logic can't say
+  var onlyAvailable by remember { mutableStateOf(false) }
   // The logged cheats for several whose items or locations are all shown, by their time and who did them
   var openEntries by remember { mutableStateOf(emptySet<String>()) }
   // The list's rows for the action at hand: its items, its open locations, or other worlds' locations holding its items
@@ -232,25 +278,38 @@ fun CheatSection(
     value = null
     from = null
     picks = emptyMap()
+    onlyAvailable = false
   }
   // Another pick, or none: the question before a cheat for several goes
   LaunchedEffect(picks) { confirming = false }
-  // Loaded again with the view (after each cheat, and every 10 s): a location checked meanwhile drops out
-  LaunchedEffect(slot, view) {
-    val s = slot ?: return@LaunchedEffect
+  // The slot's names, loaded again
+  suspend fun loadNames(s: String) {
     val answer = call("GET", "$path/names?slot=${s.percentEncoded()}", null, CheatNames.serializer())
-    if (answer is Answer.Ok) {
+    if (answer is Answer.Ok && s == slot) {
       names = answer.value
-      // A pick no longer in the list (checked meanwhile) is dropped
+      // A pick no longer in the list (checked meanwhile) is dropped; one only hidden by "available" stays
       if (action in SEVERAL && picks.isNotEmpty()) {
         val keys = rows(answer.value).orEmpty().mapTo(HashSet()) { it.key }
         if (picks.keys.any { it !in keys }) picks = picks.filterKeys { it in keys }
       }
+      // The logic can't say any more: the whole list again
+      if (answer.value.availableLocations == null) onlyAvailable = false
       if (toSlot && action == CheatAction.LOCATION) {
         if (answer.value.incoming.none { it.location == value && it.world == from }) { value = null; from = null }
       } else if (action in WITH_LOCATION && value != null && value !in answer.value.locations) value = null
       else if (action == CheatAction.HINT_LOCATION && value != null && value !in answer.value.hintLocations) value = null
       else if (action == CheatAction.HINT && value != null && value !in hintItems(answer.value).orEmpty()) value = null
+    }
+  }
+  // Loaded again with the view (after each cheat, and every 10 s): a location checked meanwhile drops out
+  LaunchedEffect(slot, view) { slot?.let { loadNames(it) } }
+  // While only the available locations are listed: at once and every few seconds, as the logic is asked anew about what
+  // changed (a check, an item received)
+  LaunchedEffect(slot, onlyAvailable) {
+    val s = slot ?: return@LaunchedEffect
+    while (onlyAvailable) {
+      loadNames(s)
+      pollWait(AVAILABLE_EVERY_MS)
     }
   }
 
@@ -306,7 +365,7 @@ fun CheatSection(
                 actions.map { Triple(it, t.cheats.action(it), "") }, action,
                 {
                   if ((it in LOCK_CHEATS) != (action in LOCK_CHEATS)) slot = null
-                  if (it != action) { picks = emptyMap(); query = "" }
+                  if (it != action) { picks = emptyMap(); query = ""; onlyAvailable = false }
                   action = it; value = null; from = null
                 },
                 modifier, chip = false, minHeight = CONTROL_HEIGHT,
@@ -326,7 +385,7 @@ fun CheatSection(
             Select(
               listOf(false to t.cheats.fromSlot, true to t.cheats.toSlot), toSlot,
               {
-                if (it != toSlot) { picks = emptyMap(); query = "" }
+                if (it != toSlot) { picks = emptyMap(); query = ""; onlyAvailable = false }
                 toSlot = it; value = null; from = null
               },
               modifier, minHeight = CONTROL_HEIGHT,
@@ -443,9 +502,16 @@ fun CheatSection(
           // other), as wide as the card
           val pickList: @Composable (Boolean) -> Unit = { narrow ->
             val all = remember(names, action, toSlot, t) { rows(names) }
-            val shown = remember(all, query) {
+            // Check a location from the slot: "available" lists only its locations the logic reaches now
+            val switchable = action == CheatAction.LOCATION && !toSlot
+            val reachable = names?.availableLocations?.takeIf { switchable }
+            val narrowed = onlyAvailable && reachable != null
+            val listed = remember(all, reachable, narrowed) {
+              if (!narrowed) all else reachable.orEmpty().toSet().let { set -> all?.filter { it.key in set } }
+            }
+            val shown = remember(listed, query) {
               val words = query.trim().split(SPACES).filter { it.isNotEmpty() }
-              all.orEmpty().filter { row -> words.all { row.label.contains(it, ignoreCase = true) } }
+              listed.orEmpty().filter { row -> words.all { row.label.contains(it, ignoreCase = true) } }
             }
             val shape = RoundedCornerShape(10.dp)
             Column(
@@ -457,6 +523,13 @@ fun CheatSection(
               }
               val buttons: @Composable () -> Unit = {
                 Txt(t.cheats.picked(picks.size), size = 12.sp, color = p.muted, maxLines = 1)
+                // Only the locations available now: pressed while on; where the logic can't say, why (not pressable)
+                if (switchable) {
+                  val known = names?.availableLocations != null
+                  Tip(if (known || names == null) t.cheats.availableTip else t.cheats.availableUnknown(names?.availableUnknown)) {
+                    SwitchChip(t.cheats.available, on = narrowed, enabled = known) { onlyAvailable = it }
+                  }
+                }
                 // Every row the search shows ticked (those ticked keep their counts), as many as one cheat takes
                 SmallButton(t.cheats.allShown, {
                   val room = (MAX_CHEAT_PICKS - picks.size).coerceAtLeast(0)
@@ -479,6 +552,7 @@ fun CheatSection(
                 all == null -> "…"
                 incoming && names?.placementsKnown != true -> t.cheats.noPlacements
                 all.isEmpty() -> if (incoming) t.cheats.noIncoming else if (action == CheatAction.ITEM) t.cheats.noItems else t.cheats.noLocations
+                listed.isNullOrEmpty() -> t.cheats.noneAvailable
                 shown.isEmpty() -> t.common.nothingFound
                 else -> null
               }
