@@ -28,6 +28,8 @@
 # The registry and the mirrors are this machine's settings, not the repository's: IMAGES, RANDOGEDDON_MAVEN (and
 # RANDOGEDDON_MAVEN_NAME) and BRIDGE_REGISTRY from the environment or from ~/.config/randogeddon/deploy.env (DEPLOY_SETTINGS), lines like
 #   IMAGES=registry.example.org/randogeddon
+# So are DISCORD_CHANGELOG_WEBHOOK, DISCORD_CHANGELOG_POST_DE and DISCORD_CHANGELOG_POST_EN: a release's short changelog
+# into its Discord forum posts (scripts/discord-changelog.sh, from publish-bridge.sh; without the webhook nothing)
 set -euo pipefail
 cd "$(dirname "$0")/.."
 

@@ -7,11 +7,13 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.serialization.KSerializer
 import net.eratiem.randogeddon.shared.AdminSessionView
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.BlockedItemNames
 import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedStep
+import net.eratiem.randogeddon.shared.BlockedWorking
 import net.eratiem.randogeddon.shared.CheatView
 import net.eratiem.randogeddon.shared.CommandRequest
 import net.eratiem.randogeddon.shared.GameServerState
@@ -22,6 +24,15 @@ import net.eratiem.randogeddon.webapp.dashboard.percentEncoded
 
 /** As many lines as the gateway keeps of a game server's output; the panel shows them a page at a time. */
 private const val MAX_LOG_LINES = 10_000
+
+/**
+ * A Blocked check lookup's answer (since 0.24.18): the chain ([Done]), or, for one resolved fully that the tracker is
+ * still working out, how long it has been at it ([Working]: ask the same question again).
+ */
+internal sealed interface BlockedAnswer<out T> {
+  data class Done<T>(val value: T) : BlockedAnswer<T>
+  data class Working(val working: BlockedWorking) : BlockedAnswer<Nothing>
+}
 
 /** The admin panel's view of session [id]'s game server: its state and log over one stream, and the actions. */
 class AdminRepository(private val id: String) {
@@ -54,12 +65,15 @@ class AdminRepository(private val id: String) {
   /**
    * What blocks [slot]'s (its number) check [location] (its name), as the session's logic works it out: the chain, with
    * the checks' names along it where [checks]; else the refusal's words (the logic doesn't run, no such check). For its
-   * Session-Managers, its support and Administrators; the answer may take up to half a minute.
+   * Session-Managers, its support and Administrators; the answer may take up to half a minute. [full] (since 0.24.18):
+   * resolved fully, which the tracker works out for up to five minutes: until it has the chain, the answer is
+   * [BlockedAnswer.Working], and the same question is asked again.
    */
-  internal suspend fun blocked(slot: Int, location: String, checks: Boolean): Answer<BlockedStep> = call(
-    "GET", "api/sessions/$id/manage/blocked?slot=$slot&location=${location.percentEncoded()}&checks=$checks", null,
-    BlockedStep.serializer(),
-  )
+  internal suspend fun blocked(slot: Int, location: String, checks: Boolean, full: Boolean = false): Answer<BlockedAnswer<BlockedStep>> =
+    blockedCall(
+      "api/sessions/$id/manage/blocked?slot=$slot&location=${location.percentEncoded()}&checks=$checks${fullParameter(full)}",
+      BlockedStep.serializer(),
+    )
 
   /** The names of the items [slot] (its number) can be asked about ([blockedItem]); says nothing of where they lie. */
   internal suspend fun blockedItems(slot: Int): Answer<BlockedItemNames> =
@@ -68,11 +82,28 @@ class AdminRepository(private val id: String) {
   /**
    * Where [slot]'s item [item] (its name) still lies and what blocks those checks, as [blocked] answers for a check: the
    * item's copies still to come with the chain below each, the checks' names where [checks]; else the refusal's words.
+   * [full] as for [blocked].
    */
-  internal suspend fun blockedItem(slot: Int, item: String, checks: Boolean): Answer<BlockedItemStep> = call(
-    "GET", "api/sessions/$id/manage/blocked/item?slot=$slot&item=${item.percentEncoded()}&checks=$checks", null,
-    BlockedItemStep.serializer(),
-  )
+  internal suspend fun blockedItem(slot: Int, item: String, checks: Boolean, full: Boolean = false): Answer<BlockedAnswer<BlockedItemStep>> =
+    blockedCall(
+      "api/sessions/$id/manage/blocked/item?slot=$slot&item=${item.percentEncoded()}&checks=$checks${fullParameter(full)}",
+      BlockedItemStep.serializer(),
+    )
+
+  /** `&full=true` for a lookup resolved fully; nothing for the normal one (its question as before 0.24.18). */
+  private fun fullParameter(full: Boolean): String = if (full) "&full=true" else ""
+
+  /**
+   * A Blocked check lookup at [path]: the chain decoded with [serializer], or the `202 Accepted` of a full lookup still
+   * worked out ([BlockedWorking]). Told apart by their shape ([call] gives the body, not the status): a [BlockedWorking]
+   * has none of the chain's fields, the chain none of its. The chain is tried first: a [BlockedWorking]'s small body
+   * fails it at once, while a large chain tried as a [BlockedWorking] would be read through for nothing.
+   */
+  private suspend fun <T> blockedCall(path: String, serializer: KSerializer<T>): Answer<BlockedAnswer<T>> =
+    call("GET", path, null) { body ->
+      runCatching<BlockedAnswer<T>> { BlockedAnswer.Done(ApiJson.decodeFromString(serializer, body)) }
+        .getOrElse { BlockedAnswer.Working(ApiJson.decodeFromString(BlockedWorking.serializer(), body)) }
+    }
 
   private fun onEvent(type: String, data: String) {
     when (type) {

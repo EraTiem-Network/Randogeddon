@@ -16,6 +16,7 @@ import net.eratiem.randogeddon.shared.BlockedItemFound
 import net.eratiem.randogeddon.shared.BlockedItemRequest
 import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedNeed
+import net.eratiem.randogeddon.shared.BlockedNote
 import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.BlockedState
 import net.eratiem.randogeddon.shared.BlockedStep
@@ -145,6 +146,47 @@ class BlockedStepTest {
     assertEquals("Chest A", carolNamed.location)
     assertEquals("Chest B", carolNamed.needs.single().at.single().location)
     assertEquals(expected.location, named.location)
+  }
+
+  @Test
+  fun `a check's number and a check that stands again are passed on, the one again named as any other`() {
+    val s = blockedSession()
+    // Carol's Chest A holds the rope and is reached again through the key: worked out once, then standing again
+    val carol = BlockedCheck(
+      3, 10, BlockedState.BLOCKED, BlockedBy.ANY,
+      needs = listOf(BlockedItem(7400000, 4, at = listOf(BlockedCheck(1, 11, BlockedState.REACHABLE, ref = 3)), copies = 1)),
+      ref = 2,
+    )
+    val answer = BlockedCheck(
+      1, 12, BlockedState.BLOCKED, BlockedBy.ALL,
+      needs = listOf(
+        BlockedItem(102, 1, at = listOf(carol), copies = 1),
+        BlockedItem(100, 1, at = listOf(BlockedCheck(3, 10, BlockedState.BLOCKED, ref = 2, again = true)), copies = 1),
+      ),
+      ref = 1,
+    )
+    val plain = s.blockedStep(answer, checks = false)
+    assertEquals(1 to false, plain.ref to plain.again)
+    val first = plain.needs[0].at.single()
+    assertEquals(2 to false, first.ref to first.again)
+    assertEquals(3, first.needs.single().at.single().ref)
+    val again = plain.needs[1].at.single()
+    assertEquals(BlockedStep(3, "Carol", "APQuest", null, BlockedState.BLOCKED, ref = 2, again = true), again)
+    // With the checks' names: the one standing again named too
+    val named = s.blockedStep(answer, checks = true)
+    assertEquals("Chest A" to true, named.needs[1].at.single().location to named.needs[1].at.single().again)
+    // A check not worked out has no number
+    val depth = s.blockedStep(BlockedCheck(2, 11, BlockedState.UNKNOWN, note = BlockedNote.DEPTH), checks = false)
+    assertEquals(null to false, depth.ref to depth.again)
+  }
+
+  @Test
+  fun `a question resolved fully says so, for a check and for an item`() {
+    val s = blockedSession()
+    assertEquals(s.blockedQuestion(1, "Boss").copy(full = true), s.blockedQuestion(1, "Boss", full = true))
+    assertEquals(false, s.blockedQuestion(1, "Boss").full)
+    assertEquals(s.blockedItemQuestion(1, "Rope").copy(full = true), s.blockedItemQuestion(1, "Rope", full = true))
+    assertEquals(false, s.blockedItemQuestion(1, "Rope").full)
   }
 
   @Test

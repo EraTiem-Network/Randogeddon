@@ -379,6 +379,29 @@ class StoresTest {
   }
 
   @Test
+  fun `a cheat for several keeps how many it took and each of them, any other cheat neither`() = runBlocking {
+    val log = CheatLogStore(db)
+    val t0 = Instant.parse("2026-12-07T20:00:00Z")
+    bare("111")
+    val values = listOf("5 × Small Key", "Bow", "Lamp\nwith a break")
+    // Several slots in one line, longer than the slot's column took before V31
+    val slots = (1..6).joinToString(", ") { "Slot-Number-$it" }
+    log.add("111", CheatEntry(t0, "Ada", "ITEM", "Alice-HK", "5 × Small Key, Bow, Lampwith a break", count = 7, values = values))
+    log.add("111", CheatEntry(t0.plusSeconds(5), "Ada", "LOCATION", slots, "A · Chest", "support", count = 2, values = listOf("A · Chest", "B · Shelf")))
+    log.add("111", CheatEntry(t0.plusSeconds(9), "Ada", "ITEM", "Alice-HK", "Mantis Claw"))
+    val (single, two, several) = log.of("111")
+    assertEquals(CheatEntry(t0.plusSeconds(9), "Ada", "ITEM", "Alice-HK", "Mantis Claw"), single)
+    assertEquals(1, single.count)
+    assertEquals(emptyList(), single.values)
+    assertEquals(slots, two.slotName)
+    assertEquals(listOf("A · Chest", "B · Shelf"), two.values)
+    assertEquals("support", two.byRole)
+    // One a line: a line break in a value doesn't make two
+    assertEquals(7, several.count)
+    assertEquals(listOf("5 × Small Key", "Bow", "Lampwith a break"), several.values)
+  }
+
+  @Test
   fun `sessions have IDs, each one once, and a seed from before gets s-seed`() = runBlocking {
     val sessions = SessionStore(db)
     val t0 = Instant.parse("2026-11-13T20:00:00Z")

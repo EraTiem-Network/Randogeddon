@@ -5,9 +5,54 @@ Versions follow [Semantic Versioning](https://semver.org/). While in development
 (`0.8.2.1`), which the next step drops again. A PR's branch builds `-SNAPSHOT`, its last commit before the merge makes
 it the release, and the merge is tagged `v<version>`. Each release also publishes Randogeddon Bridge's builds to
 Artifact Keeper (`pkg.example.org`, `randogeddon-bridge/<version>/`) and is a GitHub release with its part of this file
-as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds.
+as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds. Since 0.24.18 a short
+summary of each version, in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), goes into
+the Discord forum's two changelog posts with it.
 
 ## Phase 24: What Was Noted for Later
+
+### 0.24.18: A Blocked check answer resolved fully; a cheat for several items or locations at once
+Schema 31 (the cheat log keeps how many a cheat took and each of them; the tracker migrates at its start). The web
+app, the tracker and the gateway belong together.
+
+Added:
+- Blocked check (Session-Management panel): a third tick, "resolve fully". With it the session's logic follows the
+  chain to its end instead of stopping eight checks deep ("the chain is deep enough here"), with every item a check
+  waits for and every place an item lies. Such a lookup may take up to 5 minutes; meanwhile a line says how long it
+  has run, and the page asks the tracker every two seconds instead of holding one request open. A session works on
+  one full lookup at a time: another question to the Blocked check meanwhile is refused with a line that says so,
+  and the session's count of available checks is asked once it is done. The answer is kept for two minutes, so the same question (a
+  second person, the names ticked) gets it at once, unless something was checked or received since. A full answer
+  draws up to 1000 boxes and writes up to 2000 lines.
+- Cheats (Session-Management panel and support): "Give an item" and "Check a location" take several at once. Under
+  the line with the action and the slot there is a list with ticks instead of the dropdown: a search field, how
+  many are picked, "all shown" (ticks everything the search matches) and "none". A ticked item has a count with
+  - and + (up to 99 copies), except where the seed places exactly one copy of it for the slot (known with the
+  spoiler log's placements; without them every item has the count). The button says how many it takes ("Give 6
+  items", "Check 12 locations"). One item or location goes at once, as before; two or more are asked about once
+  more, naming them (the first eight, the rest counted). At most 500 picks a cheat.
+- A cheat for several is one cheat: everything is looked at first, and one pick that can't be given or checked
+  refuses all of them with nothing sent; then one entry in the cheats' log and one line in the live feed, each
+  with the count and the first three by name ("5 × Small Key, Bow"). The log's line opens to show all of them. If
+  the game server stops taking commands on the way, what went out is logged, then the refusal is shown.
+- A release tells Discord what it changes: `discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md` hold a short
+  summary a version (one Discord message, 2000 characters at most), starting with this one, and the release posts
+  each into its language's forum post, always the same two posts, through the forum channel's webhook
+  (`scripts/discord-changelog.sh`, run by the release's publishing right after it made the GitHub release, so once a
+  version). The webhook and the two posts' IDs are settings of the machine that deploys
+  (`DISCORD_CHANGELOG_WEBHOOK`, `DISCORD_CHANGELOG_POST_EN`, `DISCORD_CHANGELOG_POST_DE`); without them nothing is
+  posted. With them, a version without its summary in a language, or with one too long, isn't published at all.
+
+Changed:
+- A Blocked check answer has each check once, in every lookup. Where a check comes up on several ways, the picture
+  draws one box for it and every line runs to that box, instead of a box a way with the chain repeated under each.
+  Columns go by the longest way to a check, so no line runs back; a kept box shows every way to it. The text names
+  such a check where it comes again and says that it is followed above. This is also what keeps a full answer
+  small enough to send.
+- The Blocked check's picture releases the checks kept in it as one cheat (one log entry, one feed line) instead
+  of one a check; nothing is released when one of them is refused.
+- The Blocked check's text chain is a list of its own with its own scroll bar once it is longer than its box
+  (600 dp), as the app's other long lists are.
 
 ### 0.24.17: The checks kept in the Blocked check's picture can be released
 No schema change. The web app and the tracker belong together (a release names its slot by a number the tracker

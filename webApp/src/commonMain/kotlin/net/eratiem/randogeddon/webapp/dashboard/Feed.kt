@@ -426,10 +426,14 @@ private fun FeedLine(e: FeedEvent) {
       EventType.CHEAT -> {
         withStyle(SpanStyle(color = p.trap, fontWeight = FontWeight.SemiBold)) { append(f.cheat) }
         val action = e.cheatAction
+        // A cheat for several items or locations (since 0.24.18): the first few named, how many in all
+        val count = e.cheatCount
+        val cheats = LocalTexts.current.cheats
         // Events from before 0.9.3 have only the English sentence
         append(
           if (action == null) e.message.orEmpty()
-          else LocalTexts.current.cheats.feedLine(e.cheatBy.orEmpty(), e.cheatRole, action, e.cheatSlot.orEmpty(), e.cheatValue)
+          else if (count != null) cheats.feedLineSeveral(e.cheatBy.orEmpty(), e.cheatRole, action, e.cheatSlot.orEmpty(), e.cheatValue, count)
+          else cheats.feedLine(e.cheatBy.orEmpty(), e.cheatRole, action, e.cheatSlot.orEmpty(), e.cheatValue)
         )
       }
 

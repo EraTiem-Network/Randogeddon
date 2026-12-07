@@ -44,6 +44,12 @@ enum class Problem {
   GENERATION_LOCK_FILLERS, GENERATION_ALL_LOCKED,
   // What blocks a check (since 0.24.13): the session's logic doesn't run, or gave no answer
   LOGIC_NOT_RUNNING, LOGIC_NO_ANSWER,
+  // A chain resolved fully (since 0.24.18): a full lookup of the session (of another question) is still being worked
+  // out; a normal lookup meanwhile likewise
+  BLOCKED_FULL_BUSY,
+  // A cheat for several items or locations (since 0.24.18): for another action, with too many, an item's copies out of
+  // range
+  CHEAT_PICKS_ACTION, TOO_MANY_PICKS, CHEAT_COPIES,
   // The locks' form: a SyncLock with a single slot, a number of keys out of range
   SYNC_LOCK_ALONE, KEYS_RANGE,
   // Accounts kept out by an Administrator

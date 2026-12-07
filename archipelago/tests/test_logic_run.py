@@ -425,6 +425,16 @@ def chain(node) -> tuple:
     return node["slot"], node["location"], node["state"], node["by"] or node["note"], needs
 
 
+def checks(node) -> list:
+    """Every check of the chain from [node] in the answer's order: each before the items it waits for, those in order,
+    each with its places in order."""
+    found = [node]
+    for need in node["needs"]:
+        for at in need["at"]:
+            found.extend(checks(at))
+    return found
+
+
 def item_chain(found) -> tuple:
     """[found] (the answer where an item lies) in short: (how many copies placed, its item in short as chain has it)."""
     need = found["item"]
@@ -509,7 +519,8 @@ class BlockedTest(unittest.TestCase):
             chain(found),
         )
         # As the tracker reads it: every field of BlockedCheck and BlockedItem
-        self.assertEqual({"slot", "location", "state", "by", "needs", "more", "enough", "note"}, set(found))
+        self.assertEqual({"slot", "location", "state", "by", "needs", "more", "enough", "note", "ref", "again"},
+                         set(found))
         self.assertEqual({"item", "player", "at", "copies"}, set(found["needs"][0]))
         json.dumps(found)
 
@@ -562,14 +573,115 @@ class BlockedTest(unittest.TestCase):
                          [(at["slot"], at["location"], at["state"]) for at in bell["at"]])
         self.assertEqual([(3, 32)], [(at["slot"], at["location"]) for at in self.ask(1, 18, most=1)["needs"][0]["at"]])
 
-    def test_a_check_worked_out_once_is_used_again(self):
+    def test_a_check_worked_out_once_stands_again_as_that_only(self):
         found = self.ask(1, 19)
         bell, claw = found["needs"]
         self.assertEqual([104, 100], [bell["item"], claw["item"]])
+        # The wheel lies in the tower: below the pit (the bell's) and below the shrine (the claw's)
         tower_by_the_pit = bell["at"][1]["needs"][0]["at"][0]
         tower_by_the_shrine = claw["at"][0]["needs"][0]["at"][0]
-        self.assertEqual((3, 30), (tower_by_the_pit["slot"], tower_by_the_pit["location"]))
-        self.assertIs(tower_by_the_pit, tower_by_the_shrine)
+        self.assertEqual(
+            (3, 30, "BLOCKED", "ANY", [(300, 3, 1, [(1, 11, "REACHABLE", None, [])])]),
+            chain(tower_by_the_pit),
+        )
+        self.assertFalse(tower_by_the_pit["again"])
+        # The second time: its state and number only, nothing it waits for
+        self.assertEqual(
+            logic_run.blocked_check(3, 30, "BLOCKED", ref=tower_by_the_pit["ref"], again=True),
+            tower_by_the_shrine,
+        )
+        self.assertIsNotNone(tower_by_the_pit["ref"])
+        # In the answer's order the one in full comes first
+        nodes = checks(found)
+        self.assertLess(nodes.index(tower_by_the_pit), nodes.index(tower_by_the_shrine))
+        self.assertEqual(1, sum(node["again"] for node in nodes))
+
+    def test_a_check_worked_out_stands_again_beyond_the_depth(self):
+        # Right below the top the anchor's pier is worked out; below the bridle's stable it comes again two deep
+        world = World(1, {1: "Anchor", 2: "Bridle", 3: "Chalk"}, progression={"Anchor", "Bridle", "Chalk"})
+        has = lambda name: lambda state: state.has(name, 1)
+        locations = [
+            Location("Top", 1, 1, lambda state: state.has("Anchor", 1) or state.has("Bridle", 1)),
+            Location("Pier", 1, 2, has("Chalk"), Item("Anchor", Flag.progression, 1, 1)),
+            Location("Stable", 1, 3, has("Anchor"), Item("Bridle", Flag.progression, 2, 1)),
+            Location("Quarry", 1, 4, item=Item("Chalk", Flag.progression, 3, 1)),
+        ]
+        logic = logic_run.Logic(MultiWorld({1: world}, locations), {})
+        asked = {"slots": [{"slot": 1, "items": [], "checked": []}], "blocked": {"slot": 1, "location": 1, "depth": 2}}
+        with redirect_stdout(io.StringIO()):
+            found = logic_run.blocked(logic, {1}, asked, 20)
+        self.assertEqual(
+            (1, 1, "BLOCKED", "ANY", [
+                (1, 1, 1, [(1, 2, "BLOCKED", "ANY", [(3, 1, 1, [(1, 4, "UNKNOWN", "DEPTH", [])])])]),
+                # Two deep: the pier as it was worked out, not DEPTH
+                (2, 1, 1, [(1, 3, "BLOCKED", "ANY", [(1, 1, 1, [(1, 2, "BLOCKED", None, [])])])]),
+            ]),
+            chain(found),
+        )
+        pier = found["needs"][0]["at"][0]
+        again = found["needs"][1]["at"][0]["needs"][0]["at"][0]
+        self.assertEqual((False, True), (pier["again"], again["again"]))
+        self.assertEqual(pier["ref"], again["ref"])
+
+    def test_refs_are_distinct_and_leaves_have_none(self):
+        # Worked out again and again, a loop, the depth, the time
+        for found in (self.ask(1, 19), self.ask(1, 18), self.ask(2, 23), self.ask(1, 10, depth=2),
+                      self.ask(1, 10, seconds=-1)):
+            nodes = checks(found)
+            whole = [node for node in nodes if not node["again"] and node["ref"] is not None]
+            self.assertEqual(len(whole), len({node["ref"] for node in whole}))
+            # Each check stands in full once
+            self.assertEqual(len(whole), len({(node["slot"], node["location"]) for node in whole}))
+            seen = set()
+            for node in nodes:
+                if node["note"] in ("LOOP", "DEPTH", "TIME"):
+                    self.assertEqual((None, False), (node["ref"], node["again"]))
+                elif node["again"]:
+                    # Never before the one in full
+                    self.assertIn(node["ref"], seen)
+                    self.assertEqual([], node["needs"])
+                else:
+                    self.assertIsNotNone(node["ref"])
+                    seen.add(node["ref"])
+
+    def test_resolved_fully_follows_every_way_to_its_end(self):
+        # As deep as the chain goes, whatever depth is asked
+        self.assertEqual((2, 20, "UNKNOWN", "DEPTH", []), chain(self.ask(1, 10, depth=1))[4][0][3][0])
+        self.assertEqual(chain(self.ask(1, 10)), chain(self.ask(1, 10, depth=1, full=True)))
+        # Every item and every place, whatever most is asked
+        found = self.ask(1, 18, most=1, full=True)
+        self.assertEqual([104, 102, 103], [need["item"] for need in found["needs"]])
+        self.assertEqual(0, found["more"])
+        self.assertEqual([(3, 32), (2, 24)], [(at["slot"], at["location"]) for at in found["needs"][0]["at"]])
+        # Its time runs out as any
+        self.assertEqual((1, 10, "UNKNOWN", "TIME", []), chain(self.ask(1, 10, seconds=-1, full=True)))
+
+    def test_the_limits_of_a_question_resolved_fully(self):
+        asked = {"slots": [], "blocked": {"slot": 1, "location": 10, "depth": 2, "most": 1, "full": True}}
+        with mock.patch.object(logic_run, "time", types.SimpleNamespace(monotonic=lambda: 0.0)):
+            full = logic_run.Blocked(self.logic, {1, 2, 3}, asked)
+            asked["blocked"]["full"] = False
+            usual = logic_run.Blocked(self.logic, {1, 2, 3}, asked)
+            given = logic_run.Blocked(self.logic, {1, 2, 3}, asked, seconds=5, most_nodes=7)
+        self.assertEqual(
+            (logic_run.BLOCKED_DEPTH, None, logic_run.BLOCKED_FULL_SECONDS, logic_run.BLOCKED_FULL_NODES),
+            (full.depth, full.most, full.until, full.left),
+        )
+        self.assertEqual((2, 1, logic_run.BLOCKED_SECONDS, logic_run.BLOCKED_NODES),
+                         (usual.depth, usual.most, usual.until, usual.left))
+        self.assertEqual((5, 7), (given.until, given.left))
+
+    def test_where_an_item_lies_resolved_fully(self):
+        # Its copies' checks are one deep: with depth 1 and most 1 one is named and not followed
+        self.assertEqual((2, (104, 1, 2, [(3, 32, "UNKNOWN", "DEPTH", [])])),
+                         item_chain(self.ask_item(1, 104, depth=1, most=1)))
+        # Fully: both, each followed to its end
+        found = self.ask_item(1, 104, depth=1, most=1, full=True)
+        self.assertEqual(item_chain(self.ask_item(1, 104)), item_chain(found))
+        self.assertEqual(2, len(found["item"]["at"]))
+        self.assertTrue(all(node["note"] != "DEPTH" for at in found["item"]["at"] for node in checks(at)))
+        self.assertEqual((1, (100, 1, 1, [(2, 20, "UNKNOWN", "TIME", [])])),
+                         item_chain(self.ask_item(1, 100, seconds=-1, full=True)))
 
     def test_a_slot_without_an_answer(self):
         # The claw's check is in a slot the logic has no answer for

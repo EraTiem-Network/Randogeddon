@@ -578,7 +578,11 @@ class SessionFinishStore(private val db: RandogeddonDatabase) {
   }
 }
 
-/** One cheat of an admin; [value]: the item or location, if the action has one. */
+/**
+ * One cheat of an admin; [value]: the item or location, if the action has one. A cheat for several items or locations
+ * (since 0.24.18): [count] how many it took in all (copies counted; 1 for any other cheat), [values] each of them as it
+ * is shown (empty for any other), [value] the first few of those in one line.
+ */
 data class CheatEntry(
   val at: Instant,
   val admin: String,
@@ -587,21 +591,29 @@ data class CheatEntry(
   val value: String?,
   /** `administrator`, `manager` or `support`. */
   val byRole: String = "administrator",
+  val count: Int = 1,
+  val values: List<String> = emptyList(),
 )
 
 /** Every cheat from the admin panel, per session, with the admin's name at the time. */
 class CheatLogStore(private val db: RandogeddonDatabase) {
-  /** Nothing for a seed that is no session (any more). */
+  /**
+   * Nothing for a seed that is no session (any more). A cheat for several keeps its count and its values (one a line,
+   * without control characters); any other neither (`NULL`, read as 1 and none).
+   */
   suspend fun add(seedName: String, entry: CheatEntry) = db.query {
     val id = sessionId(seedName) ?: return@query
+    val several = entry.values.isNotEmpty() || entry.count != 1
     CheatLogTable.insert {
       it[sessionId] = id
       it[at] = entry.at
       it[admin] = entry.admin
       it[byRole] = entry.byRole
       it[action] = entry.action
-      it[slotName] = entry.slotName
+      it[slotName] = entry.slotName.take(255)
       it[value] = entry.value?.take(255)
+      it[pickCount] = entry.count.takeIf { several }
+      it[pickValues] = entry.values.takeIf { several }?.joinToString("\n") { v -> v.filterNot(Char::isISOControl) }
     }
     Unit
   }
@@ -613,7 +625,8 @@ class CheatLogStore(private val db: RandogeddonDatabase) {
       .map {
         CheatEntry(
           it[CheatLogTable.at], it[CheatLogTable.admin], it[CheatLogTable.action], it[CheatLogTable.slotName],
-          it[CheatLogTable.value], it[CheatLogTable.byRole],
+          it[CheatLogTable.value], it[CheatLogTable.byRole], it[CheatLogTable.pickCount] ?: 1,
+          it[CheatLogTable.pickValues]?.takeIf { v -> v.isNotEmpty() }?.split('\n').orEmpty(),
         )
       }
   }

@@ -160,17 +160,35 @@ private fun startView(picture: BlockedPicture, frameWidth: Float, given: Float? 
   return view to frameHeight
 }
 
-/** The texts the picture draws, laid out once (drawing them is all a frame does with them). */
+/** [size] values, each made by [make] the first time it is asked for and kept (`null` too). */
+private class Lazily<T>(size: Int, private val make: (Int) -> T) {
+  private val made = arrayOfNulls<Any>(size)
+  private val done = BooleanArray(size)
+
+  @Suppress("UNCHECKED_CAST")
+  operator fun get(index: Int): T {
+    if (!done[index]) {
+      made[index] = make(index)
+      done[index] = true
+    }
+    return made[index] as T
+  }
+}
+
+/**
+ * The texts the picture draws, each laid out the first time a frame draws it and kept for the picture (drawing them is
+ * all a frame does with them): of a large picture only what is shown is measured, once.
+ */
 private class PictureTexts(
   /** Each box's lines: its name (or "a check"), how it stands, and its third line where it has one. */
-  val boxes: List<List<TextLayoutResult>>,
+  val boxes: Lazily<List<TextLayoutResult>>,
   /** Each box's chip ("+ n more"), each item's ("+ n more places"); `null`: none. */
-  val boxChips: List<TextLayoutResult?>,
-  val itemChips: List<TextLayoutResult?>,
+  val boxChips: Lazily<TextLayoutResult?>,
+  val itemChips: Lazily<TextLayoutResult?>,
   /** Each panel's slot name and its game after it (`null`: no room left). */
-  val headings: List<Pair<TextLayoutResult, TextLayoutResult?>>,
+  val headings: Lazily<Pair<TextLayoutResult, TextLayoutResult?>>,
   /** Each item's name and whose it is after it (`null`: its waiting check's own slot), the start's count of copies. */
-  val labels: List<Pair<TextLayoutResult, TextLayoutResult?>>,
+  val labels: Lazily<Pair<TextLayoutResult, TextLayoutResult?>>,
   val count: TextLayoutResult?,
   /** "one of" and "all of", where a box's lines part. */
   val oneOf: TextLayoutResult,
@@ -219,6 +237,12 @@ private fun DrawScope.rounded(rect: MapRect, colour: Color, corner: Float, d: Fl
  *
  * A frame whose size changes while it is shown (the window resized, full screen coming or going) keeps a view moved by
  * hand (kept in the new frame); the view shown first is worked out anew.
+ *
+ * Since 0.24.18 a check is one box however many items lie at it: the lines of all of them end at its box, also where it
+ * is laid out under another item far away ([BlockedPicture.links] has each line; the way of what is hovered or kept,
+ * [BlockedPicture.wayOf], goes up along every one). An answer resolved fully can have up to a thousand boxes: a frame
+ * draws only what meets it (panels, boxes, pills, the words where lines part, lines by their curve's bounds), and each
+ * text is laid out the first time it is drawn and kept for the picture ([PictureTexts]).
  */
 @Composable
 internal fun BlockedPictureView(
@@ -267,7 +291,8 @@ internal fun BlockedPictureView(
     )
     val inBox = BOX_WIDTH - 2 * BOX_PADDING
     PictureTexts(
-      boxes = picture.boxes.map { box ->
+      boxes = Lazily(picture.boxes.size) { b ->
+        val box = picture.boxes[b]
         val checked = box.state == BlockedState.CHECKED
         val name = one(
           box.check ?: t.blockedSomeCheck,
@@ -284,23 +309,27 @@ internal fun BlockedPictureView(
         }
         listOfNotNull(name, one(t.blockedState(box.state), style(11f, p.state(box.state)), inBox), third)
       },
-      boxChips = picture.boxes.map { box ->
+      boxChips = Lazily(picture.boxes.size) { b ->
+        val box = picture.boxes[b]
         when {
           box.more > 0 -> one(t.blockedMore(box.more), style(10f, p.muted), BOX_WIDTH)
           box.otherItems > 0 -> one(t.blockedOtherItems(box.otherItems), style(10f, p.muted), BOX_WIDTH)
           else -> null
         }
       },
-      itemChips = picture.items.map { item ->
+      itemChips = Lazily(picture.items.size) { i ->
+        val item = picture.items[i]
         if (item.chip) one(t.blockedMorePlaces(item.morePlaces), style(10f, p.muted), item.rect.width + LINK_ROOM / 2) else null
       },
-      headings = picture.panels.map { panel ->
+      headings = Lazily(picture.panels.size) { k ->
+        val panel = picture.panels[k]
         val room = panel.rect.width - 2 * HEADING_SIDE - if (paths?.get(panel.game) != null) ICON + ICON_GAP else 0f
         val name = one(panel.slotName, style(11.5f, p.text, FontWeight.SemiBold), room)
         val left = room - name.size.width / pixels - ICON_GAP
         name to if (left >= 24f) one(panel.game, style(10f, p.muted), left) else null
       },
-      labels = picture.items.map { item ->
+      labels = Lazily(picture.items.size) { i ->
+        val item = picture.items[i]
         // The pill's inner width less the badge's room, as the layout counts them: the name is cut only by the text
         // really measured, where it is longer than what whose it is leaves of that
         val room = item.rect.width - 2 * ITEM_SIDE - if (item.start) badgeWidth(item.copies) else 0f
@@ -424,11 +453,13 @@ internal fun BlockedPictureView(
       if (!away) {
         Canvas(Modifier.fillMaxSize()) {
           val d = density
+          // What of the picture the frame shows (dp of the picture): only what meets it is drawn
+          val shown = MapRect(-view.x / view.scale, -view.y / view.scale, size.width / d / view.scale, size.height / d / view.scale)
           withTransform({
             translate(view.x * d, view.y * d)
             scale(view.scale, view.scale, Offset.Zero)
           }) {
-            drawPicture(picture, texts, icons, way, hot, p, ground, boxGround, reachGround, d)
+            drawPicture(picture, texts, icons, way, hot, p, ground, boxGround, reachGround, d, shown)
           }
         }
         // Shows the whole picture again (faint while it is as shown first)
@@ -445,10 +476,22 @@ internal fun BlockedPictureView(
   }
 }
 
+/** Whether [rect] and [other] meet (share a point), [grow] dp added round [rect]. */
+private fun meets(rect: MapRect, other: MapRect, grow: Float = 0f): Boolean =
+  rect.x - grow <= other.right && rect.right + grow >= other.x && rect.y - grow <= other.bottom && rect.bottom + grow >= other.y
+
+/** The bounds of a line's curve: a cubic stays inside its points' hull, so within their least and most. */
+private fun bounds(points: List<MapPoint>): MapRect {
+  val left = points.minOf { it.x }
+  val top = points.minOf { it.y }
+  return MapRect(left, top, points.maxOf { it.x } - left, points.maxOf { it.y } - top)
+}
+
 /**
  * [picture] at [d] pixels a dp (the frame's move and zoom applied around it): the panels with their slots, the lines,
- * the words where a box's lines part, the boxes and the pills. With [way] (what is hovered or kept, [hot]): its lines
- * in the accent and wider, the rest dimmed, an accent edge round each of [hot].
+ * the words where a box's lines part, the boxes and the pills, each only where it meets [shown] (what the frame shows,
+ * dp of the picture). With [way] (what is hovered or kept, [hot]): its lines in the accent and wider, the rest dimmed,
+ * an accent edge round each of [hot].
  */
 private fun DrawScope.drawPicture(
   picture: BlockedPicture,
@@ -461,12 +504,14 @@ private fun DrawScope.drawPicture(
   boxGround: Color,
   reachGround: Color,
   d: Float,
+  shown: MapRect,
 ) {
   fun strength(on: Boolean) = if (way == null || on) 1f else DIMMED
   val dashes = PathEffect.dashPathEffect(floatArrayOf(4f * d, 3f * d))
 
   // The panels: a slot's checks in a column, its game's icon and its name above them
   picture.panels.forEachIndexed { k, panel ->
+    if (!meets(panel.rect, shown)) return@forEachIndexed
     val a = strength(way != null && panel.boxes.any { it in way.boxes })
     rounded(panel.rect, p.panel.copy(alpha = a), 8f, d)
     rounded(panel.rect, p.border.copy(alpha = a), 8f, d, Stroke(1.2f * d))
@@ -489,8 +534,10 @@ private fun DrawScope.drawPicture(
     game?.let { drawText(it, topLeft = Offset(x * d + name.size.width + ICON_GAP * d, middle * d - it.size.height / 2f), alpha = a) }
   }
 
-  // The lines: thin and quiet, the way shown in the accent and wider; an arrow head at each far end
+  // The lines: thin and quiet, the way shown in the accent and wider; an arrow head at each far end. Also the lines to a
+  // box laid out under another item, drawn across as the others
   picture.links.forEachIndexed { i, link ->
+    if (!meets(bounds(link.points), shown, LINE_SHOWN + ARROW_HALF)) return@forEachIndexed
     val on = way != null && i in way.links
     val colour = if (on) p.accent else p.muted.copy(alpha = 0.75f * strength(false))
     drawPath(curve(link.points, d), colour, style = Stroke((if (on) LINE_SHOWN else LINE) * d, cap = StrokeCap.Round, join = StrokeJoin.Round))
@@ -499,8 +546,10 @@ private fun DrawScope.drawPicture(
 
   // Where a box's lines part: whether one of its items is enough or all are needed, on the frame's ground
   picture.boxes.indices.forEach { b ->
-    val by = picture.fork(b) ?: return@forEach
     val box = picture.boxes[b]
+    // The words stand beside the box, in the room where the lines run
+    if (!meets(box.rect, shown, LINK_ROOM)) return@forEach
+    val by = picture.fork(b) ?: return@forEach
     val words = if (by == BlockedBy.ANY) texts.oneOf else texts.allOf
     val a = strength(way != null && b in way.boxes)
     val left = (box.rect.right + 3f) * d
@@ -512,6 +561,8 @@ private fun DrawScope.drawPicture(
   // The boxes: how each stands (green: reachable now; checked: muted with a check mark; not followed: dashed; the
   // check asked about with the accent's edge), its words, its chip below it
   picture.boxes.forEachIndexed { b, box ->
+    // Its rect holds its chip below it
+    if (!meets(box.rect, shown)) return@forEachIndexed
     val a = strength(way != null && b in way.boxes)
     val frame = MapRect(box.rect.x, box.rect.y, box.rect.width, box.frame)
     val reach = box.state == BlockedState.REACHABLE
@@ -543,6 +594,8 @@ private fun DrawScope.drawPicture(
   // The items' pills in their classification's colour (the item asked about a bit stronger, with its count of copies
   // still to come), whose it is where that isn't the waiting check's slot, the chip of places not drawn below
   picture.items.forEachIndexed { i, item ->
+    // Its rect holds its chip below it, which may reach a little into the room after it
+    if (!meets(item.rect, shown, LINK_ROOM / 2)) return@forEachIndexed
     val a = strength(way != null && i in way.items)
     val colour = p.item(item.flags)
     val pill = MapRect(item.rect.x, item.rect.y, item.rect.width, ITEM_HEIGHT)

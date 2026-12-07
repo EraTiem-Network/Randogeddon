@@ -122,6 +122,12 @@ Randogeddon Bridge (`scripts/publish-bridge.sh`: Artifact Keeper at `BRIDGE_REGI
 with `SHA256SUMS` signed) and makes a GitHub release with its CHANGELOG part (before 1.0.0 a pre-release without
 files). `--dry-run` shows what it would do.
 
+Every version's PR also writes its short summary for Discord, in English and in German: a section `## <version>` in
+`discord/CHANGELOG.en.md` and in `discord/CHANGELOG.de.md` (how, at each file's head; with its heading 2000
+characters at most). The release posts each as one message into its language's forum post
+(`scripts/discord-changelog.sh <version>`, run by `publish-bridge.sh` right after it made the GitHub release;
+`--check` and `--dry-run` send nothing).
+
 ## Texts and languages
 
 Every text is typed Kotlin in `shared/src/commonMain/kotlin/net/eratiem/randogeddon/shared/i18n/`: an interface per

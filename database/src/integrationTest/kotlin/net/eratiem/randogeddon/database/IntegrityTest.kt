@@ -26,7 +26,7 @@ import kotlin.uuid.Uuid
 
 /**
  * What the database decides (Testcontainers; Docker must be running): the gateway's role and its limits, what goes with
- * a session or an account, two writers at once, the time limits, and migration V29 on data of before.
+ * a session or an account, two writers at once, the time limits, and migrations V29 and V31 on data of before.
  */
 class IntegrityTest {
   private val postgres = PostgreSQLContainer("postgres:18-alpine")
@@ -452,5 +452,33 @@ class IntegrityTest {
       assertFailsWith<Exception> { c.run("INSERT INTO session_events (id, session, at_ms, kind, packet) VALUES (99, 'kept', 4, 'stop', '')") }
       c.run("INSERT INTO session_events (session, at_ms, kind, packet) VALUES ('kept', 4, 'stop', '')")
     }
+  }
+
+  @Test
+  fun `V31 on the cheats of before, each read as one with no values`() = runBlocking<Unit> {
+    raw().use { it.run("CREATE DATABASE before_v31") }
+    val url = postgres.jdbcUrl.replace("/${postgres.databaseName}", "/before_v31")
+    Flyway.configure().dataSource(url, postgres.username, postgres.password).target("30").load().migrate()
+    val session = Uuid.random()
+    raw(url = url).use { c ->
+      c.run("INSERT INTO sessions (id, seed_name, public_id, created_at) VALUES ('$session', 'seed-kept', 'kept', now())")
+      c.run(
+        "INSERT INTO cheat_log (session_id, at, admin, by_role, action, slot_name, value) VALUES " +
+          "('$session', '2026-12-01 20:00:00', 'Ada', 'administrator', 'ITEM', 'Alice-HK', 'Mantis Claw'), " +
+          "('$session', '2026-12-01 20:00:05', 'Ada', 'manager', 'RELEASE', 'Bob-Yacht', NULL)",
+      )
+    }
+    RandogeddonDatabase.connect(DatabaseConfig(url, postgres.username, postgres.password), migrate = true).use { after ->
+      val (release, item) = CheatLogStore(after).of("seed-kept")
+      assertEquals(CheatEntry(item.at, "Ada", "ITEM", "Alice-HK", "Mantis Claw"), item)
+      assertEquals(CheatEntry(release.at, "Ada", "RELEASE", "Bob-Yacht", null, "manager"), release)
+      assertEquals(listOf(1, 1), listOf(item.count, release.count))
+      assertEquals(listOf(emptyList<String>(), emptyList()), listOf(item.values, release.values))
+      // A cheat for several now
+      CheatLogStore(after).add("seed-kept", CheatEntry(Instant.parse("2026-12-07T20:00:00Z"), "Ada", "LOCATION", "Alice-HK", "A, B",
+        count = 2, values = listOf("A", "B")))
+      assertEquals(listOf("A", "B"), CheatLogStore(after).of("seed-kept").first().values)
+    }
+    raw(url = url).use { c -> assertEquals(2L, c.number("SELECT count(*) FROM cheat_log WHERE pick_count IS NULL AND pick_values IS NULL")) }
   }
 }

@@ -1,13 +1,18 @@
 package net.eratiem.randogeddon.webapp.manage
 
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,6 +22,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -24,12 +31,15 @@ import kotlinx.coroutines.launch
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.CheatNames
+import net.eratiem.randogeddon.shared.CheatPick
 import net.eratiem.randogeddon.shared.CheatRequest
 import net.eratiem.randogeddon.shared.CheatView
 import net.eratiem.randogeddon.shared.GameServerState
 import net.eratiem.randogeddon.shared.HintDetail
 import net.eratiem.randogeddon.shared.HintPick
 import net.eratiem.randogeddon.shared.LOCK_CHEATS
+import net.eratiem.randogeddon.shared.MAX_CHEAT_COPIES
+import net.eratiem.randogeddon.shared.MAX_CHEAT_PICKS
 import net.eratiem.randogeddon.webapp.api.AdminCache
 import net.eratiem.randogeddon.webapp.api.Answer
 import net.eratiem.randogeddon.webapp.api.call
@@ -40,7 +50,9 @@ import net.eratiem.randogeddon.webapp.app.clock
 import net.eratiem.randogeddon.webapp.dashboard.SpoilerConsent
 import net.eratiem.randogeddon.webapp.dashboard.percentEncoded
 import net.eratiem.randogeddon.webapp.ui.Button
+import net.eratiem.randogeddon.webapp.ui.Check
 import net.eratiem.randogeddon.webapp.ui.Divider
+import net.eratiem.randogeddon.webapp.ui.FilterField
 import net.eratiem.randogeddon.webapp.ui.InfoTip
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
 import net.eratiem.randogeddon.webapp.ui.NARROW
@@ -50,7 +62,10 @@ import net.eratiem.randogeddon.webapp.ui.Select
 import net.eratiem.randogeddon.webapp.ui.SmallButton
 import net.eratiem.randogeddon.webapp.ui.Tip
 import net.eratiem.randogeddon.webapp.ui.Txt
+import net.eratiem.randogeddon.webapp.ui.WindowedColumn
 import net.eratiem.randogeddon.webapp.ui.card
+import net.eratiem.randogeddon.webapp.ui.focusRing
+import net.eratiem.randogeddon.webapp.ui.hand
 
 /** The pickers are as tall as the button next to them (the blocked check's section's too). */
 internal val CONTROL_HEIGHT = 34.dp
@@ -68,11 +83,72 @@ private val WITH_LOCATION = setOf(CheatAction.LOCATION, CheatAction.HINT_LOCATIO
 /** What support does: no release or collect. */
 private val SUPPORT_ACTIONS = WITH_ITEM + WITH_LOCATION + LOCK_CHEATS
 
+/** The cheats that take several items or locations at once, picked in the list with ticks. */
+private val SEVERAL = setOf(CheatAction.ITEM, CheatAction.LOCATION)
+
+/** A row of the list with ticks, ticked or not, with its copies' stepper or without: one height, so nothing moves. */
+private val PICK_ROW_HEIGHT = 28.dp
+
+/** The list with ticks: about eight rows high. */
+private val PICK_LIST_HEIGHT = 230.dp
+
+/**
+ * The room kept free at the end of each row of the list with ticks: the windowed list's scroll bar takes the mouse in
+ * the last 14 dp of its width (its grip strip, `GRIP` in `ui/Windowed.kt`), so the copies' "+" stays left of that.
+ */
+private val PICK_BAR_ROOM = 16.dp
+
+/** How many of the picks the question before a cheat for several names, the rest counted. */
+private const val PICKS_NAMED = 8
+
+/** How many of a cheat's items or locations its logged [net.eratiem.randogeddon.shared.CheatLogEntry.value] names. */
+private const val LOG_NAMED = 3
+
+/** The search's words: each must be in a row's name, without regard to case. */
+private val SPACES = Regex("\\s+")
+
+/**
+ * A row of the list with ticks: its [key] (an item, a location, or another world's location as `world\u0000location`),
+ * its [label], and whether a ticked one takes a count of copies ([countable]: an item the seed doesn't place exactly
+ * once for the slot).
+ */
+private data class PickRow(val key: String, val label: String, val countable: Boolean = false)
+
+/** Another world's location, as a row's key: the world and the location. */
+private fun incomingKey(world: String, location: String) = "$world\u0000$location"
+
+private fun splitIncoming(key: String): Pair<String, String> =
+  key.split('\u0000', limit = 2).let { it[0] to it.getOrElse(1) { "" } }
+
+/** A ticked row as the request's pick: [count] copies of an item, a location once (one of another world [incoming]). */
+private fun pickOf(action: CheatAction, incoming: Boolean, key: String, count: Int): CheatPick = when {
+  incoming -> splitIncoming(key).let { (world, location) -> CheatPick(value = location, from = world) }
+  action == CheatAction.ITEM -> CheatPick(value = key, count = count)
+  else -> CheatPick(value = key)
+}
+
+/** A ticked row as the cheat's log names it: "5 × Small Key", "Bow", a location, another world's as "World · Location". */
+private fun shownPick(action: CheatAction, incoming: Boolean, key: String, count: Int): String = when {
+  incoming -> splitIncoming(key).let { (world, location) -> "$world · $location" }
+  action == CheatAction.ITEM && count > 1 -> "$count × $key"
+  else -> key
+}
+
 /**
  * Cheats: give an item, check a location, release or collect for a slot, and free hints if the session allows them.
  * Every cheat is logged with the name of who did it and shown in the live feed; the latest ones are listed here. Loaded
  * again whenever the game server changes ([server]: started, stopped, another seed). Kept in [cache]. [support]: the
  * session's support helps (items, checks and hints, no release or collect).
+ *
+ * Since 0.24.18 "give an item" and "check a location" (from the slot and to it) take several at once: under the line a
+ * list with ticks (a search by words, "n picked", "all shown", "none"; a windowed list, [WindowedColumn], about eight
+ * rows high) takes the place of the item's or location's dropdown. A ticked item has a count of copies (1 to
+ * [MAX_CHEAT_COPIES]) unless the seed places exactly one copy of it for the slot ([CheatNames.itemCopies]). Picks stay
+ * while the search changes; one that leaves the list (checked meanwhile, another slot or action) is dropped. The button
+ * says how many it takes (copies counted); two or more are asked about once more ([Confirm]: the first ones named),
+ * one goes at once. Either way it is one request ([CheatRequest.picks]), one cheat logged and shown in the live feed
+ * once; afterwards the picks are cleared. A logged cheat for several says how many and names the first few; a click
+ * on it shows all of them below it.
  */
 @Composable
 fun CheatSection(
@@ -117,6 +193,20 @@ fun CheatSection(
   var busy by remember { mutableStateOf(false) }
   // The spoiler log of a running session, asked once more
   var askingSpoiler by remember { mutableStateOf(false) }
+  // A cheat for several ([SEVERAL]): the rows ticked by their keys, each with its count of copies (1 for a location), in
+  // the order ticked; the list's search; the question before two or more
+  var picks by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+  var query by remember { mutableStateOf("") }
+  var confirming by remember { mutableStateOf(false) }
+  // The logged cheats for several whose items or locations are all shown, by their time and who did them
+  var openEntries by remember { mutableStateOf(emptySet<String>()) }
+  // The list's rows for the action at hand: its items, its open locations, or other worlds' locations holding its items
+  fun rows(n: CheatNames?): List<PickRow>? = when {
+    n == null -> null
+    action == CheatAction.ITEM -> n.items.map { PickRow(it, it, countable = n.itemCopies[it] != 1) }
+    toSlot -> n.incoming.map { PickRow(incomingKey(it.world, it.location), t.cheats.incoming(it.item, it.location, it.world)) }
+    else -> n.locations.map { PickRow(it, it) }
+  }?.distinctBy { it.key }
 
   fun load() = scope.launch {
     when (val answer = call("GET", path, null, CheatView.serializer())) {
@@ -141,13 +231,21 @@ fun CheatSection(
     names = null
     value = null
     from = null
+    picks = emptyMap()
   }
+  // Another pick, or none: the question before a cheat for several goes
+  LaunchedEffect(picks) { confirming = false }
   // Loaded again with the view (after each cheat, and every 10 s): a location checked meanwhile drops out
   LaunchedEffect(slot, view) {
     val s = slot ?: return@LaunchedEffect
     val answer = call("GET", "$path/names?slot=${s.percentEncoded()}", null, CheatNames.serializer())
     if (answer is Answer.Ok) {
       names = answer.value
+      // A pick no longer in the list (checked meanwhile) is dropped
+      if (action in SEVERAL && picks.isNotEmpty()) {
+        val keys = rows(answer.value).orEmpty().mapTo(HashSet()) { it.key }
+        if (picks.keys.any { it !in keys }) picks = picks.filterKeys { it in keys }
+      }
       if (toSlot && action == CheatAction.LOCATION) {
         if (answer.value.incoming.none { it.location == value && it.world == from }) { value = null; from = null }
       } else if (action in WITH_LOCATION && value != null && value !in answer.value.locations) value = null
@@ -188,8 +286,10 @@ fun CheatSection(
               it != CheatAction.KEY_LOCATION
           }
           val lock = current.locked.firstOrNull { it.slot == slot }.takeIf { action in LOCK_CHEATS }
+          // A cheat for several: at least one picked, and not while its question is asked
+          val several = action in SEVERAL
           val ready = current.available && slot != null && !busy &&
-            (value != null || (action !in WITH_ITEM && action !in WITH_LOCATION)) &&
+            (if (several) picks.isNotEmpty() && !confirming else value != null || (action !in WITH_ITEM && action !in WITH_LOCATION)) &&
             (action != CheatAction.KEY_HINT || lock?.keyLocation != null)
           val incoming = toSlot && action == CheatAction.LOCATION
           // A hint names one place: only locations not hinted yet, and items with a copy neither checked nor hinted
@@ -204,7 +304,11 @@ fun CheatSection(
             Tip(t.cheats.tip(action)) {
               SearchableSelect(
                 actions.map { Triple(it, t.cheats.action(it), "") }, action,
-                { if ((it in LOCK_CHEATS) != (action in LOCK_CHEATS)) slot = null; action = it; value = null; from = null },
+                {
+                  if ((it in LOCK_CHEATS) != (action in LOCK_CHEATS)) slot = null
+                  if (it != action) { picks = emptyMap(); query = "" }
+                  action = it; value = null; from = null
+                },
                 modifier, chip = false, minHeight = CONTROL_HEIGHT,
               )
             }
@@ -221,7 +325,11 @@ fun CheatSection(
           val direction: @Composable (Modifier) -> Unit = { modifier ->
             Select(
               listOf(false to t.cheats.fromSlot, true to t.cheats.toSlot), toSlot,
-              { toSlot = it; value = null; from = null }, modifier, minHeight = CONTROL_HEIGHT,
+              {
+                if (it != toSlot) { picks = emptyMap(); query = "" }
+                toSlot = it; value = null; from = null
+              },
+              modifier, minHeight = CONTROL_HEIGHT,
             )
           }
           // An item hint: which of its copies (with the placements known), remembered in this browser
@@ -257,7 +365,8 @@ fun CheatSection(
             (action == CheatAction.KEY_HINT && lock?.keyLocation != null)
           val slotOnlyHint = slotOnly(names)
           val picksCopy = action == CheatAction.HINT && names?.placementsKnown == true && playthrough
-          val needsValue = action in WITH_ITEM || action in WITH_LOCATION
+          // The dropdown for one item or location: the hints (a cheat for several has its list below the line)
+          val needsValue = (action in WITH_ITEM || action in WITH_LOCATION) && !several
           val which: @Composable (Modifier) -> Unit = { modifier ->
             if (incoming) {
               // Another world's location holding one of the slot's items: picked as "world\u0000location"
@@ -287,8 +396,124 @@ fun CheatSection(
               },
             )
           }
+          // A cheat for several: how many it takes (copies counted)
+          val total = picks.values.sum()
+          // The picks as one request, in the order ticked; one is said as the single cheat is, several by their count
+          fun sendPicks() {
+            val s = slot ?: return
+            val act = action
+            val toOthers = incoming
+            val asked = picks.toList()
+            val n = total
+            confirming = false
+            busy = true
+            outcome = null
+            scope.launch {
+              val request = CheatRequest(act, s, picks = asked.map { (key, count) -> pickOf(act, toOthers, key, count) })
+              val body = ApiJson.encodeToString(CheatRequest.serializer(), request)
+              outcome = when (val answer = call("POST", path, body) { }) {
+                is Answer.Ok -> true to (
+                  asked.singleOrNull()?.let { (key, count) ->
+                    if (toOthers) splitIncoming(key).let { (world, location) -> t.cheats.done(act, world, location) }
+                    else t.cheats.done(act, s, shownPick(act, false, key, count))
+                  } ?: t.cheats.doneSeveral(act, s, n, toOthers)
+                )
+                is Answer.Failed -> false to answer.message
+              }
+              // Picked anew: what was checked leaves the list as the names are loaded again (with the view)
+              picks = emptyMap()
+              busy = false
+              load()
+            }
+          }
+          // Two or more asked about once more, naming the first ones as the log will
+          val question: @Composable () -> Unit = {
+            val s = slot
+            if (several && confirming && s != null && picks.isNotEmpty()) {
+              val asked = picks.toList()
+              val named = asked.take(PICKS_NAMED).joinToString(", ") { (key, count) -> shownPick(action, incoming, key, count) } +
+                if (asked.size > PICKS_NAMED) " " + t.cheats.more(asked.size - PICKS_NAMED) else ""
+              Confirm(
+                t.cheats.confirmSeveral(action, s, total, named, support), t.cheats.sendSeveral(action, total), danger = !support,
+                onYes = { sendPicks() }, onCancel = { confirming = false },
+              )
+            }
+          }
+          // The list with ticks of a cheat for several: its search and buttons over the rows ([narrow]: one below the
+          // other), as wide as the card
+          val pickList: @Composable (Boolean) -> Unit = { narrow ->
+            val all = remember(names, action, toSlot, t) { rows(names) }
+            val shown = remember(all, query) {
+              val words = query.trim().split(SPACES).filter { it.isNotEmpty() }
+              all.orEmpty().filter { row -> words.all { row.label.contains(it, ignoreCase = true) } }
+            }
+            val shape = RoundedCornerShape(10.dp)
+            Column(
+              Modifier.fillMaxWidth().clip(shape).border(1.dp, p.border, shape).padding(8.dp),
+              verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+              val search: @Composable (Modifier) -> Unit = { modifier ->
+                FilterField(query, { query = it }, t.common.search, modifier, minHeight = CONTROL_HEIGHT, clearable = true)
+              }
+              val buttons: @Composable () -> Unit = {
+                Txt(t.cheats.picked(picks.size), size = 12.sp, color = p.muted, maxLines = 1)
+                // Every row the search shows ticked (those ticked keep their counts), as many as one cheat takes
+                SmallButton(t.cheats.allShown, {
+                  val room = (MAX_CHEAT_PICKS - picks.size).coerceAtLeast(0)
+                  picks = picks + shown.asSequence().filter { it.key !in picks }.take(room).map { it.key to 1 }
+                })
+                SmallButton(t.cheats.none, { picks = emptyMap() })
+              }
+              if (narrow) {
+                search(Modifier.fillMaxWidth())
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) { buttons() }
+              } else {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  search(Modifier.weight(1f))
+                  buttons()
+                }
+              }
+              Divider()
+              val note: String? = when {
+                slot == null -> t.cheats.pickSlotFirst
+                all == null -> "…"
+                incoming && names?.placementsKnown != true -> t.cheats.noPlacements
+                all.isEmpty() -> if (incoming) t.cheats.noIncoming else if (action == CheatAction.ITEM) t.cheats.noItems else t.cheats.noLocations
+                shown.isEmpty() -> t.common.nothingFound
+                else -> null
+              }
+              if (note != null) Txt(note, size = 12.5.sp, color = p.muted)
+              else WindowedColumn(shown, Modifier.fillMaxWidth(), maxHeight = PICK_LIST_HEIGHT, key = { it.key }) { row ->
+                val count = picks[row.key]
+                // Clear of the scroll bar, and as high ticked as unticked
+                Row(
+                  Modifier.fillMaxWidth().heightIn(min = PICK_ROW_HEIGHT).padding(end = PICK_BAR_ROOM),
+                  verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                  Box(Modifier.weight(1f)) {
+                    // No more than one cheat takes
+                    Check(row.label, count != null, enabled = count != null || picks.size < MAX_CHEAT_PICKS) { on ->
+                      picks = if (on) picks + (row.key to 1) else picks - row.key
+                    }
+                  }
+                  // A ticked item given more than once: its copies
+                  if (count != null && row.countable) {
+                    SmallButton("-", { picks = picks + (row.key to (count - 1).coerceAtLeast(1)) })
+                    Txt(count.toString(), size = 12.5.sp, weight = FontWeight.SemiBold, maxLines = 1)
+                    SmallButton("+", { picks = picks + (row.key to (count + 1).coerceAtMost(MAX_CHEAT_COPIES)) })
+                  }
+                }
+              }
+            }
+          }
           val send: @Composable () -> Unit = {
-            Button(if (busy) t.cheats.sending else if (support) t.cheats.send else t.cheats.cheat, enabled = ready, danger = !support) {
+            if (several) {
+              // Today's label for none or one; two or more: what it does and how many
+              Button(
+                if (busy) t.cheats.sending else if (total >= 2) t.cheats.sendSeveral(action, total) else if (support) t.cheats.send else t.cheats.cheat,
+                enabled = ready, danger = !support,
+              ) { if (total >= 2) confirming = true else sendPicks() }
+            } else Button(if (busy) t.cheats.sending else if (support) t.cheats.send else t.cheats.cheat, enabled = ready, danger = !support) {
               busy = true
               outcome = null
               scope.launch {
@@ -317,7 +542,8 @@ fun CheatSection(
           }
           BoxWithConstraints(Modifier.fillMaxWidth()) {
             if (maxWidth < NARROW) {
-              // A phone: what, the slot, the item or location one below the other, each as wide as the card
+              // A phone: what, the slot, the item or location (or the list with ticks) one below the other, each as wide
+              // as the card
               Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 what(Modifier.fillMaxWidth())
                 if (action == CheatAction.LOCATION) direction(Modifier.fillMaxWidth())
@@ -325,18 +551,25 @@ fun CheatSection(
                 if (picksCopy) copy(Modifier.fillMaxWidth())
                 forSlot(Modifier.fillMaxWidth())
                 if (needsValue) which(Modifier.fillMaxWidth())
+                if (several) pickList(true)
                 send()
+                question()
               }
             } else {
-              // One line: what, for which slot, which item or location, and the button; all as tall as the button
-              Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                what(Modifier.width(170.dp))
-                if (action == CheatAction.LOCATION) direction(Modifier.width(140.dp))
-                if (picksDetail) detail(Modifier)
-                if (picksCopy) copy(Modifier)
-                forSlot(Modifier.width(200.dp))
-                if (needsValue) which(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
-                send()
+              // One line: what, for which slot, which item or location, and the button; all as tall as the button. A
+              // cheat for several: its question and its list with ticks under the line
+              Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                  what(Modifier.width(170.dp))
+                  if (action == CheatAction.LOCATION) direction(Modifier.width(140.dp))
+                  if (picksDetail) detail(Modifier)
+                  if (picksCopy) copy(Modifier)
+                  forSlot(Modifier.width(200.dp))
+                  if (needsValue) which(Modifier.weight(1f)) else Spacer(Modifier.weight(1f))
+                  send()
+                }
+                question()
+                if (several) pickList(false)
               }
             }
           }
@@ -354,7 +587,30 @@ fun CheatSection(
             Divider()
             Txt(t.cheats.logTitle(support), size = 12.5.sp, weight = FontWeight.SemiBold)
             current.log.take(15).forEach { entry ->
-              Txt(
+              if (entry.count > 1) {
+                // A cheat for several: how many, the first few named; a click shows all of them below it, or hides them
+                val key = "${entry.ts}\u0000${entry.admin}"
+                val open = key in openEntries
+                val more = entry.values.size > LOG_NAMED
+                val shape = RoundedCornerShape(6.dp)
+                Row(
+                  if (more) Modifier.focusRing(shape).clip(shape).hand()
+                    .clickable(role = Role.Button) { openEntries = if (open) openEntries - key else openEntries + key }
+                  else Modifier,
+                  horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                  Txt(
+                    t.cheats.logLineSeveral(t.clock(entry.ts), entry.admin, entry.action, entry.slot, entry.value, entry.count),
+                    size = 12.sp, color = p.muted, maxLines = 2, modifier = Modifier.weight(1f, fill = false),
+                  )
+                  if (more) Txt(if (open) t.cheats.hideAll else t.cheats.showAll(entry.values.size), size = 12.sp, color = p.accent, maxLines = 1)
+                }
+                if (open && more) {
+                  WindowedColumn(entry.values, Modifier.fillMaxWidth().padding(start = 12.dp), maxHeight = PICK_LIST_HEIGHT) { shown ->
+                    Txt(shown, size = 12.sp, color = p.muted, maxLines = 2)
+                  }
+                }
+              } else Txt(
                 t.cheats.logLine(t.clock(entry.ts), entry.admin, entry.action, entry.slot, entry.value),
                 size = 12.sp, color = p.muted, maxLines = 2,
               )

@@ -45,6 +45,26 @@ val LOCK_CHEATS = setOf(CheatAction.KEY_LOCATION, CheatAction.KEY_HINT, CheatAct
 @Serializable
 data class LockedSlot(val slot: String, val key: String, val keyLocation: String? = null, val keyWorld: String? = null)
 
+/** The most items or locations one cheat takes ([CheatRequest.picks]), and the most copies of one item in it. */
+const val MAX_CHEAT_PICKS = 500
+const val MAX_CHEAT_COPIES = 99
+
+/**
+ * One of the items or locations of a cheat for several ([CheatRequest.picks], since 0.24.18): [value], the item or the
+ * location; [from] as [CheatRequest.from] (a location checked to the slot: the other world it is in); [count]: how many
+ * copies of an item are given (1 to [MAX_CHEAT_COPIES]; a location is checked once). [slot] and [number]: the slot it
+ * is for where that isn't the request's own (the Blocked check's picture releases checks of several slots in one
+ * cheat), as [CheatRequest.slot] and [CheatRequest.number].
+ */
+@Serializable
+data class CheatPick(
+  val value: String,
+  val from: String? = null,
+  val count: Int = 1,
+  val slot: String? = null,
+  val number: Int? = null,
+)
+
 /**
  * `POST /api/admin/cheat`; [value]: the item or location, for the actions that need one. [from]: a location checked
  * *to* the slot: the other world it is in (one of [CheatNames.incoming]); `null`: the slot's own location.
@@ -68,6 +88,13 @@ data class CheatRequest(
    * was shown.
    */
   val number: Int? = null,
+  /**
+   * Several items given ([CheatAction.ITEM]) or locations checked ([CheatAction.LOCATION]) in one cheat (since 0.24.18;
+   * at most [MAX_CHEAT_PICKS]): where it isn't empty, these count and [value] and [from] don't. All of them are looked at
+   * before any is carried out (one that isn't an item or an open location refuses the whole cheat); then they go to
+   * the game server one after the other, and the cheat is logged and shown in the live feed once.
+   */
+  val picks: List<CheatPick> = emptyList(),
 )
 
 /** What an item or key hint names: only the slot whose world holds the item or key, or its location there too. */
@@ -93,9 +120,22 @@ enum class HintPick {
   @SerialName("next") NEXT,
 }
 
-/** One cheat, as logged. */
+/**
+ * One cheat, as logged. A cheat for several items or locations (since 0.24.18) is one entry: [count] how many it took
+ * in all (copies counted; 1 for any other cheat), [values] each of them as it is shown ("5 × Small Key", "Bow"; a
+ * location of another slot than [slot] as "Slot · Location"), [value] the first few of those in one line, and [slot]
+ * its slot (several slots: their names in one line).
+ */
 @Serializable
-data class CheatLogEntry(val ts: Long, val admin: String, val action: CheatAction, val slot: String, val value: String? = null)
+data class CheatLogEntry(
+  val ts: Long,
+  val admin: String,
+  val action: CheatAction,
+  val slot: String,
+  val value: String? = null,
+  val count: Int = 1,
+  val values: List<String> = emptyList(),
+)
 
 /**
  * `GET /api/admin/cheat`: the slots to cheat for (those with locations left to check), whether hints are allowed, and
@@ -120,7 +160,9 @@ data class CheatView(
  * placements; [placementsKnown] `false` without them). For hints: [hintLocations], its open locations not hinted yet;
  * [hintItems], with the placements known, the items of which a copy for the slot is neither checked nor hinted yet
  * (a hint with its location, [HintDetail.LOCATION], names one of them); [slotHintItems] likewise, but no copy hinted
- * by its slot alone either (a hint of only the slot, [HintDetail.SLOT]).
+ * by its slot alone either (a hint of only the slot, [HintDetail.SLOT]). [itemCopies] (since 0.24.18): with the
+ * placements known, how many copies of each item the seed places for the slot (checked or not; an item it doesn't place
+ * isn't in it): an item with exactly one copy is given once, any other can be given several times in one cheat.
  */
 @Serializable
 data class CheatNames(
@@ -131,6 +173,7 @@ data class CheatNames(
   val hintLocations: List<String> = emptyList(),
   val hintItems: List<String> = emptyList(),
   val slotHintItems: List<String> = emptyList(),
+  val itemCopies: Map<String, Int> = emptyMap(),
 )
 
 /** A location of [world], not checked yet, that holds [item] for the slot asked about. */

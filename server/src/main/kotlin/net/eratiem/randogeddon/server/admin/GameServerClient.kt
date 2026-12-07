@@ -82,6 +82,13 @@ private const val LOCKS_TIMEOUT_MS = 5_000L
  */
 private const val BLOCKED_TIMEOUT_MS = 40_000L
 
+/**
+ * How long the gateway is given for a chain resolved fully ([BlockedRequest.full], since 0.24.18): the logic may take
+ * 5 minutes (`logic_run.py`'s BLOCKED_FULL_SECONDS), the gateway waits up to 370 s for it (`Logic.fullBlockedTime`),
+ * so this outlasts that: 420 s.
+ */
+private const val BLOCKED_FULL_TIMEOUT_MS = 420_000L
+
 /** The gateway didn't answer as expected; [status] for the admin panel (502 when it can't be reached at all). */
 class GameServerUnavailable(val status: HttpStatusCode, message: String) : Exception(message)
 
@@ -231,25 +238,38 @@ class GameServerClient(private val config: TrackerConfig) : GameIconGateway {
   /**
    * What blocks a check, as session [id]'s logic works it out ([request]: the check, every slot's state, the keys
    * found); `null`: it has no running logic or no answer for that slot (404), or the gateway can't be reached or didn't
-   * answer in time. Given [BLOCKED_TIMEOUT_MS]: an answer may take 25 seconds.
+   * answer in time. Given [BLOCKED_TIMEOUT_MS]: an answer may take 25 seconds; one resolved fully
+   * ([BlockedRequest.full]) [BLOCKED_FULL_TIMEOUT_MS].
    */
-  suspend fun blocked(id: String, request: BlockedRequest): BlockedCheck? =
-    logicQuestion("${session(id)}/logic/blocked", BlockedRequest.serializer(), request, BlockedCheck.serializer())
+  suspend fun blocked(id: String, request: BlockedRequest): BlockedCheck? = logicQuestion(
+    "${session(id)}/logic/blocked", BlockedRequest.serializer(), request, BlockedCheck.serializer(), blockedTimeout(request.full),
+  )
 
   /**
    * Where an item still lies and what blocks those checks, as session [id]'s logic works it out ([request]: the item,
    * every slot's state, the keys found); `null` as for [blocked], with the same time given.
    */
-  suspend fun blockedItem(id: String, request: BlockedItemRequest): BlockedItemFound? =
-    logicQuestion("${session(id)}/logic/blocked-item", BlockedItemRequest.serializer(), request, BlockedItemFound.serializer())
+  suspend fun blockedItem(id: String, request: BlockedItemRequest): BlockedItemFound? = logicQuestion(
+    "${session(id)}/logic/blocked-item", BlockedItemRequest.serializer(), request, BlockedItemFound.serializer(),
+    blockedTimeout(request.full),
+  )
+
+  /** How long the gateway is given for [blocked] or [blockedItem], by whether the chain is resolved fully. */
+  private fun blockedTimeout(full: Boolean): Long = if (full) BLOCKED_FULL_TIMEOUT_MS else BLOCKED_TIMEOUT_MS
 
   /**
    * [asked] posted to the logic's [url], its answer read with [answer]; `null`: none (404: no running logic or no answer
-   * for that slot), or the gateway can't be reached or didn't answer in [BLOCKED_TIMEOUT_MS].
+   * for that slot), or the gateway can't be reached or didn't answer in [timeoutMs].
    */
-  private suspend fun <Q, A> logicQuestion(url: String, question: KSerializer<Q>, asked: Q, answer: KSerializer<A>): A? {
+  private suspend fun <Q, A> logicQuestion(
+    url: String,
+    question: KSerializer<Q>,
+    asked: Q,
+    answer: KSerializer<A>,
+    timeoutMs: Long,
+  ): A? {
     val response = try {
-      request { postJson(url, question, asked, timeoutMs = BLOCKED_TIMEOUT_MS) }
+      request { postJson(url, question, asked, timeoutMs = timeoutMs) }
     } catch (e: GameServerUnavailable) {
       return null
     }

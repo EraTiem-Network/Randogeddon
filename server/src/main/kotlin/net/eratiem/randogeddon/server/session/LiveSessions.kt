@@ -76,7 +76,7 @@ class LiveSession(
   record: SessionRecord,
   private val config: TrackerConfig,
   private val archives: Archives,
-  /** Where the one poller of its [changes] runs (the sessions' own scope, not a viewer's). */
+  /** Where the one poller of its [changes] and its full lookup ([fullBlocked]) run (the sessions' own scope, not a viewer's). */
   private val streams: CoroutineScope,
   /** The client of its tracker's connections, every session's ([trackerClient]); the sessions close it. */
   http: HttpClient,
@@ -244,23 +244,41 @@ class LiveSession(
   private var logicSince: Long? = null
 
   /**
+   * Its one full lookup of what blocks a check or where an item lies at a time (since 0.24.18), in the sessions' own
+   * scope; it ends when the session stops being followed ([disconnect]).
+   */
+  val fullBlocked = FullBlocked(streams)
+
+  /** Held while its logic is asked about the available checks: the regular round and the one after a full lookup. */
+  private val askingLogic = Mutex()
+
+  /**
    * Asks its logic about the slots whose items or checks changed (every slot when another key was found), with the
-   * keys found, while it runs and the tracker is connected (only then does it know what they received).
+   * keys found, while it runs and the tracker is connected (only then does it know what they received). Not while a
+   * full lookup is worked out ([fullBlocked]): the logic answers one question at a time, so this one would wait for
+   * minutes, hold the other sessions' round up and time out; what changed meanwhile is asked once right after it (the
+   * route's `after`), and the available checks shown until then are the last ones. Not twice at once.
    */
   suspend fun askLogic(gameServer: GameServerClient) {
-    val logic = server?.logic?.takeIf { it.status == LogicStatus.RUNNING } ?: return
-    if (finished || !tracker.read { connected }) return
-    if (logic.since != logicSince) {
-      tracker.forgetAvailableAsks()
-      logicSince = logic.since
+    if (fullBlocked.running) return
+    if (!askingLogic.tryLock()) return
+    try {
+      val logic = server?.logic?.takeIf { it.status == LogicStatus.RUNNING } ?: return
+      if (finished || !tracker.read { connected }) return
+      if (logic.since != logicSince) {
+        tracker.forgetAvailableAsks()
+        logicSince = logic.since
+      }
+      // The keys found with the slots they were counted for: read together
+      val (asks, locks) = tracker.read { availableAsks() to locksFound() }
+      // The slots' maps, once per build
+      val maps = tracker.read { mapsWanted() }
+      if (asks.isEmpty() && maps.isEmpty()) return
+      val answer = gameServer.available(id, AvailableRequest(asks, maps, locks = locks)) ?: return
+      tracker.onAvailable(asks, answer, maps, locks)
+    } finally {
+      askingLogic.unlock()
     }
-    // The keys found with the slots they were counted for: read together
-    val (asks, locks) = tracker.read { availableAsks() to locksFound() }
-    // The slots' maps, once per build
-    val maps = tracker.read { mapsWanted() }
-    if (asks.isEmpty() && maps.isEmpty()) return
-    val answer = gameServer.available(id, AvailableRequest(asks, maps, locks = locks)) ?: return
-    tracker.onAvailable(asks, answer, maps, locks)
   }
 
   /**
@@ -509,8 +527,9 @@ class LiveSession(
 
   val connecting: Boolean get() = job?.isActive == true
 
-  /** Stops following it (it finished, or was deleted). */
+  /** Stops following it (it finished, or was deleted); a full lookup being worked out ends without an answer. */
   suspend fun disconnect() {
+    fullBlocked.cancel()
     keeper?.cancelAndJoin()
     keeper = null
     job?.cancelAndJoin()

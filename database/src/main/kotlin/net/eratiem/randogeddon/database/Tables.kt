@@ -216,8 +216,13 @@ object CheatLogTable : Table("cheat_log") {
   /** As what: `administrator`, `manager` or `support` (V9). */
   val byRole = varchar("by_role", 16).default("administrator")
   val action = varchar("action", 32)
-  val slotName = varchar("slot_name", 64)
+  /** The slot; a cheat for several slots names them in one line (255 since V31). */
+  val slotName = varchar("slot_name", 255)
   val value = varchar("value", 255).nullable()
+  /** A cheat for several items or locations (V31): how many it took in all; `null` for any other. */
+  val pickCount = integer("pick_count").nullable()
+  /** Likewise: each of them as it is shown, one a line. */
+  val pickValues = text("pick_values").nullable()
   override val primaryKey = PrimaryKey(id)
 }
 

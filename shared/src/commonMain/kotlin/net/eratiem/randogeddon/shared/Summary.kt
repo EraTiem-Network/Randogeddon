@@ -331,6 +331,8 @@ data class FeedEvent(
   val cheatRole: String? = null,
   val cheatSlot: String? = null,
   val cheatValue: String? = null,
+  /** A cheat for several items or locations (since 0.24.18): how many in all ([cheatValue] names the first few); else `null`. */
+  val cheatCount: Int? = null,
   /** A link's tag (`DeathLink`, `TrapLink`) and who it came from, in their client's words. */
   val link: String? = null,
   val linkSource: String? = null,

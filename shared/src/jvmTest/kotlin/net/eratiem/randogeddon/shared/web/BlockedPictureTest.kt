@@ -130,6 +130,30 @@ class BlockedPictureTest {
     ),
   )
 
+  /** [this] as the answer numbers it ([BlockedStep.ref]). */
+  private fun BlockedStep.numbered(n: Int) = copy(ref = n)
+
+  /** Where the chain comes to [step] again: its stub (its slot, check, state and number only). */
+  private fun again(step: BlockedStep) =
+    BlockedStep(step.slot, step.slotName, step.game, step.location, step.state, ref = step.ref, again = true)
+
+  /**
+   * Two ways to Carol's crank (behind the oil at Dave's well): under the rope of Bob's tower, where the answer has it in
+   * full, and under the lamp, the door's nearer way, as a stub.
+   */
+  private val shared: BlockedStep = run {
+    val crank = blocked("Carol", need("Oil", reachable("Dave", "Well").numbered(1)), location = "Crank").numbered(2)
+    val tower = blocked("Bob", need("Rope", crank), location = "Tower").numbered(3)
+    owned(blocked("Alice", need("Sword", tower), need("Lamp", again(crank)), location = "Door").numbered(4))
+  }
+
+  /** 40 levels, each check opened by either of two items that both lie at the next check (the second as a stub). */
+  private val wide: BlockedStep = run {
+    var next = reachable("Slot 40", "Check 40").numbered(41)
+    for (k in 39 downTo 0) next = blocked("Slot $k", need("Left $k", next), need("Right $k", again(next)), location = "Check $k").numbered(k + 1)
+    owned(next)
+  }
+
   /** Every sample in both forms. */
   private val pictures: Map<String, BlockedPicture> = buildMap {
     for (all in listOf(false, true)) {
@@ -139,6 +163,8 @@ class BlockedPictureTest {
       put("key-$form", blockedItemPicture(key, all))
       put("deep-$form", blockedPicture(deep, all))
       put("gate-$form", blockedPicture(gate, all))
+      put("shared-$form", blockedPicture(shared, all))
+      put("wide-$form", blockedPicture(wide, all, MAX_PICTURE_BOXES_FULL))
     }
   }
 
@@ -217,9 +243,10 @@ class BlockedPictureTest {
         val waits = p.items.filter { it.from == b }
         if (waits.isNotEmpty()) assertTrue(near(p.boxes[b].middle, (waits.first().middle + waits.last().middle) / 2), "$name box $b")
       }
-      for (item in p.items) {
-        if (item.to.isEmpty()) continue
-        assertTrue(near(item.middle, (p.boxes[item.to.first()].middle + p.boxes[item.to.last()].middle) / 2), "$name ${item.item}")
+      p.items.forEachIndexed { j, item ->
+        // The boxes laid out under it (its lines to others are drawn across)
+        val under = item.to.filter { p.boxes[it].parent == j }
+        if (under.isNotEmpty()) assertTrue(near(item.middle, (p.boxes[under.first()].middle + p.boxes[under.last()].middle) / 2), "$name ${item.item}")
       }
     }
   }
@@ -251,7 +278,8 @@ class BlockedPictureTest {
         assertEquals(4, link.points.size, name)
         assertTrue(link.points.all { it.x >= start.x && it.x <= end.x }, "$name: ${link.points}")
         assertTrue(end.x - start.x >= LINK_ROOM, name)
-        // Nothing but the panel's own inset in that room
+        // Nothing but the panel's own inset in that room (a line drawn across to a box laid out elsewhere passes others)
+        if (!link.toItem && box.parent != link.item) continue
         for (r in boxes + items) assertTrue(r.right <= start.x + 0.01f || r.x >= end.x - 0.01f, "$name: $r in ${start.x}..${end.x}")
         for (r in panels) assertTrue(r.right <= start.x + PANEL_INSET + 0.01f || r.x >= end.x - PANEL_INSET - 0.01f, "$name: $r in ${start.x}..${end.x}")
       }
@@ -383,6 +411,8 @@ class BlockedPictureTest {
       blockedPicture(vault) to blockedPicture(vault, true),
       blockedPicture(deep) to blockedPicture(deep, true),
       blockedItemPicture(key) to blockedItemPicture(key, true),
+      blockedPicture(shared) to blockedPicture(shared, true),
+      blockedPicture(wide) to blockedPicture(wide, true),
     )) {
       assertEquals(short.keys.size, short.keys.values.toSet().size)
       assertEquals(all.keys.size, all.keys.values.toSet().size)
@@ -398,7 +428,7 @@ class BlockedPictureTest {
 
   @Test
   fun `the short form takes the way the text chain takes`() {
-    for (top in listOf(chain, vault, deep, gate)) for (all in listOf(false, true)) {
+    for (top in listOf(chain, vault, deep, gate, shared)) for (all in listOf(false, true)) {
       val picture = blockedPicture(top, all)
       val lines = blockedLines(top, all)
       val items = picture.items.map { it.item }
@@ -500,6 +530,116 @@ class BlockedPictureTest {
     )
     val q = blockedPicture(two, all = true)
     assertEquals(listOf("Bob", "Carol"), q.toRelease(q.keysOf("Crank").toSet()).map { it.slotName })
+  }
+
+  @Test
+  fun `a check two items lie at is one box, laid out under the deeper, the other line drawn across to it`() {
+    val p = blockedPicture(shared, all = true)
+    assertEquals(listOf("Door", "Tower", "Crank", "Well"), p.boxes.map { it.check })
+    val crank = p.boxes[p.box("Crank")]
+    // Two items lie at it: two parents, two lines ending at it
+    assertEquals(setOf("Rope", "Lamp"), crank.parents.map { p.items[it].item }.toSet())
+    assertEquals(2, p.links.count { !it.toItem && it.box == p.box("Crank") })
+    // Its column by the longest way: after the tower, not after the door; laid out under the rope
+    assertEquals(listOf(0, 1, 2, 3), p.boxes.map { it.column })
+    assertEquals("Rope", p.items[crank.parent].item)
+    val lamp = p.items[p.item("Lamp")]
+    assertEquals(1 to listOf(p.box("Crank")), lamp.column to lamp.to)
+    // The lamp's line runs across the tower's column to it
+    val tower = p.boxes[p.box("Tower")]
+    assertTrue(lamp.rect.right < tower.rect.x && tower.rect.right < crank.rect.x)
+    // A box without a second parent has its one
+    assertEquals(listOf(tower.parent), tower.parents)
+    assertEquals(listOf(-1), listOf(p.boxes[0].parent) + p.boxes[0].parents)
+  }
+
+  @Test
+  fun `every line runs left to right, a box's items in the room after it`() {
+    for ((name, p) in pictures) {
+      for (link in p.links) {
+        val box = p.boxes[link.box]
+        val item = p.items[link.item]
+        if (link.toItem) assertEquals(box.column + 1, item.column, name) else assertTrue(item.column <= box.column, name)
+        assertTrue(link.points.first().x < link.points.last().x, name)
+      }
+      // A box one column after the deepest of the boxes that wait for it: in the room of its deepest item
+      for (box in p.boxes) if (box.parents.isNotEmpty()) assertEquals(box.parents.maxOf { p.items[it].column }, box.column, name)
+      for (box in p.boxes) if (box.parent >= 0) assertTrue(box.parent in box.parents, name)
+    }
+  }
+
+  @Test
+  fun `the short form draws a stub's check where it comes to it first`() {
+    val short = blockedPicture(shared)
+    // The lamp is the nearer way: the crank drawn after it, with what it waits for, though the answer has it under the rope
+    assertEquals(listOf("Door", "Crank", "Well"), short.boxes.map { it.check })
+    assertEquals(listOf("Lamp", "Oil"), short.items.map { it.item })
+    assertEquals(listOf(0, 1, 2), short.boxes.map { it.column })
+    assertEquals(1, short.boxes[0].otherItems)
+    val crank = short.boxes[short.box("Crank")]
+    assertEquals(BlockedState.BLOCKED to BlockedBy.ANY, crank.state to crank.by)
+    // Known by its number: the same key as in every way
+    val all = blockedPicture(shared, all = true)
+    assertEquals(all.boxes[all.box("Crank")].key, crank.key)
+  }
+
+  @Test
+  fun `the way of a box several items lie at runs up each of them`() {
+    val p = blockedPicture(shared, all = true)
+    val crank = p.wayOf(PictureSpot(false, p.box("Crank")))
+    assertEquals(setOf("Door", "Tower", "Crank", "Well"), crank.boxes.map { p.boxes[it].check }.toSet())
+    assertEquals(setOf("Sword", "Rope", "Lamp", "Oil"), crank.items.map { p.items[it].item }.toSet())
+    assertEquals(p.links.indices.toSet(), crank.links)
+    // The tower's way: down through the crank, not up the lamp's line to it
+    val tower = p.wayOf(PictureSpot(false, p.box("Tower")))
+    assertEquals(setOf("Door", "Tower", "Crank", "Well"), tower.boxes.map { p.boxes[it].check }.toSet())
+    assertEquals(setOf("Sword", "Rope", "Oil"), tower.items.map { p.items[it].item }.toSet())
+    assertEquals(6, tower.links.size)
+    assertTrue(tower.links.none { p.links[it].item == p.item("Lamp") })
+  }
+
+  @Test
+  fun `a release takes a check several items lie at once, from its one box`() {
+    val p = blockedPicture(shared, all = true)
+    assertEquals(1, p.boxes.count { it.check == "Crank" })
+    assertEquals(listOf("Door", "Tower", "Crank", "Well"), p.toRelease(p.boxes.map { it.key }.toSet()).map { it.check })
+    assertEquals(listOf("Crank"), p.toRelease(p.keysOf("Crank").toSet()).map { it.check })
+  }
+
+  @Test
+  fun `a stub the answer has no full step for is a box of its state without items`() {
+    val lost = BlockedStep("Bob".hashCode(), "Bob", "Game of Bob", "Altar", BlockedState.BLOCKED, ref = 9, again = true)
+    for (all in listOf(false, true)) {
+      val p = blockedPicture(owned(blocked("Alice", need("Key", lost), location = "Door").numbered(1)), all)
+      assertEquals(listOf("Door", "Altar"), p.boxes.map { it.check })
+      val altar = p.boxes[1]
+      assertEquals(Triple(BlockedState.BLOCKED, null, false), Triple(altar.state, altar.by, altar.third))
+      assertTrue(p.items.none { it.from == 1 })
+    }
+  }
+
+  @Test
+  fun `a wide answer with many stubs to one check is laid out once a check`() {
+    // Walked as a tree, the work would double at each level
+    val p = pictures.getValue("wide-every-way")
+    assertEquals(41 to 80, p.boxes.size to p.items.size)
+    assertEquals(160, p.links.size)
+    assertEquals((0..40).toList(), p.boxes.map { it.column })
+    assertTrue(p.boxes.drop(1).all { it.parents.size == 2 })
+    assertFalse(p.cut)
+    // The last check's way up runs through everything
+    val way = p.wayOf(PictureSpot(false, p.box("Check 40")))
+    assertEquals(Triple(41, 80, 160), Triple(way.boxes.size, way.items.size, way.links.size))
+    // The short form: the first of the two at each level
+    val short = pictures.getValue("wide-short")
+    assertEquals(41 to 40, short.boxes.size to short.items.size)
+    // Cut with the most boxes asked for: whole branches from the end, never an item without its box
+    val cut = blockedPicture(wide, all = true, max = 10)
+    assertTrue(cut.cut)
+    assertEquals(10, cut.boxes.size)
+    assertTrue(cut.items.all { it.to.isNotEmpty() })
+    assertTrue(cut.links.all { it.box in cut.boxes.indices && it.item in cut.items.indices })
+    assertEquals(cut.items.count { it.from >= 0 } + cut.items.sumOf { it.to.size }, cut.links.size)
   }
 
   @Test
@@ -654,6 +794,7 @@ class BlockedPictureTest {
       "deep" to blockedPicture(deep),
       "deep-every-way" to blockedPicture(deep, all = true),
       "all-of" to blockedPicture(gate),
+      "shared-every-way" to blockedPicture(shared, all = true),
     )
     for ((name, picture) in samples) {
       for (p in listOf(light, dark)) File(folder, "$name-${if (p.dark) "dark" else "light"}.html").writeText(page(picture, p))
