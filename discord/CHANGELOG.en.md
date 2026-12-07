@@ -1,13 +1,29 @@
 # Randogeddon's changelog for Discord, in English
 
 What a release changes, in short: each version's section here is posted as one message into the English changelog
-post of the Discord forum when the version is released (`scripts/discord-changelog.sh`). The full notes are in
-`CHANGELOG.md`. Nothing above the first version is posted.
+post of the Discord forum when the live server is updated to the version, together with every version live
+skipped (`scripts/discord-changelog.sh`). The full notes are in `CHANGELOG.md`. Nothing above the first version is
+posted.
 
 How a section is written: a line `## <version>`, then the text as Discord shows it (its markdown: `**bold**`,
 `- ` list points), newest version first. One line a paragraph or list point, however long: Discord keeps every
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
+
+## 0.24.19
+**Randogeddon has a logo**
+- A die falling like a meteor: in the dashboard's head, on the sign-in page, as the icon of the app and of the browser tab, and in Randogeddon Bridge (on its page and as the icon of its Windows program).
+
+**Blocked check: tidier lines in the picture**
+- The lines run level and upright with rounded corners now, instead of long slanted curves.
+- Lines to the same check join into one and arrive as one arrow; the lines of one check or item leave as one and branch off.
+- No line runs through a slot's panel, a box or an item any more: they pass between them or around them. Where two lines cross, they cross at a right angle.
+
+**Cheats: only the available locations**
+- "Check a location" has a switch "available": the list then shows only the locations the slot can reach right now, the same ones its count of available checks is made of.
+
+**Fixed**
+- Spoiler log: "Placements" and "Paths" load again; they had been stuck on "Loading…".
 
 ## 0.24.18
 **Blocked check: resolve fully**

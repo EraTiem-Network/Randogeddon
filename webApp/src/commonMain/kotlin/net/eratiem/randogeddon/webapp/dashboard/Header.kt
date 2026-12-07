@@ -31,12 +31,15 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -57,6 +60,7 @@ import net.eratiem.randogeddon.webapp.ui.Icon
 import net.eratiem.randogeddon.webapp.ui.IconButton
 import net.eratiem.randogeddon.webapp.ui.LocalFocusColor
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
+import net.eratiem.randogeddon.webapp.ui.Logo
 import net.eratiem.randogeddon.webapp.ui.SearchableSelect
 import net.eratiem.randogeddon.webapp.ui.Selectable
 import net.eratiem.randogeddon.webapp.ui.Themes
@@ -68,29 +72,66 @@ import net.eratiem.randogeddon.webapp.ui.focusRing
 import net.eratiem.randogeddon.webapp.ui.hand
 
 /**
- * "Randogeddon" above the top card, centred, in the brand's gradient. [onHome]: a click (or Enter) goes to the main
- * page.
+ * Randogeddon's mark ([Logo]) and "RANDOGEDDON" in the brand's gradient beside it, one row centred above the top card;
+ * the mark about as tall as the letters' line (both grow with the heading font's scale). Where the row is wider than
+ * the page (a phone), the mark and the word shrink together until it fits ([ShrinkToFit]). [onHome]: a click (or
+ * Enter) on either goes to the main page.
  */
 @Composable
 internal fun Headline(onHome: (() -> Unit)? = null) {
   val p = LocalPalette.current
+  val fonts = LocalFonts.current
   Box(Modifier.fillMaxWidth().padding(top = 4.dp), contentAlignment = Alignment.Center) {
     val change = LocalFontChange.current
     val interaction = remember { MutableInteractionSource() }
-    BasicText(
-      // Its letters change with the page's when the font does
-      if (change != null) AnnotatedString("RANDOGEDDON").inChange(change, heading = true, 34.sp) else AnnotatedString("RANDOGEDDON"),
-      modifier = if (onHome != null) {
+    // The click and the focus ring take the mark and the word together; the word is what is read
+    ShrinkToFit(
+      if (onHome != null) {
         Modifier.focusRing(RoundedCornerShape(10.dp)).hand()
           .clickable(interaction, indication = null, role = Role.Button, onClick = onHome)
       } else Modifier,
-      style = TextStyle(
-        brush = Brush.linearGradient(listOf(p.brandStart, p.brandEnd)),
-        fontSize = 34.sp * LocalFonts.current.headingScale, fontWeight = FontWeight.Black, letterSpacing = 6.sp, textAlign = TextAlign.Center,
-        fontFamily = LocalFonts.current.heading,
-        shadow = Shadow(p.brandEnd.copy(alpha = if (p.dark) 0.55f else 0.3f), Offset(0f, 4f), blurRadius = 18f),
-      ),
-    )
+    ) {
+      Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        Logo(44.dp * fonts.headingScale)
+        BasicText(
+          // Its letters change with the page's when the font does
+          AnnotatedString("RANDOGEDDON").let { if (change != null) it.inChange(change, heading = true, 34.sp) else it },
+          style = TextStyle(
+            brush = Brush.linearGradient(listOf(p.brandStart, p.brandEnd)),
+            fontSize = 34.sp * fonts.headingScale, fontWeight = FontWeight.Black, letterSpacing = 6.sp,
+            textAlign = TextAlign.Center, fontFamily = fonts.heading,
+            shadow = Shadow(p.brandEnd.copy(alpha = if (p.dark) 0.55f else 0.3f), Offset(0f, 4f), blurRadius = 18f),
+          ),
+          softWrap = false, maxLines = 1,
+        )
+      }
+    }
+  }
+}
+
+/**
+ * [content] (one element) at its own size where it fits the width it is given; where it doesn't, drawn smaller as a
+ * whole (letters, spacing and pictures alike, still sharp: only the drawing is scaled) until it does, and taking only
+ * that smaller space. What [modifier] adds (a click, a focus ring) covers the shrunk size.
+ */
+@Composable
+private fun ShrinkToFit(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+  Layout(content, modifier) { measurables, constraints ->
+    // At its own width, however wide that is
+    val placeable = measurables.first().measure(constraints.copy(minWidth = 0, maxWidth = Constraints.Infinity, minHeight = 0))
+    val fit = if (constraints.hasBoundedWidth && placeable.width > constraints.maxWidth) {
+      constraints.maxWidth.toFloat() / placeable.width
+    } else 1f
+    layout(
+      (placeable.width * fit).toInt().coerceIn(constraints.minWidth, constraints.maxWidth),
+      (placeable.height * fit).toInt().coerceIn(constraints.minHeight, constraints.maxHeight),
+    ) {
+      if (fit < 1f) placeable.placeWithLayer(0, 0) {
+        scaleX = fit
+        scaleY = fit
+        transformOrigin = TransformOrigin(0f, 0f)
+      } else placeable.place(0, 0)
+    }
   }
 }
 

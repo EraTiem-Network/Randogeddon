@@ -41,6 +41,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -59,11 +60,16 @@ private const val RETRY_MS = 3_000L
 /**
  * A long list's rows from a range route ([load]: the rows from `from`, at most `count`; `null`: it failed), kept by a
  * [WindowedList]: loaded around what is shown, dropped far from it. Made anew for each filter (`remember(filter)`).
+ * The rows are asked for by the [WindowedColumn] that shows them; where that column is shown only once [total] is known
+ * (a *Loading…* or *nothing found* in its place before), [first] asks for the first range without it.
  */
 @Stable
 class WindowedRows<T>(batch: Int = 50, val load: suspend (from: Int, count: Int) -> RangeAnswer<T>?) {
   internal val list = WindowedList<T>(batch)
   internal var version by mutableIntStateOf(0)
+
+  /** Grows with every failed range, after its [RETRY_MS] wait: a column shown asks again then (the list is unchanged). */
+  internal var failures by mutableIntStateOf(0)
   internal var state: LazyListState? = null
   internal var scope: CoroutineScope? = null
 
@@ -93,13 +99,36 @@ class WindowedRows<T>(batch: Int = 50, val load: suspend (from: Int, count: Int)
     version = list.version
   }
 
+  /**
+   * Asks for the first range until it is answered, while nothing is known ([total] `null`): again [RETRY_MS] after
+   * each failure, until the caller's coroutine ends. Does nothing once the total is known, or while a column has asked
+   * for a range already (its answer brings the total).
+   */
+  suspend fun first() {
+    while (list.total == null) {
+      val request = list.next(0, list.batch - 1) ?: return
+      fetch(request)
+    }
+  }
+
+  /**
+   * Asks for [request] and keeps its answer. A failure waits [RETRY_MS], then frees the range and raises [failures]:
+   * a column shown asks again by itself, every [RETRY_MS] at most while it fails (one range at a time).
+   */
   internal suspend fun fetch(request: RangeRequest) {
-    val answer = load(request.from, request.count)
-    if (answer == null) {
-      delay(RETRY_MS)
+    try {
+      val answer = load(request.from, request.count)
+      if (answer == null) {
+        delay(RETRY_MS)
+        list.failed(request)
+        failures++
+      } else list.received(request, answer.total, answer.from, answer.rows)
+      version = list.version
+    } catch (e: CancellationException) {
+      // Left unanswered (its column or effect gone, e.g. another tab shown): asked for again once it is shown again
       list.failed(request)
-    } else list.received(request, answer.total, answer.from, answer.rows)
-    version = list.version
+      throw e
+    }
   }
 }
 
@@ -131,12 +160,13 @@ fun <T> WindowedColumnIndexed(
   val scope = rememberCoroutineScope()
   rows.state = state
   rows.scope = scope
-  // Asks for what is shown and a batch ahead, drops what is far away: after each scroll, resize, answer and change
+  // Asks for what is shown and a batch ahead, drops what is far away: after each scroll, resize, answer and change, and
+  // after each failed range (its wait over), so that a failure is asked again without a scroll
   LaunchedEffect(rows, state) {
     var lastFirst = 0
     snapshotFlow {
       val info = state.layoutInfo.visibleItemsInfo
-      Triple(info.firstOrNull()?.index ?: 0, info.lastOrNull()?.index ?: 0, rows.version)
+      Triple(info.firstOrNull()?.index ?: 0, info.lastOrNull()?.index ?: 0, rows.version to rows.failures)
     }.collect { (first, last, _) ->
       val forward = first >= lastFirst
       lastFirst = first

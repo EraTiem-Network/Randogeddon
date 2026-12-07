@@ -1,14 +1,30 @@
 # Randogeddon's changelog for Discord, in German
 
 What a release changes, in short: each version's section here is posted as one message into the German changelog
-post of the Discord forum when the version is released (`scripts/discord-changelog.sh`). The full notes are in
-`CHANGELOG.md` (English). Nothing above the first version is posted.
+post of the Discord forum when the live server is updated to the version, together with every version live
+skipped (`scripts/discord-changelog.sh`). The full notes are in `CHANGELOG.md` (English). Nothing above the first
+version is posted.
 
 How a section is written: a line `## <version>`, then the text as Discord shows it (its markdown: `**bold**`,
 `- ` list points), newest version first, with the words the German dashboard uses. One line a paragraph or list
 point, however long: Discord keeps every line break. With its heading (`## Randogeddon <version>`) a section has at
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
+
+## 0.24.19
+**Randogeddon hat ein Logo**
+- Ein Würfel, der wie ein Meteor fällt: im Kopf des Dashboards, auf der Anmeldeseite, als Icon der App und des Browser-Tabs und in Randogeddon Bridge (auf ihrer Seite und als Icon des Windows-Programms).
+
+**Blockierter Check: aufgeräumte Linien im Bild**
+- Die Linien laufen jetzt waagerecht und senkrecht mit runden Ecken statt als lange schräge Kurven.
+- Linien zum selben Check laufen zu einer zusammen und kommen als ein Pfeil an; die Linien eines Checks oder Items gehen als eine los und verzweigen sich.
+- Keine Linie läuft mehr durch den Rahmen eines Slots, einen Kasten oder ein Item: Sie führen dazwischen hindurch oder außen herum. Wo sich zwei Linien kreuzen, kreuzen sie sich im rechten Winkel.
+
+**Cheats: nur die verfügbaren Orte**
+- „Ort checken“ hat einen Schalter „verfügbar“: Die Liste zeigt dann nur die Orte, die der Slot jetzt erreichen kann, also genau die, aus denen seine Zahl verfügbarer Checks besteht.
+
+**Behoben**
+- Spoiler-Log: „Platzierungen“ und „Wege“ laden wieder; sie blieben bei „Lädt…“ stehen.
 
 ## 0.24.18
 **Blockierter Check: vollständig auflösen**

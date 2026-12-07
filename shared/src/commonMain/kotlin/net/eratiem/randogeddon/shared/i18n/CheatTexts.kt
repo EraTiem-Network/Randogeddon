@@ -1,5 +1,6 @@
 package net.eratiem.randogeddon.shared.i18n
 
+import net.eratiem.randogeddon.shared.AvailableUnknown
 import net.eratiem.randogeddon.shared.CheatAction
 
 /** Cheats and help (support's section), both in the panel. */
@@ -78,6 +79,15 @@ interface CheatTexts {
   fun feedLineSeveral(by: String, role: String?, action: CheatAction, slot: String, value: String?, n: Int): String
   fun showAll(n: Int): String
   val hideAll: String
+  /**
+   * Check a location (since 0.24.19): the list's switch to only the slot's locations reachable now ([availableTip] what
+   * it does), why it can't be pressed ([availableUnknown]; `null`: a tracker of before says nothing), and the line of
+   * a list with none reachable.
+   */
+  val available: String
+  val availableTip: String
+  fun availableUnknown(why: AvailableUnknown?): String
+  val noneAvailable: String
 }
 
 internal object EnglishCheats : CheatTexts {
@@ -202,6 +212,19 @@ internal object EnglishCheats : CheatTexts {
     who(by, role) + " " + several(action, slot, value, n)
   override fun showAll(n: Int) = "show all $n"
   override val hideAll = "hide"
+  override val available = "available"
+  override val availableTip = "Only the locations the logic reaches now, as the slot's available checks on the dashboard " +
+    "count them. The search and \"all shown\" work inside these; picks the list hides stay picked."
+  override fun availableUnknown(why: AvailableUnknown?) = when (why) {
+    AvailableUnknown.NOT_RUNNING -> "Only while the game server runs: the logic says what is reachable with what the slot has now."
+    AvailableUnknown.NO_LOGIC -> "No logic knows this slot's game (or this session has none): nothing says what is reachable."
+    AvailableUnknown.LOGIC_STARTING -> "The logic is being built: what is reachable comes once it runs completely."
+    AvailableUnknown.LOGIC_STOPPED -> "The logic isn't running: it starts with the game server."
+    AvailableUnknown.LOGIC_FAILED -> "The logic couldn't be built: nothing says what is reachable."
+    AvailableUnknown.NOT_YET -> "The logic hasn't counted this slot yet: try again in a moment."
+    null -> "The logic can't say what is reachable for this slot now."
+  }
+  override val noneAvailable = "Nothing is reachable right now"
 }
 
 internal object GermanCheats : CheatTexts {
@@ -328,4 +351,17 @@ internal object GermanCheats : CheatTexts {
     who(by, role) + ": " + several(action, slot, value, n)
   override fun showAll(n: Int) = "alle $n zeigen"
   override val hideAll = "ausblenden"
+  override val available = "verfügbar"
+  override val availableTip = "Nur die Orte, die die Logik jetzt erreicht, so wie sie die verfügbaren Checks des Slots im " +
+    "Dashboard zählt. Die Suche und „alle gezeigten“ wirken innerhalb dieser; Gewählte, die die Liste ausblendet, bleiben gewählt."
+  override fun availableUnknown(why: AvailableUnknown?) = when (why) {
+    AvailableUnknown.NOT_RUNNING -> "Nur, während der Spielserver läuft: Die Logik sagt, was mit dem erreichbar ist, was der Slot jetzt hat."
+    AvailableUnknown.NO_LOGIC -> "Keine Logik kennt das Spiel dieses Slots (oder diese Session hat keine): Nichts sagt, was erreichbar ist."
+    AvailableUnknown.LOGIC_STARTING -> "Die Logik wird aufgebaut: Was erreichbar ist, kommt, sobald sie vollständig läuft."
+    AvailableUnknown.LOGIC_STOPPED -> "Die Logik läuft nicht: Sie startet mit dem Spielserver."
+    AvailableUnknown.LOGIC_FAILED -> "Die Logik konnte nicht aufgebaut werden: Nichts sagt, was erreichbar ist."
+    AvailableUnknown.NOT_YET -> "Die Logik hat diesen Slot noch nicht gezählt: Versuch es gleich noch einmal."
+    null -> "Die Logik kann für diesen Slot gerade nicht sagen, was erreichbar ist."
+  }
+  override val noneAvailable = "Jetzt ist nichts erreichbar"
 }

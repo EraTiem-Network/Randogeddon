@@ -62,14 +62,16 @@ private const val PATHS = 50
 
 /**
  * A list of the spoiler log that the tracker filters and pages (a big seed's is too long for a browser): which slot
- * and what text it is narrowed to, and which rows ([state]), and its rows as a windowed list ([rows]; the first answer
- * loads).
+ * and what text it is narrowed to, and which rows ([state]), and its rows as a windowed list ([rows]; its first range
+ * is asked for at once, the list's column, shown once that is answered, asks for the rest).
  */
 private class Listing<R>(val state: ListingState<String?>, val rows: WindowedRows<R>, val problem: String?)
 
 /**
  * The [path] list of session [id]'s spoiler log as a windowed list, [count] rows a range ([rows]: an answer's rows):
- * asked for anew when the slot or the search (a moment after the last key) changes.
+ * asked for anew when the slot or the search (a moment after the last key) changes. Its first range is asked for at
+ * once, and again every few seconds while it fails: the views show *Loading…* or *nothing found* until the total is
+ * known, and the list's column only then.
  */
 @Composable
 private fun <T, R> rememberListing(id: String, path: String, count: Int, decode: (String) -> T, rows: (T) -> RangeAnswer<R>): Listing<R> {
@@ -93,6 +95,8 @@ private fun <T, R> rememberListing(id: String, path: String, count: Int, decode:
       }
     }
   }
+  // The column asks for its rows only once it is shown, after the first answer: that one is asked for here
+  LaunchedEffect(windowed) { windowed.first() }
   return Listing(state, windowed, problem)
 }
 

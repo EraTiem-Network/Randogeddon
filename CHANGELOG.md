@@ -5,11 +5,66 @@ Versions follow [Semantic Versioning](https://semver.org/). While in development
 (`0.8.2.1`), which the next step drops again. A PR's branch builds `-SNAPSHOT`, its last commit before the merge makes
 it the release, and the merge is tagged `v<version>`. Each release also publishes Randogeddon Bridge's builds to
 Artifact Keeper (`pkg.example.org`, `randogeddon-bridge/<version>/`) and is a GitHub release with its part of this file
-as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds. Since 0.24.18 a short
-summary of each version, in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), goes into
-the Discord forum's two changelog posts with it.
+as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds. Since 0.24.18 each version has a
+short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), which goes into the
+Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 24: What Was Noted for Later
+
+### 0.24.19: The Blocked check's picture routes its lines; Randogeddon's mark; a cheat lists the available locations; the spoiler log's lists load again
+No schema change. The web app and the tracker belong together for the cheats' new switch (an older one of either
+shows it disabled or not at all). Randogeddon Bridge has a new build (its page and its Windows icon).
+
+Added:
+- Randogeddon has a mark: a die falling like a meteor. A dark die shows its six, the pips in six colours
+  (Archipelago's, as colours only), in an orange and yellow fire. It stands left of the name in the dashboard's
+  head (one row and one click target; on a narrow page the mark and the name shrink together to stay on one line)
+  and on the sign-in form; it is the browser tab's icon and the installed app's (192 and 512 px on a transparent
+  ground; the maskable icon and the Apple touch icon on the app's near black, as their platforms fill or cut the
+  ground themselves); it is at the top of the README. The web app draws it itself (`ui/Logo.kt`: the full form
+  from 28 dp on, below that a small form with a larger die and a shorter fire).
+- Randogeddon Bridge shows the mark in its page's head and as its tab's icon, and its Windows builds have it as
+  the program's icon: the image's build turns `bridge/winres/randogeddon.ico` into a resource object for each
+  Windows architecture with a small generator of the bridge's own (`bridge/winres`, Go's standard library only,
+  tested with the bridge), which Go links into that build.
+- Cheats, "Check a location": a switch "available" beside "all shown" and "none". On, the list has only the
+  slot's open locations the session's logic can reach right now: what the slot's count of available checks on the
+  dashboard is made of (its pack's logic where that counts the slot, else Randogeddon's). The search and "all
+  shown" work inside it; a tick on a location it hides stays ticked and counted. While it is on, the list is
+  loaded again every five seconds. Where the logic can't say (the game server or the logic not running, no logic
+  for the game, the slot not counted yet), it can't be pressed and its tip says why; with nothing reachable the
+  list says so. The names request carries the list (`CheatNames.availableLocations`, `availableUnknown`: new
+  fields with defaults).
+- The mark's files are in `logo/`: `mark.svg`, `mark-small.svg` (24 px and below), `icon-maskable.svg` and
+  `icon-square.svg` (on near black), `mark-1024.png` (transparent, also for Discord) and `randogeddon.ico`.
+
+Changed:
+- The Blocked check's picture draws its lines differently; the tree itself (columns, slots' panels, items) stays.
+  Until now every line was one curve from its item to its check, and a line to a check laid out elsewhere ran
+  straight across everything between, through panels and items, each on its own. Now a line is level and upright
+  pieces with rounded corners. Upright pieces run only in the room between two columns; a level piece passes a
+  column only where no panel and no item stands, between two of them or above or below the column's content (so
+  a picture can grow a little taller). The lines to one check run together into one line and arrive as one arrow;
+  the lines of one check or one item leave as one and branch off. Lines of different ends never lie on each
+  other: where they meet they cross, a level piece over an upright one, and a join is always a rounded bend. A
+  room between columns is as wide as its upright lines need (after the panels at least 66 dp, so "one of" and "all
+  of" keep their place beside the box; 6 dp more for each further line side by side). Lighting a way still lights
+  each line's whole way.
+- A windowed list (the feed, a person's activity, a slot's checks, the spoiler log's lists) whose range failed
+  asks for it again by itself every few seconds; until now it waited for a scroll. One whose loading was cut off
+  (another tab shown meanwhile) asks again when it is shown again, instead of staying on "Loading…".
+- Discord is told of a version when the live server runs it, not when the version is published (0.24.18 posted at
+  publishing). Publishing only checks that both summaries are there and fit. After a full deploy or
+  `deploy.sh --switch` of a release has passed its check, `scripts/discord-changelog.sh --live <version>` posts for
+  each language every version up to that one that wasn't posted yet, oldest first, a message each (live may skip
+  versions); what was posted last is kept a language in `~/.config/randogeddon/discord-posted`
+  (`DISCORD_CHANGELOG_STATE`). A failing post fails nothing and is sent again with the same command. A rollback and
+  an edge commit never post.
+
+Fixed:
+- The spoiler log's "Placements" and "Paths" load again. Since 0.24.12 (the lists loading as they are scrolled)
+  both showed "Loading…" for ever: their rows were only asked for by the list itself, which these two pages show
+  only after the first answer.
 
 ### 0.24.18: A Blocked check answer resolved fully; a cheat for several items or locations at once
 Schema 31 (the cheat log keeps how many a cheat took and each of them; the tracker migrates at its start). The web

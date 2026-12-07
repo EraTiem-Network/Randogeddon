@@ -3,6 +3,9 @@ package net.eratiem.randogeddon.server.admin
 import kotlinx.coroutines.runBlocking
 import net.eratiem.randogeddon.database.DatabaseConfig
 import net.eratiem.randogeddon.server.config.TrackerConfig
+import net.eratiem.randogeddon.server.state.AvailableNow
+import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.AvailableUnknown
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.CheatNames
 import net.eratiem.randogeddon.shared.CheatPick
@@ -10,6 +13,8 @@ import net.eratiem.randogeddon.shared.CheatRequest
 import net.eratiem.randogeddon.shared.HintDetail
 import net.eratiem.randogeddon.shared.HintPick
 import net.eratiem.randogeddon.shared.IncomingCheck
+import net.eratiem.randogeddon.shared.LogicProgress
+import net.eratiem.randogeddon.shared.LogicStatus
 import net.eratiem.randogeddon.shared.MAX_CHEAT_COPIES
 import net.eratiem.randogeddon.shared.MAX_CHEAT_PICKS
 import net.eratiem.randogeddon.shared.Problem
@@ -449,5 +454,54 @@ class CheatsTest {
     val mine = hintable(placed, "Alice-HK", listOf("Small Key", "Bow", "Lamp"), locations)
     assertEquals(mapOf("Small Key" to 3, "Bow" to 1), itemCopies(mine, "Alice-HK"))
     assertEquals(emptyMap(), itemCopies(emptyList(), "Alice-HK"))
+  }
+
+  private val running = LogicProgress(LogicStatus.RUNNING, since = 1)
+
+  @Test
+  fun `the locations available now are the pack's where that is the count, else the session logic's while it runs`() {
+    val ours = AvailableNow(pack = null, ours = listOf("Grass 1", "Old Well"), asked = true)
+    assertEquals(listOf("Grass 1", "Old Well") to null, availableLocations(true, running, ours))
+    // The pack's where it is the slot's count, also while the session's logic can't say (as the dashboard counts it)
+    val pack = ours.copy(pack = listOf("Grass 2"))
+    assertEquals(listOf("Grass 2") to null, availableLocations(true, running, pack))
+    for (logic in listOf(null, LogicProgress(LogicStatus.STOPPED), LogicProgress(LogicStatus.FAILED))) {
+      assertEquals(listOf("Grass 2") to null, availableLocations(true, logic, pack.copy(ours = null, asked = false)))
+    }
+    // Nothing reachable: an empty list, not "can't say"
+    assertEquals(emptyList<String>() to null, availableLocations(true, running, ours.copy(ours = emptyList())))
+  }
+
+  @Test
+  fun `the logic can't say without a running game server, without a running logic, or before it counted the slot`() {
+    val ours = AvailableNow(pack = null, ours = listOf("Grass 1"), asked = true)
+    // Not running (or the tracker not connected): never, not even the pack's
+    assertEquals(null to AvailableUnknown.NOT_RUNNING, availableLocations(false, running, ours))
+    assertEquals(null to AvailableUnknown.NOT_RUNNING, availableLocations(false, running, ours.copy(pack = listOf("Grass 1"))))
+    // No logic for the session; the logic being built, stopped or failed: its last count isn't listed
+    assertEquals(null to AvailableUnknown.NO_LOGIC, availableLocations(true, null, ours))
+    assertEquals(null to AvailableUnknown.LOGIC_STARTING, availableLocations(true, LogicProgress(LogicStatus.STARTING), ours))
+    assertEquals(null to AvailableUnknown.LOGIC_STOPPED, availableLocations(true, LogicProgress(LogicStatus.STOPPED), ours))
+    assertEquals(null to AvailableUnknown.LOGIC_FAILED, availableLocations(true, LogicProgress(LogicStatus.FAILED, problem = "x"), ours))
+    // Asked without a count: no answer for its game; not asked yet: not yet
+    assertEquals(null to AvailableUnknown.NO_LOGIC, availableLocations(true, running, ours.copy(ours = null)))
+    assertEquals(null to AvailableUnknown.NOT_YET, availableLocations(true, running, ours.copy(ours = null, asked = false)))
+    // An unknown slot
+    assertEquals(null to AvailableUnknown.NO_LOGIC, availableLocations(true, running, null))
+  }
+
+  @Test
+  fun `the names of before still read, and a tracker of before says neither list nor reason`() {
+    val before = """{"items":["Bow"],"locations":["Old Well"],"placementsKnown":false}"""
+    val names = ApiJson.decodeFromString(CheatNames.serializer(), before)
+    assertNull(names.availableLocations)
+    assertNull(names.availableUnknown)
+    // Each way round
+    val now = names.copy(availableLocations = listOf("Old Well"))
+    assertEquals(now, ApiJson.decodeFromString(CheatNames.serializer(), ApiJson.encodeToString(CheatNames.serializer(), now)))
+    val unknown = names.copy(availableUnknown = AvailableUnknown.LOGIC_STARTING)
+    val json = ApiJson.encodeToString(CheatNames.serializer(), unknown)
+    assertTrue("\"availableUnknown\":\"logic_starting\"" in json)
+    assertEquals(unknown, ApiJson.decodeFromString(CheatNames.serializer(), json))
   }
 }

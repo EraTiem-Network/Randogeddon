@@ -163,6 +163,10 @@ data class CheatView(
  * by its slot alone either (a hint of only the slot, [HintDetail.SLOT]). [itemCopies] (since 0.24.18): with the
  * placements known, how many copies of each item the seed places for the slot (checked or not; an item it doesn't place
  * isn't in it): an item with exactly one copy is given once, any other can be given several times in one cheat.
+ * [availableLocations] (since 0.24.19): of [locations], those reachable now as the slot's count of available checks on
+ * the dashboard counts them (its pack's logic where that is its count, else the session's logic), for the list's
+ * "available"; `null`: the logic can't say for the slot now, [availableUnknown] says why (a tracker of before says
+ * neither).
  */
 @Serializable
 data class CheatNames(
@@ -174,7 +178,26 @@ data class CheatNames(
   val hintItems: List<String> = emptyList(),
   val slotHintItems: List<String> = emptyList(),
   val itemCopies: Map<String, Int> = emptyMap(),
+  val availableLocations: List<String>? = null,
+  val availableUnknown: AvailableUnknown? = null,
 )
+
+/** Why the logic can't say which of a slot's locations are reachable now ([CheatNames.availableUnknown]). */
+@Serializable
+enum class AvailableUnknown {
+  /** The game server doesn't run (stopped, or asleep), or the tracker isn't connected to it. */
+  @SerialName("not_running") NOT_RUNNING,
+  /** The session has no logic (a seed from elsewhere, a race), or its logic has no answer for the slot's game. */
+  @SerialName("no_logic") NO_LOGIC,
+  /** Its logic is being built. */
+  @SerialName("logic_starting") LOGIC_STARTING,
+  /** Its logic isn't running (it starts with the game server). */
+  @SerialName("logic_stopped") LOGIC_STOPPED,
+  /** Its logic's build failed. */
+  @SerialName("logic_failed") LOGIC_FAILED,
+  /** Its logic hasn't counted the slot yet (since it was built, or since the tracker's start). */
+  @SerialName("not_yet") NOT_YET,
+}
 
 /** A location of [world], not checked yet, that holds [item] for the slot asked about. */
 @Serializable

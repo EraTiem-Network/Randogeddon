@@ -15,6 +15,10 @@ import net.eratiem.randogeddon.shared.BlockedStep
 // The same answer as the text chain ([blockedLines]) and the same two forms: the short one (one way) and every way.
 // Since 0.24.18 a check is one box however many items lie at it: their lines all end at that box, which stands one
 // column after the deepest of the boxes that wait for it, so every line runs left to right.
+// Since 0.24.19 the lines are routed (`BlockedPictureLines.kt`): only level and upright pieces, a box's or an item's
+// lines leaving on one stem and branching off it, the lines to one box merging into one, never through a panel, a box
+// or a pill, crossing only at right angles. The tree's layout stays as it is; only the rooms between the columns grow
+// where they need more tracks.
 
 /** The picture's measures (dp). */
 object PictureMeasures {
@@ -43,9 +47,26 @@ object PictureMeasures {
 
   /**
    * The room between a column of panels and the items beside it, on each side: where the lines run. Wide enough for
-   * the words "one of" or "all of" where a box's lines part (in the web app's small type, in either language).
+   * the words "one of" or "all of" where a box's lines part (in the web app's small type, in either language). Since
+   * 0.24.19 the width of a room after the pills that needs one track or none, [LINK_TRACK] wider for each further one;
+   * a room after a column of panels keeps the words' room free of tracks and is wider (`linkRoom`).
    */
   const val LINK_ROOM = 44f
+
+  /**
+   * The radius a line's corners are rounded with when drawn (since 0.24.19): at each inner point, at most half of the
+   * shorter of its two pieces.
+   */
+  const val LINK_CORNER = 5f
+
+  /** Between two upright tracks in a room between columns. */
+  const val LINK_TRACK = 6f
+
+  /** Between two level lanes past a column, and between a lane and a height a line is fastened at beside it. */
+  const val LINK_LANE = 6f
+
+  /** Between a lane and a panel or a pill it passes. */
+  const val LINK_CLEAR = 4f
 
   /** A count's chip below a box or a pill ("+ 3 more"): its height. */
   const val CHIP_HEIGHT = 15f
@@ -150,8 +171,13 @@ class PictureItem(
 }
 
 /**
- * A line: from a box to an item it waits for ([toItem] false: from the item to a box a copy lies at), as a cubic curve,
- * always left to right (a line to a box laid out elsewhere runs across the columns between, the same curve).
+ * A line: from a box to an item it waits for ([toItem] false: from the item to a box a copy lies at). Since 0.24.19
+ * [points] are a polyline of level and upright pieces (at least two points, each two in a row differing in one of x
+ * and y, never three in one line), left to right: from its source's right edge at its middle ([PictureBox.middle],
+ * [PictureItem.middle]) to its target's left edge at its middle. Upright pieces run only in the rooms between columns,
+ * level ones pass a column only where nothing stands. Every line has its whole way: lines that run together (from one
+ * source, or to one box) simply have equal pieces, drawn as one line; all lines to one box end on the same last piece.
+ * Drawn with their corners rounded ([PictureMeasures.LINK_CORNER]).
  */
 class PictureLink(val box: Int, val item: Int, val toItem: Boolean, val points: List<MapPoint>)
 
@@ -305,22 +331,36 @@ const val MAX_PICTURE_BOXES_FULL = 1000
  * its full step in a branch the form doesn't follow. A stub the answer has no full step for is a box of its state
  * alone; a check not followed (no [BlockedStep.ref]) is a box of its own wherever it comes.
  */
-fun blockedPicture(top: BlockedStep, all: Boolean = false, max: Int = MAX_PICTURE_BOXES): BlockedPicture {
-  val draft = Draft(BlockedAnswer(listOf(top)), all, max)
-  draft.box(top, start = true, key = "c")
-  draft.arrange(fromItem = false)
-  return PictureLayout(draft, fromItem = false).picture()
-}
+fun blockedPicture(top: BlockedStep, all: Boolean = false, max: Int = MAX_PICTURE_BOXES): BlockedPicture =
+  checkPicture(top, all, max, lines = true)
 
 /**
  * The picture of where the item [top] still lies and what blocks those checks, starting at the item's pill; at most
  * [max] boxes. One box a check, as [blockedPicture].
  */
-fun blockedItemPicture(top: BlockedItemStep, all: Boolean = false, max: Int = MAX_PICTURE_BOXES): BlockedPicture {
+fun blockedItemPicture(top: BlockedItemStep, all: Boolean = false, max: Int = MAX_PICTURE_BOXES): BlockedPicture =
+  itemPicture(top, all, max, lines = true)
+
+/** [blockedPicture]'s tree without its lines (none, every room as narrow as without tracks): for the tests. */
+internal fun blockedTree(top: BlockedStep, all: Boolean = false, max: Int = MAX_PICTURE_BOXES): BlockedPicture =
+  checkPicture(top, all, max, lines = false)
+
+/** [blockedItemPicture]'s tree without its lines: for the tests. */
+internal fun blockedItemTree(top: BlockedItemStep, all: Boolean = false, max: Int = MAX_PICTURE_BOXES): BlockedPicture =
+  itemPicture(top, all, max, lines = false)
+
+private fun checkPicture(top: BlockedStep, all: Boolean, max: Int, lines: Boolean): BlockedPicture {
+  val draft = Draft(BlockedAnswer(listOf(top)), all, max)
+  draft.box(top, start = true, key = "c")
+  draft.arrange(fromItem = false)
+  return PictureLayout(draft, fromItem = false).picture(lines)
+}
+
+private fun itemPicture(top: BlockedItemStep, all: Boolean, max: Int, lines: Boolean): BlockedPicture {
   val draft = Draft(BlockedAnswer(top.need.at), all, max)
   draft.pill(top.need, from = -1, key = "i", waiting = null)
   draft.arrange(fromItem = true)
-  return PictureLayout(draft, fromItem = true).picture()
+  return PictureLayout(draft, fromItem = true).picture(lines)
 }
 
 /**
@@ -535,7 +575,9 @@ private class Draft(private val answer: BlockedAnswer, private val all: Boolean,
  * what it waits for, an item at the height of its copies' checks, and nothing overlaps. A panel's boxes stand
  * directly below each other; where the subtrees pull two of them apart, they are two panels, and it is laid out again.
  * The tree is that of [Draft.arrange]: an item's subtree holds the boxes laid out under it ([PillDraft.under]); its
- * lines to the others ([PillDraft.to]) are drawn across, without a say in the layout.
+ * lines to the others ([PillDraft.to]) are drawn across, without a say in the layout. Since 0.24.19 the lines are
+ * routed from the heights alone ([PictureLines]); the rooms between the columns are as wide as their tracks need, and
+ * where a lane runs above the margin everything moves down together.
  */
 private class PictureLayout(private val draft: Draft, private val fromItem: Boolean) {
   private val boxes = draft.boxes
@@ -693,9 +735,22 @@ private class PictureLayout(private val draft: Draft, private val fromItem: Bool
     }
   }
 
-  fun picture(): BlockedPicture {
+  /** The lines' ways ([PictureLines]) from the boxes', items' and panels' heights as they stand now. */
+  private fun route(steps: Int): PictureLines = PictureLines(
+    boxes.mapIndexed { b, box -> LineBox(box.column, y[b] + box.frame / 2, box.pills.toList()) },
+    pills.mapIndexed { j, pill ->
+      LinePill(pill.column, py[j] + PictureMeasures.ITEM_HEIGHT / 2, py[j], py[j] + pill.height, pill.to.toList())
+    },
+    runs.map { run ->
+      val bottom = y[run.last()] + boxes[run.last()].height + PictureMeasures.PANEL_INSET
+      LinePanel(boxes[run.first()].column, y[run.first()] - PictureMeasures.PANEL_HEADER - PictureMeasures.PANEL_INSET, bottom)
+    },
+    steps,
+  )
+
+  /** The picture laid out; [lines]: with its lines (else none, every room as without tracks: the tree alone). */
+  fun picture(lines: Boolean): BlockedPicture {
     heights()
-    // Across: the room of items before each column (as wide as its widest item), then the column's panels
     val columns = (boxes.maxOfOrNull { it.column } ?: -1) + 1
     val rooms = (pills.maxOfOrNull { it.column } ?: -1) + 1
     val steps = max(columns, rooms)
@@ -704,17 +759,36 @@ private class PictureLayout(private val draft: Draft, private val fromItem: Bool
       val width = itemWidth(pill.need.item, pill.need.playerName, pill.own, pill.start, pill.copies)
       roomWidth[pill.column] = max(roomWidth[pill.column], width)
     }
+    // The lines' ways, from the heights alone; where a lane runs above the margin, everything moves down together and
+    // they are found again
+    val routed = if (lines) route(steps) else null
+    val above = routed?.top?.let { PictureMeasures.MARGIN - it } ?: 0f
+    if (above > 0.01f) {
+      for (b in y.indices) y[b] += above
+      for (j in py.indices) py[j] += above
+    }
+    val found = if (above > 0.01f) route(steps) else routed
+    // Across: the room of items before each column (as wide as its widest item), then the column's panels; each room
+    // between them (room 2c - 1 before the items of step c, room 2c after them) as wide as its tracks need
+    val roomLeft = FloatArray(max(2 * steps - 1, 0))
     val itemLeft = FloatArray(steps)
     val panelLeft = FloatArray(steps)
     var x = PictureMeasures.MARGIN
     for (c in 0 until steps) {
       if (roomWidth[c] > 0f) {
-        if (x > PictureMeasures.MARGIN) x += PictureMeasures.LINK_ROOM
+        // Items after a column: the room after its panels (none before the item asked about)
+        if (c > 0) {
+          roomLeft[2 * c - 1] = x
+          x += if (found != null) linkRoom(2 * c - 1, found.tracks(2 * c - 1)) else PictureMeasures.LINK_ROOM
+        }
         itemLeft[c] = x
         x += roomWidth[c]
       }
       if (c < columns) {
-        if (roomWidth[c] > 0f) x += PictureMeasures.LINK_ROOM
+        if (roomWidth[c] > 0f) {
+          roomLeft[2 * c] = x
+          x += if (found != null) linkRoom(2 * c, found.tracks(2 * c)) else PictureMeasures.LINK_ROOM
+        }
         panelLeft[c] = x
         x += PictureMeasures.PANEL_WIDTH
       }
@@ -750,30 +824,16 @@ private class PictureLayout(private val draft: Draft, private val fromItem: Bool
       )
     }
     // The lines: from each box to the items it waits for, from each item to the boxes of its copies (those laid out
-    // under it, and across to those laid out elsewhere: in its room's column or a later one, so left to right)
-    val links = mutableListOf<PictureLink>()
-    pictureBoxes.forEachIndexed { b, box ->
-      for (j in boxes[b].pills) {
-        val item = pictureItems[j]
-        links += PictureLink(b, j, true, linkCurve(MapPoint(box.rect.right, box.middle), MapPoint(item.rect.x, item.middle)))
-      }
+    // under it, and those laid out elsewhere: in its room's column or a later one, so left to right), each along its
+    // way through the rooms, from its source's right edge to its target's left edge
+    val links = found?.routes.orEmpty().map { r ->
+      val box = pictureBoxes[r.box]
+      val item = pictureItems[r.item]
+      val start = if (r.toItem) MapPoint(box.rect.right, box.middle) else MapPoint(item.rect.right, item.middle)
+      val end = if (r.toItem) MapPoint(item.rect.x, item.middle) else MapPoint(box.rect.x, box.middle)
+      PictureLink(r.box, r.item, r.toItem, linePoints(r, start, end) { room, track -> trackX(room, roomLeft[room], track) })
     }
-    pictureItems.forEachIndexed { j, item ->
-      for (b in item.to) {
-        val box = pictureBoxes[b]
-        links += PictureLink(b, j, false, linkCurve(MapPoint(item.rect.right, item.middle), MapPoint(box.rect.x, box.middle)))
-      }
-    }
-    val bottom = (boxRects + itemRects).maxOfOrNull { it.bottom } ?: 0f
+    val bottom = max((boxRects + itemRects).maxOfOrNull { it.bottom } ?: 0f, found?.bottom ?: 0f)
     return BlockedPicture(pictureBoxes, panels, pictureItems, links, x + PictureMeasures.MARGIN, bottom + PictureMeasures.MARGIN, columns, draft.cut)
   }
-}
-
-/**
- * A line's curve from [from] to [to] (left to right, dp): a cubic's start, its two control points and its end, leaving
- * and entering level, so that it stays between the two across (as the map's connections bend, [connectionCurve]).
- */
-private fun linkCurve(from: MapPoint, to: MapPoint): List<MapPoint> {
-  val bend = (to.x - from.x) / 2
-  return listOf(from, MapPoint(from.x + bend, from.y), MapPoint(to.x - bend, to.y), to)
 }

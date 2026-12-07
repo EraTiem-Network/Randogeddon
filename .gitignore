@@ -25,6 +25,8 @@ local.properties
 # The npm locks (the Kotlin plugin's npm tooling's, by its hash), which the image build installs from and fails on
 # when they don't fit: committed
 !/kotlin-js-store/
+# Randogeddon Bridge's Windows icon as resource objects, made from bridge/winres/randogeddon.ico by the image's build
+/bridge/*.syso
 
 ### IntelliJ IDEA ###
 /.idea/

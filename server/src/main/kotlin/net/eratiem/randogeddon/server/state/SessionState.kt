@@ -179,6 +179,15 @@ data class HandoutLine(val location: Long)
 data class SlotHint(val receiver: Int, val finder: Int, val item: Long, val location: Long)
 
 /**
+ * A slot's unchecked locations available now, by their names, as each of the two logics last said
+ * ([SessionState.availableNow]): [pack], its pack's logic's where that is its count of available checks (the pack's
+ * where it judged a check, the session's logic's elsewhere; `null`: the session's logic counts); [ours], the session's
+ * logic's (`null`: it has no count for the slot); [asked]: the session's logic was asked about it since it was built
+ * (asked, without a count: it has no answer for the slot's game).
+ */
+data class AvailableNow(val pack: List<String>?, val ours: List<String>?, val asked: Boolean)
+
+/**
  * The server message of an item hint of only the slot, for every client's chat: MultiServer's console says a line
  * that is no command to everyone (`[Server]: …`, a `ServerChat`). It starts with fixed text, so it is never a command
  * whatever the names are, and is one line (without control characters).
@@ -1041,6 +1050,22 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   fun cheatNames(slotName: String): CheatNames? {
     val p = players.values.firstOrNull { it.name == slotName && it.game !in LOCK_GAMES } ?: return null
     return CheatNames(itemNames[p.game]?.values?.sorted().orEmpty(), p.missing.map { locationName(it, p.slot) }.sorted())
+  }
+
+  /**
+   * For the cheats' list (since 0.24.19): [slotName]'s unchecked locations available now, by their names, from what its
+   * count of available checks is made of in [summary] and [playerDetail] (see [AvailableNow]); `null` for an unknown
+   * slot, as [cheatNames].
+   */
+  fun availableNow(slotName: String): AvailableNow? {
+    val p = players.values.firstOrNull { it.name == slotName && it.game !in LOCK_GAMES } ?: return null
+    val open = p.missing.filterTo(HashSet()) { it !in p.checked }
+    fun names(ids: Collection<Long>) = ids.filter { it in open }.map { locationName(it, p.slot) }.sorted()
+    return AvailableNow(
+      pack = packShownOf(p, packAvailableOf(p))?.let(::names),
+      ours = p.available?.let { names(p.availableLocations) },
+      asked = p.availableAsked != null,
+    )
   }
 
   /** Each world's locations not checked yet, by its name (World Locks' slots left out). */

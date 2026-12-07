@@ -314,10 +314,17 @@ For the changelog in Discord (since 0.24.18), once: in the Discord forum channel
 and one for the German changelog, and a webhook of that channel (channel settings, Integrations). Into
 `~/.config/randogeddon/deploy.env` (mode 0600; the webhook's address lets anyone who has it write there):
 `DISCORD_CHANGELOG_WEBHOOK` (the webhook's address), `DISCORD_CHANGELOG_POST_EN` and `DISCORD_CHANGELOG_POST_DE`
-(each post's ID: the last number of the post's link). A release then posts the version's section of
-`discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md` into them, once, right after its GitHub release is made; it
-never makes a post of its own. Without the webhook nothing is posted; a language without its post's ID is left out.
-A post that failed is sent again with `./scripts/discord-changelog.sh <version>` (with `en` or `de` for one alone).
+(each post's ID: the last number of the post's link). Discord is told when live is updated (since 0.24.19; 0.24.18
+posted when a version was published): once the server runs a release and passed the switch's check (a full deploy
+and `--switch`; never `--publish`, `--rollback` or an edge commit), `deploy.sh` posts the sections of
+`discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md` into them: for each language every version up to the one
+live now runs that wasn't posted there yet, oldest first, a message each (live may skip versions). What was posted
+last is kept a language in `~/.config/randogeddon/discord-posted` (`DISCORD_CHANGELOG_STATE`; lines like
+`de=0.24.18`); without it only the version switched to is posted. It never makes a post of its own. Without the
+webhook nothing is posted; a language without its post's ID is left out. A failing post fails nothing (the server
+runs the version): it is sent again with `./scripts/discord-changelog.sh --live <version>` (with `en` or `de` for
+one alone; `--dry-run` shows what would go out). `./scripts/discord-changelog.sh <version>` posts one version's
+section whatever was posted before.
 
 **Restoring a dump:**
 

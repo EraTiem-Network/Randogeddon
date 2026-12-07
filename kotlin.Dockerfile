@@ -104,6 +104,10 @@ COPY --from=build /src/gradle/verification-metadata.xml /
 # Randogeddon Bridge: tested, then built for Windows, Linux and macOS (plain Go, no CGO, so every target builds here);
 # Windows without a console window. BRIDGE_VERSION is the project's version (deploy.sh passes it); it is in each
 # build's file name, so a downloaded file says which version it is.
+# The Windows builds carry Randogeddon's mark as their icon: bridge/winres (a generator of the bridge's own, tested with
+# the rest) turns winres/randogeddon.ico into a resource object for each Windows architecture, written into the main
+# package as rsrc_windows_<arch>.syso, which Go links into that architecture's build by its name (and every other
+# build ignores). Made here, after the tests, never committed.
 FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS bridge
 WORKDIR /src
 COPY bridge/go.mod bridge/go.sum ./
@@ -112,6 +116,9 @@ COPY bridge/ ./
 ARG BRIDGE_VERSION=dev
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go vet ./... && go test -count=1 ./... \
+ && for arch in amd64 arm64; do \
+      go run ./winres winres/randogeddon.ico "$arch" "rsrc_windows_$arch.syso" || exit 1; \
+    done \
  && mkdir -p /out && echo "$BRIDGE_VERSION" > /out/VERSION \
  && for target in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do \
       os="${target%/*}" arch="${target#*/}" flags=""; \

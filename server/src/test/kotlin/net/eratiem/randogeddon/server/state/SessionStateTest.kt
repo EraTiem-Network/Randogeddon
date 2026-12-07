@@ -351,6 +351,45 @@ class SessionStateTest {
   }
 
   @Test
+  fun `the cheats' locations available now are what the slot's count is made of, the pack's or the session logic's`() {
+    val s = makeState()
+    s.connected = true
+    fun count(slot: Int) = s.summary("t", null).players.first { it.slot == slot }.available
+    // What the cheats' list shows: the pack's where that is the count, else the session logic's
+    fun listed(name: String) = s.availableNow(name)!!.let { it.pack ?: it.ours }
+    // Not asked yet: neither knows
+    assertEquals(AvailableNow(pack = null, ours = null, asked = false), s.availableNow("Alice"))
+    // The session's logic reaches every open check of Alice's; it has no answer for Bob's game
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 3, 2 to null), locations = mapOf(1 to listOf(11L, 12L, 13L))))
+    assertEquals(AvailableNow(pack = null, ours = listOf("Boss", "Chest B", "Chest C"), asked = true), s.availableNow("Alice"))
+    assertEquals(count(1), listed("Alice")!!.size)
+    assertEquals(AvailableNow(pack = null, ours = null, asked = true), s.availableNow("Bob"))
+    assertEquals(null, count(2))
+    // The pack judges Chest B (not reachable) and Chest C (reachable), not Boss: its list and its count, by default
+    s.onPackCount(1, PackCount.Live(PackJudged(setOf("Chest B", "Chest C"), setOf("Chest C"))))
+    assertEquals(listOf("Boss", "Chest C"), s.availableNow("Alice")!!.pack)
+    assertEquals(listOf("Boss", "Chest C"), listed("Alice"))
+    assertEquals(2, count(1))
+    // The slot's choice is the session's logic: its list and its count
+    s.chooseAvailableBy(1, AvailableBy.OURS)
+    assertEquals(null, s.availableNow("Alice")!!.pack)
+    assertEquals(listOf("Boss", "Chest B", "Chest C"), listed("Alice"))
+    assertEquals(3, count(1))
+    // A check leaves the list at once; the count follows when the logic is asked again (every few seconds)
+    s.onRoomUpdate(1, json("""{"cmd":"RoomUpdate","checked_locations":[13]}"""))
+    assertEquals(listOf("Chest B", "Chest C"), listed("Alice"))
+    assertEquals(3, count(1))
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 2), locations = mapOf(1 to listOf(11L, 12L))))
+    assertEquals(count(1), listed("Alice")!!.size)
+    // Nothing reachable: an empty list
+    s.onAvailable(s.logicSlots().filter { it.slot == 1 }, AvailableAnswer(mapOf(1 to 0), locations = mapOf(1 to emptyList())))
+    assertEquals(emptyList(), listed("Alice"))
+    assertEquals(0, count(1))
+    // No such slot
+    assertEquals(null, s.availableNow("Nobody"))
+  }
+
+  @Test
   fun `a slot's choice comes back with the state kept, one made since its start wins, and a state kept before reads as the pack's`() {
     fun counted(state: SessionState) = state.apply {
       connected = true

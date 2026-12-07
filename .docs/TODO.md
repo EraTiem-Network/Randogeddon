@@ -41,10 +41,18 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 - [ ] **0.24.18, a cheat for several items or locations** (in DONE.md), not seen: support's view; a phone's
   width; a location checked to the slot through the list; the game server stopping on the way; more than 500 kept
   checks released from the Blocked check's picture (they go in parts of 500, a log entry each); a real session
-- [ ] **0.24.18, the changelog into Discord** (in DONE.md), not seen: a real post. Needs once, by the user: two
-  forum posts (English, German) and a webhook of their forum channel, and the three settings in the deploy's
-  settings file (`.docs/OPERATIONS.md`). From Discord's documentation only: `flags: 4` with a forum post's
-  `thread_id`; a post that was archived meanwhile. Every version's PR from now on writes its section in
+- [ ] **0.24.19** (in DONE.md: the Blocked check picture's routed lines, Randogeddon's mark, the cheats' switch
+  "available", the spoiler log's lists fixed, Discord told at the live switch), not seen: the switch "available"
+  in a browser (pressed, the tip where it can't be pressed, "nothing reachable"; its data was checked over the
+  API); the spoiler log's "Paths" after the fix ("Placements" was seen); the picture after the words' room was
+  widened; the bridge's page served by a running bridge and the `windows-arm64.exe`'s icon; a phone and each
+  theme; a real switch posting to Discord; live with a real session's dense answer
+- [ ] **0.24.19, to decide or do by the user**: upload `logo/mark-1024.png` where wanted (the Discord server's
+  icon); whether the pips' six colours should be matched exactly to Archipelago's own (they are from memory);
+  whether the loading screen should show the mark too; whether very dense pictures need more than this routing
+  (the rooms between columns still fill with parallel upright lines where many different checks are targets)
+- [ ] **0.24.18, the changelog into Discord** (in DONE.md; on live and both summaries posted on 2026-12-07), not
+  seen: how the two messages look in Discord (the user's to look at); a post that was archived meanwhile. Every version's PR from now on writes its section in
   `discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md`
 - [ ] **0.24.17, release checks from the Blocked check's picture** (on live since 2026-12-07 10:34 UTC), not seen: support's view
   (their path and wording), a release that fails on the way, the page's real full screen, a real session. To
