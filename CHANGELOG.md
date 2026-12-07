@@ -11,6 +11,28 @@ Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.20: A cheat for many locations no longer holds the game server; marking text no longer scrolls the page
+No schema change. The tracker and the gateway belong together: the tracker sends a console command that only this
+gateway's game server knows (`/send_locations`); they are released and switched together.
+
+Fixed:
+- A cheat for several locations at once held the game server for minutes when they were hundreds (on live with
+  0.24.19: 425 locations of one slot). Each location went as its own `/send_location` line; Archipelago looks a name
+  up by its likeness to every location name of the game (about half a second each where a game has thousands), and
+  its console runs the waiting lines without letting the server do anything else in between. No pings were answered
+  for about three and a half minutes, so every client and the tracker's own connection timed out, and the live feed
+  missed what the locations sent (only the cheat itself was shown); the checks themselves were all made. Now the
+  tracker sends a cheat's locations by their IDs, up to 200 in one line, through a console command of the game
+  server's own (`/send_locations <slot> <ID> ...`, `archipelago/serve.py`) that checks them all at once: one round
+  of messages to everybody instead of one a location. A location the tracker can't find by its name still goes
+  alone, as before; a single location still goes as `/send_location`, and items as one `/send` a copy.
+- Marking text scrolled the page where a part of it is taller than the window (the Session-Management panel, the
+  spoiler log, a log): pressing made the selection ask to be shown from the pressed point down, and the page lined
+  that up with the window's top (near the page's end: scrolled to the end), so the text moved away under the
+  pointer while it was being marked. A selectable part now ignores such requests while the mouse is pressed in it
+  and for half a second after; a field or button that Tab focuses is still scrolled into view. The cost: a
+  selection dragged past the window's edge doesn't scroll the page by itself (the mouse wheel still does).
+
 ### 0.24.19: The Blocked check's picture routes its lines; Randogeddon's mark; a cheat lists the available locations; the spoiler log's lists load again
 No schema change. The web app and the tracker belong together for the cheats' new switch (an older one of either
 shows it disabled or not at all). Randogeddon Bridge has a new build (its page and its Windows icon).

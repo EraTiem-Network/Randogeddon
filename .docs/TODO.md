@@ -44,9 +44,13 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 - [ ] **0.24.19** (in DONE.md: the Blocked check picture's routed lines, Randogeddon's mark, the cheats' switch
   "available", the spoiler log's lists fixed, Discord told at the live switch), not seen: the switch "available"
   in a browser (pressed, the tip where it can't be pressed, "nothing reachable"; its data was checked over the
-  API); the spoiler log's "Paths" after the fix ("Placements" was seen); the picture after the words' room was
+  API); the picture after the words' room was
   widened; the bridge's page served by a running bridge and the `windows-arm64.exe`'s icon; a phone and each
-  theme; a real switch posting to Discord; live with a real session's dense answer
+  theme; how the two messages look in Discord (the user's to look at); live with a real session's dense answer
+- [ ] **0.24.20** (in DONE.md: a cheat for many locations no longer holds the game server, marking text no longer
+  scrolls the page), not seen: a slot with hundreds of locations of a game with thousands (the demo's largest had
+  135) and live; Ctrl+C after marking; a phone's touch; the dialogs. Noticed while testing, not changed: a selection
+  in one part of a page stays marked while another is made in a different part (each part has its own selection)
 - [ ] **0.24.19, to decide or do by the user**: upload `logo/mark-1024.png` where wanted (the Discord server's
   icon); whether the pips' six colours should be matched exactly to Archipelago's own (they are from memory);
   whether the loading screen should show the mark too; whether very dense pictures need more than this routing
