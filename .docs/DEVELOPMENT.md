@@ -110,6 +110,23 @@ GraalVM CE 25, in `kotlin.Dockerfile` with the root `build.gradle.kts`'s setup:
   `NativeImageMetadataTest` (server and gateway) checks each type named on such a line; an answer that is a
   function's result names its type: `call.respond<GameIconIndex>(icons.list())`.
 
+## The mark
+
+Randogeddon's mark (a die falling like a meteor) is kept as SVG in `logo/`: `mark.svg` (the full form, a box of 128
+units, no ground of its own) and `mark-small.svg` (for 24 px and below: a larger die, a shorter fire);
+`icon-maskable.svg` and `icon-square.svg` put it on the app's near black for the two icons whose platforms fill or
+cut the ground themselves. Made from them, and to be made again when the mark changes: the web app's icons
+(`webApp/src/wasmJsMain/resources/icons/`: `icon.svg` is the small form, `icon-192.png` and `icon-512.png` the bare
+mark, `icon-maskable-512.png`, `apple-touch-icon.png`), `logo/mark-1024.png`, `logo/randogeddon.ico` (the small form
+at 16, 24, 32 and 48 px, the full one at 64 and 256 px, each a PNG picture) with its copy
+`bridge/winres/randogeddon.ico`, and the bridge page's copies `bridge/ui/mark.svg` and `mark-small.svg`. The web app
+draws the mark itself (`ui/Logo.kt`, the same shapes as Compose paths) and the sign-in form has it inline in
+`index.html`: a change of the mark is made in those two as well. The mark is never recoloured.
+
+The bridge's Windows builds get the icon in the image's stage `bridge`: `go run ./winres winres/randogeddon.ico
+<arch> rsrc_windows_<arch>.syso` writes a resource object into the main package, which Go links into that
+architecture's build by its name (not committed; the same command inside `bridge/` before a local Windows build).
+
 ## Versions
 
 `0.<phase>.<step>` while in development: the phase as in `TODO.md`, the step its PR. A branch builds `-SNAPSHOT`, its
@@ -124,9 +141,10 @@ files). `--dry-run` shows what it would do.
 
 Every version's PR also writes its short summary for Discord, in English and in German: a section `## <version>` in
 `discord/CHANGELOG.en.md` and in `discord/CHANGELOG.de.md` (how, at each file's head; with its heading 2000
-characters at most). The release posts each as one message into its language's forum post
-(`scripts/discord-changelog.sh <version>`, run by `publish-bridge.sh` right after it made the GitHub release;
-`--check` and `--dry-run` send nothing).
+characters at most). A release checks both before it publishes anything (`scripts/discord-changelog.sh <version>
+--check`, run by `publish-bridge.sh`); they are posted, each as one message into its language's forum post, when the
+live server is switched to the version (since 0.24.19: `scripts/discord-changelog.sh --live <version>`, run by
+`deploy.sh` after the switch's check, with every version live skipped; `--dry-run` sends nothing).
 
 ## Texts and languages
 

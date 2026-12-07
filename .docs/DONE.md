@@ -2693,6 +2693,101 @@ Discord? It should only be this one entry not more"; "in german and english, so 
   language); both languages posted (the request's address, thread, body and length as intended); a file with
   Windows line ends; one language without a post; a refusal by the stand-in for one language (the other still
   goes, exit 1); nobody answering
-- [ ] Not seen: a real post in Discord (the webhook and the two posts are the user's to make; whether Discord takes
-  `flags: 4` with a forum post's `thread_id`, and a post archived meanwhile, come from its documentation);
-  `publish-bridge.sh` with it in a real release
+- [ ] Not seen: how the two messages look in Discord (Discord took both on 2026-12-07; its headings, lists and
+  quotation marks as shown there are the user's to look at); a post archived meanwhile; `publish-bridge.sh`
+  posting by itself in a real release (held back in 0.24.18's)
+- [x] **Released on 2026-12-07** (PR #62, merge `63ab35fd`, tag `v0.24.18` signed): images published and checked
+  (tracker, gateway, minecraft, each as 0.24.18 and latest), pre-releases on the forge and on GitHub; the demo on
+  the published images came up with both sessions and no errors. Nothing was posted to Discord then: while the
+  publishing ran the user said "Note: only push to DC when updating live", so the post was held back in the
+  deploy's clone for that run (its copy of the script changed by hand, put back after). On live since 2026-12-07
+  14:05 UTC (the user: "update live, then post DC"; nobody was connected, the last player had left four minutes
+  before; dump taken, schema 31, all containers healthy, no errors, eight PopTrackers connected again). Then both
+  summaries posted by hand (`./scripts/discord-changelog.sh 0.24.18` from the deploy's clone): Discord took both,
+  the first real posts
+
+### 0.24.19 (built on 2026-12-07, by the main session with eight builders; committed and in its PR that day)
+
+*The user, 2026-12-07, on the Blocked check's picture of a full answer: "I like the tree view, we should keep that,
+but lines need do move differently. They should merge and/or branch off for the same targets -> kind of less lines.
+Then never cross panels and least lines possible. And if crossing lines they should do it clearly and not like a
+very long nearly parallel cross." Then: "Fable: Design a logo for Randogeddon ask any questions needed"; "one more
+addition for the cheat location(s): Add a button to list only the available locations"; and "one bug: Spoiler Log -
+Placements - Path. The lists are broken since the lists changed to load on scroll. Include the fix also in the
+0.24.19".*
+
+**The picture's lines.** The user's choices from mockups: right angles with rounded corners, a crossing straight
+through and a join always a rounded bend, the same shape for the tree's own short lines.
+
+- [x] The routing (`shared/.../web/BlockedPictureLines.kt`, new; `BlockedPicture.kt`): the tree's layout stays; a
+  link's `points` are a polyline of level and upright pieces. Upright pieces run on tracks in the rooms between
+  columns, level pieces pass a column on a lane where no panel or pill stands (between two, or above or below the
+  column's content: the picture moves down together where a lane runs above it); one trunk a target, its lanes
+  chosen to travel least (with a small cost a bend); forks a source; lines of different ends never on each other.
+  A room after the panels is at least 66 dp wide (56 kept free for the words "one of"/"all of", raised from 50
+  after the German "eins davon" was seen cut), a room after the pills 44 dp, each 6 dp more a further track
+- [x] The drawing (`webApp/.../manage/BlockedPictureView.kt`): corners rounded by one radius a corner (the least
+  of the lines turning there, so lines running together turn alike), all quiet lines one stroked path and the
+  shown way another (shared pieces are one line of the usual strength), one arrow head an end point, culling by
+  the polyline's bounds, the words beside a box up to 52 dp and shorter where an upright line passes close
+- [x] Tests: the six properties over every fixture in both forms and a generated answer of 958 checks (level and
+  upright pieces only; nothing through a box, panel or pill; common pieces only with a common end; one arrival a
+  box; nothing runs left; the tree's layout unchanged but for one common shift), a merge fixture, the large answer
+  laid out in under 3 s and the same each time; preview pages with the new lines (shared: 231 tests)
+- [x] Seen in the demo (headless browser): a full answer 17 items away drawn with the new lines, shared pieces as
+  one line, a hovered check's whole way lit over the rest
+- [ ] Not seen: the picture after the words' room was widened (compiled and tested, the demo built with it, the
+  picture not opened again); on live with a real session's dense answer (the user's picture of an item 38 items
+  away); a phone. In a very dense answer the rooms still fill with bundles of parallel upright lines: lines to
+  different checks each keep their own track
+
+**The mark.** The user chose from six candidates (three moods, each in our colours and in Archipelago's): "A2
+with the fire of A1 and we're good", then "You made the background black instead of transparant".
+
+- [x] The files in `logo/` (the full form, the small form for 24 px and below, the two filled icons, the large
+  transparent picture, the `.ico`), the web app's icons (192 and 512 px transparent; maskable and Apple touch on
+  near black), the README's head
+- [x] The dashboard: `ui/Logo.kt` draws the mark (full from 28 dp); left of the name in `Headline` as one row and
+  one click target, shrinking together on a narrow page; inline on the sign-in form. Seen in the demo on both
+- [x] Randogeddon Bridge: the mark in its page's head and as its tab's icon; `bridge/winres` (a generator with
+  Go's standard library, tested with the bridge) makes the Windows builds' icon in the image's stage. Seen: the
+  stage built (the bridge's and the generator's tests pass there), the icon read back from the built
+  `windows-amd64.exe` at 16, 32, 48 and 256 px; the page's head on a static copy
+- [ ] Not seen: the bridge's page served by a running bridge; the `windows-arm64.exe`'s icon; the installed app's
+  icon on a phone; the dashboard's head on a phone and in each theme. Archipelago's six colours on the pips are
+  from memory, not checked against their own page. `logo/mark-1024.png` is not uploaded anywhere (the user's to
+  do, e.g. as the Discord server's icon). On the bridge page's orange head the fire's outer edge stands out little
+
+**Cheats: only the available locations.**
+
+- [x] `CheatNames.availableLocations` and `availableUnknown` (the names request, no new route): the tracker gives
+  what the slot's count on the dashboard is made of (`SessionState.availableNow`: the pack's list where that
+  counts, else our logic's, checked ones taken out) or why it can't say; the web app's switch "available" narrows
+  the list, reloads it every 5 s while on, keeps hidden picks; texts in English and German
+- [x] Tests (tracker: 328): which list wins, every reason, old and new JSON both ways, agreement with the
+  summary's count. Seen in the demo over the API: for four slots the list's length was the dashboard's count (21,
+  36, 0, 18) and every entry an open location
+- [ ] Not seen: the switch itself in the browser (pressed, the tip where disabled, "nothing reachable"); a slot
+  counted by its pack; support's view
+
+**The spoiler log's lists.**
+
+- [x] Seen broken in the demo first: "Placements" on "Loading…" for ever, no request sent. The cause: the rows
+  were asked for only by the windowed column, which the two views compose only once the total is known. Fixed
+  with `WindowedRows.first()`, run by `rememberListing`; a windowed column also asks again by itself after a
+  failed range, and a load cut off by leaving the tab no longer blocks the list for ever
+- [x] Seen in the rebuilt demo: "Placements" lists its rows
+- [ ] Not seen: "Paths" after the fix (the same code path; my click on its tab missed twice); a failing tracker
+  (the retry every few seconds); the world dialog's tabs switched while loading
+
+**Discord at the live switch** (the user, 2026-12-07: "Note: only push to DC when updating live").
+
+- [x] `discord-changelog.sh --live <version>` (every version not posted yet a language, oldest first, the last one
+  kept in a state file), `publish-bridge.sh` only checks, `deploy.sh` posts after a release's switch passed its
+  check. Tried in WSL against a local stand-in: no state, behind by several versions, nothing new, a refusal in one
+  language, a plain post recording, a missing section. The deploy machine's state file written (0.24.18, both)
+- [ ] Not seen: a real switch posting (the first will be this version's)
+
+**Before the commit** (the user, 2026-12-07: "split commit, push, create pr"): the whole test set on the last
+state: shared 231, tracker 328, gateway 290 (one skipped), database 68, the logic process's 61, the web app
+compiles.
