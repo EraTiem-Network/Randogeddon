@@ -443,6 +443,18 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     players[slot]?.let { p -> (p.missing + p.checked).firstOrNull { locationName(it, slot) == name } }
 
   /**
+   * The IDs of the slot named [slotName]'s locations named in [names], checked or not, by name, in one pass over its
+   * locations; a name it has no location of isn't in it, and nothing is for a slot that isn't there.
+   */
+  fun locationIds(slotName: String, names: Collection<String>): Map<String, Long> {
+    val p = players.values.firstOrNull { it.name == slotName } ?: return emptyMap()
+    val wanted = names.toSet()
+    return (p.missing + p.checked)
+      .mapNotNull { id -> locationName(id, p.slot).takeIf { it in wanted }?.let { it to id } }
+      .toMap()
+  }
+
+  /**
    * The names of [slot]'s game's items, as the data package has them (the cheats' names, [cheatNames]); `null`: no such
    * slot. Empty until the data package came.
    */

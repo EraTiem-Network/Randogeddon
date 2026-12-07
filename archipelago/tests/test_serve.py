@@ -101,6 +101,15 @@ def stub_multiserver() -> types.ModuleType:
     class ClientMessageProcessor:
         commands = {}
 
+    class ServerCommandProcessor:
+        commands = {}
+
+    # As Archipelago's, cut to what is asked of it: each call kept, with the locations as given
+    multiserver.registered = []
+
+    def register_location_checks(ctx, team, slot, locations, count_activity=True):
+        multiserver.registered.append((team, slot, list(locations)))
+
     # As Archipelago's, cut to what serve.py changes: the slot's status and connection time, and what everyone is told.
     # Each looks the others up in the module at each call, as MultiServer.py does
     async def on_client_joined(ctx, client):
@@ -138,6 +147,8 @@ def stub_multiserver() -> types.ModuleType:
 
     multiserver.Context = Context
     multiserver.ClientMessageProcessor = ClientMessageProcessor
+    multiserver.ServerCommandProcessor = ServerCommandProcessor
+    multiserver.register_location_checks = register_location_checks
     multiserver.on_client_joined = on_client_joined
     multiserver.on_client_left = on_client_left
     multiserver.on_client_disconnected = on_client_disconnected
@@ -334,6 +345,34 @@ def client(socket, slot=1):
 
 # What everyone is told of a client that isn't Randogeddon's own, in order: as before
 ANNOUNCED = ["Join", "TagsChanged", "Chat", "Part"]
+
+
+class SendLocationsTest(unittest.TestCase):
+    """The console's /send_locations: several of a slot's locations checked in one go, by their IDs."""
+
+    def setUp(self):
+        MULTISERVER.registered.clear()
+
+    def run_command(self, *words) -> tuple:
+        """The command with [words] on a console whose players are Locks (slot 1) and Bob (slot 2): what it returned
+        and printed."""
+        printed = []
+        processor = types.SimpleNamespace(
+            ctx=types.SimpleNamespace(player_name_lookup={"Locks": (0, 1), "Bob": (0, 2)}), output=printed.append)
+        command = MULTISERVER.ServerCommandProcessor.commands["send_locations"]
+        return command(processor, *words), printed
+
+    def test_every_location_goes_in_one_call(self):
+        self.assertEqual((True, []), self.run_command("Bob", "7001", "7002", "7003"))
+        self.assertEqual([(0, 2, [7001, 7002, 7003])], MULTISERVER.registered)
+
+    def test_an_unknown_player_no_ids_or_a_word_that_isnt_an_id_check_nothing(self):
+        for words in (("Nobody", "7001"), ("Bob",), ("Bob", "7001", "Chest"), ()):
+            with self.subTest(words=words):
+                done, printed = self.run_command(*words)
+                self.assertFalse(done)
+                self.assertEqual(1, len(printed))
+        self.assertEqual([], MULTISERVER.registered)
 
 
 class OwnConnectionTest(unittest.TestCase):

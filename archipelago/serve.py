@@ -27,6 +27,13 @@ which connects without a path). MultiServer tells the clients nothing of one of 
 tags (its log still has it, marked as not sent); everything else it does for them is as for any client (the slot's
 client status, its connection time). A connection whose path can't be read is announced, as every other one.
 
+The console has one command of Randogeddon's own, `/send_locations <player> <location ID> ...`: several of a slot's
+locations checked at once, as Archipelago's `/send_location` checks one (the cheats for several locations send it).
+Archipelago's command looks the name up by its likeness to every location name of the game, which takes about half a
+second where a game has many thousands of them, and the console runs the lines waiting for it one after the other
+without letting the server do anything else in between: hundreds of them in a row held the server for minutes, and
+every client's connection timed out. By IDs and in one go, the server is held for a moment.
+
 Everything else is plain MultiServer: the arguments are passed through unchanged.
 """
 import asyncio
@@ -357,11 +364,42 @@ def quietly(original):
     return wrapped
 
 
+# Depends on (Archipelago 0.6.8): register_location_checks(ctx, team, slot, locations), a function of the module,
+# checking every one of [locations] the slot has and hasn't checked yet in one go (each item sent and logged, what
+# everyone is told in parts of 140, one RoomUpdate, the hints rechecked once, the save marked to be written) and
+# leaving IDs the slot doesn't have alone; Context.player_name_lookup (a slot's name to its team and slot); the
+# processor's ctx and output(text).
+def send_locations(self, player_name: str = "", *location_ids: str) -> bool:
+    """Checks several of a player's locations at once, as though they checked them, by their IDs"""
+    found = self.ctx.player_name_lookup.get(player_name)
+    if found is None:
+        self.output(f"No player is named {player_name!r}.")
+        return False
+    if not location_ids:
+        self.output("No location IDs were given.")
+        return False
+    if not all(word.isdigit() for word in location_ids):
+        self.output("Location IDs are numbers: nothing was checked.")
+        return False
+    team, slot = found
+    MultiServer.register_location_checks(self.ctx, team, slot, [int(word) for word in location_ids])
+    return True
+
+
+def install_commands() -> None:
+    """The console's commands of Randogeddon's own (see the module's description)."""
+    # Depends on (Archipelago 0.6.8): ServerCommandProcessor.commands, the dict its CommandMeta fills from the _cmd_
+    # methods, looked up at each console line; a command called as command(processor, *words), the line split as a
+    # shell splits it.
+    MultiServer.ServerCommandProcessor.commands["send_locations"] = send_locations
+
+
 def install() -> None:
     """
-    MultiServer with the save's handling, the passwords, the hint switches and nothing told of Randogeddon's own
-    connections (see the module's description).
+    MultiServer with the save's handling, the passwords, the hint switches, nothing told of Randogeddon's own
+    connections and the console's commands of its own (see the module's description).
     """
+    install_commands()
     MultiServer.Context.init_save = init_save
     MultiServer.Context.set_save = set_save
     MultiServer.Context.get_save = get_save

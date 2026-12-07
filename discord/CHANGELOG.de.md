@@ -11,6 +11,11 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.24.20
+**Behoben**
+- Cheats: Hunderte Orte auf einmal zu checken, friert den Spielserver nicht mehr ein. Sie gehen jetzt in wenigen Befehlen statt einzeln an ihn, also fliegt niemand raus und der Live-Feed zeigt, was sie verschickt haben.
+- Text markieren lässt die Seite nicht mehr springen: in der Verwaltung, im Spoiler-Log und überall sonst.
+
 ## 0.24.19
 **Randogeddon hat ein Logo**
 - Ein Würfel, der wie ein Meteor fällt: im Kopf des Dashboards, auf der Anmeldeseite, als Icon der App und des Browser-Tabs und in Randogeddon Bridge (auf ihrer Seite und als Icon des Windows-Programms).

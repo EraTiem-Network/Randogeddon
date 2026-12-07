@@ -19,6 +19,8 @@ import tempfile
 import zlib
 
 AP_HOME = os.environ.get("AP_HOME", "")
+# The repository's archipelago/ (serve.py), found before the release's directory becomes the working one
+OWN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 if not os.path.isfile(os.path.join(AP_HOME, "MultiServer.py")):
     sys.exit("AP_HOME must be the directory of an Archipelago release (MultiServer.py in it)")
 os.chdir(AP_HOME)
@@ -158,6 +160,24 @@ async def probe(save_path):
     # 8. and the receiver, connecting later, is sent what was queued: its items are in the list a Connect reads
     check([i.item for i in MultiServer.get_received_items(again, 0, BOB, True)] == [ITEM, OTHER_ITEM],
           "the receiver's queue, read as a connecting client reads it, holds both items in order")
+
+    # 9. serve.py's /send_locations (the cheats for several locations): both of the slot's locations in one command,
+    # by their IDs, on Archipelago's own console
+    sys.path.insert(0, OWN)
+    import serve
+    serve.install_commands()
+    several = new_context()
+    printed = console(several, f'/send_locations "Locks" {KEY_LOCATION} {OTHER_LOCATION}')
+    check(printed == "", f"/send_locations prints nothing when it checks (printed: {printed!r})")
+    check(several.location_checks[0, LOCKS] == {KEY_LOCATION, OTHER_LOCATION},
+          "/send_locations checks both locations with one command")
+    check([i.item for i in bobs_items(several)] == [ITEM, OTHER_ITEM], "/send_locations sends both items to their receiver")
+    console(several, f"/send_locations Locks {KEY_LOCATION} 123456")
+    check(len(bobs_items(several)) == 2, "/send_locations sends nothing again for a checked location or an ID the slot lacks")
+    for line in (f"/send_locations Nobody {KEY_LOCATION}", "/send_locations Locks", "/send_locations Locks Key"):
+        fresh = new_context()
+        printed = console(fresh, line)
+        check(printed != "" and not fresh.location_checks[0, LOCKS], f"{line!r} checks nothing and prints why: {printed!r}")
 
 
 with tempfile.TemporaryDirectory() as tmp:

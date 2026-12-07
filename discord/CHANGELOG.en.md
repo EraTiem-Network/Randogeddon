@@ -10,6 +10,11 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.24.20
+**Fixed**
+- Cheats: checking hundreds of locations at once no longer freezes the game server. They now go to it in a few commands instead of one each, so nobody gets disconnected and the live feed shows what they sent.
+- Marking text no longer makes the page jump: in the Session-Management panel, the spoiler log and everywhere else.
+
 ## 0.24.19
 **Randogeddon has a logo**
 - A die falling like a meteor: in the dashboard's head, on the sign-in page, as the icon of the app and of the browser tab, and in Randogeddon Bridge (on its page and as the icon of its Windows program).

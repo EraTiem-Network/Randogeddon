@@ -2777,8 +2777,8 @@ with the fire of A1 and we're good", then "You made the background black instead
   with `WindowedRows.first()`, run by `rememberListing`; a windowed column also asks again by itself after a
   failed range, and a load cut off by leaving the tab no longer blocks the list for ever
 - [x] Seen in the rebuilt demo: "Placements" lists its rows
-- [ ] Not seen: "Paths" after the fix (the same code path; my click on its tab missed twice); a failing tracker
-  (the retry every few seconds); the world dialog's tabs switched while loading
+- [x] Seen later (2026-12-07, the demo on the published 0.24.19 images): "Paths" lists its rows too
+- [ ] Not seen: a failing tracker (the retry every few seconds); the world dialog's tabs switched while loading
 
 **Discord at the live switch** (the user, 2026-12-07: "Note: only push to DC when updating live").
 
@@ -2786,8 +2786,54 @@ with the fire of A1 and we're good", then "You made the background black instead
   kept in a state file), `publish-bridge.sh` only checks, `deploy.sh` posts after a release's switch passed its
   check. Tried in WSL against a local stand-in: no state, behind by several versions, nothing new, a refusal in one
   language, a plain post recording, a missing section. The deploy machine's state file written (0.24.18, both)
-- [ ] Not seen: a real switch posting (the first will be this version's)
+- [x] Seen at this version's live switch: it posted both summaries by itself ("posted the changelog of 0.24.19
+  into its forum post" for de and en), the state file says 0.24.19 for both
 
 **Before the commit** (the user, 2026-12-07: "split commit, push, create pr"): the whole test set on the last
 state: shared 231, tracker 328, gateway 290 (one skipped), database 68, the logic process's 61, the web app
 compiles.
+
+### 0.24.20 (built on 2026-12-07; not committed yet)
+
+*The user, 2026-12-07, on live with 0.24.19: "We had to release 425 checks and used the new machanic. It worked, but
+the server was hardstack and nothing was logged in live feed. only the cheat itself. and clients got diconnected.
+Can you analyse and fix what happend?" (looked into in a session of its own); and "for some reason if I try to mark
+text the page is always scrolling up", then: in the Session-Management panel and the spoiler log, "drag, then
+jumps/scrolls when clicking in. and marking is just buggy in general."*
+
+**A cheat for many locations held the game server.**
+
+- [x] The cause, from live's logs: the cheat's 425 `/send_location` lines reached the game server's console within
+  one second (19:19:43 UTC); each looks its name up by likeness to every location name of the game (about 0.5 s
+  for that game's thousands), and MultiServer's console runs waiting lines back to back: no pings answered from
+  19:19:44 to about 19:23, every client and the tracker's own connection timed out ("Ping timeout" at 19:21:12),
+  so the feed missed the sends; at 19:23 the server flushed what it had queued to the closed connections (about
+  30000 log lines of send errors). The checks themselves were all made
+- [x] The fix: `archipelago/serve.py`'s console command `/send_locations <slot> <ID> ...` (all in one
+  `register_location_checks`, by number); the tracker sends a cheat's locations by ID, at most 200 a line, one line
+  a world (`LOCATIONS_A_COMMAND`, `locationsCommand`, `SessionState.locationIds`); a name it can't place still goes
+  alone by name; a single location and items unchanged
+- [x] Tests: tracker 330 (grouping by world and the split at 200, a refused line keeping the parts before it, the
+  ID lookup), `test_serve.py` and the probe against Archipelago 0.6.8's own MultiServer in the gateway's image
+  (both locations in one line, nothing sent twice, bad input checks nothing)
+- [x] Seen in the demo built from the working tree: one cheat for all 135 open locations of a slot answered in
+  14 ms, all checked, one `/send_locations` line in the gateway's log, no ping timeouts, no errors, the tracker's
+  connection kept
+- [ ] Not seen: a slot with hundreds of locations of a game with thousands (the demo's largest had 135); on live
+
+**Marking text scrolled the page.**
+
+- [x] Reproduced in the demo: in the Session-Management panel, scrolled to the middle, one click on a line of text
+  scrolled the page by exactly the click's height (the pressed line went to the window's top), a press to drag
+  again (to the page's end). On the dashboard's main page nothing moved (its parts are small and in view)
+- [x] First tried: a node in `Selectable` dropping only a request for its whole area (the focus its
+  `SelectionContainer` takes on a press): the page still jumped, so the request is another one (an area from the
+  pressed point down, the selection's own)
+- [x] The fix (`webApp/.../ui/Page.kt`): `Selectable` keeps whether a pointer is pressed in it and when it was let
+  go; its `KeepPageStillNode` (a `BringIntoViewModifierNode`) drops every request to be shown while pressed and
+  for 500 ms after, and passes every other one on
+- [x] Seen in the demo built from the working tree: in the panel a click, a drag across a line, a drag upward over
+  several lines and a drag inside the server's log mark exactly what the mouse crossed and the page doesn't move,
+  also seconds after; the same in the spoiler log's placements; Tab still scrolls the page down to a focused field
+- [ ] Not seen: Ctrl+C after marking (the headless browser has no clipboard to read); a phone's touch; the
+  dialogs. Noticed, not changed: a selection in one part stays marked while another is made in a different part

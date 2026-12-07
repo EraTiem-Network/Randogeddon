@@ -111,6 +111,9 @@ class BlockedStepTest {
     assertEquals(10L, s.locationId(1, "Chest A"))
     assertNull(s.locationId(1, "Attic"))
     assertNull(s.locationId(9, "Boss"))
+    // Several at once, by the slot's name: checked or not, a name it has none of left out
+    assertEquals(mapOf("Chest B" to 11L, "Chest A" to 10L), s.locationIds("Alice-HK", listOf("Chest B", "Chest A", "Attic")))
+    assertEquals(emptyMap(), s.locationIds("Nobody", listOf("Boss")))
   }
 
   @Test

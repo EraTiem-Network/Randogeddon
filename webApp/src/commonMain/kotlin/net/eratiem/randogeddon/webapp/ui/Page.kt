@@ -24,9 +24,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusProperties
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.requireLayoutCoordinates
+import androidx.compose.ui.relocation.BringIntoViewModifierNode
+// The ancestor's request, named apart from the node's own bringIntoView it is called from
+import androidx.compose.ui.relocation.bringIntoView as askAncestorToBringIntoView
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import kotlinx.coroutines.delay
@@ -71,10 +78,15 @@ fun PageFrame(spacing: Dp, content: @Composable ColumnScope.(maxWidth: Dp, conte
 /** A selection this soon after a press takes the focus (for Ctrl+C); later, Tab passes the selection by. */
 private const val SELECTION_FOCUS_MS = 2_000L
 
-/** Whether a selection has the focus, and when the pointer last pressed in it; not states: nothing is drawn from them. */
+/**
+ * Whether a selection has the focus, when the pointer last pressed in it, whether a pointer is pressed in it now and
+ * when the last one was let go; not states: nothing is drawn from them.
+ */
 private class SelectionFocus {
   var focused = false
   var pressedAt = 0L
+  var pressed = false
+  var releasedAt = 0L
 }
 
 /**
@@ -82,7 +94,8 @@ private class SelectionFocus {
  * panels around it (a [Selectable] inside another has its own selection, which the outer one passes by). [Section],
  * [Panel], [DialogCard], [TwoColumns], [Mono] and [LogView] bring their own; wrap what stands outside them (a header
  * card, a banner) in one. Unlike a plain [SelectionContainer], it isn't a stop of its own for Tab: it takes the focus
- * only when a selection begins in it, so Ctrl+C copies it.
+ * only when a selection begins in it, so Ctrl+C copies it. Pressing and marking text in it doesn't scroll the page
+ * ([KeepPageStillNode]).
  */
 @Composable
 fun Selectable(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
@@ -94,12 +107,72 @@ fun Selectable(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
         awaitEachGesture {
           awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
           state.pressedAt = Platform.now()
+          state.pressed = true
+          try {
+            // Until every pointer is up; only looked at, nothing consumed
+            do {
+              val event = awaitPointerEvent(PointerEventPass.Initial)
+            } while (event.changes.any { it.pressed })
+          } finally {
+            // Also when the gesture is cancelled: a press never stays on
+            state.pressed = false
+            state.releasedAt = Platform.now()
+          }
         }
       }
       .onFocusChanged { state.focused = it.isFocused }
       .focusProperties { canFocus = state.focused || Platform.now() - state.pressedAt < SELECTION_FOCUS_MS }
+      .then(KeepPageStill(state))
   }
   SelectionContainer(modifier.then(pointerOnly), content = content)
+}
+
+/**
+ * How long (ms) after the last pointer is let go a [Selectable] still keeps the page still: the selection's own
+ * requests to be shown come on the press, while dragging and on the release, and the focus it takes on a press asks
+ * too; some of them arrive a moment after the release.
+ */
+private const val PRESS_QUIET_MS = 500L
+
+/** Puts a [KeepPageStillNode] reading [state] around a [Selectable]'s [SelectionContainer]; equal for one [state]. */
+private class KeepPageStill(private val state: SelectionFocus) : ModifierNodeElement<KeepPageStillNode>() {
+  override fun create() = KeepPageStillNode(state)
+
+  override fun update(node: KeepPageStillNode) {
+    node.state = state
+  }
+
+  override fun equals(other: Any?) = other is KeepPageStill && other.state === state
+
+  override fun hashCode() = state.hashCode()
+}
+
+/**
+ * Drops every request to bring something into view that reaches it while a pointer is pressed in its [Selectable] or
+ * within [PRESS_QUIET_MS] after the last one is let go, and passes every other request on to the parts around it,
+ * mapped to this node's coordinates. Pressing text makes the selection (and the focus the [SelectionContainer] takes)
+ * ask to be shown, for an area that starts at the pressed point and may reach far below; in a part taller than the
+ * window (a section, a panel, a log, the page's own outer selection), the page's column then scrolls that area's top
+ * edge to the window's top, so the page jumps and the text under the pointer moves away while it is being marked.
+ * Requests without a press still pass: a button or text field that Tab focuses, a lazy list's items, code that asks for
+ * a row. An outer [Selectable] sees the same press, so it drops what an inner one passes up during it. The cost: a
+ * selection dragged past the window's edge doesn't scroll the page by itself (the wheel still scrolls while dragging).
+ */
+private class KeepPageStillNode(var state: SelectionFocus) : Modifier.Node(), BringIntoViewModifierNode {
+  override suspend fun bringIntoView(childCoordinates: LayoutCoordinates, boundsProvider: () -> Rect?) {
+    if (state.pressed || Platform.now() - state.releasedAt < PRESS_QUIET_MS) return
+    // Mapped again on every call: the parent may ask later, after the child moved
+    askAncestorToBringIntoView { rectHere(childCoordinates, boundsProvider) }
+  }
+
+  /** The child's requested area (all of the child if it names none) in this node's coordinates; null once detached. */
+  private fun rectHere(child: LayoutCoordinates, boundsProvider: () -> Rect?): Rect? {
+    if (!isAttached || !child.isAttached) return null
+    val here = requireLayoutCoordinates()
+    if (!here.isAttached) return null
+    val rect = boundsProvider() ?: Rect(0f, 0f, child.size.width.toFloat(), child.size.height.toFloat())
+    return rect.translate(here.localBoundingBoxOf(child, clipBounds = false).topLeft)
+  }
 }
 
 /**
