@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import net.eratiem.randogeddon.shared.ApiJson
@@ -40,14 +41,21 @@ import net.eratiem.randogeddon.shared.BlockedBy
 import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedState
 import net.eratiem.randogeddon.shared.BlockedStep
+import net.eratiem.randogeddon.shared.BlockedWorking
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.CheatNames
+import net.eratiem.randogeddon.shared.CheatPick
 import net.eratiem.randogeddon.shared.CheatRequest
 import net.eratiem.randogeddon.shared.LogicStatus
+import net.eratiem.randogeddon.shared.MAX_CHEAT_PICKS
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.web.BlockedLine
 import net.eratiem.randogeddon.shared.web.BlockedLineKind
+import net.eratiem.randogeddon.shared.web.MAX_BLOCKED_LINES
+import net.eratiem.randogeddon.shared.web.MAX_BLOCKED_LINES_FULL
+import net.eratiem.randogeddon.shared.web.MAX_PICTURE_BOXES
+import net.eratiem.randogeddon.shared.web.MAX_PICTURE_BOXES_FULL
 import net.eratiem.randogeddon.shared.web.PictureCheck
 import net.eratiem.randogeddon.shared.web.blockedItemLines
 import net.eratiem.randogeddon.shared.web.blockedItemPicture
@@ -57,6 +65,7 @@ import net.eratiem.randogeddon.shared.web.blockedPicture
 import net.eratiem.randogeddon.shared.web.blockedSummaryText
 import net.eratiem.randogeddon.webapp.api.AdminCache
 import net.eratiem.randogeddon.webapp.api.Answer
+import net.eratiem.randogeddon.webapp.api.BlockedAnswer
 import net.eratiem.randogeddon.webapp.api.call
 import net.eratiem.randogeddon.webapp.api.load
 import net.eratiem.randogeddon.webapp.api.pollWait
@@ -80,6 +89,7 @@ import net.eratiem.randogeddon.webapp.ui.SearchableSelect
 import net.eratiem.randogeddon.webapp.ui.Section
 import net.eratiem.randogeddon.webapp.ui.Selectable
 import net.eratiem.randogeddon.webapp.ui.Txt
+import net.eratiem.randogeddon.webapp.ui.WindowedColumn
 import net.eratiem.randogeddon.webapp.ui.Working
 import net.eratiem.randogeddon.webapp.ui.card
 
@@ -94,6 +104,18 @@ private const val WHAT_KEY = "ap-blocked-what"
 
 /** Whether the answer is drawn as text rather than as the picture, remembered in this browser. */
 private const val VIEW_KEY = "ap-blocked-view"
+
+/** Whether the next lookup is resolved fully, remembered in this browser. */
+private const val FULL_KEY = "ap-blocked-full"
+
+/** How often a lookup resolved fully is asked again while the tracker works it out (`202`, [BlockedWorking]). */
+private const val FULL_ASK_MS = 2_000L
+
+/** The most a lookup resolved fully takes (s), shown until the tracker's first [BlockedWorking] says it. */
+private const val FULL_MOST_SECONDS = 300
+
+/** The text chain's frame in the card at its tallest: a longer chain is scrolled in it (only its rows shown are drawn). */
+private val TEXT_MOST = 600.dp
 
 /** How often the section reads the session's slots and whether its logic runs (its dashboard's state: seldom). */
 private const val ASK_STATE_MS = 15_000L
@@ -129,8 +151,39 @@ private const val RELEASE_NAMED = 8
 private const val RELEASE_SEEN_TRIES = 15
 private const val RELEASE_SEEN_MS = 400L
 
+/** [seconds] as minutes and seconds, "1:20": how long a full lookup has run and may run. */
+private fun minutes(seconds: Int): String {
+  val s = seconds.coerceAtLeast(0)
+  return "${s / 60}:${(s % 60).toString().padStart(2, '0')}"
+}
+
 /** Where the question before a release stands: in the card under the picture's line, or in the dialog over the window. */
 private enum class ReleaseQuestion { CARD, WINDOW }
+
+/**
+ * [question] asked until it has the chain or a refusal: a lookup resolved fully is answered with a [BlockedWorking]
+ * while the tracker works it out (given to [working]), and asked again every [FULL_ASK_MS] while [still] holds; `null`:
+ * given up (another slot, check or item chosen meanwhile). A normal lookup has its chain or refusal at the first answer.
+ */
+private suspend fun <T> untilAnswered(
+  question: suspend () -> Answer<BlockedAnswer<T>>,
+  still: () -> Boolean,
+  working: (BlockedWorking) -> Unit,
+): Answer<T>? {
+  while (true) {
+    val answer = question()
+    if (!still()) return null
+    when (answer) {
+      is Answer.Failed -> return answer
+      is Answer.Ok -> when (val value = answer.value) {
+        is BlockedAnswer.Done -> return Answer.Ok(value.value)
+        is BlockedAnswer.Working -> working(value.working)
+      }
+    }
+    delay(FULL_ASK_MS)
+    if (!still()) return null
+  }
+}
 
 /**
  * What blocks a check of running session [id], for its Session-Managers, its support ([support]: their routes for the
@@ -159,6 +212,21 @@ private enum class ReleaseQuestion { CARD, WINDOW }
  * ([CheatRequest.number]): the picture knows it by the name the dashboard shows (an alias perhaps), the server takes the
  * name the game server knows from the number. A line says how it went (it stays until another slot, check or item
  * is chosen), and the lookup is asked again with the picture kept meanwhile and its size kept for that answer.
+ *
+ * Since 0.24.18 a third tick ("resolve fully", remembered, counting at the next lookup) asks for the chain followed to
+ * every end, which the tracker works out for up to five minutes: its route answers `202` with a [BlockedWorking] until
+ * it has the chain, so the same question is asked again every [FULL_ASK_MS] ([untilAnswered]) with the time it has run
+ * on the asking line, until the chain or a refusal comes or another slot, check or item is chosen (then the asking stops
+ * at once; the tracker's work goes on). The answer remembers how it was asked: one asked fully is drawn with
+ * [MAX_PICTURE_BOXES_FULL] boxes and [MAX_BLOCKED_LINES_FULL] lines, and the lookup after a release asks the same way. A
+ * check stands once in every answer: the text chain says "followed above" ([BlockedLineKind.AGAIN]) where it comes to
+ * one again, the picture draws one box a check with every line to it. The text chain is a windowed list
+ * ([WindowedColumn]): only its rows shown are drawn.
+ *
+ * Since 0.24.18 the kept checks are released in one cheat ([CheatRequest.picks], a [CheatPick] a check with its slot by
+ * its number), logged once and shown once in the live feed, instead of one cheat each: the tracker looks at all of them
+ * first and refuses the whole cheat if one can't be checked (more than [MAX_CHEAT_PICKS], rare, go in several). The line
+ * says how many were released, or the refusal's words.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -178,7 +246,15 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
   // Drawn again from the answer at hand when it changes, without asking again
   var everyWay by remember { mutableStateOf(Platform.loadSetting(EVERY_WAY_KEY) == "true") }
   var asText by remember { mutableStateOf(Platform.loadSetting(VIEW_KEY) == "text") }
+  // Counts at the next lookup, as the checks' names do
+  var full by remember { mutableStateOf(Platform.loadSetting(FULL_KEY) == "true") }
   var asking by remember(id) { mutableStateOf(false) }
+  // The lookup asked: whether resolved fully, how long the tracker has worked it out (`null`: no word yet), its job
+  var askingFully by remember(id) { mutableStateOf(false) }
+  var working by remember(id) { mutableStateOf<BlockedWorking?>(null) }
+  var lookupJob by remember(id) { mutableStateOf<Job?>(null) }
+  // Whether the answer at hand was asked fully: how much of it is drawn, how it is asked again after a release
+  var answeredFully by remember(id) { mutableStateOf(false) }
   var confirming by remember(id) { mutableStateOf(false) }
   var result by remember(id) { mutableStateOf<BlockedStep?>(null) }
   var itemResult by remember(id) { mutableStateOf<BlockedItemStep?>(null) }
@@ -239,57 +315,64 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
     if (location != null && open?.contains(location) != true) location = null
   }
 
-  // [keep]: asked again after a release: the answer at hand stays until the new one comes, which keeps the size
-  fun lookUp(keep: Boolean = false) {
+  // [keep]: asked again after a release: the answer at hand stays until the new one comes, which keeps the size.
+  // [fully]: resolved fully (the tick's; after a release the way the answer at hand was asked)
+  fun lookUp(keep: Boolean = false, fully: Boolean = full) {
     val s = slot ?: return
     val l = location
     val i = item
     if (if (byItem) i == null else l == null) return
     asking = true
+    askingFully = fully
+    working = null
     problem = null
     if (!keep) {
       result = null
       itemResult = null
     }
+    val repository = cache.repository(id)
+    val names = withNames
     if (i != null && byItem) {
-      scope.launch {
-        val answer = cache.repository(id).blockedItem(s, i, withNames)
+      lookupJob = scope.launch {
         // Only for the item still picked: another one picked meanwhile shows nothing of this one
-        if (slot == s && byItem && item == i) {
-          when (answer) {
-            is Answer.Ok -> {
-              // Only a changed answer moves the size's effect below, which takes the flag back
-              if (keep && answer.value != itemResult) keepSize = true
-              itemResult = answer.value
-              pins = emptySet()
-            }
-            is Answer.Failed -> problem = answer.message
+        val answer = untilAnswered({ repository.blockedItem(s, i, names, fully) }, { slot == s && byItem && item == i }) { working = it }
+        when (answer) {
+          is Answer.Ok -> {
+            // Only a changed answer moves the size's effect below, which takes the flag back
+            if (keep && answer.value != itemResult) keepSize = true
+            itemResult = answer.value
+            answeredFully = fully
+            pins = emptySet()
           }
+          is Answer.Failed -> problem = answer.message
+          null -> {}
         }
         asking = false
+        working = null
       }
       return
     }
     if (l == null) return
-    scope.launch {
-      val answer = cache.repository(id).blocked(s, l, withNames)
+    lookupJob = scope.launch {
       // Only for the check still picked: another one picked meanwhile shows nothing of this one
-      if (slot == s && !byItem && location == l) {
-        when (answer) {
-          is Answer.Ok -> {
-            if (keep && answer.value != result) keepSize = true
-            result = answer.value
-            pins = emptySet()
-          }
-          is Answer.Failed -> problem = answer.message
+      val answer = untilAnswered({ repository.blocked(s, l, names, fully) }, { slot == s && !byItem && location == l }) { working = it }
+      when (answer) {
+        is Answer.Ok -> {
+          if (keep && answer.value != result) keepSize = true
+          result = answer.value
+          answeredFully = fully
+          pins = emptySet()
         }
+        is Answer.Failed -> problem = answer.message
+        null -> {}
       }
       asking = false
+      working = null
     }
   }
 
-  // The kept checks released one after the other, by the cheat that checks a location on the viewer's path; stopped at
-  // the first failure. Then the lookup at hand is asked again
+  // The kept checks released in one cheat that checks locations on the viewer's path (as many as it takes at most in
+  // each; more than that, rare, in several, stopped at the first refusal). Then the lookup at hand is asked again
   fun release(checks: List<PictureCheck>) {
     releaseQuestion = null
     releasing = true
@@ -297,20 +380,25 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
     val path = if (support) "api/sessions/$id/support" else "api/sessions/$id/manage/cheat"
     scope.launch {
       var done = 0
-      var failed: Pair<PictureCheck, String>? = null
-      for (check in checks) {
-        // The slot by its number: the server names it as the game server knows it
-        val request = CheatRequest(CheatAction.LOCATION, slot = check.slotName, value = check.check, number = check.slot)
+      var refused: String? = null
+      for (part in checks.chunked(MAX_CHEAT_PICKS)) {
+        // Each check's slot by its number: the server names it as the game server knows it
+        val first = part.first()
+        val request = CheatRequest(
+          CheatAction.LOCATION, slot = first.slotName, number = first.slot,
+          picks = part.map { CheatPick(value = it.check, slot = it.slotName, number = it.slot) },
+        )
         when (val answer = call("POST", path, ApiJson.encodeToString(CheatRequest.serializer(), request)) { }) {
-          is Answer.Ok -> done++
+          is Answer.Ok -> done += part.size
+          // None of this part released (or, the game server stopping on the way, those its words name)
           is Answer.Failed -> {
-            failed = check to answer.message
+            refused = answer.message
             break
           }
         }
       }
-      releaseOutcome = failed?.let { (check, message) ->
-        false to t.blockedReleaseFailed(done, checks.size, check.slotName, check.check, message)
+      releaseOutcome = refused?.let { message ->
+        false to ((if (done > 0) t.blockedReleased(done) + " " else "") + t.blockedReleaseRefused(checks.size - done, message))
       } ?: (true to t.blockedReleased(done))
       // Asked again only once the tracker knows the last one released as checked (or after a few seconds): asked at
       // once, the answer would still be the one from before
@@ -322,7 +410,8 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
         }
       }
       releasing = false
-      lookUp(keep = true)
+      // Asked the way the answer at hand was asked
+      lookUp(keep = true, fully = answeredFully)
     }
   }
 
@@ -330,15 +419,29 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
   fun chosen() {
     releaseOutcome = null
   }
-  // Another slot, question, check or item: the chain (or the failure) of the one before goes
+  // Another slot, question, check or item: the chain (or the failure) of the one before goes. A lookup resolved fully
+  // that is still asked for stops being asked at once (the tracker's work goes on; a normal one's answer is left out
+  // when it comes)
   LaunchedEffect(slot, byItem, location, item) {
+    if (asking && askingFully) {
+      lookupJob?.cancel()
+      asking = false
+      working = null
+    }
     result = null
     itemResult = null
     problem = null
   }
-  // The picture of the answer at hand, in the form chosen
-  val picture = remember(result, itemResult, everyWay) {
-    result?.let { blockedPicture(it, everyWay) } ?: itemResult?.let { blockedItemPicture(it, everyWay) }
+  // The picture of the answer at hand, in the form chosen; one asked fully with more boxes
+  val picture = remember(result, itemResult, everyWay, answeredFully) {
+    val most = if (answeredFully) MAX_PICTURE_BOXES_FULL else MAX_PICTURE_BOXES
+    result?.let { blockedPicture(it, all = everyWay, max = most) } ?: itemResult?.let { blockedItemPicture(it, all = everyWay, max = most) }
+  }
+  // Its lines and its summary in the words of a check's or an item's; one asked fully with more lines
+  val answered = remember(result, itemResult, everyWay, answeredFully, t) {
+    val most = if (answeredFully) MAX_BLOCKED_LINES_FULL else MAX_BLOCKED_LINES
+    result?.let { blockedLines(it, all = everyWay, max = most) to blockedSummaryText(it, t) }
+      ?: itemResult?.let { blockedItemLines(it, all = everyWay, max = most) to blockedItemSummaryText(it, t) }
   }
   // The picture's size, as the map's: its place in the card, over the whole window, or in full screen (left when the
   // section goes)
@@ -410,6 +513,10 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
             everyWay = it
             Platform.saveSetting(EVERY_WAY_KEY, if (it) "true" else null)
           }
+          Check(t.blockedFull, full, tip = t.blockedFullTip) {
+            full = it
+            Platform.saveSetting(FULL_KEY, if (it) "true" else null)
+          }
         }
       }
       // The first lookup of the session asks first
@@ -456,26 +563,27 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
           onYes = { confirming = false; BlockedConsent.give(id); lookUp() }, onCancel = { confirming = false },
         )
       }
-      if (asking) {
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-          Working(p.accent)
-          Txt(t.blockedAsking, size = 12.5.sp, color = p.muted)
+      // While the lookup is asked: resolved fully with the time the tracker has worked it out ("1:20 of at most 5:00")
+      val askingLine: @Composable () -> Unit = {
+        if (asking) {
+          Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Working(p.accent)
+            val words = if (askingFully) t.blockedAskingFully(minutes(working?.seconds ?: 0), minutes(working?.most ?: FULL_MOST_SECONDS))
+            else t.blockedAsking
+            Txt(words, size = 12.5.sp, color = p.muted)
+          }
         }
       }
+      askingLine()
       problem?.let { Txt(it, size = 12.5.sp, color = p.trap) }
       // How the last release went, as the cheats say it
       val released: @Composable () -> Unit = {
         releaseOutcome?.let { (ok, text) -> Txt(text, size = 12.5.sp, color = if (ok) p.ok else p.trap) }
       }
       released()
-      // The answer at hand: its lines and its summary in the words of a check's or an item's
+      // The answer at hand: its lines and its summary ([answered])
       val checkAnswer = result
       val itemAnswer = itemResult
-      val answered = when {
-        checkAnswer != null -> blockedLines(checkAnswer, all = everyWay) to blockedSummaryText(checkAnswer, t)
-        itemAnswer != null -> blockedItemLines(itemAnswer, all = everyWay) to blockedItemSummaryText(itemAnswer, t)
-        else -> null
-      }
       if (picture != null && answered != null) {
         val (lines, summary) = answered
         // The kept checks released: the button with their count (coloured as the cheats' send button is for the same
@@ -516,7 +624,8 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
         }
         if (!asText) releaseConfirm(ReleaseQuestion.CARD)
         if (asText) {
-          Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { lines.forEach { BlockedRow(it) } }
+          // A windowed list (one asked fully has up to MAX_BLOCKED_LINES_FULL lines): only the rows shown are drawn
+          WindowedColumn(lines, maxHeight = TEXT_MOST) { Box(Modifier.padding(vertical = 2.dp)) { BlockedRow(it) } }
         } else {
           // An item's own line above its picture (the picture starts at its pill)
           if (itemAnswer != null) lines.firstOrNull()?.let { BlockedRow(it) }
@@ -547,12 +656,7 @@ fun BlockedSection(id: String, cache: AdminCache, support: Boolean = false) {
                   // A release's question under the heading (the dialog stays), how it went, the lookup asked again
                   releaseConfirm(ReleaseQuestion.WINDOW)
                   released()
-                  if (asking) {
-                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                      Working(p.accent)
-                      Txt(t.blockedAsking, size = 12.5.sp, color = p.muted)
-                    }
-                  }
+                  askingLine()
                   Box(Modifier.weight(1f).fillMaxWidth()) { BlockedPictureView(picture, pins, fill = true) { pins = it } }
                   if (picture.cut) Txt(t.blockedCut, size = 12.5.sp, color = p.muted)
                   Txt(summary, size = 13.sp, weight = FontWeight.SemiBold)
@@ -628,6 +732,8 @@ private fun BlockedRow(line: BlockedLine) {
         BlockedLineKind.OTHER_ITEMS -> Words(t.blockedOtherItems(line.count))
         BlockedLineKind.MORE_PLACES -> Words(t.blockedMorePlaces(line.count))
         BlockedLineKind.CUT -> Words(t.blockedCut)
+        // Under a check the chain came to before: its chain stands there
+        BlockedLineKind.AGAIN -> Words(t.blockedAgain)
         BlockedLineKind.ITEM -> {
           // The item asked about in its classification's colour, whose it is, how many copies are still to come
           Txt(line.item.orEmpty(), size = LINE_SIZE, weight = FontWeight.Bold, color = p.item(line.flags))
