@@ -2,6 +2,10 @@ package net.eratiem.randogeddon.shared.web
 
 import java.io.File
 import kotlin.math.abs
+import kotlin.math.max
+import kotlin.math.min
+import kotlin.math.sign
+import kotlin.random.Random
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -33,10 +37,12 @@ import net.eratiem.randogeddon.shared.web.PictureMeasures.PANEL_INSET
 
 /**
  * What blocks a check, as a picture: its columns, panels and items, nothing on anything else, the lines in the room
- * between, the short form taking the text chain's way, the way of what is hovered. It also writes each of its samples
- * as a page to `build/blocked-preview/` (light and dark, and dark with the way of the last box shown): a sketch of the
- * picture with the canvas's rules (`BlockedPictureView.kt` in the web app draws the real one), to look at without the
- * whole stack.
+ * between, the short form taking the text chain's way, the way of what is hovered. Since 0.24.19 the routed lines:
+ * level and upright pieces from edge to edge, through nothing, on each other only where they share a source or a
+ * target, one arrow into a box, one stem out of a source, left to right, the tree's layout kept; on the fixtures and on
+ * a large generated answer. It also writes each of its samples as a page to `build/blocked-preview/` (light and dark,
+ * and dark with the way of the last box shown): a sketch of the picture with the canvas's rules
+ * (`BlockedPictureView.kt` in the web app draws the real one), to look at without the whole stack.
  */
 class BlockedPictureTest {
   private fun step(
@@ -154,19 +160,45 @@ class BlockedPictureTest {
     owned(next)
   }
 
-  /** Every sample in both forms. */
-  private val pictures: Map<String, BlockedPicture> = buildMap {
+  /**
+   * The mockup's merge: Erin's chest holds a copy of the copper key, of the iron key and of the bow, three items in
+   * three rooms one after the other, with Bob's hall and Carol's tower (their panels) between them. The chest stands in
+   * the bow's column, laid out under it; the lines of the two keys run across to it.
+   */
+  private val merge: BlockedStep = run {
+    val chest = reachable("Erin", "Chest").numbered(1)
+    val field = reachable("Dave", "Field").numbered(2)
+    val tower = blocked("Carol", need("Bow", again(chest), field), location = "Tower").numbered(3)
+    val hall = blocked("Bob", need("Iron Key", tower, again(chest)), location = "Hall").numbered(4)
+    owned(blocked("Alice", need("Copper Key", hall, chest), location = "Door").numbered(5))
+  }
+
+  /** A sample: its name, and how it is laid out with its lines ([lay] `true`) or as the tree alone. */
+  private class Sample(val name: String, val lay: (Boolean) -> BlockedPicture)
+
+  /** Every fixture in both forms. */
+  private val samples: List<Sample> = buildList {
     for (all in listOf(false, true)) {
       val form = if (all) "every-way" else "short"
-      put("chain-$form", blockedPicture(chain, all))
-      put("vault-$form", blockedPicture(vault, all))
-      put("key-$form", blockedItemPicture(key, all))
-      put("deep-$form", blockedPicture(deep, all))
-      put("gate-$form", blockedPicture(gate, all))
-      put("shared-$form", blockedPicture(shared, all))
-      put("wide-$form", blockedPicture(wide, all, MAX_PICTURE_BOXES_FULL))
+      fun check(name: String, top: BlockedStep, max: Int = MAX_PICTURE_BOXES) =
+        add(Sample("$name-$form") { lines -> if (lines) blockedPicture(top, all, max) else blockedTree(top, all, max) })
+      check("chain", chain)
+      check("vault", vault)
+      add(Sample("key-$form") { lines -> if (lines) blockedItemPicture(key, all) else blockedItemTree(key, all) })
+      check("deep", deep)
+      check("gate", gate)
+      check("shared", shared)
+      check("wide", wide, MAX_PICTURE_BOXES_FULL)
+      check("merge", merge)
     }
   }
+
+  /** Every fixture in both forms, laid out. */
+  private val pictures: Map<String, BlockedPicture> = samples.associate { it.name to it.lay(true) }
+
+  /** The fixtures and the large generated answer in both forms, laid out: what the routed lines are tested on. */
+  private val routed: Map<String, BlockedPicture>
+    get() = pictures + mapOf("large-every-way" to largeAll, "large-short" to largeShort)
 
   private fun near(a: Float, b: Float) = abs(a - b) < 0.01f
 
@@ -275,7 +307,7 @@ class BlockedPictureTest {
           assertEquals(MapPoint(item.rect.right, item.middle), start, name)
           assertEquals(MapPoint(box.rect.x, box.middle), end, name)
         }
-        assertEquals(4, link.points.size, name)
+        assertTrue(link.points.size >= 2, name)
         assertTrue(link.points.all { it.x >= start.x && it.x <= end.x }, "$name: ${link.points}")
         assertTrue(end.x - start.x >= LINK_ROOM, name)
         // Nothing but the panel's own inset in that room (a line drawn across to a box laid out elsewhere passes others)
@@ -644,7 +676,9 @@ class BlockedPictureTest {
 
   @Test
   fun `the same answer gives the same picture`() {
-    for (all in listOf(false, true)) for (make in listOf({ blockedPicture(vault, all) }, { blockedPicture(deep, all) }, { blockedItemPicture(key, all) })) {
+    val makers = listOf<(Boolean) -> BlockedPicture>({ blockedPicture(vault, it) }, { blockedPicture(deep, it) }, { blockedItemPicture(key, it) }, { blockedPicture(merge, it) })
+    for (all in listOf(false, true)) for (lay in makers) {
+      val make = { lay(all) }
       val a = make()
       val b = make()
       assertEquals(a.boxes.map { it.rect }, b.boxes.map { it.rect })
@@ -653,6 +687,191 @@ class BlockedPictureTest {
       assertEquals(a.links.map { it.points }, b.links.map { it.points })
       assertEquals(a.width to a.height, b.width to b.height)
     }
+  }
+
+  /** A line's source and its target, each as a spot. */
+  private fun PictureLink.source() = PictureSpot(!toItem, if (toItem) box else item)
+
+  private fun PictureLink.target() = PictureSpot(toItem, if (toItem) item else box)
+
+  /** A piece of line [link]: level ([level], at height [at]) or upright (at [at] across), from [from] to [to] along it. */
+  private class Piece(val link: Int, val level: Boolean, val at: Float, val from: Float, val to: Float)
+
+  private fun BlockedPicture.pieces(): List<Piece> = links.flatMapIndexed { i, link ->
+    link.points.zipWithNext { a, b ->
+      if (near(a.y, b.y)) Piece(i, true, a.y, min(a.x, b.x), max(a.x, b.x)) else Piece(i, false, a.x, min(a.y, b.y), max(a.y, b.y))
+    }
+  }
+
+  /** Whether the piece from [a] to [b] runs through [r]'s inside (along its edge is outside). */
+  private fun through(a: MapPoint, b: MapPoint, r: MapRect) =
+    max(a.x, b.x) > r.x + 0.01f && min(a.x, b.x) < r.right - 0.01f && max(a.y, b.y) > r.y + 0.01f && min(a.y, b.y) < r.bottom - 0.01f
+
+  /** Whether the piece from [c] to [d] holds the piece from [a] to [b] (in one line with it, as long or longer). */
+  private fun covers(c: MapPoint, d: MapPoint, a: MapPoint, b: MapPoint): Boolean =
+    if (near(a.y, b.y)) {
+      near(c.y, d.y) && near(c.y, a.y) && min(c.x, d.x) <= min(a.x, b.x) + 0.01f && max(c.x, d.x) >= max(a.x, b.x) - 0.01f
+    } else {
+      near(c.x, d.x) && near(c.x, a.x) && min(c.y, d.y) <= min(a.y, b.y) + 0.01f && max(c.y, d.y) >= max(a.y, b.y) - 0.01f
+    }
+
+  @Test
+  fun `every line is level and upright pieces from its source's edge to its target's edge`() {
+    for ((name, p) in routed) for (link in p.links) {
+      val points = link.points
+      assertTrue(points.size >= 2, "$name: $points")
+      // Each two in a row differ in one of x and y, never three in one line
+      for ((a, b) in points.zipWithNext()) assertTrue(near(a.x, b.x) != near(a.y, b.y), "$name: $points")
+      for ((a, b, c) in points.windowed(3)) {
+        assertFalse((near(a.x, b.x) && near(b.x, c.x)) || (near(a.y, b.y) && near(b.y, c.y)), "$name: $points")
+      }
+      val box = p.boxes[link.box]
+      val item = p.items[link.item]
+      val boxEdge = MapPoint(if (link.toItem) box.rect.right else box.rect.x, box.middle)
+      val itemEdge = MapPoint(if (link.toItem) item.rect.x else item.rect.right, item.middle)
+      assertEquals(if (link.toItem) boxEdge else itemEdge, points.first(), name)
+      assertEquals(if (link.toItem) itemEdge else boxEdge, points.last(), name)
+      assertTrue(points.all { it.x in 0f..p.width && it.y in 0f..p.height }, "$name: $points")
+    }
+  }
+
+  @Test
+  fun `no line runs through a box, a panel or a pill`() {
+    for ((name, p) in routed) {
+      // What stands, by where it starts across: a strip's panels, its boxes, a step's pills
+      val strips = (p.boxes.map { it.rect } + p.items.map { it.rect } + p.panels.map { it.rect }).groupBy { it.x }.values
+        .map { rects -> Triple(rects.minOf { it.x }, rects.maxOf { it.right }, rects) }
+      for (link in p.links) {
+        val panel = p.panels[p.boxes[link.box].panel].rect
+        val pieces = link.points.zipWithNext()
+        pieces.forEachIndexed { k, (a, b) ->
+          for ((left, right, rects) in strips) {
+            if (left >= max(a.x, b.x) || right <= min(a.x, b.x)) continue
+            for (r in rects) {
+              // Its own box's panel: the first piece from a box out of it, the last one into a box
+              if (r == panel && ((link.toItem && k == 0) || (!link.toItem && k == pieces.lastIndex))) continue
+              assertFalse(through(a, b, r), "$name: $a to $b through $r")
+            }
+          }
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `two lines run on each other only where they share a source or a target`() {
+    for ((name, p) in routed) {
+      val pieces = p.pieces().sortedWith(compareBy<Piece>({ it.level }, { it.at }, { it.from }))
+      for (i in pieces.indices) {
+        val a = pieces[i]
+        var k = i + 1
+        while (k < pieces.size && pieces[k].level == a.level && pieces[k].at - a.at < 0.01f) {
+          val b = pieces[k++]
+          if (a.link == b.link || min(a.to, b.to) - max(a.from, b.from) <= 0.01f) continue
+          val one = p.links[a.link]
+          val other = p.links[b.link]
+          assertTrue(one.source() == other.source() || one.target() == other.target(), "$name: ${one.points} on ${other.points}")
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `the lines to one box arrive as one, the lines from one item or box leave as one`() {
+    for ((name, p) in routed) {
+      for ((b, lines) in p.links.filter { !it.toItem }.groupBy { it.box }) {
+        val end = lines.first().points.last()
+        for (line in lines) {
+          assertEquals(end, line.points.last(), "$name: box $b")
+          assertTrue(near(line.points[line.points.size - 2].y, end.y), "$name: ${line.points}")
+        }
+        // One last piece: the lines that bend into it all do so at one point; a straight one runs along it
+        val bends = lines.filter { it.points.size > 2 }.map { it.points[it.points.size - 2] }
+        bends.firstOrNull()?.let { bend ->
+          assertTrue(bends.all { near(it.x, bend.x) && near(it.y, bend.y) }, "$name: box $b, ${lines.map { it.points }}")
+          assertTrue(lines.filter { it.points.size == 2 }.all { it.points.first().x <= bend.x + 0.01f }, "$name: box $b")
+        }
+      }
+      for ((source, lines) in p.links.groupBy { it.source() }) {
+        val start = lines.first().points.first()
+        for (line in lines) {
+          assertEquals(start, line.points.first(), "$name: $source")
+          assertTrue(near(line.points[1].y, start.y), "$name: ${line.points}")
+        }
+      }
+    }
+  }
+
+  @Test
+  fun `no piece of a line runs back to the left`() {
+    for ((name, p) in routed) for (link in p.links) {
+      assertTrue(link.points.zipWithNext().all { (a, b) -> b.x >= a.x - 0.01f }, "$name: ${link.points}")
+    }
+  }
+
+  @Test
+  fun `the lines keep the tree's layout, only the rooms between the columns grow`() {
+    val big = listOf(
+      Sample("large-every-way") { if (it) largeAll else largeAllTree },
+      Sample("large-short") { if (it) largeShort else largeShortTree },
+    )
+    for (sample in samples + big) {
+      val name = sample.name
+      val p = sample.lay(true)
+      val tree = sample.lay(false)
+      assertTrue(tree.links.isEmpty(), name)
+      assertEquals(Triple(tree.boxes.size, tree.items.size, tree.panels.size), Triple(p.boxes.size, p.items.size, p.panels.size), name)
+      // Everything at its height, or all moved down together where a lane runs above them
+      val shift = (p.boxes.firstOrNull()?.rect ?: p.items.first().rect).y - (tree.boxes.firstOrNull()?.rect ?: tree.items.first().rect).y
+      assertTrue(shift >= -0.01f, "$name: $shift")
+      fun rects(q: BlockedPicture) = q.boxes.map { it.rect } + q.items.map { it.rect } + q.panels.map { it.rect }
+      rects(p).zip(rects(tree)).forEach { (r, t) ->
+        assertTrue(near(r.y, t.y + shift) && near(r.height, t.height) && near(r.width, t.width), "$name: $r, before $t")
+        // Across only the rooms grow: nothing moves left
+        assertTrue(r.x >= t.x - 0.01f, "$name: $r, before $t")
+      }
+      assertEquals(tree.keys, p.keys, name)
+      assertEquals(tree.boxes.map { Triple(it.column, it.parent, it.parents) }, p.boxes.map { Triple(it.column, it.parent, it.parents) }, name)
+      assertEquals(tree.items.map { it.to }, p.items.map { it.to }, name)
+      assertTrue(p.width >= tree.width - 0.01f && p.height >= tree.height - 0.01f, name)
+    }
+  }
+
+  @Test
+  fun `the lines to one check from items in several rooms meet on one trunk`() {
+    val p = blockedPicture(merge, all = true)
+    assertEquals(listOf("Door", "Hall", "Tower", "Chest", "Field"), p.boxes.map { it.check })
+    assertEquals(listOf(0, 1, 2, 3, 3), p.boxes.map { it.column })
+    val lines = p.links.filter { !it.toItem && it.box == p.box("Chest") }
+    assertEquals(listOf("Copper Key", "Iron Key", "Bow"), lines.map { p.items[it.item].item })
+    // One last piece, one arrow
+    assertEquals(1, lines.map { it.points.takeLast(2) }.distinct().size, lines.map { it.points }.toString())
+    // The iron key's line, once it has joined the copper key's, runs on it to the end: their trunk
+    val (copper, iron) = lines
+    val pieces = copper.points.zipWithNext()
+    for ((a, b) in iron.points.drop(1).zipWithNext().drop(1)) {
+      assertTrue(pieces.any { (c, d) -> covers(c, d, a, b) }, "${iron.points} on ${copper.points}")
+    }
+    // The copper key's line passes the hall's and the tower's columns, between or around their panels
+    val hall = p.panels[p.boxes[p.box("Hall")].panel].rect
+    val tower = p.panels[p.boxes[p.box("Tower")].panel].rect
+    assertTrue(copper.points.first().x < hall.x && copper.points.last().x > tower.right, copper.points.toString())
+    for ((a, b) in pieces) for (r in listOf(hall, tower)) assertFalse(through(a, b, r), "$a to $b through $r")
+  }
+
+  @Test
+  fun `a large answer reached on many ways is laid out fast, the same each time`() {
+    val start = System.nanoTime()
+    val p = blockedPicture(large, all = true, max = MAX_PICTURE_BOXES_FULL)
+    val took = (System.nanoTime() - start) / 1_000_000
+    assertTrue(took < 3000, "$took ms")
+    assertFalse(p.cut)
+    assertTrue(p.boxes.size in 900..MAX_PICTURE_BOXES_FULL, "${p.boxes.size}")
+    // Many checks reached on several ways from different columns
+    val across = p.boxes.count { box -> box.parents.map { p.items[it].column }.distinct().size >= 2 }
+    assertTrue(across >= 50, "$across")
+    assertEquals(largeAll.boxes.map { it.rect }, p.boxes.map { it.rect })
+    assertEquals(largeAll.links.map { it.points }, p.links.map { it.points })
   }
 
   private fun hex(argb: Long) = "#%06x".format(argb and 0xFFFFFF)
@@ -670,6 +889,29 @@ class BlockedPictureTest {
     ItemKind.USEFUL -> useful
     ItemKind.TRAP -> trap
     ItemKind.FILLER -> muted
+  }
+
+  /** From [from] [by] along the piece towards [to] (level or upright: along its longer side). */
+  private fun toward(from: MapPoint, to: MapPoint, by: Float): MapPoint =
+    if (abs(to.x - from.x) >= abs(to.y - from.y)) MapPoint(from.x + (to.x - from.x).sign * by, from.y)
+    else MapPoint(from.x, from.y + (to.y - from.y).sign * by)
+
+  private fun length(a: MapPoint, b: MapPoint) = abs(a.x - b.x) + abs(a.y - b.y)
+
+  /**
+   * A line's [points] as an SVG path: its pieces, each corner rounded with [PictureMeasures.LINK_CORNER] (at most half
+   * of the shorter piece beside it), as the web app rounds them.
+   */
+  private fun path(points: List<MapPoint>): String = buildString {
+    append("M${points.first().x} ${points.first().y}")
+    for (k in 1 until points.lastIndex) {
+      val (a, b, c) = Triple(points[k - 1], points[k], points[k + 1])
+      val r = minOf(PictureMeasures.LINK_CORNER, length(a, b) / 2, length(b, c) / 2)
+      val enter = toward(b, a, r)
+      val leave = toward(b, c, r)
+      append(" L${enter.x} ${enter.y} Q${b.x} ${b.y} ${leave.x} ${leave.y}")
+    }
+    append(" L${points.last().x} ${points.last().y}")
   }
 
   /**
@@ -701,15 +943,22 @@ class BlockedPictureTest {
           """${escape(fit(panel.game, r.width - 24f - panel.slotName.length * 6.3f, 10f))}</tspan></text>""",
       )
     }
+    // The lines as the web app draws them: the quiet ones as one path, the shown way's over them as another (each
+    // stroked once, so lines that run together look like one), one arrow head a target
+    val quiet = StringBuilder()
+    val lit = StringBuilder()
+    val heads = LinkedHashMap<MapPoint, Boolean>()
     picture.links.forEachIndexed { i, link ->
       val on = way != null && i in way.links
-      val (a, b, c, d) = link.points
+      (if (on) lit else quiet).append(path(link.points)).append(' ')
+      heads[link.points.last()] = heads[link.points.last()] == true || on
+    }
+    val round = """fill="none" stroke-linejoin="round" stroke-linecap="round""""
+    append("""<path d="$quiet" $round stroke="${hex(p.muted)}" stroke-width="${PictureMeasures.LINE}" opacity="${if (way == null) 0.85 else 0.25}"/>""")
+    if (lit.isNotEmpty()) append("""<path d="$lit" $round stroke="$accent" stroke-width="${PictureMeasures.LINE_SHOWN}" opacity="0.85"/>""")
+    for ((d, on) in heads) {
       val colour = if (on) accent else hex(p.muted)
       val o = if (way == null || on) 0.85 else 0.25
-      append(
-        """<path d="M${a.x} ${a.y} C${b.x} ${b.y} ${c.x} ${c.y} ${d.x} ${d.y}" fill="none" stroke="$colour" """ +
-          """stroke-width="${if (on) PictureMeasures.LINE_SHOWN else PictureMeasures.LINE}" opacity="$o"/>""",
-      )
       append("""<polygon points="${d.x},${d.y} ${d.x - 6f},${d.y - 3.5f} ${d.x - 6f},${d.y + 3.5f}" fill="$colour" opacity="$o"/>""")
     }
     picture.boxes.forEachIndexed { i, box ->
@@ -795,6 +1044,10 @@ class BlockedPictureTest {
       "deep-every-way" to blockedPicture(deep, all = true),
       "all-of" to blockedPicture(gate),
       "shared-every-way" to blockedPicture(shared, all = true),
+      "wide-every-way" to pictures.getValue("wide-every-way"),
+      "merge" to blockedPicture(merge, all = true),
+      "large-every-way" to largeAll,
+      "large-short" to largeShort,
     )
     for ((name, picture) in samples) {
       for (p in listOf(light, dark)) File(folder, "$name-${if (p.dark) "dark" else "light"}.html").writeText(page(picture, p))
@@ -802,5 +1055,55 @@ class BlockedPictureTest {
       File(folder, "$name-way-dark.html").writeText(page(picture, dark, PictureSpot(false, picture.boxes.lastIndex)))
     }
     assertTrue(File(folder, "item-dark.html").readText().contains("Glass Key"))
+  }
+
+  private companion object {
+    /**
+     * A large made-up answer (a fixed seed): 958 checks in 25 layers, each check but the last layer's waiting for one
+     * to three items (all of them or one of them), each item lying at a check of the next layer and often at others
+     * up to three layers further, which the answer then has as stubs: so many checks are reached on several ways from
+     * different columns. Every check is reached (each lies under an item of the layer before).
+     */
+    val large: BlockedStep by lazy {
+      val random = Random(24019)
+      val sizes = listOf(1, 3, 8, 16, 30) + List(20) { 45 }
+      val starts = sizes.runningFold(0) { sum, size -> sum + size }
+      val layerOf = sizes.flatMapIndexed { layer, size -> List(size) { layer } }
+      fun inLayer(layer: Int) = starts[layer] + random.nextInt(sizes[layer])
+      // Each check's items, each the checks it lies at
+      val items = layerOf.map { layer ->
+        if (layer == sizes.lastIndex) mutableListOf<MutableList<Int>>() else MutableList(1 + random.nextInt(3)) { mutableListOf<Int>() }
+      }
+      for (n in 1 until layerOf.size) {
+        val from = inLayer(layerOf[n] - 1)
+        items[from][random.nextInt(items[from].size)] += n
+      }
+      for (n in layerOf.indices) for (places in items[n]) {
+        repeat(random.nextInt(3)) {
+          val m = inLayer(minOf(layerOf[n] + 1 + random.nextInt(3), sizes.lastIndex))
+          if (m !in places) places += m
+        }
+        if (places.isEmpty()) places += inLayer(layerOf[n] + 1)
+      }
+      // The answer: each check in full where the chain comes to it first, a stub after that
+      val seen = HashSet<Int>()
+      fun place(n: Int): BlockedStep {
+        val slot = "Slot ${n % 23}"
+        val state = if (items[n].isEmpty()) BlockedState.REACHABLE else BlockedState.BLOCKED
+        if (!seen.add(n)) return BlockedStep(slot.hashCode(), slot, "Game of $slot", "Check $n", state, ref = n + 1, again = true)
+        if (items[n].isEmpty()) return BlockedStep(slot.hashCode(), slot, "Game of $slot", "Check $n", state, ref = n + 1)
+        val by = if (random.nextInt(3) == 0) BlockedBy.ALL else BlockedBy.ANY
+        val needs = items[n].mapIndexed { i, places ->
+          BlockedNeed("Item $n-$i", 1 shl random.nextInt(3), slot, places.map { place(it) }, places.size)
+        }
+        return BlockedStep(slot.hashCode(), slot, "Game of $slot", "Check $n", state, by, needs, ref = n + 1)
+      }
+      place(0)
+    }
+
+    val largeAll: BlockedPicture by lazy { blockedPicture(large, all = true, max = MAX_PICTURE_BOXES_FULL) }
+    val largeShort: BlockedPicture by lazy { blockedPicture(large, all = false, max = MAX_PICTURE_BOXES_FULL) }
+    val largeAllTree: BlockedPicture by lazy { blockedTree(large, all = true, max = MAX_PICTURE_BOXES_FULL) }
+    val largeShortTree: BlockedPicture by lazy { blockedTree(large, all = false, max = MAX_PICTURE_BOXES_FULL) }
   }
 }
