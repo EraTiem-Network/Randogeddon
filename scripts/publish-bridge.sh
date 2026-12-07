@@ -11,10 +11,10 @@
 # - A GitHub release v<version> (gh, logged in, needed for every version), its notes the version's section of
 #   CHANGELOG.md (without one nothing is published); left alone if it exists. From 1.0.0 on a release with the same
 #   files; before, a pre-release without files.
-# - The version's short changelog (discord/CHANGELOG.<de|en>.md) as one message into each language's Discord forum
-#   post (scripts/discord-changelog.sh, its settings DISCORD_CHANGELOG_*; without the webhook nothing), checked with
-#   the notes before anything is published; posted only right after this run created the GitHub release, so never
-#   twice. A failing post fails nothing: it is sent again by hand (./scripts/discord-changelog.sh <version> [de|en]).
+# The version's short changelog for Discord (discord/CHANGELOG.<de|en>.md) is checked with the notes before anything is
+# published (scripts/discord-changelog.sh <version> --check, its settings DISCORD_CHANGELOG_*; without the webhook
+# nothing to check), and never posted here: Discord is told when live runs the version (deploy.sh, a full deploy or
+# --switch, with ./scripts/discord-changelog.sh --live <version>).
 # A file already in Artifact Keeper is compared with this build's: another build's stops the publishing.
 # --dry-run: says what would be uploaded and created, and does neither.
 # --check: only the checks (deploy.sh, before it pushes a release's images).
@@ -116,13 +116,12 @@ else
   echo "No token in $TOKEN_FILE: not published there"
 fi
 
-# Before 1.0.0 a pre-release, without the files. `new`: this run creates it (or, dry, would or may)
-pre="" new=""
+# Before 1.0.0 a pre-release, without the files
+pre=""
 [[ "${version%%.*}" -ge 1 ]] || pre="pre-"
 if ! command -v gh >/dev/null; then
   echo "== gh isn't installed here: no GitHub release v$version (install and log in, then run this script again)"
   [[ -n "$dry" ]] || exit 1
-  new=1
 elif gh release view "v$version" >/dev/null 2>&1; then
   echo "== The GitHub ${pre}release v$version is there already"
 elif [[ -n "$pre" ]]; then
@@ -132,25 +131,9 @@ elif [[ -n "$pre" ]]; then
     echo "== The GitHub pre-release v$version"
     gh release create "v$version" --verify-tag --prerelease --title "Randogeddon $version" --notes-file "$out/notes"
   fi
-  new=1
 elif [[ -n "$dry" ]]; then
   echo "== would create the GitHub release v$version: $(wc -l < "$out/notes") lines of notes, ${#files[@]} files"
-  new=1
 else
   echo "== The GitHub release v$version"
   gh release create "v$version" --verify-tag --title "Randogeddon $version" --notes-file "$out/notes" "${files[@]}"
-  new=1
-fi
-
-# The short changelog into its Discord forum posts, only by the run that created the GitHub release: a second run of
-# the version doesn't post it twice. Everything else is out by then, so a failing post fails nothing
-if [[ -z "$new" ]]; then
-  echo "== The changelog of $version isn't posted to Discord again (its GitHub release was there already)"
-elif [[ -n "$dry" ]]; then
-  echo "== The changelog of $version into Discord"
-  ./scripts/discord-changelog.sh "$version" --dry-run
-else
-  echo "== The changelog of $version into Discord"
-  ./scripts/discord-changelog.sh "$version" \
-    || echo "== The changelog of $version didn't reach Discord (all else is published): send it again with ./scripts/discord-changelog.sh $version (de or en after it for one language alone)"
 fi

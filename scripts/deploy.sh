@@ -28,8 +28,11 @@
 # The registry and the mirrors are this machine's settings, not the repository's: IMAGES, RANDOGEDDON_MAVEN (and
 # RANDOGEDDON_MAVEN_NAME) and BRIDGE_REGISTRY from the environment or from ~/.config/randogeddon/deploy.env (DEPLOY_SETTINGS), lines like
 #   IMAGES=registry.example.org/randogeddon
-# So are DISCORD_CHANGELOG_WEBHOOK, DISCORD_CHANGELOG_POST_DE and DISCORD_CHANGELOG_POST_EN: a release's short changelog
-# into its Discord forum posts (scripts/discord-changelog.sh, from publish-bridge.sh; without the webhook nothing)
+# So are DISCORD_CHANGELOG_WEBHOOK, DISCORD_CHANGELOG_POST_DE and DISCORD_CHANGELOG_POST_EN: Discord is told when live
+# is updated. Once the server runs a release and passed the switch's check (a full deploy and --switch; never
+# --publish or --rollback), its short changelog and that of every release before it Discord wasn't told of go into the
+# Discord forum posts (scripts/discord-changelog.sh --live <version>; without the webhook nothing). A failing post
+# fails nothing: it is sent again with the same command. publish-bridge.sh only checks the changelog before publishing.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -517,6 +520,14 @@ if [[ -n "$live" ]]; then
       echo "   $tag is in the registry under its own tag only, not as edge"
     fi
     exit 1
+  fi
+  # The server runs the release and passed the switch's check: Discord is told of it, and of the releases before it
+  # that weren't told there (live may skip versions). The server runs it whatever Discord answers, so a failing post
+  # fails nothing
+  if [[ "$moving" == latest ]]; then
+    echo "== The changelog up to $version into Discord"
+    ./scripts/discord-changelog.sh --live "$version" \
+      || echo "== The changelog up to $version didn't reach Discord (the server runs it): send it again with ./scripts/discord-changelog.sh --live $version"
   fi
 else
   echo "== Published only: the server keeps running what it runs"
