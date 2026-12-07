@@ -5,7 +5,9 @@ Versions follow [Semantic Versioning](https://semver.org/). While in development
 (`0.8.2.1`), which the next step drops again. A PR's branch builds `-SNAPSHOT`, its last commit before the merge makes
 it the release, and the merge is tagged `v<version>`. Each release also publishes Randogeddon Bridge's builds to
 Artifact Keeper (`pkg.example.org`, `randogeddon-bridge/<version>/`) and is a GitHub release with its part of this file
-as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds.
+as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds. Since 0.24.18 a short
+summary of each version, in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), goes into
+the Discord forum's two changelog posts with it.
 
 ## Phase 24: What Was Noted for Later
 
@@ -33,6 +35,13 @@ Added:
   refuses all of them with nothing sent; then one entry in the cheats' log and one line in the live feed, each
   with the count and the first three by name ("5 × Small Key, Bow"). The log's line opens to show all of them. If
   the game server stops taking commands on the way, what went out is logged, then the refusal is shown.
+- A release tells Discord what it changes: `discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md` hold a short
+  summary a version (one Discord message, 2000 characters at most), starting with this one, and the release posts
+  each into its language's forum post, always the same two posts, through the forum channel's webhook
+  (`scripts/discord-changelog.sh`, run by the release's publishing right after it made the GitHub release, so once a
+  version). The webhook and the two posts' IDs are settings of the machine that deploys
+  (`DISCORD_CHANGELOG_WEBHOOK`, `DISCORD_CHANGELOG_POST_EN`, `DISCORD_CHANGELOG_POST_DE`); without them nothing is
+  posted. With them, a version without its summary in a language, or with one too long, isn't published at all.
 
 Changed:
 - A Blocked check answer has each check once, in every lookup. Where a check comes up on several ways, the picture

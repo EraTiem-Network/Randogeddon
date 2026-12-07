@@ -310,6 +310,15 @@ before it builds without that key, and before it pushes unless the built bridge'
 stay unsigned. `BRIDGE_REGISTRY` must be `https://`; `gh` logged in for every release. The server keeps the
 running and the good version before it (images and compose files), WSL only what was just pushed.
 
+For the changelog in Discord (since 0.24.18), once: in the Discord forum channel make two posts, one for the English
+and one for the German changelog, and a webhook of that channel (channel settings, Integrations). Into
+`~/.config/randogeddon/deploy.env` (mode 0600; the webhook's address lets anyone who has it write there):
+`DISCORD_CHANGELOG_WEBHOOK` (the webhook's address), `DISCORD_CHANGELOG_POST_EN` and `DISCORD_CHANGELOG_POST_DE`
+(each post's ID: the last number of the post's link). A release then posts the version's section of
+`discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md` into them, once, right after its GitHub release is made; it
+never makes a post of its own. Without the webhook nothing is posted; a language without its post's ID is left out.
+A post that failed is sent again with `./scripts/discord-changelog.sh <version>` (with `en` or `de` for one alone).
+
 **Restoring a dump:**
 
 ```sh

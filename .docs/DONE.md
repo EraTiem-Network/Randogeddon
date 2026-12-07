@@ -2612,7 +2612,7 @@ and have a release button (cheat release location) with double check if I want t
   "update live"; nobody was connected, the game server asleep; all containers healthy, no errors); before it live ran
   0.24.15
 
-### 0.24.18 (built on 2026-12-07, by the main session with six builders)
+### 0.24.18 (built on 2026-12-07, by the main session with seven builders)
 
 *The user, 2026-12-07: "currently blocked checks are cut off. Can we add a check to resolve them fully?" and, while
 it was built: "Please also include a rework for releaseing items/locations (using fable) to make it easier. They
@@ -2670,3 +2670,29 @@ these have the count option. otherwise just use it on every item"); asking once 
 - [ ] Not seen: a full lookup that takes minutes (the demo's take a second) or reaches a limit; the busy answer in
   the page; support's view of the cheats; a phone's width; a location checked to the slot through the list; the
   game server stopping on the way; a real session
+
+**The changelog into Discord.** *The user, 2026-12-07: "Can we push Changelog updates in a forum channel entry in
+Discord? It should only be this one entry not more"; "in german and english, so it's actually 2 posts";
+"discord/CHANGELOG.de.md and discord/CHANGELOG.en.md, summerize the changes in short (under 2000 chars), add it to
+#62, starting with 0.24.18 (nothing before)".*
+
+- [x] `discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md`: a short summary a version, written with the version's
+  docs, one Discord message each (with its heading 2000 characters at most); the first is 0.24.18's (838 and 952
+  characters)
+- [x] `scripts/discord-changelog.sh <version> [--check | --dry-run] [de|en]` (by one builder): each language's
+  section as one message into that language's forum post (`thread_id`) through the forum channel's webhook; nobody
+  pinged, links not unfolded; everything checked in both languages before anything is sent; the webhook's address
+  never printed and never on a command line. Settings of the deploying machine: `DISCORD_CHANGELOG_WEBHOOK`,
+  `DISCORD_CHANGELOG_POST_EN`, `DISCORD_CHANGELOG_POST_DE`; without the webhook nothing happens
+- [x] `publish-bridge.sh`: the check with the release's notes, before anything is published; the post only by the
+  run that made the GitHub release (a second run of a version posts nothing); a failing post fails nothing and
+  says how to send it again
+- [x] Into PR #62 as commits after its release commit (the pushed branch isn't rewritten; the version stays 0.24.18)
+- [x] Tried in WSL against a local stand-in for the webhook: no webhook; check and dry run; a version without a
+  section; an address that isn't https; a post's ID that isn't digits; a section too long (nothing sent in either
+  language); both languages posted (the request's address, thread, body and length as intended); a file with
+  Windows line ends; one language without a post; a refusal by the stand-in for one language (the other still
+  goes, exit 1); nobody answering
+- [ ] Not seen: a real post in Discord (the webhook and the two posts are the user's to make; whether Discord takes
+  `flags: 4` with a forum post's `thread_id`, and a post archived meanwhile, come from its documentation);
+  `publish-bridge.sh` with it in a real release
