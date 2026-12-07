@@ -151,7 +151,8 @@ private data class SavedState(
 
 /**
  * A cheat's feed line as it is kept among the game server's events (written by the tracker, kind `cheat`). [slotHint]:
- * the copy an item hint of only the slot named (since 0.23.10).
+ * the copy an item hint of only the slot named (since 0.23.10). [count]: a cheat for several items or locations (since
+ * 0.24.18), how many it took in all ([value] names the first few); `null` for any other.
  */
 @Serializable
 data class CheatLine(
@@ -162,6 +163,7 @@ data class CheatLine(
   val slot: String? = null,
   val value: String? = null,
   val slotHint: SlotHint? = null,
+  val count: Int? = null,
 )
 
 /** A key location the tracker had the game server check, as it is kept among the session's events (kind `handout`). */
@@ -445,7 +447,9 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * The logic's [check] of what blocks a check, by names: each check's slot by its name (as the dashboard names it, a
    * lock slot too) and game, its location's name only where [checks] asks for them (the check asked about, [top],
    * always); each item by its name in its own slot ([BlockedItem.player]: a key of the lock slot by the worlds it opens,
-   * as [displayItemName] has it), with its flags where they are at hand ([itemFlags]).
+   * as [displayItemName] has it), with its flags where they are at hand ([itemFlags]). A check's number in the answer
+   * and whether it stands there again (since 0.24.18: [BlockedCheck.ref], [BlockedCheck.again]) are passed on as they
+   * are; one that stands again is named as any other check and has nothing below it.
    */
   fun blockedStep(check: BlockedCheck, checks: Boolean, top: Boolean = true): BlockedStep = BlockedStep(
     slot = check.slot,
@@ -458,6 +462,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     more = check.more,
     enough = check.enough,
     note = check.note,
+    ref = check.ref,
+    again = check.again,
   )
 
   /**
@@ -786,7 +792,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
           onHandout(it.location, at)
         }
         SessionEventStore.CHEAT -> runCatching { ApiJson.decodeFromString(CheatLine.serializer(), payload) }.getOrNull()?.let {
-          onCheat(it.message, it.action, it.by, it.role, it.slot, it.value, at, it.slotHint)
+          onCheat(it.message, it.action, it.by, it.role, it.slot, it.value, at, it.slotHint, it.count)
         }
       }
     } catch (e: Exception) {
@@ -946,7 +952,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   /**
    * An admin cheated from the admin panel: a feed line saying who and what ([message], e.g. "Alice gave …"). An item
    * hint of only the slot also names the copy it hinted ([slotHint]): a row of the hints from then on, without its
-   * location. The feed line never has the location: its value is the item.
+   * location. The feed line never has the location: its value is the item. A cheat for several items or locations
+   * (since 0.24.18): [count] how many in all, [value] the first few.
    */
   fun onCheat(
     message: String,
@@ -957,10 +964,11 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     value: String? = null,
     now: Long = clock(),
     slotHint: SlotHint? = null,
+    count: Int? = null,
   ) {
     feed(
       event(now, EventType.CHEAT, message = message, cheat = true).copy(
-        cheatAction = action, cheatBy = by, cheatRole = role, cheatSlot = slot, cheatValue = value,
+        cheatAction = action, cheatBy = by, cheatRole = role, cheatSlot = slot, cheatValue = value, cheatCount = count,
       )
     )
     if (slot != null && (action == CheatAction.UNLOCK || action == CheatAction.KEY_LOCATION)) unlockedByServer += slot

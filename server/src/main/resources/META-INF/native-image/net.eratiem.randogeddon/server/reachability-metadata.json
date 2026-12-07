@@ -2282,6 +2282,23 @@
       ]
     },
     {
+      "type": "net.eratiem.randogeddon.shared.CheatPick",
+      "fields": [
+        {
+          "name": "Companion"
+        }
+      ]
+    },
+    {
+      "type": "net.eratiem.randogeddon.shared.CheatPick$Companion",
+      "methods": [
+        {
+          "name": "serializer",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
       "type": "net.eratiem.randogeddon.shared.CheatRequest",
       "fields": [
         {
@@ -3729,6 +3746,23 @@
     },
     {
       "type": "net.eratiem.randogeddon.shared.BlockedItemNames$Companion",
+      "methods": [
+        {
+          "name": "serializer",
+          "parameterTypes": []
+        }
+      ]
+    },
+    {
+      "type": "net.eratiem.randogeddon.shared.BlockedWorking",
+      "fields": [
+        {
+          "name": "Companion"
+        }
+      ]
+    },
+    {
+      "type": "net.eratiem.randogeddon.shared.BlockedWorking$Companion",
       "methods": [
         {
           "name": "serializer",

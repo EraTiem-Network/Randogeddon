@@ -777,6 +777,22 @@ class SessionStateTest {
   }
 
   @Test
+  fun `a cheat for several is one feed line with its count, from its event and straight, one of before without`() {
+    val several = CheatLine(
+      "Ada checked 12 locations in Alice: Grass 1, Grass 2, Grass 3, …", CheatAction.LOCATION, "Ada", "administrator", "Alice",
+      "Grass 1, Grass 2, Grass 3", count = 12,
+    )
+    val before = """{"message":"Ada gave Key to Alice","action":"item","by":"Ada","role":"administrator","slot":"Alice","value":"Key"}"""
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", ApiJson.encodeToString(CheatLine.serializer(), several))
+    s.onServerEvent(2, 2_000, "cheat", before)
+    s.onCheat("Ada gave 5 × Key, Sword to Alice", CheatAction.ITEM, "Ada", "administrator", "Alice", "5 × Key, Sword", now = 3_000, count = 6)
+    val cheats = s.summary("t", null).events.filter { it.type == EventType.CHEAT }.sortedBy { it.ts }
+    assertEquals(listOf(12, null, 6), cheats.map { it.cheatCount })
+    assertEquals(listOf("Grass 1, Grass 2, Grass 3", "Key", "5 × Key, Sword"), cheats.map { it.cheatValue })
+  }
+
+  @Test
   fun `the server's chat line of a hint of only the slot isn't shown, whichever event came first, other server lines are`() {
     val line = CheatLine("Ada hinted Key for Alice", CheatAction.HINT, "Ada", "administrator", "Alice", "Key", SlotHint(1, 2, 101, 21))
     val cheat = ApiJson.encodeToString(CheatLine.serializer(), line)

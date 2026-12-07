@@ -15,12 +15,24 @@ import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.ApplicationTestBuilder
 import io.ktor.server.testing.testApplication
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.test.AfterTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.milliseconds
 import kotlin.uuid.Uuid
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.serialization.json.jsonObject
 import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.server.account.LoginCheck
+import net.eratiem.randogeddon.server.session.FULL_BLOCKED_KEPT
+import net.eratiem.randogeddon.server.session.FullBlocked
 import net.eratiem.randogeddon.server.state.blockedAnswer
 import net.eratiem.randogeddon.server.state.blockedItemFound
 import net.eratiem.randogeddon.server.state.blockedSession
@@ -33,6 +45,7 @@ import net.eratiem.randogeddon.shared.BlockedItemRequest
 import net.eratiem.randogeddon.shared.BlockedItemStep
 import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.BlockedStep
+import net.eratiem.randogeddon.shared.BlockedWorking
 import net.eratiem.randogeddon.shared.SessionRole
 
 /** What blocks a check: who may look it up, the chain by names, and when the session's logic can't say. */
@@ -59,28 +72,73 @@ class BlockedRoutesTest {
   private val state = blockedSession()
 
   /** Whether the session's logic runs, and what it answers. */
+  @Volatile
   private var running = true
+
+  @Volatile
   private var answer: BlockedCheck? = blockedAnswer
 
   /** What the logic answers about an item. */
+  @Volatile
   private var itemAnswer: BlockedItemFound? = blockedItemFound
 
-  /** The questions the logic was asked, about checks and about items. */
-  private val asked = mutableListOf<BlockedRequest>()
-  private val askedItems = mutableListOf<BlockedItemRequest>()
+  /** The questions the logic was asked, about checks and about items (a full one's from the lookup's own job). */
+  private val asked = java.util.Collections.synchronizedList(mutableListOf<BlockedRequest>())
+  private val askedItems = java.util.Collections.synchronizedList(mutableListOf<BlockedItemRequest>())
+
+  /** Where the full lookups run, and their clock (milliseconds). */
+  private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+  @Volatile
+  private var clock = 1_000_000L
+  private val full = FullBlocked(scope, look = 10.milliseconds, now = { clock })
+
+  /** A full question's answer waits for it, where there is one. */
+  @Volatile
+  private var gate: CompletableDeferred<Unit>? = null
+
+  /** Complete once a full question reached the logic, where there is one. */
+  @Volatile
+  private var reached: CompletableDeferred<Unit>? = null
+
+  /** How often what waited for a full lookup was asked, and whether a lookup was still running then. */
+  private val afterCount = AtomicInteger()
+  @Volatile
+  private var runningAfter = false
 
   /** brave-otter runs, quiet-heron is finished; any other session isn't there. */
   private fun checksOf(id: String): BlockedChecks? = if (id !in setOf("brave-otter", "quiet-heron")) null else object : BlockedChecks {
     override val finished = id == "quiet-heron"
     override suspend fun logicRunning() = running
-    override suspend fun question(slot: Int, location: String) = state.blockedQuestion(slot, location)
-    override suspend fun ask(request: BlockedRequest) = answer.also { asked += request }
+    override suspend fun question(slot: Int, location: String, full: Boolean) = state.blockedQuestion(slot, location, full)
+    override suspend fun ask(request: BlockedRequest): BlockedCheck? {
+      asked += request
+      if (request.full) {
+        reached?.complete(Unit)
+        gate?.await()
+      }
+      return answer
+    }
     override suspend fun named(answer: BlockedCheck, checks: Boolean) = state.blockedStep(answer, checks)
     override suspend fun itemNames(slot: Int) = state.blockedItemNames(slot)
-    override suspend fun itemQuestion(slot: Int, item: String) = state.blockedItemQuestion(slot, item)
-    override suspend fun askItem(request: BlockedItemRequest) = itemAnswer.also { askedItems += request }
+    override suspend fun itemQuestion(slot: Int, item: String, full: Boolean) = state.blockedItemQuestion(slot, item, full)
+    override suspend fun askItem(request: BlockedItemRequest): BlockedItemFound? {
+      askedItems += request
+      if (request.full) {
+        reached?.complete(Unit)
+        gate?.await()
+      }
+      return itemAnswer
+    }
     override suspend fun namedItem(slot: Int, found: BlockedItemFound, checks: Boolean) = state.blockedItemStep(slot, found, checks)
+    override val full: FullBlocked get() = this@BlockedRoutesTest.full
+    override suspend fun afterFull() {
+      runningAfter = runningAfter || this@BlockedRoutesTest.full.running
+      afterCount.incrementAndGet()
+    }
   }
+
+  @AfterTest
+  fun stop() = scope.cancel()
 
   /** As the tracker wires it: under the managers' routes, with a route of theirs beside it. */
   private fun test(block: suspend ApplicationTestBuilder.() -> Unit) = testApplication {
@@ -107,8 +165,9 @@ class BlockedRoutesTest {
     location: String = "Boss",
     checks: Boolean? = null,
     id: String = "brave-otter",
+    full: Boolean? = null,
   ): HttpResponse {
-    val names = checks?.let { "&checks=$it" }.orEmpty()
+    val names = checks?.let { "&checks=$it" }.orEmpty() + full?.let { "&full=$it" }.orEmpty()
     return client.get("/api/sessions/$id/manage/blocked?slot=$slot&location=${location.encodeURLParameter()}$names") {
       cookie(SESSION_COOKIE, who)
     }
@@ -116,14 +175,17 @@ class BlockedRoutesTest {
 
   private suspend fun HttpResponse.step(): BlockedStep = ApiJson.decodeFromString(BlockedStep.serializer(), bodyAsText())
 
+  private suspend fun HttpResponse.working(): BlockedWorking = ApiJson.decodeFromString(BlockedWorking.serializer(), bodyAsText())
+
   private suspend fun ApplicationTestBuilder.item(
     who: String,
     slot: Any = 1,
     item: String = "Rope",
     checks: Boolean? = null,
     id: String = "brave-otter",
+    full: Boolean? = null,
   ): HttpResponse {
-    val names = checks?.let { "&checks=$it" }.orEmpty()
+    val names = checks?.let { "&checks=$it" }.orEmpty() + full?.let { "&full=$it" }.orEmpty()
     return client.get("/api/sessions/$id/manage/blocked/item?slot=$slot&item=${item.encodeURLParameter()}$names") {
       cookie(SESSION_COOKIE, who)
     }
@@ -304,5 +366,166 @@ class BlockedRoutesTest {
     itemAnswer = BlockedItemFound(BlockedItem(101, 1))
     assertEquals(HttpStatusCode.OK, item("m", item = "Lamp").status)
     assertEquals(101L, askedItems.single().item)
+  }
+
+  @Test
+  fun `a full lookup is 202 with how long it has run while it is worked out, then the chain by names`() = test {
+    gate = CompletableDeferred()
+    val first = blocked("m", full = true)
+    assertEquals(HttpStatusCode.Accepted, first.status, first.bodyAsText())
+    assertEquals(BlockedWorking(0, 300), first.working())
+    assertTrue(full.running)
+    clock += 75_000
+    val later = blocked("m", full = true)
+    assertEquals(HttpStatusCode.Accepted, later.status)
+    assertEquals(BlockedWorking(75, 300), later.working())
+    gate?.complete(Unit)
+    full.settled()
+    assertFalse(full.running)
+    val done = blocked("m", full = true)
+    assertEquals(HttpStatusCode.OK, done.status, done.bodyAsText())
+    assertEquals(state.blockedStep(blockedAnswer, checks = false), done.step())
+    // Asked once, fully; what waited for it was asked once, after it was done
+    assertTrue(asked.single().full)
+    assertEquals(1, afterCount.get())
+    assertFalse(runningAfter)
+  }
+
+  @Test
+  fun `a second person joins the lookup, and the kept answer is named as the tick asks now`() = test {
+    gate = CompletableDeferred()
+    assertEquals(HttpStatusCode.Accepted, blocked("m", full = true).status)
+    assertEquals(HttpStatusCode.Accepted, blocked("s", full = true, checks = true).status)
+    gate?.complete(Unit)
+    full.settled()
+    val named = blocked("s", full = true, checks = true)
+    assertEquals(HttpStatusCode.OK, named.status)
+    assertEquals("Chest A", named.step().needs.single().at.single().location)
+    val plain = blocked("x", full = true, checks = false)
+    assertEquals(HttpStatusCode.OK, plain.status)
+    assertEquals(null, plain.step().needs.single().at.single().location)
+    assertEquals(1, asked.size)
+  }
+
+  @Test
+  fun `another question while a full lookup runs is 409 BLOCKED_FULL_BUSY, a normal one too, a done one is replaced at once`() = test {
+    gate = CompletableDeferred()
+    val reached = CompletableDeferred<Unit>().also { this@BlockedRoutesTest.reached = it }
+    assertEquals(HttpStatusCode.Accepted, blocked("m", full = true).status)
+    reached.await()
+    // Another full question, and a normal lookup of a check or an item: refused at once, the logic isn't asked
+    val busy = listOf(blocked("s", location = "Chest B", full = true), item("s", full = true), blocked("s", location = "Chest B"), item("x"))
+    for (response in busy) {
+      assertEquals(HttpStatusCode.Conflict, response.status)
+      assertTrue("BLOCKED_FULL_BUSY" in response.bodyAsText(), response.bodyAsText())
+    }
+    assertEquals(1, asked.size)
+    assertTrue(askedItems.isEmpty())
+    // The checks before it come first all the same
+    assertEquals(HttpStatusCode.NotFound, blocked("s", location = "Attic").status)
+    gate?.complete(Unit)
+    full.settled()
+    // Done: a normal lookup asks the logic again, another full question starts its own at once
+    assertEquals(HttpStatusCode.OK, blocked("s", location = "Chest B").status)
+    val other = blocked("s", location = "Chest B", full = true)
+    assertEquals(HttpStatusCode.Accepted, other.status, other.bodyAsText())
+    full.settled()
+    assertEquals(listOf(12L to true, 11L to false, 11L to true), asked.map { it.location to it.full })
+  }
+
+  @Test
+  fun `a full lookup without an answer is 409 once and goes, as does one whose logic stopped`() = test {
+    answer = null
+    assertEquals(HttpStatusCode.Accepted, blocked("m", full = true).status)
+    full.settled()
+    val none = blocked("m", full = true)
+    assertEquals(HttpStatusCode.Conflict, none.status)
+    assertTrue("LOGIC_NO_ANSWER" in none.bodyAsText(), none.bodyAsText())
+    // Gone: the same question asked again starts anew
+    answer = blockedAnswer
+    gate = CompletableDeferred()
+    val reached = CompletableDeferred<Unit>().also { this@BlockedRoutesTest.reached = it }
+    assertEquals(HttpStatusCode.Accepted, blocked("m", full = true).status)
+    reached.await()
+    assertEquals(2, asked.size)
+    // The logic stops while it is worked out: it ends without an answer, the logic isn't waited for
+    running = false
+    full.settled()
+    assertFalse(full.running)
+    running = true
+    val stopped = blocked("m", full = true)
+    assertEquals(HttpStatusCode.Conflict, stopped.status)
+    assertTrue("LOGIC_NO_ANSWER" in stopped.bodyAsText(), stopped.bodyAsText())
+    assertEquals(2, afterCount.get())
+  }
+
+  @Test
+  fun `a kept answer goes after its time and the question is asked anew`() = test {
+    assertEquals(HttpStatusCode.Accepted, blocked("m", full = true).status)
+    full.settled()
+    clock += FULL_BLOCKED_KEPT.inWholeMilliseconds - 1
+    assertEquals(HttpStatusCode.OK, blocked("s", full = true).status)
+    clock += 1
+    assertEquals(HttpStatusCode.Accepted, blocked("s", full = true).status)
+    full.settled()
+    assertEquals(2, asked.size)
+  }
+
+  @Test
+  fun `a kept answer is given while the state is the same, after a check the same question starts anew`() = test {
+    assertEquals(HttpStatusCode.Accepted, blocked("m", full = true).status)
+    full.settled()
+    assertEquals(HttpStatusCode.OK, blocked("s", full = true).status)
+    assertEquals(1, asked.size)
+    // Bob-Lantern checks his Chest B (as a release does): the kept answer may be out of date
+    state.onRoomUpdate(2, ApiJson.parseToJsonElement("""{"cmd":"RoomUpdate","checked_locations":[11]}""").jsonObject)
+    val again = blocked("m", full = true)
+    assertEquals(HttpStatusCode.Accepted, again.status, again.bodyAsText())
+    full.settled()
+    assertEquals(2, asked.size)
+    assertEquals(listOf(11L), asked.last().slots.single { it.slot == 2 }.checked)
+    assertEquals(HttpStatusCode.OK, blocked("m", full = true).status)
+    assertEquals(2, asked.size)
+  }
+
+  @Test
+  fun `a check while the lookup is worked out doesn't cost its answer, which is kept for the state it was first given for`() = test {
+    gate = CompletableDeferred()
+    assertEquals(HttpStatusCode.Accepted, blocked("m", full = true).status)
+    // Bob-Lantern checks his Chest B while it is worked out: it runs on
+    state.onRoomUpdate(2, ApiJson.parseToJsonElement("""{"cmd":"RoomUpdate","checked_locations":[11]}""").jsonObject)
+    assertEquals(HttpStatusCode.Accepted, blocked("m", full = true).status)
+    gate?.complete(Unit)
+    full.settled()
+    // The first poll after it is done gets the chain, and so does the next in the same state
+    val first = blocked("m", full = true)
+    assertEquals(HttpStatusCode.OK, first.status, first.bodyAsText())
+    assertEquals("Boss", first.step().location)
+    assertEquals(HttpStatusCode.OK, blocked("s", full = true, checks = true).status)
+    assertEquals(1, asked.size)
+    assertEquals(emptyList<Long>(), asked.single().slots.single { it.slot == 2 }.checked)
+    // Something checked after it was given: asked anew
+    state.onRoomUpdate(2, ApiJson.parseToJsonElement("""{"cmd":"RoomUpdate","checked_locations":[12]}""").jsonObject)
+    assertEquals(HttpStatusCode.Accepted, blocked("m", full = true).status)
+    full.settled()
+    assertEquals(2, asked.size)
+  }
+
+  @Test
+  fun `the checks before a full lookup count each time, and where an item lies can be looked up fully`() = test {
+    running = false
+    assertEquals(HttpStatusCode.Conflict, blocked("m", full = true).status)
+    assertEquals(HttpStatusCode.Conflict, blocked("x", id = "quiet-heron", full = true).status)
+    assertEquals(HttpStatusCode.NotFound, blocked("m", location = "Attic", full = true).status)
+    assertEquals(HttpStatusCode.Forbidden, blocked("p", full = true).status)
+    assertTrue(asked.isEmpty())
+    assertFalse(full.running)
+    running = true
+    assertEquals(HttpStatusCode.Accepted, item("s", full = true).status)
+    full.settled()
+    val found = item("s", full = true, checks = true)
+    assertEquals(HttpStatusCode.OK, found.status, found.bodyAsText())
+    assertEquals("Chest A", found.itemStep().need.at.single().location)
+    assertTrue(askedItems.single().full)
   }
 }

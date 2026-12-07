@@ -280,7 +280,8 @@ class TrackerService(
    * A cheat for the live feed: [message] in English, and its parts; for an item hint of only the slot, the copy it
    * named ([slotHint]). Kept among the session's events (and taken from there, as every event); without them, or if
    * that fails, straight into the feed. Kept the moment it happens: a hint of only the slot is a hint from then on,
-   * also after a restart.
+   * also after a restart. A cheat for several items or locations (since 0.24.18): [count] how many in all, [value] the
+   * first few.
    */
   suspend fun cheat(
     message: String,
@@ -290,14 +291,15 @@ class TrackerService(
     slot: String,
     value: String?,
     slotHint: SlotHint? = null,
+    count: Int? = null,
   ) {
     val store = events
     val written = store != null && runCatching {
       store.append(sessionId, System.currentTimeMillis(), SessionEventStore.CHEAT,
-        ApiJson.encodeToString(CheatLine.serializer(), CheatLine(message, action, by, role, slot, value, slotHint)))
+        ApiJson.encodeToString(CheatLine.serializer(), CheatLine(message, action, by, role, slot, value, slotHint, count)))
     }.onFailure { logger.warn("Could not keep {}'s cheat: {}", sessionId, it.message) }.isSuccess
     when {
-      !written -> update { onCheat(message, action, by, role, slot, value, slotHint = slotHint) }
+      !written -> update { onCheat(message, action, by, role, slot, value, slotHint = slotHint, count = count) }
       // Hinted at once, not only once its event is read back: the next hint of only the slot names another copy
       slotHint != null -> update { onSlotHint(slotHint) }
     }
