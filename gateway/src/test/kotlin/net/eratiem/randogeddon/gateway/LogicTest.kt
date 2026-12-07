@@ -78,7 +78,8 @@ private val BLOCKED_ITEM_FOUND = BlockedItemFound(
 /**
  * Each session's logic with a shell script as `logic_run.py` (and `sh` as the interpreter): a session whose name says
  * so is never built, the others are and answer each question with its number, the first one late; one answers what
- * blocks a check. Needs sh, so it is skipped on Windows.
+ * blocks a check (check 11 and item 101 after 1.5 s: longer than the usual wait here, not than the full one). Needs
+ * sh, so it is skipped on Windows.
  */
 class LogicTest {
   private lateinit var root: Path
@@ -112,9 +113,11 @@ class LogicTest {
         while read -r question; do
           echo "${'$'}question" >> "${'$'}(dirname "${'$'}1")/questions"
           case "${'$'}question" in
+            *'"blocked_item"'*'"item":101'*) sleep 1.5; echo '[randogeddon-logic] $BLOCKED_ITEM_ANSWER';;
             *'"blocked_item"'*'"item":404'*) echo '[randogeddon-logic] {"blocked_item": null}';;
             *'"blocked_item"'*) echo '[randogeddon-logic] $BLOCKED_ITEM_ANSWER';;
             *'"location":404'*) echo '[randogeddon-logic] {"blocked": null}';;
+            *'"location":11'*) sleep 1.5; echo '[randogeddon-logic] $BLOCKED_ANSWER';;
             *) echo '[randogeddon-logic] $BLOCKED_ANSWER';;
           esac
         done
@@ -137,7 +140,10 @@ class LogicTest {
       stages.save(id, SpoilerStages.State(1, "0.6.8"))
     }
     apworlds = Apworlds(archipelago, data.resolve("apworlds"), null)
-    logic = Logic(archipelago, dirs, apworlds, scope, atOnce = 1, stages = stages, answerTime = 1.seconds)
+    logic = Logic(
+      archipelago, dirs, apworlds, scope, atOnce = 1, stages = stages, answerTime = 1.seconds,
+      blockedTime = 1.seconds, fullBlockedTime = 5.seconds,
+    )
   }
 
   @AfterTest
@@ -217,8 +223,30 @@ class LogicTest {
     // The slots and the keys found as for the available checks, the check and how far to follow it under "blocked"
     val asked = data.resolve("sessions/blocked-owl/questions").readLines().first()
     val expected = """{"slots":[{"slot":1,"items":[5],"checked":[]},{"slot":2,"items":[],"checked":[21]}],""" +
-      """"locks":{"slot":9,"items":[77]},"blocked":{"slot":1,"location":10,"depth":3,"most":2},"id":1}"""
+      """"locks":{"slot":9,"items":[77]},""" +
+      """"blocked":{"slot":1,"location":10,"depth":3,"most":2,"full":false},"id":1}"""
     assertEquals(expected, asked)
+  }
+
+  @Test
+  fun `a question resolved fully carries full and waits the longer time`() = runBlocking<Unit> {
+    logic.serverRunning("blocked-owl")
+    await { logic.progress("blocked-owl")?.status == LogicStatus.RUNNING }
+    // The script takes 1.5 s for check 11: longer than the usual wait (1 s here), not than the full one (5 s here)
+    val slow = blockedQuestion.copy(location = 11)
+    assertNull(logic.blocked("blocked-owl", slow))
+    // The late answer of the one before is dropped: this one gets its own
+    assertEquals(BLOCKED_CHAIN, logic.blocked("blocked-owl", slow.copy(full = true)))
+    // Where an item lies alike
+    val slowItem = itemQuestion.copy(item = 101)
+    assertNull(logic.blockedItem("blocked-owl", slowItem))
+    assertEquals(BLOCKED_ITEM_FOUND, logic.blockedItem("blocked-owl", slowItem.copy(full = true)))
+    // Asked as the script reads it: whether fully beside how far
+    val asked = data.resolve("sessions/blocked-owl/questions").readLines()
+    assertEquals(4, asked.size, asked.toString())
+    assertTrue(""""blocked":{"slot":1,"location":11,"depth":3,"most":2,"full":false}""" in asked[0], asked[0])
+    assertTrue(""""blocked":{"slot":1,"location":11,"depth":3,"most":2,"full":true}""" in asked[1], asked[1])
+    assertTrue(""""blocked_item":{"slot":1,"item":101,"depth":3,"most":2,"full":true}""" in asked[3], asked[3])
   }
 
   @Test
@@ -273,7 +301,8 @@ class LogicTest {
     // "blocked_item"
     val asked = data.resolve("sessions/blocked-owl/questions").readLines().first()
     val expected = """{"slots":[{"slot":1,"items":[5],"checked":[]},{"slot":2,"items":[],"checked":[21]}],""" +
-      """"locks":{"slot":9,"items":[77]},"blocked_item":{"slot":1,"item":100,"depth":3,"most":2},"id":1}"""
+      """"locks":{"slot":9,"items":[77]},""" +
+      """"blocked_item":{"slot":1,"item":100,"depth":3,"most":2,"full":false},"id":1}"""
     assertEquals(expected, asked)
   }
 

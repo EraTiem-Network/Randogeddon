@@ -99,6 +99,12 @@ class Logic(
   private val answerTime: Duration = 60.seconds,
   /** How long an answer of what blocks a check may take: the script's own 20 s, the slots' states, a question before. */
   private val blockedTime: Duration = answerTime + 30.seconds,
+  /**
+   * How long an answer of what blocks a check resolved fully ([BlockedRequest.full], [BlockedItemRequest.full]) may
+   * take: the script's own 300 s for it (`logic_run.py`'s BLOCKED_FULL_SECONDS) and what [blockedTime] gives beyond the
+   * script's 20 s for the usual one.
+   */
+  private val fullBlockedTime: Duration = blockedTime + 280.seconds,
 ) {
   private val builds = Semaphore(atOnce)
   private val runs = ConcurrentHashMap<String, Run>()
@@ -260,37 +266,42 @@ class Logic(
 
   /**
    * What blocks [BlockedRequest.location] of [BlockedRequest.slot]: the chain to what would open it, as the logic works
-   * it out within its own time (`logic_run.py`'s BLOCKED_SECONDS); `null`: it isn't running, it has no answer for that
-   * slot, or no answer came within [blockedTime]. Asked as the script reads it: the slots and the keys found as for
-   * [available], the check and how far to follow the chain under `"blocked"`; see [ask].
+   * it out within its own time (`logic_run.py`'s BLOCKED_SECONDS, BLOCKED_FULL_SECONDS where it is resolved fully);
+   * `null`: it isn't running, it has no answer for that slot, or no answer came within [blockedTime] ([fullBlockedTime]
+   * where resolved fully, [BlockedRequest.full]). Asked as the script reads it: the slots and the keys found as for
+   * [available], the check and how far to follow the chain (or whether fully) under `"blocked"`; see [ask]. The
+   * questions after it wait meanwhile, a full one's minutes too.
    */
   suspend fun blocked(id: String, request: BlockedRequest): BlockedCheck? {
     val run = runs[id]?.takeIf { it.status == LogicStatus.RUNNING } ?: return null
     val fields = ApiJson.encodeToJsonElement(BlockedRequest.serializer(), request).jsonObject
-    // {"slots": […], "locks": {…}, "blocked": {"slot": 3, "location": 123, "depth": 8, "most": 6}}
+    // {"slots": […], "locks": {…}, "blocked": {"slot": 3, "location": 123, "depth": 8, "most": 6, "full": false}}
     val question = JsonObject(
       fields.filterKeys { it == "slots" || it == "locks" } +
-        ("blocked" to JsonObject(fields.filterKeys { it in setOf("slot", "location", "depth", "most") })),
+        ("blocked" to JsonObject(fields.filterKeys { it in setOf("slot", "location", "depth", "most", "full") })),
     )
-    val node = ask(run, question, blockedTime)?.get("blocked") as? JsonObject ?: return null
+    val wait = if (request.full) fullBlockedTime else blockedTime
+    val node = ask(run, question, wait)?.get("blocked") as? JsonObject ?: return null
     return runCatching { ApiJson.decodeFromJsonElement(BlockedCheck.serializer(), node) }.getOrNull()
   }
 
   /**
    * Where [BlockedItemRequest.item] of [BlockedItemRequest.slot] still lies: the checks that hold its copies not found
    * yet, each with what blocks it, as [blocked] has an item a check waits for, and how many copies the seed places for
-   * the slot; `null` as for [blocked]. Asked as the script reads it: the slots and the keys found as for [available],
-   * the item and how far to follow its checks under `"blocked_item"`; see [ask].
+   * the slot; `null` and the time waited as for [blocked] ([BlockedItemRequest.full] as [BlockedRequest.full]). Asked
+   * as the script reads it: the slots and the keys found as for [available], the item and how far to follow its checks
+   * (or whether fully) under `"blocked_item"`; see [ask].
    */
   suspend fun blockedItem(id: String, request: BlockedItemRequest): BlockedItemFound? {
     val run = runs[id]?.takeIf { it.status == LogicStatus.RUNNING } ?: return null
     val fields = ApiJson.encodeToJsonElement(BlockedItemRequest.serializer(), request).jsonObject
-    // {"slots": […], "locks": {…}, "blocked_item": {"slot": 3, "item": 456, "depth": 8, "most": 6}}
+    // {"slots": […], "locks": {…}, "blocked_item": {"slot": 3, "item": 456, "depth": 8, "most": 6, "full": false}}
     val question = JsonObject(
       fields.filterKeys { it == "slots" || it == "locks" } +
-        ("blocked_item" to JsonObject(fields.filterKeys { it in setOf("slot", "item", "depth", "most") })),
+        ("blocked_item" to JsonObject(fields.filterKeys { it in setOf("slot", "item", "depth", "most", "full") })),
     )
-    val found = ask(run, question, blockedTime)?.get("blocked_item") as? JsonObject ?: return null
+    val wait = if (request.full) fullBlockedTime else blockedTime
+    val found = ask(run, question, wait)?.get("blocked_item") as? JsonObject ?: return null
     return runCatching { ApiJson.decodeFromJsonElement(BlockedItemFound.serializer(), found) }.getOrNull()
   }
 
