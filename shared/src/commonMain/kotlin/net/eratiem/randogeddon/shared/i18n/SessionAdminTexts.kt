@@ -244,10 +244,11 @@ interface SessionAdminTexts {
   val blockedBoxNever: String
   val blockedBoxMoreBesides: String
   /**
-   * Releasing the checks kept in the picture (since 0.24.17), each by the cheat that checks a location: the button with
-   * their count [n], its label while they are released, the question before ([checks]: the first ones as "slot · check",
-   * [blockedReleaseMore] after them; [support]: the session's support asks), its yes, and how it went: all [n] released,
-   * or [done] of [n] before [check] of [slot] failed with the server's [message] (the rest not tried).
+   * Releasing the checks kept in the picture (since 0.24.17; since 0.24.18 in one cheat that checks locations): the
+   * button with their count [n], its label while they are released, the question before ([checks]: the first ones as
+   * "slot · check", [blockedReleaseMore] after them; [support]: the session's support asks), its yes, and how it went:
+   * all [n] released, or [n] not released with the server's [message] (the tracker refuses the whole cheat if one of them
+   * can't be checked; the game server stopping on the way is said in the message).
    */
   fun blockedRelease(n: Int): String
   val blockedReleasing: String
@@ -255,7 +256,17 @@ interface SessionAdminTexts {
   fun blockedReleaseMore(n: Int): String
   val blockedReleaseYes: String
   fun blockedReleased(n: Int): String
-  fun blockedReleaseFailed(done: Int, n: Int, slot: String, check: String, message: String): String
+  fun blockedReleaseRefused(n: Int, message: String): String
+  /**
+   * A lookup resolved fully (since 0.24.18): the tick and its tip, the line while the tracker works it out ([seconds] it
+   * has been at it of at most [most], as minutes and seconds), and in the text chain the line under a check the chain
+   * comes to again (its chain stands where it came first).
+   */
+  val blockedFull: String
+  val blockedFullTip: String
+  /** [ran], [most]: how long it has run and may run at the most, as minutes and seconds ("1:20"). */
+  fun blockedAskingFully(ran: String, most: String): String
+  val blockedAgain: String
   /** The session's hosted Minecraft servers (Minecraft Dig): each one's state, start and stop, its log (Administrators). */
   val minecraftSection: String
   val minecraftSectionSubtitle: String
@@ -514,7 +525,9 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val blockedTip = "Pick a slot and one of its open checks: the session's logic tells which items it waits " +
     "for, which slots they lie in, and what those wait for in turn, down to something a slot can do now. With Item, " +
     "pick one of the slot's items instead: it tells where its copies still to come lie and what blocks those checks. " +
-    "It answers only while the logic runs (while the game server is awake). Nothing goes to the live feed; the " +
+    "Each check is worked out once: where the chain comes to it again, it is followed where it came first. A long " +
+    "chain is cut where it is deep enough; resolve fully follows every way to its end. It answers only while the " +
+    "logic runs (while the game server is awake). Nothing goes to the live feed; the " +
     "tracker's log notes who looked up what."
   override val blockedSlot = "Slot"
   override val blockedCheck = "Check"
@@ -587,7 +600,8 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val blockedPicture = "Picture"
   override val blockedText = "Text"
   override val blockedPictureTip = "Each step of the chain is a column; a slot's checks sit together in its panel, " +
-    "the items between the columns. Green: a slot can reach it now. The pointer on a check or an item shows its way; " +
+    "the items between the columns. Each check stands once: where several items lie at it, all their lines end at " +
+    "its box. Green: a slot can reach it now. The pointer on a check or an item shows its way; " +
     "a click keeps it, a click on another shows that one instead, with Ctrl (or Command) a click adds it or takes it " +
     "out, a click into empty space lets go. The kept checks can be released by the button beside this: each is checked " +
     "by the cheat that checks a location. Drag to move the picture, the wheel zooms."
@@ -613,8 +627,15 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override fun blockedReleaseMore(n: Int) = "and $n more"
   override val blockedReleaseYes = "Release"
   override fun blockedReleased(n: Int) = if (n == 1) "Released: 1 check counts as checked." else "Released: $n checks count as checked."
-  override fun blockedReleaseFailed(done: Int, n: Int, slot: String, check: String, message: String) =
-    "Released $done of $n ${if (n == 1) "check" else "checks"}, then $slot · $check failed: $message"
+  override fun blockedReleaseRefused(n: Int, message: String) =
+    "Releasing ${if (n == 1) "1 check" else "$n checks"} didn't go through: $message"
+  override val blockedFull = "resolve fully"
+  override val blockedFullTip = "Follows every way to its end: no limit on how deep the chain goes, how many items a " +
+    "check names or how many places an item has. It can take up to 5 minutes, and the session's available checks " +
+    "aren't refreshed meanwhile. It counts at the next lookup."
+  override fun blockedAskingFully(ran: String, most: String) =
+    "Resolving it fully in the session's logic: $ran of at most $most…"
+  override val blockedAgain = "followed above"
   override val minecraftSection = "Minecraft"
   override val minecraftSectionSubtitle = "the Minecraft Dig slots' servers, reached through Randogeddon Bridge"
   override fun minecraftState(status: MinecraftStatus, players: String) = when (status) {
@@ -899,7 +920,9 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val blockedTip = "Wähle einen Slot und einen seiner offenen Checks: Die Logik der Session sagt, auf welche " +
     "Items er wartet, in welchen Slots sie liegen und worauf diese wiederum warten, bis zu etwas, das ein Slot jetzt " +
     "tun kann. Mit Item wählst du stattdessen eines der Items des Slots: Sie sagt, wo seine noch kommenden Exemplare " +
-    "liegen und was diese Checks blockiert. Sie antwortet nur, solange die Logik läuft (solange der Spielserver wach " +
+    "liegen und was diese Checks blockiert. Jeder Check wird einmal ermittelt: Kommt die Kette wieder zu ihm, wird er " +
+    "dort verfolgt, wo er zuerst kam. Eine lange Kette wird abgeschnitten, wo sie tief genug ist; vollständig auflösen " +
+    "verfolgt jeden Weg bis zu seinem Ende. Sie antwortet nur, solange die Logik läuft (solange der Spielserver wach " +
     "ist). Nichts davon kommt in den Live-Feed; das Log des Trackers hält fest, wer was nachgesehen hat."
   override val blockedSlot = "Slot"
   override val blockedCheck = "Check"
@@ -972,7 +995,8 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val blockedPicture = "Bild"
   override val blockedText = "Text"
   override val blockedPictureTip = "Jeder Schritt der Kette ist eine Spalte; die Checks eines Slots stehen zusammen in " +
-    "seinem Kasten, die Items zwischen den Spalten. Grün: Ein Slot kann ihn jetzt erreichen. Der Zeiger auf einem Check " +
+    "seinem Kasten, die Items zwischen den Spalten. Jeder Check steht einmal im Bild: Liegen mehrere Items an ihm, " +
+    "enden alle ihre Linien bei ihm. Grün: Ein Slot kann ihn jetzt erreichen. Der Zeiger auf einem Check " +
     "oder Item zeigt seinen Weg; ein Klick hält ihn fest, ein Klick auf einen anderen zeigt stattdessen diesen, mit " +
     "Strg (oder Command) fügt ein Klick ihn hinzu oder nimmt ihn heraus, ein Klick ins Leere lässt los. Die " +
     "festgehaltenen Checks lassen sich mit dem Knopf daneben freigeben: Jeder wird mit dem Cheat gecheckt, der einen " +
@@ -999,8 +1023,15 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override fun blockedReleaseMore(n: Int) = "und $n weitere"
   override val blockedReleaseYes = "Freigeben"
   override fun blockedReleased(n: Int) = if (n == 1) "Freigegeben: 1 Check gilt als gecheckt." else "Freigegeben: $n Checks gelten als gecheckt."
-  override fun blockedReleaseFailed(done: Int, n: Int, slot: String, check: String, message: String) =
-    "$done von $n ${if (n == 1) "Check" else "Checks"} freigegeben, dann schlug $slot · $check fehl: $message"
+  override fun blockedReleaseRefused(n: Int, message: String) =
+    "${if (n == 1) "1 Check freizugeben" else "$n Checks freizugeben"} ging nicht: $message"
+  override val blockedFull = "vollständig auflösen"
+  override val blockedFullTip = "Verfolgt jeden Weg bis zu seinem Ende: keine Grenze, wie tief die Kette geht, wie " +
+    "viele Items ein Check nennt oder an wie vielen Orten ein Item liegt. Das kann bis zu 5 Minuten dauern, und die " +
+    "verfügbaren Checks der Session werden solange nicht aufgefrischt. Es gilt beim nächsten Nachsehen."
+  override fun blockedAskingFully(ran: String, most: String) =
+    "Die Logik der Session löst es vollständig auf: $ran von höchstens $most…"
+  override val blockedAgain = "weiter oben verfolgt"
   override val minecraftSection = "Minecraft"
   override val minecraftSectionSubtitle = "die Server der Minecraft-Dig-Slots, erreichbar über Randogeddon Bridge"
   override fun minecraftState(status: MinecraftStatus, players: String) = when (status) {

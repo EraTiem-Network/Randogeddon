@@ -160,6 +160,10 @@ internal object EnglishProblems : ProblemTexts {
       LOGIC_NOT_RUNNING -> "The session's logic isn't running: it runs while the game server is awake"
       LOGIC_NO_ANSWER -> "The session's logic gave no answer for this check: its slot's world may not fit the seed, or the " +
         "logic stopped meanwhile"
+      BLOCKED_FULL_BUSY -> "A full lookup of this session is still being worked out: try again when it is done"
+      CHEAT_PICKS_ACTION -> "Several at once only for items and locations, not: ${action(EnglishCheats, a("action"))}"
+      TOO_MANY_PICKS -> "At most ${a("max")} items or locations in one cheat"
+      CHEAT_COPIES -> "${a("value")}: between 1 and ${a("max")} copies at once"
       ALREADY_FINISHED -> "${a("id")} is finished already"
       NOT_FINISHED -> "${a("id")} isn't finished"
       COMPLETED_NO_REOPEN -> "${a("id")} was completed (100 %); a completed session can't be reopened"
@@ -365,6 +369,11 @@ internal object GermanProblems : ProblemTexts {
       LOGIC_NOT_RUNNING -> "Die Logik der Session läuft nicht: Sie läuft, solange der Spielserver wach ist"
       LOGIC_NO_ANSWER -> "Die Logik der Session hat für diesen Check keine Antwort gegeben: Die Welt seines Slots passt " +
         "vielleicht nicht zum Seed, oder die Logik hat inzwischen angehalten"
+      BLOCKED_FULL_BUSY -> "Eine vollständige Abfrage dieser Session wird noch ausgearbeitet: Versuch es noch einmal, " +
+        "wenn sie fertig ist"
+      CHEAT_PICKS_ACTION -> "Mehrere auf einmal nur für Items und Orte, nicht: ${action(GermanCheats, a("action"))}"
+      TOO_MANY_PICKS -> "Höchstens ${a("max")} Items oder Orte in einem Cheat"
+      CHEAT_COPIES -> "${a("value")}: zwischen 1 und ${a("max")} Stück auf einmal"
       ALREADY_FINISHED -> "${a("id")} ist schon beendet"
       NOT_FINISHED -> "${a("id")} ist nicht beendet"
       COMPLETED_NO_REOPEN -> "${a("id")} war komplett (100 %); eine komplette Session kann nicht wieder geöffnet werden"

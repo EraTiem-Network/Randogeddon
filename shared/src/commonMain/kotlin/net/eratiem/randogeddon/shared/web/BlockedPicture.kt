@@ -13,6 +13,8 @@ import net.eratiem.randogeddon.shared.BlockedStep
 // that slot's panel, and between two columns stand the items the checks on the left wait for, each joined to the check
 // that waits for it and to the checks its copies lie at. Laid out here (dp, from the top left), drawn by the web app.
 // The same answer as the text chain ([blockedLines]) and the same two forms: the short one (one way) and every way.
+// Since 0.24.18 a check is one box however many items lie at it: their lines all end at that box, which stands one
+// column after the deepest of the boxes that wait for it, so every line runs left to right.
 
 /** The picture's measures (dp). */
 object PictureMeasures {
@@ -75,8 +77,11 @@ object PictureMeasures {
  * it. How it stands as in [BlockedStep]: [state], [by] (only where it is [BlockedState.BLOCKED]; a logic of before's
  * missing word filled in), [enough], [note]. [more]: items it waits for that the answer doesn't name
  * ([BlockedStep.more]); [otherItems]: in the short form, the items of one-is-enough not drawn. [rect]: its place (with
- * its chip below it, [chip]); [panel]: its panel's index; [parent]: the item it lies at ([PictureItem], `-1`: none, the
- * check asked about). [key]: what it is kept by ([BlockedPicture.keys]).
+ * its chip below it, [chip]); [panel]: its panel's index. [parents] (since 0.24.18): every item whose line ends at it
+ * ([PictureItem], in their order), the items it lies at that the picture draws; [parent]: the one of them it is laid
+ * out under (`-1`: none, the check asked about), the first in the answer's order of those that give it its column (the
+ * deepest); the lines of the others are drawn across to it. [key]: what it is kept by ([BlockedPicture.keys]): a check
+ * the answer numbers ([BlockedStep.ref]) by that number, so the same in both forms wherever it is laid out.
  */
 class PictureBox(
   val column: Int,
@@ -94,6 +99,7 @@ class PictureBox(
   val rect: MapRect,
   val panel: Int,
   val parent: Int,
+  val parents: List<Int>,
   val key: String,
 ) {
   /** A chip below its frame: "+ n more" ([more]) or "+ n other items would do" ([otherItems]). */
@@ -113,12 +119,14 @@ class PictureBox(
 class PicturePanel(val column: Int, val slot: Int, val slotName: String, val game: String, val rect: MapRect, val boxes: List<Int>)
 
 /**
- * An item a check waits for, as a pill in the room before column [column] (the column its copies' checks stand in).
- * [item], [flags]: its name and classification (the feed's colours); [playerName]: whose it is; [own]: that is the
- * slot of the check that waits for it (else it is named: a key of the lock slot). [copies]: how many copies are still
- * to come in all; [morePlaces]: those not drawn (not named by the answer, or left out by the short form). [from]: the
- * box that waits for it (`-1`: none, the item asked about, [start]); [to]: the boxes its copies lie at. [rect]: its
- * place (with its chip below it); [key]: what it is kept by ([BlockedPicture.keys]).
+ * An item a check waits for, as a pill in the room before column [column] (the column after its box's, where its
+ * copies' checks laid out under it stand). [item], [flags]: its name and classification (the feed's colours);
+ * [playerName]: whose it is; [own]: that is the slot of the check that waits for it (else it is named: a key of the
+ * lock slot). [copies]: how many copies are still to come in all; [morePlaces]: those not drawn (not named by the
+ * answer, or left out by the short form). [from]: the box that waits for it (`-1`: none, the item asked about,
+ * [start]); [to]: every box a line of it ends at, the boxes its copies lie at: those laid out under it first
+ * ([PictureBox.parent]), then those standing in a later column, laid out elsewhere (since 0.24.18). [rect]: its place
+ * (with its chip below it); [key]: what it is kept by ([BlockedPicture.keys]).
  */
 class PictureItem(
   val column: Int,
@@ -141,12 +149,16 @@ class PictureItem(
   val middle: Float get() = rect.y + PictureMeasures.ITEM_HEIGHT / 2
 }
 
-/** A line: from a box to an item it waits for ([toItem] false: from the item to a box a copy lies at), as a cubic curve. */
+/**
+ * A line: from a box to an item it waits for ([toItem] false: from the item to a box a copy lies at), as a cubic curve,
+ * always left to right (a line to a box laid out elsewhere runs across the columns between, the same curve).
+ */
 class PictureLink(val box: Int, val item: Int, val toItem: Boolean, val points: List<MapPoint>)
 
 /**
- * The picture laid out: its [boxes], [panels], [items] and [links], its size, and how many columns of checks it has.
- * [cut]: the chain was longer than the picture draws ([MAX_PICTURE_BOXES]).
+ * The picture laid out: its [boxes], [panels], [items] and [links] (every line: a box to each item it waits for, an
+ * item to each box in its [PictureItem.to]), its size, and how many columns of checks it has. [cut]: the chain was
+ * longer than the picture draws (the `max` boxes it was laid out with; a line to a box left out isn't drawn).
  */
 class BlockedPicture(
   val boxes: List<PictureBox>,
@@ -159,7 +171,12 @@ class BlockedPicture(
   val cut: Boolean,
 ) {
   /** Each box's items (the way's next steps down from it). */
-  private val waits: List<List<Int>> = List(boxes.size) { b -> items.indices.filter { items[it].from == b } }
+  private val waits: List<List<Int>> = List(boxes.size) { mutableListOf<Int>() }.also { w ->
+    items.forEachIndexed { j, item -> if (item.from >= 0 && item.from < w.size) w[item.from].add(j) }
+  }
+
+  /** Each line's index by its box, its item and its way ([PictureLink.toItem]). */
+  private val linkAt: Map<Triple<Int, Int, Boolean>, Int> = links.withIndex().associate { (i, link) -> Triple(link.box, link.item, link.toItem) to i }
 
   /** What lies at ([x], [y]): a box or an item's pill, or nothing. */
   fun at(x: Float, y: Float): PictureSpot? {
@@ -168,37 +185,64 @@ class BlockedPicture(
   }
 
   /**
-   * The way through [spot]: the boxes, items and links (their indices) from the start to it, and everything below it
-   * (what it waits for, and so on): what stands out while the pointer is on it or it is kept.
+   * The way through [spot]: the boxes, items and links (their indices) from the start to it, along every line that
+   * ends at it and at each of those in turn (a box many items lie at has many ways up), and everything below it (what
+   * it waits for, and so on), each part once: what stands out while the pointer is on it or it is kept.
    */
   fun wayOf(spot: PictureSpot): PictureWay {
     val ways = mutableSetOf<Int>()
     val things = mutableSetOf<Int>()
+    val lines = mutableSetOf<Int>()
     if ((if (spot.item) items.indices else boxes.indices).contains(spot.index)) {
-      // Up to the start
-      var at: PictureSpot? = spot
-      while (at != null) {
-        at = if (at.item) {
+      fun line(box: Int, item: Int, toItem: Boolean) {
+        linkAt[Triple(box, item, toItem)]?.let { lines += it }
+      }
+      // Up to the start, along every line that ends at it
+      val upBoxes = mutableSetOf<Int>()
+      val upItems = mutableSetOf<Int>()
+      val up = ArrayDeque(listOf(spot))
+      while (up.isNotEmpty()) {
+        val at = up.removeLast()
+        if (at.item) {
+          if (!upItems.add(at.index)) continue
           things += at.index
-          items[at.index].from.takeIf { it >= 0 }?.let { PictureSpot(false, it) }
+          val from = items[at.index].from
+          if (from >= 0) {
+            line(from, at.index, toItem = true)
+            up += PictureSpot(false, from)
+          }
         } else {
+          if (!upBoxes.add(at.index)) continue
           ways += at.index
-          boxes[at.index].parent.takeIf { it >= 0 }?.let { PictureSpot(true, it) }
+          for (j in boxes[at.index].parents) {
+            line(at.index, j, toItem = false)
+            up += PictureSpot(true, j)
+          }
         }
       }
       // Down from it
-      fun down(from: PictureSpot) {
-        if (from.item) {
-          things += from.index
-          items[from.index].to.forEach { down(PictureSpot(false, it)) }
+      val downBoxes = mutableSetOf<Int>()
+      val downItems = mutableSetOf<Int>()
+      val down = ArrayDeque(listOf(spot))
+      while (down.isNotEmpty()) {
+        val at = down.removeLast()
+        if (at.item) {
+          if (!downItems.add(at.index)) continue
+          things += at.index
+          for (b in items[at.index].to) {
+            line(b, at.index, toItem = false)
+            down += PictureSpot(false, b)
+          }
         } else {
-          ways += from.index
-          waits[from.index].forEach { down(PictureSpot(true, it)) }
+          if (!downBoxes.add(at.index)) continue
+          ways += at.index
+          for (j in waits[at.index]) {
+            line(at.index, j, toItem = true)
+            down += PictureSpot(true, j)
+          }
         }
       }
-      down(spot)
     }
-    val lines = links.indices.filterTo(mutableSetOf()) { links[it].box in ways && links[it].item in things }
     return PictureWay(ways, things, lines)
   }
 
@@ -210,8 +254,9 @@ class BlockedPicture(
 
   /**
    * The checks a release takes (since 0.24.17) of what is kept ([kept]: keys, [keys]): those of the kept boxes that have
-   * a name and aren't checked already (reachable, blocked and unknown ones are taken), each once (the same check of the
-   * same slot can stand in several boxes), in the picture's order. Kept items count for nothing.
+   * a name and aren't checked already (reachable, blocked and unknown ones are taken), each once (in an answer of a
+   * logic of before, or as a check not followed, the same check of the same slot can stand in several boxes), in the
+   * picture's order. Kept items count for nothing.
    */
   fun toRelease(kept: Set<String>): List<PictureCheck> =
     boxes.filter { it.key in kept && it.state != BlockedState.CHECKED }
@@ -243,21 +288,38 @@ class PictureWay(val boxes: Set<Int>, val items: Set<Int>, val links: Set<Int>)
 /** The most boxes a picture draws; a longer chain is [BlockedPicture.cut]. */
 const val MAX_PICTURE_BOXES = 150
 
+/** The most boxes the picture of a chain asked for fully ([net.eratiem.randogeddon.shared.BlockedRequest.full]) draws. */
+const val MAX_PICTURE_BOXES_FULL = 1000
+
 /**
  * The picture of what blocks the check [top]: [all] every way, else the short form (the same way [blockedLines] takes,
  * the nearest as the summary counts it: of one-is-enough the item with the fewest items to something a slot can do now,
- * of an item's copies the place with the fewest; of equal ones, or where none leads anywhere, the first).
+ * of an item's copies the place with the fewest; of equal ones, or where none leads anywhere, the first). At most [max]
+ * boxes ([MAX_PICTURE_BOXES], or [MAX_PICTURE_BOXES_FULL] for a chain asked for fully).
+ *
+ * Since 0.24.18 one box a check: where an item lies at a check that the picture has a box for already (the answer's
+ * stub of it, [BlockedStep.again], or the same check reached on another way), the item's line runs to that box. A box
+ * stands one column after the deepest of the boxes that wait for it (through an item), so every line runs left to
+ * right; it is laid out under the item that gives it that column ([PictureBox.parent]) and the lines of the others
+ * are drawn across to it. In the short form a check stands where the form comes to it first, though the answer may have
+ * its full step in a branch the form doesn't follow. A stub the answer has no full step for is a box of its state
+ * alone; a check not followed (no [BlockedStep.ref]) is a box of its own wherever it comes.
  */
-fun blockedPicture(top: BlockedStep, all: Boolean = false): BlockedPicture {
-  val draft = Draft(all)
-  draft.box(top, 0, start = true, parent = -1, key = "c")
+fun blockedPicture(top: BlockedStep, all: Boolean = false, max: Int = MAX_PICTURE_BOXES): BlockedPicture {
+  val draft = Draft(BlockedAnswer(listOf(top)), all, max)
+  draft.box(top, start = true, key = "c")
+  draft.arrange(fromItem = false)
   return PictureLayout(draft, fromItem = false).picture()
 }
 
-/** The picture of where the item [top] still lies and what blocks those checks, starting at the item's pill. */
-fun blockedItemPicture(top: BlockedItemStep, all: Boolean = false): BlockedPicture {
-  val draft = Draft(all)
-  draft.pill(top.need, from = -1, column = 0, key = "i", waiting = null)
+/**
+ * The picture of where the item [top] still lies and what blocks those checks, starting at the item's pill; at most
+ * [max] boxes. One box a check, as [blockedPicture].
+ */
+fun blockedItemPicture(top: BlockedItemStep, all: Boolean = false, max: Int = MAX_PICTURE_BOXES): BlockedPicture {
+  val draft = Draft(BlockedAnswer(top.need.at), all, max)
+  draft.pill(top.need, from = -1, key = "i", waiting = null)
+  draft.arrange(fromItem = true)
   return PictureLayout(draft, fromItem = true).picture()
 }
 
@@ -287,18 +349,21 @@ internal fun itemWidth(item: String, playerName: String, own: Boolean, start: Bo
   return (label + 2 * PictureMeasures.ITEM_SIDE).coerceIn(PictureMeasures.ITEM_MIN, PictureMeasures.ITEM_MAX)
 }
 
-/** A check of the picture being made: [step] in [column]; what it waits for that is drawn ([pills]). */
+/**
+ * A check of the picture being made: [step] (a stub resolved); what it waits for that is drawn ([pills]); its [column]
+ * and the item it is laid out under ([parent], `-1`: none), once arranged ([Draft.arrange]).
+ */
 private class BoxDraft(
   val step: BlockedStep,
-  val column: Int,
   val start: Boolean,
-  val parent: Int,
   val key: String,
   val by: BlockedBy?,
   val more: Int,
   val otherItems: Int,
 ) {
   val pills = mutableListOf<Int>()
+  var column = 0
+  var parent = -1
   val chip: Boolean = more > 0 || otherItems > 0
 
   /** Its frame's height: its lines and the room around them. */
@@ -307,63 +372,158 @@ private class BoxDraft(
   val height: Float = frame + if (chip) PictureMeasures.CHIP_HEIGHT else 0f
 }
 
-/** An item of the picture being made: [need] before [column]; the boxes of its copies that are drawn ([boxes]). */
+/**
+ * An item of the picture being made: [need], waited for by the box [from]; every box a line of it ends at ([to]: its
+ * copies' boxes that are drawn; once arranged, those laid out under it first, [under]); its [column] once arranged.
+ */
 private class PillDraft(
   val need: BlockedNeed,
-  val column: Int,
   val start: Boolean,
-  val from: Int,
+  var from: Int,
   val own: Boolean,
   val key: String,
   val copies: Int,
 ) {
-  val boxes = mutableListOf<Int>()
+  val to = mutableListOf<Int>()
+  var under: List<Int> = emptyList()
+  var column = 0
   var morePlaces = 0
   val height: Float get() = PictureMeasures.ITEM_HEIGHT + if (morePlaces > 0) PictureMeasures.CHIP_HEIGHT else 0f
 }
 
 /**
- * The picture's boxes and items in the chain's order (each before what it waits for, as the text chain has them), as
- * the form follows the answer ([all]: every way; else the short form, [followedNeeds] and [followedPlaces]); at most
- * [MAX_PICTURE_BOXES] boxes ([cut]: the rest left out, from the end).
+ * The picture's boxes and items, worked out in two passes. First the drawn graph: the form's steps of [answer] ([all]:
+ * every way; else the short form, [BlockedAnswer.followedNeeds] and [BlockedAnswer.followedPlaces]) in the chain's
+ * order, a stub resolved, each check with a ref one box ([box], [pill]); at most [most] boxes ([cut]: the rest left
+ * out, whole branches from the end, never a pill without a box). Then [arrange]: each box's column by the longest way,
+ * the item it is laid out under, and the boxes and items put in the chain's order of the tree laid out.
  */
-private class Draft(private val all: Boolean) {
+private class Draft(private val answer: BlockedAnswer, private val all: Boolean, private val most: Int) {
   val boxes = mutableListOf<BoxDraft>()
   val pills = mutableListOf<PillDraft>()
   var cut = false
 
-  /** [step] as a box in [column], lying at the item [parent], and what it waits for; `null`: no room left. */
-  fun box(step: BlockedStep, column: Int, start: Boolean, parent: Int, key: String): Int? {
-    if (cut || boxes.size >= MAX_PICTURE_BOXES) {
+  /** The box of each check with a ref that has one. */
+  private val byRef = HashMap<Int, Int>()
+
+  /**
+   * The boxes whose items are being drawn: a check that would lead back to one of them (not in a sound answer: the
+   * logic marks that as a loop) is a box of its own without items, so the graph never runs in a circle.
+   */
+  private val open = HashSet<Int>()
+
+  /** The boxes in the order they were done, each after every box it waits for: backwards, each before those. */
+  private val done = mutableListOf<Int>()
+
+  /** The box drawn already that [place] stands as; `null`: none, or one whose items are being drawn. */
+  private fun drawn(place: BlockedStep): Int? = answer.resolve(place).ref?.let { byRef[it] }?.takeIf { it !in open }
+
+  /**
+   * [place] as a box (resolved, [BlockedAnswer.resolve]) with what it waits for, or the box its check has already;
+   * [key]: its key where it has no ref; `null`: no room left.
+   */
+  fun box(place: BlockedStep, start: Boolean, key: String): Int? {
+    if (cut) return null
+    drawn(place)?.let { return it }
+    if (boxes.size >= most) {
       cut = true
       return null
     }
-    val by = if (step.state == BlockedState.BLOCKED) blockedBy(step) else null
-    val followed = if (by == BlockedBy.ANY || by == BlockedBy.ALL) followedNeeds(step, by, all) else null
+    val step = answer.resolve(place)
+    val ref = step.ref
+    // A check leading back to a box being drawn: a box of its own without items
+    val first = ref != null && ref !in byRef
+    val by = if (ref == null || first) answer.byOf(step) else null
+    val followed = if (by == BlockedBy.ANY || by == BlockedBy.ALL) answer.followedNeeds(step, by, all) else null
     val i = boxes.size
-    boxes += BoxDraft(step, column, start, parent, key, by, followed?.more ?: 0, followed?.otherItems ?: 0)
-    // Keys by the answer's indices: the same in both forms
-    for ((n, need) in followed?.needs.orEmpty()) boxes[i].pills += pill(need, i, column + 1, "$key/$n", step.slotName) ?: break
+    boxes += BoxDraft(step, start, if (first) "r$ref" else key, by, followed?.more ?: 0, followed?.otherItems ?: 0)
+    if (first) byRef[ref!!] = i
+    open += i
+    // Keys by the answer's indices (and a check's by its ref): the same in both forms
+    for ((n, need) in followed?.needs.orEmpty()) boxes[i].pills += pill(need, i, "${boxes[i].key}/$n", step.slotName) ?: break
+    open -= i
+    done += i
     return i
   }
 
   /**
-   * [need] as a pill before [column], waited for by the box [from] (whose slot is [waiting]; `null`: the item asked
-   * about), and its places, the same slot's together; `null`: no room left (never a pill without its box).
+   * [need] as a pill, waited for by the box [from] (whose slot is [waiting]; `null`: the item asked about), and its
+   * places, the same slot's together, each a box of its own or its check's box drawn already; `null`: no room left
+   * (never a pill without a box).
    */
-  fun pill(need: BlockedNeed, from: Int, column: Int, key: String, waiting: String?): Int? {
-    val followed = followedPlaces(need, all)
-    if (cut || (followed.places.isNotEmpty() && boxes.size >= MAX_PICTURE_BOXES)) {
+  fun pill(need: BlockedNeed, from: Int, key: String, waiting: String?): Int? {
+    val followed = answer.followedPlaces(need, all)
+    // The same slot's copies together, in the order of their slots' first copy; otherwise the answer's order
+    val places = followed.places.groupBy { it.value.slot }.values.flatten()
+    if (cut || (places.isNotEmpty() && boxes.size >= most && drawn(places.first().value) == null)) {
       cut = true
       return null
     }
     val j = pills.size
-    pills += PillDraft(need, column, from < 0, from, waiting == null || need.playerName == waiting, key, followed.copies)
-    // The same slot's copies together, in the order of their slots' first copy; otherwise the answer's order
-    val places = followed.places.groupBy { it.value.slot }.values.flatten()
-    for ((p, place) in places) pills[j].boxes += box(place, column, start = false, parent = j, key = "$key@$p") ?: break
-    pills[j].morePlaces = followed.copies - pills[j].boxes.size
+    pills += PillDraft(need, from < 0, from, waiting == null || need.playerName == waiting, key, followed.copies)
+    for ((p, place) in places) pills[j].to += box(place, start = false, key = "$key@$p") ?: break
+    pills[j].morePlaces = followed.copies - pills[j].to.size
     return j
+  }
+
+  /**
+   * The second pass ([fromItem]: it starts at the item asked about). Each box's column by the longest way: one after
+   * the deepest of the boxes that wait for it (the check asked about, and those only the item asked about leads to, in
+   * column 0); each item in the room before the column after its box's. Each box laid out under the first item (in the
+   * answer's order) whose room is its column, so that every line runs left to right. Then the boxes and items
+   * renumbered in the chain's order of the tree laid out (each box before its items, each item before the boxes under
+   * it), and each item's boxes with those under it first.
+   */
+  fun arrange(fromItem: Boolean) {
+    val column = IntArray(boxes.size)
+    for (b in done.asReversed()) for (j in boxes[b].pills) for (t in pills[j].to) column[t] = max(column[t], column[b] + 1)
+    boxes.forEachIndexed { b, box -> box.column = column[b] }
+    for (pill in pills) pill.column = if (pill.from >= 0) column[pill.from] + 1 else 0
+    pills.forEachIndexed { j, pill ->
+      for (t in pill.to) if (boxes[t].parent < 0 && !boxes[t].start && pill.column == column[t]) boxes[t].parent = j
+    }
+    // The chain's order of the tree laid out
+    val boxOrder = ArrayList<Int>(boxes.size)
+    val pillOrder = ArrayList<Int>(pills.size)
+    if (fromItem) {
+      if (pills.isNotEmpty()) walkPill(0, boxOrder, pillOrder)
+    } else if (boxes.isNotEmpty()) {
+      walkBox(0, boxOrder, pillOrder)
+    }
+    val boxAt = IntArray(boxes.size)
+    boxOrder.forEachIndexed { n, b -> boxAt[b] = n }
+    val pillAt = IntArray(pills.size)
+    pillOrder.forEachIndexed { n, j -> pillAt[j] = n }
+    val oldBoxes = boxes.toList()
+    val oldPills = pills.toList()
+    boxes.clear()
+    boxOrder.mapTo(boxes) { oldBoxes[it] }
+    pills.clear()
+    pillOrder.mapTo(pills) { oldPills[it] }
+    for (box in boxes) {
+      val mine = box.pills.map { pillAt[it] }
+      box.pills.clear()
+      box.pills += mine
+      if (box.parent >= 0) box.parent = pillAt[box.parent]
+    }
+    pills.forEachIndexed { j, pill ->
+      if (pill.from >= 0) pill.from = boxAt[pill.from]
+      val to = pill.to.map { boxAt[it] }
+      pill.under = to.filter { boxes[it].parent == j }
+      pill.to.clear()
+      pill.to += pill.under
+      pill.to += to.filter { boxes[it].parent != j }
+    }
+  }
+
+  private fun walkBox(b: Int, boxOrder: MutableList<Int>, pillOrder: MutableList<Int>) {
+    boxOrder += b
+    for (j in boxes[b].pills) walkPill(j, boxOrder, pillOrder)
+  }
+
+  private fun walkPill(j: Int, boxOrder: MutableList<Int>, pillOrder: MutableList<Int>) {
+    pillOrder += j
+    for (t in pills[j].to) if (boxes[t].parent == j) walkBox(t, boxOrder, pillOrder)
   }
 }
 
@@ -374,6 +534,8 @@ private class Draft(private val all: Boolean) {
  * subtrees put together the same way, from the leaves to the start (as a tidy tree): so a box stands at the height of
  * what it waits for, an item at the height of its copies' checks, and nothing overlaps. A panel's boxes stand
  * directly below each other; where the subtrees pull two of them apart, they are two panels, and it is laid out again.
+ * The tree is that of [Draft.arrange]: an item's subtree holds the boxes laid out under it ([PillDraft.under]); its
+ * lines to the others ([PillDraft.to]) are drawn across, without a say in the layout.
  */
 private class PictureLayout(private val draft: Draft, private val fromItem: Boolean) {
   private val boxes = draft.boxes
@@ -416,8 +578,8 @@ private class PictureLayout(private val draft: Draft, private val fromItem: Bool
       }
       if (run.isNotEmpty()) runs += run
     }
-    if (fromItem) runsOf(pills.firstOrNull()?.boxes.orEmpty()) else if (boxes.isNotEmpty()) runs += listOf(0)
-    boxes.forEach { box -> runsOf(box.pills.flatMap { pills[it].boxes }) }
+    if (fromItem) runsOf(pills.firstOrNull()?.under.orEmpty()) else if (boxes.isNotEmpty()) runs += listOf(0)
+    boxes.forEach { box -> runsOf(box.pills.flatMap { pills[it].under }) }
     runs.forEachIndexed { k, run ->
       run.forEach { b ->
         panel[b] = k
@@ -499,7 +661,7 @@ private class PictureLayout(private val draft: Draft, private val fromItem: Bool
   }
 
   private fun pillBlock(j: Int): Block {
-    val boxesOf = pills[j].boxes
+    val boxesOf = pills[j].under
     val block = stack(boxesOf.map { boxBlock(it) })
     py[j] = (middleOver(boxesOf.map { PictureSpot(false, it) }) ?: (PictureMeasures.ITEM_HEIGHT / 2)) - PictureMeasures.ITEM_HEIGHT / 2
     return join(block, PictureSpot(true, j))
@@ -561,18 +723,21 @@ private class PictureLayout(private val draft: Draft, private val fromItem: Bool
       MapRect(panelLeft[box.column] + PictureMeasures.PANEL_INSET, y[b], PictureMeasures.BOX_WIDTH, box.height)
     }
     val itemRects = pills.mapIndexed { j, pill -> MapRect(itemLeft[pill.column], py[j], roomWidth[pill.column], pill.height) }
+    // Every item whose line ends at a box, in the items' order
+    val parents = List(boxes.size) { mutableListOf<Int>() }
+    pills.forEachIndexed { j, pill -> for (b in pill.to) parents[b].add(j) }
     val pictureBoxes = boxes.mapIndexed { b, box ->
       val step = box.step
       PictureBox(
         box.column, step.slot, step.slotName, step.game, step.location, step.state, box.by, step.enough, step.note,
-        box.more, box.otherItems, box.start, boxRects[b], panel[b], box.parent, box.key,
+        box.more, box.otherItems, box.start, boxRects[b], panel[b], box.parent, parents[b].toList(), box.key,
       )
     }
     val pictureItems = pills.mapIndexed { j, pill ->
       val need = pill.need
       PictureItem(
         pill.column, need.item, need.flags, need.playerName, pill.own, pill.copies, pill.morePlaces, pill.start,
-        itemRects[j], pill.from, pill.boxes.toList(), pill.key,
+        itemRects[j], pill.from, pill.to.toList(), pill.key,
       )
     }
     val panels = runs.map { run ->
@@ -584,7 +749,8 @@ private class PictureLayout(private val draft: Draft, private val fromItem: Bool
         MapRect(panelLeft[head.column], top, PictureMeasures.PANEL_WIDTH, bottom - top), run,
       )
     }
-    // The lines: from each box to the items it waits for, from each item to the boxes of its copies
+    // The lines: from each box to the items it waits for, from each item to the boxes of its copies (those laid out
+    // under it, and across to those laid out elsewhere: in its room's column or a later one, so left to right)
     val links = mutableListOf<PictureLink>()
     pictureBoxes.forEachIndexed { b, box ->
       for (j in boxes[b].pills) {

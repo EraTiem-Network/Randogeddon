@@ -11,6 +11,7 @@ import net.eratiem.randogeddon.shared.BlockedState
 import net.eratiem.randogeddon.shared.BlockedStep
 import net.eratiem.randogeddon.shared.i18n.English
 import net.eratiem.randogeddon.shared.i18n.German
+import net.eratiem.randogeddon.shared.web.BlockedLineKind.AGAIN
 import net.eratiem.randogeddon.shared.web.BlockedLineKind.CHECK
 import net.eratiem.randogeddon.shared.web.BlockedLineKind.CHECKED
 import net.eratiem.randogeddon.shared.web.BlockedLineKind.CUT
@@ -345,6 +346,105 @@ class BlockedChecksTest {
     // The item, its place, ten items, the slot that can reach the last
     assertEquals(13, blockedItemLines(top).size)
     assertEquals(listOf(ITEM, PLACE, NEEDS, NEEDS, CUT), blockedItemLines(top, max = 4).map { it.kind })
+  }
+
+  /** [this] as the answer numbers it ([BlockedStep.ref]). */
+  private fun BlockedStep.numbered(n: Int) = copy(ref = n)
+
+  /** Where the chain comes to [step] again: its stub (its slot, check, state and number only). */
+  private fun again(step: BlockedStep) =
+    BlockedStep(step.slot, step.slotName, step.game, step.location, step.state, ref = step.ref, again = true)
+
+  /** Carol's crank, behind the oil at Dave's well, which Dave can reach now. */
+  private val crank = blocked("Carol", need("Oil", step("Dave", BlockedState.REACHABLE, "Well").numbered(1)), location = "Crank").numbered(2)
+
+  @Test
+  fun `a check the chain comes to again stands once with its chain, then a line saying it is followed above`() {
+    // Both gems behind a lever at the crank: the pool's way comes to it as a stub
+    val altar = blocked("Bob", need("Lever", crank), location = "Altar").numbered(3)
+    val pool = blocked("Erin", need("Lever", again(crank)), location = "Pool").numbered(4)
+    val gate = step("Alice", BlockedState.BLOCKED, "Gate", BlockedBy.ALL, listOf(need("Red Gem", altar), need("Blue Gem", pool))).numbered(5)
+    for (all in listOf(false, true)) {
+      val lines = blockedLines(gate, all)
+      assertEquals(
+        listOf(CHECK to 0, HEADING to 1, NEEDS to 2, NEEDS to 3, NEEDS to 4, REACHABLE to 5, NEEDS to 2, NEEDS to 3, AGAIN to 4),
+        lines.map { it.kind to it.depth },
+      )
+      // The crank's chain once; the lever at the pool names where it lies, as any place, the line below it the crank
+      assertEquals(1, lines.count { it.item == "Oil" })
+      assertEquals("Lever" to "Crank", lines[7].item to lines[7].check)
+      assertEquals(Triple("Carol", "Game of Carol", "Crank"), Triple(lines[8].slot, lines[8].game, lines[8].check))
+    }
+    // The summary counts through the stub as through the chain written out twice (a logic of before)
+    fun crankAgain() = blocked("Carol", need("Oil", step("Dave", BlockedState.REACHABLE, "Well")), location = "Crank")
+    val before = step(
+      "Alice", BlockedState.BLOCKED, "Gate", BlockedBy.ALL,
+      listOf(
+        need("Red Gem", blocked("Bob", need("Lever", crankAgain()), location = "Altar")),
+        need("Blue Gem", blocked("Erin", need("Lever", crankAgain()), location = "Pool")),
+      ),
+    )
+    assertEquals(BlockedSummary(BlockedState.BLOCKED, 6, true, listOf("Dave")), blockedSummary(gate))
+    assertEquals(blockedSummary(before), blockedSummary(gate))
+    assertEquals("Gate is 6 items away. The next step is with Dave.", blockedSummaryText(gate, English.sessionAdmin))
+    // Written out twice before, once now
+    assertEquals(2, blockedLines(before, all = true).count { it.item == "Oil" })
+  }
+
+  @Test
+  fun `the short form writes a check out where it comes to it first, though the answer has it in full elsewhere`() {
+    // The answer has the crank in full under the tower's rope; the lamp, the nearer way, lies at it as a stub
+    val tower = blocked("Bob", need("Rope", crank), location = "Tower").numbered(3)
+    val door = blocked("Alice", need("Sword", tower), need("Lamp", again(crank)), location = "Door").numbered(4)
+    val short = blockedLines(door)
+    assertEquals(listOf(CHECK to 0, NEEDS to 1, NEEDS to 2, REACHABLE to 3, OTHER_ITEMS to 1), short.map { it.kind to it.depth })
+    assertEquals(listOf("Lamp", "Oil"), short.filter { it.kind == NEEDS }.map { it.item })
+    assertEquals("Crank", short[1].check)
+    // Every way: in full where the answer has it, under the lamp the line saying so
+    val all = blockedLines(door, all = true)
+    assertEquals(listOf(CHECK, HEADING, NEEDS, NEEDS, NEEDS, REACHABLE, NEEDS, AGAIN), all.map { it.kind })
+    assertEquals("Lamp" to 3, all[6].item to all[7].depth)
+    // The summary takes the lamp's way through the stub: two items, the next step at Dave's
+    assertEquals(BlockedSummary(BlockedState.BLOCKED, 2, true, listOf("Dave")), blockedSummary(door))
+  }
+
+  @Test
+  fun `a stub the answer has no full step for ends its branch at its own line`() {
+    val lost = BlockedStep(3, "Bob", "Game of Bob", "Altar", BlockedState.BLOCKED, ref = 9, again = true)
+    val top = blocked("Alice", need("Key", lost), location = "Door").numbered(1)
+    for (all in listOf(false, true)) assertEquals(listOf(CHECK, NEEDS), blockedLines(top, all).map { it.kind })
+    assertEquals(BlockedSummary(BlockedState.BLOCKED, null, false, emptyList()), blockedSummary(top))
+    // Reachable, it ends as any reachable place
+    val near = blocked("Alice", need("Key", BlockedStep(3, "Bob", "Game of Bob", "Altar", BlockedState.REACHABLE, ref = 9, again = true)))
+    assertEquals(listOf(CHECK, NEEDS, REACHABLE), blockedLines(near).map { it.kind })
+    assertEquals(1, blockedSummary(near).items)
+  }
+
+  /** 40 levels, each check opened by either of two items that both lie at the next check (the second as a stub). */
+  private val wide: BlockedStep = run {
+    var next = step("Slot 40", BlockedState.REACHABLE, "Check 40").numbered(41)
+    for (k in 39 downTo 0) next = blocked("Slot $k", need("Left $k", next), need("Right $k", again(next)), location = "Check $k").numbered(k + 1)
+    next
+  }
+
+  @Test
+  fun `an answer with many stubs to one check is walked once a check`() {
+    // Walked as a tree, the work would double at each level
+    assertEquals(BlockedSummary(BlockedState.BLOCKED, 40, true, listOf("Slot 40")), blockedSummary(wide))
+    val all = blockedLines(wide, all = true, max = MAX_BLOCKED_LINES_FULL)
+    // The check, then per level the heading, both items and the line saying the next check is followed above; the
+    // last check reachable, under both items of the level before
+    assertEquals(162, all.size)
+    assertEquals(39, all.count { it.kind == AGAIN })
+    assertEquals(List(40) { "Left $it" }, all.filter { it.kind == NEEDS && it.item!!.startsWith("Left") }.map { it.item })
+    // The short form: the first of the two at each level, a line for the other
+    val short = blockedLines(wide, max = MAX_BLOCKED_LINES_FULL)
+    assertEquals(1 + 40 * 2 + 1, short.size)
+    assertEquals(40, short.count { it.kind == OTHER_ITEMS })
+    // Cut as any chain
+    val cut = blockedLines(wide, all = true, max = 20)
+    assertEquals(21, cut.size)
+    assertEquals(CUT, cut.last().kind)
   }
 
   @Test
