@@ -29,18 +29,22 @@ of which one alone opens it ("needs": region place -> item IDs; a region without
 it could still find in its own world); a slot without an answer, or whose condition fails, has no entry. Without
 "locks" (or `null`) no key is collected.
 Asked with "blocked" beside "slots" (every slot the chain may run through) and "locks":
-    {"slots": [...], "locks": {...}, "blocked": {"slot": 3, "location": 123, "depth": 8, "most": 6}}
+    {"slots": [...], "locks": {...}, "blocked": {"slot": 3, "location": 123, "depth": 8, "most": 6, "full": false}}
 it answers with that only: {"blocked": <the check: {"slot", "location", "state", "by", "needs": [{"item", "player",
-"at": [<checks>], "copies"}], "more", "enough", "note"}>}, what blocks that location of that slot, the chain followed
-through the checks that hold what it waits for (see Blocked; the tracker's BlockedCheck), within BLOCKED_SECONDS
-(`null`: no answer for that slot). The usual questions wait while it runs. Each slot's state is built and kept as for a
-usual question; what is tried on top goes into copies only.
+"at": [<checks>], "copies"}], "more", "enough", "note", "ref", "again"}>}, what blocks that location of that slot, the
+chain followed through the checks that hold what it waits for (see Blocked; the tracker's BlockedCheck), within
+BLOCKED_SECONDS (`null`: no answer for that slot). A check worked out stands in the answer once with what it waits for
+("ref": its number in the answer); where the chain comes to it again it stands as that only ("again": true, its "state"
+and "ref", nothing it waits for). With "full": true the chain is resolved fully: as deep as BLOCKED_DEPTH, every item
+and every place named and followed ("depth" and "most" count for nothing), within BLOCKED_FULL_SECONDS. The usual
+questions wait while it runs. Each slot's state is built and kept as for a usual question; what is tried on top goes
+into copies only.
 Asked with "blocked_item" in its place, the same asked from an item (where it still lies):
-    {"slots": [...], "locks": {...}, "blocked_item": {"slot": 3, "item": 456, "depth": 8, "most": 6}}
+    {"slots": [...], "locks": {...}, "blocked_item": {"slot": 3, "item": 456, "depth": 8, "most": 6, "full": false}}
 it answers with that only: {"blocked_item": {"item": {"item", "player", "at": [<checks>], "copies"}, "placed": n}}, item
 456 that slot 3 gets as a check's chain names an item it waits for, with the checks that hold a copy of it not found yet
-followed on the same way and with the same limits, and how many copies of it the seed places for that slot in all (see
-blocked_item; the tracker's BlockedItemFound; `null`: no answer for that slot).
+followed on the same way and with the same limits ("full" too), and how many copies of it the seed places for that slot
+in all (see blocked_item; the tracker's BlockedItemFound; `null`: no answer for that slot).
 Ready: {"ready": true, "slots": [<the slots answered>], "mismatches": {"3": "<what didn't fit>"}}. Everything else it
 prints is its log.
 """
@@ -569,11 +573,22 @@ def slot_map(multiworld, slot: int) -> dict:
 # The most one answer of what blocks a check may take (seconds; the usual questions wait while it runs): what isn't
 # worked out by then is said to be so
 BLOCKED_SECONDS = 20
-# The most checks one answer of what blocks a check has (each place in the chain counts, also one worked out before):
-# the rest is said to be not worked out, as after its time
+# The most checks one answer of what blocks a check has (each place in the chain counts, also a check that stands there
+# again): the rest is said to be not worked out, as after its time
 BLOCKED_NODES = 1000
-# The deepest chain followed, whatever is asked
+# The deepest chain followed, whatever is asked (also resolved fully). Python's recursion: node, work and need are three
+# frames a check (five before Python 3.12, where a list comprehension has a frame of its own), some 320 at 64 deep: well
+# within the default limit of 1000 beside what a world's rules use, so the limit is left as it is
 BLOCKED_DEPTH = 64
+# The most one answer resolved fully (a question's "full": as deep as BLOCKED_DEPTH, every item and every place) may
+# take (seconds; the usual questions wait while it runs, the tracker holds its own back meanwhile)
+BLOCKED_FULL_SECONDS = 300
+# The most checks one answer resolved fully has (counted as BLOCKED_NODES). Each check stands in it once with what it
+# waits for and once more as that only for each other place that leads to it: this bounds the answer's size (some 200
+# bytes of JSON a check, about 4 MB, well within the longest line the gateway reads; beyond it come only the places
+# still left in the checks being worked out then, each a check not worked out), and so what the tracker turns into
+# names and the web app walks. How many checks are worked out it bounds only as part of that
+BLOCKED_FULL_NODES = 20000
 
 
 class OutOfTime(Exception):
@@ -581,10 +596,20 @@ class OutOfTime(Exception):
 
 
 def blocked_check(slot: int, address: int, state: str, by: str = None, needs: list = (), more: int = 0,
-                  enough: bool = True, note: str = None) -> dict:
+                  enough: bool = True, note: str = None, ref: int = None, again: bool = False) -> dict:
     """A check of the chain as the tracker reads it (its BlockedCheck; an item it waits for is a BlockedItem)."""
     return {"slot": slot, "location": address, "state": state, "by": by, "needs": list(needs), "more": more,
-            "enough": enough, "note": note}
+            "enough": enough, "note": note, "ref": ref, "again": again}
+
+
+def checks_in(node: dict) -> int:
+    """How many checks the chain from [node] has: each place it names, one that stands there again too."""
+    count, left = 0, [node]
+    while left:
+        check = left.pop()
+        count += 1
+        left.extend(at for need in check["needs"] for at in need["at"])
+    return count
 
 
 class Blocked:
@@ -603,15 +628,23 @@ class Blocked:
       the others' collected) it isn't reached: ALL ("enough": whether they together reach it); none: UNCLEAR.
     At most "most" items are named (those with a copy in a check its slot reaches now first, then by name; "more": how
     many aren't), each with how many unchecked locations hold it ("copies") and at most "most" of them ("at", those its
-    slot reaches now first), each followed the same way. A check already above in the chain is UNKNOWN with LOOP, one
-    deeper than "depth" checks with DEPTH; a check worked out once is used again as it is where it comes again. After
-    [seconds] (or BLOCKED_NODES checks in the answer) every check not worked out yet is UNKNOWN with TIME.
-    The question is [asked]'s [key]: "blocked" (a check), or "blocked_item" (an item, see blocked_item; its "depth" and
-    "most" alike).
+    slot reaches now first), each followed the same way. A check already above in the chain is UNKNOWN with LOOP. A
+    check worked out stands in the answer once with what it waits for, numbered ("ref", from 1, in the order they are
+    done); where the chain comes to it again (also deeper than "depth") it stands there as that only ("again": its
+    "state" and "ref", nothing it waits for), always after the one in full in the answer's order (each check before
+    the items it waits for, those in order, each with its places in order), so following them never leads round in a
+    circle. A check not worked out yet deeper than "depth" checks is UNKNOWN with DEPTH. After [seconds] (or
+    [most_nodes] checks in the answer, each place counted, one that stands again too) every check not worked out yet is
+    UNKNOWN with TIME. LOOP, DEPTH and TIME have no "ref" and never stand again.
+    Asked with "full": true, it is resolved fully: as deep as BLOCKED_DEPTH, every item named and every place followed
+    ("more" 0), within BLOCKED_FULL_SECONDS and BLOCKED_FULL_NODES; else within BLOCKED_SECONDS and BLOCKED_NODES
+    ([seconds] and [most_nodes] in their place where given).
+    The question is [asked]'s [key]: "blocked" (a check), or "blocked_item" (an item, see blocked_item; its "depth",
+    "most" and "full" alike).
     """
 
-    def __init__(self, logic: Logic, answered: set, asked: dict, seconds: float = BLOCKED_SECONDS,
-                 most_nodes: int = BLOCKED_NODES, key: str = "blocked"):
+    def __init__(self, logic: Logic, answered: set, asked: dict, seconds: float = None, most_nodes: int = None,
+                 key: str = "blocked"):
         question = asked[key]
         self.logic = logic
         self.answered = answered
@@ -620,10 +653,16 @@ class Blocked:
                         for slot, entry in self.entries.items()}
         self.locks = logic.locks(asked)
         self.lock_slot = self.locks[0] if self.locks else None
-        self.depth = min(max(int(question.get("depth", 8)), 1), BLOCKED_DEPTH)
-        self.most = max(int(question.get("most", 6)), 1)
+        self.full = bool(question.get("full", False))
+        self.depth = BLOCKED_DEPTH if self.full else min(max(int(question.get("depth", 8)), 1), BLOCKED_DEPTH)
+        # How many items one check names, and how many places of one item are followed; None: all
+        self.most = None if self.full else max(int(question.get("most", 6)), 1)
+        if seconds is None:
+            seconds = BLOCKED_FULL_SECONDS if self.full else BLOCKED_SECONDS
         self.until = time.monotonic() + seconds
         # How many more checks the answer may have
+        if most_nodes is None:
+            most_nodes = BLOCKED_FULL_NODES if self.full else BLOCKED_NODES
         self.left = most_nodes
         # Each slot's state now with its events collected (their ids); None: no answer for it
         self.bases = {}
@@ -631,7 +670,8 @@ class Blocked:
         self.reached = {}
         self.made = {}
         self.candidates_of = {}
-        # The checks worked out: (slot, address) -> (its node, how many checks it has with its chain)
+        # The checks worked out: (slot, address) -> its node in full (with its "ref": how many were worked out before
+        # it, and one)
         self.worked = {}
 
     def base(self, slot: int):
@@ -724,23 +764,24 @@ class Blocked:
         key = (slot, address)
         if key in path:
             return self.leaf(slot, address, "LOOP")
+        if key in self.worked:
+            # Worked out before (not above: done): it stands there in full, here as that only, also beyond the depth and
+            # once the time is up
+            self.left -= 1
+            worked = self.worked[key]
+            return blocked_check(slot, address, worked["state"], ref=worked["ref"], again=True)
         if len(path) >= self.depth:
             return self.leaf(slot, address, "DEPTH")
-        if key in self.worked:
-            node, size = self.worked[key]
-            if size > self.left:
-                return self.leaf(slot, address, "TIME")
-            self.left -= size
-            return node
         if self.left <= 0 or time.monotonic() > self.until:
             return self.leaf(slot, address, "TIME")
-        before = self.left
         self.left -= 1
         try:
             node = self.work(slot, address, path + (key,))
         except OutOfTime:
+            # Raised before its items are followed: no check below it was worked out, none stands again for nothing
             return blocked_check(slot, address, "UNKNOWN", note="TIME")
-        self.worked[key] = node, before - self.left
+        node["ref"] = len(self.worked) + 1
+        self.worked[key] = node
         return node
 
     def work(self, slot: int, address: int, path: tuple) -> dict:
@@ -782,24 +823,30 @@ class Blocked:
             return str(world[pair[0]].item_id_to_name.get(pair[1], ""))
 
         named.sort(key=lambda pair: (not any(map(self.reachable_now, candidates[pair])), name(pair), pair))
+        # Every one of them where resolved fully (most None)
         needs = [self.need(receiver, code, candidates[receiver, code], path) for receiver, code in named[:self.most]]
-        return blocked_check(slot, address, "BLOCKED", by=by, needs=needs, more=max(len(named) - self.most, 0),
+        return blocked_check(slot, address, "BLOCKED", by=by, needs=needs, more=len(named) - len(needs),
                              enough=enough)
 
     def need(self, receiver: int, code: int, places: list, path: tuple) -> dict:
         """
         Item [code] of [receiver] in the chain (the tracker's BlockedItem): the locations not checked yet that hold a
-        copy ([places]), "most" of them followed below the checks [path] (those their slot reaches now first), and how
-        many there are.
+        copy ([places]), "most" of them followed below the checks [path] (those their slot reaches now first; every one
+        where resolved fully), and how many there are.
         """
         places = sorted(places, key=lambda place: (not self.reachable_now(place), place.player, place.address))
         at = [self.node(place.player, place.address, path) for place in places[:self.most]]
         return {"item": code, "player": receiver, "at": at, "copies": len(places)}
 
 
-def blocked(logic: Logic, answered: set, asked: dict, seconds: float = BLOCKED_SECONDS):
-    """The answer to question [asked]'s "blocked" (see Blocked); `None`: its slot has no answer (not built, its
-    locations differ)."""
+def resolved(work: Blocked) -> str:
+    """How [work]'s question was asked, for the log."""
+    return ", resolved fully" if work.full else ""
+
+
+def blocked(logic: Logic, answered: set, asked: dict, seconds: float = None):
+    """The answer to question [asked]'s "blocked" (see Blocked; [seconds]: its time, else by the question); `None`: its
+    slot has no answer (not built, its locations differ)."""
     question = asked["blocked"]
     slot = int(question["slot"])
     if slot not in answered:
@@ -807,12 +854,12 @@ def blocked(logic: Logic, answered: set, asked: dict, seconds: float = BLOCKED_S
     started = time.monotonic()
     work = Blocked(logic, answered, asked, seconds)
     found = work.node(slot, int(question["location"]))
-    print(f"What blocks a check of slot {slot}: {len(work.worked)} checks worked out in "
-          f"{time.monotonic() - started:.1f} s", flush=True)
+    print(f"What blocks a check of slot {slot}{resolved(work)}: {len(work.worked)} checks worked out, "
+          f"{checks_in(found)} in the answer, in {time.monotonic() - started:.1f} s", flush=True)
     return found
 
 
-def blocked_item(logic: Logic, answered: set, asked: dict, seconds: float = BLOCKED_SECONDS):
+def blocked_item(logic: Logic, answered: set, asked: dict, seconds: float = None):
     """
     The answer to question [asked]'s "blocked_item": where item "item" that slot "slot" gets still lies and what blocks
     those checks, as a check's chain names an item it waits for (Blocked.need), the item as the chain's top: the
@@ -820,8 +867,8 @@ def blocked_item(logic: Logic, answered: set, asked: dict, seconds: float = BLOC
     any classification), "most" of them, each followed as in Blocked. "depth" counts as for a check asked about, the
     item standing where that check stands: its copies' checks are one deep, so the same "depth" shows below them what a
     check's chain shows below its item. "placed": how many locations hold a copy for that slot in all, checked or not
-    (its starting inventory isn't placed); 0: none in this seed. `None`: its slot has no answer (not built, its
-    locations differ).
+    (its starting inventory isn't placed); 0: none in this seed. "full" as for a check. [seconds]: its time, else by the
+    question. `None`: its slot has no answer (not built, its locations differ).
     """
     question = asked["blocked_item"]
     slot, code = int(question["slot"]), int(question["item"])
@@ -833,8 +880,9 @@ def blocked_item(logic: Logic, answered: set, asked: dict, seconds: float = BLOC
     places = [place for place in every if place.address not in work.checked.get(place.player, ())]
     # Not a check: no check's key is like it, so none of the chain below counts as a loop back to it
     found = {"item": work.need(slot, code, places, (("item", slot, code),)), "placed": len(every)}
-    print(f"Where an item of slot {slot} lies: {len(work.worked)} checks worked out in "
-          f"{time.monotonic() - started:.1f} s", flush=True)
+    print(f"Where an item of slot {slot} lies{resolved(work)}: {len(work.worked)} checks worked out, "
+          f"{sum(map(checks_in, found['item']['at']))} in the answer, in {time.monotonic() - started:.1f} s",
+          flush=True)
     return found
 
 
