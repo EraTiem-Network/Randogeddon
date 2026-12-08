@@ -54,6 +54,9 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 - [ ] **0.24.21, a cheat for a location whose name ends in a space** (in DONE.md), not seen: in the demo (its
   games have no such name) and on live with the Elden Ring slot's 5 locations; whether the spoiler log's placements
   keep a name's end space (a location checked to a slot from another world, an item hint)
+- [ ] **0.24.21, a cheat for locations no longer makes the slot look online** (in DONE.md), not seen: in the demo
+  and on live. To decide: whether a release from the panel should leave the slot offline too (it still shows it
+  online the same way)
 - [ ] **0.24.19, to decide or do by the user**: upload `logo/mark-1024.png` where wanted (the Discord server's
   icon); whether the pips' six colours should be matched exactly to Archipelago's own (they are from memory);
   whether the loading screen should show the mark too; whether very dense pictures need more than this routing

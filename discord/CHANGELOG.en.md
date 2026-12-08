@@ -13,6 +13,7 @@ for a message; a release stops before it publishes anything where one is longer 
 ## 0.24.21
 **Fixed**
 - Cheats: a location whose name ends in a space (a few in Elden Ring) can now be checked; it was refused as not open.
+- Cheats: checking a slot's locations no longer shows the slot as online when nobody is playing it.
 
 ## 0.24.20
 **Fixed**

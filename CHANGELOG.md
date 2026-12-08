@@ -11,8 +11,9 @@ Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 24: What Was Noted for Later
 
-### 0.24.21: A cheat for a location whose name ends in a space
-No schema change. The tracker alone changes; it needs the gateway of 0.24.20 or later (`/send_locations`).
+### 0.24.21: A cheat for a location whose name ends in a space; a cheat no longer makes a slot look online
+No schema change. The tracker alone changes; it needs the gateway of 0.24.20 or later (`/send_locations`). An older
+tracker reading this one's events shows an empty cheat line for each location cheat.
 
 Fixed:
 - A cheat for a location whose name ends in a space was refused as "none of the open locations" (on live: 5 of an
@@ -23,6 +24,14 @@ Fixed:
   matched the same way. A single location now goes by its ID too (`/send_locations <slot> <ID>`, as a cheat for
   several does since 0.24.20), since Archipelago's `/send_location` joins the words it is given and loses a name's
   end space; where the tracker doesn't know the ID, it goes by name as before.
+- A cheat for locations made their slot look online until the game server's next start (on live: an Elden Ring
+  slot shown online with no game client joined, after 397 and 322 of its locations were cheated). A location
+  holding the slot's own item sends it to the slot, and the tracker takes such a send as a sign that the world is
+  played even without a join. Now a location cheat keeps the locations it checks (by world and ID) among the
+  session's events before its commands go to the game server, and their sends are no sign of life (nor the slot's
+  last activity); the feed and the progress take them as before. A real join, and a send of a location the cheat
+  didn't check, still show the slot online. Not changed: a release from the panel still does (its sends come the
+  same way).
 
 ### 0.24.20: A cheat for many locations no longer holds the game server; marking text no longer scrolls the page
 No schema change. The tracker and the gateway belong together: the tracker sends a console command that only this

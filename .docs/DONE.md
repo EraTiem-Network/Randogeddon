@@ -2864,3 +2864,24 @@ keiner der offenen Orte von [the slot]".*
 - [ ] Not seen: in the demo (its games have no such name) and on live with the 5 locations. Not checked: whether
   the spoiler log's placements keep a name's end space (a location checked to a slot from another world and an
   item hint use them; such a location matches trimmed and goes by name if its ID isn't found)
+
+*The user, 2026-12-08: "Is [the Elden Ring slot] a real connection? because he is shown online", then "do it".*
+
+**A cheat for locations made the slot look online.**
+
+- [x] Looked at on live (read only): no game client of the slot had joined since the game server's start, only
+  Randogeddon's own tracker connection (every slot has one). Support's two cheats at 22:04 and 22:06 UTC (397 and
+  322 locations, by ID in one go each: 0.24.20's fix worked on live) made the slot's world send 412 of the slot's
+  own items; `onPrintJson` takes an own item's send as a sign the world is played (`seenPlaying`, an implicit
+  connection that only the game server's next start or end closes)
+- [x] The fix (`server/.../admin/Cheats.kt`, `ap/TrackerService.kt`, `state/SessionState.kt`): before a location
+  cheat's commands go, a line of kind `cheat` without a message keeps the locations it checks (`CheatLine.checks`,
+  world number and ID; `TrackerService.cheatChecks`); `SessionState` holds them as due sends (`cheatSends`, also in
+  the kept state, cleared at the game server's start) and such a send is no sign of life and not the slot's last
+  activity; the feed, the checked lists and the last check take it as before. The cheat's own feed line stays after
+  the commands, as before
+- [x] Tests: tracker 339 (a cheat's own-item sends leave the slot offline, replayed and fed straight; a real join
+  still counts; a send not in the cheat still counts, once; the start clears what is due; the due sends kept across
+  a restart; a cheat line of before still reads)
+- [ ] Not seen: in the demo and on live. Not changed: a release from the panel makes the slot look online the same
+  way (Archipelago sends its remaining own items); an older tracker reading these events shows an empty cheat line

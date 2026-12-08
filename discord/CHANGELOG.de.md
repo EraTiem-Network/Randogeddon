@@ -14,6 +14,7 @@ longer or missing.
 ## 0.24.21
 **Behoben**
 - Cheats: Ein Ort, dessen Name mit einem Leerzeichen endet (ein paar in Elden Ring), lässt sich jetzt checken; er wurde als nicht offen abgelehnt.
+- Cheats: Orte eines Slots zu checken, zeigt den Slot nicht mehr als online, wenn niemand ihn spielt.
 
 ## 0.24.20
 **Behoben**
