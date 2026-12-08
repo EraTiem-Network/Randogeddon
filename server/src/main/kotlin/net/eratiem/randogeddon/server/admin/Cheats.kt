@@ -18,6 +18,7 @@ import net.eratiem.randogeddon.server.util.secureRandom
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.server.session.stepLocation
 import net.eratiem.randogeddon.server.state.AvailableNow
+import net.eratiem.randogeddon.server.state.CheckedLocation
 import net.eratiem.randogeddon.server.state.SlotHint
 import net.eratiem.randogeddon.shared.AvailableUnknown
 import net.eratiem.randogeddon.shared.HintDetail
@@ -183,6 +184,35 @@ internal inline fun bySlotNumber(request: CheatRequest, nameOf: (Int) -> String?
   return request.copy(slot = name)
 }
 
+/**
+ * The name of [known] that a cheat's [value] asks for, as the list has it: [value] itself where the list has it, else
+ * its trimmed form where the list has that, else the one name of the list whose trimmed form is the trimmed value (a
+ * game's name may end in a space, as Elden Ring's `"LL/RVV: Golden Seed - seedtree to SW "` does). `null`, not known:
+ * a blank value, none of these, or more than one name that trims to it.
+ */
+internal fun knownName(value: String, known: Collection<String>): String? {
+  if (value.isBlank()) return null
+  if (value in known) return value
+  val trimmed = value.trim()
+  if (trimmed in known) return trimmed
+  var found: String? = null
+  for (name in known) {
+    if (name.trim() != trimmed) continue
+    if (found != null && found != name) return null
+    found = name
+  }
+  return found
+}
+
+/**
+ * The console command of a single location cheat for [name] in [world]: by its [id] where the tracker knows it
+ * ([locationsCommand] with that one ID), else `/send_location` by name ([cheatCommand]). Archipelago's
+ * `/send_location` joins the name's words with single spaces and looks it up by likeness, so a name ending in a space
+ * only goes through exactly by its ID.
+ */
+internal fun oneLocationCommand(world: String, name: String, id: Long?): String =
+  id?.let { locationsCommand(world, listOf(it)) } ?: cheatCommand(CheatAction.LOCATION, world, name)
+
 /** The cheats that take several items or locations at once ([CheatRequest.picks]). */
 private val PICK_ACTIONS = setOf(CheatAction.ITEM, CheatAction.LOCATION)
 
@@ -216,8 +246,9 @@ internal data class PlannedPick(val slot: String, val world: String, val value: 
  * whole cheat as the single cheat refuses it: its slot one of [names] (`null`: no such slot; each slot's items and open
  * locations, with [CheatNames.incoming] where a location is checked to it) and of [cheatSlots]; an item of its game, 1
  * to [MAX_CHEAT_COPIES] copies; a location open in its slot, or one of the incoming ones where it is checked to the slot
- * ([CheatPick.from]). The same location twice is checked once; the same item twice for a slot is given as often as both
- * say together (at most [MAX_CHEAT_COPIES]).
+ * ([CheatPick.from]). Each value is matched with its list by [knownName] and planned by the name as the list has it
+ * (with a space at its end where the game's name has one). The same location twice is checked once; the same item
+ * twice for a slot is given as often as both say together (at most [MAX_CHEAT_COPIES]).
  */
 internal fun planPicks(
   action: CheatAction,
@@ -231,10 +262,11 @@ internal fun planPicks(
     val slot = pick.slot.orEmpty()
     val known = names[slot] ?: throw SessionProblem(HttpStatusCode.BadRequest, Problem.NO_SLOT, "slot" to slot)
     if (slot !in cheatSlots) throw SessionProblem(HttpStatusCode.Conflict, Problem.SLOT_ALL_CHECKED, "slot" to slot)
-    val value = pick.value.trim()
-    val shown = value.ifEmpty { "–" }
+    // What was asked, as a refusal shows it
+    val shown = pick.value.trim().ifEmpty { "–" }
     if (action == CheatAction.ITEM) {
-      if (value !in known.items) throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_AN_ITEM, "value" to shown, "slot" to slot)
+      val value = knownName(pick.value, known.items)
+        ?: throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_AN_ITEM, "value" to shown, "slot" to slot)
       if (pick.count !in 1..MAX_CHEAT_COPIES) {
         throw SessionProblem(HttpStatusCode.BadRequest, Problem.CHEAT_COPIES, "value" to value, "max" to MAX_CHEAT_COPIES)
       }
@@ -244,14 +276,14 @@ internal fun planPicks(
     }
     // A location checked to the slot: one of another world's that holds an item for it
     val from = pick.from?.takeIf { it != slot }
-    if (from != null) {
-      if (known.incoming.none { it.world == from && it.location == value }) {
-        throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_A_LOCATION, "value" to shown, "slot" to from)
-      }
-    } else if (value !in known.locations) {
-      throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_A_LOCATION, "value" to shown, "slot" to slot)
-    }
     val world = from ?: slot
+    val locations = if (from == null) {
+      known.locations
+    } else {
+      known.incoming.filter { it.world == from }.map { it.location }
+    }
+    val value = knownName(pick.value, locations)
+      ?: throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_A_LOCATION, "value" to shown, "slot" to world)
     planned.getOrPut(world to value) { PlannedPick(slot, world, value) }
   }
   return planned.values.toList()
@@ -523,7 +555,10 @@ class Cheats(
   /**
    * Runs [command] on [session]'s console and records it as [action] on [slot] with [shown] by [admin] ([byRole]): in
    * the log (for the slot [about], if it is said), its cheat log and its live feed; an item hint of only the slot with
-   * the copy it named ([slotHint], whose location none of these has). Refused when no server runs.
+   * the copy it named ([slotHint], whose location none of these has). Refused when no server runs. A location cheat's
+   * [checks] are kept before the command goes (`TrackerService.cheatChecks`): their sends come after them among the
+   * events, and don't make their worlds online; the cheat's line comes after the command, as before, so a refused
+   * cheat has none (its checks, never sent, are harmless and go at the game server's next start).
    */
   private suspend fun carryOut(
     session: LiveSession,
@@ -535,7 +570,9 @@ class Cheats(
     byRole: String,
     about: String? = null,
     slotHint: SlotHint? = null,
+    checks: List<CheckedLocation> = emptyList(),
   ) {
+    session.tracker.cheatChecks(action, checks)
     if (!gameServer.command(session.id, command)) throw SessionProblem(HttpStatusCode.Conflict, Problem.SERVER_NOT_RUNNING)
     logger.info("{} cheated in {}{}: {}", admin, session.id, about?.let { " for $it" }.orEmpty(), command)
     log.add(session.seedName, CheatEntry(Instant.now(), admin, action.name, slot, shown, byRole))
@@ -599,7 +636,10 @@ class Cheats(
   /**
    * [byRole]: `administrator`, `manager` or `support`; the log and the feed say so. [freeHints]: hints without the
    * session's cheat hints (support gives them). [asked]'s slot by its number where it names one ([bySlotNumber]).
-   * With [CheatRequest.picks] (only items and locations): a cheat for several ([runPicks]).
+   * With [CheatRequest.picks] (only items and locations): a cheat for several ([runPicks]). The value is matched
+   * with its list ([knownName]: items, open locations, a world's incoming locations) and goes on as the list has it,
+   * a space at its end included: the command, the cheat log and the live feed. A location goes by its ID where the
+   * tracker knows it (`/send_locations` with one ID), else by name.
    */
   suspend fun run(id: String, asked: CheatRequest, admin: String, byRole: String = "administrator", freeHints: Boolean = false) {
     val session = sessions.require(id)
@@ -616,26 +656,25 @@ class Cheats(
     if (request.slot !in tracker.read { cheatSlots() }) {
       throw SessionProblem(HttpStatusCode.Conflict, Problem.SLOT_ALL_CHECKED, "slot" to request.slot)
     }
-    val value = request.value?.trim()?.takeIf { it.isNotEmpty() }
+    // What was asked, as a refusal shows it; the value itself is matched with its list by [knownName]
+    val shown = request.value?.trim()?.takeIf { it.isNotEmpty() } ?: "–"
     // A location checked to the slot: one of another world's that holds an item for it; logged as that world's check
     val from = request.from?.takeIf { request.action == CheatAction.LOCATION && it != request.slot }
     if (from != null) {
-      val incoming = names(id, request.slot).incoming
-      if (value == null || incoming.none { it.world == from && it.location == value }) {
-        throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_A_LOCATION, "value" to (value ?: "–"), "slot" to from)
-      }
-      val command = cheatCommand(CheatAction.LOCATION, from, value)
-      carryOut(session, command, request.action, from, value, admin, byRole, about = request.slot)
+      val incoming = names(id, request.slot).incoming.filter { it.world == from }.map { it.location }
+      val location = request.value?.let { knownName(it, incoming) }
+        ?: throw SessionProblem(HttpStatusCode.BadRequest, Problem.NOT_A_LOCATION, "value" to shown, "slot" to from)
+      val (command, checks) = singleLocation(session, from, location)
+      carryOut(session, command, request.action, from, location, admin, byRole, about = request.slot, checks = checks)
       return
     }
-    if (request.action in NEEDS_VALUE) {
-      val known = if (request.action == CheatAction.ITEM || request.action == CheatAction.HINT) names.items else names.locations
-      if (value == null || value !in known) {
-        throw SessionProblem(
-          HttpStatusCode.BadRequest, if (known === names.items) Problem.NOT_AN_ITEM else Problem.NOT_A_LOCATION,
-          "value" to (value ?: "–"), "slot" to request.slot,
-        )
-      }
+    // The name as its list has it (a space at its end included); none for the cheats without a value
+    val value = if (request.action !in NEEDS_VALUE) null else {
+      val items = request.action == CheatAction.ITEM || request.action == CheatAction.HINT
+      request.value?.let { knownName(it, if (items) names.items else names.locations) } ?: throw SessionProblem(
+        HttpStatusCode.BadRequest, if (items) Problem.NOT_AN_ITEM else Problem.NOT_A_LOCATION,
+        "value" to shown, "slot" to request.slot,
+      )
     }
     if (request.action == CheatAction.HINT_LOCATION && value in tracker.read { hintedLocations() }[request.slot].orEmpty()) {
       throw SessionProblem(HttpStatusCode.Conflict, Problem.ALREADY_HINTED, "value" to value!!, "slot" to request.slot)
@@ -645,16 +684,43 @@ class Cheats(
       carryOut(session, command, request.action, request.slot, value, admin, byRole, slotHint = slotHint)
       return
     }
-    val command = cheatCommand(request.action, request.slot, value)
-    carryOut(session, command, request.action, request.slot, value.takeIf { request.action in NEEDS_VALUE }, admin, byRole)
+    val (command, checks) = if (request.action == CheatAction.LOCATION) {
+      singleLocation(session, request.slot, value!!)
+    } else {
+      cheatCommand(request.action, request.slot, value) to emptyList<CheckedLocation>()
+    }
+    carryOut(session, command, request.action, request.slot, value, admin, byRole, checks = checks)
+  }
+
+  /**
+   * The console command of a single location cheat for [name] in [world]: by its ID where the tracker knows the
+   * location ([oneLocationCommand]), else by name. With the location it checks where the tracker knows its ID (none
+   * else), for its line kept before the command ([carryOut]).
+   */
+  private suspend fun singleLocation(
+    session: LiveSession,
+    world: String,
+    name: String,
+  ): Pair<String, List<CheckedLocation>> {
+    val (number, id) = session.tracker.read { slotNumber(world) to locationIds(world, listOf(name))[name] }
+    val checks = if (number != null && id != null) listOf(CheckedLocation(number, id)) else emptyList()
+    return oneLocationCommand(world, name, id) to checks
+  }
+
+  /** The locations of [ids] (by their world's name and the location's name) by world number and ID ([runPicks]). */
+  private suspend fun checksOf(session: LiveSession, ids: Map<Pair<String, String>, Long>): List<CheckedLocation> {
+    val worlds = ids.keys.map { it.first }.toSet()
+    val numbers = session.tracker.read { worlds.associateWith { slotNumber(it) } }
+    return ids.mapNotNull { (key, id) -> numbers[key.first]?.let { CheckedLocation(it, id) } }
   }
 
   /**
    * A cheat for several items or locations ([CheatRequest.picks]): every pick looked at first ([planPicks]; one that
    * fails refuses all, nothing sent), then the console commands ([sendPicks]: since 0.24.20 the locations by their
    * IDs, many in one command; one command a copy of an item), and recorded once ([recordPicks]). One pick of one copy
-   * goes as the single cheat. Where the game server stops taking them on the way, what was carried out is recorded, then the refusal goes out (nothing recorded
-   * where nothing was carried out).
+   * goes as the single cheat (a location by its ID where the tracker knows it). Where the game server stops taking
+   * them on the way, what was carried out is recorded, then the refusal goes out (nothing recorded where nothing was
+   * carried out).
    */
   private suspend fun runPicks(session: LiveSession, request: CheatRequest, admin: String, byRole: String) {
     val tracker = session.tracker
@@ -672,8 +738,15 @@ class Cheats(
       }
     val planned = planPicks(request.action, picks, tracker.read { cheatSlots() }, known)
     planned.singleOrNull()?.takeIf { it.count == 1 }?.let { pick ->
-      val command = cheatCommand(request.action, pick.world, pick.value)
-      return carryOut(session, command, request.action, pick.world, pick.value, admin, byRole, about = pick.slot.takeIf { it != pick.world })
+      val (command, checks) = if (request.action == CheatAction.LOCATION) {
+        singleLocation(session, pick.world, pick.value)
+      } else {
+        cheatCommand(request.action, pick.world, pick.value) to emptyList<CheckedLocation>()
+      }
+      val about = pick.slot.takeIf { it != pick.world }
+      return carryOut(
+        session, command, request.action, pick.world, pick.value, admin, byRole, about = about, checks = checks,
+      )
     }
     // The locations' IDs, by their world and name: they go several at once (a name the tracker can't place goes alone)
     val ids: Map<Pair<String, String>, Long> = if (request.action != CheatAction.LOCATION) {
@@ -683,6 +756,9 @@ class Cheats(
         tracker.read { locationIds(world, picks.map { it.value }) }.map { (name, id) -> (world to name) to id }
       }.toMap()
     }
+    // The locations it checks by their IDs, kept before any command goes: their sends don't make their worlds online
+    // (the cheat's line comes after the commands, of what was carried out; what wasn't is harmless, see [carryOut])
+    tracker.cheatChecks(request.action, checksOf(session, ids))
     val sent = sendPicks(request.action, planned, ids) { gameServer.command(session.id, it) }
     if (sent.done.isNotEmpty()) recordPicks(session, request.action, sent, admin, byRole)
     sent.failure?.let { throw it }

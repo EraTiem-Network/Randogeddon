@@ -441,6 +441,101 @@ class CheatsTest {
     assertEquals(Problem.CHEAT_PICKS_ACTION, problem(CheatAction.RELEASE, slotted(listOf(CheatPick("Bow")))))
   }
 
+  /** Elden Ring's location names may end in a space (so may any game's): Alice-ER's and Bob's here, and one item's. */
+  private val seedtree = "LL/RVV: Golden Seed - seedtree to SW "
+  private val spaced = mapOf(
+    "Alice-ER" to CheatNames(
+      items = listOf("Golden Seed ", "Flask"),
+      locations = listOf(seedtree, "Church of Elleh"),
+      incoming = listOf(IncomingCheck("Cellar ", "Bob", "Flask")),
+    ),
+    "Bob" to CheatNames(items = listOf("Hammer"), locations = listOf("Cellar ")),
+  )
+  private val spacedOpen = listOf("Alice-ER", "Bob")
+
+  @Test
+  fun `a single name ending in a space is found with and without its space, as the game has it`() {
+    val alice = spaced.getValue("Alice-ER")
+    for (asked in listOf(seedtree, seedtree.trim(), " ${seedtree.trim()}  ")) {
+      assertEquals(seedtree, knownName(asked, alice.locations))
+    }
+    assertEquals("Golden Seed ", knownName("Golden Seed", alice.items))
+    assertEquals("Golden Seed ", knownName("Golden Seed ", alice.items))
+    // A name without a space at its end as before, also asked with spaces around it
+    assertEquals("Flask", knownName(" Flask ", alice.items))
+    assertEquals("Church of Elleh", knownName("Church of Elleh", alice.locations))
+    // Nothing for a blank value or a name the list doesn't have
+    assertNull(knownName("", alice.locations))
+    assertNull(knownName("   ", alice.locations))
+    assertNull(knownName("Golden Seed", alice.locations))
+    // The log's and the feed's line name it as the game does
+    val found = knownName(seedtree.trim(), alice.locations)
+    assertEquals("Ada checked $seedtree in Alice-ER", cheatText("Ada", CheatAction.LOCATION, "Alice-ER", found))
+  }
+
+  @Test
+  fun `several names ending in a space are found with and without it and planned as the game has them`() {
+    val asked = listOf(
+      CheatPick(seedtree.trim()), CheatPick("Church of Elleh"), CheatPick(seedtree), CheatPick("Cellar", from = "Bob"),
+    )
+    val request = CheatRequest(CheatAction.LOCATION, "Alice-ER", picks = asked)
+    val picks = picksBySlot(request) { null }
+    val planned = planPicks(request.action, picks, spacedOpen, spaced)
+    assertEquals(
+      listOf(
+        PlannedPick("Alice-ER", "Alice-ER", seedtree),
+        PlannedPick("Alice-ER", "Alice-ER", "Church of Elleh"),
+        PlannedPick("Alice-ER", "Bob", "Cellar "),
+      ),
+      planned,
+    )
+    // Bob's own Cellar, asked without its space, is the same check
+    assertEquals(planned, planPicks(request.action, picks + CheatPick("Cellar", slot = "Bob"), spacedOpen, spaced))
+    // Items likewise, the copies of both ways of asking counted together
+    val seeds = listOf(CheatPick("Golden Seed", count = 2), CheatPick("Golden Seed "), CheatPick("Flask"))
+    val items = CheatRequest(CheatAction.ITEM, "Alice-ER", picks = seeds)
+    assertEquals(
+      listOf(PlannedPick("Alice-ER", "Alice-ER", "Golden Seed ", 3), PlannedPick("Alice-ER", "Alice-ER", "Flask")),
+      planPicks(items.action, picksBySlot(items) { null }, spacedOpen, spaced),
+    )
+    // The location's ID found by that name: it goes by its ID
+    val ids = mapOf(("Alice-ER" to seedtree) to 7000894L)
+    val sent = mutableListOf<String>()
+    runBlocking { sendPicks(CheatAction.LOCATION, planned.take(1), ids) { sent += it; true } }
+    assertEquals(listOf("/send_locations \"Alice-ER\" 7000894"), sent)
+  }
+
+  @Test
+  fun `two names that differ only by their end spaces are found exactly, a value matching neither is refused`() {
+    val twins = listOf("Chest ", "Chest  ")
+    assertEquals("Chest ", knownName("Chest ", twins))
+    assertEquals("Chest  ", knownName("Chest  ", twins))
+    for (asked in listOf("Chest", " Chest", "Chest   ")) assertNull(knownName(asked, twins))
+    val names = mapOf("Carol" to CheatNames(items = twins, locations = twins))
+    fun refusal(action: CheatAction, value: String) = assertFailsWith<SessionProblem> {
+      val picks = picksBySlot(CheatRequest(action, "Carol", picks = listOf(CheatPick(value)))) { null }
+      planPicks(action, picks, listOf("Carol"), names)
+    }.refusal
+    fun refused(problem: Problem, value: String) = Refusal.of(problem, "value" to value, "slot" to "Carol")
+    assertEquals(refused(Problem.NOT_A_LOCATION, "Chest"), refusal(CheatAction.LOCATION, "Chest"))
+    assertEquals(refused(Problem.NOT_AN_ITEM, "Chest"), refusal(CheatAction.ITEM, "Chest   "))
+    // A blank value as before
+    assertEquals(refused(Problem.NOT_A_LOCATION, "–"), refusal(CheatAction.LOCATION, "  "))
+    // Each of them asked exactly is planned as it is
+    val both = CheatRequest(CheatAction.LOCATION, "Carol", picks = twins.map { CheatPick(it) })
+    assertEquals(twins, planPicks(both.action, picksBySlot(both) { null }, listOf("Carol"), names).map { it.value })
+  }
+
+  @Test
+  fun `a single location goes by its ID where the tracker knows it, else by its name`() {
+    assertEquals("/send_locations \"Alice-ER\" 7000894", oneLocationCommand("Alice-ER", seedtree, 7000894L))
+    val byName = oneLocationCommand("Alice-ER", "Church of Elleh", null)
+    assertEquals("/send_location \"Alice-ER\" \"Church of Elleh\"", byName)
+    // One checked to the slot goes in the world that holds it
+    assertEquals("/send_locations \"Bob\" 70", oneLocationCommand("Bob", "Cellar ", 70L))
+    assertEquals(cheatCommand(CheatAction.LOCATION, "Bob", "Cellar "), oneLocationCommand("Bob", "Cellar ", null))
+  }
+
   @Test
   fun `more picks than one cheat takes are refused before any is looked at`() {
     val request = CheatRequest(CheatAction.LOCATION, "Alice-HK", picks = List(MAX_CHEAT_PICKS + 1) { CheatPick("Grass 1", number = 9) })
