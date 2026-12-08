@@ -147,12 +147,18 @@ private data class SavedState(
   val packItems: Map<Int, PopTrackerReport> = emptyMap(),
   /** Each slot's choice of the logic that counts its available checks, where one was made (since 0.24.12). */
   val availableBy: Map<Int, AvailableBy> = emptyMap(),
+  /** A cheat's checks whose sends haven't come yet, by world ([SessionState.cheatSends], since 0.24.21). */
+  val cheatSends: Map<Int, Set<Long>> = emptyMap(),
 )
 
 /**
  * A cheat's feed line as it is kept among the game server's events (written by the tracker, kind `cheat`). [slotHint]:
  * the copy an item hint of only the slot named (since 0.23.10). [count]: a cheat for several items or locations (since
- * 0.24.18), how many it took in all ([value] names the first few); `null` for any other.
+ * 0.24.18), how many it took in all ([value] names the first few); `null` for any other. [checks] (since 0.24.21): the
+ * locations a location cheat is about to check, those whose IDs the tracker knows; their sends are no sign of life
+ * ([SessionState.onCheat]). A line with [checks] and an empty [message] is no feed line: it is kept before the cheat's
+ * commands go to the game server, so it comes before their sends among the events; the cheat's own line comes after
+ * the commands, as before.
  */
 @Serializable
 data class CheatLine(
@@ -164,7 +170,12 @@ data class CheatLine(
   val value: String? = null,
   val slotHint: SlotHint? = null,
   val count: Int? = null,
+  val checks: List<CheckedLocation>? = null,
 )
+
+/** A location a cheat checks: [location] (its ID) of the world [slot] (its number), the sender of its `ItemSend`. */
+@Serializable
+data class CheckedLocation(val slot: Int, val location: Long)
 
 /** A key location the tracker had the game server check, as it is kept among the session's events (kind `handout`). */
 @Serializable
@@ -278,6 +289,13 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   private val handoutsShown = mutableSetOf<Long>()
   /** The locked slots whose key's location the server checked (an *Unlock* cheat), by name: their locks say so. */
   private val unlockedByServer = mutableSetOf<String>()
+  /**
+   * The locations a cheat checks whose `ItemSend` hasn't come yet, by world (its number): such a send is the cheat's,
+   * not the player's, so it doesn't make the world online ([onCheat]). Each goes when its send comes; all of them at
+   * the game server's start (a cheat the game server refused after its line was kept leaves a few that never come:
+   * harmless, a location's send comes only once).
+   */
+  private val cheatSends = mutableMapOf<Int, MutableSet<Long>>()
 
   private fun reset(seed: String?) {
     seedName = seed
@@ -296,6 +314,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     lockScouted.clear()
     handoutsSent.clear()
     handoutsShown.clear()
+    cheatSends.clear()
     eventSeq = 0
     deaths = 0
     trapLinks = 0
@@ -453,6 +472,9 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       .mapNotNull { id -> locationName(id, p.slot).takeIf { it in wanted }?.let { it to id } }
       .toMap()
   }
+
+  /** The number of the slot named [slotName]; `null`: there is none of that name. */
+  fun slotNumber(slotName: String): Int? = players.values.firstOrNull { it.name == slotName }?.slot
 
   /**
    * The names of [slot]'s game's items, as the data package has them (the cheats' names, [cheatNames]); `null`: no such
@@ -801,7 +823,11 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
           }
           // A command the game server took may not have run before it went down: what it sent and the room doesn't
           // show checked is due again (sending it twice is harmless, a check already made is not repeated)
-          if (kind == SessionEventStore.START) handoutsSent.clear()
+          if (kind == SessionEventStore.START) {
+            handoutsSent.clear()
+            // A cheat's sends not come by now never come
+            cheatSends.clear()
+          }
         }
         SessionEventStore.PACKET -> json(payload)?.let { packet ->
           when (packet.string("cmd")) {
@@ -813,7 +839,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
           onHandout(it.location, at)
         }
         SessionEventStore.CHEAT -> runCatching { ApiJson.decodeFromString(CheatLine.serializer(), payload) }.getOrNull()?.let {
-          onCheat(it.message, it.action, it.by, it.role, it.slot, it.value, at, it.slotHint, it.count)
+          onCheat(it.message, it.action, it.by, it.role, it.slot, it.value, at, it.slotHint, it.count, it.checks)
         }
       }
     } catch (e: Exception) {
@@ -840,6 +866,14 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     connected = false
   }
 
+  /** [location] of the world [slot] was a cheat's to check ([cheatSends]): `true` once, its send has come now. */
+  private fun cheatSent(slot: Int, location: Long): Boolean {
+    val due = cheatSends[slot] ?: return false
+    val cheated = due.remove(location)
+    if (due.isEmpty()) cheatSends.remove(slot)
+    return cheated
+  }
+
   /** A world shows signs of life although no game client was seen joining (the tracker restarted meanwhile). */
   private fun seenPlaying(player: Player, now: Long) {
     if (player.online == 0) {
@@ -855,11 +889,13 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
         val receiver = packet.int("receiving")!!
         if (type == "ItemSend") {
           players[item.player]?.let { sender ->
-            sender.lastActivity = now
+            // A location a cheat checked ([cheatSends]): the cheat's send, neither the player's activity nor a client
+            val cheated = cheatSent(item.player, item.location)
+            if (!cheated) sender.lastActivity = now
             sender.lastCheckAt = now
             if (sender.firstCheckAt == null) sender.firstCheckAt = now
             // Only an own item proves the world is being played: collect and release send items for others
-            if (item.player == receiver) seenPlaying(sender, now)
+            if (item.player == receiver && !cheated) seenPlaying(sender, now)
             // Progress is up to date even before the sender's RoomUpdate arrives
             sender.checked.add(item.location)
             sender.missing.remove(item.location)
@@ -975,6 +1011,10 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * hint of only the slot also names the copy it hinted ([slotHint]): a row of the hints from then on, without its
    * location. The feed line never has the location: its value is the item. A cheat for several items or locations
    * (since 0.24.18): [count] how many in all, [value] the first few.
+   *
+   * [checks] (since 0.24.21): the locations a location cheat checks, by world and ID. Their sends are the cheat's: an
+   * own item sent from one of them doesn't make its world online, nor is it the player's activity ([onPrintJson]).
+   * With an empty [message] that is all (the line kept before the cheat's commands, [CheatLine]): no feed line.
    */
   fun onCheat(
     message: String,
@@ -986,7 +1026,13 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     now: Long = clock(),
     slotHint: SlotHint? = null,
     count: Int? = null,
+    checks: List<CheckedLocation>? = null,
   ) {
+    checks?.forEach { cheatSends.getOrPut(it.slot) { mutableSetOf() }.add(it.location) }
+    if (message.isEmpty()) {
+      touch()
+      return
+    }
     feed(
       event(now, EventType.CHEAT, message = message, cheat = true).copy(
         cheatAction = action, cheatBy = by, cheatRole = role, cheatSlot = slot, cheatValue = value, cheatCount = count,
@@ -1561,6 +1607,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       slotHints = slotHints.values.toList(),
       packItems = lastPackItems(),
       availableBy = players.mapNotNull { (s, p) -> p.availableBy?.let { s to it } }.toMap(),
+      cheatSends = cheatSends.mapValues { it.value.toSet() },
     )
   }
 
@@ -1607,6 +1654,8 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     unlockedByServer += data.unlockedByServer
     handoutsSent += data.handoutsSent
     handoutsShown += data.handoutsShown
+    // A cheat's sends still to come when it was kept: they come among the events after it
+    data.cheatSends.forEach { (s, locations) -> cheatSends.getOrPut(s) { mutableSetOf() }.addAll(locations) }
     // Before the ones heard since, in their order
     val since = slotHints.toMap()
     slotHints.clear()

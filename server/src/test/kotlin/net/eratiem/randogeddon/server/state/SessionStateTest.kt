@@ -831,6 +831,113 @@ class SessionStateTest {
     assertEquals(listOf("Grass 1, Grass 2, Grass 3", "Key", "5 × Key, Sword"), cheats.map { it.cheatValue })
   }
 
+  /** An `ItemSend` of [location] of [sender]'s world, holding an item for [receiver], as the gateway keeps it. */
+  private fun send(location: Int, sender: Int = 1, receiver: Int = sender) =
+    """{"cmd":"PrintJSON","type":"ItemSend","receiving":$receiver,"item":${item(100, location, sender, 1)}}"""
+
+  /** The line a location cheat keeps before its commands: its checks, no feed line. */
+  private fun dueLine(vararg checks: Pair<Int, Long>): String {
+    val due = checks.map { (slot, location) -> CheckedLocation(slot, location) }
+    return ApiJson.encodeToString(CheatLine.serializer(), CheatLine("", CheatAction.LOCATION, checks = due))
+  }
+
+  @Test
+  fun `a location cheat's sends of the slot's own items leave it offline, from its events and straight`() {
+    val line = CheatLine(
+      "Ada checked Chest B, Chest C in Alice", CheatAction.LOCATION, "Ada", "administrator", "Alice",
+      "Chest B, Chest C", count = 2,
+    )
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L, 1 to 12L))
+    s.onServerEvent(2, 2_000, "packet", send(11))
+    s.onServerEvent(3, 2_000, "packet", send(12))
+    s.onServerEvent(4, 3_000, "cheat", ApiJson.encodeToString(CheatLine.serializer(), line))
+    val alice = s.players.getValue(1)
+    assertEquals(0, alice.online)
+    assertTrue(alice.sessions.isEmpty())
+    // Checked as ever, but no activity of the player's
+    assertTrue(alice.checked.containsAll(listOf(11L, 12L)))
+    assertEquals(2_000L, alice.lastCheckAt)
+    assertEquals(null, alice.lastActivity)
+    // The line kept before the commands is no feed line
+    assertEquals(listOf(EventType.ITEM, EventType.ITEM, EventType.CHEAT), s.events.map { it.type })
+    assertEquals(0, s.summary("t", null).totals.online)
+
+    // Straight into the state (without the events), a location checked to the slot from another world too
+    val t = makeState()
+    t.onCheat("", CheatAction.LOCATION, now = 1_000, checks = listOf(CheckedLocation(1, 13), CheckedLocation(2, 20)))
+    t.onPrintJson(json(send(13)), now = 2_000)
+    t.onPrintJson(json(send(20, sender = 2, receiver = 1)), now = 2_000)
+    assertEquals(listOf(0, 0), listOf(t.players.getValue(1).online, t.players.getValue(2).online))
+    assertTrue(t.events.none { it.type == EventType.CHEAT })
+  }
+
+  @Test
+  fun `a real join still makes the slot online while a location cheat's sends are due`() {
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    s.onServerEvent(2, 2_000, "packet", """{"cmd":"PrintJSON","type":"Join","team":0,"slot":1,"tags":["AP"]}""")
+    s.onServerEvent(3, 3_000, "packet", send(11))
+    val alice = s.players.getValue(1)
+    assertEquals(1, alice.online)
+    assertEquals(false, alice.openSession?.implicit)
+    assertEquals(2_000L, alice.lastActivity)
+  }
+
+  @Test
+  fun `an own item sent from a location the cheat didn't check still makes the slot online`() {
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    s.onServerEvent(2, 2_000, "packet", send(12))
+    val alice = s.players.getValue(1)
+    assertEquals(1, alice.online)
+    assertEquals(true, alice.openSession?.implicit)
+    assertEquals(2_000L, alice.lastActivity)
+
+    // A cheat's send counts once: the same location sent again is the player's
+    val t = makeState()
+    t.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    t.onServerEvent(2, 2_000, "packet", send(11))
+    assertEquals(0, t.players.getValue(1).online)
+    t.onServerEvent(3, 3_000, "packet", send(11))
+    assertEquals(1, t.players.getValue(1).online)
+
+    // The game server's start: a cheat's sends not come by then never come
+    val u = makeState()
+    u.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    u.onServerEvent(2, 2_000, "start", "")
+    u.onServerEvent(3, 3_000, "packet", send(11))
+    assertEquals(1, u.players.getValue(1).online)
+  }
+
+  @Test
+  fun `a location cheat's due sends are kept with the live snapshot`() {
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    val u = makeState()
+    u.loadSaved(s.keptJson())
+    u.applySaved()
+    u.onServerEvent(2, 2_000, "packet", send(11))
+    assertEquals(0, u.players.getValue(1).online)
+    assertTrue(11L in u.players.getValue(1).checked)
+  }
+
+  @Test
+  fun `a cheat line of before reads without its checks, one with them survives encoding`() {
+    val before = """{"message":"Ada checked Chest B in Alice","action":"location","by":"Ada","role":"administrator",
+      "slot":"Alice","value":"Chest B"}"""
+    assertEquals(null, ApiJson.decodeFromString(CheatLine.serializer(), before).checks)
+    val line = CheatLine("", CheatAction.LOCATION, checks = listOf(CheckedLocation(1, 11), CheckedLocation(2, 20)))
+    val encoded = ApiJson.encodeToString(CheatLine.serializer(), line)
+    assertEquals(line, ApiJson.decodeFromString(CheatLine.serializer(), encoded))
+    // Read back as an event, the line of before is a feed line as ever and leaves nothing due
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", before)
+    s.onServerEvent(2, 2_000, "packet", send(11))
+    assertEquals(1, s.players.getValue(1).online)
+    assertEquals(listOf(EventType.CHEAT, EventType.ITEM), s.events.map { it.type })
+  }
+
   @Test
   fun `the server's chat line of a hint of only the slot isn't shown, whichever event came first, other server lines are`() {
     val line = CheatLine("Ada hinted Key for Alice", CheatAction.HINT, "Ada", "administrator", "Alice", "Key", SlotHint(1, 2, 101, 21))

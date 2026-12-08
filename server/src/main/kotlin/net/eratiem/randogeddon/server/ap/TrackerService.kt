@@ -33,6 +33,7 @@ import net.eratiem.randogeddon.database.SessionSnapshotStore
 import net.eratiem.randogeddon.server.session.PackCount
 import net.eratiem.randogeddon.server.session.Room
 import net.eratiem.randogeddon.server.state.CheatLine
+import net.eratiem.randogeddon.server.state.CheckedLocation
 import net.eratiem.randogeddon.server.state.HandoutLine
 import net.eratiem.randogeddon.server.state.LINK_TAGS
 import net.eratiem.randogeddon.server.state.SessionState
@@ -303,6 +304,23 @@ class TrackerService(
       // Hinted at once, not only once its event is read back: the next hint of only the slot names another copy
       slotHint != null -> update { onSlotHint(slotHint) }
     }
+  }
+
+  /**
+   * The locations a location cheat ([action]) is about to check ([checks], by world and ID), before its commands go
+   * to the game server: a line without a feed line ([CheatLine] with an empty message), kept among the session's
+   * events so it comes before the cheat's sends, which then don't make their worlds online ([SessionState.onCheat]).
+   * Without the events, or if keeping fails, straight into the state. Nothing for no checks. A cheat the game server
+   * refuses after this leaves a few sends due that never come: harmless, they go at its next start.
+   */
+  suspend fun cheatChecks(action: CheatAction, checks: List<CheckedLocation>) {
+    if (checks.isEmpty()) return
+    val store = events
+    val written = store != null && runCatching {
+      store.append(sessionId, System.currentTimeMillis(), SessionEventStore.CHEAT,
+        ApiJson.encodeToString(CheatLine.serializer(), CheatLine("", action, checks = checks)))
+    }.onFailure { logger.warn("Could not keep {}'s cheat's checks: {}", sessionId, it.message) }.isSuccess
+    if (!written) update { onCheat("", action, checks = checks) }
   }
 
   private fun error(detail: String, refused: Boolean) {
