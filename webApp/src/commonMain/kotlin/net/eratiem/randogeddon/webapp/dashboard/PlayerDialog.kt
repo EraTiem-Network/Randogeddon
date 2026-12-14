@@ -263,11 +263,12 @@ fun WorldDetail(
             val packLive = d.availablePack == true
             val packTip = if (packLive) t.dashboard.availablePackTip else t.dashboard.availablePackLastKnown
             val rowColor = if (byPack && !packLive) p.muted else p.ok
+            val count = shownCount(checksQuery, listedAvailable.size, availableRows, shown.size)
             if (byPack) Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-              DialogSection(t.dialogs.availableChecks(listedAvailable.size))
+              DialogSection(t.dialogs.availableChecks(count))
               // The heading's space below it, so that the mark stands beside its text
               Box(Modifier.padding(bottom = 8.dp)) { Tip(packTip) { DrawnIcon(Icon.MAP, rowColor, 12.dp) } }
-            } else DialogSection(t.dialogs.availableChecks(listedAvailable.size))
+            } else DialogSection(t.dialogs.availableChecks(count))
             val availableRow: @Composable (String) -> Unit = { location ->
               ListRow {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -285,7 +286,7 @@ fun WorldDetail(
           }, {
             // The rest of its remaining checks
             val shown = rest.filter(matches)
-            DialogSection(t.dialogs.remainingChecks(rest.size))
+            DialogSection(t.dialogs.remainingChecks(shownCount(checksQuery, rest.size, restRows, shown.size)))
             val restRow: @Composable (String) -> Unit = { location -> ListRow { Txt(location, size = 13.sp) } }
             when {
               d.missing.isEmpty() -> Txt(t.dialogs.allDone, size = 13.sp, color = p.ok)
@@ -306,7 +307,7 @@ fun WorldDetail(
             val shown = d.sentItems.filter {
               itemsQuery.isBlank() || "${it.item} ${it.to} ${it.location}".contains(itemsQuery, ignoreCase = true)
             }
-            DialogSection(t.dialogs.sentItems(d.sentItems.size))
+            DialogSection(t.dialogs.sentItems(shownCount(itemsQuery, d.sentItems.size, sentRows, shown.size)))
             val sentRow: @Composable (SentItemView) -> Unit = { i ->
               ListRow {
                 Txt(buildAnnotatedString {
@@ -324,7 +325,7 @@ fun WorldDetail(
             val shown = d.items.asReversed().filter {
               itemsQuery.isBlank() || "${it.item} ${it.from} ${it.location}".contains(itemsQuery, ignoreCase = true)
             }
-            DialogSection(t.dialogs.receivedItems(d.items.size))
+            DialogSection(t.dialogs.receivedItems(shownCount(itemsQuery, d.items.size, receivedRows, shown.size)))
             val receivedRow: @Composable (ReceivedItemView) -> Unit = { i ->
               ListRow {
                 Txt(buildAnnotatedString {
@@ -378,6 +379,13 @@ fun WorldDetail(
     }
   }
 }
+
+/**
+ * The count in a list's heading: all of its [all] without a [query]; with one, those found: the server's for its whole
+ * list where [rows] come from it ([WindowedRows.total], known after its first answer), else the [shown] ones.
+ */
+private fun shownCount(query: String, all: Int, rows: WindowedRows<*>?, shown: Int): Int =
+  if (query.isBlank()) all else rows?.total ?: shown
 
 /**
  * Which logic counts the slot's available checks ([PlayerDetail.availableBy]), where both know them: its tracker pack's
