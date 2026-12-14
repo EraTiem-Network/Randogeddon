@@ -2885,3 +2885,20 @@ keiner der offenen Orte von [the slot]".*
   a restart; a cheat line of before still reads)
 - [ ] Not seen: in the demo and on live. Not changed: a release from the panel makes the slot look online the same
   way (Archipelago sends its remaining own items); an older tracker reading these events shows an empty cheat line
+
+### 0.24.22 (not built yet)
+
+*The user, 2026-12-08: "please fix the still online marked [the Elden Ring slot] and remove the entry from yesterday
+23:04 beginning".*
+
+- [x] On live, by hand (no code): the slot's guessed connection that began with the cheat at 22:04 UTC (23:04 local)
+  removed from the session's kept dashboard and its baseline (`session_snapshots`), the slot marked offline there
+  (online count 0), the tracker restarted to read them; backups of both kept on the server. The dashboard kept after
+  the tracker connected again shows the slot offline, its last connection 3 Dec. Not changed: its last activity
+  (22:06 UTC, from the cheat; the value before isn't known)
+
+*The user, 2026-12-14: "In a slot panel when filtering checks/transported items --> update the counter number".*
+
+- [x] The slot panel's list headings (Available now, the remaining checks, Sent items, Received items) count what the
+  filter finds while one is set: the server's total for its filtered list, or the filtered rows shown until it
+  answers; without a filter all of the list as before. In the web app alone

@@ -11,6 +11,15 @@ Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 24: What Was Noted for Later
 
+### 0.24.22: The slot panel's counts follow its filter
+No schema change. The web app alone changes.
+
+Fixed:
+- In a slot's panel, a filter on the Checks or the Transported items tab left the count in each list's heading at
+  the whole list's (such as *Available now (120)* above three rows found). Now each heading counts what the filter
+  finds: the server's total for the filtered list, or the rows found until it answers. Without a filter it counts
+  the whole list as before.
+
 ### 0.24.21: A cheat for a location whose name ends in a space; a cheat no longer makes a slot look online
 No schema change. The tracker alone changes; it needs the gateway of 0.24.20 or later (`/send_locations`). An older
 tracker reading this one's events shows an empty cheat line for each location cheat.
