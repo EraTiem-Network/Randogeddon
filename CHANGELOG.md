@@ -10,6 +10,16 @@ short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHAN
 Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 24: What Was Noted for Later
+What Phase 23 and the phases before it left for later, together with Lockageddon, which replaces World Locks for new
+sessions, and what came up while the session ran live.
+
+In all: Lockageddon and the map's locks (0.24.1 to 0.24.4); the games' maps, their own logic and their items from
+PopTracker packs, with PopTracker running in the gateway for every slot with a pack (0.24.5 to 0.24.11); game icons
+that can be uploaded; windowed lists for everything long (0.24.12); the Blocked check, which finds what a check
+waits for and shows it as a picture whose checks can be released (0.24.13 to 0.24.19); cheats for several items or
+locations at once, then by location IDs (0.24.18 to 0.24.21); Randogeddon's mark; each version's short changelog
+posted to Discord when live is updated (0.24.18, 0.24.19). Updating from Phase 23: the migrations run by themselves
+(schema 31 since 0.24.18); each version's notes say what else it needs (0.24.20: tracker and gateway together).
 
 ### 0.24.22: The slot panel's counts follow its filter
 No schema change. The web app alone changes.
