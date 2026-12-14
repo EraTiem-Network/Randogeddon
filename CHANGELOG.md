@@ -9,6 +9,19 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), which goes into the
 Discord forum's two changelog posts when the live server is updated to it.
 
+## Phase 25: What Phase 24 Left
+
+### 0.25.1: The audit passes again: orjson's advisories accepted, the bridge on Go 1.27.5
+No schema change. Only the build changes: the bridge's builds (in the tracker's image) are made with Go 1.27.5.
+
+Security:
+- The bridge is built with Go 1.27.5 instead of 1.27.4, whose standard library has four known vulnerabilities that
+  1.27.5 fixes (GO-2026-7038, GO-2026-7049, GO-2026-7051, GO-2026-7052; in `net/http` and `encoding/json`).
+- orjson's three advisories (PYSEC-2026-4403, PYSEC-2026-4405, PYSEC-2026-4406) are accepted in `osv-scanner.toml`
+  until 2027-01-31: orjson has no fixed version yet, and in the gateway's image only six worlds use it, to read their
+  own bundled data, not the game server or its network side. Both had stopped the audit of 0.24.22, which was
+  published past it once.
+
 ## Phase 24: What Was Noted for Later
 What Phase 23 and the phases before it left for later, together with Lockageddon, which replaces World Locks for new
 sessions, and what came up while the session ran live.

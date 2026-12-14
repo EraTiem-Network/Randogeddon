@@ -24,12 +24,8 @@ phases (1 to 24) are in [DONE.md](DONE.md).
 *The user, 2026-12-14: "let's close Phase 24 and start with Phase 25"; Phase 25 carries on what Phase 24 left.
 Done points move to [DONE.md](DONE.md).*
 
-- [ ] orjson's three advisories (PYSEC-2026-4403, -4405, -4406; published 2026-12-08 to 12-10, no fixed version yet)
-  stop the deploy's audit: orjson 3.11.7 is one of Archipelago's Python packages in the gateway's image, used only by
-  six worlds to read their own bundled data (Factorio, Gauntlet Legends, Kirby's Dream Land 3, The Messenger, Pokémon
-  Emerald, shapez), not by MultiServer or the network side. *The user, 2026-12-14: 0.24.22 published with
-  `SKIP_AUDIT=1` this once.* To decide before the next release: an ignore entry in `osv-scanner.toml` (with the
-  reason and a date to look again), `SKIP_AUDIT=1` again, or an orjson update once a fixed version exists
+- [ ] orjson's ignore entries in `osv-scanner.toml` (0.25.1) end on 2027-01-31: by then look whether orjson has
+  a fixed version (and Archipelago takes it), else set a new date with the user
 - [ ] To look at on live or in a browser when it comes up (built and tested; each version's details are in DONE.md,
   the full notes as Phase 24 left them in its section *Not seen when Phase 24 closed*):
   - 0.24.22: the slot panel's counts with a filter

@@ -10,6 +10,11 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.1
+**Security**
+- The bridge is now built with Go 1.27.5, which fixes four known vulnerabilities in Go's standard library.
+- Three advisories in a library of the game server's image (orjson, no fix yet) are reviewed and accepted: only a few games use it to read their own data, not the game server.
+
 ## 0.24.22
 **Fixed**
 - In a slot's panel, the count in each list's heading now follows the filter on the Checks and the Transported items tabs: it shows how many rows the filter finds instead of the whole list's size.
