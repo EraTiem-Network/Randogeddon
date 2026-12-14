@@ -82,6 +82,12 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
   (`deploy.sh`); by hand when a dependency changes. `GRADLE_DEPENDENCIES=<file>` where Gradle and Docker are apart.
 - `./scripts/base-images.sh`: each pinned image's digest beside its tag's current one (exit 1: one has moved).
+- **A real tracker pack** (an Administrator's upload, never in the repository): `REAL_PACK=<its zip>
+  ./gradlew :gateway:test --tests '*RealPackTest'` reports what the reader takes of it
+  (`gateway/build/real-pack-report.txt`); with `REAL_PACK_RUN=<folder>` it also writes the copy PopTracker runs on
+  (with Randogeddon's Lua file), to try with PopTracker itself (`scripts/poptracker-spike/`: its stand-in server). The
+  gateway's PopTrackers are tested with stand-in programs and a stand-in game server (`PopTrackers*Test`,
+  `PopTrackerEntryTest`); PopTracker itself only by hand.
 - `./scripts/measure.sh [viewers] [seconds]` (WSL, the demo running): the page's sizes, the images, memory and CPU
   idle and with viewers, answer times, the first screen; `--build` times a build. Results: `MEASUREMENTS.md`.
 
@@ -98,6 +104,28 @@ GraalVM CE 25, in `kotlin.Dockerfile` with the root `build.gradle.kts`'s setup:
 - Not cross-compiled: in Docker, or in WSL with GraalVM 25 (`./gradlew :server:nativeCompile :gateway:nativeCompile`).
 - Reflection and resources the libraries don't cover: `*/src/main/resources/META-INF/native-image/`. After adding a
   library: `./gradlew -Pagent=standard :server:run` (use it, stop it), then `:server:metadataCopy`, and review.
+- Every `@Serializable` type of `shared` a route answers or receives (`call.respond`, `call.receive`) must be in its
+  module's `reachability-metadata.json` (the type with its `Companion` field, and `$Companion.serializer()`): Ktor
+  finds its serializer by reflection, which the JVM tests don't notice and the native image answers with a 500.
+  `NativeImageMetadataTest` (server and gateway) checks each type named on such a line; an answer that is a
+  function's result names its type: `call.respond<GameIconIndex>(icons.list())`.
+
+## The mark
+
+Randogeddon's mark (a die falling like a meteor) is kept as SVG in `logo/`: `mark.svg` (the full form, a box of 128
+units, no ground of its own) and `mark-small.svg` (for 24 px and below: a larger die, a shorter fire);
+`icon-maskable.svg` and `icon-square.svg` put it on the app's near black for the two icons whose platforms fill or
+cut the ground themselves. Made from them, and to be made again when the mark changes: the web app's icons
+(`webApp/src/wasmJsMain/resources/icons/`: `icon.svg` is the small form, `icon-192.png` and `icon-512.png` the bare
+mark, `icon-maskable-512.png`, `apple-touch-icon.png`), `logo/mark-1024.png`, `logo/randogeddon.ico` (the small form
+at 16, 24, 32 and 48 px, the full one at 64 and 256 px, each a PNG picture) with its copy
+`bridge/winres/randogeddon.ico`, and the bridge page's copies `bridge/ui/mark.svg` and `mark-small.svg`. The web app
+draws the mark itself (`ui/Logo.kt`, the same shapes as Compose paths) and the sign-in form has it inline in
+`index.html`: a change of the mark is made in those two as well. The mark is never recoloured.
+
+The bridge's Windows builds get the icon in the image's stage `bridge`: `go run ./winres winres/randogeddon.ico
+<arch> rsrc_windows_<arch>.syso` writes a resource object into the main package, which Go links into that
+architecture's build by its name (not committed; the same command inside `bridge/` before a local Windows build).
 
 ## Versions
 
@@ -110,6 +138,13 @@ A release's deploy pushes its images as `<version>` and `latest` (other commits 
 Randogeddon Bridge (`scripts/publish-bridge.sh`: Artifact Keeper at `BRIDGE_REGISTRY`, `randogeddon-bridge/<version>/`,
 with `SHA256SUMS` signed) and makes a GitHub release with its CHANGELOG part (before 1.0.0 a pre-release without
 files). `--dry-run` shows what it would do.
+
+Every version's PR also writes its short summary for Discord, in English and in German: a section `## <version>` in
+`discord/CHANGELOG.en.md` and in `discord/CHANGELOG.de.md` (how, at each file's head; with its heading 2000
+characters at most). A release checks both before it publishes anything (`scripts/discord-changelog.sh <version>
+--check`, run by `publish-bridge.sh`); they are posted, each as one message into its language's forum post, when the
+live server is switched to the version (since 0.24.19: `scripts/discord-changelog.sh --live <version>`, run by
+`deploy.sh` after the switch's check, with every version live skipped; `--dry-run` sends nothing).
 
 ## Texts and languages
 
@@ -134,7 +169,7 @@ All under `/api`, JSON; without a login 401, for someone else's session 403. `GE
 | Sign-up | `GET /api/invitations/<token>`, `POST /api/signup`, `POST /api/email/confirm` |
 | A forgotten password | `POST /api/login/forgot` (the hidden address), `POST /api/login/forgot/send` (always 204), `GET /api/login/reset/<token>`, `POST /api/login/reset` |
 | Account | `GET /api/account`; `PUT …/name`, `…/password`, `…/auto-delete`; `POST …/email`, `…/2fa/setup`, `…/2fa/enable`, `…/2fa/disable`, `…/2fa/codes`; bridge keys `/api/account/bridge-keys` |
-| Sessions | `GET /api/me`, `/api/sessions`; per session `…/state`, `…/stream` (SSE), `…/player/<slot>`, `…/connection`, `…/archive`, `…/spoiler`, `…/spoiler/log?from=&count=` (≤ 400), `…/spoiler/search?q=` (one at a time per user), `…/files`, `…/files/<name>` |
+| Sessions | `GET /api/me`, `/api/sessions`; per session `…/state`, `…/stream` (SSE), `…/player/<slot>`, the long lists by ranges (`from`, `count` ≤ 200, `q`; answered with the `total`) `…/events?slots=&kind=` (the feed's kept events, newest first), `…/player/<slot>/checks?list=available|missing`, `…/player/<slot>/items?list=sent|received`, `…/player/<slot>/pack`, `…/pack/maps/<n>`, `…/pack/logic` (the pack's own logic: asked every few seconds at most, kept a second per slot), `…/connection`, `…/archive`, `…/spoiler`, `…/spoiler/log?from=&count=` (≤ 400), `…/spoiler/search?q=` (one at a time per user), `…/files`, `…/files/<name>` |
 | Managing | `/api/manage`, `/api/sessions/new` (`/id?id=`), `POST /api/sessions`; `/api/sessions/<id>/manage/…`, `…/people`, `…/support`, `…/watchers`, `…/share`; Administrators `/api/admin/sessions`, `…/users`, `…/settings` |
-| Share link | `/api/watch/<token>/state`, `…/stream`, `…/player/<slot>` (no login) |
+| Share link | `/api/watch/<token>/state`, `…/stream`, `…/player/<slot>`, and the same range routes (`…/events`, `…/player/<slot>/checks`, `…/items`) (no login) |
 | Bridge | with a key (`Authorization: Bearer`): `GET /bridge/info`, `/bridge/me`, `/bridge/sessions`, `…/<id>/connection`, `DELETE /bridge/key`; builds `GET /downloads/bridge`, `…/<file>` (open) |

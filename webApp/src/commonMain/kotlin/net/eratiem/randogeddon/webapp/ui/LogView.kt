@@ -1,5 +1,9 @@
 package net.eratiem.randogeddon.webapp.ui
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,16 +42,13 @@ import net.eratiem.randogeddon.shared.LogLine
 import net.eratiem.randogeddon.shared.i18n.number
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 
-/** How many lines of a log show at once: a browser lags with thousands of lines of text at a time. */
-private const val LOG_PAGE = 300
-
 /** A search looks for at least this many characters. */
 private const val MIN_QUERY = 2
 
 /**
- * A log as it grows ([lines]: oldest first, numbered), newest line on top, [LOG_PAGE] lines at a time: on the first
- * page new lines come in on top; on another one the lines stay put while more come. The arrows under it go to newer
- * and older lines. The search (in what is here) counts the lines found, and its arrows, or Enter and Shift+Enter, go
+ * A log as it grows ([lines]: oldest first, numbered), newest line on top, as a windowed list (only the lines shown
+ * are drawn): shown on top, new lines come in on top; scrolled down, the lines stay put while more come. The search
+ * (in what is here) counts the lines found, and its arrows, or Enter and Shift+Enter, go
  * from one to the next, to whichever page it is on; what is found is marked. [color]: a line's own colour, if any.
  */
 @Composable
@@ -60,8 +61,10 @@ fun LogView(
 ) {
   val p = LocalPalette.current
   val t = LocalTexts.current
-  // The number of the line on top; null: the newest (it follows them)
-  var top by remember { mutableStateOf<Long?>(null) }
+  // Newest on top: while it is shown on top it follows the new lines, else it stays where it is
+  val list = rememberLazyListState()
+  val scope = rememberCoroutineScope()
+  val atTop = remember { booleanArrayOf(true) }
   var query by remember { mutableStateOf("") }
   val q = query.trim()
   var current by remember { mutableStateOf(0) }
@@ -75,46 +78,14 @@ fun LogView(
   fun jump(by: Int) {
     if (found.isEmpty()) return
     current = (current + by).mod(found.size)
-    top = lines[found[current]].n
+    scope.launch { list.scrollToItem(count - 1 - found[current]) }
   }
-  // The index of the line on top: the newest, or the one numbered [top] (or the next older one kept)
-  val topIndex = top?.let { n ->
-    var lo = 0
-    var hi = count - 1
-    var at = -1
-    while (lo <= hi) {
-      val mid = (lo + hi) / 2
-      if (lines[mid].n <= n) { at = mid; lo = mid + 1 } else hi = mid - 1
-    }
-    at
-  } ?: (count - 1)
-  // Made again only when it changes (not on every recomposition): the marked text below is remembered by it
-  val page = remember(lines, topIndex, count, lines.firstOrNull()?.n) {
-    if (topIndex < 0) emptyList() else (topIndex downTo maxOf(0, topIndex - LOG_PAGE + 1)).map { lines[it] }
+  LaunchedEffect(list) {
+    snapshotFlow { list.firstVisibleItemIndex == 0 && list.firstVisibleItemScrollOffset == 0 }.collect { atTop[0] = it }
   }
+  LaunchedEffect(count, lines.lastOrNull()?.n) { if (atTop[0] && count > 0) list.scrollToItem(0) }
   val currentLine = found.getOrNull(current)?.let { lines[it].n }
-  val text = remember(page, q, currentLine, p) {
-    buildAnnotatedString {
-      page.forEachIndexed { i, line ->
-        if (i > 0) append('\n')
-        val start = length
-        append(line.text)
-        color(line)?.let { addStyle(SpanStyle(color = it), start, length) }
-        if (q.length >= MIN_QUERY) {
-          var at = line.text.indexOf(q, 0, ignoreCase = true)
-          while (at >= 0) {
-            val mark = if (line.n == currentLine) p.accent.copy(alpha = 0.55f) else p.warn.copy(alpha = 0.35f)
-            addStyle(SpanStyle(background = mark), start + at, start + at + q.length)
-            at = line.text.indexOf(q, at + q.length, ignoreCase = true)
-          }
-        }
-      }
-    }
-  }
-  val scroll = rememberScrollState()
-  // A page turned (or a finding jumped to) starts at its top
-  LaunchedEffect(top) { scroll.scrollTo(0) }
-
+  val newestFirst = remember(lines, count, lines.firstOrNull()?.n) { lines.asReversed().toList() }
   Column(modifier.fillMaxWidth().card(p)) {
     Row(
       Modifier.fillMaxWidth().padding(start = 12.dp, end = 8.dp, top = 8.dp),
@@ -143,26 +114,28 @@ fun LogView(
     }
     Box(Modifier.fillMaxWidth().height(height)) {
       Selectable {
-        Column(Modifier.fillMaxWidth().scrolling(scroll).padding(12.dp)) {
-          if (page.isEmpty()) Txt(empty, size = 13.sp, color = p.muted)
-          else BasicText(text, style = TextStyle(color = p.text, fontSize = 12.sp, fontFamily = FontFamily.Monospace))
+        if (count == 0) Txt(empty, size = 13.sp, color = p.muted, modifier = Modifier.padding(12.dp))
+        else WindowedColumn(
+          newestFirst, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp),
+          maxHeight = null, state = list, key = { it.n },
+        ) { line ->
+          val text = remember(line, q, line.n == currentLine, p) {
+            buildAnnotatedString {
+              append(line.text)
+              color(line)?.let { addStyle(SpanStyle(color = it), 0, length) }
+              if (q.length >= MIN_QUERY) {
+                var at = line.text.indexOf(q, 0, ignoreCase = true)
+                while (at >= 0) {
+                  val mark = if (line.n == currentLine) p.accent.copy(alpha = 0.55f) else p.warn.copy(alpha = 0.35f)
+                  addStyle(SpanStyle(background = mark), at, at + q.length)
+                  at = line.text.indexOf(q, at + q.length, ignoreCase = true)
+                }
+              }
+            }
+          }
+          BasicText(text, style = TextStyle(color = p.text, fontSize = 12.sp, fontFamily = FontFamily.Monospace))
         }
       }
-    }
-    // Which lines these are, counted from the newest, and the pages above (newer) and below (older)
-    if (count > LOG_PAGE) {
-      Divider()
-      val first = count - topIndex
-      val last = first + page.size - 1
-      PagerRow(
-        t.spoiler.linesOf(t.number(first), t.number(last), t.number(count)), t.panel.newerLines, t.panel.olderLines,
-        onEarlier = if (topIndex < count - 1) {
-          { top = (topIndex + LOG_PAGE).let { if (it >= count - 1) null else lines[it].n } }
-        } else null,
-        onLater = if (topIndex - LOG_PAGE >= 0) ({ top = lines[topIndex - LOG_PAGE].n }) else null,
-        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        upDown = true,
-      )
     }
   }
 }

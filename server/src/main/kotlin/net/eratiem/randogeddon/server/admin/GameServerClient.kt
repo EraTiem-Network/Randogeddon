@@ -10,6 +10,7 @@ import io.ktor.client.request.delete
 import io.ktor.client.request.get
 import io.ktor.client.request.header
 import io.ktor.client.request.post
+import io.ktor.client.request.put
 import io.ktor.client.request.setBody
 import io.ktor.client.statement.bodyAsText
 import io.ktor.client.statement.readRawBytes
@@ -44,9 +45,24 @@ import net.eratiem.randogeddon.shared.MinecraftLogs
 import net.eratiem.randogeddon.shared.MinecraftServers
 import net.eratiem.randogeddon.shared.AvailableAnswer
 import net.eratiem.randogeddon.shared.AvailableRequest
+import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemRequest
+import net.eratiem.randogeddon.shared.BlockedRequest
+import net.eratiem.randogeddon.shared.PackLogicStatus
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SessionServers
 import net.eratiem.randogeddon.shared.SlotFile
 import net.eratiem.randogeddon.shared.SlotFiles
+import net.eratiem.randogeddon.shared.GameIconIndex
+import net.eratiem.randogeddon.shared.GameIconRemoval
+import net.eratiem.randogeddon.shared.GameIconResult
+import net.eratiem.randogeddon.shared.GameIconUpload
+import net.eratiem.randogeddon.shared.TrackerPackList
+import net.eratiem.randogeddon.server.config.GameIconGateway
+import net.eratiem.randogeddon.shared.TrackerPackResult
+import net.eratiem.randogeddon.shared.TrackerPackSetting
+import net.eratiem.randogeddon.shared.TrackerPackUpload
 import org.koin.core.annotation.Single
 import kotlin.time.TimeMark
 import kotlin.time.TimeSource
@@ -54,19 +70,39 @@ import kotlin.time.Duration.Companion.seconds
 
 private val VERSIONS_KEPT = 30.seconds
 
+/** How long the gateway is given to answer for a slot's PopTracker ([GameServerClient.popTracker]). */
+private const val POPTRACKER_TIMEOUT_MS = 5_000L
+
 /** How long the gateway is given to hear of changed locks ([GameServerClient.locksChanged]). */
 private const val LOCKS_TIMEOUT_MS = 5_000L
+
+/**
+ * How long the gateway is given to say what blocks a check or where an item lies ([GameServerClient.blocked],
+ * [GameServerClient.blockedItem]): the logic may take 25 s.
+ */
+private const val BLOCKED_TIMEOUT_MS = 40_000L
+
+/**
+ * How long the gateway is given for a chain resolved fully ([BlockedRequest.full], since 0.24.18): the logic may take
+ * 5 minutes (`logic_run.py`'s BLOCKED_FULL_SECONDS), the gateway waits up to 370 s for it (`Logic.fullBlockedTime`),
+ * so this outlasts that: 420 s.
+ */
+private const val BLOCKED_FULL_TIMEOUT_MS = 420_000L
 
 /** The gateway didn't answer as expected; [status] for the admin panel (502 when it can't be reached at all). */
 class GameServerUnavailable(val status: HttpStatusCode, message: String) : Exception(message)
 
+/** The gateway answered 404 for [path], a route it should have: it is older than the tracker (or not the one deployed). */
+class GatewayLacksRoute(val path: String) : Exception("The gateway has no $path: it is older than the tracker")
+
 /**
  * The gateway's internal API (gateway/.../InternalApi.kt): each session's game server (state, start/stop/restart, its
  * log and console), generating a session's seed, deleting its files, its spoiler log and its slots' files; the
- * releases and the apworld library. A stop waits until MultiServer has saved, so the timeout is generous.
+ * releases and the apworld library; the tracker packs. A stop waits until MultiServer has saved, so the timeout is
+ * generous.
  */
 @Single
-class GameServerClient(private val config: TrackerConfig) {
+class GameServerClient(private val config: TrackerConfig) : GameIconGateway {
   private val http = HttpClient(CIO) {
     install(HttpTimeout) { requestTimeoutMillis = 45_000 }
   }
@@ -111,7 +147,7 @@ class GameServerClient(private val config: TrackerConfig) {
   }
 
   /** The gateway's own version. */
-  suspend fun gatewayVersion(): String = call { http.get("${config.gameServerApi}/internal/version") { auth() } }.trim()
+  override suspend fun gatewayVersion(): String = call { http.get("${config.gameServerApi}/internal/version") { auth() } }.trim()
 
   /** Generates session [id]'s seed (served once its game server starts). Takes up to minutes. */
   suspend fun generate(id: String, request: GenerateRequest): GenerateResult = call {
@@ -199,6 +235,75 @@ class GameServerClient(private val config: TrackerConfig) {
     }
   }
 
+  /**
+   * What blocks a check, as session [id]'s logic works it out ([request]: the check, every slot's state, the keys
+   * found); `null`: it has no running logic or no answer for that slot (404), or the gateway can't be reached or didn't
+   * answer in time. Given [BLOCKED_TIMEOUT_MS]: an answer may take 25 seconds; one resolved fully
+   * ([BlockedRequest.full]) [BLOCKED_FULL_TIMEOUT_MS].
+   */
+  suspend fun blocked(id: String, request: BlockedRequest): BlockedCheck? = logicQuestion(
+    "${session(id)}/logic/blocked", BlockedRequest.serializer(), request, BlockedCheck.serializer(), blockedTimeout(request.full),
+  )
+
+  /**
+   * Where an item still lies and what blocks those checks, as session [id]'s logic works it out ([request]: the item,
+   * every slot's state, the keys found); `null` as for [blocked], with the same time given.
+   */
+  suspend fun blockedItem(id: String, request: BlockedItemRequest): BlockedItemFound? = logicQuestion(
+    "${session(id)}/logic/blocked-item", BlockedItemRequest.serializer(), request, BlockedItemFound.serializer(),
+    blockedTimeout(request.full),
+  )
+
+  /** How long the gateway is given for [blocked] or [blockedItem], by whether the chain is resolved fully. */
+  private fun blockedTimeout(full: Boolean): Long = if (full) BLOCKED_FULL_TIMEOUT_MS else BLOCKED_TIMEOUT_MS
+
+  /**
+   * [asked] posted to the logic's [url], its answer read with [answer]; `null`: none (404: no running logic or no answer
+   * for that slot), or the gateway can't be reached or didn't answer in [timeoutMs].
+   */
+  private suspend fun <Q, A> logicQuestion(
+    url: String,
+    question: KSerializer<Q>,
+    asked: Q,
+    answer: KSerializer<A>,
+    timeoutMs: Long,
+  ): A? {
+    val response = try {
+      request { postJson(url, question, asked, timeoutMs = timeoutMs) }
+    } catch (e: GameServerUnavailable) {
+      return null
+    }
+    return when {
+      response.status == HttpStatusCode.NotFound -> null
+      response.status.isSuccess() ->
+        runCatching { ApiJson.decodeFromString(answer, response.bodyAsText()) }.getOrElse { unexpected(response) }
+      else -> unexpected(response)
+    }
+  }
+
+  /**
+   * What session [id]'s slot [slot] (its number) has of its pack's own logic from PopTracker (the gateway starts it where
+   * none runs, while the game server runs). [background]: the tracker's own regular question for the available checks,
+   * nobody looking (the gateway gives it only a free place; a gateway of before 0.24.9 takes it as a viewer's). Asked
+   * briefly ([POPTRACKER_TIMEOUT_MS]). A gateway that has no such slot (no room.json yet: the game server never ran)
+   * answers as for a game server that doesn't run; one without the route (older than the tracker), or that doesn't
+   * answer, is a [GameServerUnavailable].
+   */
+  suspend fun popTracker(id: String, slot: Int, background: Boolean = false): PopTrackerReport {
+    val query = if (background) "?background=true" else ""
+    val response = request {
+      http.get("${session(id)}/poptracker/$slot$query") { auth(); timeout { requestTimeoutMillis = POPTRACKER_TIMEOUT_MS } }
+    }
+    if (response.status == HttpStatusCode.NotFound) {
+      // The gateway's own 404 says why; Ktor's for a route it doesn't have says nothing
+      val ours = runCatching { ApiJson.decodeFromString(ApiError.serializer(), response.bodyAsText()) }.isSuccess
+      if (ours) return PopTrackerReport(PackLogicStatus.SERVER_NOT_RUNNING)
+      throw GatewayLacksRoute("/internal/sessions/{id}/poptracker/{slot}")
+    }
+    if (!response.status.isSuccess()) unexpected(response)
+    return ApiJson.decodeFromString(PopTrackerReport.serializer(), response.bodyAsText())
+  }
+
   /** Session [id]'s logic is built again from the start; `false`: it can have none. */
   suspend fun rebuildLogic(id: String): Boolean =
     done(HttpStatusCode.NotFound) { http.post("${session(id)}/logic/rebuild") { auth() } }
@@ -234,6 +339,65 @@ class GameServerClient(private val config: TrackerConfig) {
     library {
       val url = "${config.gameServerApi}/internal/apworlds/remove"
       postJson(url, ApworldRemoval.serializer(), removal, timeoutMs = 4 * 60_000L)
+    }
+  }
+
+  private fun trackerPack(id: String) = "${config.gameServerApi}/internal/trackerpacks/${id.encodeURLPathPart()}"
+
+  /** The tracker packs, and the games they can be for (listing those takes seconds the first time). */
+  suspend fun trackerPacks(): TrackerPackList = call {
+    http.get("${config.gameServerApi}/internal/trackerpacks") { auth(); timeout { requestTimeoutMillis = 4 * 60_000 } }
+  }.let { ApiJson.decodeFromString(TrackerPackList.serializer(), it) }
+
+  /** A tracker pack taken in (Archipelago reads its game's locations: seconds), or why not. */
+  suspend fun uploadTrackerPack(upload: TrackerPackUpload): TrackerPackResult = library {
+    postJson("${config.gameServerApi}/internal/trackerpacks", TrackerPackUpload.serializer(), upload, timeoutMs = 4 * 60_000L)
+  }.let { ApiJson.decodeFromString(TrackerPackResult.serializer(), it) }
+
+  /** Tracker pack [id]'s game, variant and use (prepared again where they change: seconds); the list after. */
+  suspend fun setTrackerPack(id: String, setting: TrackerPackSetting): TrackerPackList = library {
+    http.put(trackerPack(id)) {
+      auth()
+      timeout { requestTimeoutMillis = 4 * 60_000L }
+      contentType(ContentType.Application.Json)
+      setBody(ApiJson.encodeToString(TrackerPackSetting.serializer(), setting))
+    }
+  }.let { ApiJson.decodeFromString(TrackerPackList.serializer(), it) }
+
+  /** Deletes tracker pack [id]; the list after. */
+  suspend fun deleteTrackerPack(id: String): TrackerPackList = library { http.delete(trackerPack(id)) { auth() } }
+    .let { ApiJson.decodeFromString(TrackerPackList.serializer(), it) }
+
+  /** The games' icons, as the gateway keeps them. */
+  override suspend fun gameIcons(): GameIconIndex = gameIconCall("/internal/gameicons") {
+    http.get("${config.gameServerApi}/internal/gameicons") { auth() }
+  }.let { ApiJson.decodeFromString(GameIconIndex.serializer(), it) }
+
+  /** A game's icon taken in (new or replacing its one), or why not. */
+  override suspend fun uploadGameIcon(upload: GameIconUpload): GameIconResult = gameIconCall("/internal/gameicons") {
+    postJson("${config.gameServerApi}/internal/gameicons", GameIconUpload.serializer(), upload, timeoutMs = 60_000L)
+  }.let { ApiJson.decodeFromString(GameIconResult.serializer(), it) }
+
+  /** A game's icon removed; the icons after (a game without one: a refusal). */
+  override suspend fun removeGameIcon(removal: GameIconRemoval): GameIconIndex = gameIconCall("/internal/gameicons/remove") {
+    postJson("${config.gameServerApi}/internal/gameicons/remove", GameIconRemoval.serializer(), removal, timeoutMs = 60_000L)
+  }.let { ApiJson.decodeFromString(GameIconIndex.serializer(), it) }
+
+  /**
+   * A game icons' call: a 404 is a gateway without the route ([GatewayLacksRoute]: older than the tracker), a 400 its
+   * refusal with the reason, any other failure a [SessionProblem] with the status and the gateway's message.
+   */
+  private suspend fun gameIconCall(path: String, block: suspend () -> HttpResponse): String {
+    val response = request(block)
+    if (response.status.isSuccess()) return response.bodyAsText()
+    val message = runCatching { ApiJson.decodeFromString(ApiError.serializer(), response.bodyAsText()).message }.getOrNull()
+    when (response.status) {
+      HttpStatusCode.NotFound -> throw GatewayLacksRoute(path)
+      HttpStatusCode.BadRequest -> throw SessionProblem(HttpStatusCode.BadRequest, Refusal(Problem.GATEWAY_REFUSED, detail = message))
+      else -> throw SessionProblem(
+        HttpStatusCode.BadGateway,
+        Refusal.of(Problem.GATEWAY_ANSWERED, "status" to response.status.value, detail = message),
+      )
     }
   }
 

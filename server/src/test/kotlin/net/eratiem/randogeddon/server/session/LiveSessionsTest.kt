@@ -2,6 +2,9 @@ package net.eratiem.randogeddon.server.session
 
 import net.eratiem.randogeddon.database.SessionSetup
 import net.eratiem.randogeddon.database.User
+import net.eratiem.randogeddon.server.ap.trackerServerUrl
+import net.eratiem.randogeddon.shared.OWN_CONNECTION_PATH
+import java.net.URI
 import java.time.Instant
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -35,6 +38,12 @@ class LiveSessionsTest {
   }
 
   @Test
+  fun `the tracker reaches MultiServer on the path of Randogeddon's own connections, which it doesn't announce`() {
+    assertEquals("ws://gateway:38281$OWN_CONNECTION_PATH", trackerServerUrl("gateway", 38281))
+    assertEquals(OWN_CONNECTION_PATH, URI(trackerServerUrl("gateway", 38281)).path)
+  }
+
+  @Test
   fun `a failed read of every session keeps what each one had, a read without it is none`() {
     val read = Result.success(mapOf("seed" to 2))
     assertEquals(2, read.forSeed("seed", 1))
@@ -42,5 +51,22 @@ class LiveSessionsTest {
     val failed = Result.failure<Map<String, Int>>(IllegalStateException("the database is gone"))
     assertEquals(1, failed.forSeed("seed", 1))
     assertEquals(null, failed.forSeed("seed", null))
+  }
+
+  @Test
+  fun `the pack's logic is asked for the slots whose game has a pack in use and that have checks left, only while it can run`() {
+    val open = mapOf(
+      1 to ("Meadow Quest" to setOf("Bucket")),
+      2 to ("Meadow Quest" to emptySet<String>()),
+      3 to ("Lantern Run" to setOf("Lamp")),
+    )
+    val games = setOf("Meadow Quest")
+    assertEquals(setOf(1), packAsks(finished = false, asleep = false, connected = true, open, games).keys)
+    assertEquals(setOf(1, 3), packAsks(finished = false, asleep = false, connected = true, open, games + "Lantern Run").keys)
+    // No pack in use at all, finished, asleep, the tracker not connected: nothing
+    assertEquals(emptyMap(), packAsks(finished = false, asleep = false, connected = true, open, emptySet()))
+    assertEquals(emptyMap(), packAsks(finished = true, asleep = false, connected = true, open, games))
+    assertEquals(emptyMap(), packAsks(finished = false, asleep = true, connected = true, open, games))
+    assertEquals(emptyMap(), packAsks(finished = false, asleep = false, connected = false, open, games))
   }
 }

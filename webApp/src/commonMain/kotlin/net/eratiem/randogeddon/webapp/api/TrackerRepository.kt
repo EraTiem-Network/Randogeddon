@@ -9,13 +9,17 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.serialization.builtins.ListSerializer
 import net.eratiem.randogeddon.shared.ApiJson
+import net.eratiem.randogeddon.shared.AvailableBy
+import net.eratiem.randogeddon.shared.AvailableByChoice
 import net.eratiem.randogeddon.shared.Connection
 import net.eratiem.randogeddon.shared.FontScope
 import net.eratiem.randogeddon.shared.Me
+import net.eratiem.randogeddon.shared.PackLogic
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.SessionEntry
 import net.eratiem.randogeddon.shared.SlotFile
 import net.eratiem.randogeddon.shared.SlotFiles
+import net.eratiem.randogeddon.shared.SlotPackMap
 import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.i18n.texts
 import net.eratiem.randogeddon.shared.web.pathSegment
@@ -26,14 +30,41 @@ import net.eratiem.randogeddon.webapp.app.Platform
 import net.eratiem.randogeddon.webapp.app.wordError
 import net.eratiem.randogeddon.webapp.dashboard.BridgeFold
 import net.eratiem.randogeddon.webapp.dashboard.FeedSettings
+import net.eratiem.randogeddon.webapp.dashboard.MapSource
 import net.eratiem.randogeddon.webapp.ui.Themes
 
 /** Where the slot and player views get a slot's details. */
 interface SessionSource {
   suspend fun player(slot: Int): PlayerDetail?
 
+  /** The slot's map from its game's tracker pack; none where the source has no such maps (a share link). */
+  suspend fun pack(slot: Int): PackAnswer = PackAnswer.None
+
+  /**
+   * The pack's own logic for the slot's game map (PopTracker's, [PackLogic]); `null`: none (its game has no pack in use,
+   * it couldn't be had now, or the source has none: a share link). [items]: with the states of the pack's item grid
+   * ([PackLogic.items]; asked for only while the grid is shown).
+   */
+  suspend fun packLogic(slot: Int, items: Boolean = false): PackLogic? = null
+
+  /**
+   * Sets which logic counts [slot]'s available checks ([PlayerDetail.availableBy]), for everyone who sees the slot:
+   * whether the server took it. Only where the slot's detail says this viewer may ([PlayerDetail.availableByChangeable]).
+   */
+  suspend fun availableBy(slot: Int, by: AvailableBy): Boolean
+
   /** Point hints are (or were) in play: the slot view shows hint points then. */
   val pointHints: Boolean
+
+  /** The session's path in the API, under which its range routes are (`…/events`, `…/player/{slot}/checks`); `null`: none. */
+  val base: String? get() = null
+}
+
+/** A slot's map from its game's tracker pack: there, none in use for its game, or not to be had now (asked again later). */
+sealed interface PackAnswer {
+  data class Found(val map: SlotPackMap) : PackAnswer
+  data object None : PackAnswer
+  data object Failed : PackAnswer
 }
 
 /**
@@ -130,9 +161,37 @@ class TrackerRepository(private val scope: CoroutineScope) : SessionSource {
     if (id != null) openStream(id)
   }
 
+  override val base: String? get() = _selected.value?.let { "api/sessions/${it.pathSegment()}" }
+
   override suspend fun player(slot: Int): PlayerDetail? {
     val id = _selected.value ?: return null
     return load("api/sessions/${id.pathSegment()}/player/$slot", PlayerDetail.serializer())
+  }
+
+  // 404: its game has no pack in use (or there is no such slot); anything else that isn't the map: asked again later
+  override suspend fun pack(slot: Int): PackAnswer {
+    val id = _selected.value ?: return PackAnswer.Failed
+    val result = Platform.request("GET", "api/sessions/${id.pathSegment()}/player/$slot/pack") ?: return PackAnswer.Failed
+    if (result.status == 404) return PackAnswer.None
+    if (result.status != 200) return PackAnswer.Failed
+    return runCatching { PackAnswer.Found(ApiJson.decodeFromString(SlotPackMap.serializer(), result.body)) }.getOrDefault(PackAnswer.Failed)
+  }
+
+  // 404: its game has no pack in use; anything else that isn't the logic: none now either (asked again, more slowly)
+  override suspend fun packLogic(slot: Int, items: Boolean): PackLogic? {
+    val id = _selected.value ?: return null
+    val query = if (items) "?items=true" else ""
+    val result = Platform.request("GET", "api/sessions/${id.pathSegment()}/player/$slot/pack/logic$query") ?: return null
+    if (result.status != 200) return null
+    return runCatching { ApiJson.decodeFromString(PackLogic.serializer(), result.body) }.getOrNull()
+  }
+
+  // 204: set (the next summary has the panel load the slot again); anything else: not taken
+  override suspend fun availableBy(slot: Int, by: AvailableBy): Boolean {
+    val id = _selected.value ?: return false
+    val body = ApiJson.encodeToString(AvailableByChoice.serializer(), AvailableByChoice(by))
+    val result = Platform.request("PUT", "api/sessions/${id.pathSegment()}/player/$slot/available-by", body)
+    return result != null && result.status in 200..299
   }
 
   override val pointHints: Boolean get() = summary.value?.hintSettings?.pointHints != false
@@ -275,6 +334,7 @@ internal fun resetLocalSettings() {
   Languages.reset()
   FeedSettings.reset()
   BridgeFold.reset()
+  MapSource.reset()
   // The cheats' last way of picking a hint (the panel's `HINT_PICK_KEY`)
   Platform.saveSetting("ap-hint-pick", null)
 }

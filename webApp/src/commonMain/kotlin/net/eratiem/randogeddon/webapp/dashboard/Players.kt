@@ -56,8 +56,12 @@ import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.i18n.number
 import net.eratiem.randogeddon.shared.i18n.texts
+import net.eratiem.randogeddon.shared.web.availableLive
+import net.eratiem.randogeddon.shared.web.availablePack
+import net.eratiem.randogeddon.shared.web.finishableCount
 import net.eratiem.randogeddon.shared.web.mismatches
 import net.eratiem.randogeddon.shared.web.running
+import net.eratiem.randogeddon.shared.web.showsFinishable
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.ui.AppPopup
 import net.eratiem.randogeddon.webapp.ui.Avatar
@@ -165,6 +169,8 @@ private fun PersonCard(
   val p = LocalPalette.current
   val t = LocalTexts.current
   val locked = worlds.count { it.status == PlayerStatus.LOCKED }
+  val finishable = finishableCount(worlds)
+  val logicRunning = LocalLogicRunning.current
   Column(modifier.card(p).padding(8.dp)) {
     // The header opens the person's overview; each world row opens that world
     HoverRow(onClick = { onOpenPerson(person.name) }, modifier = Modifier.fillMaxWidth()) {
@@ -183,6 +189,11 @@ private fun PersonCard(
         FlowRow(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
           // Its slots and how many are done, in one
           TipPill(Icon.FLAG, "${person.goals} / ${worlds.size}", t.dashboard.tipDone, if (person.goals > 0) p.ok else p.muted)
+          // Its slots whose goal is in reach with what they have (the last known while the logic doesn't run)
+          if (finishable > 0) TipPill(
+            Icon.FLAG_OPEN, "$finishable", if (logicRunning) t.dashboard.tipFinishable else t.dashboard.finishableLastKnown,
+            if (logicRunning) p.ok else p.muted,
+          )
           if (locked > 0) TipPill(Icon.LOCK, "$locked", t.dashboard.tipLocked, p.locked)
           if (played > 0) TipPill(Icon.CLOCK, t.duration(played), t.dashboard.tipPlayed, p.useful)
           ProgressPills(Progress.sum(worlds))
@@ -253,7 +264,9 @@ private fun LockBadge(lock: LockInfo, now: Long, modifier: Modifier = Modifier) 
             lock.unlocked -> t.dashboard.unlockedBy(lock.foundBy.orEmpty()) + (lock.foundAt?.let { " · ${t.ago(it, now)}" } ?: "") +
               (if (lock.byServer) " · ${t.dashboard.byServer}" else "")
             lock.hintedAt != null -> t.dashboard.keyHinted(
-              lock.hintLocation?.let { t.dashboard.hintPlace(it, lock.hintSlot.orEmpty()) } ?: lock.hintedAt.orEmpty()
+              lock.hintLocation?.let { t.dashboard.hintPlace(it, lock.hintSlot.orEmpty()) }
+                // Hinted by its slot alone: the world, never a location
+                ?: lock.hintSlot?.let { t.dashboard.hintWorld(it) } ?: lock.hintedAt.orEmpty()
             )
             else -> t.dashboard.waitingForKey(lock.key)
           },
@@ -295,6 +308,7 @@ private fun WorldRow(world: PlayerSummary, now: Long, hintsByPoints: Boolean, on
           Txt(world.game, size = 14.sp, weight = FontWeight.SemiBold, maxLines = 1,
             modifier = Modifier.weight(1f).dimmedIf(locked))
           hintBubble(t, world, hintsByPoints)?.let { Pill(it, p.progression) }
+          FinishablePill(world)
           // Locked: the badge under the game icon says it
           if (!locked) Pill(
             statusLabel(t, world), statusColor(world.status),
@@ -345,18 +359,25 @@ internal data class Progress(
    * Support and Administrators get the reason).
    */
   val logicMismatch: String? = null,
+  /**
+   * Where [available] comes from ([PlayerSummary.availablePack]): `null` the session's logic, `true` the tracker pack's
+   * while its PopTracker reports, `false` the pack's last known count; for several slots together, [availablePack].
+   */
+  val availablePack: Boolean? = null,
+  /** Several slots together ([sum] of more than one): the pack's mark then says that some of them are counted so. */
+  val several: Boolean = false,
 ) {
   companion object {
     fun of(w: PlayerSummary) =
       Progress(
         w.checked, w.total, w.progressionChecked, w.progressionChecks, w.itemsReceived, w.itemsSent, w.available, w.deaths, w.trapLinks,
-        w.logicMismatch,
+        w.logicMismatch, w.availablePack,
       )
 
     fun of(d: PlayerDetail) =
       Progress(
         d.checked, d.total, d.progressionChecked, d.progressionChecks, d.items.size, d.sentItems.size, d.available, d.deaths, d.trapLinks,
-        d.logicMismatch,
+        d.logicMismatch, d.availablePack,
       )
 
     /** Summed over [worlds]; what is known only once for each of them (a slot not scouted yet). */
@@ -368,7 +389,7 @@ internal data class Progress(
         // Those of its slots that are known (a slot the logic has no answer for adds none)
         worlds.mapNotNull { it.available }.takeIf { it.isNotEmpty() }?.sum(),
         worlds.sumOf { it.deaths }, worlds.sumOf { it.trapLinks },
-        mismatches(worlds),
+        mismatches(worlds), availablePack(worlds), several = worlds.size > 1,
       )
     }
   }
@@ -406,10 +427,24 @@ internal fun WithLogic(s: Summary?, content: @Composable () -> Unit) =
 internal fun TipPill(icon: Icon, text: String, tip: String, color: Color) = Tip(tip) { Pill(text, color, icon) }
 
 /**
+ * Before a slot's state, while its goal is in reach with what it has now ([showsFinishable]): the goal's flag, hollow,
+ * what it means as its tip. Greyed out, the last known, while the logic doesn't run (as the available pill).
+ */
+@Composable
+internal fun FinishablePill(world: PlayerSummary) {
+  if (!showsFinishable(world)) return
+  val p = LocalPalette.current
+  val d = LocalTexts.current.dashboard
+  val running = LocalLogicRunning.current
+  Tip(if (running) d.finishableTip else d.finishableLastKnown) { Pill("", if (running) p.ok else p.muted, Icon.FLAG_OPEN) }
+}
+
+/**
  * The items received, and those its locations held, as pills: counts only. Then the checks available now (once
  * the logic counted them), greyed out with the last known count while it doesn't run; in the warning's colour, with a
- * warning sign and the reason as its tip, where the logic's rebuild doesn't fit the seed (the count may be wrong). The
- * deaths and traps it passed on, from the first one.
+ * warning sign and the reason as its tip, where the logic's rebuild doesn't fit the seed (the count may be wrong). A
+ * count from the slot's tracker pack ([Progress.availablePack]) has a folded map before its signpost, current or the
+ * last known by the pack alone. The deaths and traps it passed on, from the first one.
  */
 @Composable
 internal fun ProgressPills(progress: Progress) {
@@ -419,10 +454,25 @@ internal fun ProgressPills(progress: Progress) {
   TipPill(Icon.RECEIVED, t.number(progress.received), d.tipReceived, p.progression)
   TipPill(Icon.SENT, t.number(progress.sent), d.tipSent, p.useful)
   progress.available?.let { available ->
-    val running = LocalLogicRunning.current
+    val pack = progress.availablePack
+    val live = availableLive(pack, LocalLogicRunning.current)
     val mismatch = progress.logicMismatch
-    if (mismatch != null) MismatchPill(t.number(available), d.availableMismatch(mismatch))
-    else TipPill(Icon.SIGNPOST, t.number(available), if (running) d.availableTip else d.availableLastKnown, if (running) p.ok else p.muted)
+    when {
+      // Several slots' reasons, by name: the pack's sentence would speak of one count
+      mismatch != null -> MismatchPill(
+        t.number(available), if (pack != null && !progress.several) d.availableMismatchPack(mismatch) else d.availableMismatch(mismatch),
+        pack = pack != null,
+      )
+      pack == null -> TipPill(Icon.SIGNPOST, t.number(available), if (live) d.availableTip else d.availableLastKnown, if (live) p.ok else p.muted)
+      else -> {
+        val tip = when {
+          progress.several -> d.availablePackSome
+          live -> d.availablePackTip
+          else -> d.availablePackLastKnown
+        }
+        Tip(tip) { Pill(t.number(available), if (live) p.ok else p.muted, Icon.SIGNPOST, mark = Icon.MAP) }
+      }
+    }
   }
   if (progress.deaths > 0) TipPill(Icon.SKULL, t.number(progress.deaths), d.tipDeaths, p.trap)
   if (progress.trapLinks > 0) TipPill(Icon.TRAP, t.number(progress.trapLinks), d.tipTraps, p.warn)
@@ -430,10 +480,11 @@ internal fun ProgressPills(progress: Progress) {
 
 /**
  * The available pill of a slot whose logic's rebuild doesn't fit its seed: framed in the warning's colour, a warning
- * sign before the signpost, what it means and why as its tip ([tip], wide: the logic's reason can be long).
+ * sign before the signpost, what it means and why as its tip ([tip], wide: the logic's reason can be long). [pack]: the
+ * count comes from the slot's tracker pack, the folded map before the signpost too.
  */
 @Composable
-private fun MismatchPill(text: String, tip: String) {
+private fun MismatchPill(text: String, tip: String, pack: Boolean) {
   val p = LocalPalette.current
   Tip(tip, wide = true) {
     Row(
@@ -443,6 +494,7 @@ private fun MismatchPill(text: String, tip: String) {
       horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
       DrawnIcon(Icon.TRAP, p.warn, 11.dp)
+      if (pack) DrawnIcon(Icon.MAP, p.warn, 11.dp)
       DrawnIcon(Icon.SIGNPOST, p.warn, 11.dp)
       Txt(text, size = 11.5.sp, color = p.warn, weight = FontWeight.SemiBold, maxLines = 1)
     }

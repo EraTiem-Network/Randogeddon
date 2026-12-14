@@ -49,6 +49,14 @@ data class GameServerState(
 const val SAVE_UNREADABLE_EXIT = 3
 
 /**
+ * The path of the WebSocket request with which Randogeddon's own connections reach a game server's MultiServer (the
+ * tracker's, the gateway's listener, its PopTrackers' and its room capture): `archipelago/serve.py` knows the same one
+ * (`OWN_PATH`) and has MultiServer tell the clients nothing of their joining, leaving or changing tags. A player's
+ * connection never has it: players reach MultiServer only through the gateway's relay, which connects without a path.
+ */
+const val OWN_CONNECTION_PATH = "/randogeddon-own"
+
+/**
  * It stays stopped because its save can't be read ([SAVE_UNREADABLE_EXIT]), at the first start: not a server that
  * crashed again and again.
  */
@@ -144,6 +152,11 @@ data class AvailableAnswer(
   /** Per slot, for each of its map's blocked regions (their places), the item IDs still to come of which one opens it. */
   val needs: Map<Int, Map<Int, List<Long>>> = emptyMap(),
   val mismatches: Map<Int, String> = emptyMap(),
+  /**
+   * Per slot, whether its goal is in reach with what it has now (its world's completion condition); a slot it doesn't
+   * say that for (no answer, a condition that fails, a logic before 0.24.4) isn't in it.
+   */
+  val finishable: Map<Int, Boolean> = emptyMap(),
 )
 
 /** `GET /api/sessions/{id}/manage/logic`: its logic; `null`: it has none. */

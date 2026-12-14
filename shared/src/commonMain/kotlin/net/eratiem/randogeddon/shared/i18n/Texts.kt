@@ -31,6 +31,8 @@ interface Texts {
   val panel: PanelTexts
   val cheats: CheatTexts
   val apworlds: ApworldTexts
+  val trackerPacks: TrackerPackTexts
+  val gameIcons: GameIconTexts
   val users: UserAdminTexts
   val sessionAdmin: SessionAdminTexts
   val tips: SessionTips

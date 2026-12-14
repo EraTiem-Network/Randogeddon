@@ -293,9 +293,9 @@ fun ApworldsSection() {
 }
 
 /** How an uploaded file stands: its turn to come, checked, waiting for the answer to replace, then how it ended. */
-private enum class UploadState { WAITING, CHECKING, ASKING, ADDED, SKIPPED, FAILED }
+internal enum class UploadState { WAITING, CHECKING, ASKING, ADDED, SKIPPED, FAILED }
 
-private data class UploadPill(val file: String, val state: UploadState, val detail: String? = null)
+internal data class UploadPill(val file: String, val state: UploadState, val detail: String? = null)
 
 /**
  * The files of an upload as pills that fill like a bar: yellow while they are checked (the bar creeps on, since the
@@ -304,7 +304,7 @@ private data class UploadPill(val file: String, val state: UploadState, val deta
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun UploadPills(pills: List<UploadPill>) {
+internal fun UploadPills(pills: List<UploadPill>) {
   FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
     pills.forEach { key(it.file) { UploadPillView(it) } }
   }

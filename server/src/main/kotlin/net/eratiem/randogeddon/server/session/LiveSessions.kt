@@ -33,16 +33,21 @@ import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.database.legacySessionId
 import net.eratiem.randogeddon.server.admin.GameServerClient
 import net.eratiem.randogeddon.server.admin.SessionProblem
+import net.eratiem.randogeddon.server.admin.cheatCommand
 import net.eratiem.randogeddon.server.ap.TrackerService
 import net.eratiem.randogeddon.server.ap.trackerClient
+import net.eratiem.randogeddon.server.ap.trackerServerUrl
 import net.eratiem.randogeddon.server.config.TrackerConfig
-import net.eratiem.randogeddon.server.state.WORLD_LOCKS_GAME
+import net.eratiem.randogeddon.server.state.LOCK_GAMES
 import net.eratiem.randogeddon.server.util.logger
+import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.ArchivedSession
+import net.eratiem.randogeddon.shared.FeedEvent
 import net.eratiem.randogeddon.shared.AvailableRequest
 import net.eratiem.randogeddon.shared.GameServerStatus
 import net.eratiem.randogeddon.shared.LogicStatus
+import net.eratiem.randogeddon.shared.PackLogicStatus
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.shared.SessionOptions
@@ -71,7 +76,7 @@ class LiveSession(
   record: SessionRecord,
   private val config: TrackerConfig,
   private val archives: Archives,
-  /** Where the one poller of its [changes] runs (the sessions' own scope, not a viewer's). */
+  /** Where the one poller of its [changes] and its full lookup ([fullBlocked]) run (the sessions' own scope, not a viewer's). */
   private val streams: CoroutineScope,
   /** The client of its tracker's connections, every session's ([trackerClient]); the sessions close it. */
   http: HttpClient,
@@ -84,7 +89,7 @@ class LiveSession(
   val roomJson: Path = config.dataDir.resolve("sessions").resolve(id).resolve("room.json")
 
   val tracker = TrackerService(archives.history(id), roomJson, id, events, snapshots, http, { server?.roomPassword }) {
-    server?.port?.let { "ws://${config.gatewayHost}:$it" }
+    server?.port?.let { trackerServerUrl(config.gatewayHost, it) }
   }
 
   /**
@@ -98,24 +103,29 @@ class LiveSession(
   /** The snapshot kept of it, while its tracker hasn't been connected since its start; `null` then: the live state. */
   val shownKept: ArchivedSession? get() = kept?.takeIf { !tracker.connectedOnce }
 
+  /** Reads what was kept of it; a slot still locked keeps no pack count from it (one kept by 0.24.9, see [withoutLockedPacks]). */
   suspend fun loadKept() {
     val snapshot = snapshots?.let { store -> runCatching { store.of(id) }.getOrNull() }?.takeIf { !it.final } ?: return
-    kept = runCatching { ApiJson.decodeFromString(ArchivedSession.serializer(), snapshot.json) }.getOrNull()
+    kept = runCatching { ApiJson.decodeFromString(ArchivedSession.serializer(), snapshot.json) }.getOrNull()?.withoutLockedPacks()
   }
 
   /** Every slot's details, as the tracker knows them (the World Locks slot isn't one). */
   suspend fun details(): List<PlayerDetail> =
-    tracker.read { players.values.filter { it.game != WORLD_LOCKS_GAME }.mapNotNull { playerDetail(it.slot) } }
+    tracker.read { players.values.filter { it.game !in LOCK_GAMES }.mapNotNull { playerDetail(it.slot) } }
 
   /**
    * Keeps what its dashboard shows now in the database, for while its tracker isn't connected; only once the tracker
    * has been (else it knows less than what is kept), and not over its archive. With it the state its events made, up to
-   * the last one heard: the tracker's next start replays only the events after it.
+   * the last one heard: the tracker's next start replays only the events after it. That state holds each slot's last
+   * known pack items too (`SessionState.keptJson`), so they are there after a restart while no PopTracker runs; they
+   * change no version, so they are written whenever it is kept anyway, last when the connection ends (the game server
+   * went to sleep, see [keepWhenDue]) and when the tracker stops.
    */
   suspend fun keep() {
     val store = snapshots ?: return
     if (finished || !tracker.connectedOnce) return
-    val snapshot = ArchivedSession(build(), details())
+    // Shown only while nothing reports for it: its pack counts as the last known
+    val snapshot = ArchivedSession(build().withPackNotLive(), details().map { it.withPackNotLive() })
     val (state, until) = tracker.read { keptJson() to serverCursor }
     runCatching {
       store.saveLive(id, System.currentTimeMillis(), ApiJson.encodeToString(ArchivedSession.serializer(), snapshot), state, until)
@@ -234,23 +244,87 @@ class LiveSession(
   private var logicSince: Long? = null
 
   /**
+   * Its one full lookup of what blocks a check or where an item lies at a time (since 0.24.18), in the sessions' own
+   * scope; it ends when the session stops being followed ([disconnect]).
+   */
+  val fullBlocked = FullBlocked(streams)
+
+  /** Held while its logic is asked about the available checks: the regular round and the one after a full lookup. */
+  private val askingLogic = Mutex()
+
+  /**
    * Asks its logic about the slots whose items or checks changed (every slot when another key was found), with the
-   * keys found, while it runs and the tracker is connected (only then does it know what they received).
+   * keys found, while it runs and the tracker is connected (only then does it know what they received). Not while a
+   * full lookup is worked out ([fullBlocked]): the logic answers one question at a time, so this one would wait for
+   * minutes, hold the other sessions' round up and time out; what changed meanwhile is asked once right after it (the
+   * route's `after`), and the available checks shown until then are the last ones. Not twice at once.
    */
   suspend fun askLogic(gameServer: GameServerClient) {
-    val logic = server?.logic?.takeIf { it.status == LogicStatus.RUNNING } ?: return
-    if (finished || !tracker.read { connected }) return
-    if (logic.since != logicSince) {
-      tracker.forgetAvailableAsks()
-      logicSince = logic.since
+    if (fullBlocked.running) return
+    if (!askingLogic.tryLock()) return
+    try {
+      val logic = server?.logic?.takeIf { it.status == LogicStatus.RUNNING } ?: return
+      if (finished || !tracker.read { connected }) return
+      if (logic.since != logicSince) {
+        tracker.forgetAvailableAsks()
+        logicSince = logic.since
+      }
+      // The keys found with the slots they were counted for: read together
+      val (asks, locks) = tracker.read { availableAsks() to locksFound() }
+      // The slots' maps, once per build
+      val maps = tracker.read { mapsWanted() }
+      if (asks.isEmpty() && maps.isEmpty()) return
+      val answer = gameServer.available(id, AvailableRequest(asks, maps, locks = locks)) ?: return
+      tracker.onAvailable(asks, answer, maps, locks)
+    } finally {
+      askingLogic.unlock()
     }
-    // The keys found with the slots they were counted for: read together
-    val (asks, locks) = tracker.read { availableAsks() to locksFound() }
-    // The slots' maps, once per build
-    val maps = tracker.read { mapsWanted() }
-    if (asks.isEmpty() && maps.isEmpty()) return
-    val answer = gameServer.available(id, AvailableRequest(asks, maps, locks = locks)) ?: return
-    tracker.onAvailable(asks, answer, maps, locks)
+  }
+
+  /**
+   * Asks the pack's own logic ([logics], in the background) about each of its slots whose game has a pack in use
+   * ([packs], by game) and that has checks left, one slot after another, while it isn't finished, its tracker is
+   * connected and its game server is awake (see [packAsks]); otherwise its kept pack counts are the last known. A slot
+   * still locked isn't asked (see `SessionState.openChecks`); it, and a slot whose game has no pack in use any more,
+   * loses its pack count. `false`: the gateway has no PopTracker (every pack count of it is dropped, and nothing more
+   * is asked). The items a running PopTracker reports become the slot's last known ones through [logics]' own
+   * `onReport` (the viewers' reports as well, see [LiveSessions.packLogics]); here a slot's last known items go where
+   * another pack is in use for its game now (or none), or the slot is still locked.
+   */
+  suspend fun askPackLogic(logics: PackLogics, packs: Map<String, LoadedPack>): Boolean {
+    tracker.dropPacksOtherThan(packs.keys)
+    tracker.dropPackItemsOtherThan(packs.mapValues { it.value.pack.id })
+    val (connected, open) = tracker.read { connected to openChecks() }
+    val asks = packAsks(finished, asleep, connected, open, packs.keys)
+    if (asks.isEmpty()) {
+      tracker.packNotLive()
+      return true
+    }
+    for ((slot, checks) in asks) {
+      val pack = packs[checks.first] ?: continue
+      val report = logics.report(id, slot, background = true)
+      if (report.status == PackLogicStatus.NO_POPTRACKER) {
+        tracker.dropPacksOtherThan(emptySet())
+        return false
+      }
+      tracker.onPackCount(slot, packCountOf(report, pack.pack, checks.second))
+    }
+    return true
+  }
+
+  /**
+   * Has the game server check the key locations of the keys the Lockageddon slot has received, once each (the items
+   * they hold go to their receivers): `/send_location` by the location's number. Written down by the tracker the
+   * moment the game server took the command, so a restart doesn't send it again; not written when no game server runs,
+   * so it is sent again when one does. Whether it worked shows in the room's checked locations (the tracker reads
+   * them), which is what stops it being due.
+   */
+  suspend fun handOutKeys(gameServer: GameServerClient) {
+    if (finished || !tracker.read { connected }) return
+    handOut(tracker.read { handoutsDue() }, { gameServer.command(id, it) }) {
+      logger.info("{}: handed out the item of key location {}", id, it)
+      tracker.handedOut(it)
+    }
   }
 
   /** Its game server sleeps (nobody played for a while): no connection to it, and that's no problem. */
@@ -280,13 +354,18 @@ class LiveSession(
     val finish = finish
     val live = tracker.read { summary(config.title, error, people, options.pointHints, options.autoHints) }
     val shown = shownKept?.summary?.let { withPresence(it, live) } ?: live
-    // The available checks not counted since the tracker's start: the last ones kept (with whether they may be wrong)
+    // The available checks not counted since the tracker's start: the last ones kept (with whether the goal was in
+    // reach, and whether they may be wrong)
     val keptAvailable = kept?.summary?.players?.associateBy { it.slot }.orEmpty()
     return shown.copy(
       players = shown.players.map { p ->
         if (p.available != null) return@map p
         val k = keptAvailable[p.slot]
-        p.copy(available = k?.available, logicMismatch = k?.logicMismatch)
+        // The pack's count, if it was one, as the last known (never one of a slot still locked: see loadKept)
+        p.copy(
+          available = k?.available, availablePack = k?.availablePack?.let { false }, finishable = k?.finishable,
+          logicMismatch = k?.logicMismatch,
+        )
       },
       logic = server?.logic,
       sessionId = id,
@@ -323,6 +402,16 @@ class LiveSession(
   }
 
   suspend fun summary(): Summary = mutex.withLock { current().first }
+
+  /**
+   * Every event its feed keeps, oldest first, for the events route: a finished session's as archived, the kept ones
+   * while its tracker isn't connected yet, else the tracker's.
+   */
+  suspend fun feedEvents(): List<FeedEvent> {
+    if (finished) archives.read(id)?.let { return it.summary.events }
+    shownKept?.let { return it.summary.events }
+    return tracker.read { feedEvents() }
+  }
 
   /**
    * The summary for one of its viewers. [reasons]: with why a slot's logic doesn't fit, for whoever may read it
@@ -438,8 +527,9 @@ class LiveSession(
 
   val connecting: Boolean get() = job?.isActive == true
 
-  /** Stops following it (it finished, or was deleted). */
+  /** Stops following it (it finished, or was deleted); a full lookup being worked out ends without an answer. */
   suspend fun disconnect() {
+    fullBlocked.cancel()
     keeper?.cancelAndJoin()
     keeper = null
     job?.cancelAndJoin()
@@ -494,6 +584,30 @@ suspend fun LiveSession.lockedSlots(): Set<String> = runCatching {
   summary().players.filter { it.lock?.unlocked == false }.map { it.name }.toSet()
 }.getOrDefault(emptySet())
 
+/** How often each slot's pack logic is asked in the background, and the least pause between two rounds. */
+private val PACK_ASK_EVERY = 3.seconds
+private val PACK_ASK_PAUSE = 500.milliseconds
+
+/** How long no background question goes to a gateway that said it has no PopTracker. */
+private val NO_POPTRACKER_PAUSE = 1.minutes
+
+/**
+ * The slots a session asks the pack's own logic about in the background, with their game and the names of their open
+ * checks ([open], every slot's): none while it is [finished], its game server is [asleep] or its tracker isn't
+ * [connected] (PopTracker runs only while the game server does, and is never started or woken for this); else those
+ * whose game has a pack in use ([games]) and that have checks left.
+ */
+internal fun packAsks(
+  finished: Boolean,
+  asleep: Boolean,
+  connected: Boolean,
+  open: Map<Int, Pair<String, Set<String>>>,
+  games: Set<String>,
+): Map<Int, Pair<String, Set<String>>> {
+  if (finished || asleep || !connected || games.isEmpty()) return emptyMap()
+  return open.filter { (_, checks) -> checks.first in games && checks.second.isNotEmpty() }
+}
+
 /** How often a session looks whether its dashboard is to be kept, and how often at most while it is connected. */
 private val KEEP_LOOK = 15.seconds
 private val KEEP_EVERY = 5.minutes
@@ -520,9 +634,25 @@ class LiveSessions(
   private val archives: Archives,
   private val events: SessionEventStore,
   private val snapshots: SessionSnapshotStore,
+  private val packs: TrackerPackFiles,
 ) {
+  /** Until when no background question goes to the gateway: it said it has no PopTracker (asked again a minute later). */
+  @Volatile
+  private var noPopTrackerUntil = 0L
+
   private val mutex = Mutex()
   private val sessions = ConcurrentHashMap<String, LiveSession>()
+
+  /**
+   * The pack's own logic of the slots from the gateway's PopTrackers: the viewers' questions (the map's route) and the
+   * sessions' own background ones for the available checks ([LiveSession.askPackLogic]), each kept apart. Each answer
+   * of either kind gives the slot its last known items, where a running PopTracker reported some
+   * (`SessionState.onPackItems`): kept in its session's state, and with it when that is kept next ([LiveSession.keep]).
+   */
+  val packLogics = PackLogics(
+    { id, slot, background -> gameServer.popTracker(id, slot, background) },
+    onReport = { id, slot, report -> sessions[id]?.tracker?.onPackItems(slot, report) },
+  )
   // The sessions' change pollers, for as long as the application runs
   private val streams = CoroutineScope(SupervisorJob() + Dispatchers.Default)
   // Every session's tracker connections, until the tracker stops
@@ -605,7 +735,23 @@ class LiveSessions(
           } catch (e: Exception) {
             logger.debug("Could not ask {}'s logic: {}", live.id, e.message)
           }
+          try {
+            live.handOutKeys(gameServer)
+          } catch (e: CancellationException) {
+            throw e
+          } catch (e: Exception) {
+            logger.debug("Could not hand out {}'s keys: {}", live.id, e.message)
+          }
         }
+      }
+    }
+    // The pack's own logic of every slot with a tracker pack in use, asked in the background about every few seconds,
+    // one slot after another (not with the logic above: a gateway slow to answer for one doesn't hold that up)
+    launch {
+      while (true) {
+        val round = System.currentTimeMillis()
+        askPackLogics()
+        delay((PACK_ASK_EVERY.inWholeMilliseconds - (System.currentTimeMillis() - round)).coerceAtLeast(PACK_ASK_PAUSE.inWholeMilliseconds))
       }
     }
     while (true) {
@@ -620,10 +766,55 @@ class LiveSessions(
     }
   }
 
+  /**
+   * One round of background questions for the pack's own logic ([LiveSession.askPackLogic]), for every session, with the
+   * packs in use now (one per game, as for the maps: [TrackerPackFiles.inUse]). None while the gateway said it has no
+   * PopTracker, for [NO_POPTRACKER_PAUSE].
+   */
+  private suspend fun askPackLogics() {
+    if (System.currentTimeMillis() < noPopTrackerUntil) return
+    val inUse = buildMap {
+      for (loaded in runCatching { packs.all() }.getOrDefault(emptyList())) {
+        val game = loaded.pack.game?.takeIf { loaded.pack.inUse } ?: continue
+        if (game !in this) put(game, loaded)
+      }
+    }
+    for (live in sessions.values) {
+      try {
+        if (!live.askPackLogic(packLogics, inUse)) {
+          logger.debug("The gateway has no PopTracker: the pack's logic is asked again in {}", NO_POPTRACKER_PAUSE)
+          noPopTrackerUntil = System.currentTimeMillis() + NO_POPTRACKER_PAUSE.inWholeMilliseconds
+          sessions.values.forEach { runCatching { it.tracker.dropPacksOtherThan(emptySet()) } }
+          return
+        }
+      } catch (e: CancellationException) {
+        throw e
+      } catch (e: Exception) {
+        logger.debug("Could not ask {}'s pack logic: {}", live.id, e.message)
+      }
+    }
+  }
+
   /** The tracker stops: what every session's dashboard shows is kept first (10 s at most for all). */
   fun close() {
     streams.cancel()
     runBlocking { withTimeoutOrNull(10.seconds) { sessions.values.forEach { runCatching { it.keep() } } } }
     runCatching { http.close() }
+  }
+}
+
+/**
+ * Has the game server check each of [due] with [command] (`/send_location` by the location's number; `false`: no game
+ * server runs to take it), and tells [taken] the moment it took one. Stops at the first that wasn't taken: nothing is
+ * written down for it, so it is due again at the next look.
+ */
+internal suspend fun handOut(
+  due: List<net.eratiem.randogeddon.server.state.SessionState.Handout>,
+  command: suspend (String) -> Boolean,
+  taken: suspend (Long) -> Unit,
+) {
+  for (item in due) {
+    if (!command(cheatCommand(CheatAction.LOCATION, item.slotName, item.location.toString()))) return
+    taken(item.location)
   }
 }

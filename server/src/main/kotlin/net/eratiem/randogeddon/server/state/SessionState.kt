@@ -10,8 +10,11 @@ import kotlinx.serialization.json.intOrNull
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
+import kotlinx.serialization.json.longOrNull
 import net.eratiem.randogeddon.database.SessionEventStore
+import net.eratiem.randogeddon.server.session.PackCount
 import net.eratiem.randogeddon.server.session.Room
+import net.eratiem.randogeddon.server.session.lastItemsOf
 import net.eratiem.randogeddon.server.util.array
 import net.eratiem.randogeddon.server.util.bool
 import net.eratiem.randogeddon.server.util.int
@@ -23,7 +26,14 @@ import net.eratiem.randogeddon.server.util.playerText
 import net.eratiem.randogeddon.server.util.string
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableAnswer
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.AvailableSlot
+import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedItem
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemStep
+import net.eratiem.randogeddon.shared.BlockedNeed
+import net.eratiem.randogeddon.shared.BlockedStep
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.CheatNames
 import net.eratiem.randogeddon.shared.ConnectionSession
@@ -32,6 +42,7 @@ import net.eratiem.randogeddon.shared.FeedEvent
 import net.eratiem.randogeddon.shared.HintSettings
 import net.eratiem.randogeddon.shared.HintView
 import net.eratiem.randogeddon.shared.ItemFlags
+import net.eratiem.randogeddon.shared.KeyNames
 import net.eratiem.randogeddon.shared.LockInfo
 import net.eratiem.randogeddon.shared.LocksFound
 import net.eratiem.randogeddon.shared.MapRegionView
@@ -41,6 +52,7 @@ import net.eratiem.randogeddon.shared.PersonSummary
 import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.PlayerStatus
 import net.eratiem.randogeddon.shared.PlayerSummary
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.ReceivedItemView
 import net.eratiem.randogeddon.shared.SentItemView
 import net.eratiem.randogeddon.shared.Summary
@@ -73,6 +85,9 @@ private fun aliasOf(alias: String?, name: String): String = alias?.let { playerT
 
 /** The links between games the feed shows: the tracker listens for their `Bounced` packets by these tags. */
 val LINK_TAGS = listOf("DeathLink", "TrapLink")
+
+/** The feed's lines that name an item with its flags. */
+private val ITEM_EVENTS = setOf(EventType.ITEM, EventType.HANDOUT, EventType.UNLOCK, EventType.HINT)
 
 private data class Group(val name: String, val game: String)
 
@@ -120,13 +135,30 @@ private data class SavedState(
   val totalDeaths: Int = 0,
   val totalTrapLinks: Int = 0,
   val unlockedByServer: Set<String> = emptySet(),
+  /** The key locations handed out (`/send_location` sent) and the ones the feed has a line for (see [SessionState.handoutsDue]). */
+  val handoutsSent: Set<Long> = emptySet(),
+  val handoutsShown: Set<Long> = emptySet(),
   /** The copies hinted by their slot alone (in the tracker's own baseline only, never shown). */
   val slotHints: List<SlotHint> = emptyList(),
+  /**
+   * Each slot's last known pack items, as its PopTracker last reported them (`SessionState.onPackItems`): there after a
+   * restart while no PopTracker runs (since 0.24.11).
+   */
+  val packItems: Map<Int, PopTrackerReport> = emptyMap(),
+  /** Each slot's choice of the logic that counts its available checks, where one was made (since 0.24.12). */
+  val availableBy: Map<Int, AvailableBy> = emptyMap(),
+  /** A cheat's checks whose sends haven't come yet, by world ([SessionState.cheatSends], since 0.24.21). */
+  val cheatSends: Map<Int, Set<Long>> = emptyMap(),
 )
 
 /**
  * A cheat's feed line as it is kept among the game server's events (written by the tracker, kind `cheat`). [slotHint]:
- * the copy an item hint of only the slot named (since 0.23.10).
+ * the copy an item hint of only the slot named (since 0.23.10). [count]: a cheat for several items or locations (since
+ * 0.24.18), how many it took in all ([value] names the first few); `null` for any other. [checks] (since 0.24.21): the
+ * locations a location cheat is about to check, those whose IDs the tracker knows; their sends are no sign of life
+ * ([SessionState.onCheat]). A line with [checks] and an empty [message] is no feed line: it is kept before the cheat's
+ * commands go to the game server, so it comes before their sends among the events; the cheat's own line comes after
+ * the commands, as before.
  */
 @Serializable
 data class CheatLine(
@@ -137,7 +169,17 @@ data class CheatLine(
   val slot: String? = null,
   val value: String? = null,
   val slotHint: SlotHint? = null,
+  val count: Int? = null,
+  val checks: List<CheckedLocation>? = null,
 )
+
+/** A location a cheat checks: [location] (its ID) of the world [slot] (its number), the sender of its `ItemSend`. */
+@Serializable
+data class CheckedLocation(val slot: Int, val location: Long)
+
+/** A key location the tracker had the game server check, as it is kept among the session's events (kind `handout`). */
+@Serializable
+data class HandoutLine(val location: Long)
 
 /**
  * A copy of an item hinted by its slot alone (the admin panel's [net.eratiem.randogeddon.shared.HintDetail.SLOT]):
@@ -148,6 +190,15 @@ data class CheatLine(
 data class SlotHint(val receiver: Int, val finder: Int, val item: Long, val location: Long)
 
 /**
+ * A slot's unchecked locations available now, by their names, as each of the two logics last said
+ * ([SessionState.availableNow]): [pack], its pack's logic's where that is its count of available checks (the pack's
+ * where it judged a check, the session's logic's elsewhere; `null`: the session's logic counts); [ours], the session's
+ * logic's (`null`: it has no count for the slot); [asked]: the session's logic was asked about it since it was built
+ * (asked, without a count: it has no answer for the slot's game).
+ */
+data class AvailableNow(val pack: List<String>?, val ours: List<String>?, val asked: Boolean)
+
+/**
  * The server message of an item hint of only the slot, for every client's chat: MultiServer's console says a line
  * that is no command to everyone (`[Server]: …`, a `ServerChat`). It starts with fixed text, so it is never a command
  * whatever the names are, and is one line (without control characters).
@@ -155,6 +206,15 @@ data class SlotHint(val receiver: Int, val finder: Int, val item: Long, val loca
 fun slotHintLine(receiver: String, item: String, finder: String): String {
   fun text(name: String) = name.filterNot { it.isISOControl() }
   return "Hint: ${text(receiver)}'s ${text(item)} is somewhere in ${text(finder)}'s world."
+}
+
+/**
+ * The server message of a key hint of only the slot ([slotHintLine]'s kind): [worlds], every world the key opens (a
+ * SyncLock's several), [finder] the world that holds it. Never the location.
+ */
+fun keyHintLine(worlds: List<String>, finder: String): String {
+  fun text(name: String) = name.filterNot { it.isISOControl() }
+  return "Hint: the key to ${KeyNames.list(worlds.map(::text))} is somewhere in ${text(finder)}'s world."
 }
 
 /**
@@ -201,7 +261,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   private val progressionPlacements = mutableMapOf<Int, MutableMap<Long, Int>>()
   private val scouted = mutableSetOf<Int>()
 
-  /** The slots of the World Locks game ([lockSlots]), kept with [players] (they are added only by [player]). */
+  /** The slots of the lock games ([lockSlots]), kept with [players] (they are added only by [player]). */
   private var lockSlotSet: Set<Int> = emptySet()
 
   /** Deaths passed on by DeathLink and traps by TrapLink, over every event of the session. */
@@ -213,10 +273,29 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     private set
   private var saved: SavedState? = null
 
-  /** Key item name -> slot name of the world it unlocks, from the World Locks slot data. */
-  private val locks = mutableMapOf<String, String>()
+  /**
+   * Key item name -> the slot names of the worlds it opens, from the lock slot's data (in the slot data's order). World
+   * Locks: one world a key, one key a world. Lockageddon: a SyncLock's key opens several worlds, and a world can have
+   * several keys, any one of which opens it.
+   */
+  private val locks = mutableMapOf<String, List<String>>()
+  /** Key location (of the Lockageddon slot, by its ID) -> the key item that hands it out, from the slot data's `location_id`. */
+  private val keyLocations = mutableMapOf<Long, String>()
+  /** What lies at the lock slots' locations (from scouting them): the item (its receiver in `player`) each key hands out. */
+  private val lockScouted = mutableMapOf<Long, NetworkItem>()
+  /** The key locations the tracker had the game server check (`/send_location`), written down so a restart doesn't repeat it. */
+  private val handoutsSent = mutableSetOf<Long>()
+  /** The key locations whose handed-out item the feed has a line for: one each, from the tracker's own line or the packet. */
+  private val handoutsShown = mutableSetOf<Long>()
   /** The locked slots whose key's location the server checked (an *Unlock* cheat), by name: their locks say so. */
   private val unlockedByServer = mutableSetOf<String>()
+  /**
+   * The locations a cheat checks whose `ItemSend` hasn't come yet, by world (its number): such a send is the cheat's,
+   * not the player's, so it doesn't make the world online ([onCheat]). Each goes when its send comes; all of them at
+   * the game server's start (a cheat the game server refused after its line was kept leaves a few that never come:
+   * harmless, a location's send comes only once).
+   */
+  private val cheatSends = mutableMapOf<Int, MutableSet<Long>>()
 
   private fun reset(seed: String?) {
     seedName = seed
@@ -231,6 +310,11 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     itemNames.clear()
     locationNames.clear()
     locks.clear()
+    keyLocations.clear()
+    lockScouted.clear()
+    handoutsSent.clear()
+    handoutsShown.clear()
+    cheatSends.clear()
     eventSeq = 0
     deaths = 0
     trapLinks = 0
@@ -241,7 +325,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
 
   /** [slot]'s player, added if it isn't known yet. */
   private fun player(slot: Int, name: String, game: String): Player = players.getOrPut(slot) {
-    if (game == WORLD_LOCKS_GAME) lockSlotSet = lockSlotSet + slot
+    if (game in LOCK_GAMES) lockSlotSet = lockSlotSet + slot
     Player(slot, name, game)
   }
 
@@ -324,6 +408,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     val own = progressionPlacements.getOrPut(slot) { mutableMapOf() }
     packet.array("locations").orEmpty().map(::networkItem).forEach {
       if (it.flags and ItemFlags.PROGRESSION != 0) own[it.location] = it.player else own.remove(it.location)
+      if (slot in lockSlots()) lockScouted[it.location] = it
     }
     scouted += slot
     touch()
@@ -356,13 +441,112 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * again when the World Locks slot received another key ([locksFound]): a key opens a world the logic had locked.
    */
   fun availableAsks(): List<AvailableSlot> {
-    val lockSlots = lockSlots()
     val keys = locksFound()?.items?.size ?: 0
-    return players.values.filter { it.slot !in lockSlots && it.game != WORLD_LOCKS_GAME }.mapNotNull { p ->
-      val received = p.items.filter { it.location != STARTING_INVENTORY }.map { it.item }
-      AvailableSlot(p.slot, received, p.checked.toList())
-        .takeIf { p.availableAsked != Triple(received.size, p.checked.size, keys) }
+    return logicSlots().filter { a -> players[a.slot]?.availableAsked != Triple(a.items.size, a.checked.size, keys) }
+  }
+
+  /**
+   * Every slot the session's logic is asked about (not the lock slots), with what it received (without the starting
+   * inventory: the logic has it) and checked: [availableAsks]' slots whether they changed or not, as a question about
+   * what blocks a check gives them (the chain runs through every slot's checks).
+   */
+  fun logicSlots(): List<AvailableSlot> {
+    val lockSlots = lockSlots()
+    return players.values.filter { it.slot !in lockSlots && it.game !in LOCK_GAMES }.map { p ->
+      AvailableSlot(p.slot, p.items.filter { it.location != STARTING_INVENTORY }.map { it.item }, p.checked.toList())
     }
+  }
+
+  /** [slot]'s location named [name], checked or not; `null`: it has none of that name (or there is no such slot). */
+  fun locationId(slot: Int, name: String): Long? =
+    players[slot]?.let { p -> (p.missing + p.checked).firstOrNull { locationName(it, slot) == name } }
+
+  /**
+   * The IDs of the slot named [slotName]'s locations named in [names], checked or not, by name, in one pass over its
+   * locations; a name it has no location of isn't in it, and nothing is for a slot that isn't there.
+   */
+  fun locationIds(slotName: String, names: Collection<String>): Map<String, Long> {
+    val p = players.values.firstOrNull { it.name == slotName } ?: return emptyMap()
+    val wanted = names.toSet()
+    return (p.missing + p.checked)
+      .mapNotNull { id -> locationName(id, p.slot).takeIf { it in wanted }?.let { it to id } }
+      .toMap()
+  }
+
+  /** The number of the slot named [slotName]; `null`: there is none of that name. */
+  fun slotNumber(slotName: String): Int? = players.values.firstOrNull { it.name == slotName }?.slot
+
+  /**
+   * The names of [slot]'s game's items, as the data package has them (the cheats' names, [cheatNames]); `null`: no such
+   * slot. Empty until the data package came.
+   */
+  fun itemNamesOf(slot: Int): Collection<String>? = players[slot]?.let { p -> itemNames[p.game]?.values.orEmpty() }
+
+  /** [slot]'s game's item named [name] ([itemNamesOf]); `null`: it has none of that name (or there is no such slot). */
+  fun itemId(slot: Int, name: String): Long? =
+    players[slot]?.let { p -> itemNames[p.game]?.entries?.firstOrNull { it.value == name }?.key }
+
+  /**
+   * The logic's [check] of what blocks a check, by names: each check's slot by its name (as the dashboard names it, a
+   * lock slot too) and game, its location's name only where [checks] asks for them (the check asked about, [top],
+   * always); each item by its name in its own slot ([BlockedItem.player]: a key of the lock slot by the worlds it opens,
+   * as [displayItemName] has it), with its flags where they are at hand ([itemFlags]). A check's number in the answer
+   * and whether it stands there again (since 0.24.18: [BlockedCheck.ref], [BlockedCheck.again]) are passed on as they
+   * are; one that stands again is named as any other check and has nothing below it.
+   */
+  fun blockedStep(check: BlockedCheck, checks: Boolean, top: Boolean = true): BlockedStep = BlockedStep(
+    slot = check.slot,
+    slotName = playerName(check.slot),
+    game = gameOf(check.slot).orEmpty(),
+    location = locationName(check.location, check.slot).takeIf { checks || top },
+    state = check.state,
+    by = check.by,
+    needs = check.needs.map { blockedNeed(it, checks) },
+    more = check.more,
+    enough = check.enough,
+    note = check.note,
+    ref = check.ref,
+    again = check.again,
+  )
+
+  /**
+   * The logic's [found] about where an item of [slot] still lies, by names: [slot] by its name and game, the item and
+   * the checks that hold its copies as in [blockedStep] (none of them is the check asked about: their names only where
+   * [checks] asks for them).
+   */
+  fun blockedItemStep(slot: Int, found: BlockedItemFound, checks: Boolean): BlockedItemStep = BlockedItemStep(
+    slot = slot,
+    slotName = playerName(slot),
+    game = gameOf(slot).orEmpty(),
+    need = blockedNeed(found.item, checks),
+    placed = found.placed,
+  )
+
+  /** [need] by names, for [blockedStep] and [blockedItemStep]: its places' checks named only where [checks] asks for them. */
+  private fun blockedNeed(need: BlockedItem, checks: Boolean): BlockedNeed = BlockedNeed(
+    item = displayItemName(need.item, need.player),
+    flags = itemFlags(need.item, need.player, need.at),
+    playerName = playerName(need.player),
+    at = need.at.map { blockedStep(it, checks, top = false) },
+    copies = need.copies,
+  )
+
+  /**
+   * The flags (classification) of [item] for [receiver], as the feed has them: from a copy it received, a feed line or a
+   * hint of one, the lock slots' scouting of one of [at], or the scouting of the progression items there; 0 where none
+   * of them is at hand.
+   */
+  private fun itemFlags(item: Long, receiver: Int, at: List<BlockedCheck>): Int {
+    players[receiver]?.items?.firstOrNull { it.item == item }?.let { return it.flags }
+    events.lastOrNull { it.item == item && it.receiver == receiver && it.type in ITEM_EVENTS }?.let { return it.flags }
+    hints.values.firstOrNull { it.item == item && it.receivingPlayer == receiver }?.let { return it.itemFlags }
+    for (place in at) {
+      if (place.slot in lockSlots()) {
+        lockScouted[place.location]?.takeIf { it.item == item && it.player == receiver }?.let { return it.flags }
+      }
+      if (progressionPlacements[place.slot]?.get(place.location) == receiver) return ItemFlags.PROGRESSION
+    }
+    return 0
   }
 
   /**
@@ -380,13 +564,14 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   fun mapsWanted(): List<Int> {
     val lockSlots = lockSlots()
     return players.values
-      .filter { it.slot !in lockSlots && it.game != WORLD_LOCKS_GAME && it.map == null && !it.mapAsked }
+      .filter { it.slot !in lockSlots && it.game !in LOCK_GAMES && it.map == null && !it.mapAsked }
       .map { it.slot }
   }
 
   /**
    * The logic's [answer] to [asked] (with the keys found, [locks]): each slot's available checks (`null`: it has no
-   * answer for that slot), whether its rebuild fits the seed, and the maps of the slots in [maps].
+   * answer for that slot), whether its goal is in reach (`null`: not said), whether its rebuild fits the seed, and the
+   * maps of the slots in [maps].
    */
   fun onAvailable(
     asked: List<AvailableSlot>,
@@ -398,6 +583,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       val p = players[a.slot] ?: return@forEach
       p.available = answer.available[a.slot]
       answer.locations[a.slot]?.let { p.availableLocations = it.toSet() }
+      p.finishable = answer.finishable[a.slot]
       answer.regions[a.slot]?.let { p.reachedRegions = it.toSet() }
       p.regionNeeds = answer.needs[a.slot].orEmpty()
       p.logicMismatch = answer.mismatches[a.slot]
@@ -410,6 +596,146 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
 
   /** The logic was built again: every slot is asked anew (its map too, kept until then). */
   fun forgetAvailableAsks() = players.values.forEach { it.availableAsked = null; it.mapAsked = false }
+
+  /**
+   * Every slot's game and the names of its open checks, for the pack's own logic: only the slots it counts
+   * ([packCounts]; the lock games' slots and the ones still locked aren't asked).
+   */
+  fun openChecks(): Map<Int, Pair<String, Set<String>>> = players.values.filter { packCounts(it) }.associate { p ->
+    p.slot to (p.game to p.missing.filter { it !in p.checked }.mapTo(mutableSetOf()) { locationName(it, p.slot) })
+  }
+
+  /**
+   * Whether the pack's own logic counts [p]'s available checks, the one rule for it: not for a slot of the lock games
+   * (it holds keys, nobody plays it), nor for one still locked ([lock]: its key not found), whose available checks are
+   * none as the session's logic counts them and whose pack isn't asked (no PopTracker runs for it) until its key is
+   * found. A pack count kept for a slot it doesn't count is never shown ([packAvailableOf]) and goes at the next round
+   * ([dropPacksOtherThan]).
+   */
+  private fun packCounts(p: Player, lock: LockInfo? = lockOf(p.slot)): Boolean =
+    p.slot !in lockSlots() && p.game !in LOCK_GAMES && lock?.unlocked != false
+
+  /** [p]'s available checks by its pack ([Player.packAvailable]) where the pack counts them ([packCounts]); else `null`. */
+  private fun packAvailableOf(p: Player, lock: LockInfo? = lockOf(p.slot)): Set<Long>? =
+    if (packCounts(p, lock)) p.packAvailable() else null
+
+  /**
+   * Which logic counts [p]'s available checks where both know them, the one rule for it: the pack counts them
+   * ([packAvailable], [packAvailableOf]) and the session's logic knows its count ([Player.available]); then its choice
+   * ([Player.availableBy], the pack's unless chosen otherwise). `null`: it hasn't both, there is nothing to choose.
+   */
+  private fun availableByOf(p: Player, packAvailable: Set<Long>?): AvailableBy? =
+    if (packAvailable != null && p.available != null) p.availableBy ?: AvailableBy.PACK else null
+
+  /**
+   * [p]'s available checks by its pack where they are its count: where the pack counts them ([packAvailable]) and the
+   * slot's choice isn't the session's logic ([availableByOf]); else `null` (the session's logic counts).
+   */
+  private fun packShownOf(p: Player, packAvailable: Set<Long>?): Set<Long>? =
+    packAvailable?.takeIf { availableByOf(p, it) != AvailableBy.OURS }
+
+  /** [slot]'s name as the game server knows it (not its alias): who plays it is set by it; `null`: no such slot. */
+  fun slotName(slot: Int): String? = players[slot]?.takeIf { it.slot !in lockSlots() && it.game !in LOCK_GAMES }?.name
+
+  /**
+   * [slot]'s choice of the logic that counts its available checks ([by]), only where both know them ([availableByOf]):
+   * `null` where it hasn't both (or there is no such slot), nothing changed. The pack's count and list stay kept either
+   * way (its PopTracker is asked as before), so a change back shows at once. The dashboard hears of it only where the
+   * choice changed (`true`); `false`: it was so already.
+   */
+  fun chooseAvailableBy(slot: Int, by: AvailableBy): Boolean? {
+    val p = players[slot] ?: return null
+    val before = availableByOf(p, packAvailableOf(p)) ?: return null
+    p.availableBy = by
+    if (before == by) return false
+    touch()
+    return true
+  }
+
+  /**
+   * What the background question for [slot]'s pack logic gave ([count], see `packCountOf`): a live judgement (its
+   * checks' names as IDs), the last one kept as not live, or none (its count is the session logic's again). The
+   * dashboard hears of it only where something changed.
+   */
+  fun onPackCount(slot: Int, count: PackCount) {
+    val p = players[slot] ?: return
+    when (count) {
+      is PackCount.Live -> {
+        val ids = (p.missing + p.checked).associateBy { locationName(it, slot) }
+        val judged = count.judged.judged.mapNotNullTo(mutableSetOf()) { ids[it] }
+        val reachable = count.judged.reachable.mapNotNullTo(mutableSetOf()) { ids[it] }
+        if (p.packJudged == judged && p.packReachable == reachable && p.packLive) return
+        p.packJudged = judged
+        p.packReachable = reachable
+        p.packLive = true
+      }
+      PackCount.Kept -> {
+        if (p.packJudged == null || !p.packLive) return
+        p.packLive = false
+      }
+      PackCount.Dropped -> {
+        if (p.packJudged == null) return
+        dropPack(p)
+      }
+    }
+    touch()
+  }
+
+  /** No PopTracker reports now for any slot (the game server sleeps, the tracker isn't connected): the counts kept are the last known. */
+  fun packNotLive() {
+    val live = players.values.filter { it.packJudged != null && it.packLive }
+    if (live.isEmpty()) return
+    live.forEach { it.packLive = false }
+    touch()
+  }
+
+  /**
+   * The pack counts of the slots whose game isn't one of [games] (no pack in use for it any more, or no PopTracker) go,
+   * and those of the slots the pack doesn't count ([packCounts]: one still locked, kept from before 0.24.9.1).
+   */
+  fun dropPacksOtherThan(games: Set<String>) {
+    val gone = players.values.filter { it.packJudged != null && (it.game !in games || !packCounts(it)) }
+    if (gone.isEmpty()) return
+    gone.forEach(::dropPack)
+    touch()
+  }
+
+  private fun dropPack(p: Player) {
+    p.packJudged = null
+    p.packReachable = emptySet()
+    p.packLive = false
+  }
+
+  /**
+   * What [slot]'s PopTracker reported ([report]: to a viewer or to the tracker's own background question): a running
+   * one's items, where it reported some, are the slot's last known ones from now on ([lastItemsOf]); any other report
+   * leaves the last known as they are (a PopTracker that doesn't run now drops nothing). None for a slot the pack
+   * doesn't count ([packCounts]). Nothing every viewer hears of (no new [version]): only who asks for the items gets
+   * them, and they are kept with the state ([keptJson]) when it is kept next.
+   */
+  fun onPackItems(slot: Int, report: PopTrackerReport) {
+    val p = players[slot]?.takeIf { packCounts(it) } ?: return
+    p.packItems = lastItemsOf(report) ?: return
+  }
+
+  /** [slot]'s last known items ([onPackItems]); `null`: none known, or a slot the pack doesn't count (one still locked). */
+  fun lastPackItems(slot: Int): PopTrackerReport? = players[slot]?.takeIf { packCounts(it) }?.packItems
+
+  /** Every slot's last known items ([lastPackItems]), by slot: for a finished session's archive. */
+  fun lastPackItems(): Map<Int, PopTrackerReport> =
+    players.values.filter { packCounts(it) }.mapNotNull { p -> p.packItems?.let { p.slot to it } }.toMap()
+
+  /**
+   * The last known items of the slots whose game's pack in use ([packs]: game -> the pack's ID) isn't the one they are
+   * of (another pack in use, or none) go, and those of the slots the pack doesn't count ([packCounts]: one still
+   * locked). Nothing every viewer hears of, as [onPackItems].
+   */
+  fun dropPackItemsOtherThan(packs: Map<String, String>) {
+    for (p in players.values) {
+      val pack = p.packItems?.pack ?: continue
+      if (packs[p.game] != pack || !packCounts(p)) p.packItems = null
+    }
+  }
 
   /** Progression items [p] received from a location (not the starting inventory, not a cheat's). */
   private fun progressionReceived(p: Player): Int = p.items.count { it.location >= 0 && it.flags and ItemFlags.PROGRESSION != 0 }
@@ -441,7 +767,12 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       }
 
       key.startsWith("_read_slot_data_") -> (value as? JsonObject)?.obj("locks")?.forEach { (item, world) ->
-        locks[item] = (world as JsonPrimitive).content
+        locks[item] = when (world) {
+          is JsonPrimitive -> listOf(world.content)
+          is JsonObject -> (world["slots"] as? JsonArray).orEmpty().map { it.jsonPrimitive.content }
+          else -> emptyList()
+        }
+        ((world as? JsonObject)?.get("location_id") as? JsonPrimitive)?.longOrNull?.let { keyLocations[it] = item }
       }
 
       key.startsWith("_read_hints_") -> (value as? JsonArray)?.forEach { element ->
@@ -484,10 +815,19 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     // One that can't be taken (a packet without a field it needs) is passed over, not the end of every later one
     try {
       when (kind) {
-        SessionEventStore.START, SessionEventStore.STOP -> players.values.forEach {
-          // A new start: whoever was connected before isn't; an end: nobody is
-          it.online = 0
-          it.goOffline(at, cut = kind == SessionEventStore.START)
+        SessionEventStore.START, SessionEventStore.STOP -> {
+          players.values.forEach {
+            // A new start: whoever was connected before isn't; an end: nobody is
+            it.online = 0
+            it.goOffline(at, cut = kind == SessionEventStore.START)
+          }
+          // A command the game server took may not have run before it went down: what it sent and the room doesn't
+          // show checked is due again (sending it twice is harmless, a check already made is not repeated)
+          if (kind == SessionEventStore.START) {
+            handoutsSent.clear()
+            // A cheat's sends not come by now never come
+            cheatSends.clear()
+          }
         }
         SessionEventStore.PACKET -> json(payload)?.let { packet ->
           when (packet.string("cmd")) {
@@ -495,8 +835,11 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
             "Bounced" -> onBounced(packet, at)
           }
         }
+        SessionEventStore.HANDOUT -> runCatching { ApiJson.decodeFromString(HandoutLine.serializer(), payload) }.getOrNull()?.let {
+          onHandout(it.location, at)
+        }
         SessionEventStore.CHEAT -> runCatching { ApiJson.decodeFromString(CheatLine.serializer(), payload) }.getOrNull()?.let {
-          onCheat(it.message, it.action, it.by, it.role, it.slot, it.value, at, it.slotHint)
+          onCheat(it.message, it.action, it.by, it.role, it.slot, it.value, at, it.slotHint, it.count, it.checks)
         }
       }
     } catch (e: Exception) {
@@ -523,6 +866,14 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     connected = false
   }
 
+  /** [location] of the world [slot] was a cheat's to check ([cheatSends]): `true` once, its send has come now. */
+  private fun cheatSent(slot: Int, location: Long): Boolean {
+    val due = cheatSends[slot] ?: return false
+    val cheated = due.remove(location)
+    if (due.isEmpty()) cheatSends.remove(slot)
+    return cheated
+  }
+
   /** A world shows signs of life although no game client was seen joining (the tracker restarted meanwhile). */
   private fun seenPlaying(player: Player, now: Long) {
     if (player.online == 0) {
@@ -538,21 +889,37 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
         val receiver = packet.int("receiving")!!
         if (type == "ItemSend") {
           players[item.player]?.let { sender ->
-            sender.lastActivity = now
+            // A location a cheat checked ([cheatSends]): the cheat's send, neither the player's activity nor a client
+            val cheated = cheatSent(item.player, item.location)
+            if (!cheated) sender.lastActivity = now
             sender.lastCheckAt = now
             if (sender.firstCheckAt == null) sender.firstCheckAt = now
             // Only an own item proves the world is being played: collect and release send items for others
-            if (item.player == receiver) seenPlaying(sender, now)
+            if (item.player == receiver && !cheated) seenPlaying(sender, now)
             // Progress is up to date even before the sender's RoomUpdate arrives
             sender.checked.add(item.location)
             sender.missing.remove(item.location)
           }
         }
-        event(
-          now, if (receiver in lockSlots()) EventType.UNLOCK else EventType.ITEM, sender = item.player,
-          receiver = receiver, item = item.item, location = item.location, flags = item.flags,
-          cheat = type == "ItemCheat",
-        )
+        // What the Lockageddon slot sends is a key's handed-out item: its own kind of line, once per location (the
+        // tracker's own line, made when it had the item handed out, may be there already). A key that comes out of a
+        // key's location is a key found
+        val handedOut = type == "ItemSend" && item.player in lockSlots()
+        if (handedOut) {
+          handoutsSent += item.location
+          // A key out of a key's location is a key found: that line is its line
+          if (receiver in lockSlots()) handoutsShown += item.location
+        }
+        when {
+          receiver in lockSlots() -> EventType.UNLOCK
+          handedOut -> if (handoutsShown.add(item.location)) EventType.HANDOUT else null
+          else -> EventType.ITEM
+        }?.let { kind ->
+          event(
+            now, kind, sender = item.player, receiver = receiver, item = item.item, location = item.location,
+            flags = item.flags, cheat = type == "ItemCheat",
+          )
+        }
       }
 
       "Hint" -> {
@@ -642,7 +1009,12 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   /**
    * An admin cheated from the admin panel: a feed line saying who and what ([message], e.g. "Alice gave …"). An item
    * hint of only the slot also names the copy it hinted ([slotHint]): a row of the hints from then on, without its
-   * location. The feed line never has the location: its value is the item.
+   * location. The feed line never has the location: its value is the item. A cheat for several items or locations
+   * (since 0.24.18): [count] how many in all, [value] the first few.
+   *
+   * [checks] (since 0.24.21): the locations a location cheat checks, by world and ID. Their sends are the cheat's: an
+   * own item sent from one of them doesn't make its world online, nor is it the player's activity ([onPrintJson]).
+   * With an empty [message] that is all (the line kept before the cheat's commands, [CheatLine]): no feed line.
    */
   fun onCheat(
     message: String,
@@ -653,10 +1025,17 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     value: String? = null,
     now: Long = clock(),
     slotHint: SlotHint? = null,
+    count: Int? = null,
+    checks: List<CheckedLocation>? = null,
   ) {
+    checks?.forEach { cheatSends.getOrPut(it.slot) { mutableSetOf() }.add(it.location) }
+    if (message.isEmpty()) {
+      touch()
+      return
+    }
     feed(
       event(now, EventType.CHEAT, message = message, cheat = true).copy(
-        cheatAction = action, cheatBy = by, cheatRole = role, cheatSlot = slot, cheatValue = value,
+        cheatAction = action, cheatBy = by, cheatRole = role, cheatSlot = slot, cheatValue = value, cheatCount = count,
       )
     )
     if (slot != null && (action == CheatAction.UNLOCK || action == CheatAction.KEY_LOCATION)) unlockedByServer += slot
@@ -676,8 +1055,13 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * The server message of [hint] for every client's chat ([slotHintLine]): the names as the chat has them (the
    * worlds' aliases, the item in its receiver's game).
    */
-  fun chatLineOf(hint: SlotHint): String =
-    slotHintLine(playerName(hint.receiver), itemName(hint.item, hint.receiver), playerName(hint.finder))
+  fun chatLineOf(hint: SlotHint): String {
+    if (hint.receiver in lockSlots()) {
+      val worlds = lockedSlots(itemName(hint.item, hint.receiver))
+      if (worlds.isNotEmpty()) return keyHintLine(worlds.map(::playerName), playerName(hint.finder))
+    }
+    return slotHintLine(playerName(hint.receiver), itemName(hint.item, hint.receiver), playerName(hint.finder))
+  }
 
   /** [hint]'s copy is hinted by its slot alone (once: its cheat's event read back later changes nothing). */
   fun onSlotHint(hint: SlotHint) {
@@ -707,27 +1091,43 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * while no slot is known yet.
    */
   fun allDone(): Boolean {
-    val slots = players.values.filter { it.game != WORLD_LOCKS_GAME }
+    val slots = players.values.filter { it.game !in LOCK_GAMES }
     return slots.isNotEmpty() && slots.all { it.status == ClientStatus.GOAL || it.goalAt != null || it.releasedAt != null }
   }
 
   /** The slot names an admin can cheat for (not the World Locks slot). */
-  fun cheatSlots(): List<String> = players.values.filter { it.game != WORLD_LOCKS_GAME && !it.complete }.map { it.name }
+  fun cheatSlots(): List<String> = players.values.filter { it.game !in LOCK_GAMES && !it.complete }.map { it.name }
 
   /** Every slot has checked all its locations: nothing is left to cheat. */
-  fun everyCheckDone(): Boolean = players.values.filter { it.game != WORLD_LOCKS_GAME }.let { slots ->
+  fun everyCheckDone(): Boolean = players.values.filter { it.game !in LOCK_GAMES }.let { slots ->
     slots.isNotEmpty() && slots.all { it.complete }
   }
 
 
   /** For cheats: every item of the slot's game, and the slot's locations not checked yet; `null` for an unknown slot. */
   fun cheatNames(slotName: String): CheatNames? {
-    val p = players.values.firstOrNull { it.name == slotName && it.game != WORLD_LOCKS_GAME } ?: return null
+    val p = players.values.firstOrNull { it.name == slotName && it.game !in LOCK_GAMES } ?: return null
     return CheatNames(itemNames[p.game]?.values?.sorted().orEmpty(), p.missing.map { locationName(it, p.slot) }.sorted())
   }
 
+  /**
+   * For the cheats' list (since 0.24.19): [slotName]'s unchecked locations available now, by their names, from what its
+   * count of available checks is made of in [summary] and [playerDetail] (see [AvailableNow]); `null` for an unknown
+   * slot, as [cheatNames].
+   */
+  fun availableNow(slotName: String): AvailableNow? {
+    val p = players.values.firstOrNull { it.name == slotName && it.game !in LOCK_GAMES } ?: return null
+    val open = p.missing.filterTo(HashSet()) { it !in p.checked }
+    fun names(ids: Collection<Long>) = ids.filter { it in open }.map { locationName(it, p.slot) }.sorted()
+    return AvailableNow(
+      pack = packShownOf(p, packAvailableOf(p))?.let(::names),
+      ours = p.available?.let { names(p.availableLocations) },
+      asked = p.availableAsked != null,
+    )
+  }
+
   /** Each world's locations not checked yet, by its name (World Locks' slots left out). */
-  fun openLocations(): Map<String, Set<String>> = players.values.filter { it.game != WORLD_LOCKS_GAME }
+  fun openLocations(): Map<String, Set<String>> = players.values.filter { it.game !in LOCK_GAMES }
     .associate { p -> p.name to p.missing.mapTo(mutableSetOf()) { locationName(it, p.slot) } }
 
   /** Each world's hinted locations, by its name: where a hint says an item is, found or not. */
@@ -746,19 +1146,24 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   /**
    * The copy of [item] for [receiver] at [location] of [finder] (slot names, as the spoiler log has them) by slots and
    * IDs, for a hint of only its slot; `null` when one of them isn't known (the location among the finder's own, the
-   * item among the receiver's game's).
+   * item among the receiver's game's). A key's receiver is the lock slot (World Locks or Lockageddon).
    */
   fun slotHintOf(receiver: String, finder: String, item: String, location: String): SlotHint? {
-    val to = players.values.firstOrNull { it.name == receiver && it.game != WORLD_LOCKS_GAME } ?: return null
-    val from = players.values.firstOrNull { it.name == finder && it.game != WORLD_LOCKS_GAME } ?: return null
+    val to = players.values.firstOrNull { it.name == receiver } ?: return null
+    val from = players.values.firstOrNull { it.name == finder && it.game !in LOCK_GAMES } ?: return null
     val at = (from.missing + from.checked).firstOrNull { locationName(it, from.slot) == location } ?: return null
     val id = listOfNotNull(gameOf(to.slot), "Archipelago")
       .firstNotNullOfOrNull { game -> itemNames[game]?.entries?.firstOrNull { it.value == item }?.key } ?: return null
     return SlotHint(to.slot, from.slot, id, at)
   }
 
+  /** [slot]'s game and the names of all its locations, checked ones and the ones left; `null`: no such slot. */
+  fun locationsOf(slot: Int): Pair<String, Set<String>>? = players[slot]?.let { p ->
+    p.game to (p.missing + p.checked).mapTo(mutableSetOf()) { locationName(it, slot) }
+  }
+
   /** Each world's checked locations, by its name (World Locks' slots left out). */
-  fun checkedLocations(): Map<String, Set<String>> = players.values.filter { it.game != WORLD_LOCKS_GAME }
+  fun checkedLocations(): Map<String, Set<String>> = players.values.filter { it.game !in LOCK_GAMES }
     .associate { p -> p.name to p.checked.mapTo(mutableSetOf()) { locationName(it, p.slot) } }
 
   /**
@@ -767,29 +1172,95 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    */
   fun lockedSlots(): List<Triple<String, String, String>> {
     val lockSlot = lockSlots().firstNotNullOfOrNull { players[it]?.name } ?: return emptyList()
-    return players.values.filter { it.game != WORLD_LOCKS_GAME }.sortedBy { it.slot }.mapNotNull { p ->
+    return players.values.filter { it.game !in LOCK_GAMES }.sortedBy { it.slot }.mapNotNull { p ->
       lockOf(p.slot)?.takeIf { !it.unlocked }?.let { Triple(p.name, it.key, lockSlot) }
     }
+  }
+
+  /** Whether [slot] is still locked: it starts locked and none of its keys is found yet. */
+  fun stillLocked(slot: Int): Boolean = lockOf(slot)?.unlocked == false
+
+  /** The keys that open [slotName]'s world (raw names, as the lock slot's data has them); any one of them opens it. */
+  fun keysTo(slotName: String): List<String> = locks.entries.filter { slotName in it.value }.map { it.key }
+
+  /** The names of the worlds that [keyName] opens, for a key hint's refusal ([KeyNames]'s "Key to …"). */
+  fun keyDisplayName(keyName: String, lockSlotName: String): String {
+    val lockSlot = players.values.firstOrNull { it.name == lockSlotName }?.slot ?: return keyName
+    val id = itemNames[gameOf(lockSlot)]?.entries?.firstOrNull { it.value == keyName }?.key ?: return keyName
+    return displayItemName(id, lockSlot)
+  }
+
+  /** A key location the tracker has the game server check: the lock slot's name and the location's ID. */
+  data class Handout(val slotName: String, val location: Long)
+
+  /**
+   * The items to hand out now: the locations of the keys the Lockageddon slot received (found, or given by *Unlock*)
+   * that the room doesn't show checked and the tracker hasn't had checked yet. What worked is read from the room's
+   * checked locations, not from the console (it can't say: `LOCKAGEDDON.md`, Step 1). A location sent before the game
+   * server's last start and not shown checked is due again: the command may have been lost with it.
+   */
+  fun handoutsDue(): List<Handout> {
+    val slot = lockSlots().minOrNull() ?: return emptyList()
+    val p = players[slot]?.takeIf { it.game == LOCKAGEDDON_GAME } ?: return emptyList()
+    val received = p.items.map { itemName(it.item, slot) }.toSet()
+    return keyLocations.filter { (location, key) -> key in received && location !in p.checked && location !in handoutsSent }
+      .keys.sorted().map { Handout(p.name, it) }
+  }
+
+  /** The game server was told to check [location]: not again, also after a restart (kept with the events and the baseline). */
+  fun markHandoutSent(location: Long) {
+    handoutsSent += location
+  }
+
+  /**
+   * The game server was told to check [location] at [now] (replayed from the events after a restart): the feed gets
+   * the line of what it hands out, from the scouting, unless the packet made it already.
+   */
+  fun onHandout(location: Long, now: Long = clock()) {
+    handoutsSent += location
+    val slot = lockSlots().minOrNull()
+    val item = lockScouted[location]
+    // A key that comes out of a key's location is a key found (the unlock line), not a handed-out item
+    if (slot != null && item != null && item.player in lockSlots()) handoutsShown += location
+    else if (slot != null && item != null && handoutsShown.add(location)) {
+      feed(event(now, EventType.HANDOUT, sender = slot, receiver = item.player, item = item.item, location = location, flags = item.flags))
+    }
+    touch()
   }
 
   /** Slots of the World Locks game: they hold keys, they are not worlds anyone plays. */
   fun lockSlots(): Set<Int> = lockSlotSet
 
-  /** Slot of the world that [keyName] unlocks. */
-  private fun lockedSlot(keyName: String): Int? = locks[keyName]?.let { name -> players.values.firstOrNull { it.name == name }?.slot }
+  /** The slots of the worlds that [keyName] opens (one, but a SyncLock's key opens several). */
+  private fun lockedSlots(keyName: String): List<Int> =
+    locks[keyName].orEmpty().mapNotNull { name -> players.values.firstOrNull { it.name == name }?.slot }
 
-  /** The lock of [slot], if it starts locked: the key and whether, by whom and where it was found. */
+  /**
+   * The lock of [slot], if it starts locked: the key and whether, by whom and where it was found. With several keys
+   * any one opens the world: the key found, else the one hinted, else the first.
+   */
   private fun lockOf(slot: Int): LockInfo? {
     val name = players[slot]?.name ?: return null
-    val key = locks.entries.firstOrNull { it.value == name }?.key ?: return null
+    val keys = locks.entries.filter { name in it.value }.map { it.key }.ifEmpty { return null }
     for (lockSlot in lockSlots()) {
-      val received = players[lockSlot]?.items?.firstOrNull { itemName(it.item, lockSlot) == key }
+      val received = players[lockSlot]?.items?.firstNotNullOfOrNull { item -> keys.firstOrNull { itemName(item.item, lockSlot) == it }?.let { item to it } }
       if (received != null) {
-        val found = events.lastOrNull { it.type == EventType.UNLOCK && it.item == received.item && it.receiver == lockSlot }
-        return LockInfo(key, unlocked = true, foundBy = playerName(received.player), foundAt = found?.ts, byServer = name in unlockedByServer)
+        val (item, key) = received
+        val found = events.lastOrNull { it.type == EventType.UNLOCK && it.item == item.item && it.receiver == lockSlot }
+        return LockInfo(key, unlocked = true, foundBy = playerName(item.player), foundAt = found?.ts, byServer = name in unlockedByServer)
       }
     }
-    val hint = hints.values.firstOrNull { it.receivingPlayer in lockSlots() && itemName(it.item, it.receivingPlayer) == key }
+    val hint = hints.values.firstOrNull { it.receivingPlayer in lockSlots() && itemName(it.item, it.receivingPlayer) in keys }
+    if (hint == null) {
+      // A key hinted by its slot alone: the world that holds it, never its location
+      val bySlot = slotHints.filterKeys { it !in hints }.values
+        .firstOrNull { it.receiver in lockSlots() && itemName(it.item, it.receiver) in keys }
+      if (bySlot != null) {
+        val world = playerName(bySlot.finder)
+        return LockInfo(itemName(bySlot.item, bySlot.receiver), unlocked = false, hintedAt = world, hintSlot = world)
+      }
+    }
+    val key = hint?.let { itemName(it.item, it.receivingPlayer) } ?: keys.first()
     val location = hint?.let { locationName(it.location, it.findingPlayer) }
     val slot = hint?.let { playerName(it.findingPlayer) }
     return LockInfo(
@@ -797,11 +1268,18 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     )
   }
 
-  /** Keys are shown as "Key to <world>" instead of the apworld's generic "World Key N". */
+  /**
+   * Keys are shown as "Key to <world>" ([KeyNames]: the game's own word, the plural and the worlds of a SyncLock's
+   * key; "Key 2 to <world>" when the world has several keys) instead of the apworld's generic "World Key N".
+   */
   fun displayItemName(item: Long, ownerSlot: Int): String {
     val name = itemName(item, ownerSlot)
     if (ownerSlot !in lockSlots()) return name
-    return lockedSlot(name)?.let { "Key to ${playerName(it)}" } ?: name
+    val opened = lockedSlots(name).ifEmpty { return name }
+    // Its place among the keys of the very same worlds, when there are several
+    val same = locks.entries.filter { it.value == locks[name] }.map { it.key }
+    val number = if (same.size > 1) same.indexOf(name) + 1 else null
+    return KeyNames.of(opened.map(::playerName), opened.map(::gameOf), number)
   }
 
   fun playerName(slot: Int): String = when (slot) {
@@ -839,6 +1317,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       val total = p.total
       val lock = lockOf(p.slot)
       val checks = progressionChecks(p)
+      val packAvailable = packShownOf(p, packAvailableOf(p, lock))
       PlayerSummary(
         slot = p.slot,
         name = p.alias,
@@ -856,7 +1335,11 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
         progressionChecks = checks?.locations,
         progressionChecked = checks?.checked ?: 0,
         sent = checks?.sent,
-        available = p.available,
+        // The pack's own logic's where it judged an open check (never for a slot still locked) and the slot's choice
+        // isn't the session's logic, live only while its PopTracker reports and the tracker is connected
+        available = packAvailable?.size ?: p.available,
+        availablePack = packAvailable?.let { p.packLive && connected },
+        finishable = p.finishable,
         deaths = p.deaths,
         trapLinks = p.trapLinks,
         hintPoints = p.hintPoints,
@@ -914,6 +1397,10 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   fun playerDetail(slot: Int): PlayerDetail? {
     val p = players[slot] ?: return null
     val checks = progressionChecks(p)
+    val packAvailable = packAvailableOf(p)
+    // The count by the slot's choice where both know it; the pack's list goes with it whatever the choice (the maps)
+    val by = availableByOf(p, packAvailable)
+    val packShown = packShownOf(p, packAvailable)
     return PlayerDetail(
       slot = slot,
       name = p.alias,
@@ -933,9 +1420,14 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       progressionChecks = checks?.locations,
       progressionChecked = checks?.checked ?: 0,
       sent = checks?.sent,
-      available = p.available,
-      // Still remaining (a check since the last count is no longer available)
+      // As in the summary: the pack's where it judged an open check, unless the slot's choice is the session's logic
+      available = packShown?.size ?: p.available,
+      // Still remaining (a check since the last count is no longer available); always the session logic's
       availableLocations = (p.availableLocations intersect p.missing.toSet()).map { locationName(it, slot) }.sorted(),
+      availablePack = packShown?.let { p.packLive && connected },
+      packAvailableLocations = packAvailable?.map { locationName(it, slot) }?.sorted(),
+      availableBy = by,
+      finishable = p.finishable,
       deaths = p.deaths,
       trapLinks = p.trapLinks,
       sessions = p.sessions.toList(),
@@ -964,17 +1456,13 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
   }
 
   /**
-   * The items that open [p]'s blocked regions, each with where it is only as far as it is hinted (an unfound hint of
-   * its receiving slot: the finder's slot, and the check unless only the slot was hinted); else without: unknown.
+   * The items that open [p]'s blocked regions, by their names only: where one is (its slot, its check) the map never
+   * says, hinted or not, so the hints aren't read here.
    */
   private fun mapNeeds(p: Player): List<MapNeedView> {
     val reached = p.reachedRegions ?: return emptyList()
-    val hinted = renderHints().filter { it.receivingPlayer == p.slot && !it.found }.groupBy { it.item }
     return p.regionNeeds.filterKeys { it !in reached }.toSortedMap().flatMap { (region, codes) ->
-      codes.map { code ->
-        val hint = hinted[code]?.let { list -> list.firstOrNull { !it.slotOnly } ?: list.first() }
-        MapNeedView(region, displayItemName(code, p.slot), hint?.finderName.orEmpty(), hint?.locationName.orEmpty())
-      }
+      codes.map { MapNeedView(region, displayItemName(it, p.slot)) }
     }
   }
 
@@ -983,6 +1471,9 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
    * everyone; the feed has its hint line already). Left out when shown, whichever of the two was kept first; a console
    * line of the very same text goes with it.
    */
+  /** Every event the feed keeps ([MAX_EVENTS]), oldest first, as shown: the events route's. */
+  fun feedEvents(): List<FeedEvent> = shownEvents().map(::render)
+
   private fun shownEvents(): List<FeedEvent> {
     if (slotHints.isEmpty()) return events.toList()
     // As the feed keeps a chat line ([chatLine])
@@ -1003,9 +1494,21 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
 
       EventType.UNLOCK -> {
         val sender = e.sender ?: 0
-        val world = lockedSlot(itemName(e.item ?: 0, receiver))
+        val worlds = lockedSlots(itemName(e.item ?: 0, receiver))
         e.copy(
-          slot = world, playerName = world?.let(::playerName), senderName = playerName(sender),
+          slot = worlds.firstOrNull(), playerName = worlds.takeIf { it.isNotEmpty() }?.let { KeyNames.list(it.map(::playerName)) },
+          senderName = playerName(sender),
+          itemName = displayItemName(e.item ?: 0, receiver), locationName = locationName(e.location ?: 0, sender),
+        )
+      }
+
+      EventType.HANDOUT -> {
+        val sender = e.sender ?: 0
+        // The key whose location it was: its worlds
+        val worlds = keyLocations[e.location ?: 0]?.let(::lockedSlots).orEmpty()
+        e.copy(
+          slot = worlds.firstOrNull(), playerName = worlds.takeIf { it.isNotEmpty() }?.let { KeyNames.list(it.map(::playerName)) },
+          senderName = playerName(sender), receiverName = playerName(receiver),
           itemName = displayItemName(e.item ?: 0, receiver), locationName = locationName(e.location ?: 0, sender),
         )
       }
@@ -1039,10 +1542,7 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       itemFlags = h.itemFlags,
       status = h.status,
       finderName = playerName(h.findingPlayer),
-      // A key is "for" the world it unlocks, not for the World Locks slot that technically receives it
-      receiverName = if (h.receivingPlayer in lockSlots()) {
-        lockedSlot(itemName(h.item, h.receivingPlayer))?.let(::playerName) ?: playerName(h.receivingPlayer)
-      } else playerName(h.receivingPlayer),
+      receiverName = receiverNameOf(h.item, h.receivingPlayer),
       itemName = displayItemName(h.item, h.receivingPlayer),
       locationName = locationName(h.location, h.findingPlayer),
     )
@@ -1056,12 +1556,18 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       found = players[h.finder]?.checked?.contains(h.location) == true,
       itemFlags = slotHintFlags(h),
       finderName = playerName(h.finder),
-      receiverName = playerName(h.receiver),
+      receiverName = receiverNameOf(h.item, h.receiver),
       itemName = displayItemName(h.item, h.receiver),
       locationName = "",
       slotOnly = true,
     )
   }).sortedWith(compareBy<HintView> { it.found }.thenBy { it.receiverName }.thenBy { it.itemName })
+
+  /** A key is "for" the worlds it unlocks, not for the World Locks slot that technically receives it. */
+  private fun receiverNameOf(item: Long, receiver: Int): String =
+    if (receiver in lockSlots()) {
+      lockedSlots(itemName(item, receiver)).takeIf { it.isNotEmpty() }?.let { KeyNames.list(it.map(::playerName)) } ?: playerName(receiver)
+    } else playerName(receiver)
 
   // ------------------------------------------------------------------------------------------------------ baseline
 
@@ -1096,7 +1602,12 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
       totalDeaths = deaths,
       totalTrapLinks = trapLinks,
       unlockedByServer = unlockedByServer.toSet(),
+      handoutsSent = handoutsSent.toSet(),
+      handoutsShown = handoutsShown.toSet(),
       slotHints = slotHints.values.toList(),
+      packItems = lastPackItems(),
+      availableBy = players.mapNotNull { (s, p) -> p.availableBy?.let { s to it } }.toMap(),
+      cheatSends = cheatSends.mapValues { it.value.toSet() },
     )
   }
 
@@ -1141,11 +1652,19 @@ class SessionState(private val clock: () -> Long = System::currentTimeMillis) {
     deaths += data.totalDeaths
     trapLinks += data.totalTrapLinks
     unlockedByServer += data.unlockedByServer
+    handoutsSent += data.handoutsSent
+    handoutsShown += data.handoutsShown
+    // A cheat's sends still to come when it was kept: they come among the events after it
+    data.cheatSends.forEach { (s, locations) -> cheatSends.getOrPut(s) { mutableSetOf() }.addAll(locations) }
     // Before the ones heard since, in their order
     val since = slotHints.toMap()
     slotHints.clear()
     data.slotHints.forEach { slotHints[HintKey(it.finder, it.location)] = it }
     since.forEach { (key, hint) -> slotHints.putIfAbsent(key, hint) }
+    // The last items known when it was kept, where none were reported since (never shown of another pack: see the routes)
+    data.packItems.forEach { (s, items) -> players[s]?.let { p -> if (p.packItems == null) p.packItems = items } }
+    // Each slot's choice of the logic that counts its available checks, where none was made since
+    data.availableBy.forEach { (s, by) -> players[s]?.let { p -> if (p.availableBy == null) p.availableBy = by } }
     // The history file had no release times: its feed has them (its last 500 events)
     data.events.filter { it.type == EventType.RELEASE }.forEach { e ->
       e.slot?.let { players[it] }?.let { p -> p.releasedAt = minOf(e.ts, p.releasedAt ?: e.ts) }

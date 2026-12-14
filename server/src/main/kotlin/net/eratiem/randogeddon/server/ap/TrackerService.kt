@@ -30,8 +30,11 @@ import kotlinx.serialization.json.put
 import kotlinx.serialization.json.putJsonArray
 import net.eratiem.randogeddon.database.SessionEventStore
 import net.eratiem.randogeddon.database.SessionSnapshotStore
+import net.eratiem.randogeddon.server.session.PackCount
 import net.eratiem.randogeddon.server.session.Room
 import net.eratiem.randogeddon.server.state.CheatLine
+import net.eratiem.randogeddon.server.state.CheckedLocation
+import net.eratiem.randogeddon.server.state.HandoutLine
 import net.eratiem.randogeddon.server.state.LINK_TAGS
 import net.eratiem.randogeddon.server.state.SessionState
 import net.eratiem.randogeddon.server.state.SlotHint
@@ -43,8 +46,11 @@ import net.eratiem.randogeddon.server.util.string
 import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.AvailableAnswer
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.AvailableSlot
 import net.eratiem.randogeddon.shared.LocksFound
+import net.eratiem.randogeddon.shared.OWN_CONNECTION_PATH
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import java.lang.invoke.MethodHandles
 import java.nio.file.Path
 import kotlin.io.path.exists
@@ -70,6 +76,13 @@ fun trackerClient(): HttpClient = HttpClient(CIO) {
     extensions { install(WebSocketDeflateExtension) }
   }
 }
+
+/**
+ * Where a tracker's connections reach the game server running on [port] of the gateway's [host] (MultiServer itself,
+ * not the gateway's relay): on [OWN_CONNECTION_PATH], so MultiServer tells the clients nothing of their joining or
+ * leaving.
+ */
+fun trackerServerUrl(host: String, port: Int): String = "ws://$host:$port$OWN_CONNECTION_PATH"
 
 /**
  * Follows the room through the Archipelago network protocol and feeds [SessionState].
@@ -136,6 +149,25 @@ class TrackerService(
 
   /** Its logic was built again: every slot is asked anew. */
   suspend fun forgetAvailableAsks() = update { forgetAvailableAsks() }
+
+  /** What the background question for [slot]'s pack logic gave (see [SessionState.onPackCount]). */
+  suspend fun onPackCount(slot: Int, count: PackCount) = update { onPackCount(slot, count) }
+
+  /** No PopTracker reports for its slots now (see [SessionState.packNotLive]). */
+  suspend fun packNotLive() = update { packNotLive() }
+
+  /** The pack counts of the slots whose game isn't one of [games] go (see [SessionState.dropPacksOtherThan]). */
+  suspend fun dropPacksOtherThan(games: Set<String>) = update { dropPacksOtherThan(games) }
+
+  /** What [slot]'s PopTracker reported: its items the slot's last known ones (see [SessionState.onPackItems]). */
+  suspend fun onPackItems(slot: Int, report: PopTrackerReport) = update { onPackItems(slot, report) }
+
+  /** The last known items of slots whose game's pack in use isn't theirs go (see [SessionState.dropPackItemsOtherThan]). */
+  suspend fun dropPackItemsOtherThan(packs: Map<String, String>) = update { dropPackItemsOtherThan(packs) }
+
+  /** [slot]'s choice of the logic that counts its available checks (see [SessionState.chooseAvailableBy]). */
+  suspend fun chooseAvailableBy(slot: Int, by: AvailableBy): Boolean? =
+    mutex.withLock { state.chooseAvailableBy(slot, by) }
 
   /** Brings its history back once (the slots, the baseline), follows its events, and stays connected until cancelled. */
   fun start(scope: CoroutineScope): Job = scope.launch {
@@ -232,10 +264,25 @@ class TrackerService(
   }
 
   /**
+   * The game server was told to check the key location [location] (`/send_location`): kept among the session's events,
+   * so after a restart it isn't sent again, and marked at once (the next look comes before the event is read back).
+   * Without the events, or if keeping fails, only in the state.
+   */
+  suspend fun handedOut(location: Long) {
+    val store = events
+    val written = store != null && runCatching {
+      store.append(sessionId, System.currentTimeMillis(), SessionEventStore.HANDOUT,
+        ApiJson.encodeToString(HandoutLine.serializer(), HandoutLine(location)))
+    }.onFailure { logger.warn("Could not keep {}'s handed-out location: {}", sessionId, it.message) }.isSuccess
+    if (written) update { markHandoutSent(location) } else update { onHandout(location) }
+  }
+
+  /**
    * A cheat for the live feed: [message] in English, and its parts; for an item hint of only the slot, the copy it
    * named ([slotHint]). Kept among the session's events (and taken from there, as every event); without them, or if
    * that fails, straight into the feed. Kept the moment it happens: a hint of only the slot is a hint from then on,
-   * also after a restart.
+   * also after a restart. A cheat for several items or locations (since 0.24.18): [count] how many in all, [value] the
+   * first few.
    */
   suspend fun cheat(
     message: String,
@@ -245,17 +292,35 @@ class TrackerService(
     slot: String,
     value: String?,
     slotHint: SlotHint? = null,
+    count: Int? = null,
   ) {
     val store = events
     val written = store != null && runCatching {
       store.append(sessionId, System.currentTimeMillis(), SessionEventStore.CHEAT,
-        ApiJson.encodeToString(CheatLine.serializer(), CheatLine(message, action, by, role, slot, value, slotHint)))
+        ApiJson.encodeToString(CheatLine.serializer(), CheatLine(message, action, by, role, slot, value, slotHint, count)))
     }.onFailure { logger.warn("Could not keep {}'s cheat: {}", sessionId, it.message) }.isSuccess
     when {
-      !written -> update { onCheat(message, action, by, role, slot, value, slotHint = slotHint) }
+      !written -> update { onCheat(message, action, by, role, slot, value, slotHint = slotHint, count = count) }
       // Hinted at once, not only once its event is read back: the next hint of only the slot names another copy
       slotHint != null -> update { onSlotHint(slotHint) }
     }
+  }
+
+  /**
+   * The locations a location cheat ([action]) is about to check ([checks], by world and ID), before its commands go
+   * to the game server: a line without a feed line ([CheatLine] with an empty message), kept among the session's
+   * events so it comes before the cheat's sends, which then don't make their worlds online ([SessionState.onCheat]).
+   * Without the events, or if keeping fails, straight into the state. Nothing for no checks. A cheat the game server
+   * refuses after this leaves a few sends due that never come: harmless, they go at its next start.
+   */
+  suspend fun cheatChecks(action: CheatAction, checks: List<CheckedLocation>) {
+    if (checks.isEmpty()) return
+    val store = events
+    val written = store != null && runCatching {
+      store.append(sessionId, System.currentTimeMillis(), SessionEventStore.CHEAT,
+        ApiJson.encodeToString(CheatLine.serializer(), CheatLine("", action, checks = checks)))
+    }.onFailure { logger.warn("Could not keep {}'s cheat's checks: {}", sessionId, it.message) }.isSuccess
+    if (!written) update { onCheat("", action, checks = checks) }
   }
 
   private fun error(detail: String, refused: Boolean) {

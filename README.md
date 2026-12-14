@@ -1,5 +1,7 @@
 # Randogeddon
 
+<img src="logo/mark.svg" alt="Randogeddon's mark: a die falling like a meteor" width="120" align="right">
+
 Our self-hosted [Archipelago](https://archipelago.gg) multiworld server (plain `MultiServer`, AP **0.6.8**) with a live
 dashboard. Several sessions run at once, each with its own game server at `<session-id>.randogeddon.eratiem.net:443`
 and a generated password per slot. Every user creates sessions and manages them in the dashboard's panel; support

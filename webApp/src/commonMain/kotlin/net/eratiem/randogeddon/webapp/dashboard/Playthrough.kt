@@ -34,7 +34,7 @@ import net.eratiem.randogeddon.webapp.ui.DrawnIcon
 import net.eratiem.randogeddon.webapp.ui.FoldRow
 import net.eratiem.randogeddon.webapp.ui.Icon
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
-import net.eratiem.randogeddon.webapp.ui.Paged
+import net.eratiem.randogeddon.webapp.ui.WindowedColumn
 import net.eratiem.randogeddon.webapp.ui.Pill
 import net.eratiem.randogeddon.webapp.ui.SearchAndFilter
 import net.eratiem.randogeddon.webapp.ui.Section
@@ -176,12 +176,12 @@ internal fun Playthrough(spheres: List<Sphere>, narrow: Boolean) {
             val numbered = remember(entries) { entries.withIndex().toList() }
             if (narrow) {
               Column(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, bottom = 10.dp)) {
-                Paged(numbered, SPHERE_PAGE, reset = entries) { (j, entry) -> StepCard(entry, odd = j % 2 == 1) }
+                WindowedColumn(numbered) { (j, entry) -> StepCard(entry, odd = j % 2 == 1) }
               }
             } else {
               Column(Modifier.fillMaxWidth().padding(start = 38.dp, end = 16.dp, bottom = 12.dp)) {
                 StepHeader()
-                Paged(numbered, SPHERE_PAGE, reset = entries) { (j, entry) -> StepRow(entry, odd = j % 2 == 1) }
+                WindowedColumn(numbered) { (j, entry) -> StepRow(entry, odd = j % 2 == 1) }
               }
             }
           }

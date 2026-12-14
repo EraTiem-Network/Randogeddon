@@ -2,22 +2,37 @@ package net.eratiem.randogeddon.gateway
 
 import io.ktor.client.HttpClient
 import io.ktor.client.engine.cio.CIO
+import io.ktor.server.application.install
+import io.ktor.server.engine.embeddedServer
+import io.ktor.server.netty.Netty
+import io.ktor.server.request.path
+import io.ktor.server.routing.routing
+import io.ktor.server.websocket.WebSockets
+import io.ktor.server.websocket.webSocket
+import io.ktor.websocket.Frame
+import io.ktor.websocket.readText
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
 import net.eratiem.randogeddon.database.SessionEventStore
+import net.eratiem.randogeddon.shared.OWN_CONNECTION_PATH
+import java.net.URI
 import java.nio.file.Files
 import java.util.concurrent.CopyOnWriteArrayList
+import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
+import kotlin.time.Duration.Companion.seconds
+import io.ktor.client.plugins.websocket.WebSockets as ClientWebSockets
 
 class SessionEventsTest {
   private fun packet(text: String) = Json.parseToJsonElement(text) as JsonObject
@@ -107,4 +122,48 @@ class SessionEventsTest {
         http.close()
       }
     }
+
+  @Test
+  fun `the listener connects on the path of Randogeddon's own connections, which MultiServer doesn't announce`() =
+    runBlocking<Unit> {
+      // A stand-in MultiServer that lets everyone in and notes the path each connection asked for
+      val paths = CopyOnWriteArrayList<String>()
+      val multiServer = embeddedServer(Netty, port = 0) {
+        install(WebSockets)
+        routing {
+          webSocket("/{path...}") {
+            paths += call.request.path()
+            send(Frame.Text("""[{"cmd":"RoomInfo"}]"""))
+            for (frame in incoming) {
+              if (frame is Frame.Text && "\"Connect\"" in frame.readText()) send(Frame.Text("""[{"cmd":"Connected"}]"""))
+            }
+          }
+        }
+      }.start()
+      val scope = CoroutineScope(SupervisorJob())
+      val http = HttpClient(CIO) { install(ClientWebSockets) }
+      try {
+        val room = Files.createTempDirectory("room").resolve("room.json")
+        room.writeText(
+          """{"seed_name": "111", "slots": [{"slot": 1, "name": "Alice", "game": "Meadow Quest", "type": 1}]}""",
+        )
+        val events = SessionEvents({ _, _, _, _ -> }, http, scope)
+        events.started("brave-otter", multiServer.engine.resolvedConnectors().first().port, RoomJson(room))
+        withTimeout(10.seconds) { while (paths.isEmpty()) delay(20) }
+        assertEquals(listOf(OWN_CONNECTION_PATH), paths.toList())
+        events.ended("brave-otter")
+        events.flush()
+      } finally {
+        scope.cancel()
+        http.close()
+        multiServer.stop(100, 500)
+      }
+    }
+
+  @Test
+  fun `the PopTrackers' and the room capture's connections carry that path too, a player's relayed one none`() {
+    assertEquals("ws://localhost:38281$OWN_CONNECTION_PATH", ownGameServerUrl(38281))
+    assertEquals(OWN_CONNECTION_PATH, URI(ownGameServerUrl(38281)).path)
+    assertEquals("", URI(playerGameServerUrl(38281)).path)
+  }
 }

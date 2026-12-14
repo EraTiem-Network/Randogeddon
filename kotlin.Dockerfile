@@ -104,6 +104,10 @@ COPY --from=build /src/gradle/verification-metadata.xml /
 # Randogeddon Bridge: tested, then built for Windows, Linux and macOS (plain Go, no CGO, so every target builds here);
 # Windows without a console window. BRIDGE_VERSION is the project's version (deploy.sh passes it); it is in each
 # build's file name, so a downloaded file says which version it is.
+# The Windows builds carry Randogeddon's mark as their icon: bridge/winres (a generator of the bridge's own, tested with
+# the rest) turns winres/randogeddon.ico into a resource object for each Windows architecture, written into the main
+# package as rsrc_windows_<arch>.syso, which Go links into that architecture's build by its name (and every other
+# build ignores). Made here, after the tests, never committed.
 FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS bridge
 WORKDIR /src
 COPY bridge/go.mod bridge/go.sum ./
@@ -112,6 +116,9 @@ COPY bridge/ ./
 ARG BRIDGE_VERSION=dev
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     go vet ./... && go test -count=1 ./... \
+ && for arch in amd64 arm64; do \
+      go run ./winres winres/randogeddon.ico "$arch" "rsrc_windows_$arch.syso" || exit 1; \
+    done \
  && mkdir -p /out && echo "$BRIDGE_VERSION" > /out/VERSION \
  && for target in windows/amd64 windows/arm64 linux/amd64 linux/arm64 darwin/amd64 darwin/arm64; do \
       os="${target%/*}" arch="${target#*/}" flags=""; \
@@ -252,6 +259,27 @@ COPY archipelago/ archipelago/
 COPY apworlds/ apworlds/
 RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
 
+# PopTracker (https://github.com/black-sliver/PopTracker, GPL-3.0-only), pinned: its Linux release for the packs' own
+# logic (gateway/.../PopTrackers.kt) and its full source beside it, which the GPL asks to be offered with the program
+# (/opt/poptracker/source/). Run as a program of its own, unchanged; nothing of it is linked to the gateway. It asks
+# the internet for its pack list and each pack's updates at every start (not to be turned off), and asks on its console
+# where it finds one, without end. Its own certificate bundle is removed, but that alone doesn't stop it: it then takes
+# the system's. Its environment does (SSL_CERT_FILE and SSL_CERT_DIR naming nothing, set where the gateway starts it:
+# startPopTracker in PopTrackers.kt), so no list can be read. The release is built on Ubuntu 22.04 (glibc 2.35), so
+# Debian 12's glibc runs it.
+FROM archipelago AS poptracker
+ADD --checksum=sha256:497c0e18211a5326f1dc82a1908865798e1271a6c0a654ba0337d1ddbf200954 \
+    https://github.com/black-sliver/PopTracker/releases/download/v0.36.0/poptracker_0-36-0_ubuntu-22-04-x86_64.tar.xz /tmp/poptracker.tar.xz
+ADD --checksum=sha256:87afbdb3d29765e5a3997e886ef50a8ff5c5ec7eb41d495b07bfcd758eeb89c4 \
+    https://github.com/black-sliver/PopTracker/releases/download/v0.36.0/poptracker_0-36-0_full-source.tar.xz \
+    /opt/poptracker/source/poptracker_0-36-0_full-source.tar.xz
+# The source archive readable by everyone in the image (a fetched file is its owner's alone): it is there to be handed
+# on. Not by ADD's --chmod, which takes the execute right from the folders it makes
+RUN python -c "import tarfile; tarfile.open('/tmp/poptracker.tar.xz').extractall('/opt', filter='data')" \
+ && rm /tmp/poptracker.tar.xz /opt/poptracker/assets/cacert.pem \
+ && chmod 644 /opt/poptracker/source/poptracker_0-36-0_full-source.tar.xz \
+ && test -x /opt/poptracker/poptracker && test -f /opt/poptracker/LICENSE
+
 # Forge's server for Minecraft Dig, with the APWorld's mod: each download checked against its checksum. The installer
 # fetches the libraries (Minecraft's server among them) and checks them itself
 FROM eclipse-temurin:17-jre-jammy@sha256:c6a5dd70fb24f4e07ef88cbda8efb613a5a649a1af071a41de8eaabd1ee6b5da AS forge
@@ -296,14 +324,23 @@ RUN groupadd --gid 1100 archipelago \
       > /usr/local/lib/python3.12/site-packages/randogeddon.pth \
  && setpriv --version && choom --version && prlimit --version
 COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py archipelago/spoiler_run.py archipelago/logic_run.py \
-     archipelago/seed_info.py ./
-# Our own apworlds (World Locks), next to the bundled worlds
+     archipelago/seed_info.py archipelago/pack_sprites.py ./
+# Our own apworlds (World Locks, Lockageddon), next to the bundled worlds
 COPY apworlds/ worlds/
 # Compiled now: Archipelago's user can't write __pycache__ here, so every listing of the games, generation and game
 # server start compiled all of Archipelago again (listing the games: 5 s, compiled 2 s; the image grows by about 40 MB).
 # The Python tests' result is mounted here only so that this image depends on them; nothing of it stays in the image
 RUN --mount=type=bind,from=python-tests,source=/tests/passed,target=/tmp/python-tests-passed \
     python -m compileall -q -j 0 .
+# PopTracker with its source (the stage above) and the SDL libraries it needs; it runs without a screen (SDL's dummy
+# video driver), which its --version here tries
+# hadolint ignore=DL3008
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libsdl2-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 \
+ && rm -rf /var/lib/apt/lists/*
+COPY --from=poptracker /opt/poptracker /opt/poptracker
+RUN SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy /opt/poptracker/poptracker --version
+ENV POPTRACKER=/opt/poptracker/poptracker
 COPY --from=build /src/gateway/build/native/nativeCompile/randogeddon-gateway /src/gateway/build/native/nativeCompile/*.so /app/
 COPY --chmod=0755 gateway/docker-entrypoint.sh /app/
 EXPOSE 38281

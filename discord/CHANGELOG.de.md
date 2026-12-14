@@ -1,0 +1,51 @@
+# Randogeddon's changelog for Discord, in German
+
+What a release changes, in short: each version's section here is posted as one message into the German changelog
+post of the Discord forum when the live server is updated to the version, together with every version live
+skipped (`scripts/discord-changelog.sh`). The full notes are in `CHANGELOG.md` (English). Nothing above the first
+version is posted.
+
+How a section is written: a line `## <version>`, then the text as Discord shows it (its markdown: `**bold**`,
+`- ` list points), newest version first, with the words the German dashboard uses. One line a paragraph or list
+point, however long: Discord keeps every line break. With its heading (`## Randogeddon <version>`) a section has at
+most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
+longer or missing.
+
+## 0.24.22
+**Behoben**
+- Im Panel eines Slots folgt die Zahl in der Überschrift jeder Liste jetzt dem Filter auf den Tabs Checks und Transportierte Items: Sie zeigt, wie viele Einträge der Filter findet, statt der Größe der ganzen Liste.
+
+## 0.24.21
+**Behoben**
+- Cheats: Ein Ort, dessen Name mit einem Leerzeichen endet (ein paar in Elden Ring), lässt sich jetzt checken; er wurde als nicht offen abgelehnt.
+- Cheats: Orte eines Slots zu checken, zeigt den Slot nicht mehr als online, wenn niemand ihn spielt.
+
+## 0.24.20
+**Behoben**
+- Cheats: Hunderte Orte auf einmal zu checken, friert den Spielserver nicht mehr ein. Sie gehen jetzt in wenigen Befehlen statt einzeln an ihn, also fliegt niemand raus und der Live-Feed zeigt, was sie verschickt haben.
+- Text markieren lässt die Seite nicht mehr springen: in der Verwaltung, im Spoiler-Log und überall sonst.
+
+## 0.24.19
+**Randogeddon hat ein Logo**
+- Ein Würfel, der wie ein Meteor fällt: im Kopf des Dashboards, auf der Anmeldeseite, als Icon der App und des Browser-Tabs und in Randogeddon Bridge (auf ihrer Seite und als Icon des Windows-Programms).
+
+**Blockierter Check: aufgeräumte Linien im Bild**
+- Die Linien laufen jetzt waagerecht und senkrecht mit runden Ecken statt als lange schräge Kurven.
+- Linien zum selben Check laufen zu einer zusammen und kommen als ein Pfeil an; die Linien eines Checks oder Items gehen als eine los und verzweigen sich.
+- Keine Linie läuft mehr durch den Rahmen eines Slots, einen Kasten oder ein Item: Sie führen dazwischen hindurch oder außen herum. Wo sich zwei Linien kreuzen, kreuzen sie sich im rechten Winkel.
+
+**Cheats: nur die verfügbaren Orte**
+- „Ort checken“ hat einen Schalter „verfügbar“: Die Liste zeigt dann nur die Orte, die der Slot jetzt erreichen kann, also genau die, aus denen seine Zahl verfügbarer Checks besteht.
+
+**Behoben**
+- Spoiler-Log: „Platzierungen“ und „Wege“ laden wieder; sie blieben bei „Lädt…“ stehen.
+
+## 0.24.18
+**Blockierter Check: vollständig auflösen**
+- Ein neuer Haken „vollständig auflösen“: Die Abfrage folgt der Kette bis zum Ende, statt dort aufzuhören, wo die Kette „tief genug“ ist. Das kann bis zu 5 Minuten dauern; eine Zeile zeigt, wie lange sie schon läuft.
+- Ein Check, der auf mehreren Wegen erreicht wird, ist jetzt ein einziger Kasten, zu dem alle Linien führen. Ein Klick auf einen Kasten hebt alle Wege zu ihm hervor.
+
+**Cheats: mehrere auf einmal**
+- „Item geben“ und „Ort checken“ haben jetzt eine Liste mit Haken, mit einer Suche, „alle gezeigten“ und „keine“. Ein Item lässt sich über eine Anzahl daneben mehrfach geben.
+- Mehrere Items oder Orte sind ein Cheat: eine Rückfrage vorher, ein Eintrag im Cheat-Protokoll, eine Zeile im Live-Feed. Lässt sich eines davon nicht geben oder checken, wird nichts gesendet.
+- Auch das Freigeben der im Bild des Blockierten Checks gemerkten Checks ist jetzt ein einziger Cheat.

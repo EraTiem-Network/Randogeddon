@@ -137,7 +137,7 @@ simulate() {
   rm -f "output/demo/$id.json"
   for _ in $(seq 1 60); do
     docker compose exec -T tracker randogeddon slots --json "$id" > "output/demo/$id.json" 2>/dev/null \
-      && grep -q '"Locks"' "output/demo/$id.json" && break
+      && grep -qE '"(Lockageddon|Locks)"' "output/demo/$id.json" && break
     sleep 2
   done
   finisher="$(sed -n 's/.*"finisher": *"\([^"]*\)".*/\1/p' "demo/$group/session.json")"

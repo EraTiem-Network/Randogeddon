@@ -72,7 +72,7 @@ import net.eratiem.randogeddon.webapp.ui.rememberAction
  * page at a time, picked in the switch ([picked], from the URL; [onPage] goes to another): a running session with its
  * state and control (its game server too), players and people, cheats, console and log; or a new session. Below it the
  * finished ones (each with its actions, a click shows its overview); for Administrators what concerns everyone: the
- * users, the APWorlds, the settings.
+ * users, the APWorlds, the tracker packs, the settings.
  */
 @Composable
 fun AdminView(
@@ -159,6 +159,8 @@ fun AdminView(
     if (administrator) {
       UsersAdmin(onChanged = { load() }, onSession = onDashboard)
       ApworldsSection()
+      GameIconsSection()
+      TrackerPacksSection()
       VersionsSection()
     }
   }
@@ -200,6 +202,8 @@ private fun SupportedSession(session: SessionEntry, cache: AdminCache, onSpoiler
     session.id, server = null, cache, support = true, onSpoiler = { onSpoiler(session.id) }, playthrough = session.spoilerReady,
     spoilerAsks = session.finishedAt == null,
   )
+  // What blocks a check, as the Session-Managers see it: while the session runs
+  if (session.finishedAt == null) BlockedSection(session.id, cache, support = true)
   // Who watches, and the share link: support hands them out as the players do
   WatchersSection(session.id)
 }
@@ -252,6 +256,8 @@ private fun SelectedSession(
     PatchFilesSection(id)
     // A hint's next copy only once the spoiler log has its playthrough
     CheatSection(id, server, cache, playthrough = overview?.sessions?.firstOrNull { it.id == id }?.spoilerReady != false)
+    // What blocks a check: while the session runs
+    if (overview?.sessions?.firstOrNull { it.id == id }?.finishedAt == null) BlockedSection(id, cache)
     ConsoleSection(console.busy, console.problem, onSend = { line -> send(console) { repository.command(line) } })
     LogSection(repository.log, logs)
   }

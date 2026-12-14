@@ -5,6 +5,7 @@ import io.ktor.http.ContentType
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.withCharset
 import io.ktor.server.application.createRouteScopedPlugin
+import io.ktor.server.plugins.BadRequestException
 import io.ktor.server.request.receive
 import io.ktor.server.response.respond
 import io.ktor.server.response.respondOutputStream
@@ -14,23 +15,36 @@ import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.delete
 import io.ktor.server.routing.get
 import io.ktor.server.routing.post
+import io.ktor.server.routing.put
 import io.ktor.server.routing.route
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import net.eratiem.randogeddon.shared.ApiError
 import net.eratiem.randogeddon.shared.ApworldRemoval
 import net.eratiem.randogeddon.shared.ApworldTry
 import net.eratiem.randogeddon.shared.AvailableRequest
+import net.eratiem.randogeddon.shared.BlockedCheck
+import net.eratiem.randogeddon.shared.BlockedItemFound
+import net.eratiem.randogeddon.shared.BlockedItemRequest
+import net.eratiem.randogeddon.shared.BlockedRequest
 import net.eratiem.randogeddon.shared.RandogeddonVersion
 import net.eratiem.randogeddon.shared.ApworldUpload
 import net.eratiem.randogeddon.shared.CommandRequest
 import net.eratiem.randogeddon.shared.GameServerState
 import net.eratiem.randogeddon.shared.GenerateRequest
 import net.eratiem.randogeddon.shared.GenerateResult
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SeedInstall
 import net.eratiem.randogeddon.shared.SeedUpload
 import net.eratiem.randogeddon.shared.SessionIds
 import net.eratiem.randogeddon.shared.SlotFiles
+import net.eratiem.randogeddon.shared.GameIconIndex
+import net.eratiem.randogeddon.shared.GameIconRemoval
+import net.eratiem.randogeddon.shared.GameIconResult
+import net.eratiem.randogeddon.shared.GameIconUpload
+import net.eratiem.randogeddon.shared.TrackerPackSetting
+import net.eratiem.randogeddon.shared.TrackerPackUpload
 import java.security.MessageDigest
 
 private val logger = LoggerFactory.getLogger("net.eratiem.randogeddon.gateway.InternalApi")
@@ -56,7 +70,7 @@ val InternalAuth = createRouteScopedPlugin("InternalAuth", ::InternalAuthConfig)
 /**
  * The tracker's control of the sessions' game servers (each: state, start/stop/restart, log, console), generating a
  * session's seed, deleting a session's files, its spoiler log and its slots' files; the Archipelago releases and the
- * apworld library of each.
+ * apworld library of each; the tracker packs, and their own logic for a slot from PopTracker.
  */
 fun Route.internalApi(
   token: String,
@@ -68,6 +82,9 @@ fun Route.internalApi(
   seeds: UploadedSeeds,
   logic: Logic,
   minecraft: Minecraft,
+  packs: TrackerPacks,
+  icons: GameIcons,
+  popTrackers: PopTrackerReports,
 ) {
   route("/internal") {
     install(InternalAuth) { this.token = token }
@@ -85,6 +102,23 @@ fun Route.internalApi(
           call.respond(HttpStatusCode.NoContent)
         }
       }
+    }
+    // The tracker packs (PopTracker packs for the games' maps): the list, an upload, a pack's game, variant and use, its
+    // deletion. A change answers with the list as it is then
+    route("/trackerpacks") {
+      get { call.respond(packs.list()) }
+      post { trackerPack { call.respond(packs.upload(call.receive<TrackerPackUpload>())) } }
+      put("/{pack}") {
+        trackerPack { call.respond(packs.set(call.parameters["pack"].orEmpty(), call.receive<TrackerPackSetting>())) }
+      }
+      delete("/{pack}") { trackerPack { call.respond(packs.delete(call.parameters["pack"].orEmpty())) } }
+    }
+    // The games' icons: the list, an upload (new or replacing), a removal. The upload answers with the icons and why it
+    // wasn't taken, a removal with the icons
+    route("/gameicons") {
+      get { gameIconCall { call.respond<GameIconIndex>(icons.list()) } }
+      post { gameIconCall { call.respond<GameIconResult>(icons.upload(call.receive<GameIconUpload>())) } }
+      post("/remove") { gameIconCall { call.respond<GameIconIndex>(icons.remove(call.receive<GameIconRemoval>())) } }
     }
     // A seed generated elsewhere, uploaded for a new session: checked, then kept under a token until its session is
     // made (POST /sessions/{id}/seed) or an hour has passed
@@ -204,10 +238,16 @@ fun Route.internalApi(
           val id = sessionId() ?: return@get
           call.respond(minecraft.log(id, since()))
         }
-        // Its logic: how many of each slot's locations it can check now (no content: it isn't running)
-        post("/logic/available") {
-          val id = sessionId() ?: return@post
-          logic.available(id, call.receive<AvailableRequest>())?.let { call.respond(it) } ?: call.respond(HttpStatusCode.NoContent)
+        logicQuestions(logic)
+        // The pack's own logic for its slot {slot} (its number) from PopTracker, started where none runs (only while its
+        // game server runs: never started or woken for it); ?background=true: the tracker's own question, nobody
+        // looking (it takes only a free place, see PopTrackers.view); 404: no such session or player's slot
+        get("/poptracker/{slot}") {
+          val id = sessionId() ?: return@get
+          val slot = call.parameters["slot"]?.toIntOrNull() ?: return@get call.respond(HttpStatusCode.BadRequest)
+          val background = call.request.queryParameters["background"] == "true"
+          popTrackers.report(id, slot, background)?.let { call.respond<PopTrackerReport>(it) }
+            ?: call.respond(HttpStatusCode.NotFound, ApiError("No session $id with a player's slot $slot"))
         }
         // Built again from the start (also after a failed build)
         post("/logic/rebuild") {
@@ -276,6 +316,27 @@ fun Route.internalApi(
 }
 
 /** The `{id}` of the path, if it is a session ID; otherwise answers 400 and gives `null`. */
+/** The questions to a session's logic, under `/internal/sessions/{id}`. */
+internal fun Route.logicQuestions(logic: Logic) {
+  // How many of each slot's locations it can check now (no content: it isn't running)
+  post("/logic/available") {
+    val id = sessionId() ?: return@post
+    logic.available(id, call.receive<AvailableRequest>())?.let { call.respond(it) } ?: call.respond(HttpStatusCode.NoContent)
+  }
+  // What blocks a slot's check (404: it isn't running, or it has no answer for that slot)
+  post("/logic/blocked") {
+    val id = sessionId() ?: return@post
+    logic.blocked(id, call.receive<BlockedRequest>())?.let { call.respond<BlockedCheck>(it) }
+      ?: call.respond(HttpStatusCode.NotFound, ApiError("No logic's answer for session $id"))
+  }
+  // Where an item of a slot still lies and what blocks those checks (404 as for what blocks a check)
+  post("/logic/blocked-item") {
+    val id = sessionId() ?: return@post
+    logic.blockedItem(id, call.receive<BlockedItemRequest>())?.let { call.respond<BlockedItemFound>(it) }
+      ?: call.respond(HttpStatusCode.NotFound, ApiError("No logic's answer for session $id"))
+  }
+}
+
 private suspend fun RoutingContext.sessionId(): String? {
   val id = call.parameters["id"]
   if (id == null || !SessionIds.valid(id)) {
@@ -310,6 +371,15 @@ private suspend fun RoutingContext.control(action: suspend (String) -> GameServe
   }
 }
 
+/** A tracker pack that can't be taken, or a change to one that can't be made, is a 400 with the reason. */
+private suspend fun RoutingContext.trackerPack(block: suspend () -> Unit) {
+  try {
+    block()
+  } catch (e: TrackerPackProblem) {
+    call.respond(HttpStatusCode.BadRequest, ApiError(e.message ?: "Not possible"))
+  }
+}
+
 /** An apworld that can't be taken (or removed) is a 400 with the reason, for the admin panel. */
 private suspend fun RoutingContext.library(block: suspend () -> Unit) {
   try {
@@ -318,3 +388,24 @@ private suspend fun RoutingContext.library(block: suspend () -> Unit) {
     call.respond(HttpStatusCode.BadRequest, ApiError(e.message ?: "Not possible"))
   }
 }
+
+/**
+ * A game icons' route: a change refused ([GameIconProblem]) is a 400 with its reason, any other failure (a folder that
+ * can't be read or written, an answer that can't be written) a 500 with its cause, logged, never a bare one.
+ */
+private suspend fun RoutingContext.gameIconCall(block: suspend () -> Unit) {
+  try {
+    block()
+  } catch (e: CancellationException) {
+    throw e
+  } catch (e: GameIconProblem) {
+    call.respond(HttpStatusCode.BadRequest, ApiError(e.message ?: "Not possible"))
+  } catch (e: BadRequestException) {
+    call.respond(HttpStatusCode.BadRequest, ApiError("The request doesn't read: ${e.message}"))
+  } catch (e: Exception) {
+    gameIconLogger.error("Game icons failed", e)
+    call.respond(HttpStatusCode.InternalServerError, ApiError("The gateway's game icons failed: $e"))
+  }
+}
+
+private val gameIconLogger = LoggerFactory.getLogger("net.eratiem.randogeddon.gateway.GameIcons")

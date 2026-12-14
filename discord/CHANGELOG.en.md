@@ -1,0 +1,50 @@
+# Randogeddon's changelog for Discord, in English
+
+What a release changes, in short: each version's section here is posted as one message into the English changelog
+post of the Discord forum when the live server is updated to the version, together with every version live
+skipped (`scripts/discord-changelog.sh`). The full notes are in `CHANGELOG.md`. Nothing above the first version is
+posted.
+
+How a section is written: a line `## <version>`, then the text as Discord shows it (its markdown: `**bold**`,
+`- ` list points), newest version first. One line a paragraph or list point, however long: Discord keeps every
+line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
+for a message; a release stops before it publishes anything where one is longer or missing.
+
+## 0.24.22
+**Fixed**
+- In a slot's panel, the count in each list's heading now follows the filter on the Checks and the Transported items tabs: it shows how many rows the filter finds instead of the whole list's size.
+
+## 0.24.21
+**Fixed**
+- Cheats: a location whose name ends in a space (a few in Elden Ring) can now be checked; it was refused as not open.
+- Cheats: checking a slot's locations no longer shows the slot as online when nobody is playing it.
+
+## 0.24.20
+**Fixed**
+- Cheats: checking hundreds of locations at once no longer freezes the game server. They now go to it in a few commands instead of one each, so nobody gets disconnected and the live feed shows what they sent.
+- Marking text no longer makes the page jump: in the Session-Management panel, the spoiler log and everywhere else.
+
+## 0.24.19
+**Randogeddon has a logo**
+- A die falling like a meteor: in the dashboard's head, on the sign-in page, as the icon of the app and of the browser tab, and in Randogeddon Bridge (on its page and as the icon of its Windows program).
+
+**Blocked check: tidier lines in the picture**
+- The lines run level and upright with rounded corners now, instead of long slanted curves.
+- Lines to the same check join into one and arrive as one arrow; the lines of one check or item leave as one and branch off.
+- No line runs through a slot's panel, a box or an item any more: they pass between them or around them. Where two lines cross, they cross at a right angle.
+
+**Cheats: only the available locations**
+- "Check a location" has a switch "available": the list then shows only the locations the slot can reach right now, the same ones its count of available checks is made of.
+
+**Fixed**
+- Spoiler log: "Placements" and "Paths" load again; they had been stuck on "Loading…".
+
+## 0.24.18
+**Blocked check: resolve fully**
+- A new tick "resolve fully": the lookup follows the chain to its end instead of stopping at "the chain is deep enough here". That can take up to 5 minutes; a line shows how long it has been running.
+- A check that is reached on several ways is now one box, and every line runs to it. A click on a box lights up all ways to it.
+
+**Cheats: several at once**
+- "Give an item" and "Check a location" have a list with ticks now, with a search, "all shown" and "none". An item can be given several times by a count beside it.
+- Several items or locations are one cheat: one question before, one entry in the cheats' log, one line in the live feed. If one of them can't be given or checked, nothing is sent.
+- Releasing the checks kept in the Blocked check's picture is one cheat as well.

@@ -42,6 +42,16 @@ enum class Problem {
   ONLY_ADMINISTRATORS_SEED, SEED_TOO_LARGE, SEED_GONE, SEED_IN_USE, NO_SUCH_TIME_ZONE,
   // A generation World Locks refused: too few filler items in the other worlds for its keys, no world left open
   GENERATION_LOCK_FILLERS, GENERATION_ALL_LOCKED,
+  // What blocks a check (since 0.24.13): the session's logic doesn't run, or gave no answer
+  LOGIC_NOT_RUNNING, LOGIC_NO_ANSWER,
+  // A chain resolved fully (since 0.24.18): a full lookup of the session (of another question) is still being worked
+  // out; a normal lookup meanwhile likewise
+  BLOCKED_FULL_BUSY,
+  // A cheat for several items or locations (since 0.24.18): for another action, with too many, an item's copies out of
+  // range
+  CHEAT_PICKS_ACTION, TOO_MANY_PICKS, CHEAT_COPIES,
+  // The locks' form: a SyncLock with a single slot, a number of keys out of range
+  SYNC_LOCK_ALONE, KEYS_RANGE,
   // Accounts kept out by an Administrator
   ACCOUNT_TIMED_OUT, ACCOUNT_SUSPENDED, NOT_YOUR_OWN, ADMINISTRATOR_ELSEWHERE, NOT_SIGNED_UP_YET, NOT_KEPT_OUT, REASON_TOO_LONG,
 
@@ -52,6 +62,12 @@ enum class Problem {
   YAML_NAME_TOO_LONG, YAML_NAME_PLACEHOLDER,
   // A slot named like the World Locks slot a session with locks gets
   YAML_LOCKS_SLOT,
+
+  // Tracker packs: an upload too large, a pack (or a slot's map) that isn't there
+  TRACKER_PACK_TOO_LARGE, NO_TRACKER_PACK,
+
+  // Game icons: an upload too large, an icon that isn't there
+  GAME_ICON_TOO_LARGE, NO_GAME_ICON, GATEWAY_TOO_OLD, GAME_ICONS_FAILED,
 }
 
 /**

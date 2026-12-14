@@ -4,21 +4,36 @@ import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.jsonObject
+import net.eratiem.randogeddon.database.SessionEventStore
+import net.eratiem.randogeddon.server.session.PackCount
+import net.eratiem.randogeddon.server.session.PackJudged
+import net.eratiem.randogeddon.server.session.handOut
+import net.eratiem.randogeddon.server.session.packAsks
 import net.eratiem.randogeddon.server.session.withoutLogicReason
 import net.eratiem.randogeddon.server.session.withoutLogicReasons
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.ArchivedSession
 import net.eratiem.randogeddon.shared.AvailableAnswer
+import net.eratiem.randogeddon.shared.AvailableBy
 import net.eratiem.randogeddon.shared.CheatAction
+import net.eratiem.randogeddon.shared.CheckList
 import net.eratiem.randogeddon.shared.EventType
 import net.eratiem.randogeddon.shared.LocksFound
+import net.eratiem.randogeddon.shared.MapNeedView
 import net.eratiem.randogeddon.shared.MapRegion
 import net.eratiem.randogeddon.shared.MapRegionView
 import net.eratiem.randogeddon.shared.MapView
+import net.eratiem.randogeddon.shared.PackItemState
+import net.eratiem.randogeddon.shared.PackLogicStatus
+import net.eratiem.randogeddon.shared.PlayerDetail
 import net.eratiem.randogeddon.shared.PlayerStatus
+import net.eratiem.randogeddon.shared.PopTrackerReport
 import net.eratiem.randogeddon.shared.SentItemView
 import net.eratiem.randogeddon.shared.SlotMap
+import net.eratiem.randogeddon.shared.Summary
 import net.eratiem.randogeddon.shared.Totals
+import net.eratiem.randogeddon.shared.checksOf
+import net.eratiem.randogeddon.shared.web.shownAvailable
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -158,6 +173,30 @@ class SessionStateTest {
   }
 
   @Test
+  fun `a blocked region's needs name the items that open it, and nothing of where they are, hinted or not`() {
+    val s = makeState()
+    // Alice's Key is hinted: in Bob's world, at his Door
+    s.onSetReply("_read_hints_0_1", element(
+      """[{"receiving_player":1,"finding_player":2,"location":21,"item":101,"found":false,
+           "entrance":"","item_flags":1,"status":30,"class":"Hint"}]"""
+    ))
+    assertEquals(listOf("Key", "Door", "Bobby"), s.renderHints().single().let { listOf(it.itemName, it.locationName, it.finderName) })
+    val map = SlotMap(listOf(MapRegion("Menu"), MapRegion("Cave", listOf(10, 11))), listOf(listOf(0, 1)))
+    s.onAvailable(
+      s.availableAsks(),
+      AvailableAnswer(maps = mapOf(1 to map), regions = mapOf(1 to listOf(0)), needs = mapOf(1 to mapOf(1 to listOf(101L, 100L)))),
+      maps = listOf(1),
+    )
+    val view = s.playerDetail(1)!!.map!!
+    assertEquals(listOf(1), view.blocked)
+    assertEquals(listOf(MapNeedView(1, "Key"), MapNeedView(1, "Sword")), view.needs)
+    // Neither the finder (by name or alias) nor the check
+    val sent = ApiJson.encodeToString(MapView.serializer(), view)
+    assertFalse("Bob" in sent)
+    assertFalse("Door" in sent)
+  }
+
+  @Test
   fun `the logic is asked about the slots whose items or checks changed, without the starting inventory`() {
     val s = makeState()
     s.onReceivedItems(1, json("""{"index":0,"items":[${item(100, 20, 2, 1)},${item(101, -2, 0, 1)}]}"""))
@@ -177,6 +216,242 @@ class SessionStateTest {
     // Built again: everyone anew
     s.forgetAvailableAsks()
     assertEquals(listOf(1, 2), s.availableAsks().map { it.slot })
+  }
+
+  @Test
+  fun `whether a slot's goal is in reach comes with its count, and a slot the logic doesn't say it for isn't known`() {
+    val s = makeState()
+    val asked = s.availableAsks()
+    s.onAvailable(asked, AvailableAnswer(mapOf(1 to 3, 2 to 1), finishable = mapOf(1 to true)))
+    assertEquals(true, s.summary("t", null).players.first { it.slot == 1 }.finishable)
+    assertEquals(true, s.playerDetail(1)!!.finishable)
+    // Its condition failed, or a logic of before: not known
+    assertEquals(null, s.summary("t", null).players.first { it.slot == 2 }.finishable)
+    // Asked again (a check), its goal is out of reach now: so it says, not the last answer
+    s.onRoomUpdate(1, json("""{"checked_locations":[10, 11]}"""))
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 2), finishable = mapOf(1 to false)))
+    assertEquals(false, s.summary("t", null).players.first { it.slot == 1 }.finishable)
+    // An answer without it (a gateway of before) forgets it
+    s.onRoomUpdate(1, json("""{"checked_locations":[10, 11, 12]}"""))
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 1)))
+    assertEquals(null, s.playerDetail(1)!!.finishable)
+  }
+
+  @Test
+  fun `a slot's count by the pack is its reachable checks, the session logic's where it doesn't judge, live while it reports`() {
+    val s = makeState()
+    s.connected = true
+    // The session's logic: Chest B and Boss of Alice's open checks, none of Bob's
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 2, 2 to 0), locations = mapOf(1 to listOf(11L, 13L))))
+    assertEquals(
+      mapOf(1 to ("APQuest" to setOf("Chest B", "Chest C", "Boss")), 2 to ("APQuest" to setOf("Pot", "Door"))),
+      s.openChecks(),
+    )
+    // The pack judges Chest B (not reachable) and Chest C (reachable), not Boss: that one is the session logic's
+    val judged = PackCount.Live(PackJudged(setOf("Chest B", "Chest C"), setOf("Chest C")))
+    var version = s.version
+    s.onPackCount(1, judged)
+    assertTrue(s.version > version)
+    fun alice() = s.summary("t", null).players.first { it.slot == 1 }
+    assertEquals(2 to true, alice().let { it.available to it.availablePack })
+    s.playerDetail(1)!!.let { detail ->
+      assertEquals(2, detail.available)
+      assertEquals(true, detail.availablePack)
+      assertEquals(listOf("Boss", "Chest C"), detail.packAvailableLocations)
+      // Always the session logic's
+      assertEquals(listOf("Boss", "Chest B"), detail.availableLocations)
+    }
+    // Bob: the session logic's alone
+    assertEquals(0 to null, s.summary("t", null).players.first { it.slot == 2 }.let { it.available to it.availablePack })
+    assertEquals(null, s.playerDetail(2)!!.packAvailableLocations)
+    // The same answer again: nothing new for the dashboard
+    version = s.version
+    s.onPackCount(1, judged)
+    assertEquals(version, s.version)
+    // Chest C checked: only what is still open counts (the session logic's Boss)
+    s.onRoomUpdate(1, json("""{"cmd":"RoomUpdate","checked_locations":[12]}"""))
+    assertEquals(1, alice().available)
+    assertEquals(listOf("Boss"), s.playerDetail(1)!!.packAvailableLocations)
+    // Starting again, the game server not running, no answer: the last count, not live
+    s.onPackCount(1, PackCount.Kept)
+    assertEquals(1 to false, alice().let { it.available to it.availablePack })
+    assertEquals(false, s.playerDetail(1)!!.availablePack)
+    // Live again, then the tracker's connection ends: not live
+    s.onPackCount(1, judged)
+    assertEquals(true, alice().availablePack)
+    s.connected = false
+    assertEquals(false, alice().availablePack)
+    s.connected = true
+    s.packNotLive()
+    assertEquals(false, alice().availablePack)
+    // Dropped (busy, failed, no pack): the session logic's count again
+    s.onPackCount(1, PackCount.Dropped)
+    assertEquals(2 to null, alice().let { it.available to it.availablePack })
+    assertEquals(null, s.playerDetail(1)!!.packAvailableLocations)
+    assertEquals(2, s.playerDetail(1)!!.available)
+  }
+
+  @Test
+  fun `a slot whose count both logics know has a choice, the pack's unless chosen, and the pack's list stays either way`() {
+    val s = makeState()
+    s.connected = true
+    fun alice() = s.summary("t", null).players.first { it.slot == 1 }
+    // The session's logic doesn't know its count yet: nothing to choose, also with the pack's count
+    assertEquals(null, s.chooseAvailableBy(1, AvailableBy.OURS))
+    val judged = PackCount.Live(PackJudged(setOf("Chest B", "Chest C"), setOf("Chest C")))
+    s.onPackCount(1, judged)
+    assertEquals(null, s.playerDetail(1)!!.availableBy)
+    assertEquals(null, s.chooseAvailableBy(1, AvailableBy.OURS))
+    // Both: the session's logic reaches every open check, the pack Chest C and (not judging it) Boss
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 3, 2 to 0), locations = mapOf(1 to listOf(11L, 12L, 13L))))
+    s.playerDetail(1)!!.let { detail ->
+      assertEquals(AvailableBy.PACK, detail.availableBy)
+      assertEquals(2 to true, detail.available to detail.availablePack)
+      assertEquals(listOf("Boss", "Chest C"), shownAvailable(detail))
+      // Per viewer, never in the state's own
+      assertFalse(detail.availableByChangeable)
+    }
+    assertEquals(2 to true, alice().let { it.available to it.availablePack })
+    // Bob has no pack count, slot 9 isn't there: nothing to choose
+    assertEquals(null, s.playerDetail(2)!!.availableBy)
+    assertEquals(null, s.chooseAvailableBy(2, AvailableBy.OURS))
+    assertEquals(null, s.chooseAvailableBy(9, AvailableBy.OURS))
+    // Ours: the count and the list are the session's logic's, no pack mark; the pack's list stays (the maps)
+    var version = s.version
+    assertEquals(true, s.chooseAvailableBy(1, AvailableBy.OURS))
+    assertTrue(s.version > version)
+    assertEquals(3 to null, alice().let { it.available to it.availablePack })
+    s.playerDetail(1)!!.let { detail ->
+      assertEquals(AvailableBy.OURS, detail.availableBy)
+      assertEquals(3 to null, detail.available to detail.availablePack)
+      assertEquals(listOf("Boss", "Chest C"), detail.packAvailableLocations)
+      assertEquals(listOf("Boss", "Chest B", "Chest C"), shownAvailable(detail))
+      // The range route's lists as well
+      assertEquals(listOf("Boss", "Chest B", "Chest C"), checksOf(detail, CheckList.AVAILABLE, ""))
+      assertEquals(emptyList(), checksOf(detail, CheckList.MISSING, ""))
+    }
+    // The same again: nothing new for the dashboard
+    version = s.version
+    assertEquals(false, s.chooseAvailableBy(1, AvailableBy.OURS))
+    assertEquals(version, s.version)
+    // Its PopTracker goes on being heard: its count is kept, not shown
+    s.onPackCount(1, PackCount.Kept)
+    assertEquals(3 to null, alice().let { it.available to it.availablePack })
+    // Back to the pack's: at once, as its last known count
+    assertEquals(true, s.chooseAvailableBy(1, AvailableBy.PACK))
+    assertEquals(2 to false, alice().let { it.available to it.availablePack })
+    // The pack's count gone: nothing to choose, the choice stays for when it is back
+    s.chooseAvailableBy(1, AvailableBy.OURS)
+    s.onPackCount(1, PackCount.Dropped)
+    assertEquals(null, s.playerDetail(1)!!.availableBy)
+    assertEquals(3 to null, alice().let { it.available to it.availablePack })
+    s.onPackCount(1, judged)
+    assertEquals(AvailableBy.OURS, s.playerDetail(1)!!.availableBy)
+    assertEquals(3 to null, alice().let { it.available to it.availablePack })
+  }
+
+  @Test
+  fun `the cheats' locations available now are what the slot's count is made of, the pack's or the session logic's`() {
+    val s = makeState()
+    s.connected = true
+    fun count(slot: Int) = s.summary("t", null).players.first { it.slot == slot }.available
+    // What the cheats' list shows: the pack's where that is the count, else the session logic's
+    fun listed(name: String) = s.availableNow(name)!!.let { it.pack ?: it.ours }
+    // Not asked yet: neither knows
+    assertEquals(AvailableNow(pack = null, ours = null, asked = false), s.availableNow("Alice"))
+    // The session's logic reaches every open check of Alice's; it has no answer for Bob's game
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 3, 2 to null), locations = mapOf(1 to listOf(11L, 12L, 13L))))
+    assertEquals(AvailableNow(pack = null, ours = listOf("Boss", "Chest B", "Chest C"), asked = true), s.availableNow("Alice"))
+    assertEquals(count(1), listed("Alice")!!.size)
+    assertEquals(AvailableNow(pack = null, ours = null, asked = true), s.availableNow("Bob"))
+    assertEquals(null, count(2))
+    // The pack judges Chest B (not reachable) and Chest C (reachable), not Boss: its list and its count, by default
+    s.onPackCount(1, PackCount.Live(PackJudged(setOf("Chest B", "Chest C"), setOf("Chest C"))))
+    assertEquals(listOf("Boss", "Chest C"), s.availableNow("Alice")!!.pack)
+    assertEquals(listOf("Boss", "Chest C"), listed("Alice"))
+    assertEquals(2, count(1))
+    // The slot's choice is the session's logic: its list and its count
+    s.chooseAvailableBy(1, AvailableBy.OURS)
+    assertEquals(null, s.availableNow("Alice")!!.pack)
+    assertEquals(listOf("Boss", "Chest B", "Chest C"), listed("Alice"))
+    assertEquals(3, count(1))
+    // A check leaves the list at once; the count follows when the logic is asked again (every few seconds)
+    s.onRoomUpdate(1, json("""{"cmd":"RoomUpdate","checked_locations":[13]}"""))
+    assertEquals(listOf("Chest B", "Chest C"), listed("Alice"))
+    assertEquals(3, count(1))
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 2), locations = mapOf(1 to listOf(11L, 12L))))
+    assertEquals(count(1), listed("Alice")!!.size)
+    // Nothing reachable: an empty list
+    s.onAvailable(s.logicSlots().filter { it.slot == 1 }, AvailableAnswer(mapOf(1 to 0), locations = mapOf(1 to emptyList())))
+    assertEquals(emptyList(), listed("Alice"))
+    assertEquals(0, count(1))
+    // No such slot
+    assertEquals(null, s.availableNow("Nobody"))
+  }
+
+  @Test
+  fun `a slot's choice comes back with the state kept, one made since its start wins, and a state kept before reads as the pack's`() {
+    fun counted(state: SessionState) = state.apply {
+      connected = true
+      onAvailable(availableAsks(), AvailableAnswer(mapOf(1 to 3, 2 to 2), locations = mapOf(1 to listOf(11L, 12L, 13L), 2 to listOf(20L, 21L))))
+      onPackCount(1, PackCount.Live(PackJudged(setOf("Chest C"), emptySet())))
+      onPackCount(2, PackCount.Live(PackJudged(setOf("Pot"), emptySet())))
+    }
+    val s = counted(makeState())
+    assertEquals(true, s.chooseAvailableBy(1, AvailableBy.OURS))
+    // Bob's chosen as it was: kept all the same
+    assertEquals(false, s.chooseAvailableBy(2, AvailableBy.PACK))
+    val kept = s.keptJson()
+    // A history file of before has none
+    assertFalse("OURS" in s.historyJson())
+
+    val t = counted(makeState())
+    assertEquals(true, t.chooseAvailableBy(2, AvailableBy.OURS))
+    t.loadSaved(kept)
+    t.applySaved()
+    assertEquals(AvailableBy.OURS, t.playerDetail(1)!!.availableBy)
+    assertEquals(3, t.summary("t", null).players.first { it.slot == 1 }.available)
+    // Bob's was chosen since its start
+    assertEquals(AvailableBy.OURS, t.playerDetail(2)!!.availableBy)
+    // Kept again as it is now
+    val u = makeState()
+    u.loadSaved(t.keptJson())
+    u.applySaved()
+    counted(u)
+    assertEquals(listOf(AvailableBy.OURS, AvailableBy.OURS), listOf(1, 2).map { u.playerDetail(it)!!.availableBy })
+
+    // Kept by a tracker of before (no choices in it): the pack's
+    val older = JsonObject(ApiJson.parseToJsonElement(kept).jsonObject - "availableBy").toString()
+    val v = makeState()
+    v.loadSaved(older)
+    v.applySaved()
+    counted(v)
+    assertEquals(listOf(AvailableBy.PACK, AvailableBy.PACK), listOf(1, 2).map { v.playerDetail(it)!!.availableBy })
+    assertEquals(2, v.summary("t", null).players.first { it.slot == 1 }.available)
+  }
+
+  @Test
+  fun `a pack's count whose judged checks are all done, or whose pack went, is the session logic's again`() {
+    val s = makeState()
+    s.connected = true
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 2, 2 to 1), locations = mapOf(1 to listOf(11L), 2 to listOf(21L))))
+    // Chest C judged not reachable, Chest B and Boss the session logic's (only Chest B)
+    s.onPackCount(1, PackCount.Live(PackJudged(setOf("Chest C"), emptySet())))
+    assertEquals(1 to true, s.summary("t", null).players.first { it.slot == 1 }.let { it.available to it.availablePack })
+    // Chest C checked: the pack judges nothing still open
+    s.onRoomUpdate(1, json("""{"cmd":"RoomUpdate","checked_locations":[12]}"""))
+    assertEquals(2 to null, s.summary("t", null).players.first { it.slot == 1 }.let { it.available to it.availablePack })
+    // Bob's pack is no longer in use for his game: dropped
+    s.onPackCount(2, PackCount.Live(PackJudged(setOf("Pot", "Door"), setOf("Pot", "Door"))))
+    assertEquals(2 to true, s.summary("t", null).players.first { it.slot == 2 }.let { it.available to it.availablePack })
+    s.dropPacksOtherThan(setOf("Another Game"))
+    assertEquals(1 to null, s.summary("t", null).players.first { it.slot == 2 }.let { it.available to it.availablePack })
+    // A Kept or Dropped for a slot with nothing kept changes nothing
+    val version = s.version
+    s.onPackCount(2, PackCount.Kept)
+    s.onPackCount(2, PackCount.Dropped)
+    s.packNotLive()
+    assertEquals(version, s.version)
   }
 
   @Test
@@ -349,6 +624,9 @@ class SessionStateTest {
   fun `join and part ignore trackers`() {
     val s = makeState()
     s.onPrintJson(json("""{"type":"Join","team":0,"slot":1,"tags":["Tracker"]}"""))
+    // The gateway's PopTracker of a slot, as the gateway lets it connect: neither online nor a line in the feed
+    s.onPrintJson(json("""{"type":"Join","team":0,"slot":1,"tags":["PopTracker","Tracker","NoText"]}"""))
+    s.onPrintJson(json("""{"type":"Part","team":0,"slot":1,"data":[{"text":"Alice (Team #1) has stopped tracking the game. Client(0.6.8), ['PopTracker', 'Tracker', 'NoText']."}]}"""))
     assertEquals(0, s.players[1]!!.online)
     assertTrue(s.events.isEmpty())
     s.onPrintJson(json("""{"type":"Join","team":0,"slot":1,"tags":["AP"]}"""))
@@ -538,6 +816,129 @@ class SessionStateTest {
   }
 
   @Test
+  fun `a cheat for several is one feed line with its count, from its event and straight, one of before without`() {
+    val several = CheatLine(
+      "Ada checked 12 locations in Alice: Grass 1, Grass 2, Grass 3, …", CheatAction.LOCATION, "Ada", "administrator", "Alice",
+      "Grass 1, Grass 2, Grass 3", count = 12,
+    )
+    val before = """{"message":"Ada gave Key to Alice","action":"item","by":"Ada","role":"administrator","slot":"Alice","value":"Key"}"""
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", ApiJson.encodeToString(CheatLine.serializer(), several))
+    s.onServerEvent(2, 2_000, "cheat", before)
+    s.onCheat("Ada gave 5 × Key, Sword to Alice", CheatAction.ITEM, "Ada", "administrator", "Alice", "5 × Key, Sword", now = 3_000, count = 6)
+    val cheats = s.summary("t", null).events.filter { it.type == EventType.CHEAT }.sortedBy { it.ts }
+    assertEquals(listOf(12, null, 6), cheats.map { it.cheatCount })
+    assertEquals(listOf("Grass 1, Grass 2, Grass 3", "Key", "5 × Key, Sword"), cheats.map { it.cheatValue })
+  }
+
+  /** An `ItemSend` of [location] of [sender]'s world, holding an item for [receiver], as the gateway keeps it. */
+  private fun send(location: Int, sender: Int = 1, receiver: Int = sender) =
+    """{"cmd":"PrintJSON","type":"ItemSend","receiving":$receiver,"item":${item(100, location, sender, 1)}}"""
+
+  /** The line a location cheat keeps before its commands: its checks, no feed line. */
+  private fun dueLine(vararg checks: Pair<Int, Long>): String {
+    val due = checks.map { (slot, location) -> CheckedLocation(slot, location) }
+    return ApiJson.encodeToString(CheatLine.serializer(), CheatLine("", CheatAction.LOCATION, checks = due))
+  }
+
+  @Test
+  fun `a location cheat's sends of the slot's own items leave it offline, from its events and straight`() {
+    val line = CheatLine(
+      "Ada checked Chest B, Chest C in Alice", CheatAction.LOCATION, "Ada", "administrator", "Alice",
+      "Chest B, Chest C", count = 2,
+    )
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L, 1 to 12L))
+    s.onServerEvent(2, 2_000, "packet", send(11))
+    s.onServerEvent(3, 2_000, "packet", send(12))
+    s.onServerEvent(4, 3_000, "cheat", ApiJson.encodeToString(CheatLine.serializer(), line))
+    val alice = s.players.getValue(1)
+    assertEquals(0, alice.online)
+    assertTrue(alice.sessions.isEmpty())
+    // Checked as ever, but no activity of the player's
+    assertTrue(alice.checked.containsAll(listOf(11L, 12L)))
+    assertEquals(2_000L, alice.lastCheckAt)
+    assertEquals(null, alice.lastActivity)
+    // The line kept before the commands is no feed line
+    assertEquals(listOf(EventType.ITEM, EventType.ITEM, EventType.CHEAT), s.events.map { it.type })
+    assertEquals(0, s.summary("t", null).totals.online)
+
+    // Straight into the state (without the events), a location checked to the slot from another world too
+    val t = makeState()
+    t.onCheat("", CheatAction.LOCATION, now = 1_000, checks = listOf(CheckedLocation(1, 13), CheckedLocation(2, 20)))
+    t.onPrintJson(json(send(13)), now = 2_000)
+    t.onPrintJson(json(send(20, sender = 2, receiver = 1)), now = 2_000)
+    assertEquals(listOf(0, 0), listOf(t.players.getValue(1).online, t.players.getValue(2).online))
+    assertTrue(t.events.none { it.type == EventType.CHEAT })
+  }
+
+  @Test
+  fun `a real join still makes the slot online while a location cheat's sends are due`() {
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    s.onServerEvent(2, 2_000, "packet", """{"cmd":"PrintJSON","type":"Join","team":0,"slot":1,"tags":["AP"]}""")
+    s.onServerEvent(3, 3_000, "packet", send(11))
+    val alice = s.players.getValue(1)
+    assertEquals(1, alice.online)
+    assertEquals(false, alice.openSession?.implicit)
+    assertEquals(2_000L, alice.lastActivity)
+  }
+
+  @Test
+  fun `an own item sent from a location the cheat didn't check still makes the slot online`() {
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    s.onServerEvent(2, 2_000, "packet", send(12))
+    val alice = s.players.getValue(1)
+    assertEquals(1, alice.online)
+    assertEquals(true, alice.openSession?.implicit)
+    assertEquals(2_000L, alice.lastActivity)
+
+    // A cheat's send counts once: the same location sent again is the player's
+    val t = makeState()
+    t.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    t.onServerEvent(2, 2_000, "packet", send(11))
+    assertEquals(0, t.players.getValue(1).online)
+    t.onServerEvent(3, 3_000, "packet", send(11))
+    assertEquals(1, t.players.getValue(1).online)
+
+    // The game server's start: a cheat's sends not come by then never come
+    val u = makeState()
+    u.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    u.onServerEvent(2, 2_000, "start", "")
+    u.onServerEvent(3, 3_000, "packet", send(11))
+    assertEquals(1, u.players.getValue(1).online)
+  }
+
+  @Test
+  fun `a location cheat's due sends are kept with the live snapshot`() {
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", dueLine(1 to 11L))
+    val u = makeState()
+    u.loadSaved(s.keptJson())
+    u.applySaved()
+    u.onServerEvent(2, 2_000, "packet", send(11))
+    assertEquals(0, u.players.getValue(1).online)
+    assertTrue(11L in u.players.getValue(1).checked)
+  }
+
+  @Test
+  fun `a cheat line of before reads without its checks, one with them survives encoding`() {
+    val before = """{"message":"Ada checked Chest B in Alice","action":"location","by":"Ada","role":"administrator",
+      "slot":"Alice","value":"Chest B"}"""
+    assertEquals(null, ApiJson.decodeFromString(CheatLine.serializer(), before).checks)
+    val line = CheatLine("", CheatAction.LOCATION, checks = listOf(CheckedLocation(1, 11), CheckedLocation(2, 20)))
+    val encoded = ApiJson.encodeToString(CheatLine.serializer(), line)
+    assertEquals(line, ApiJson.decodeFromString(CheatLine.serializer(), encoded))
+    // Read back as an event, the line of before is a feed line as ever and leaves nothing due
+    val s = makeState()
+    s.onServerEvent(1, 1_000, "cheat", before)
+    s.onServerEvent(2, 2_000, "packet", send(11))
+    assertEquals(1, s.players.getValue(1).online)
+    assertEquals(listOf(EventType.CHEAT, EventType.ITEM), s.events.map { it.type })
+  }
+
+  @Test
   fun `the server's chat line of a hint of only the slot isn't shown, whichever event came first, other server lines are`() {
     val line = CheatLine("Ada hinted Key for Alice", CheatAction.HINT, "Ada", "administrator", "Alice", "Key", SlotHint(1, 2, 101, 21))
     val cheat = ApiJson.encodeToString(CheatLine.serializer(), line)
@@ -626,6 +1027,258 @@ class SessionStateTest {
     }
   }
 
+  /**
+   * A Lockageddon room: slot 5 is the Lockageddon slot. Alice-Locked has two keys (any one opens it), Bob (The Wind
+   * Waker) one, and one key opens Carol (APQuest) and Dave (The Wind Waker) together.
+   */
+  private fun lockageddonSession(aliceMissing: List<Int> = emptyList()): SessionState {
+    val slotInfo = """{"1":{"name":"Alice-Locked","game":"APQuest","type":1},
+                       "2":{"name":"Bob","game":"The Wind Waker","type":1},
+                       "3":{"name":"Carol","game":"APQuest","type":1},
+                       "4":{"name":"Dave","game":"The Wind Waker","type":1},
+                       "5":{"name":"Lockageddon","game":"Lockageddon","type":1}}"""
+    fun connected(slot: Int) = json(
+      """{"cmd":"Connected","team":0,"slot":$slot,"players":[],"slot_info":$slotInfo,
+         "checked_locations":[],"missing_locations":${if (slot == 1) aliceMissing else emptyList()}}"""
+    )
+    return SessionState { 0L }.apply {
+      onRoomInfo(roomInfo)
+      (1..5).forEach { onConnected(it, connected(it)) }
+      onDataPackage(json(
+        """{"data":{"games":{"APQuest":{"item_name_to_id":{"Sword":100},"location_name_to_id":{"Chest A":10,"Chest B":11}},
+             "The Wind Waker":{"item_name_to_id":{},"location_name_to_id":{}},
+             "Lockageddon":{"item_name_to_id":{"Lockageddon Key 1":7500000,"Lockageddon Key 2":7500001,
+               "Boat 3":7501002,"Lockageddon Key 4":7500003},"location_name_to_id":{}}}}}"""
+      ))
+      onSetReply(
+        "_read_slot_data_5",
+        element(
+          """{"locks":{"Lockageddon Key 1":{"slots":["Alice-Locked"],"location":"Key Location 1","location_id":7600000},
+                        "Lockageddon Key 2":{"slots":["Alice-Locked"],"location":"Key Location 2","location_id":7600001},
+                        "Boat 3":{"slots":["Bob"],"location":"Key Location 3","location_id":7600002},
+                        "Lockageddon Key 4":{"slots":["Carol","Dave"],"location":"Key Location 4","location_id":7600003}}}"""
+        ),
+      )
+    }
+  }
+
+  @Test
+  fun `a key hinted by its slot alone is a row and a lock hint without its location, and stays so after a restart`() {
+    val s = lockedSession()
+    val hint = s.slotHintOf("Locks", "Bob", "World Key 1", "Chest B")!!
+    assertEquals(SlotHint(4, 3, 7400000, 11), hint)
+    assertEquals("Hint: the key to Alice-Locked is somewhere in Bob's world.", s.chatLineOf(hint))
+    assertEquals(listOf("World Key 1"), s.keysTo("Alice-Locked"))
+    s.onCheat(
+      "Ada hinted where the key to Alice-Locked is: in Bob", CheatAction.KEY_HINT, "Ada", "administrator", "Alice-Locked", "in Bob",
+      now = 5, slotHint = hint,
+    )
+    val row = s.renderHints().single()
+    assertTrue(row.slotOnly)
+    assertEquals(listOf<Any>(0L, ""), listOf(row.location, row.locationName))
+    assertEquals(listOf(s.displayItemName(7400000, 4), "Bob", "Alice-Locked"), listOf(row.itemName, row.finderName, row.receiverName))
+    assertEquals(mapOf("Bob" to setOf("Chest B")), s.slotHintedLocations())
+    assertEquals(emptyMap(), s.hintedLocations())
+    val summary = s.summary("t", null)
+    val lock = summary.players.single { it.name == "Alice-Locked" }.lock!!
+    assertFalse(lock.unlocked)
+    assertEquals(listOf("Bob", null, "Bob"), listOf(lock.hintSlot, lock.hintLocation, lock.hintedAt))
+    assertEquals(listOf("Alice-Locked"), s.lockedSlots().map { it.first })
+    // Nothing sent out has its location
+    assertFalse("Chest B" in ApiJson.encodeToString(ArchivedSession.serializer(), ArchivedSession(summary, emptyList())))
+
+    // After a restart: from the state kept with the live snapshot
+    val u = lockedSession()
+    u.loadSaved(s.keptJson())
+    u.applySaved()
+    assertEquals(s.renderHints(), u.renderHints())
+    assertEquals(lock, u.summary("t", null).players.single { it.name == "Alice-Locked" }.lock)
+  }
+
+  @Test
+  fun `a SyncLock's key hinted by its slot alone names both worlds, in one row`() {
+    val s = lockageddonSession(aliceMissing = listOf(10, 11))
+    assertEquals(listOf("Lockageddon Key 1", "Lockageddon Key 2"), s.keysTo("Alice-Locked"))
+    assertEquals("Key and Boat for Carol and Dave", s.keyDisplayName("Lockageddon Key 4", "Lockageddon"))
+    val hint = s.slotHintOf("Lockageddon", "Alice-Locked", "Lockageddon Key 4", "Chest A")!!
+    assertEquals("Hint: the key to Carol and Dave is somewhere in Alice-Locked's world.", s.chatLineOf(hint))
+    s.onCheat("Ada hinted where the key to Carol is: in Alice-Locked", CheatAction.KEY_HINT, "Ada", "administrator", "Carol", "in Alice-Locked", slotHint = hint)
+    // The same key's hint again (for Dave) adds no row
+    s.onCheat("Ada hinted where the key to Dave is: in Alice-Locked", CheatAction.KEY_HINT, "Ada", "administrator", "Dave", "in Alice-Locked", slotHint = hint)
+    val row = s.renderHints().single()
+    assertEquals(listOf("Carol and Dave", "Alice-Locked", ""), listOf(row.receiverName, row.finderName, row.locationName))
+    val locks = s.summary("t", null).players.associate { it.name to it.lock!! }
+    assertEquals(listOf("Alice-Locked", "Alice-Locked"), listOf(locks["Carol"]!!.hintSlot, locks["Dave"]!!.hintSlot))
+    assertEquals(listOf(null, null), listOf(locks["Carol"]!!.hintLocation, locks["Dave"]!!.hintLocation))
+    assertEquals(null, locks["Alice-Locked"]!!.hintSlot)
+
+    // After a restart: the same row and locks
+    val u = lockageddonSession(aliceMissing = listOf(10, 11))
+    u.loadSaved(s.keptJson())
+    u.applySaved()
+    assertEquals(s.renderHints(), u.renderHints())
+    assertEquals(locks, u.summary("t", null).players.associate { it.name to it.lock!! })
+  }
+
+  /** [finder] finds the key [item] (the [index]th the Lockageddon slot receives) at [ts]. */
+  private fun SessionState.keyReceived(item: Long, finder: Int, ts: Long, index: Int) {
+    onPrintJson(json("""{"type":"ItemSend","receiving":5,"item":${item(item.toInt(), 11, finder, 1)}}"""), now = ts)
+    onReceivedItems(5, json("""{"index":$index,"items":[${item(item.toInt(), 11, finder, 1)}]}"""))
+  }
+
+  @Test
+  fun `a Lockageddon room names its keys with the games' words and the number, and any one key opens a world`() {
+    val s = lockageddonSession()
+    assertEquals(setOf(5), s.lockSlots())
+    val summary = s.summary("t", null, emptyMap())
+    assertEquals(listOf("Alice-Locked", "Bob", "Carol", "Dave"), summary.players.map { it.name }) // no Lockageddon slot
+    assertEquals(4 to 4, summary.totals.lockable to summary.totals.lockable)
+    assertEquals(4, summary.totals.locked)
+    // Several keys: numbered; The Wind Waker's own word; a SyncLock's key names both worlds, with the games' words
+    assertEquals("Key 1 to Alice-Locked", s.displayItemName(7500000, 5))
+    assertEquals("Key 2 to Alice-Locked", s.displayItemName(7500001, 5))
+    assertEquals("Boat to Bob", s.displayItemName(7501002, 5))
+    assertEquals("Key and Boat for Carol and Dave", s.displayItemName(7500003, 5))
+    assertEquals("Sword", s.displayItemName(100, 1))
+    // For the Unlock cheat: the first key of each locked world
+    assertEquals(
+      listOf("Alice-Locked" to "Lockageddon Key 1", "Bob" to "Boat 3", "Carol" to "Lockageddon Key 4", "Dave" to "Lockageddon Key 4"),
+      s.lockedSlots().map { it.first to it.second },
+    )
+    assertTrue(s.lockedSlots().all { it.third == "Lockageddon" })
+    // The second of Alice-Locked's keys alone opens it
+    s.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    val open = s.summary("t", null, emptyMap()).players
+    assertTrue(open[0].lock!!.unlocked)
+    assertEquals("Lockageddon Key 2", open[0].lock!!.key)
+    assertEquals(listOf("Bob", "Carol", "Dave"), s.lockedSlots().map { it.first })
+    // One key opens two worlds together
+    s.keyReceived(7500003, finder = 2, ts = 20, index = 1)
+    val after = s.summary("t", null, emptyMap())
+    assertEquals(listOf(true, false, true, true), after.players.map { it.lock!!.unlocked })
+    assertEquals(1, after.totals.locked)
+    val unlock = after.events.last()
+    assertEquals(EventType.UNLOCK, unlock.type)
+    assertEquals("Carol and Dave", unlock.playerName)
+    assertEquals("Key and Boat for Carol and Dave", unlock.itemName)
+    assertEquals(3, unlock.slot)
+  }
+
+  @Test
+  fun `a key found makes its location due once, and not again once sent, checked or after a restart`() {
+    val s = lockageddonSession()
+    assertEquals(emptyList(), s.handoutsDue())
+    s.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    s.keyReceived(7500003, finder = 2, ts = 11, index = 1)
+    // The locations of the keys found (numbers, in order), for the Lockageddon slot
+    assertEquals(
+      listOf(SessionState.Handout("Lockageddon", 7600001), SessionState.Handout("Lockageddon", 7600003)),
+      s.handoutsDue(),
+    )
+    // Sent: not due, until a restart that kept nothing
+    s.markHandoutSent(7600001)
+    assertEquals(listOf(7600003L), s.handoutsDue().map { it.location })
+    // The room shows it checked (read from the room, not the console): not due either
+    s.onRoomUpdate(5, json("""{"cmd":"RoomUpdate","checked_locations":[7600003]}"""))
+    assertEquals(emptyList(), s.handoutsDue())
+
+    // A restart: what was kept comes back with the baseline, the keys are received again when it reconnects
+    val kept = s.keptJson()
+    val again = lockageddonSession()
+    again.loadSaved(kept)
+    again.applySaved()
+    again.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    assertEquals(emptyList(), again.handoutsDue())
+    // The event that wrote it down, replayed on a state that has the baseline of before it
+    val before = lockageddonSession()
+    before.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    assertEquals(1, before.handoutsDue().size)
+    before.onServerEvent(5, 20, SessionEventStore.HANDOUT, """{"location":7600001}""")
+    assertEquals(emptyList(), before.handoutsDue())
+    assertEquals(5L, before.serverCursor)
+    // The game server started again before the room showed it checked: the command may be lost, due again
+    before.onServerEvent(6, 30, SessionEventStore.START, "{}")
+    assertEquals(listOf(7600001L), before.handoutsDue().map { it.location })
+    // Checked by then (the tracker read the room): not again
+    before.onRoomUpdate(5, json("""{"cmd":"RoomUpdate","checked_locations":[7600001]}"""))
+    assertEquals(emptyList(), before.handoutsDue())
+  }
+
+  @Test
+  fun `a key that lies at a key's location is a key found, with no handed-out line besides`() {
+    val s = lockageddonSession().apply {
+      // Key 2's location holds Lockageddon Key 4 for the lock slot itself
+      onLocationInfo(5, json("""{"cmd":"LocationInfo","locations":[${item(7500003, 7600001, 5, 1)}]}"""))
+      keyReceived(7500001, finder = 2, ts = 10, index = 0)
+      onHandout(7600001, now = 20)
+      onPrintJson(json("""{"type":"ItemSend","receiving":5,"item":${item(7500003, 7600001, 5, 1)}}"""), now = 21)
+    }
+    val events = s.summary("t", null, emptyMap()).events
+    assertEquals(0, events.count { it.type == EventType.HANDOUT })
+    assertEquals(2, events.count { it.type == EventType.UNLOCK })
+  }
+
+  @Test
+  fun `the commands go out once, again when no game server took them, and not after a restart`() = kotlinx.coroutines.runBlocking {
+    val sent = mutableListOf<String>()
+    var running = false
+    fun loop(s: SessionState) = kotlinx.coroutines.runBlocking {
+      handOut(s.handoutsDue(), { line -> running.also { if (it) sent += line } }) { s.markHandoutSent(it) }
+    }
+    val s = lockageddonSession()
+    s.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    // No game server runs: nothing is taken, nothing is written down
+    loop(s)
+    assertEquals(emptyList(), sent)
+    assertEquals(1, s.handoutsDue().size)
+    // It runs: the location's number, the slot's name quoted for the console
+    running = true
+    loop(s)
+    loop(s)
+    assertEquals(listOf("""/send_location "Lockageddon" "7600001""""), sent)
+    // A restart: the baseline brings back what was sent
+    val again = lockageddonSession()
+    again.loadSaved(s.keptJson())
+    again.applySaved()
+    again.keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    loop(again)
+    assertEquals(1, sent.size)
+  }
+
+  @Test
+  fun `a key's handed-out item has one feed line, its own kind, the Lockageddon slot's`() {
+    fun lineSession() = lockageddonSession().apply {
+      // What the scouting said lies at the location of Lockageddon Key 2: a Sword for Alice-Locked (slot 1)
+      onLocationInfo(5, json("""{"cmd":"LocationInfo","locations":[${item(100, 7600001, 1, 1)}]}"""))
+      keyReceived(7500001, finder = 2, ts = 10, index = 0)
+    }
+    val packet = """{"type":"ItemSend","receiving":1,"item":${item(100, 7600001, 5, 1)}}"""
+    // The tracker's own line first (it has the item handed out), the game server's packet after: one line
+    val first = lineSession()
+    first.onHandout(7600001, now = 30)
+    first.onPrintJson(json(packet), now = 31)
+    val lines = first.summary("t", null, emptyMap()).events.filter { it.type == EventType.HANDOUT }
+    val line = lines.single()
+    assertEquals(
+      listOf("Sword", "Alice-Locked", "Lockageddon", "Alice-Locked"),
+      listOf(line.itemName, line.receiverName, line.senderName, line.playerName),
+    )
+    assertEquals(30L, line.ts)
+    assertEquals(1, line.slot)
+    assertEquals(0, first.summary("t", null, emptyMap()).events.count { it.type == EventType.ITEM })
+    // The packet first, the tracker's record after: still one
+    val second = lineSession()
+    second.onPrintJson(json(packet), now = 31)
+    second.onHandout(7600001, now = 32)
+    assertEquals(1, second.summary("t", null, emptyMap()).events.count { it.type == EventType.HANDOUT })
+    // The packet marks it handed out: not due
+    assertEquals(emptyList(), second.handoutsDue())
+    // Nothing scouted for a location and no packet: no line (the packet makes it when it comes), but it is sent
+    val none = lockageddonSession()
+    none.onHandout(7600002, now = 40)
+    assertEquals(0, none.summary("t", null, emptyMap()).events.count { it.type == EventType.HANDOUT })
+  }
+
   @Test
   fun `locked worlds open when their key is found`() {
     val s = lockedSession()
@@ -664,6 +1317,139 @@ class SessionStateTest {
     assertEquals(EventType.UNLOCK, unlock.type)
     assertEquals(listOf("Alice-Locked", "Bob", "Key to Alice-Locked"), listOf(unlock.playerName, unlock.senderName, unlock.itemName))
     assertEquals(2, unlock.slot)
+  }
+
+  @Test
+  fun `a slot still locked isn't asked or counted by its pack, a count kept of it goes, and once its key is found it is`() {
+    val s = lockedSession()
+    s.connected = true
+    // The session's logic: Chest A for the open slots, none for the locked one
+    s.onAvailable(s.availableAsks(), AvailableAnswer(mapOf(1 to 1, 2 to 0, 3 to 1), locations = mapOf(1 to listOf(10L), 3 to listOf(10L))))
+    val open = "APQuest" to setOf("Chest A", "Chest B")
+    assertEquals(listOf(false, true, false), listOf(1, 2, 3).map { s.stillLocked(it) })
+    // Alice-Locked has a pack in use and open checks, but isn't asked (nor the World Locks slot)
+    assertEquals(mapOf(1 to open, 3 to open), s.openChecks())
+    assertEquals(setOf(1, 3), packAsks(finished = false, asleep = false, connected = true, s.openChecks(), setOf("APQuest")).keys)
+    // A pack count kept of it (as 0.24.9 kept them): never shown, its count is the session logic's
+    val both = PackCount.Live(PackJudged(setOf("Chest A", "Chest B"), setOf("Chest A", "Chest B")))
+    s.onPackCount(1, both)
+    s.onPackCount(2, both)
+    fun of(slot: Int) = s.summary("t", null).players.first { it.slot == slot }.let { it.available to it.availablePack }
+    assertEquals(0 to null, of(2))
+    s.playerDetail(2)!!.let { detail ->
+      assertEquals(0, detail.available)
+      assertEquals(null, detail.availablePack)
+      assertEquals(null, detail.packAvailableLocations)
+    }
+    // The open slot's stays
+    assertEquals(2 to true, of(1))
+    // The next round drops it, not the open slot's
+    val version = s.version
+    s.dropPacksOtherThan(setOf("APQuest"))
+    assertTrue(s.version > version)
+    assertEquals(2 to true, of(1))
+    // Bob finds its key: asked and counted like any other slot
+    s.onReceivedItems(4, json("""{"index":0,"items":[${item(7400000, 11, 3, 1)}]}"""))
+    assertFalse(s.stillLocked(2))
+    assertEquals(mapOf(1 to open, 2 to open, 3 to open), s.openChecks())
+    s.onPackCount(2, both)
+    assertEquals(2 to true, of(2))
+    assertEquals(listOf("Chest A", "Chest B"), s.playerDetail(2)!!.packAvailableLocations)
+    s.dropPacksOtherThan(setOf("APQuest"))
+    assertEquals(2 to true, of(2))
+  }
+
+  /** A running PopTracker's report of [pack] with its items ([codes], each with an image of its own) as of [at]. */
+  private fun itemsReport(pack: String, at: Long, vararg codes: String) = PopTrackerReport(
+    PackLogicStatus.RUNNING, pack, items = codes.associateWith { PackItemState("images/$it.png", "toggle", active = true) }, itemsAt = at,
+  )
+
+  @Test
+  fun `a slot's last items are a running PopTracker's, never every viewer's, kept while none runs, gone with its pack`() {
+    val s = makeState()
+    s.connected = true
+    val version = s.version
+    s.onPackItems(1, itemsReport("meadow-1", 1_000, "lamp", "rope"))
+    assertEquals(itemsReport("meadow-1", 1_000, "lamp", "rope"), s.lastPackItems(1))
+    assertEquals(null, s.lastPackItems(2))
+    // Nothing for every viewer: no new version, nothing of them in the summary or the details
+    assertEquals(version, s.version)
+    assertFalse("lamp.png" in ApiJson.encodeToString(Summary.serializer(), s.summary("t", null)))
+    assertFalse("lamp.png" in ApiJson.encodeToString(PlayerDetail.serializer(), s.playerDetail(1)!!))
+    // PopTracker not running, running without items yet, no PopTracker at all: the last known stay
+    s.onPackItems(1, PopTrackerReport(PackLogicStatus.SERVER_NOT_RUNNING))
+    s.onPackItems(1, PopTrackerReport(PackLogicStatus.RUNNING, "meadow-1", reportedAt = 3_000))
+    s.onPackItems(1, PopTrackerReport(PackLogicStatus.NO_POPTRACKER))
+    s.packNotLive()
+    s.onPackCount(1, PackCount.Dropped)
+    s.dropPacksOtherThan(emptySet())
+    assertEquals(1_000L, s.lastPackItems(1)?.itemsAt)
+    // A newer report: its items
+    s.onPackItems(1, itemsReport("meadow-1", 2_000, "lamp"))
+    assertEquals(setOf("lamp") to 2_000L, s.lastPackItems(1)?.let { it.items.keys to it.itemsAt })
+    // The same pack still in use: they stay; another one in use for the game, or none: they go
+    s.onPackItems(2, itemsReport("meadow-1", 2_000, "rope"))
+    s.dropPackItemsOtherThan(mapOf("APQuest" to "meadow-1"))
+    assertEquals(setOf(1, 2), s.lastPackItems().keys)
+    s.dropPackItemsOtherThan(mapOf("APQuest" to "meadow-2"))
+    assertEquals(emptyMap(), s.lastPackItems())
+    s.onPackItems(1, itemsReport("meadow-2", 4_000, "lamp"))
+    s.dropPackItemsOtherThan(emptyMap())
+    assertEquals(null, s.lastPackItems(1))
+    assertEquals(version, s.version)
+  }
+
+  @Test
+  fun `a slot's last items come back with the state kept, and a report heard since its start wins`() {
+    val s = makeState()
+    s.onPackItems(1, itemsReport("meadow-1", 1_000, "lamp"))
+    s.onPackItems(2, itemsReport("meadow-1", 1_500, "rope"))
+    val kept = s.keptJson()
+    // A history file of before has none
+    assertFalse("lamp.png" in s.historyJson())
+
+    val t = makeState()
+    t.onPackItems(2, itemsReport("meadow-1", 5_000, "rope", "lamp"))
+    t.loadSaved(kept)
+    t.applySaved()
+    assertEquals(itemsReport("meadow-1", 1_000, "lamp"), t.lastPackItems(1))
+    assertEquals(5_000L, t.lastPackItems(2)?.itemsAt)
+    // Kept again as they are now
+    val u = makeState()
+    u.loadSaved(t.keptJson())
+    u.applySaved()
+    assertEquals(t.lastPackItems(), u.lastPackItems())
+  }
+
+  @Test
+  fun `a slot still locked keeps no last items, one kept of it goes, and once its key is found it does`() {
+    // Kept while its locks weren't known yet
+    val before = SessionState { 0L }.apply {
+      onRoomInfo(roomInfo)
+      onConnected(2, json(
+        """{"cmd":"Connected","team":0,"slot":2,"players":[],"slot_info":{"2":{"name":"Alice-Locked","game":"APQuest","type":1}},
+           "checked_locations":[],"missing_locations":[10,11]}"""
+      ))
+      onPackItems(2, itemsReport("meadow-1", 500, "rope"))
+    }
+    val s = lockedSession()
+    s.loadSaved(before.keptJson())
+    s.applySaved()
+    // Never shown, nor kept again; the next round drops it
+    assertEquals(null, s.lastPackItems(2))
+    assertFalse("rope.png" in s.keptJson())
+    s.dropPackItemsOtherThan(mapOf("APQuest" to "meadow-1"))
+    assertEquals(null, s.players[2]!!.packItems)
+    // Its PopTracker's report (none is asked for it) and the World Locks slot's: not kept; the open slot's is
+    s.onPackItems(1, itemsReport("meadow-1", 1_000, "lamp"))
+    s.onPackItems(2, itemsReport("meadow-1", 1_000, "lamp"))
+    s.onPackItems(4, itemsReport("meadow-1", 1_000, "lamp"))
+    assertEquals(setOf(1), s.lastPackItems().keys)
+    // Bob finds its key
+    s.onReceivedItems(4, json("""{"index":0,"items":[${item(7400000, 11, 3, 1)}]}"""))
+    s.onPackItems(2, itemsReport("meadow-1", 2_000, "lamp"))
+    s.dropPackItemsOtherThan(mapOf("APQuest" to "meadow-1"))
+    assertEquals(setOf(1, 2), s.lastPackItems().keys)
   }
 
   @Test

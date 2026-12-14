@@ -32,7 +32,8 @@ a { color: var(--brandEnd); }
 }
 .brand { display: inline-flex; align-items: center; gap: 8px; color: inherit; font-weight: 700; font-size: calc(17px * var(--heading-scale, 1)); text-decoration: none; }
 .brand .out { font-size: 12px; opacity: .8; }
-.logo { width: 22px; height: 22px; border-radius: 7px; background: var(--onBrand); opacity: .9; }
+/* Randogeddon's mark, as it is in every theme: the full form (mark.svg) from 28 px on, the small one below */
+.logo { width: 28px; height: 28px; flex: none; display: block; }
 .product { opacity: .85; font-weight: 600; }
 .spacer { flex: 1; }
 .user { display: inline-flex; align-items: center; gap: 8px; }

@@ -48,11 +48,13 @@ interface DashboardTexts {
   fun account(id: String, deleted: Boolean): String
   fun connections(n: Int): String
   /**
-   * The tooltips of the players' pills (an icon and a number each): a person's slots done of all, locked, play time;
-   * progression received and sent; the checks available now; deaths and traps it passed on (DeathLink, TrapLink).
+   * The tooltips of the players' pills (an icon and a number each): a person's slots done of all, locked, finishable,
+   * play time; progression received and sent; the checks available now; deaths and traps it passed on (DeathLink,
+   * TrapLink).
    */
   val tipDone: String
   val tipLocked: String
+  val tipFinishable: String
   val tipPlayed: String
   val tipReceived: String
   val tipSent: String
@@ -68,12 +70,36 @@ interface DashboardTexts {
   val availableTip: String
   val availableLastKnown: String
   /**
+   * The same pill where the count comes from the slot's tracker pack (PopTracker runs for it; the map mark at the
+   * number): its tooltip while PopTracker reports, the last known count while it doesn't, and for several slots
+   * together of which at least one is counted so.
+   */
+  val availablePackTip: String
+  val availablePackLastKnown: String
+  val availablePackSome: String
+  /**
+   * The slot panel's switch of which logic counts its available checks, where both know them (the tracker pack's and
+   * the session's): its label, its two ways, and its tip.
+   */
+  val availableBy: String
+  val availableByPack: String
+  val availableByOurs: String
+  val availableByTip: String
+  /**
+   * A slot whose goal is in reach with what it has now (its logic says so), as a pill before its state: its tooltip, and
+   * while the logic doesn't run.
+   */
+  val finishableTip: String
+  val finishableLastKnown: String
+  /**
    * A slot whose logic couldn't be rebuilt exactly as its seed was made (its numbers are still shown): the available
    * pill's tip, and the banner above its checks and its map in its panel; [reason]: the logic's own words (for several
    * slots, one line each, by name).
    */
   /** A blank [reason] (for whoever may not read it) leaves out the logic's words. */
   fun availableMismatch(reason: String): String
+  /** As [availableMismatch] for a count from the slot's tracker pack: only the checks it has no place for may be wrong. */
+  fun availableMismatchPack(reason: String): String
   fun mismatchBanner(reason: String): String
   /** The session's logic in the top panel: its name, and its state as the tooltip. */
   val logic: String
@@ -93,6 +119,8 @@ interface DashboardTexts {
   fun keyHinted(where: String): String
   /** Where a hinted key is: `Crossroads (in Bob-HK)`. */
   fun hintPlace(location: String, slot: String): String
+  /** Where a key hinted by its slot alone is: `somewhere in Bob-HK's world`. */
+  fun hintWorld(slot: String): String
   fun waitingForKey(key: String): String
   fun points(n: Int): String
   val hintsFree: String
@@ -162,6 +190,8 @@ interface FeedTexts {
   /** `{sender} found the key: {slot} is unlocked!` */
   val unlocked: String
   val aSlot: String
+  /** `{item} for {receiver}, handed out for the key to {slot}`: what a Lockageddon key hands out when it is found. */
+  val handedOut: String
   val hint: String
   /** `{receiver}'s {item} is at {location} in {finder}`. */
   val hintLine: String
@@ -258,6 +288,7 @@ internal object EnglishDashboard : DashboardTexts {
   override fun connections(n: Int) = "$n connections"
   override val tipDone = "Done"
   override val tipLocked = "Locked"
+  override val tipFinishable = "Finishable"
   override val tipPlayed = "Played"
   override val tipReceived = "Received"
   override val tipSent = "Sent"
@@ -277,9 +308,29 @@ internal object EnglishDashboard : DashboardTexts {
   override val availableTip = "Available"
   override val availableLastKnown =
     "Available, the last known count: the logic isn't running. It starts with the game server; the counts come once it runs completely."
+  override val availablePackTip =
+    "Available, by the tracker pack's logic (PopTracker). The checks the pack has no place for are counted by Randogeddon's logic."
+  override val availablePackLastKnown =
+    "Available, the last known count by the tracker pack's logic: PopTracker runs only while the game server does."
+  override val availablePackSome =
+    "Available, together: some of these slots are counted by their tracker pack's logic (PopTracker), which runs only " +
+      "while the game server does."
+  override val availableBy = "Available by"
+  override val availableByPack = "Pack"
+  override val availableByOurs = "Ours"
+  override val availableByTip =
+    "Which logic counts this slot's available checks: its tracker pack's own (PopTracker) or the session's. " +
+      "For everyone who sees this slot."
+  override val finishableTip = "Finishable: its goal is in reach with what it has now"
+  override val finishableLastKnown =
+    "Finishable, as last known: the logic isn't running. It starts with the game server; this is told anew once it runs completely."
   override fun availableMismatch(reason: String) =
     "Available, but this count and the map may be wrong: the logic couldn't rebuild this world exactly as the seed " +
       "was made." + (if (reason.isBlank()) "" else "\nThe logic says: $reason")
+  override fun availableMismatchPack(reason: String) =
+    "Available, but this count and the map may be wrong: the logic couldn't rebuild this world exactly as the seed " +
+      "was made. This count comes from the tracker pack's logic: only the checks the pack has no place for may be wrong." +
+      (if (reason.isBlank()) "" else "\nThe logic says: $reason")
   override fun mismatchBanner(reason: String) =
     "The available checks and the map of this slot may be wrong: the logic couldn't rebuild this world exactly as " +
       "the seed was made." + (if (reason.isBlank()) "" else " The logic says: $reason")
@@ -306,6 +357,7 @@ internal object EnglishDashboard : DashboardTexts {
   override val byServer = "unlocked by the server"
   override fun keyHinted(where: String) = "Locked · key hinted: $where"
   override fun hintPlace(location: String, slot: String) = "$location (in $slot)"
+  override fun hintWorld(slot: String) = "somewhere in $slot's world"
   override fun waitingForKey(key: String) = "Locked · waiting for $key"
   override fun points(n: Int) = "$n pts"
   override val hintsFree = "free hints"
@@ -386,6 +438,7 @@ internal object GermanDashboard : DashboardTexts {
   override fun connections(n: Int) = "$n Verbindungen"
   override val tipDone = "Fertig"
   override val tipLocked = "Gesperrt"
+  override val tipFinishable = "Abschließbar"
   override val tipPlayed = "Gespielt"
   override val tipReceived = "Erhalten"
   override val tipSent = "Gesendet"
@@ -405,9 +458,29 @@ internal object GermanDashboard : DashboardTexts {
   override val availableTip = "Verfügbar"
   override val availableLastKnown =
     "Verfügbar, die zuletzt bekannte Zahl: Die Logik läuft nicht. Sie startet mit dem Spielserver; die Zahlen kommen, sobald sie vollständig läuft."
+  override val availablePackTip =
+    "Verfügbar, nach der Logik des Tracker-Packs (PopTracker). Die Checks, für die das Pack keinen Platz hat, zählt Randogeddons Logik."
+  override val availablePackLastKnown =
+    "Verfügbar, die zuletzt bekannte Zahl nach der Logik des Tracker-Packs: PopTracker läuft nur, solange der Spielserver läuft."
+  override val availablePackSome =
+    "Verfügbar, zusammen: Einige dieser Slots werden nach der Logik ihres Tracker-Packs gezählt (PopTracker), die nur " +
+      "läuft, solange der Spielserver läuft."
+  override val availableBy = "Verfügbar nach"
+  override val availableByPack = "Pack"
+  override val availableByOurs = "Unsere"
+  override val availableByTip =
+    "Welche Logik die verfügbaren Checks dieses Slots zählt: die eigene seines Tracker-Packs (PopTracker) oder die der " +
+      "Session. Für alle, die diesen Slot sehen."
+  override val finishableTip = "Abschließbar: Sein Ziel ist mit dem erreichbar, was er jetzt hat"
+  override val finishableLastKnown =
+    "Abschließbar, zuletzt bekannt: Die Logik läuft nicht. Sie startet mit dem Spielserver; das wird neu gesagt, sobald sie vollständig läuft."
   override fun availableMismatch(reason: String) =
     "Verfügbar, aber diese Zahl und die Karte können falsch sein: Die Logik konnte diese Welt nicht genau so " +
       "nachbauen, wie der Seed erstellt wurde." + (if (reason.isBlank()) "" else "\nDie Logik sagt: $reason")
+  override fun availableMismatchPack(reason: String) =
+    "Verfügbar, aber diese Zahl und die Karte können falsch sein: Die Logik konnte diese Welt nicht genau so " +
+      "nachbauen, wie der Seed erstellt wurde. Diese Zahl kommt von der Logik des Tracker-Packs: Nur die Checks, für " +
+      "die das Pack keinen Platz hat, können falsch sein." + (if (reason.isBlank()) "" else "\nDie Logik sagt: $reason")
   override fun mismatchBanner(reason: String) =
     "Die verfügbaren Checks und die Karte dieses Slots können falsch sein: Die Logik konnte diese Welt nicht genau " +
       "so nachbauen, wie der Seed erstellt wurde." + (if (reason.isBlank()) "" else " Die Logik sagt: $reason")
@@ -434,6 +507,7 @@ internal object GermanDashboard : DashboardTexts {
   override val byServer = "vom Server entsperrt"
   override fun keyHinted(where: String) = "Gesperrt · Schlüssel-Hinweis: $where"
   override fun hintPlace(location: String, slot: String) = "$location (in $slot)"
+  override fun hintWorld(slot: String) = "irgendwo in der Welt von $slot"
   override fun waitingForKey(key: String) = "Gesperrt · wartet auf $key"
   override fun points(n: Int) = "$n Pkt."
   override val hintsFree = "Hinweise gratis"
@@ -491,6 +565,7 @@ internal object EnglishFeed : FeedTexts {
   override val cheat = "Cheat: "
   override val unlocked = "{sender} found the key: {slot} is unlocked!"
   override val aSlot = "a slot"
+  override val handedOut = "{item} for {receiver}, handed out for the key to {slot}"
   override val hint = "Hint: "
   override val hintLine = "{receiver}'s {item} is at {location} in {finder}"
   override val hintSomewhereLine = "{receiver}'s {item} is somewhere in {finder}'s world"
@@ -537,6 +612,7 @@ internal object GermanFeed : FeedTexts {
   override val cheat = "Cheat: "
   override val unlocked = "{sender} hat den Schlüssel gefunden: {slot} ist entsperrt!"
   override val aSlot = "ein Slot"
+  override val handedOut = "{item} für {receiver}, herausgegeben für den Schlüssel zu {slot}"
   override val hint = "Hinweis: "
   override val hintLine = "{item} von {receiver} liegt bei {location} in {finder}"
   override val hintSomewhereLine = "{item} von {receiver} liegt irgendwo in der Welt von {finder}"

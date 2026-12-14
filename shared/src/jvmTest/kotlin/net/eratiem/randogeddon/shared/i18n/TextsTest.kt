@@ -108,7 +108,10 @@ class TextsTest {
   fun `a logic warning without its reason leaves the logic's words out`() {
     for (language in Language.entries) {
       val dashboard = texts(language).dashboard
-      for (text in listOf(dashboard.availableMismatch(""), dashboard.mismatchBanner(""), dashboard.availableMismatch(" "))) {
+      for (text in listOf(
+        dashboard.availableMismatch(""), dashboard.mismatchBanner(""), dashboard.availableMismatch(" "),
+        dashboard.availableMismatchPack(""), dashboard.availableMismatchPack(" "),
+      )) {
         assertTrue(text.isNotBlank(), "${language.label}: $text")
         assertTrue("The logic says" !in text && "Die Logik sagt" !in text, "${language.label}: $text")
         assertTrue(!text.endsWith(":") && !text.endsWith(": ") && !text.endsWith("\n"), "${language.label}: $text")
@@ -116,6 +119,26 @@ class TextsTest {
       // With one, it is there
       assertTrue(dashboard.mismatchBanner("Chest B").endsWith("Chest B"), language.label)
       assertTrue(dashboard.availableMismatch("Chest B").endsWith("Chest B"), language.label)
+      assertTrue(dashboard.availableMismatchPack("Chest B").endsWith("Chest B"), language.label)
+      // The pack's variant says all the plain one says, and more
+      assertTrue(dashboard.availableMismatchPack("").startsWith(dashboard.availableMismatch("")), language.label)
+      assertTrue(dashboard.availableMismatchPack("").length > dashboard.availableMismatch("").length, language.label)
+    }
+  }
+
+  @Test
+  fun `a pack's item grid names only the layouts with cells, and a count without a most has none`() {
+    for (language in Language.entries) {
+      val texts = texts(language)
+      val both = texts.trackerPacks.itemGrid(12, 34)
+      val compact = texts.trackerPacks.itemGrid(12, 0)
+      val all = texts.trackerPacks.itemGrid(0, 34)
+      assertTrue("12" in both && "34" in both, "${language.label}: $both")
+      assertTrue("12" in compact && "0" !in compact, "${language.label}: $compact")
+      assertTrue("34" in all && "0" !in all, "${language.label}: $all")
+      assertTrue(compact.length < both.length && all.length < both.length, language.label)
+      assertEquals("7", texts.dialogs.itemCount(7, -1), language.label)
+      assertTrue(texts.dialogs.itemCount(7, 9).let { "7" in it && "9" in it }, language.label)
     }
   }
 

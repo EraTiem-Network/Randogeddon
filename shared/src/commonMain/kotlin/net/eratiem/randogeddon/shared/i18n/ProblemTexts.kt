@@ -138,6 +138,8 @@ internal object EnglishProblems : ProblemTexts {
       RANDOM_MAX_OPEN -> "With ${a("slots")} slots, at most ${a("max")} can start open for random locks"
       MIXED_RANGE -> "With ${a("sure")} slots open for sure and ${a("chance")} left to chance, between ${a("least")} and " +
         "${a("most")} can start open"
+      SYNC_LOCK_ALONE -> "SyncLock ${a("n")} has only one slot: a SyncLock needs at least two, or none"
+      KEYS_RANGE -> "${a("least")} to ${a("most")} keys isn't possible: between 1 and ${a("max")}, the least not above the most"
       GENERATION_FAILED -> "Generation failed. Perhaps a game isn't supported by this Archipelago release, or a YAML has an " +
         "option it doesn't know. Generate.py said:"
       GENERATION_SUSPECTS -> "Generation failed, possibly because of:\n${a("suspects")}\n\nGenerate.py said:"
@@ -155,6 +157,13 @@ internal object EnglishProblems : ProblemTexts {
       NO_UNHINTED_COPY -> "Every ${a("value")} of ${a("slot")} is checked or hinted already"
       ALREADY_HINTED -> "${a("value")} in ${a("slot")} is hinted already"
       SERVER_NOT_RUNNING -> "The game server isn't running"
+      LOGIC_NOT_RUNNING -> "The session's logic isn't running: it runs while the game server is awake"
+      LOGIC_NO_ANSWER -> "The session's logic gave no answer for this check: its slot's world may not fit the seed, or the " +
+        "logic stopped meanwhile"
+      BLOCKED_FULL_BUSY -> "A full lookup of this session is still being worked out: try again when it is done"
+      CHEAT_PICKS_ACTION -> "Several at once only for items and locations, not: ${action(EnglishCheats, a("action"))}"
+      TOO_MANY_PICKS -> "At most ${a("max")} items or locations in one cheat"
+      CHEAT_COPIES -> "${a("value")}: between 1 and ${a("max")} copies at once"
       ALREADY_FINISHED -> "${a("id")} is finished already"
       NOT_FINISHED -> "${a("id")} isn't finished"
       COMPLETED_NO_REOPEN -> "${a("id")} was completed (100 %); a completed session can't be reopened"
@@ -184,6 +193,13 @@ internal object EnglishProblems : ProblemTexts {
       GENERATION_TOO_LONG -> "Generating took longer than ${a("minutes")} minutes and was stopped (a big multiworld fills " +
         "on one core): try again with fewer slots, or ask an Administrator for more time (GENERATION_MINUTES)."
       APWORLD_TOO_LARGE -> "Larger than 64 MB"
+      TRACKER_PACK_TOO_LARGE -> "Larger than 64 MB"
+      NO_TRACKER_PACK -> "No tracker pack for this"
+      GAME_ICON_TOO_LARGE -> "Larger than 4 MB"
+      NO_GAME_ICON -> "No icon for this game"
+      GATEWAY_TOO_OLD -> "The gateway (${a("gateway")}) doesn't have this yet: it is older than the tracker (${a("tracker")}). " +
+        "Deploy the gateway's image of the tracker's version."
+      GAME_ICONS_FAILED -> "The game icons failed: see the tracker's and the gateway's logs"
       CREATING_ALREADY -> "You are creating a session already: wait until it is generated, or cancel it"
       TOO_MANY_YAMLS -> "At most ${a("max")} YAML files for one session"
       TOO_MANY_SLOTS -> "At most ${a("max")} slots in one session"
@@ -206,8 +222,8 @@ internal object EnglishProblems : ProblemTexts {
       YAML_NO_NAME -> "${a("file")}: no name"
       YAML_NAME_CHARACTERS -> "${a("file")}: a slot's name can't be . or .., nor have line breaks or control characters"
       YAML_NO_GAME -> "${a("file")}: no game for ${a("name")}"
-      YAML_WORLD_LOCKS -> "${a("file")}: ${a("name")} is or could become a World Locks slot (its game, or a trigger " +
-        "of it, names World Locks); tick \"starts locked\" instead"
+      YAML_WORLD_LOCKS -> "${a("file")}: ${a("name")} is or could become a World Locks or Lockageddon slot (its game, or a " +
+        "trigger of it, names one of them); tick \"starts locked\" instead"
       YAML_DUPLICATE -> "${a("n")} slots are called ${a("name")} (${a("files")}); names must be unique"
       NO_APWORLD -> "No APWorld for ${a("game")} in Archipelago ${a("version")}: upload it under APWorlds"
       YAML_NAME_TOO_LONG -> "${a("file")}: the name ${a("name")} is longer than ${a("max")} characters; Archipelago " +
@@ -215,8 +231,8 @@ internal object EnglishProblems : ProblemTexts {
       YAML_NAME_PLACEHOLDER -> "${a("file")}: the name ${a("name")} has a brace, %%, %player% or %number%; " +
         "Archipelago reads braces as placeholders (such as {player} or {number}) and fails on a lone one, and fills " +
         "in the others, so the slot would no longer be found by its name. Write the name out in full without them"
-      YAML_LOCKS_SLOT -> "${a("file")}: the name ${a("name")} is the locks' slot's: a session with locks has a World " +
-        "Locks slot of that name, and Archipelago takes each name once (whatever its case). Rename the slot"
+      YAML_LOCKS_SLOT -> "${a("file")}: the name ${a("name")} is the locks' slot's: a session with locks has a Lockageddon " +
+        "slot (World Locks' was Locks), and Archipelago takes each name once (whatever its case). Rename the slot"
     }
   }
 }
@@ -331,6 +347,8 @@ internal object GermanProblems : ProblemTexts {
       RANDOM_MAX_OPEN -> "Bei ${a("slots")} Slots können mit zufälligen Sperren höchstens ${a("max")} offen starten"
       MIXED_RANGE -> "Mit ${a("sure")} sicher offenen Slots und ${a("chance")} dem Zufall überlassenen können zwischen " +
         "${a("least")} und ${a("most")} offen starten"
+      SYNC_LOCK_ALONE -> "SyncLock ${a("n")} hat nur einen Slot: Eine SyncLock braucht mindestens zwei oder keinen"
+      KEYS_RANGE -> "${a("least")} bis ${a("most")} Schlüssel gehen nicht: zwischen 1 und ${a("max")}, der kleinste nicht über dem größten"
       GENERATION_FAILED -> "Das Generieren ist fehlgeschlagen. Vielleicht unterstützt dieses Archipelago-Release ein Spiel " +
         "nicht, oder eine YAML hat eine Option, die es nicht kennt. Generate.py sagte:"
       GENERATION_SUSPECTS -> "Das Generieren ist fehlgeschlagen, möglicherweise wegen:\n${a("suspects")}\n\nGenerate.py sagte:"
@@ -348,6 +366,14 @@ internal object GermanProblems : ProblemTexts {
       NO_UNHINTED_COPY -> "Jedes ${a("value")} von ${a("slot")} ist schon gecheckt oder als Hinweis bekannt"
       ALREADY_HINTED -> "Zu ${a("value")} in ${a("slot")} gibt es schon einen Hinweis"
       SERVER_NOT_RUNNING -> "Der Spielserver läuft nicht"
+      LOGIC_NOT_RUNNING -> "Die Logik der Session läuft nicht: Sie läuft, solange der Spielserver wach ist"
+      LOGIC_NO_ANSWER -> "Die Logik der Session hat für diesen Check keine Antwort gegeben: Die Welt seines Slots passt " +
+        "vielleicht nicht zum Seed, oder die Logik hat inzwischen angehalten"
+      BLOCKED_FULL_BUSY -> "Eine vollständige Abfrage dieser Session wird noch ausgearbeitet: Versuch es noch einmal, " +
+        "wenn sie fertig ist"
+      CHEAT_PICKS_ACTION -> "Mehrere auf einmal nur für Items und Orte, nicht: ${action(GermanCheats, a("action"))}"
+      TOO_MANY_PICKS -> "Höchstens ${a("max")} Items oder Orte in einem Cheat"
+      CHEAT_COPIES -> "${a("value")}: zwischen 1 und ${a("max")} Stück auf einmal"
       ALREADY_FINISHED -> "${a("id")} ist schon beendet"
       NOT_FINISHED -> "${a("id")} ist nicht beendet"
       COMPLETED_NO_REOPEN -> "${a("id")} war komplett (100 %); eine komplette Session kann nicht wieder geöffnet werden"
@@ -378,6 +404,13 @@ internal object GermanProblems : ProblemTexts {
         "Multiworld wird auf einem Kern gefüllt): Versuche es mit weniger Slots, oder bitte einen Administrator um mehr " +
         "Zeit (GENERATION_MINUTES)."
       APWORLD_TOO_LARGE -> "Größer als 64 MB"
+      TRACKER_PACK_TOO_LARGE -> "Größer als 64 MB"
+      NO_TRACKER_PACK -> "Kein Tracker-Pack dafür"
+      GAME_ICON_TOO_LARGE -> "Größer als 4 MB"
+      NO_GAME_ICON -> "Kein Symbol für dieses Spiel"
+      GATEWAY_TOO_OLD -> "Das Gateway (${a("gateway")}) kann das noch nicht: es ist älter als der Tracker (${a("tracker")}). " +
+        "Das Image des Gateways in der Version des Trackers bereitstellen."
+      GAME_ICONS_FAILED -> "Die Spielsymbole sind fehlgeschlagen: siehe die Logs des Trackers und des Gateways"
       CREATING_ALREADY -> "Du erstellst gerade schon eine Session: Warte, bis sie generiert ist, oder brich sie ab"
       TOO_MANY_YAMLS -> "Höchstens ${a("max")} YAML-Dateien für eine Session"
       TOO_MANY_SLOTS -> "Höchstens ${a("max")} Slots in einer Session"
@@ -400,8 +433,8 @@ internal object GermanProblems : ProblemTexts {
       YAML_NO_NAME -> "${a("file")}: kein Name"
       YAML_NAME_CHARACTERS -> "${a("file")}: Der Name eines Slots kann nicht . oder .. sein und keine Zeilenumbrüche oder Steuerzeichen enthalten"
       YAML_NO_GAME -> "${a("file")}: kein Spiel für ${a("name")}"
-      YAML_WORLD_LOCKS -> "${a("file")}: ${a("name")} ist ein World-Locks-Slot oder könnte einer werden (sein Spiel " +
-        "oder einer seiner Trigger nennt World Locks); hake stattdessen \"startet gesperrt\" an"
+      YAML_WORLD_LOCKS -> "${a("file")}: ${a("name")} ist ein World-Locks- oder Lockageddon-Slot oder könnte einer werden " +
+        "(sein Spiel oder einer seiner Trigger nennt eines von beiden); hake stattdessen \"startet gesperrt\" an"
       YAML_DUPLICATE -> "${a("n")} Slots heißen ${a("name")} (${a("files")}); Namen müssen eindeutig sein"
       NO_APWORLD -> "Keine APWorld für ${a("game")} in Archipelago ${a("version")}: Lade sie unter APWorlds hoch"
       YAML_NAME_TOO_LONG -> "${a("file")}: Der Name ${a("name")} ist länger als ${a("max")} Zeichen; Archipelago würde " +
@@ -411,7 +444,7 @@ internal object GermanProblems : ProblemTexts {
         "einer einzelnen, und es füllt die anderen aus, sodass der Slot unter seinem Namen nicht mehr zu finden wäre. " +
         "Schreib den Namen ohne sie voll aus"
       YAML_LOCKS_SLOT -> "${a("file")}: Der Name ${a("name")} ist der des Locks-Slots: Eine Session mit Sperren hat " +
-        "einen World-Locks-Slot dieses Namens, und Archipelago nimmt jeden Namen nur einmal (egal in welcher " +
+        "einen Lockageddon-Slot (der von World Locks hieß Locks), und Archipelago nimmt jeden Namen nur einmal (egal in welcher " +
         "Schreibweise). Benenne den Slot um"
     }
   }

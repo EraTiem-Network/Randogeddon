@@ -107,12 +107,15 @@ class SlotPasswordCache(
   }
 }
 
+/** A slot of a room.json: its number, name and game (type 1: a player's; groups have other types). */
+data class RoomSlot(val slot: Int, val name: String, val game: String, val type: Int)
+
 /**
  * A session's room.json (written before each start), parsed again only when it changed (its modification time or
- * size): its seed's name and the slot a tracker connects as.
+ * size): its seed's name, the slot a tracker connects as, and its slots.
  */
 class RoomJson(val path: Path) {
-  private class Parsed(val key: Pair<FileTime, Long>, val seedName: String?, val firstSlot: String?)
+  private class Parsed(val key: Pair<FileTime, Long>, val seedName: String?, val firstSlot: String?, val slots: List<RoomSlot>)
 
   @Volatile
   private var parsed: Parsed? = null
@@ -123,6 +126,9 @@ class RoomJson(val path: Path) {
   /** The first player's slot: the gateway's listener connects as it. */
   fun firstSlot(): String? = read()?.firstSlot
 
+  /** The player's slot of number [number] (type 1); `null`: none such, or no room.json. */
+  fun slot(number: Int): RoomSlot? = read()?.slots?.firstOrNull { it.slot == number && it.type == 1 }
+
   /** Its session's directory is Archipelago's user's to write too: only a regular file is read, never a link's target. */
   private fun read(): Parsed? {
     val folder = SharedFolder(path.toAbsolutePath().parent)
@@ -130,7 +136,7 @@ class RoomJson(val path: Path) {
     val key = attributes.lastModifiedTime() to attributes.size()
     parsed?.takeIf { it.key == key }?.let { return it }
     val room = runCatching { Json.parseToJsonElement(folder.readText(path.name, MAX_ANSWER_FILE)) as JsonObject }.getOrNull()
-    return Parsed(key, room?.let(::seedNameIn), room?.let(::firstSlotOf)).also { parsed = it }
+    return Parsed(key, room?.let(::seedNameIn), room?.let(::firstSlotOf), room?.let(::slotsOf).orEmpty()).also { parsed = it }
   }
 }
 
@@ -142,6 +148,16 @@ fun readSeedName(roomJson: Path): String? = runCatching {
 }.getOrNull()
 
 private fun seedNameIn(room: JsonObject): String? = (room["seed_name"] as? JsonPrimitive)?.content
+
+/** The slots of a room.json (one without a number, a name or a game left out). */
+internal fun slotsOf(room: JsonObject): List<RoomSlot> = (room["slots"] as? JsonArray).orEmpty().mapNotNull { entry ->
+  val slot = entry as? JsonObject ?: return@mapNotNull null
+  fun text(key: String) = (slot[key] as? JsonPrimitive)?.content
+  RoomSlot(
+    text("slot")?.toIntOrNull() ?: return@mapNotNull null, text("name") ?: return@mapNotNull null,
+    text("game") ?: return@mapNotNull null, text("type")?.toIntOrNull() ?: 1,
+  )
+}
 
 /** The first player's slot (type 1, the lowest number) of a room.json. */
 internal fun firstSlotOf(room: JsonObject): String? = runCatching {

@@ -1,5 +1,9 @@
 package net.eratiem.randogeddon.webapp.dashboard
 
+import androidx.compose.foundation.lazy.rememberLazyListState
+import net.eratiem.randogeddon.webapp.ui.RangeAnswer
+import net.eratiem.randogeddon.webapp.ui.WindowedColumnIndexed
+import net.eratiem.randogeddon.webapp.ui.WindowedRows
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -47,7 +51,6 @@ import net.eratiem.randogeddon.webapp.ui.FilterField
 import net.eratiem.randogeddon.webapp.ui.Icon
 import net.eratiem.randogeddon.webapp.ui.IconButton
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
-import net.eratiem.randogeddon.webapp.ui.PagerRow
 import net.eratiem.randogeddon.webapp.ui.Section
 import net.eratiem.randogeddon.webapp.ui.Selectable
 import net.eratiem.randogeddon.webapp.ui.Txt
@@ -73,25 +76,26 @@ internal fun findings(text: String, query: String): List<Int> {
 }
 
 /**
- * The whole log, monospace, [PAGE] lines at a time (a big seed's log is too long for a browser to show at once):
- * the arrows under it go to the lines before and after. The search asks the server (a moment after the last key,
+ * The whole log, monospace, as a windowed list loaded [PAGE] lines at a time (a big seed's log is too long for a
+ * browser to show at once). The search asks the server (a moment after the last key,
  * and the server spaces searches out): it counts the lines found, and the arrows beside it, or Enter and
- * Shift+Enter, jump from one to the next, to whichever page it is on. What is found is marked on the page shown.
+ * Shift+Enter, jump from one to the next, wherever it is in the log. What is found is marked.
  */
 @Composable
 internal fun FullLog(id: String, total: Int, narrow: Boolean, title: String, subtitle: String) {
   val p = LocalPalette.current
   val t = LocalTexts.current
-  // The page shown: its first line's number and its lines; null while the first one loads
-  var page by remember(id) { mutableStateOf<SpoilerLines?>(null) }
-  var wanted by remember(id) { mutableStateOf(0) }
+  // The log's lines as a windowed list, by ranges from the server
   var problem by remember(id) { mutableStateOf<String?>(null) }
-  LaunchedEffect(id, wanted) {
-    when (val answer = call("GET", "api/sessions/${id.pathSegment()}/spoiler/log?from=$wanted&count=$PAGE", null, SpoilerLines.serializer())) {
-      is Answer.Ok -> { page = answer.value; problem = null }
-      is Answer.Failed -> problem = answer.message
+  val rows = remember(id) {
+    WindowedRows(PAGE) { from, count ->
+      when (val answer = call("GET", "api/sessions/${id.pathSegment()}/spoiler/log?from=$from&count=$count", null, SpoilerLines.serializer())) {
+        is Answer.Ok -> { problem = null; RangeAnswer(answer.value.total, answer.value.from, answer.value.lines) }
+        is Answer.Failed -> { problem = answer.message; null }
+      }
     }
   }
+  val list = rememberLazyListState()
 
   var query by remember(id) { mutableStateOf("") }
   val q = query.trim()
@@ -116,7 +120,7 @@ internal fun FullLog(id: String, total: Int, narrow: Boolean, title: String, sub
       is Answer.Ok -> {
         found = answer.value
         // The first finding from the page shown on, so the search doesn't jump back to the top
-        current = answer.value.lines.indexOfFirst { it >= (page?.from ?: 0) }.coerceAtLeast(0)
+        current = answer.value.lines.indexOfFirst { it >= list.firstVisibleItemIndex }.coerceAtLeast(0)
       }
       is Answer.Failed -> searchProblem = answer.message
     }
@@ -124,52 +128,13 @@ internal fun FullLog(id: String, total: Int, narrow: Boolean, title: String, sub
   }
   val lines = found?.lines.orEmpty()
   val currentLine = lines.getOrNull(current)
-  // The page with the current finding
-  LaunchedEffect(currentLine) { currentLine?.let { wanted = it - it % PAGE } }
+  // The current finding a couple of lines below the top
+  LaunchedEffect(currentLine) { currentLine?.let { list.scrollToItem((it - 2).coerceAtLeast(0)) } }
   fun step(by: Int) {
     if (lines.isNotEmpty()) current = (current + by).mod(lines.size)
   }
-
-  val shown = page
-  val text = remember(shown) { shown?.lines?.joinToString("\n").orEmpty() }
-  // Where each of the page's lines starts in its text
-  val starts = remember(shown) {
-    val out = IntArray(shown?.lines?.size ?: 0)
-    var at = 0
-    shown?.lines?.forEachIndexed { i, line -> out[i] = at; at += line.length + 1 }
-    out
-  }
   val mark = p.warn.copy(alpha = 0.35f)
   val currentMark = p.accent.copy(alpha = 0.55f)
-  // The current finding's line on this page, if it is on it
-  val currentOnPage = currentLine?.let { it - (shown?.from ?: 0) }?.takeIf { it in starts.indices }
-  val marked = remember(text, q, found, currentOnPage, mark, currentMark) {
-    buildAnnotatedString {
-      append(text)
-      if (found != null) {
-        val from = currentOnPage?.let { starts[it] }
-        val to = currentOnPage?.let { starts.getOrNull(it + 1) ?: (text.length + 1) }
-        findings(text, q).forEach { start ->
-          val inCurrent = from != null && to != null && start >= from && start < to
-          addStyle(SpanStyle(background = if (inCurrent) currentMark else mark), start, start + q.length)
-        }
-      }
-    }
-  }
-  val scroll = rememberScrollState()
-  var layout by remember { mutableStateOf<TextLayoutResult?>(null) }
-  val density = LocalDensity.current
-  // The current finding a few lines below the top of the box; a page turned by hand starts at its top
-  LaunchedEffect(shown, currentOnPage, layout) {
-    val l = layout ?: return@LaunchedEffect
-    val at = currentOnPage?.let { starts[it] }
-    if (at == null || at > l.layoutInput.text.length) {
-      if (currentLine == null) scroll.scrollTo(0)
-      return@LaunchedEffect
-    }
-    val top = l.getLineTop(l.getLineForOffset(at)) - with(density) { 48.dp.toPx() }
-    scroll.animateScrollTo(top.toInt().coerceAtLeast(0))
-  }
 
   val search: @Composable (Modifier) -> Unit = { modifier ->
     Row(modifier, verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -208,28 +173,21 @@ internal fun FullLog(id: String, total: Int, narrow: Boolean, title: String, sub
     if (narrow) search(Modifier.fillMaxWidth())
     problem?.let { Txt(it, size = 12.5.sp, color = p.trap) }
     Column(Modifier.fillMaxWidth().card(p)) {
-      Box(Modifier.fillMaxWidth().heightIn(max = 560.dp)) {
-        Selectable {
-          Column(Modifier.fillMaxWidth().scrolling(scroll).padding(12.dp)) {
-            if (shown == null && problem == null) Txt(t.dialogs.loading, size = 12.5.sp, color = p.muted)
-            BasicText(
-              marked, style = TextStyle(color = p.text, fontSize = 12.sp, fontFamily = FontFamily.Monospace),
-              onTextLayout = { layout = it },
-            )
+      Selectable {
+        WindowedColumnIndexed(
+          rows, Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), maxHeight = 560.dp, state = list,
+          empty = { Txt(t.spoiler.none, size = 12.5.sp, color = p.muted, modifier = Modifier.padding(6.dp)) },
+        ) { index, line ->
+          val marked = remember(line, q, found != null, index == currentLine, mark, currentMark) {
+            buildAnnotatedString {
+              append(line)
+              if (found != null) findings(line, q).forEach { start ->
+                addStyle(SpanStyle(background = if (index == currentLine) currentMark else mark), start, start + q.length)
+              }
+            }
           }
+          BasicText(marked, style = TextStyle(color = p.text, fontSize = 12.sp, fontFamily = FontFamily.Monospace))
         }
-      }
-      // Which lines these are, and the pages before and after
-      if (shown != null && total > PAGE) {
-        val from = shown.from
-        val last = shown.from + shown.lines.size
-        Divider()
-        PagerRow(
-          t.spoiler.linesOf(t.number(from + 1), t.number(last), t.number(shown.total)), t.spoiler.earlierLines, t.spoiler.laterLines,
-          onEarlier = if (from > 0) ({ wanted = (from - PAGE).coerceAtLeast(0) }) else null,
-          onLater = if (last < shown.total) ({ wanted = last }) else null,
-          modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-        )
       }
     }
   }

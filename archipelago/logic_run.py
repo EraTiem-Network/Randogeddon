@@ -17,14 +17,34 @@ names it with the first thing that didn't fit, and the log says so.
 
 Then it answers on stdin / stdout, one JSON object a line. Asked:
     {"slots": [{"slot": 3, "items": [<item IDs it received>], "checked": [<its checked location IDs>]}], "maps": [3],
-     "locks": {"slot": 7, "items": [<item IDs the World Locks slot received: the keys found>]}}
+     "locks": {"slot": 7, "items": [<item IDs the World Locks or Lockageddon slot received: the keys found>]}}
 it answers with a line of its own that starts with PREFIX:
     {"available": {"3": [<location IDs>]}, "maps": {"3": {"regions": [...], "links": [[0, 1], ...]}},
-     "regions": {"3": [0, 1, 4]}, "needs": {"3": {"5": [<item IDs>]}}}
+     "regions": {"3": [0, 1, 4]}, "needs": {"3": {"5": [<item IDs>]}}, "finishable": {"3": true}}
 which of the slot's unchecked locations its logic reaches with those items, the keys found and its starting inventory
 (`null`: no answer for that slot), for the slots in "maps" their map (see slot_map), and which of its map's regions it
 reaches (their places in the map; the others are blocked for now), and for each blocked region the items still to come
-of which one alone opens it ("needs": region place -> item IDs; a region without an entry: none or too many alone). Without "locks" (or `null`) no key is collected.
+of which one alone opens it ("needs": region place -> item IDs; a region without an entry: none or too many alone).
+"finishable": whether the slot's goal is reached with the same items (its world's completion condition; not with what
+it could still find in its own world); a slot without an answer, or whose condition fails, has no entry. Without
+"locks" (or `null`) no key is collected.
+Asked with "blocked" beside "slots" (every slot the chain may run through) and "locks":
+    {"slots": [...], "locks": {...}, "blocked": {"slot": 3, "location": 123, "depth": 8, "most": 6, "full": false}}
+it answers with that only: {"blocked": <the check: {"slot", "location", "state", "by", "needs": [{"item", "player",
+"at": [<checks>], "copies"}], "more", "enough", "note", "ref", "again"}>}, what blocks that location of that slot, the
+chain followed through the checks that hold what it waits for (see Blocked; the tracker's BlockedCheck), within
+BLOCKED_SECONDS (`null`: no answer for that slot). A check worked out stands in the answer once with what it waits for
+("ref": its number in the answer); where the chain comes to it again it stands as that only ("again": true, its "state"
+and "ref", nothing it waits for). With "full": true the chain is resolved fully: as deep as BLOCKED_DEPTH, every item
+and every place named and followed ("depth" and "most" count for nothing), within BLOCKED_FULL_SECONDS. The usual
+questions wait while it runs. Each slot's state is built and kept as for a usual question; what is tried on top goes
+into copies only.
+Asked with "blocked_item" in its place, the same asked from an item (where it still lies):
+    {"slots": [...], "locks": {...}, "blocked_item": {"slot": 3, "item": 456, "depth": 8, "most": 6, "full": false}}
+it answers with that only: {"blocked_item": {"item": {"item", "player", "at": [<checks>], "copies"}, "placed": n}}, item
+456 that slot 3 gets as a check's chain names an item it waits for, with the checks that hold a copy of it not found yet
+followed on the same way and with the same limits ("full" too), and how many copies of it the seed places for that slot
+in all (see blocked_item; the tracker's BlockedItemFound; `null`: no answer for that slot).
 Ready: {"ready": true, "slots": [<the slots answered>], "mismatches": {"3": "<what didn't fit>"}}. Everything else it
 prints is its log.
 """
@@ -334,6 +354,26 @@ class Logic:
         self.events = {}
         self.addressed = {}
         self.kept = {}
+        self.places = None
+
+    def placed(self) -> dict:
+        """
+        Where each slot's items lie, listed once (the placements don't change): receiving slot -> item ID -> the
+        locations with an address that hold a copy (an item link's items for each of its slots).
+        """
+        # Depends on (Archipelago 0.6.8): multiworld.groups (group slot -> {"players": ...}), location.item, item.player
+        if self.places is None:
+            groups = getattr(self.multiworld, "groups", None) or {}
+            places = {}
+            for location in self.multiworld.get_locations():
+                item = location.item
+                if location.address is None or item is None or type(item.code) is not int:
+                    continue
+                receivers = groups[item.player].get("players", ()) if item.player in groups else (item.player,)
+                for receiver in receivers:
+                    places.setdefault(int(receiver), {}).setdefault(item.code, []).append(location)
+            self.places = places
+        return self.places
 
     def events_of(self, slot: int) -> list:
         """[slot]'s events (locked items without an address), listed once."""
@@ -368,7 +408,7 @@ class Logic:
 
     def state(self, slot: int, items: list, locks: tuple = None):
         """
-        [slot]'s state with the [items] it received, the keys found ([locks]: the World Locks slot and the item IDs it
+        [slot]'s state with the [items] it received, the keys found ([locks]: the World Locks or Lockageddon slot and the item IDs it
         received, collected through its world, which opens the worlds they lock) and its starting inventory, and its
         events as far as that reaches. Kept for its next question: one with as many of each item and key or more
         collects only what is new.
@@ -392,8 +432,22 @@ class Logic:
         return [location.address for location in self.addressed_of(slot)
                 if location.address not in checked and location.can_reach(state)]
 
+    def finishable(self, slot: int, state):
+        """
+        Whether [state] reaches [slot]'s goal: its world's completion condition, with the items it has now (not with
+        what it could still find). `None`: its condition fails (said once; the slot's other answers stand).
+        """
+        # Depends on (Archipelago 0.6.8): multiworld.completion_condition[player](state), which is what
+        # MultiWorld.has_beaten_game(state, player) evaluates
+        try:
+            return bool(self.multiworld.completion_condition[slot](state))
+        except Exception as error:
+            once(("finishable", slot), f"Slot {slot} ({self.multiworld.player_name[slot]}): whether its goal is in "
+                                       f"reach can't be told: {error!r}")
+            return None
+
     def locks(self, asked: dict):
-        """The keys found of question [asked] (its "locks"): (the World Locks slot, its received item IDs); `None`:
+        """The keys found of question [asked] (its "locks"): (the lock slot, its received item IDs); `None`:
         none asked, or a slot this multiworld hasn't."""
         locks = asked.get("locks")
         if not isinstance(locks, dict) or locks.get("slot") is None:
@@ -516,6 +570,322 @@ def slot_map(multiworld, slot: int) -> dict:
     }
 
 
+# The most one answer of what blocks a check may take (seconds; the usual questions wait while it runs): what isn't
+# worked out by then is said to be so
+BLOCKED_SECONDS = 20
+# The most checks one answer of what blocks a check has (each place in the chain counts, also a check that stands there
+# again): the rest is said to be not worked out, as after its time
+BLOCKED_NODES = 1000
+# The deepest chain followed, whatever is asked (also resolved fully). Python's recursion: node, work and need are three
+# frames a check (five before Python 3.12, where a list comprehension has a frame of its own), some 320 at 64 deep: well
+# within the default limit of 1000 beside what a world's rules use, so the limit is left as it is
+BLOCKED_DEPTH = 64
+# The most one answer resolved fully (a question's "full": as deep as BLOCKED_DEPTH, every item and every place) may
+# take (seconds; the usual questions wait while it runs, the tracker holds its own back meanwhile)
+BLOCKED_FULL_SECONDS = 300
+# The most checks one answer resolved fully has (counted as BLOCKED_NODES). Each check stands in it once with what it
+# waits for and once more as that only for each other place that leads to it: this bounds the answer's size (some 200
+# bytes of JSON a check, about 4 MB, well within the longest line the gateway reads; beyond it come only the places
+# still left in the checks being worked out then, each a check not worked out), and so what the tracker turns into
+# names and the web app walks. How many checks are worked out it bounds only as part of that
+BLOCKED_FULL_NODES = 20000
+
+
+class OutOfTime(Exception):
+    """Raised where an answer of what blocks a check has used up its time."""
+
+
+def blocked_check(slot: int, address: int, state: str, by: str = None, needs: list = (), more: int = 0,
+                  enough: bool = True, note: str = None, ref: int = None, again: bool = False) -> dict:
+    """A check of the chain as the tracker reads it (its BlockedCheck; an item it waits for is a BlockedItem)."""
+    return {"slot": slot, "location": address, "state": state, "by": by, "needs": list(needs), "more": more,
+            "enough": enough, "note": note, "ref": ref, "again": again}
+
+
+def checks_in(node: dict) -> int:
+    """How many checks the chain from [node] has: each place it names, one that stands there again too."""
+    count, left = 0, [node]
+    while left:
+        check = left.pop()
+        count += 1
+        left.extend(at for need in check["needs"] for at in need["at"])
+    return count
+
+
+class Blocked:
+    """
+    What blocks a check (a question's "blocked"): the chain from a check its slot's logic doesn't reach now to what
+    would open it, across the slots. A check is CHECKED (in its slot's "checked"), REACHABLE (its slot's state reaches
+    it), UNKNOWN with NO_LOGIC (no answer for its slot: not built, its locations differ, not among "slots", its rules
+    fail) or else BLOCKED. For a blocked check the candidates are the items still to come that its logic counts: those
+    for its slot (and, with "locks", the lock slot's keys) that lie in a location not checked yet of any slot (a slot
+    not among "slots": none of its locations counts as checked), collected as a received item is (the seed's
+    classification; a key as the lock slot's world makes it), progression only. Each is collected into a copy of the
+    slot's state, its events swept as far as that reaches; the slots' states (built and kept as for a usual question)
+    get nothing of it.
+    - ANY: the candidates that alone (one copy) make it reachable.
+    - If none: with every copy of every candidate it isn't reached: NEVER. Else the candidates without whose copies (all
+      the others' collected) it isn't reached: ALL ("enough": whether they together reach it); none: UNCLEAR.
+    At most "most" items are named (those with a copy in a check its slot reaches now first, then by name; "more": how
+    many aren't), each with how many unchecked locations hold it ("copies") and at most "most" of them ("at", those its
+    slot reaches now first), each followed the same way. A check already above in the chain is UNKNOWN with LOOP. A
+    check worked out stands in the answer once with what it waits for, numbered ("ref", from 1, in the order they are
+    done); where the chain comes to it again (also deeper than "depth") it stands there as that only ("again": its
+    "state" and "ref", nothing it waits for), always after the one in full in the answer's order (each check before
+    the items it waits for, those in order, each with its places in order), so following them never leads round in a
+    circle. A check not worked out yet deeper than "depth" checks is UNKNOWN with DEPTH. After [seconds] (or
+    [most_nodes] checks in the answer, each place counted, one that stands again too) every check not worked out yet is
+    UNKNOWN with TIME. LOOP, DEPTH and TIME have no "ref" and never stand again.
+    Asked with "full": true, it is resolved fully: as deep as BLOCKED_DEPTH, every item named and every place followed
+    ("more" 0), within BLOCKED_FULL_SECONDS and BLOCKED_FULL_NODES; else within BLOCKED_SECONDS and BLOCKED_NODES
+    ([seconds] and [most_nodes] in their place where given).
+    The question is [asked]'s [key]: "blocked" (a check), or "blocked_item" (an item, see blocked_item; its "depth",
+    "most" and "full" alike).
+    """
+
+    def __init__(self, logic: Logic, answered: set, asked: dict, seconds: float = None, most_nodes: int = None,
+                 key: str = "blocked"):
+        question = asked[key]
+        self.logic = logic
+        self.answered = answered
+        self.entries = {int(entry["slot"]): entry for entry in asked.get("slots", [])}
+        self.checked = {slot: {int(address) for address in entry.get("checked", [])}
+                        for slot, entry in self.entries.items()}
+        self.locks = logic.locks(asked)
+        self.lock_slot = self.locks[0] if self.locks else None
+        self.full = bool(question.get("full", False))
+        self.depth = BLOCKED_DEPTH if self.full else min(max(int(question.get("depth", 8)), 1), BLOCKED_DEPTH)
+        # How many items one check names, and how many places of one item are followed; None: all
+        self.most = None if self.full else max(int(question.get("most", 6)), 1)
+        if seconds is None:
+            seconds = BLOCKED_FULL_SECONDS if self.full else BLOCKED_SECONDS
+        self.until = time.monotonic() + seconds
+        # How many more checks the answer may have
+        if most_nodes is None:
+            most_nodes = BLOCKED_FULL_NODES if self.full else BLOCKED_NODES
+        self.left = most_nodes
+        # Each slot's state now with its events collected (their ids); None: no answer for it
+        self.bases = {}
+        self.located = {}
+        self.reached = {}
+        self.made = {}
+        self.candidates_of = {}
+        # The checks worked out: (slot, address) -> its node in full (with its "ref": how many were worked out before
+        # it, and one)
+        self.worked = {}
+
+    def base(self, slot: int):
+        """
+        [slot]'s state now and its events collected (their ids), as a usual question builds and keeps it; `None`: the
+        logic has no answer for it.
+        """
+        if slot not in self.bases:
+            found = None
+            if slot in self.answered and slot in self.entries:
+                try:
+                    state = self.logic.state(slot, self.entries[slot].get("items", []), self.locks)
+                    found = state, set(self.logic.kept[slot].events)
+                except Exception as error:
+                    once(("blocked", slot), f"Slot {slot} ({self.logic.multiworld.player_name[slot]}): what blocks "
+                                            f"its checks can't be told: {error!r}")
+            self.bases[slot] = found
+        return self.bases[slot]
+
+    def location(self, slot: int, address: int):
+        """[slot]'s location [address]; `None`: it has none of that ID."""
+        if slot not in self.located:
+            self.located[slot] = {location.address: location for location in self.logic.addressed_of(slot)}
+        return self.located[slot].get(address)
+
+    def reachable_now(self, location) -> bool:
+        """Whether [location]'s slot reaches it now (not where the logic has no answer for its slot, or its rule
+        fails)."""
+        key = (location.player, location.address)
+        if key not in self.reached:
+            if location.player not in self.bases and time.monotonic() > self.until:
+                return False  # no slot's state is built once the time is up
+            base = self.base(location.player)
+            try:
+                self.reached[key] = base is not None and bool(location.can_reach(base[0]))
+            except Exception:
+                self.reached[key] = False
+        return self.reached[key]
+
+    def item(self, slot: int, receiver: int, code: int):
+        """
+        Item [code] for [receiver] as [slot]'s state collects it: its own with the seed's classification, a key (the
+        lock slot's) as its world makes it; `None`: its world can't make it.
+        """
+        key = (receiver, code, receiver != slot)
+        if key not in self.made:
+            flags = self.logic.flags.get(slot, {}).get(code) if receiver == slot else None
+            try:
+                self.made[key] = make_item(self.logic.multiworld.worlds[receiver], code, flags)
+            except Exception:
+                self.made[key] = None
+        return self.made[key]
+
+    def candidates(self, slot: int) -> dict:
+        """The items still to come that [slot]'s logic counts: (receiving slot, item ID) -> the locations not checked
+        yet that hold a copy."""
+        if slot not in self.candidates_of:
+            found = {}
+            placed = self.logic.placed()
+            receivers = [slot] + ([self.lock_slot] if self.lock_slot not in (None, slot) else [])
+            for receiver in receivers:
+                for code, locations in placed.get(receiver, {}).items():
+                    unchecked = [location for location in locations
+                                 if location.address not in self.checked.get(location.player, ())]
+                    item = self.item(slot, receiver, code) if unchecked else None
+                    if item is not None and getattr(item, "advancement", False):
+                        found[receiver, code] = unchecked
+            self.candidates_of[slot] = found
+        return self.candidates_of[slot]
+
+    def opens(self, slot: int, base: tuple, location, pairs: dict) -> bool:
+        """Whether a copy of [slot]'s state now ([base]) with [pairs] ((receiving slot, item ID) -> how many copies)
+        collected, and its events swept as far as that reaches, reaches [location]."""
+        if time.monotonic() > self.until:
+            raise OutOfTime()
+        state = base[0].copy()
+        for (receiver, code), count in pairs.items():
+            item = self.item(slot, receiver, code)
+            for _ in range(count):
+                state.collect(item, True)
+        settle(state, slot, self.logic.events_of(slot), set(base[1]))
+        return bool(location.can_reach(state))
+
+    def leaf(self, slot: int, address: int, note: str) -> dict:
+        self.left -= 1
+        return blocked_check(slot, address, "UNKNOWN", note=note)
+
+    def node(self, slot: int, address: int, path: tuple = ()) -> dict:
+        """The check [address] of [slot] below the checks [path] in the chain (see Blocked)."""
+        key = (slot, address)
+        if key in path:
+            return self.leaf(slot, address, "LOOP")
+        if key in self.worked:
+            # Worked out before (not above: done): it stands there in full, here as that only, also beyond the depth and
+            # once the time is up
+            self.left -= 1
+            worked = self.worked[key]
+            return blocked_check(slot, address, worked["state"], ref=worked["ref"], again=True)
+        if len(path) >= self.depth:
+            return self.leaf(slot, address, "DEPTH")
+        if self.left <= 0 or time.monotonic() > self.until:
+            return self.leaf(slot, address, "TIME")
+        self.left -= 1
+        try:
+            node = self.work(slot, address, path + (key,))
+        except OutOfTime:
+            # Raised before its items are followed: no check below it was worked out, none stands again for nothing
+            return blocked_check(slot, address, "UNKNOWN", note="TIME")
+        node["ref"] = len(self.worked) + 1
+        self.worked[key] = node
+        return node
+
+    def work(self, slot: int, address: int, path: tuple) -> dict:
+        """The check [address] of [slot] worked out, its chain followed ([path]: the checks above it and itself)."""
+        if address in self.checked.get(slot, ()):
+            return blocked_check(slot, address, "CHECKED")
+        base = self.base(slot)
+        location = self.location(slot, address) if base is not None else None
+        if location is None:
+            return blocked_check(slot, address, "UNKNOWN", note="NO_LOGIC")
+        try:
+            if location.can_reach(base[0]):
+                return blocked_check(slot, address, "REACHABLE")
+            candidates = self.candidates(slot)
+            pairs = sorted(candidates)
+            # The cheap pass first: one state for each candidate, one copy collected
+            by, enough = "ANY", True
+            named = [pair for pair in pairs if self.opens(slot, base, location, {pair: 1})]
+            if not named:
+                every = {pair: len(places) for pair, places in candidates.items()}
+                if not self.opens(slot, base, location, every):
+                    return blocked_check(slot, address, "BLOCKED", by="NEVER")
+                named = [pair for pair in pairs
+                         if not self.opens(slot, base, location, {other: count for other, count in every.items()
+                                                                  if other != pair})]
+                if not named:
+                    return blocked_check(slot, address, "BLOCKED", by="UNCLEAR")
+                by = "ALL"
+                enough = self.opens(slot, base, location, {pair: every[pair] for pair in named})
+        except OutOfTime:
+            raise
+        except Exception as error:
+            once(("blocked", slot, "rules"), f"Slot {slot} ({self.logic.multiworld.player_name[slot]}): what blocks "
+                                             f"its checks can't be told: {error!r}")
+            return blocked_check(slot, address, "UNKNOWN", note="NO_LOGIC")
+        world = self.logic.multiworld.worlds
+
+        def name(pair) -> str:
+            return str(world[pair[0]].item_id_to_name.get(pair[1], ""))
+
+        named.sort(key=lambda pair: (not any(map(self.reachable_now, candidates[pair])), name(pair), pair))
+        # Every one of them where resolved fully (most None)
+        needs = [self.need(receiver, code, candidates[receiver, code], path) for receiver, code in named[:self.most]]
+        return blocked_check(slot, address, "BLOCKED", by=by, needs=needs, more=len(named) - len(needs),
+                             enough=enough)
+
+    def need(self, receiver: int, code: int, places: list, path: tuple) -> dict:
+        """
+        Item [code] of [receiver] in the chain (the tracker's BlockedItem): the locations not checked yet that hold a
+        copy ([places]), "most" of them followed below the checks [path] (those their slot reaches now first; every one
+        where resolved fully), and how many there are.
+        """
+        places = sorted(places, key=lambda place: (not self.reachable_now(place), place.player, place.address))
+        at = [self.node(place.player, place.address, path) for place in places[:self.most]]
+        return {"item": code, "player": receiver, "at": at, "copies": len(places)}
+
+
+def resolved(work: Blocked) -> str:
+    """How [work]'s question was asked, for the log."""
+    return ", resolved fully" if work.full else ""
+
+
+def blocked(logic: Logic, answered: set, asked: dict, seconds: float = None):
+    """The answer to question [asked]'s "blocked" (see Blocked; [seconds]: its time, else by the question); `None`: its
+    slot has no answer (not built, its locations differ)."""
+    question = asked["blocked"]
+    slot = int(question["slot"])
+    if slot not in answered:
+        return None
+    started = time.monotonic()
+    work = Blocked(logic, answered, asked, seconds)
+    found = work.node(slot, int(question["location"]))
+    print(f"What blocks a check of slot {slot}{resolved(work)}: {len(work.worked)} checks worked out, "
+          f"{checks_in(found)} in the answer, in {time.monotonic() - started:.1f} s", flush=True)
+    return found
+
+
+def blocked_item(logic: Logic, answered: set, asked: dict, seconds: float = None):
+    """
+    The answer to question [asked]'s "blocked_item": where item "item" that slot "slot" gets still lies and what blocks
+    those checks, as a check's chain names an item it waits for (Blocked.need), the item as the chain's top: the
+    locations of any slot not checked yet that hold a copy of it for that slot (an item link's for each of its slots;
+    any classification), "most" of them, each followed as in Blocked. "depth" counts as for a check asked about, the
+    item standing where that check stands: its copies' checks are one deep, so the same "depth" shows below them what a
+    check's chain shows below its item. "placed": how many locations hold a copy for that slot in all, checked or not
+    (its starting inventory isn't placed); 0: none in this seed. "full" as for a check. [seconds]: its time, else by the
+    question. `None`: its slot has no answer (not built, its locations differ).
+    """
+    question = asked["blocked_item"]
+    slot, code = int(question["slot"]), int(question["item"])
+    if slot not in answered:
+        return None
+    started = time.monotonic()
+    work = Blocked(logic, answered, asked, seconds, key="blocked_item")
+    every = logic.placed().get(slot, {}).get(code, [])
+    places = [place for place in every if place.address not in work.checked.get(place.player, ())]
+    # Not a check: no check's key is like it, so none of the chain below counts as a loop back to it
+    found = {"item": work.need(slot, code, places, (("item", slot, code),)), "placed": len(every)}
+    print(f"Where an item of slot {slot} lies{resolved(work)}: {len(work.worked)} checks worked out, "
+          f"{sum(map(checks_in, found['item']['at']))} in the answer, in {time.monotonic() - started:.1f} s",
+          flush=True)
+    return found
+
+
 def prepare(multiworld, seed: Seed) -> tuple:
     """The built [multiworld] checked against and completed from [seed]: the slots answered, their mismatches (see
     self_check) and the seed's classifications (seed_flags)."""
@@ -558,10 +928,19 @@ def main() -> None:
             continue
         try:
             asked = json.loads(line)
+            if isinstance(asked.get("blocked"), dict):
+                # What blocks a check: that answer only
+                say({"blocked": blocked(logic, answered, asked)})
+                continue
+            if isinstance(asked.get("blocked_item"), dict):
+                # Where an item lies: that answer only
+                say({"blocked_item": blocked_item(logic, answered, asked)})
+                continue
             locks = logic.locks(asked)
             answers = {}
             reached = {}
             needs = {}
+            finishable = {}
             for entry in asked.get("slots", []):
                 slot = int(entry["slot"])
                 answers[str(slot)] = None
@@ -570,6 +949,10 @@ def main() -> None:
                 try:  # a world whose rules fail gets no answer; the other slots are answered either way
                     state = logic.state(slot, entry.get("items", []), locks)
                     answers[str(slot)] = logic.available(slot, state, set(entry.get("checked", [])))
+                    # Whether its goal is in reach; a condition that fails leaves it out (said once)
+                    goal = logic.finishable(slot, state)
+                    if goal is not None:
+                        finishable[str(slot)] = goal
                     try:  # its map's regions too; without them nothing on its map is marked
                         reached[str(slot)] = reached_regions(multiworld, slot, state)
                         try:  # what opens the blocked ones; without it they are said to be unknown
@@ -599,7 +982,7 @@ def main() -> None:
                     maps[str(slot)] = slot_map(multiworld, slot)
                 except Exception as error:
                     print(f"No map for slot {slot} ({multiworld.player_name[slot]}): {error!r}", flush=True)
-            say({"available": answers, "maps": maps, "regions": reached, "needs": needs})
+            say({"available": answers, "maps": maps, "regions": reached, "needs": needs, "finishable": finishable})
         except Exception as error:  # an answer for every question, also when one fails
             print(f"Could not answer: {error!r}", flush=True)
             say({"error": str(error)[:300]})

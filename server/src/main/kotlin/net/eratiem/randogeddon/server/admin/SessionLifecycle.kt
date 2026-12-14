@@ -20,6 +20,7 @@ import net.eratiem.randogeddon.server.session.require
 import net.eratiem.randogeddon.server.session.REOPEN_WINDOW
 import net.eratiem.randogeddon.server.session.completed
 import net.eratiem.randogeddon.server.session.reopenUntil
+import net.eratiem.randogeddon.server.session.withPackNotLive
 import net.eratiem.randogeddon.server.state.WORLD_LOCKS_GAME
 import net.eratiem.randogeddon.server.util.logger
 import net.eratiem.randogeddon.shared.ArchivedSession
@@ -159,7 +160,7 @@ class SessionLifecycle(
       gameServer.control(id, "start")
     } catch (e: Exception) {
       // No game server free after all (or no gateway): it stays finished, with its archive
-      finishes.finish(session.seedName, session.finish?.finishedBy, finishedAt, archive = archives.read(id)?.let(archives::encode))
+      finishes.finish(session.seedName, session.finish?.finishedBy, finishedAt, archive = archives.whole(id)?.let(archives::encode))
       throw e
     }
     archives.forget(id)
@@ -182,12 +183,15 @@ class SessionLifecycle(
     val people = live.people.map { person ->
       person.copy(online = false, playTimeMs = worlds.filter { it.slot in person.slots }.sumOf { it.playTimeMs })
     }
+    // Its pack counts as the last known: no PopTracker reports for it any more
     val summary = live.copy(
       players = worlds, people = people, totals = live.totals.copy(online = 0),
       finishedAt = ms, finishesAt = null, sessionTimeMs = time, sessionRunningSince = null,
-    )
-    val details = session.details().map { d -> d.copy(sessions = d.sessions.map { if (it.end == null) it.copy(end = ms) else it }) }
-    val archived = ArchivedSession(summary, details, by)
+    ).withPackNotLive()
+    val details = session.details()
+      .map { d -> d.copy(sessions = d.sessions.map { if (it.end == null) it.copy(end = ms) else it }).withPackNotLive() }
+    // Each slot's last known pack items: its final inventory stays to be seen
+    val archived = ArchivedSession(summary, details, by, packItems = session.tracker.read { lastPackItems() })
     // The archive and the finish in one transaction: a stop in between leaves neither half
     finishes.finish(session.seedName, by, now, archive = archives.encode(archived))
     archives.remember(session.id, archived)

@@ -11,6 +11,7 @@ import io.ktor.server.routing.RoutingContext
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import io.ktor.server.sse.sse
+import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.server.account.LoginCheck
 import net.eratiem.randogeddon.server.account.SlotPasswords
 import net.eratiem.randogeddon.server.admin.GameServerUnavailable
@@ -23,6 +24,8 @@ import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.SpoilerLog
 import net.eratiem.randogeddon.server.session.SpoilerSearches
 import net.eratiem.randogeddon.server.session.Spoilers
+import net.eratiem.randogeddon.server.session.PackLogics
+import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.server.session.managedBy
 import net.eratiem.randogeddon.server.session.markChecked
 import net.eratiem.randogeddon.server.session.readsLogicReasons
@@ -42,9 +45,9 @@ import net.eratiem.randogeddon.shared.SpoilerPlacements
 
 /**
  * Under the protected `/api` branch: the sessions a user may see (theirs, all for admins), and each one's summary
- * (once and as a live stream), the details of one slot, where and with which passwords to connect, the seed's files of
- * the user's slots, and its spoiler log (for its players once it is finished, any time for admins). A finished session
- * answers as it was when it finished (its archive).
+ * (once and as a live stream), the details of one slot and its map from its game's tracker pack, where and with which
+ * passwords to connect, the seed's files of the user's slots, and its spoiler log (for its players once it is finished,
+ * any time for admins). A finished session answers as it was when it finished (its archive).
  */
 fun Route.sessionRoutes(
   config: TrackerConfig,
@@ -55,7 +58,9 @@ fun Route.sessionRoutes(
   slotPasswords: SlotPasswords,
   spoilers: Spoilers,
   downloads: SlotDownloads,
+  packs: TrackerPackFiles,
   searches: SpoilerSearches = SpoilerSearches(),
+  packLogics: PackLogics? = null,
 ) {
   get("/sessions") { call.respond(list.visibleTo(call.actor)) }
   route("/sessions/{id}") {
@@ -64,7 +69,19 @@ fun Route.sessionRoutes(
     get("/state") {
       session(sessions) { call.respondText(it.json(it.readsLogicReasons(call.actor)), ContentType.Application.Json) }
     }
-    get("/player/{slot}") { session(sessions) { playerDetail(it, archives, it.readsLogicReasons(call.actor)) } }
+    // With whether the viewer may change which logic counts its available checks
+    get("/player/{slot}") {
+      session(sessions) { playerDetail(it, archives, it.readsLogicReasons(call.actor), viewer = call.actor) }
+    }
+    // The long lists by ranges: the feed's events, a slot's checks and items
+    rangeRoutes(
+      events = { sessions.get(parameters["id"].orEmpty())?.feedEvents() },
+      detail = { slot -> sessions.get(parameters["id"].orEmpty())?.let { detailOf(it, archives, slot) } },
+    )
+    // Which logic counts a slot's available checks: chosen by who plays it, its Session-Managers and Administrators
+    availableByRoute { sessions.get(parameters["id"].orEmpty())?.slotChoices() }
+    // Its map from the tracker pack in use for its game, the map's images, and the pack's own logic (PopTracker's)
+    trackerPackRoutes(packs, packLogics) { slot -> sessions.get(call.parameters["id"].orEmpty())?.let { slotLocations(it, archives, slot) } }
     connectionRoute(config, sessions, slotPasswords)
     // A finished session as it was when it finished, with every slot's details
     get("/archive") {
@@ -202,15 +219,17 @@ internal fun Route.connectionRoute(config: TrackerConfig, sessions: LiveSessions
 
 /**
  * The details of the path's `{slot}` of [live]; a finished session's from its archive, else maybe its kept snapshot.
- * [reasons]: with why its logic doesn't fit ([readsLogicReasons]); else the warning without it.
+ * [reasons]: with why its logic doesn't fit ([readsLogicReasons]); else the warning without it. [viewer]: the member who
+ * asks, told whether they may change which logic counts its available checks ([mayChangeAvailableBy]); `null` (a share
+ * link): never.
  */
-internal suspend fun RoutingContext.playerDetail(live: LiveSession, archives: Archives, reasons: Boolean) {
+internal suspend fun RoutingContext.playerDetail(live: LiveSession, archives: Archives, reasons: Boolean, viewer: User? = null) {
   val slot = call.parameters["slot"]?.toIntOrNull() ?: return call.respond(HttpStatusCode.BadRequest)
   // A running session's kept one while its tracker isn't connected yet
-  val archived = if (live.finished) archives.read(live.id) else live.shownKept
-  val detail = (if (archived != null) archived.details.firstOrNull { it.slot == slot } else live.tracker.read { playerDetail(slot) })
-    ?: return call.respond(HttpStatusCode.NotFound)
-  call.respond(if (reasons) detail else detail.withoutLogicReason())
+  val detail = detailOf(live, archives, slot) ?: return call.respond(HttpStatusCode.NotFound)
+  val shown = if (reasons) detail else detail.withoutLogicReason()
+  val changeable = viewer != null && live.mayChangeAvailableBy(viewer, detail)
+  call.respond(if (changeable) shown.copy(availableByChangeable = true) else shown)
 }
 
 /** The session of the path's `{id}`, or 404. */

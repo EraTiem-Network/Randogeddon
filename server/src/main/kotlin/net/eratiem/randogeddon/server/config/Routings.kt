@@ -44,6 +44,8 @@ import net.eratiem.randogeddon.server.session.LiveSessions
 import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.SpoilerSearches
 import net.eratiem.randogeddon.server.session.Spoilers
+import net.eratiem.randogeddon.server.session.GameIconFiles
+import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.shared.SessionRole
 import org.koin.ktor.ext.inject
 
@@ -78,6 +80,11 @@ fun Application.routings(trackerConfig: TrackerConfig) {
   val logicRuns by inject<LogicRuns>()
   val minecraftRuns by inject<MinecraftRuns>()
   val resets by inject<PasswordResets>()
+  val trackerPacks by inject<TrackerPackFiles>()
+  val gameIcons by inject<GameIconFiles>()
+  // The pack's own logic of the slots looked at, from the gateway's PopTrackers: one call a second at most per slot
+  // (the same as the sessions' background questions for the available checks, kept apart there)
+  val packLogics = sessions.packLogics
 
   routing {
     loginRoutes(logins, twoFactor, pending, sso, attempts, trackerConfig.publicUrl, trackerConfig.cookieSecure, resets.offered)
@@ -94,7 +101,7 @@ fun Application.routings(trackerConfig: TrackerConfig) {
       install(RequireLogin) { this.logins = logins }
       meRoute(list, sessionLimit)
       accountRoutes(accounts, twoFactor, bridgeKeys, attempts, trackerConfig.cookieSecure)
-      sessionRoutes(trackerConfig, logins, sessions, list, archives, slotPasswords, spoilers, downloads, spoilerSearches)
+      sessionRoutes(trackerConfig, logins, sessions, list, archives, slotPasswords, spoilers, downloads, trackerPacks, spoilerSearches, packLogics)
       newSessionRoutes(sessionAdmin, people)
       peopleRoutes(people, logins)
       supportRoutes(support, spoilerRuns, logins)
@@ -106,8 +113,15 @@ fun Application.routings(trackerConfig: TrackerConfig) {
           roles = setOf(SessionRole.MANAGER)
         }
         manageRoutes(gameServer, sessionAdmin, lifecycle, cheats, sessions, list, logins, gameServerLimit, spoilerRuns, logicRuns, minecraftRuns, people)
+        // What blocks a check: its support too, by the route's own guard
+        blockedRoute(logins) { sessions.get(parameters["id"].orEmpty())?.blockedChecks(gameServer) }
       }
-      adminRoutes(gameServer, sessionAdmin, settings, logins)
+      // Which games have an icon, and the icons' pictures
+      gameIconRoutes(gameIcons)
+      adminRoutes(gameServer, sessionAdmin, settings, logins, gameIcons) {
+        // The games of every session (current and past) but their lock slots'
+        sessions.all().flatMap { live -> runCatching { live.summary().players.map { it.game } }.getOrDefault(emptyList()) }.toSet()
+      }
       adminUserRoutes(accounts, logins)
     }
 

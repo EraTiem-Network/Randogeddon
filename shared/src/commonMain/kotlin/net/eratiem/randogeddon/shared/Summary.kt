@@ -206,9 +206,25 @@ data class PlayerSummary(
   val sent: Int? = null,
   /**
    * Its unchecked locations its logic reaches with the items it has: the checks it can make now (the session's logic
-   * counts them, see [Summary.logic]); `null`: not known.
+   * counts them, see [Summary.logic]; where its game has a tracker pack in use, the pack's own logic, see
+   * [availablePack], unless the slot's choice is the session's, see [PlayerDetail.availableBy]); `null`: not known.
    */
   val available: Int? = null,
+  /**
+   * Where [available] comes from (since 0.24.9). `null`: the session's logic alone (also where the slot's choice is
+   * the session's logic, [PlayerDetail.availableBy], since 0.24.12). Otherwise the pack's own logic
+   * (PopTracker, run for every slot whose game has a tracker pack in use while the game server is awake): a check
+   * counts where the pack's level of its section is reachable (sequence break and inspect only don't), and a check the
+   * pack has no section for, hides, or has no level for is counted by the session's logic. `true`: its PopTracker
+   * reports now; `false`: the pack's last count (its PopTracker doesn't run now: the game server sleeps, it is starting
+   * again, or the gateway didn't answer).
+   */
+  val availablePack: Boolean? = null,
+  /**
+   * Its goal is in reach with the items it has now (not with what it could still find in its own world), as its logic
+   * said when last asked (the last known while it doesn't run); `null`: not known.
+   */
+  val finishable: Boolean? = null,
   /** The deaths it passed on by DeathLink, and the traps by TrapLink (what it sent, not what it got). */
   val deaths: Int = 0,
   val trapLinks: Int = 0,
@@ -268,6 +284,12 @@ enum class EventType {
   @SerialName("countdown") COUNTDOWN,
   /** A world's key was found; [FeedEvent.slot] is the unlocked world, [FeedEvent.sender] who found it. */
   @SerialName("unlock") UNLOCK,
+  /**
+   * What a key hands out: the item at the Lockageddon slot's location that the game server checked once the key was
+   * found. [FeedEvent.sender] is the Lockageddon slot (it is its location), [FeedEvent.receiver] who gets the item,
+   * [FeedEvent.slot] and [FeedEvent.playerName] the world(s) of the key.
+   */
+  @SerialName("handout") HANDOUT,
   /** An admin cheated from the admin panel; [FeedEvent.message] says who and what. */
   @SerialName("cheat") CHEAT,
   /**
@@ -309,6 +331,8 @@ data class FeedEvent(
   val cheatRole: String? = null,
   val cheatSlot: String? = null,
   val cheatValue: String? = null,
+  /** A cheat for several items or locations (since 0.24.18): how many in all ([cheatValue] names the first few); else `null`. */
+  val cheatCount: Int? = null,
   /** A link's tag (`DeathLink`, `TrapLink`) and who it came from, in their client's words. */
   val link: String? = null,
   val linkSource: String? = null,
@@ -357,9 +381,40 @@ data class PlayerDetail(
   val progressionChecks: Int? = null,
   val progressionChecked: Int = 0,
   val sent: Int? = null,
+  /**
+   * The count shown: the pack's (with its own logic's where the pack doesn't judge) where [availablePack] isn't `null`,
+   * else the session's logic's (also where the slot's choice is ours, [availableBy]).
+   */
   val available: Int? = null,
-  /** Of its remaining locations, the ones its logic reaches now (the last known while it doesn't run). */
+  /**
+   * Of its remaining locations, the ones the session's logic reaches now (the last known while it doesn't run): always
+   * that logic's, also where [available] is the pack's (the maps' *Our logic*).
+   */
   val availableLocations: List<String> = emptyList(),
+  /** As [PlayerSummary.availablePack] (since 0.24.9): `null` where the session's logic counts, also by [availableBy]. */
+  val availablePack: Boolean? = null,
+  /**
+   * The checks the pack's logic counts wherever the pack counts for the slot, whatever its choice ([availableBy]): of
+   * its remaining locations, the ones the pack's logic reaches, and those it doesn't judge that the session's logic
+   * reaches; sorted (live or the last known, as [availablePack] where it is the count). `null`: the pack doesn't count
+   * for it (no pack, a lock game's slot, one still locked): the count is the session's logic's alone
+   * ([availableLocations]).
+   */
+  val packAvailableLocations: List<String>? = null,
+  /**
+   * Which logic counts its available checks, where both know them (since 0.24.12): the pack counts for it
+   * ([packAvailableLocations] not `null`) and the session's logic knows its count. The slot's own setting, kept on the
+   * server, the same for everyone who sees it; [AvailableBy.PACK] unless changed. `null`: it hasn't both, there is
+   * nothing to choose.
+   */
+  val availableBy: AvailableBy? = null,
+  /**
+   * This viewer may change [availableBy]: one who plays the slot, a Session-Manager of the session or an Administrator,
+   * while the session runs (`PUT …/player/{slot}/available-by`). Never on a share link or in a finished session.
+   */
+  val availableByChangeable: Boolean = false,
+  /** As [PlayerSummary.finishable]. */
+  val finishable: Boolean? = null,
   val deaths: Int = 0,
   val trapLinks: Int = 0,
   /** Connection log, oldest first. */
@@ -372,6 +427,17 @@ data class PlayerDetail(
   /** As [PlayerSummary.logicMismatch]: its available checks and its map may be wrong, and why. */
   val logicMismatch: String? = null,
 )
+
+/**
+ * Which logic counts a slot's available checks where both know them ([PlayerDetail.availableBy]): its tracker pack's own
+ * (PopTracker's, [PACK]) or the session's ([OURS]).
+ */
+@Serializable
+enum class AvailableBy { PACK, OURS }
+
+/** `PUT /api/sessions/{id}/player/{slot}/available-by`: the logic that counts the slot's available checks from now on. */
+@Serializable
+data class AvailableByChoice(val by: AvailableBy)
 
 /**
  * A slot's map: its regions with their locations' names (its start first), and which connect (pairs of indices).
@@ -388,12 +454,12 @@ data class MapView(
 )
 
 /**
- * An item still to come that alone opens the blocked region [region] (its index in [MapView.regions]), and where it
- * is as far as that may be said: [source] the slot that holds it and [location] its check, both only once the item
- * is hinted (otherwise empty: unknown); [location] is empty too where only the slot was hinted.
+ * An item still to come that alone opens the blocked region [region] (its index in [MapView.regions]); a region with
+ * several: one of them is enough. The map shows them on a lock panel before the region. Its name only: where it is
+ * (its slot, its check) the map never says, hinted or not.
  */
 @Serializable
-data class MapNeedView(val region: Int, val item: String, val source: String = "", val location: String = "")
+data class MapNeedView(val region: Int, val item: String)
 
 @Serializable
 data class MapRegionView(val name: String, val locations: List<String> = emptyList())

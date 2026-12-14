@@ -1,5 +1,7 @@
 package net.eratiem.randogeddon.shared.i18n
 
+import net.eratiem.randogeddon.shared.PackLogicStatus
+
 /** The overviews of a person and of a slot, opened from the dashboard. */
 interface DialogTexts {
   fun personLine(slots: Int, checked: Int, total: Int, online: Boolean): String
@@ -55,20 +57,87 @@ interface DialogTexts {
   fun mapRegion(checked: Int, total: Int): String
   /** A region the slot's logic can't reach now (its box, the map's legend with how many there are). */
   val mapBlocked: String
-  /** The list under the map: what opens each region it can't reach now, one of these items is enough. */
-  val mapNeedsTitle: String
-  fun mapNeedsRegion(region: String): String
-  /** Where such an item is, once hinted: the slot, and the check where known. */
-  fun mapNeedFrom(slot: String, location: String): String
-  fun mapNeedFromSlot(slot: String): String
-  /** Not hinted yet (or not known): not said, to give no spoilers. */
-  val mapNeedUnknown: String
+  /** A lock panel of the map, under the item that opens what lies behind it (or [several]: one is enough); never where it is. */
+  fun mapOpensWith(several: Boolean): String
+  /** A panel of the generated map: how many connections besides the tree it has (drawn while the pointer is on it). */
+  fun mapConnections(count: Int): String
+  /** The generated map's button that draws every connection besides the tree at once. */
+  val mapConnectionsToggle: String
   /** The map's size: up to the whole window, then to full screen, and back a step. */
   val mapToWindow: String
   val mapToFullScreen: String
   val mapSmaller: String
   /** No map known for the slot. */
   val mapNone: String
+  /**
+   * The Map tab's views, the tabs of the map's frame, and what each is (their tips): the map generated from the
+   * session's logic, the game's map coloured by the session's logic, the game's map coloured by the pack's own logic.
+   */
+  val mapGenerated: String
+  val mapMixed: String
+  val mapPackView: String
+  val mapGeneratedTip: String
+  val mapMixedTip: String
+  val mapPackViewTip: String
+  /** The line under the map's frame: what the view shows (the generated map, the game's map by the session's logic). */
+  val mapLineGenerated: String
+  val mapLineMixed: String
+  /** The pack's view while PopTracker reports now. */
+  val mapLinePackLive: String
+  /**
+   * The pack's view while PopTracker doesn't report: its last known available checks, [why] ([mapPackWhy]); or none
+   * known ([mapNotKnown]); the slot still locked, nothing available ([mapSlotLocked]).
+   */
+  fun mapLastKnown(why: String): String
+  fun mapNotKnown(why: String): String
+  val mapSlotLocked: String
+  /**
+   * Why the pack's own logic isn't live, after [mapLastKnown] or [mapNotKnown]: its last answer's [status]; `null`: no
+   * answer, one failed ([answered]) or the first is still being asked for.
+   */
+  fun mapPackWhy(status: PackLogicStatus?, answered: Boolean): String
+  /**
+   * The state of the pack's own logic (PopTracker's), in one line: it runs, it is starting, or why it isn't there
+   * ([PackLogicStatus]); the item grid's line where nothing of its items is known.
+   */
+  fun mapPackLogic(status: PackLogicStatus): String
+  /**
+   * A check's state by the pack's own logic beside reachable ([mapAvailable]) and not ([mapBlocked]): only out of the
+   * game's order (a glitch, a trick), or to be looked at and not taken; in the legend, and after a check in a note.
+   */
+  val mapSequenceBreak: String
+  val mapInspect: String
+  val mapSequenceBreakNote: String
+  val mapInspectNote: String
+  /** The game's map's toggle beside its maps' choice: the map shown follows the one the pack shows; what it does. */
+  val mapFollow: String
+  val mapFollowTip: String
+  /** The game's map's zoom: a step larger, a step smaller, back to the whole map; the toggle that keeps it whole. */
+  val mapZoomIn: String
+  val mapZoomOut: String
+  val mapFit: String
+  val mapAutoFit: String
+  /** A map of the game's tracker pack whose image isn't there (none in the pack, or it doesn't load): its places listed. */
+  val mapImageMissing: String
+  /** The slot's checks no place of the game's maps stands for: how many, and how many of them are available now. */
+  fun mapUnplaced(n: Int, available: Int): String
+  /** After a long list of a place's checks cut short: how many more it has. */
+  fun mapMore(n: Int): String
+  /**
+   * The tracker pack's item grid with the map: the switch between its two layouts, the pack's compact one (its
+   * broadcast layout) and all the item grids of its main one.
+   */
+  val itemsCompact: String
+  val itemsAll: String
+  /** The grid's line while PopTracker doesn't run for the slot: the items as it reported them last, [ago] ("5m ago"). */
+  fun itemsLastKnown(ago: String): String
+  /** Nothing known of the items yet: PopTracker is starting for the slot, or doesn't run now (only with the game server). */
+  val itemsStarting: String
+  val itemsNotKnown: String
+  /** The large map's button that shows or hides the item grid beside it. */
+  val itemsToggle: String
+  /** An item's note on the grid: how many it has, and of how many where the pack sets a most ([max]; -1: none). */
+  fun itemCount(count: Int, max: Int): String
   val allDone: String
   /** A dialog's buttons at its top right: closes it, or goes back to the view it was opened from (a page too). */
   val close: String
@@ -186,16 +255,73 @@ internal object EnglishDialogs : DialogTexts {
   override fun mapFound(item: String, receiver: String) = "Held $item for $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "No locations: a way through" else "$checked of $total checked"
   override val mapBlocked = "Not reachable yet"
-  override val mapNeedsTitle = "What opens what is blocked (one item is enough)"
-  override fun mapNeedsRegion(region: String) = "$region needs:"
-  override fun mapNeedFrom(slot: String, location: String) = "from $slot, $location"
-  override fun mapNeedFromSlot(slot: String) = "from $slot, check unknown"
-  override val mapNeedUnknown = "source unknown"
+  override fun mapOpensWith(several: Boolean) = if (several) "One of these opens what lies behind" else "Missing: opens what lies behind"
+  override fun mapConnections(count: Int) =
+    if (count == 1) "1 connection besides the tree: a click keeps it shown" else "$count connections besides the tree: a click keeps them shown"
+  override val mapConnectionsToggle = "Show all connections besides the tree"
   override val mapToWindow = "Fill the window"
   override val mapToFullScreen = "Full screen"
   override val mapSmaller = "Smaller"
   override val mapNone =
     "No map yet: it comes from the session's logic while that runs (not for a seed from elsewhere or a race)."
+  override val mapGenerated = "Generated"
+  override val mapMixed = "Mixed"
+  override val mapPackView = "Pack logic"
+  override val mapGeneratedTip = "A map made from the session's logic: its regions and what connects them"
+  override val mapMixedTip = "The game's map from its tracker pack, coloured by the session's logic"
+  override val mapPackViewTip = "The game's map, coloured by the pack's own logic (PopTracker)"
+  override val mapLineGenerated = "Made from the session's logic"
+  override val mapLineMixed = "The game's map, coloured by the session's logic"
+  override val mapLinePackLive = "The pack's own logic (PopTracker) · live"
+  override fun mapLastKnown(why: String) = "As the pack last saw it: $why"
+  override fun mapNotKnown(why: String) = "Nothing known from the pack yet: $why"
+  override val mapSlotLocked = "This slot is still locked: nothing is available until its key is found"
+  override fun mapPackWhy(status: PackLogicStatus?, answered: Boolean) = when (status) {
+    null -> if (answered) "its logic didn't answer" else "asking its logic…"
+    PackLogicStatus.RUNNING -> "its logic runs"
+    PackLogicStatus.STARTING -> "its logic is starting"
+    PackLogicStatus.NO_POPTRACKER -> "its logic isn't available on this server"
+    PackLogicStatus.NO_PACK -> "this game has no tracker pack"
+    PackLogicStatus.SERVER_NOT_RUNNING -> "the game server isn't running"
+    PackLogicStatus.BUSY -> "its logic is busy for other slots"
+    PackLogicStatus.FAILED -> "its logic didn't start, it is tried again in a minute"
+    PackLogicStatus.GATEWAY_UNAVAILABLE -> "its logic can't be reached at the moment"
+    PackLogicStatus.SLOT_LOCKED -> "this slot is still locked"
+  }
+  override fun mapPackLogic(status: PackLogicStatus) = when (status) {
+    PackLogicStatus.RUNNING -> "The pack's own logic (PopTracker)"
+    PackLogicStatus.STARTING -> "The pack's own logic is starting…"
+    PackLogicStatus.NO_POPTRACKER -> "The pack's own logic isn't available on this server"
+    PackLogicStatus.NO_PACK -> "This game has no tracker pack"
+    PackLogicStatus.SERVER_NOT_RUNNING -> "The pack's own logic runs only while the game server does"
+    PackLogicStatus.BUSY -> "The pack's own logic is busy for other slots: try again later"
+    PackLogicStatus.FAILED -> "The pack's own logic didn't start: it is tried again in a minute"
+    PackLogicStatus.GATEWAY_UNAVAILABLE -> "The pack's own logic can't be reached at the moment"
+    PackLogicStatus.SLOT_LOCKED -> "This slot is still locked: the pack's own logic starts once its key is found"
+  }
+  override val mapSequenceBreak = "Sequence break"
+  override val mapInspect = "Visible only"
+  override val mapSequenceBreakNote = "sequence break"
+  override val mapInspectNote = "visible only"
+  override val mapFollow = "Follow"
+  override val mapFollowTip =
+    "Shows the map the pack switches to, as PopTracker does. A map picked by hand stays until the pack switches to another."
+  override val mapZoomIn = "Zoom in"
+  override val mapZoomOut = "Zoom out"
+  override val mapFit = "Show the whole map (or double-click it)"
+  override val mapAutoFit =
+    "Auto-fit: the whole map stays in its frame when it changes size or another map is shown. Zooming or moving the map turns it off."
+  override val mapImageMissing = "This map's image isn't available. Its places:"
+  override fun mapUnplaced(n: Int, available: Int) =
+    "Not on this map: $n ${if (n == 1) "check" else "checks"}${if (available > 0) " ($available available)" else ""}"
+  override fun mapMore(n: Int) = "and $n more"
+  override val itemsCompact = "Compact"
+  override val itemsAll = "All"
+  override fun itemsLastKnown(ago: String) = "As the pack's own tracker last saw it, $ago"
+  override val itemsStarting = "The pack's own tracker is starting…"
+  override val itemsNotKnown = "Not known yet: the pack's own tracker runs while the game server is awake"
+  override val itemsToggle = "Show or hide the pack's items"
+  override fun itemCount(count: Int, max: Int) = if (max >= 0) "$count of $max" else "$count"
   override val allDone = "All done!"
   override val close = "Close"
   override val back = "Back"
@@ -251,16 +377,73 @@ internal object GermanDialogs : DialogTexts {
   override fun mapFound(item: String, receiver: String) = "Enthielt $item für $receiver"
   override fun mapRegion(checked: Int, total: Int) = if (total == 0) "Keine Orte: ein Durchgang" else "$checked von $total gecheckt"
   override val mapBlocked = "Noch nicht erreichbar"
-  override val mapNeedsTitle = "Was Gesperrtes öffnet (ein Gegenstand genügt)"
-  override fun mapNeedsRegion(region: String) = "$region braucht:"
-  override fun mapNeedFrom(slot: String, location: String) = "von $slot, $location"
-  override fun mapNeedFromSlot(slot: String) = "von $slot, Check unbekannt"
-  override val mapNeedUnknown = "Quelle unbekannt"
+  override fun mapOpensWith(several: Boolean) = if (several) "Eines davon öffnet, was dahinter liegt" else "Fehlt: öffnet, was dahinter liegt"
+  override fun mapConnections(count: Int) =
+    if (count == 1) "1 Verbindung neben dem Baum: Ein Klick hält sie sichtbar" else "$count Verbindungen neben dem Baum: Ein Klick hält sie sichtbar"
+  override val mapConnectionsToggle = "Alle Verbindungen neben dem Baum zeigen"
   override val mapToWindow = "Fenster füllen"
   override val mapToFullScreen = "Vollbild"
   override val mapSmaller = "Kleiner"
   override val mapNone =
     "Noch keine Karte: Sie kommt von der Logik der Session, solange diese läuft (nicht bei einem Seed von anderswo oder einem Race)."
+  override val mapGenerated = "Erzeugt"
+  override val mapMixed = "Gemischt"
+  override val mapPackView = "Pack-Logik"
+  override val mapGeneratedTip = "Eine Karte aus der Logik der Session: ihre Regionen und was sie verbindet"
+  override val mapMixedTip = "Die Karte des Spiels aus seinem Tracker-Pack, gefärbt nach der Logik der Session"
+  override val mapPackViewTip = "Die Karte des Spiels, gefärbt nach der eigenen Logik des Packs (PopTracker)"
+  override val mapLineGenerated = "Aus der Logik der Session erzeugt"
+  override val mapLineMixed = "Die Karte des Spiels, gefärbt nach der Logik der Session"
+  override val mapLinePackLive = "Die eigene Logik des Packs (PopTracker) · live"
+  override fun mapLastKnown(why: String) = "So, wie das Pack es zuletzt sah: $why"
+  override fun mapNotKnown(why: String) = "Vom Pack ist noch nichts bekannt: $why"
+  override val mapSlotLocked = "Dieser Slot ist noch gesperrt: Nichts ist erreichbar, bis sein Schlüssel gefunden ist"
+  override fun mapPackWhy(status: PackLogicStatus?, answered: Boolean) = when (status) {
+    null -> if (answered) "seine Logik hat nicht geantwortet" else "seine Logik wird gefragt…"
+    PackLogicStatus.RUNNING -> "seine Logik läuft"
+    PackLogicStatus.STARTING -> "seine Logik startet"
+    PackLogicStatus.NO_POPTRACKER -> "seine Logik gibt es auf diesem Server nicht"
+    PackLogicStatus.NO_PACK -> "für dieses Spiel gibt es kein Tracker-Pack"
+    PackLogicStatus.SERVER_NOT_RUNNING -> "der Spielserver läuft nicht"
+    PackLogicStatus.BUSY -> "seine Logik ist für andere Slots belegt"
+    PackLogicStatus.FAILED -> "seine Logik ist nicht gestartet, in einer Minute wird es neu versucht"
+    PackLogicStatus.GATEWAY_UNAVAILABLE -> "seine Logik ist gerade nicht erreichbar"
+    PackLogicStatus.SLOT_LOCKED -> "dieser Slot ist noch gesperrt"
+  }
+  override fun mapPackLogic(status: PackLogicStatus) = when (status) {
+    PackLogicStatus.RUNNING -> "Die eigene Logik des Packs (PopTracker)"
+    PackLogicStatus.STARTING -> "Die eigene Logik des Packs startet…"
+    PackLogicStatus.NO_POPTRACKER -> "Die eigene Logik des Packs gibt es auf diesem Server nicht"
+    PackLogicStatus.NO_PACK -> "Für dieses Spiel gibt es kein Tracker-Pack"
+    PackLogicStatus.SERVER_NOT_RUNNING -> "Die eigene Logik des Packs läuft nur, solange der Spielserver läuft"
+    PackLogicStatus.BUSY -> "Die eigene Logik des Packs ist für andere Slots belegt: später noch einmal versuchen"
+    PackLogicStatus.FAILED -> "Die eigene Logik des Packs ist nicht gestartet: in einer Minute wird es neu versucht"
+    PackLogicStatus.GATEWAY_UNAVAILABLE -> "Die eigene Logik des Packs ist gerade nicht erreichbar"
+    PackLogicStatus.SLOT_LOCKED -> "Dieser Slot ist noch gesperrt: Die eigene Logik des Packs startet, sobald sein Schlüssel gefunden ist"
+  }
+  override val mapSequenceBreak = "Sequenzbruch"
+  override val mapInspect = "Nur sichtbar"
+  override val mapSequenceBreakNote = "Sequenzbruch"
+  override val mapInspectNote = "nur sichtbar"
+  override val mapFollow = "Folgen"
+  override val mapFollowTip =
+    "Zeigt die Karte, zu der das Pack wechselt, wie PopTracker. Eine von Hand gewählte Karte bleibt, bis das Pack zu einer anderen wechselt."
+  override val mapZoomIn = "Vergrößern"
+  override val mapZoomOut = "Verkleinern"
+  override val mapFit = "Ganze Karte zeigen (oder doppelt hineinklicken)"
+  override val mapAutoFit =
+    "Automatisch einpassen: Die ganze Karte bleibt in ihrem Rahmen, wenn er seine Größe ändert oder eine andere Karte gezeigt wird. Zoomen oder Verschieben schaltet es aus."
+  override val mapImageMissing = "Das Bild dieser Karte ist nicht verfügbar. Ihre Orte:"
+  override fun mapUnplaced(n: Int, available: Int) =
+    "Nicht auf dieser Karte: $n ${if (n == 1) "Check" else "Checks"}${if (available > 0) " ($available erreichbar)" else ""}"
+  override fun mapMore(n: Int) = "und $n weitere"
+  override val itemsCompact = "Kompakt"
+  override val itemsAll = "Alle"
+  override fun itemsLastKnown(ago: String) = "So, wie der eigene Tracker des Packs es zuletzt sah, $ago"
+  override val itemsStarting = "Der eigene Tracker des Packs startet…"
+  override val itemsNotKnown = "Noch nicht bekannt: Der eigene Tracker des Packs läuft, solange der Spielserver wach ist"
+  override val itemsToggle = "Die Items des Packs zeigen oder verbergen"
+  override fun itemCount(count: Int, max: Int) = if (max >= 0) "$count von $max" else "$count"
   override val allDone = "Alles erledigt!"
   override val close = "Schließen"
   override val back = "Zurück"

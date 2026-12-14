@@ -4,6 +4,7 @@ import net.eratiem.randogeddon.shared.Problem
 import net.eratiem.randogeddon.shared.UploadedYaml
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 
 class PlayerYamlsTest {
@@ -97,6 +98,38 @@ class PlayerYamlsTest {
     assertEquals(emptyList(), result.invalid)
     assertEquals(listOf("locks", "Locksmith"), result.worlds.map { it.name })
     assertTrue(PlayerYamls.isLocksSlot("LOCKS"))
+  }
+
+  @Test
+  fun `a slot named Lockageddon is the locks' slot's too, in any case`() {
+    assertTrue(PlayerYamls.isLocksSlot("Lockageddon"))
+    assertTrue(PlayerYamls.isLocksSlot("LOCKAGEDDON"))
+    assertFalse(PlayerYamls.isLocksSlot("Lockageddon2"))
+    val result = PlayerYamls.inspect(listOf(UploadedYaml("l.yaml", "name: lockageddon\ngame: APQuest")), locks = true)
+    assertEquals(listOf("l.yaml" to Problem.YAML_LOCKS_SLOT), result.problems.map { it.args["file"] to it.code })
+  }
+
+  @Test
+  fun `a YAML that could roll Lockageddon in any form is refused`() {
+    val result = PlayerYamls.inspect(
+      listOf(
+        UploadedYaml("plain.yaml", "name: P1\ngame: Lockageddon"),
+        UploadedYaml("weighted.yaml", "name: P2\ngame:\n  Lockageddon: 0\n  APQuest: 1\n"),
+        UploadedYaml("case.yaml", "name: P3\ngame: LOCKAGEDDON"),
+        UploadedYaml("list.yaml", "name: P4\ngame: [APQuest, Lockageddon]"),
+        UploadedYaml(
+          "trigger.yaml",
+          "name: P5\ngame: APQuest\ntriggers:\n  - option_name: game\n    option_result: APQuest\n    options:\n" +
+            "      \"\":\n        game: Lockageddon\n",
+        ),
+        UploadedYaml("fine.yaml", "name: P6\ngame: APQuest\nAPQuest:\n  note: Lockageddon\n"),
+      )
+    )
+    assertEquals(
+      listOf("plain", "weighted", "case", "list", "trigger").map { "$it.yaml" to Problem.YAML_WORLD_LOCKS },
+      result.problems.map { it.args["file"] to it.code },
+    )
+    assertEquals(listOf("P6"), result.worlds.map { it.name })
   }
 
   @Test

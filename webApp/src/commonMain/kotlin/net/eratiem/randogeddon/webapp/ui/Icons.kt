@@ -74,7 +74,8 @@ private fun IconButtonBox(onClick: () -> Unit, icon: Icon, modifier: Modifier, t
 
 /** [THEME]: half light, half dark, the automatic mode; [SUN] light, [MOON] dark. */
 enum class Icon { THEME, SUN, MOON, CLOSE, CHEVRON, LOCK, KEY, FLAG, FEED, BACK, LOGOUT, ADMIN, CHECK, USER, STAR, BULB, GIFT, LINK, CLOCK, HOURGLASS,
-  RELEASE, PAUSE, CIRCLE, SEARCH, TRAP, SKULL, POWER, SERVER, SIGNPOST, RECEIVED, SENT, COPY, EYE, EYE_OFF, EXPAND, SHRINK, PIN }
+  RELEASE, PAUSE, CIRCLE, SEARCH, TRAP, SKULL, POWER, SERVER, SIGNPOST, RECEIVED, SENT, COPY, EYE, EYE_OFF, EXPAND, SHRINK, PIN,
+  FLAG_OPEN, ZOOM_IN, ZOOM_OUT, ZOOM_FIT, AUTO_FIT, MAP, GRID }
 
 @Composable
 fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
@@ -152,6 +153,15 @@ fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
         drawPath(Path().apply {
           moveTo(w * .22f, w * .12f); lineTo(w * .85f, w * .3f); lineTo(w * .22f, w * .5f); close()
         }, color)
+      }
+
+      // The goal's flag, hollow: its goal is in reach, not reached yet (finishable). The pennant is only outlined and a
+      // little taller than [FLAG]'s, so that it stays open at a pill's 11 dp
+      Icon.FLAG_OPEN -> {
+        drawLine(color, Offset(w * .22f, w * .1f), Offset(w * .22f, w * .92f), stroke * 1.1f, StrokeCap.Round)
+        drawPath(Path().apply {
+          moveTo(w * .22f, w * .14f); lineTo(w * .86f, w * .34f); lineTo(w * .22f, w * .54f)
+        }, color, style = Stroke(stroke * .95f, cap = StrokeCap.Round, join = StrokeJoin.Round))
       }
 
       // A gear: a ring with eight teeth
@@ -246,6 +256,30 @@ fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
       Icon.SEARCH -> {
         drawCircle(color, radius = w * .26f, center = Offset(w * .42f, w * .42f), style = Stroke(stroke * 1.2f))
         drawLine(color, Offset(w * .62f, w * .62f), Offset(w * .88f, w * .88f), stroke * 1.4f, StrokeCap.Round)
+      }
+
+      // A magnifying glass with a plus in it (larger) or a minus (smaller): the zoom of a map's image
+      Icon.ZOOM_IN, Icon.ZOOM_OUT -> {
+        drawCircle(color, radius = w * .3f, center = Offset(w * .42f, w * .42f), style = Stroke(stroke))
+        drawLine(color, Offset(w * .65f, w * .65f), Offset(w * .9f, w * .9f), stroke * 1.4f, StrokeCap.Round)
+        drawLine(color, Offset(w * .29f, w * .42f), Offset(w * .55f, w * .42f), stroke, StrokeCap.Round)
+        if (icon == Icon.ZOOM_IN) drawLine(color, Offset(w * .42f, w * .29f), Offset(w * .42f, w * .55f), stroke, StrokeCap.Round)
+      }
+
+      // A frame's four corners: the whole map in its frame; with an A in it, kept so (auto-fit)
+      Icon.ZOOM_FIT, Icon.AUTO_FIT -> {
+        val line = Stroke(stroke, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        val near = w * .12f
+        val far = w * .88f
+        val arm = w * .24f
+        drawPath(Path().apply { moveTo(near, near + arm); lineTo(near, near); lineTo(near + arm, near) }, color, style = line)
+        drawPath(Path().apply { moveTo(far - arm, near); lineTo(far, near); lineTo(far, near + arm) }, color, style = line)
+        drawPath(Path().apply { moveTo(far, far - arm); lineTo(far, far); lineTo(far - arm, far) }, color, style = line)
+        drawPath(Path().apply { moveTo(near + arm, far); lineTo(near, far); lineTo(near, far - arm) }, color, style = line)
+        if (icon == Icon.AUTO_FIT) {
+          drawPath(Path().apply { moveTo(w * .34f, w * .7f); lineTo(w * .5f, w * .3f); lineTo(w * .66f, w * .7f) }, color, style = line)
+          drawLine(color, Offset(w * .4f, w * .56f), Offset(w * .6f, w * .56f), stroke, StrokeCap.Round)
+        }
       }
 
       // A warning triangle with its mark: traps
@@ -360,6 +394,25 @@ fun DrawnIcon(icon: Icon, color: Color, size: Dp) {
         drawPath(Path().apply {
           moveTo(w * .5f, w * .5f); lineTo(w * .18f, w * .5f); lineTo(w * .08f, w * .6f); lineTo(w * .18f, w * .7f); lineTo(w * .5f, w * .7f)
         }, color, style = line)
+      }
+
+      // A folded map: the count comes from the tracker pack's logic
+      Icon.MAP -> {
+        drawPath(Path().apply {
+          moveTo(w * .10f, w * .24f); lineTo(w * .37f, w * .12f); lineTo(w * .63f, w * .24f); lineTo(w * .90f, w * .12f)
+          lineTo(w * .90f, w * .76f); lineTo(w * .63f, w * .88f); lineTo(w * .37f, w * .76f); lineTo(w * .10f, w * .88f)
+          close()
+        }, color, style = Stroke(stroke * .9f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        // Its folds
+        drawLine(color, Offset(w * .37f, w * .14f), Offset(w * .37f, w * .74f), stroke * .8f, StrokeCap.Round)
+        drawLine(color, Offset(w * .63f, w * .26f), Offset(w * .63f, w * .86f), stroke * .8f, StrokeCap.Round)
+      }
+
+      // Four small squares, two by two: a tracker pack's item grid
+      Icon.GRID -> listOf(.14f, .56f).forEach { y ->
+        listOf(.14f, .56f).forEach { x ->
+          drawRoundRect(color, Offset(w * x, w * y), Size(w * .3f, w * .3f), CornerRadius(w * .06f), style = Stroke(stroke))
+        }
       }
 
       // Two stacked server units: how long the game server ran

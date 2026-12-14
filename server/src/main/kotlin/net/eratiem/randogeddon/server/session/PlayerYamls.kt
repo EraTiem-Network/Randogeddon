@@ -10,7 +10,7 @@ import com.charleskorn.kaml.YamlMap
 import com.charleskorn.kaml.YamlNode
 import com.charleskorn.kaml.YamlScalar
 import com.charleskorn.kaml.YamlTaggedNode
-import net.eratiem.randogeddon.server.state.WORLD_LOCKS_GAME
+import net.eratiem.randogeddon.server.state.LOCK_GAMES
 import net.eratiem.randogeddon.server.util.unsafeText
 import net.eratiem.randogeddon.shared.InspectResult
 import net.eratiem.randogeddon.shared.UploadedYaml
@@ -44,14 +44,17 @@ object PlayerYamls {
    */
   private val NAME_PLACEHOLDERS = Regex("[{}]|%%|%player%|%number%")
 
-  /** The World Locks slot's name in a seed made in the admin panel (gateway/.../Archipelago.kt, locksYaml). */
+  /** The World Locks slot's name in a seed made in the admin panel before Lockageddon (still read; never made now). */
   const val LOCKS_SLOT = "Locks"
+
+  /** The Lockageddon slot's name in a seed made in the admin panel (gateway/.../Archipelago.kt, lockageddonYaml). */
+  const val LOCKAGEDDON_SLOT = "Lockageddon"
 
   /**
    * Whether [name] is [LOCKS_SLOT]'s to Archipelago: Generate.py takes each name once, compared in lower case (as the
    * duplicates in [inspect] are told).
    */
-  fun isLocksSlot(name: String): Boolean = name.lowercase() == LOCKS_SLOT.lowercase()
+  fun isLocksSlot(name: String): Boolean = name.lowercase().let { it == LOCKS_SLOT.lowercase() || it == LOCKAGEDDON_SLOT.lowercase() }
 
   /** Whether [name] has something of Archipelago's name placeholders ([NAME_PLACEHOLDERS]). */
   internal fun hasPlaceholder(name: String): Boolean = NAME_PLACEHOLDERS.containsMatchIn(name)
@@ -99,8 +102,8 @@ object PlayerYamls {
           name.codePointCount(0, name.length) > MAX_NAME ->
             refuse(file, Problem.YAML_NAME_TOO_LONG, "name" to name, "max" to MAX_NAME)
           hasPlaceholder(name) -> refuse(file, Problem.YAML_NAME_PLACEHOLDER, "name" to name)
-          // The World Locks slot comes from "starts locked" in the panel, in whatever form a YAML could roll it
-          couldBeWorldLocks(map) -> refuse(file, Problem.YAML_WORLD_LOCKS, "name" to name)
+          // The locks slot comes from "starts locked" in the panel, in whatever form a YAML could roll it
+          couldBeLocksGame(map) -> refuse(file, Problem.YAML_WORLD_LOCKS, "name" to name)
           game.isNullOrEmpty() -> refuse(file, Problem.YAML_NO_GAME, "name" to name)
           else -> worlds += YamlWorld(file.fileName, name, game)
         }
@@ -120,13 +123,14 @@ object PlayerYamls {
   }
 
   /**
-   * Whether [document] could be a World Locks slot in any way Archipelago 0.6.8 rolls a YAML's `game` (Generate.py's
+   * Whether [document] could be a World Locks or Lockageddon slot in any way Archipelago 0.6.8 rolls a YAML's `game` (Generate.py's
    * `get_choice`): the plain name, a key of a weighted map whatever its weight (0 too: refused all the same), an
    * element of a list. Or set it afterwards: a root `triggers` or `linked_options` entry can set any root option,
    * `game` too (they are rolled before `game` is), so one that names the game anywhere is refused as well.
    */
-  private fun couldBeWorldLocks(document: YamlMap): Boolean =
-    listOf("game", "triggers", "linked_options").any { names(document.get<YamlNode>(it), WORLD_LOCKS_GAME) }
+  private fun couldBeLocksGame(document: YamlMap): Boolean = listOf("game", "triggers", "linked_options").any { option ->
+    LOCK_GAMES.any { names(document.get<YamlNode>(option), it) }
+  }
 
   /** Whether [node] names [game] anywhere: a scalar, a map's key, a list's element, at any depth (case aside). */
   private fun names(node: YamlNode?, game: String): Boolean = when (node) {

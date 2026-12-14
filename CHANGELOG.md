@@ -5,7 +5,741 @@ Versions follow [Semantic Versioning](https://semver.org/). While in development
 (`0.8.2.1`), which the next step drops again. A PR's branch builds `-SNAPSHOT`, its last commit before the merge makes
 it the release, and the merge is tagged `v<version>`. Each release also publishes Randogeddon Bridge's builds to
 Artifact Keeper (`pkg.example.org`, `randogeddon-bridge/<version>/`) and is a GitHub release with its part of this file
-as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds.
+as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds. Since 0.24.18 each version has a
+short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), which goes into the
+Discord forum's two changelog posts when the live server is updated to it.
+
+## Phase 24: What Was Noted for Later
+What Phase 23 and the phases before it left for later, together with Lockageddon, which replaces World Locks for new
+sessions, and what came up while the session ran live.
+
+In all: Lockageddon and the map's locks (0.24.1 to 0.24.4); the games' maps, their own logic and their items from
+PopTracker packs, with PopTracker running in the gateway for every slot with a pack (0.24.5 to 0.24.11); game icons
+that can be uploaded; windowed lists for everything long (0.24.12); the Blocked check, which finds what a check
+waits for and shows it as a picture whose checks can be released (0.24.13 to 0.24.19); cheats for several items or
+locations at once, then by location IDs (0.24.18 to 0.24.21); Randogeddon's mark; each version's short changelog
+posted to Discord when live is updated (0.24.18, 0.24.19). Updating from Phase 23: the migrations run by themselves
+(schema 31 since 0.24.18); each version's notes say what else it needs (0.24.20: tracker and gateway together).
+
+### 0.24.22: The slot panel's counts follow its filter
+No schema change. The web app alone changes.
+
+Fixed:
+- In a slot's panel, a filter on the Checks or the Transported items tab left the count in each list's heading at
+  the whole list's (such as *Available now (120)* above three rows found). Now each heading counts what the filter
+  finds: the server's total for the filtered list, or the rows found until it answers. Without a filter it counts
+  the whole list as before.
+
+### 0.24.21: A cheat for a location whose name ends in a space; a cheat no longer makes a slot look online
+No schema change. The tracker alone changes; it needs the gateway of 0.24.20 or later (`/send_locations`). An older
+tracker reading this one's events shows an empty cheat line for each location cheat.
+
+Fixed:
+- A cheat for a location whose name ends in a space was refused as "none of the open locations" (on live: 5 of an
+  Elden Ring slot's locations, such as `LL/RVV: Golden Seed - seedtree to SW `). The list of open locations keeps
+  the game's name with its space, but the tracker trimmed the asked name before comparing it with the list. Now a
+  name matches as it is, else trimmed, else the one name of the list that is the same without its end spaces (two
+  such names: refused); the cheat, its log and the live feed use the name as the game has it. An item's name is
+  matched the same way. A single location now goes by its ID too (`/send_locations <slot> <ID>`, as a cheat for
+  several does since 0.24.20), since Archipelago's `/send_location` joins the words it is given and loses a name's
+  end space; where the tracker doesn't know the ID, it goes by name as before.
+- A cheat for locations made their slot look online until the game server's next start (on live: an Elden Ring
+  slot shown online with no game client joined, after 397 and 322 of its locations were cheated). A location
+  holding the slot's own item sends it to the slot, and the tracker takes such a send as a sign that the world is
+  played even without a join. Now a location cheat keeps the locations it checks (by world and ID) among the
+  session's events before its commands go to the game server, and their sends are no sign of life (nor the slot's
+  last activity); the feed and the progress take them as before. A real join, and a send of a location the cheat
+  didn't check, still show the slot online. Not changed: a release from the panel still does (its sends come the
+  same way).
+
+### 0.24.20: A cheat for many locations no longer holds the game server; marking text no longer scrolls the page
+No schema change. The tracker and the gateway belong together: the tracker sends a console command that only this
+gateway's game server knows (`/send_locations`); they are released and switched together.
+
+Fixed:
+- A cheat for several locations at once held the game server for minutes when they were hundreds (on live with
+  0.24.19: 425 locations of one slot). Each location went as its own `/send_location` line; Archipelago looks a name
+  up by its likeness to every location name of the game (about half a second each where a game has thousands), and
+  its console runs the waiting lines without letting the server do anything else in between. No pings were answered
+  for about three and a half minutes, so every client and the tracker's own connection timed out, and the live feed
+  missed what the locations sent (only the cheat itself was shown); the checks themselves were all made. Now the
+  tracker sends a cheat's locations by their IDs, up to 200 in one line, through a console command of the game
+  server's own (`/send_locations <slot> <ID> ...`, `archipelago/serve.py`) that checks them all at once: one round
+  of messages to everybody instead of one a location. A location the tracker can't find by its name still goes
+  alone, as before; a single location still goes as `/send_location`, and items as one `/send` a copy.
+- Marking text scrolled the page where a part of it is taller than the window (the Session-Management panel, the
+  spoiler log, a log): pressing made the selection ask to be shown from the pressed point down, and the page lined
+  that up with the window's top (near the page's end: scrolled to the end), so the text moved away under the
+  pointer while it was being marked. A selectable part now ignores such requests while the mouse is pressed in it
+  and for half a second after; a field or button that Tab focuses is still scrolled into view. The cost: a
+  selection dragged past the window's edge doesn't scroll the page by itself (the mouse wheel still does).
+
+### 0.24.19: The Blocked check's picture routes its lines; Randogeddon's mark; a cheat lists the available locations; the spoiler log's lists load again
+No schema change. The web app and the tracker belong together for the cheats' new switch (an older one of either
+shows it disabled or not at all). Randogeddon Bridge has a new build (its page and its Windows icon).
+
+Added:
+- Randogeddon has a mark: a die falling like a meteor. A dark die shows its six, the pips in six colours
+  (Archipelago's, as colours only), in an orange and yellow fire. It stands left of the name in the dashboard's
+  head (one row and one click target; on a narrow page the mark and the name shrink together to stay on one line)
+  and on the sign-in form; it is the browser tab's icon and the installed app's (192 and 512 px on a transparent
+  ground; the maskable icon and the Apple touch icon on the app's near black, as their platforms fill or cut the
+  ground themselves); it is at the top of the README. The web app draws it itself (`ui/Logo.kt`: the full form
+  from 28 dp on, below that a small form with a larger die and a shorter fire).
+- Randogeddon Bridge shows the mark in its page's head and as its tab's icon, and its Windows builds have it as
+  the program's icon: the image's build turns `bridge/winres/randogeddon.ico` into a resource object for each
+  Windows architecture with a small generator of the bridge's own (`bridge/winres`, Go's standard library only,
+  tested with the bridge), which Go links into that build.
+- Cheats, "Check a location": a switch "available" beside "all shown" and "none". On, the list has only the
+  slot's open locations the session's logic can reach right now: what the slot's count of available checks on the
+  dashboard is made of (its pack's logic where that counts the slot, else Randogeddon's). The search and "all
+  shown" work inside it; a tick on a location it hides stays ticked and counted. While it is on, the list is
+  loaded again every five seconds. Where the logic can't say (the game server or the logic not running, no logic
+  for the game, the slot not counted yet), it can't be pressed and its tip says why; with nothing reachable the
+  list says so. The names request carries the list (`CheatNames.availableLocations`, `availableUnknown`: new
+  fields with defaults).
+- The mark's files are in `logo/`: `mark.svg`, `mark-small.svg` (24 px and below), `icon-maskable.svg` and
+  `icon-square.svg` (on near black), `mark-1024.png` (transparent, also for Discord) and `randogeddon.ico`.
+
+Changed:
+- The Blocked check's picture draws its lines differently; the tree itself (columns, slots' panels, items) stays.
+  Until now every line was one curve from its item to its check, and a line to a check laid out elsewhere ran
+  straight across everything between, through panels and items, each on its own. Now a line is level and upright
+  pieces with rounded corners. Upright pieces run only in the room between two columns; a level piece passes a
+  column only where no panel and no item stands, between two of them or above or below the column's content (so
+  a picture can grow a little taller). The lines to one check run together into one line and arrive as one arrow;
+  the lines of one check or one item leave as one and branch off. Lines of different ends never lie on each
+  other: where they meet they cross, a level piece over an upright one, and a join is always a rounded bend. A
+  room between columns is as wide as its upright lines need (after the panels at least 66 dp, so "one of" and "all
+  of" keep their place beside the box; 6 dp more for each further line side by side). Lighting a way still lights
+  each line's whole way.
+- A windowed list (the feed, a person's activity, a slot's checks, the spoiler log's lists) whose range failed
+  asks for it again by itself every few seconds; until now it waited for a scroll. One whose loading was cut off
+  (another tab shown meanwhile) asks again when it is shown again, instead of staying on "Loading…".
+- Discord is told of a version when the live server runs it, not when the version is published (0.24.18 posted at
+  publishing). Publishing only checks that both summaries are there and fit. After a full deploy or
+  `deploy.sh --switch` of a release has passed its check, `scripts/discord-changelog.sh --live <version>` posts for
+  each language every version up to that one that wasn't posted yet, oldest first, a message each (live may skip
+  versions); what was posted last is kept a language in `~/.config/randogeddon/discord-posted`
+  (`DISCORD_CHANGELOG_STATE`). A failing post fails nothing and is sent again with the same command. A rollback and
+  an edge commit never post.
+
+Fixed:
+- The spoiler log's "Placements" and "Paths" load again. Since 0.24.12 (the lists loading as they are scrolled)
+  both showed "Loading…" for ever: their rows were only asked for by the list itself, which these two pages show
+  only after the first answer.
+
+### 0.24.18: A Blocked check answer resolved fully; a cheat for several items or locations at once
+Schema 31 (the cheat log keeps how many a cheat took and each of them; the tracker migrates at its start). The web
+app, the tracker and the gateway belong together.
+
+Added:
+- Blocked check (Session-Management panel): a third tick, "resolve fully". With it the session's logic follows the
+  chain to its end instead of stopping eight checks deep ("the chain is deep enough here"), with every item a check
+  waits for and every place an item lies. Such a lookup may take up to 5 minutes; meanwhile a line says how long it
+  has run, and the page asks the tracker every two seconds instead of holding one request open. A session works on
+  one full lookup at a time: another question to the Blocked check meanwhile is refused with a line that says so,
+  and the session's count of available checks is asked once it is done. The answer is kept for two minutes, so the same question (a
+  second person, the names ticked) gets it at once, unless something was checked or received since. A full answer
+  draws up to 1000 boxes and writes up to 2000 lines.
+- Cheats (Session-Management panel and support): "Give an item" and "Check a location" take several at once. Under
+  the line with the action and the slot there is a list with ticks instead of the dropdown: a search field, how
+  many are picked, "all shown" (ticks everything the search matches) and "none". A ticked item has a count with
+  - and + (up to 99 copies), except where the seed places exactly one copy of it for the slot (known with the
+  spoiler log's placements; without them every item has the count). The button says how many it takes ("Give 6
+  items", "Check 12 locations"). One item or location goes at once, as before; two or more are asked about once
+  more, naming them (the first eight, the rest counted). At most 500 picks a cheat.
+- A cheat for several is one cheat: everything is looked at first, and one pick that can't be given or checked
+  refuses all of them with nothing sent; then one entry in the cheats' log and one line in the live feed, each
+  with the count and the first three by name ("5 × Small Key, Bow"). The log's line opens to show all of them. If
+  the game server stops taking commands on the way, what went out is logged, then the refusal is shown.
+- A release tells Discord what it changes: `discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md` hold a short
+  summary a version (one Discord message, 2000 characters at most), starting with this one, and the release posts
+  each into its language's forum post, always the same two posts, through the forum channel's webhook
+  (`scripts/discord-changelog.sh`, run by the release's publishing right after it made the GitHub release, so once a
+  version). The webhook and the two posts' IDs are settings of the machine that deploys
+  (`DISCORD_CHANGELOG_WEBHOOK`, `DISCORD_CHANGELOG_POST_EN`, `DISCORD_CHANGELOG_POST_DE`); without them nothing is
+  posted. With them, a version without its summary in a language, or with one too long, isn't published at all.
+
+Changed:
+- A Blocked check answer has each check once, in every lookup. Where a check comes up on several ways, the picture
+  draws one box for it and every line runs to that box, instead of a box a way with the chain repeated under each.
+  Columns go by the longest way to a check, so no line runs back; a kept box shows every way to it. The text names
+  such a check where it comes again and says that it is followed above. This is also what keeps a full answer
+  small enough to send.
+- The Blocked check's picture releases the checks kept in it as one cheat (one log entry, one feed line) instead
+  of one a check; nothing is released when one of them is refused.
+- The Blocked check's text chain is a list of its own with its own scroll bar once it is longer than its box
+  (600 dp), as the app's other long lists are.
+
+### 0.24.17: The checks kept in the Blocked check's picture can be released
+No schema change. The web app and the tracker belong together (a release names its slot by a number the tracker
+before this one doesn't read).
+
+Added:
+- The Blocked check's picture (Session-Management panel, for Session-Managers, support and Administrators) releases
+  the checks kept in it. Keeping is the picture's own: a click keeps a check, with Ctrl (or Command) a click adds
+  one or takes it out. While at least one kept check has a name and isn't checked yet, a button "Release N checks"
+  stands at the picture's line, in the card and over the window. It asks once more, naming each check with its slot
+  (the first eight, the rest counted), then checks them one after the other by the cheat that checks a location: as
+  that cheat, each is logged with the name of who did it and shown in the live feed. It stops at the first one that
+  fails and says which. Afterwards the lookup is asked again, so the picture shows what is checked now; over the
+  window it stays there. Checks without a name (the tick "with the names of the checks" off) and checked ones are
+  not taken; kept items count for nothing.
+
+Changed:
+- A cheat can name its slot by its number (`number` in the request): the picture knows a slot by the name the
+  dashboard shows, which may be an alias, and the tracker takes the name the game server knows from the number. The
+  cheats' own section sends names as before.
+
+### 0.24.16: The Blocked check's picture has the map's sizes: over the whole window and in full screen
+No schema change. Only the web app changed.
+
+Changed:
+- The picture of a Blocked check answer (Session-Management panel) is no longer held in its frame in the card alone
+  (at most 520 dp tall). At the right end of its line with Picture | Text it has the map's two buttons: a step larger
+  (over the whole window, then full screen) and a step back. Over the window it takes all the height there is, under
+  a line with the slot and the check asked about (or the item's own line), with the note that the answer was cut and
+  the summary under it. The ways kept by a click are the same in both places; the move and the zoom are each place's
+  own. A picture smaller than that large frame lies in its middle, at its own size at most; the whole picture is
+  shown first where it fits at 70 % of its size or more, else it starts at 70 % at the start's height, as in the
+  card. Esc in full screen leaves the picture over the window, Esc there (or the button) takes it back into the
+  card, and so does another slot, check or item, a new lookup, and the choice of Text.
+- The map's size steps and the picture's are one piece of code now (the slot's map behaves as before).
+
+### 0.24.15: A PopTracker asks nothing on its console any more: no pack update question without end
+No schema change. Only the gateway changed. At its first start each tracker pack's copy for PopTracker is written
+anew once (`PopTracker's copy of variant ... written` in its log); the packs themselves aren't prepared again.
+
+Fixed:
+- A slot's PopTracker no longer hangs on a pack update. PopTracker looks every pack up in its public community pack
+  list by the pack's ID, at every start, whatever the pack's manifest says, and where it finds a newer version it
+  asks whether to download it. Without a dialog program it asks on its console, where nobody answers, and asks again
+  at once, without end: on the running session one slot's PopTracker wrote 80.5 million lines in two minutes and
+  reported nothing more (0.24.14 made that run fail and wait, and its output said why). PopTracker's processes now
+  get no certificates (`SSL_CERT_FILE` and `SSL_CERT_DIR` naming nothing), so no list and no update can be read and
+  nothing is asked; it needs none, its one connection goes to the gateway. The image had its own certificate bundle
+  removed for that, but PopTracker then took the system's.
+- A pack's copy for PopTracker loses its manifest's `versions_url` also where the manifest starts with a byte order
+  mark. Such a manifest was left as it was, and an update address on a host PopTracker doesn't trust leads to the
+  same question without end ("Load update information from ...?").
+
+Added:
+- A PopTracker that asks a question on its console even so (`y/n:`, `[O]kay/[C]ancel:`, `[Y]es/[N]o/[C]ancel:`) is
+  ended at that line and counts as failed: `PopTracker for <session>/<slot> failed (failure N in a row): it asked a
+  question on its console (nobody answers there)`, with its last lines, which hold the question, and the usual wait.
+
+### 0.24.14: Our own connections aren't announced in the players' clients; a PopTracker that keeps failing waits; Blocked check for a check or an item, as a picture
+No schema change. The web app, the tracker and the gateway belong together: the tracker connects to the game servers
+on a path of its own, which only this gateway's game servers know (with an older gateway its connections are still
+announced), and an item's lookup is a new question to the session's logic (with an older gateway it says that the
+logic gave no answer).
+
+Fixed:
+- Players' text clients no longer get "... tracking <game> has joined", "... has stopped tracking the game" or a
+  tags change for Randogeddon's own connections to a game server (the tracker's per slot, the gateway's listener and
+  each PopTracker's). These connect on a path of their own (`/randogeddon-own`), and the game server tells the
+  clients nothing of them; its log still has each one, marked "not sent". Games, and a player's own trackers and text
+  clients, are announced as before.
+- A PopTracker whose connection ends by itself is no longer started again at once, for ever. On the running session
+  one slot's PopTracker stopped answering 44 seconds after each start and was started again two seconds later, about
+  75 times an hour, each time with a join and a leave line in every text client. Such an end now counts as a
+  failure: the slot's next run waits 1 minute, and twice as long with each failure in a row, up to 30 minutes. A run
+  that worked for 10 minutes, or another pack or variant for the slot, starts the count anew. A run ended because
+  its game server stopped or went to sleep is no failure.
+
+Added:
+- **Blocked check asks about a check or an item.** A switch Check | Item after the slot (`ap-blocked-what`): with
+  Item the field lists the items of the slot's game, and the answer says where the item's copies still to come lie
+  and what blocks those checks, or that all are found, or that the seed has none for the slot. For the same people
+  as a check's lookup, with the same question before the first lookup in a session and the same line in the
+  tracker's log (`GET .../manage/blocked/items?slot=`, `.../manage/blocked/item?slot=&item=&checks=`).
+- **The answer as a picture**, slots as panels: each step of the chain is a column, the checks of one slot sit
+  together in that slot's panel, the items stand between the columns in the feed's colours with lines from the check
+  that waits for them to the checks their copies lie at; what a slot can reach now is green, and where a check
+  waits for several items its lines say "one of" or "all of". The pointer on a box or an item shows its way and
+  dims the rest, a click keeps it, Ctrl (or Command) adds or takes out, a click into empty space clears; dragging
+  moves the picture, the wheel zooms, a button fits it. The text chain stays behind Picture | Text
+  (`ap-blocked-view`, the picture first); both ticks ("with the checks' names", "show every way") work for both.
+- Why a PopTracker failed: its last 40 lines of output (each cut at 300 characters, its run's key masked) and how
+  much it wrote go to the gateway's log with the failure (`PopTracker for <session>/<slot> failed (failure N in a
+  row): ...`, then `... wrote: ...`).
+
+Changed:
+- A PopTracker has 2 minutes to answer the gateway's ping (15 seconds before): a pack that is busy right after it
+  connected is no longer cut off. Whether a run is of use is judged by its reports: one that reported and then wrote
+  no state for 2 minutes counts as failed.
+- The short form of the chain follows the nearest way, the one its closing sentence counts: of several items that
+  would each do, the one with the fewest items to something a slot can do now; of an item's copies, the place with
+  the fewest. Before, it followed the first that led anywhere, which could be a longer way than the sentence named.
+  The sentence names the slots that way ends at.
+
+### 0.24.13: What blocks a check; the generated map uses its empty space
+No schema change. The gateway and the tracker belong together (a new question to the session's logic): with an older
+gateway the lookup says that the logic gave no answer.
+
+Added:
+- **Blocked check**, a section in the Session-Management panel and in Support's view of a running session: pick a
+  slot and one of its open checks, and it shows what the check waits for across the slots, as a chain: the item it
+  needs, the slot that item lies in, what that check needs in turn, down to something a slot can reach now (or to
+  where the items wait for each other, or the logic never reaches it). Where one of several items is enough the
+  first is followed and the others are counted; where several are all needed each is shown; a line under the chain
+  says how many items away the check is and with which slots the next step is. Ticks show the checks' names along
+  the chain (`ap-blocked-checks`) and every way instead of the short chain (`ap-blocked-all`). For Administrators,
+  the session's Session-Managers and its support (`GET …/manage/blocked?slot=&location=&checks=`), not for players.
+  It tells where items lie: the first lookup in a session asks before it shows anything, as the spoiler log does;
+  nothing is written to the live feed, the tracker's log notes who looked up which check. It answers while the
+  session's logic runs (the game server awake); a lookup may take up to about 20 seconds on a large session and
+  holds the session's other logic questions for that time.
+- On the generated map, the box under the pointer and every pinned one show their own tree lines strongly (the way
+  into the box and on to what it leads to), besides their other connections as before.
+
+Changed:
+- The generated map uses its empty space: a box no longer has to start at the height of the box it is reached from.
+  A map taller than about a screen (900 dp) closes up: every box may rise as far as its column is free, and stands
+  as near its old place as the smaller height allows; lines then also run upwards, and trunks that share a gap run
+  beside each other. A map that is not that tall looks exactly as before. A large slot's map of 162 regions went
+  from about 4,330 by 3,870 to 4,330 by 2,150.
+- No line of the generated map continues at the same height into another box's line any more (a box's line leaves a
+  little higher or lower where it would).
+
+### 0.24.12: Windowed lists; a slot's choice of available checks; the map's three views; the generated map in parent panels
+No schema change. The web app and the tracker belong together (new routes, new fields). A slot's choice of its
+available checks is kept with the session's state, through a restart. The browser's map choices move to one key
+(`ap-map-view`); the two old ones (`ap-map-source`, `ap-map-logic`) are read once and then removed.
+
+Added:
+- All paged lists are windowed lists with a scroll bar as long as the whole list: rows load while scrolling, new rows
+  on top keep the place, Page up and down, Home and End work once a list has the focus. The feed's events and a slot's
+  checks and items come by ranges from the tracker, filtered there as a whole
+  (`GET …/events?from&count&slots&kind&q`, `…/player/{slot}/checks?list=`, `…/player/{slot}/items?list=`, for members
+  and share links); the other lists are windowed in the browser. The page arrows are gone.
+- A slot whose available checks are known both from the session's logic and from its tracker pack's own (PopTracker)
+  has a switch by its panel's number pills: *Available by* Pack or Ours. It is the slot's setting, not the viewer's:
+  the panel's count and lists, the dashboard's count and the pack's mark at it follow it for everyone. Only the
+  players of the slot, the session's Session-Managers and Administrators see the switch and may change it
+  (`PUT …/player/{slot}/available-by`); the pack's is in use until someone chooses. The pack's count is still kept
+  while ours is in use, so switching back is immediate. Not changeable in a finished session.
+- The generated map's connections besides its tree can be looked at one panel at a time: the pointer on a panel shows
+  its connections as curves and marks the panels at their ends; a click keeps them shown, a click on another panel
+  shows that one's instead, Ctrl (or Command) with a click adds a panel or takes it out again, a click into empty
+  space clears them (a drag that scrolls the map doesn't). A small mark on a panel says how many connections it has,
+  and a button in the map's strip draws all of them at once, faintly (remembered, `ap-map-links`).
+
+Changed:
+- A slot's Map tab has three views in place of its two switches, as the tabs of the map's frame: **Generated** (the
+  map made from the session's logic), **Mixed** (the game's map from its tracker pack, coloured by the session's
+  logic) and **Pack logic** (the game's map by the pack's own logic). What belongs to a view sits in the frame: the
+  pack's maps (chips, or a dropdown where they don't fit), Follow and the filter in a strip on top, the legend with
+  its counts in a strip at the foot, and one line under the frame that says what the view is and its state. Without
+  a pack's map there are no tabs, and the frame holds the generated map alone.
+- The pack's item grid shows with the Mixed and the Pack logic view only, not with the generated map (its button
+  over the window likewise, and its states are asked for only then). Where a pack has an item grid but no map, the
+  grid stays with the generated map, the only one there.
+- The Pack logic view never shows the session's logic any more. While the pack's PopTracker isn't running (the game
+  server asleep, starting, not reached) it shows the pack's last known available checks in muted colours and says so;
+  where the pack never reported, or the slot is still locked, only checked and open. A single missed answer doesn't
+  flip the map: the last running answer is kept for ten seconds.
+- The generated map is a tree of parent panels: a region's panel takes in its name groups, the regions behind it that
+  lead nowhere further, and a lock with what it opens where none of that leads on; only regions that lead on are
+  boxes of the tree. The gaps are smaller, no room is kept for other lines, and the tree's lines are one quiet colour
+  (the branches' colours and marks are gone). The connections besides the tree are no longer drawn all the time (see
+  above). A map with many connections is about a fifth narrower and far calmer; one whose checks sit in one region's
+  name groups is about half the size.
+
+Fixed:
+- 0.24.11's notes said that a pack with 19 MB of item images makes two sheets of 4.5 MB together. On live each of
+  the twelve packs has one sheet, the largest 2.8 MB.
+
+### 0.24.11: The pack's item grid
+No schema change. The gateway and the tracker belong together: an older gateway reports no items (the grid then says
+it knows nothing yet), an older tracker doesn't ask for them. Each tracker pack is prepared again by itself at the
+gateway's first start (reader 5), which now also runs Archipelago's Python once a pack (`pack_sprites.py`, a few seconds).
+
+Added:
+- A slot's panel shows the item grid of its game's tracker pack with the map: under the map in the Map tab, beside the
+  map when it is over the window or in full screen (below it where the window is higher than wide, or where a wide
+  layout would be drawn at less than three quarters of its size in the column), with a button in the large map's bar
+  that hides and shows it (remembered, `ap-map-items`). Where the pack has both, a switch chooses
+  between its compact layout (the pack's broadcast view, shown first) and all item grids of its main layout
+  (remembered, `ap-items-layout`). To look at only: the pack's tabs can be switched, nothing else is clicked. A hover
+  note names the item and its count.
+- Each item is drawn as PopTracker has it right now: the slot's PopTracker says which image an item shows and with
+  which of the pack's image effects (greyed while not found, an overlay, a dimmed or less saturated picture), its
+  count and the text a pack writes on it. Randogeddon works out none of that itself. The states come about once a
+  second while the grid is shown.
+- With the game server asleep (no PopTracker runs) the grid shows the items as the pack's own tracker last saw them,
+  and says since when. They are kept through the tracker's restart and in a finished session's archive, so a finished
+  session still shows each slot's last inventory. A slot still locked has none.
+- The gateway reads a pack's items and item layouts when it prepares the pack (as data; its Lua is never run by the
+  reader) and puts the item images on one or a few image sheets, each image made as small as it is ever shown: a pack
+  with 19 MB of item images is two sheets of 4.5 MB together, most are one sheet under 1 MB. An Administrator's pack
+  list says how many items each layout has, and what wasn't taken.
+
+Changed:
+- `GET …/player/{slot}/pack` also gives the pack's item layouts (`items`); `GET …/player/{slot}/pack/items/{n}` is a
+  sheet's image; `GET …/player/{slot}/pack/logic?items=true` adds the items' states (without the parameter the answer
+  is as before).
+- The gateway's Lua in front of a pack's own also reports the items (`RG-ITEMS` lines): each item code looked up once,
+  a few a frame, then only read.
+
+### 0.24.10: The game's map fits its frame; a locked slot has no available checks
+No schema change. Both images belong together only as far as 0.24.9 said (a gateway older than 0.24.9 takes the
+tracker's background questions as a map's); the gateway itself works as in 0.24.9, and never says `SLOT_LOCKED`.
+
+Changed:
+- The game's map from its tracker pack shows whole in its frame by default: its shape kept, in the middle, a small one
+  enlarged, and again after a resize or when another map is shown. In the slot's panel the frame is as tall as the map
+  at its width (240 to 600 dp); over the window and in the browser's full screen it takes the room left. The generated
+  map keeps its own scrolling and gets only the frame's look.
+- No scrollbars on the game's map any more: the wheel and a pinch zoom at the pointer, a drag moves the map, a double
+  click shows it whole. A bar in the frame's corner has smaller, larger, the whole map, and an auto-fit toggle (filled
+  while it holds; zooming or moving turns it off for that view), remembered in the browser (`ap-map-autofit`).
+- The maps' buttons are tabs joined to the frame (the shown one in the frame's colour with an accent line); the
+  dropdown that takes their place where they don't fit is shaped as a tab too.
+
+Fixed:
+- A slot still locked (its key not found) has no available checks again: the pack's own logic doesn't count it. The
+  tracker doesn't ask the gateway about it in the background (no PopTracker runs for it), a pack count kept of it goes
+  at the next round and is never shown meanwhile, also not from a dashboard kept by 0.24.9 (its summary and its
+  details): its count is Randogeddon's logic's, 0, without the pack's mark. Once its key is found it is asked and
+  counted like any other slot from the next round on.
+- A locked slot's game map doesn't show the pack's own logic: `…/pack/logic` answers `SLOT_LOCKED` for it without
+  asking the gateway (a viewer opening it starts no PopTracker either), and the map shows Randogeddon's logic with the
+  line "This slot is still locked: the pack's own logic starts once its key is found". The map's image and places stay.
+
+### 0.24.9: The available checks from the pack's logic
+No schema change. Both images of this version belong together: an older gateway takes the tracker's own questions for
+the pack's logic as a map's (they would push the maps' PopTrackers out), and an older tracker doesn't ask them (the
+dashboard counts by Randogeddon's logic alone).
+
+Added:
+- The available checks of a slot from its pack's own logic: while the session's game server is awake and the tracker
+  connected, the tracker asks the gateway about every 3 seconds, one slot after another, for each slot whose game has a
+  tracker pack in use and that has checks left (a question of its own, `?background=true`), so PopTracker runs for
+  each of them, not only for a game map that is open, and the dashboard's count, the slot panel's list and the map
+  agree. A check counts where the level of its section in the pack is reachable (sequence break and inspect only
+  don't); one the pack has no section for, hides, or whose section PopTracker didn't report is counted by Randogeddon's
+  logic as before, and only the checks still open count. A slot whose pack judges none of its open checks, one beyond
+  the limit, one whose PopTracker failed, and every slot of a gateway without PopTracker (asked again only a minute
+  later) keep Randogeddon's logic. Whether the goal is in reach stays Randogeddon's logic's.
+- Where a slot's count comes from: `availablePack` on the dashboard's slot and in its details, `null` for
+  Randogeddon's logic, `true` for the pack's while its PopTracker reports, `false` for the pack's last count (the game
+  server sleeps, the tracker isn't connected, PopTracker is starting again or the gateway didn't answer; a kept
+  dashboard and a finished session's archive never say it is live); the details' `packAvailableLocations` are the
+  checks that count names. `availableLocations` stays Randogeddon's logic's list (the maps' *Our logic*).
+- On the dashboard, a slot whose available count comes from its tracker pack has a small folded map before the
+  signpost at the number: green while its PopTracker reports, greyed out with the last known count while it doesn't
+  (by the pack alone, also where Randogeddon's logic doesn't run). Its tip says so, and that the checks the pack has no
+  place for are counted by Randogeddon's logic; a slot on Randogeddon's logic has no mark. A person's slots together
+  have the mark where one of them is counted so, the tip saying that some are. Where the logic's rebuild doesn't fit
+  the seed, the warning's pill has the map too, and its tip adds that only the checks the pack has no place for may be
+  wrong.
+- The slot panel's *Available now* lists the checks the pack's count names (the map beside its heading, the list
+  greyed out with the last known ones), and *Remaining checks* the others; the maps' *Our logic* stays Randogeddon's.
+
+Changed:
+- The gateway's PopTrackers: each run notes when a map last asked for it and when the tracker did, and ends
+  `POPTRACKER_IDLE_MINUTES` after the later of the two. The tracker's questions never stop another run (at
+  `POPTRACKERS_AT_ONCE` they are busy) and start none while two are still starting, so a game server woken by a player
+  doesn't start them all in the same second; a map opened for a slot without one stops one no map asked for in the last
+  half minute (one only the tracker asks for first), and is busy only where every run had its map open that lately.
+- At most eight PopTrackers run at once by default (`POPTRACKERS_AT_ONCE`; four in 0.24.8): measured on a real server,
+  one takes 140 to 190 MB and about 5 % of one core at 4 frames a second; the gateway's memory limit is to be planned
+  with them (`.docs/OPERATIONS.md`).
+
+### 0.24.8: The pack's own logic on the map
+No schema change. Both images of this version belong together: a tracker of it with an older gateway shows the pack's
+own logic as not reachable, and its map as before.
+
+Added:
+- The pack's own logic for a slot's game map, from PopTracker itself: while the session's game server runs, the gateway
+  runs PopTracker on the slot's pack, connected as a tracker of that slot, and the tracker hands its states to the web
+  app at `GET /api/sessions/{id}/player/{slot}/pack/logic` (the session's members, like the map itself; asked every
+  few seconds while the map is open, kept for a second per slot, so that several viewers of a slot cost one question to
+  the gateway). Per check it gives the pack's level (not reachable, inspect only, sequence break, reachable), the
+  checks whose place the pack hides (its visibility rules, as the seed's settings make them), the map the pack switched
+  to last, when PopTracker last reported, and in one line why there is none: no PopTracker in the gateway, no pack for
+  the game, the game server not running (it is never started or woken for this), too many PopTrackers in use, one that
+  didn't start, or the gateway not answering. Whether a check is checked stays Randogeddon's own.
+- The tab a pack switches to: its Lua's `Tracker:UiHint("ActivateTab", …)` calls are noted on the way (only that one
+  method of PopTracker's own `Tracker` is wrapped, the object itself stays PopTracker's, so the pack and its rules run
+  exactly as before; nothing of Randogeddon's can break it, and a PopTracker where the method can't be wrapped just
+  reports no tab), nested ones as one burst, and the map shown is the one of the last tab in the burst that shows one.
+- PopTracker never gets the slot's password, and a pack's Lua can't act on the game: PopTracker connects to the gateway
+  only (on 127.0.0.1, `POPTRACKER_PORT`, never published), with a key made for that one run in its address (one
+  connection; gone with the run), and the gateway connects on to the game server as a tracker of that slot. It puts
+  the room's password into the `Connect` itself, always as a tracker without text (`Tracker`, `NoText`), and passes on
+  only what a tracker asks for (the data package, its items, the data storage it reads, scouting without hints); checks,
+  chat, data storage writes, bounces and status updates are dropped, each kind noted once in the log. PopTracker's
+  connection doesn't count as a player (a game server nobody plays on still goes to sleep, and its PopTrackers end with
+  it) and puts nothing in the feed.
+- Each run of PopTracker gets a copy of the pack written once per pack, variant and reader, and used again until the
+  pack is prepared again. A PopTracker that ends by itself, doesn't connect and report within a minute, or isn't let in
+  is tried again a minute later at the earliest; at `POPTRACKERS_AT_ONCE` the one looked at least recently makes room,
+  unless it was looked at in the last half minute.
+- The tracker packs' reader (prepared packs are prepared again by themselves): an ID table whose keys are a name the
+  Lua gives a number, plus or minus a number (`[BASE + 1]`), with nested values and several sections for one location;
+  locations without a name (PopTracker shows them, as places for sections of other locations); a path that names a
+  location's whole ID taken before one that only ends so; the tabs of a pack's layouts with the maps each one shows;
+  a note for a layouts file its Lua names that isn't there; and for each check the section it stands for, which the
+  pack's own logic is read by.
+- The game map of a slot's panel shows the pack's own logic first: while the game map is shown (in the panel or over
+  the window, not the generated map) the web app asks for it every 3 seconds (every 15 while there is none: a 404, a
+  failure, no PopTracker, no pack). Each check of a place by it: checked as before whatever the pack says; one the pack
+  hides is left out (it isn't counted, and a place left without a check isn't drawn or listed); else green reachable,
+  yellow sequence break (the theme's colour of keys), blue to be looked at only (the theme's colour of useful items, its
+  blue where that is a green), red not reachable; a check without a level of the pack's by Randogeddon's logic, as
+  before. A square is split in proportion in that order (reachable, sequence break, inspect, not reachable, checked),
+  none of its strips narrower than 2 px. *Available now* shows the squares with a reachable check, the maps' counts and
+  the legend count reachable ones; the legend names sequence break and *visible only* where the map has one, the note
+  of a place says it after such a check.
+- *Pack's logic | Our logic* in the map's header where the pack's logic runs (the pack's by default, the choice kept in
+  the browser, one for all slots); *Our logic* shows the map as before. Where it doesn't run, the map is by
+  Randogeddon's logic, with a muted line below the header while it starts, is busy, failed or can't be reached (none
+  where there is no PopTracker or pack, or the game server doesn't run: the dashboard says that already); once that line
+  has had something to say, it keeps its room, so that the map doesn't move as the status changes.
+- The pack's maps to pick from become one dropdown (with a search over more than ten) where their buttons don't fit in
+  one line of the view's width, each with how many of its checks are reachable.
+- *Follow* beside the maps' choice (once the pack's logic has run or started for the slot; on by default, kept in the
+  browser): the map shown follows the one the pack switches to, as PopTracker does; a map picked by hand stays until
+  the pack switches to another; off, the map stays where it was put. Each map keeps its own zoom.
+- A place the pack doesn't name is called by its area's last part in its note and the lists.
+
+Changed:
+- At most four PopTrackers run at once by default (`POPTRACKERS_AT_ONCE`; 0.24.7 named eight, when none ran yet): one
+  takes 90 to 500 MB of the gateway's memory, the more the larger its pack's images. That setting, the idle time
+  (`POPTRACKER_IDLE_MINUTES`) and the frame rate (`POPTRACKER_FPS`) can be set for the gateway in the compose file's
+  environment.
+
+### 0.24.7: Game icons that can be uploaded; PopTracker in the gateway's image
+No schema change. Both images of this version belong together: a tracker of it with an older gateway says so in the
+game icons' section.
+
+Fixed:
+- Game icons could not be listed, uploaded or removed on a built server (0.24.6): the section showed only an HTTP 500.
+  The tracker and the gateway run as native images, which read and write only the API's types listed for them, and
+  none of the game icons' types was listed in either. They are now, and a test in each of the two fails for any type a
+  route answers or takes that isn't.
+- The game icons' section says what is wrong in place of a bare 500, each with a line in the log: a gateway older than
+  the tracker (with both versions), a gateway that can't be reached, the gateway's own reason, or the failure's cause;
+  the panel shows the cause below the message.
+- The gateway makes `data/gameicons/` at its start where it is missing (its own, readable by its group), also under a
+  strict umask, and says in its log whose it is, its rights and how many icons it holds, or what is wrong with it. An
+  index it can't read is logged and counts as no icons.
+- A tracker pack whose ID table is named `Locations.MAPPING` (not `LOCATION_MAPPING`) had its places matched by name
+  only; that table is read too. Packs prepared by an older reader are prepared again by themselves.
+
+Added:
+- PopTracker itself in the gateway's image, for the packs' own logic that the next versions bring to the map: its
+  release 0.36.0 for Linux, pinned by its checksum, unchanged, with its full source beside it
+  (`/opt/poptracker/source/`; PopTracker is GPL-3.0-only) and the SDL libraries it needs. It is a program of its own:
+  nothing of it is linked to the gateway or kept in the repository. Its certificate bundle is removed, so its requests
+  to the internet at each start (the community's pack list, updates) fail.
+- The gateway can run one PopTracker per slot without a screen, as Archipelago's user, on a copy of the slot's pack
+  with a Lua file of Randogeddon's before the pack's own `init.lua`: it prints each section's state (PopTracker's
+  accessibility level, its checks left, whether its visibility rules hold), which the gateway reads. At most
+  `POPTRACKERS_AT_ONCE` (8) run, each ended `POPTRACKER_IDLE_MINUTES` (10) after the last look, drawing at
+  `POPTRACKER_FPS` (4); `POPTRACKER` empty turns it off. No view asks for it yet: nothing is started in this version.
+
+### 0.24.6: Game icons; tracker packs with .jsonc files
+No schema change.
+
+Added:
+- Game icons: an Administrator uploads a picture per game in a new *Game icons* section of the management panel. It
+  takes the place of the game's square of initials wherever that is shown (the players' slots, the panels, the game
+  picker of the new-session form), and a feed line shows the icon of its slot's game where that game has one. The
+  initials stay as the fallback and while the picture loads; a locked slot's icon is greyed and faded. The section
+  lists the games of current and past sessions that have no icon yet, each with an upload button, takes another
+  game's name by hand, and replaces or removes an icon (removing asks once more).
+- An icon is a PNG, JPEG, GIF or WebP, told by its bytes and not by its name (so never an SVG), whole (nothing after
+  the image's end, not cut off), of at most 4 MB and 16 to 2048 pixels each way. The panel shrinks a larger picture
+  to 128 pixels on its longer side before it uploads it (a GIF becomes its first frame). The gateway keeps the icons
+  in `data/gameicons/` (nothing of them in the database), each named by its own hash, with an index of which game
+  has which; anyone logged in gets a picture by its hash, which a browser keeps and asks for again by its ETag.
+
+Fixed:
+- A tracker pack whose data files end in `.jsonc` (JSON with comments, as many packs name them, also in the
+  `Tracker:AddMaps`/`Tracker:AddLocations` calls of their Lua) showed no map: the gateway read only `.json` files, so
+  such a pack had 0 maps, placed none of its game's checks and its notes said "No maps found". `.jsonc` files are now
+  JSON for everything the gateway reads of a pack (the files its Lua names, the files that look like maps or locations,
+  the 8 MB cap per file).
+- A place on a pack's map whose `x` and `y` (or its size, a map's square size and border, a section's item count) are
+  written as strings of a number (`"x": "120"`) was left out; such numbers are taken now. A place whose `map` names a
+  map in other case (`Cave` for `cave`) is put on that map where only one map is named so.
+- A pack's notes now say which maps or locations file its Lua names that isn't in the pack (or isn't a `.json` or
+  `.jsonc` file), when the files were taken by what they look like instead, and, for its ID table, up to three of the
+  `@…` sections not found, with why (no such location, several locations of that path, no such section).
+
+Changed:
+- A pack prepared by an older gateway is prepared again by itself, from its zip as uploaded, with its game, variant and
+  use as they are: when the gateway starts and when the packs are listed in the panel. `pack.json` records the version
+  of the gateway's pack reader for that. Where it is matched with a game, its new file is written only once that game's
+  locations could be read; until then (the games not listed yet, Archipelago's listing failing, its game not in the
+  newest release) it keeps the file it has and is tried again at the next listing.
+
+### 0.24.5: The games' maps from PopTracker packs
+No schema change.
+
+Added:
+- Tracker packs in the management panel (Administrators): a game's PopTracker pack (a zip of up to 64 MB) is uploaded
+  and tied to a game. The game the pack names itself for (`game_name` in its `manifest.json`) is suggested where it
+  matches an installed game of the newest Archipelago release (the one new sessions are made with), exactly or
+  ignoring case; otherwise, or to change it, the game is chosen from the installed ones. Each pack shows its name and
+  version, its variant where it has several (the first with maps by default), its maps, how many of the game's checks
+  its maps place, and what wasn't taken (a file that doesn't parse, an image missing, too large or over 25 megapixels,
+  the lines of its ID table that were skipped). A pack is in use only once it is switched on, which also confirms its
+  game; one pack per game is in use (switching one on switches another of that game off). Uploading the same pack and
+  version again asks before it replaces it; deleting asks once more.
+- A pack is only read as data: its maps (`maps.json`: each map's image and the size of its squares) and its locations
+  with their places on the maps, found where its Lua names them (`Tracker:AddMaps`, `Tracker:AddLocations` with a
+  string) or else by what the JSON files look like, a variant's files before the root's. Its JSON may have comments
+  and trailing commas. Its own logic (its access rules, its Lua) is never run, and no code of PopTracker is used. Its
+  places are linked to Archipelago's locations by the pack's ID table (`LOCATION_MAPPING`) where it has one, else by
+  name (the section's, the location's, or the two together).
+- The gateway keeps each pack under `data/trackerpacks/<id>/` (nothing of it in the database): the zip as uploaded,
+  the images of its maps in use under names of its own, and a prepared file the tracker reads by itself (no call to
+  the gateway for a slot's map). A game's locations come from Archipelago (`list_games.py --locations <game>`).
+- For the map view, a session's members get a slot's map from the pack in use for its game
+  (`GET /api/sessions/{id}/player/{slot}/pack`; 404 without one): its maps with each place's checks among the slot's
+  own locations, and the slot's locations no place has ("not on this map"). The map images come by their index
+  (`…/pack/maps/{n}`); a browser keeps them and asks again by their ETag. A finished session's slot answers from its
+  archive.
+- A slot's *Map* tab shows its game's own maps where its game has a pack in use: a switch in the map's header,
+  *Generated | Game map*, goes between the map Randogeddon generates from the logic and the pack's. The game's map
+  shows first; the browser remembers the last choice (one for all slots; a logout forgets it). Without a pack the tab
+  is as before, and so is a share link's (no switch there). Where the logic gave no generated map, the game's map still
+  shows, and *Generated* says there is none.
+- Each of the pack's places is a square on the map's image, coloured by Randogeddon's logic (never the pack's): green
+  available now, red open (the plain "open" colour of the generated map would vanish on a colourful image), grey and
+  fainter checked. A square that stands for several checks is split into upright strips in proportion, available
+  first, then open, then checked (two of five available: two fifths green); a strip is never narrower than 2 px while
+  its state has a check. Every square has a dark outer and a light inner edge, seen on a dark and a light map alike.
+  Where the available checks aren't known (the logic doesn't run), squares are only open or checked.
+- The map's image starts as wide as the view (never enlarged above its own size) and is zoomed by three buttons
+  (smaller, larger, as wide as the view; the zoom keeps the middle of the view where it was), panned by dragging or
+  the scroll bars, and sized up over the window and to full screen as the generated map is. Squares keep their size
+  relative to the image but never get smaller than 10 dp, so they can still be hit zoomed out. The filters are the
+  generated map's: *Open* hides the squares whose checks are all checked, *Available now* shows only those with an
+  available check. The legend counts the shown map's checks.
+- A pack with several maps gets a row of their names below the header, each with how many of its checks are available
+  now; the first shown is the first with something available, else the first. The chosen map, the switch and the
+  zoom stay the same between the panel and the map over the window, for as long as the panel is open.
+- Hovering over a square (or tapping it) shows its place: its area, its name, and its checks one a line with a dot in
+  their state's colour, a checked one with what it held and for whom; a dozen at the most, then how many more. The
+  note stands beside the pointer, below it where it fits, else above, inside the map.
+- A map without an image (none in the pack, or one that doesn't load or decode) says so and lists its places with
+  their checks and states instead, a page at a time.
+- Below the map, folded: "Not on this map: n checks (k available)", the slot's checks no place stands for; unfolded,
+  each with its state, a page at a time. Not there when there are none.
+- The web app draws its first pictures: a map image is fetched as bytes (the browser keeps it and asks again by its
+  ETag) and decoded by the canvas's own graphics library. The last six decoded (fewer where they are many pixels
+  together) are kept in memory while the page is open. Fetching bytes into the app is now one bulk copy per megabyte
+  instead of a call per byte, which the fonts gain from too.
+
+### 0.24.4: The finishable pill
+No schema change.
+
+Added:
+- A slot whose goal can be reached with the items it has now gets a pill of its own, the goal's flag drawn hollow,
+  directly before its state (online, idle, …); its tooltip says what it means. It counts what the slot has received,
+  the keys found and its starting inventory, not what it could still find in its own world. It shows on the
+  dashboard's slot rows, in a person's panel, in a slot's panel (before its numbers) and in the people's page of the
+  session's management.
+- A person's card has a pill with the same flag and how many of their slots are finishable, from one on.
+- The session's logic answers whether each asked slot's goal is in reach (its world's completion condition) with the
+  available checks; the gateway passes it on, the tracker keeps it with the slot's count.
+
+Changed:
+- The pill shows only while the slot is neither done (goal, complete, released) nor locked, and not where the logic's
+  rebuild doesn't fit the slot's seed (it could be wrong there). While the logic isn't running it is greyed out and
+  says it is the last known, as the available checks do; a finished session keeps what was last known.
+- A world whose completion condition fails in the logic is said once in the logic's log and gets no pill; its
+  available checks are answered all the same. An older gateway or logic, and a session stored before this version,
+  simply show no pill.
+
+### 0.24.3: The map's lock panels
+No schema change.
+
+Changed:
+- The lock is a panel of its own on the map, no longer an entry after a blocked region's dots: it stands in the tree
+  between the box the way comes from and what it opens, with a lock and the item's name (a long one cut, in full on
+  hover or a tap), or each of the items of which one is enough on a line of its own. The regions of one box that the
+  same items open share a panel; a region behind the panel of the same items (a room in a building that one key
+  opens) has none of its own. The lines to what it opens run through it: also a connection from a box that is
+  reached to a region behind it ends at the panel.
+- A lock panel names only the items, never a slot, a player or a check.
+- The map is less spread out: a big region split by its locations' names gets a dozen boxes at the most, not a
+  column of a hundred small ones (`{Kind} {Area}: …` merged by the kind, each area's dots still together; the
+  smallest groups back in the region's own box where that isn't enough).
+- A branch no longer waits below everything the branches before it lead to: it goes up as far as its own columns
+  are free, so there is no empty room between a long branch and a short one after it.
+
+Fixed:
+- A name shown on hover in the map's lowest box was cut off by the map's lower edge: where it doesn't fit below the
+  pointer, it opens above it.
+
+### 0.24.2: The map's locks
+No schema change.
+
+Changed:
+- The list above the map of what opens each blocked region is gone: on a real session it ran to over a hundred lines
+  and pushed the map off the screen.
+- A blocked region's box has one more entry after its dots, a lock, where the items that open it are known: on hover
+  (or a tap) it names the item, or the items of which one is enough. A box whose dots fill their last row grows by a
+  row for it.
+- Where such an item is, its slot or its check, is no longer sent for the map, hinted or not.
+
+### 0.24.1: Lockageddon
+No schema change. The first build since 0.23.11, so it also holds the map's changes merged after that tag. A session
+made with World Locks keeps running as it is (its slot `Locks`, one key a world); a new session with locks is
+generated with Lockageddon.
+
+Security:
+- Nobody connects as the lock slot: the gateway refuses it even with its password, in a new session and in one that
+  already runs (World Locks' `Locks` too, from the tracker's first look at it after the update). A game client there
+  could check the keys' locations or declare the goal, which releases their items and collects every key.
+- The lock slot can't be given to a player, opened to all or hosted (the API took it; the pages never offered it),
+  and its password is in no list a player or Randogeddon Bridge gets. The console is as it was.
+
+New:
+- Lockageddon, the locks' own APWorld (its slot is called `Lockageddon`), in place of World Locks for new sessions.
+  Every key is an item of that slot with a location of its own, and the location holds an ordinary item of the pool:
+  no other game gives up a filler for a key any more.
+- Handed-out items: when a key is found (or given by *Unlock*), the tracker has the game server check the key's
+  location once, which sends the item in it to its player. The feed says it in a line of its own: *{item} for
+  {player}, handed out for the key to {slot}*. A game server that was down gets it when it starts.
+- Several keys to a slot: the session's least and most (1 to 16, picked per slot by chance in that range) and a
+  slot's own number. Any one of a slot's keys opens it.
+- SyncLocks: slots that open together with one key (*SyncLock 1, 2, …*, a drop-down per slot that grows by itself).
+  *Generate* waits while a SyncLock has a single slot.
+- Keys are named with a game's own word where it has one: *Boat* for The Wind Waker (`Boat 3` in the game clients,
+  else `Lockageddon Key 3`); on the pages *Key to …*, *Key 2 to …* with several keys, *Keys to A and B* for a
+  SyncLock.
+- The map lists under it what opens each blocked region and where that is: the slot and its check once hinted (the
+  slot alone for a slot-only hint), else *source unknown*.
+- The map draws every connection as a line: the tree's with each branch in its own colour and mark where the ways
+  part, a box's other connections as thinner lines between the boxes. Hovering a box draws its lines stronger.
+
+Fixed:
+- The new session's form goes on to the session it made. After generating it stayed as it was, its ID marked as
+  taken and its button off, while the session was running: the form's last step was stopped by its own end.
+
+Changed:
+- The new session's form: a checkbox *Use locks* instead of the locks' drop-down; each slot is still set open,
+  locked or left to chance. The bar says how many slots start open at least: the session picks a number from the
+  bar's value up to the most, or, ticked, from the bar's start. The locks' progression balancing and accessibility
+  are set there too. The note that keys take fillers is gone.
+- The new session's form on a narrow screen (a phone): a slot's name has its own line, the lock switch and the
+  two checkboxes come under it, the switch without its word and *hosted* as an icon. The name was cut to a few
+  letters there.
+- An uploaded seed with a Lockageddon slot is refused as one with World Locks is, and so is a player's YAML that
+  could roll Lockageddon; a slot can't be named `Lockageddon`, as it can't be named `Locks`.
+- The map's lines are thicker, and the boxes move apart where more lines pass between two than fit. The hover's
+  note of a box's other connections is gone (they are lines now).
+- The demo's second group plays with Lockageddon: a SyncLock, a slot with two keys.
+- Building: without a mirror set, dependencies and Gradle plugins come from the package registry's public Maven
+  repository, not from Maven Central and the plugin portal.
 
 ## Phase 23: Full Code Review & Security Check
 The whole code reviewed and its security checked, part by part in the order of risk: two scanners per part (a full

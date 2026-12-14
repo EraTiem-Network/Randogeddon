@@ -49,6 +49,7 @@ import net.eratiem.randogeddon.server.session.Archives
 import net.eratiem.randogeddon.server.session.LiveSessions
 import net.eratiem.randogeddon.server.session.SessionList
 import net.eratiem.randogeddon.server.session.Spoilers
+import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.GenerateResult
 import org.testcontainers.postgresql.PostgreSQLContainer
@@ -108,7 +109,7 @@ class TrackerHarness(oidc: OidcConfig? = null, adminPasswordLogin: Boolean = fal
   val gameServer = GameServerClient(config)
   private val archives = Archives(config, snapshots)
   val sessions =
-    LiveSessions(config, sessionStore, SessionTimeStore(db), setups, finishes, gameServer, archives, events, snapshots)
+    LiveSessions(config, sessionStore, SessionTimeStore(db), setups, finishes, gameServer, archives, events, snapshots, TrackerPackFiles(config))
   private val list = SessionList(config, sessions)
   val logins = LoginService(users, loginStore, list, config)
   val twoFactor = TwoFactor(twoFactorStore, config, loginStore)

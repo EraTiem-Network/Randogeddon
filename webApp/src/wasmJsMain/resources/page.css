@@ -20,6 +20,9 @@ html, body { margin: 0; height: 100%; background: var(--bg); overflow: hidden; }
 #login form { width: 100%; max-width: 340px; display: flex; flex-direction: column; gap: 12px; padding: 24px;
   border-radius: 20px; background: var(--panel); border: 1px solid var(--border); color: var(--text); }
 #login h1 { margin: 0 0 4px; font-size: 22px; }
+/* The login's head: the mark left of the name, about as tall as its line; the same on a light and a dark page */
+#login h1.brand { display: flex; align-items: center; gap: 8px; }
+#login h1.brand .mark { width: 30px; height: 30px; flex: none; }
 #login label { display: flex; flex-direction: column; gap: 4px; color: var(--muted); font-size: 12.5px; }
 /* 16px: a phone (iOS) zooms into a smaller field it focuses, and over the app's canvas the zoom can't be pinched
    back out (the canvas takes the touches). Compose's own text input is 20px already. */

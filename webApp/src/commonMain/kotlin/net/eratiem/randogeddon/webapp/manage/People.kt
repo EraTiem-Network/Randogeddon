@@ -47,7 +47,9 @@ import net.eratiem.randogeddon.webapp.app.Platform
 import net.eratiem.randogeddon.webapp.app.clock
 import net.eratiem.randogeddon.webapp.app.date
 import net.eratiem.randogeddon.webapp.dashboard.Fact
+import net.eratiem.randogeddon.webapp.dashboard.FinishablePill
 import net.eratiem.randogeddon.webapp.dashboard.PersonName
+import net.eratiem.randogeddon.webapp.dashboard.WithLogic
 import net.eratiem.randogeddon.webapp.dashboard.playTime
 import net.eratiem.randogeddon.webapp.dashboard.statusColor
 import net.eratiem.randogeddon.webapp.dashboard.statusLabel
@@ -352,7 +354,10 @@ private fun PersonPanel(
               Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                   Txt(slot, size = 13.5.sp, weight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f, fill = false))
-                  w?.let { Pill(statusLabel(t, it), statusColor(it.status)) }
+                  w?.let {
+                    WithLogic(summary) { FinishablePill(it) }
+                    Pill(statusLabel(t, it), statusColor(it.status))
+                  }
                 }
                 w?.let {
                   Txt(

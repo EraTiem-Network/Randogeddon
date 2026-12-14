@@ -91,10 +91,12 @@ fun Modifier.scrolling(state: ScrollState? = null): Modifier = composed {
  * Scrolls both ways (a view onto something larger, a map) and shows where: a thumb along the bottom and one along
  * the right edge, each while there is more than fits that way. The mouse drags a thumb (a click beside it jumps
  * there), or the content itself; the wheel goes up and down. Touch keeps scrolling the content as it does.
+ * [acrossState] and [downState]: the two ways' states, where the caller moves them too (a zoom that keeps the view's
+ * middle).
  */
-fun Modifier.scrollingBoth(): Modifier = composed {
-  val across = rememberScrollState()
-  val down = rememberScrollState()
+fun Modifier.scrollingBoth(acrossState: ScrollState? = null, downState: ScrollState? = null): Modifier = composed {
+  val across = acrossState ?: rememberScrollState()
+  val down = downState ?: rememberScrollState()
   val p = LocalPalette.current
   var dragging by remember { mutableStateOf(false) }
   // How far a way scrolls (0: it fits), and its thumb's length in a view of [viewport]

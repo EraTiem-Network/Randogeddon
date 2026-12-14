@@ -1,5 +1,8 @@
 package net.eratiem.randogeddon.shared.i18n
 
+import net.eratiem.randogeddon.shared.BlockedBy
+import net.eratiem.randogeddon.shared.BlockedNote
+import net.eratiem.randogeddon.shared.BlockedState
 import net.eratiem.randogeddon.shared.GameServerStatus
 import net.eratiem.randogeddon.shared.GenerationStage
 import net.eratiem.randogeddon.shared.GenerationStep
@@ -100,15 +103,25 @@ interface SessionAdminTexts {
   fun notAdded(problem: String): String
   val stepPlayers: String
   val playersHint: String
+  /** The checkbox that turns the locks on. */
   val locks: String
-  val lockChoose: String
-  val lockRandom: String
-  val lockMixed: String
+  /** The bar: how many slots start open in all at least. */
   val startOpen: String
   fun openOf(open: Int, n: Int): String
-  /** Where locks are chosen: the [keys] filler items the keys take from the other worlds (one a locked world). */
-  fun fillersTaken(keys: Int): String
-  val startsLocked: String
+  /** The number of slots that start open is picked by chance within the bar's range. */
+  val openByChance: String
+  val locksBalancing: String
+  val locksAccessibility: String
+  /** The SyncLock drop-down's entries: none, and `SyncLock n`. */
+  val syncLockNone: String
+  fun syncLockName(n: Int): String
+  /** The form's refusal: SyncLock [n] has a single slot. */
+  fun syncLockAlone(n: Int): String
+  val keysLeast: String
+  val keysMost: String
+  /** A slot's own number of keys: the entry that uses the session's. */
+  val keysDefault: String
+  val keysOfSlot: String
   val stepOptions: String
   val pointHintsCheck: String
   val automaticHintsCheck: String
@@ -149,6 +162,111 @@ interface SessionAdminTexts {
    * shown, but may be wrong), above one line for each, its name and the logic's reason.
    */
   fun logicMismatches(n: Int): String
+  /**
+   * What blocks a check (since 0.24.13): the section, its pickers, the tick for the checks' names, the button, the
+   * question before a session's first lookup, the line while it asks, and when the session's logic doesn't run.
+   */
+  val blockedSection: String
+  val blockedSectionSubtitle: String
+  val blockedTip: String
+  val blockedSlot: String
+  val blockedCheck: String
+  val blockedPickSlotFirst: String
+  val blockedNoChecks: String
+  val blockedWithNames: String
+  val blockedWithNamesTip: String
+  val blockedAsk: String
+  val blockedConfirm: String
+  val blockedAsking: String
+  val blockedNotRunning: String
+  /** The chain's lines: how the check asked about stands, after its name and slot. */
+  fun blockedState(state: BlockedState): String
+  /** Before an item: "needs", or of a check further down the chain "that check needs". */
+  fun blockedNeeds(further: Boolean): String
+  /** After the item, before the slot it lies in. */
+  val blockedLiesIn: String
+  /** After an item with several places (or none known): how many copies of it are still to come, its places below. */
+  fun blockedCopies(n: Int): String
+  /** What the items below are to the check above ([BlockedBy]); with [BlockedBy.ALL] [enough] `false`: more besides. */
+  fun blockedHeading(by: BlockedBy, enough: Boolean, further: Boolean): String
+  fun blockedReachable(slot: String): String
+  fun blockedNotFollowed(note: BlockedNote): String
+  fun blockedMore(n: Int): String
+  /** The short form: the [n] other items any one of which would open it, and the item's [n] other places. */
+  fun blockedOtherItems(n: Int): String
+  fun blockedMorePlaces(n: Int): String
+  /** The tick for the whole tree instead of the short form, and its tip. */
+  val blockedEveryWay: String
+  val blockedEveryWayTip: String
+  val blockedCut: String
+  /** The summary under the chain: how far [check] is, or how it stands, and with which slots the next steps are. */
+  fun blockedAway(check: String, items: Int, exact: Boolean): String
+  fun blockedNoWay(check: String): String
+  fun blockedReachableNow(check: String, slot: String): String
+  fun blockedCheckedAlready(check: String): String
+  /** [slots]: one, or several as prose with [blockedAnd]. */
+  fun blockedNext(slots: String, several: Boolean): String
+  val blockedNothingNow: String
+  val blockedAnd: String
+  /**
+   * An item asked about instead of a check (since 0.24.14): the switch's word for it (and the field's label; the
+   * check's is [blockedCheck]), the field's placeholder, a slot without items, the button.
+   */
+  val blockedItem: String
+  val blockedPickItem: String
+  val blockedNoItems: String
+  val blockedAskItem: String
+  /** The item's line: how many copies of it are still to come, or that all are found, or that the seed has none of it for the slot. */
+  fun blockedItemCopies(n: Int): String
+  val blockedItemAllFound: String
+  val blockedItemNotInSeed: String
+  /**
+   * The summary under an item's chain: how far its nearest copy is ([items] 0: a slot can collect it now), or that the
+   * seed has none of it for [slot], or that every copy of it is found already.
+   */
+  fun blockedItemAway(item: String, items: Int, exact: Boolean): String
+  fun blockedItemNotPlaced(item: String, slot: String): String
+  fun blockedItemFoundAll(item: String, slot: String): String
+  /** The answer as a picture or as text: the switch's two words. */
+  val blockedPicture: String
+  val blockedText: String
+  /** What the picture shows and how it is moved; its button that shows it whole. */
+  val blockedPictureTip: String
+  val blockedFit: String
+  /** In the picture: where a box's lines part, one of the items is enough, or all are needed. */
+  val blockedOneOf: String
+  val blockedAllOf: String
+  /** In the picture: a check whose name wasn't asked for. */
+  val blockedSomeCheck: String
+  /** A box's third line, short: why it wasn't followed, no single item opens it, never reached, more besides. */
+  fun blockedBoxNote(note: BlockedNote): String
+  val blockedBoxUnclear: String
+  val blockedBoxNever: String
+  val blockedBoxMoreBesides: String
+  /**
+   * Releasing the checks kept in the picture (since 0.24.17; since 0.24.18 in one cheat that checks locations): the
+   * button with their count [n], its label while they are released, the question before ([checks]: the first ones as
+   * "slot · check", [blockedReleaseMore] after them; [support]: the session's support asks), its yes, and how it went:
+   * all [n] released, or [n] not released with the server's [message] (the tracker refuses the whole cheat if one of them
+   * can't be checked; the game server stopping on the way is said in the message).
+   */
+  fun blockedRelease(n: Int): String
+  val blockedReleasing: String
+  fun blockedReleaseConfirm(n: Int, checks: String, support: Boolean): String
+  fun blockedReleaseMore(n: Int): String
+  val blockedReleaseYes: String
+  fun blockedReleased(n: Int): String
+  fun blockedReleaseRefused(n: Int, message: String): String
+  /**
+   * A lookup resolved fully (since 0.24.18): the tick and its tip, the line while the tracker works it out ([seconds] it
+   * has been at it of at most [most], as minutes and seconds), and in the text chain the line under a check the chain
+   * comes to again (its chain stands where it came first).
+   */
+  val blockedFull: String
+  val blockedFullTip: String
+  /** [ran], [most]: how long it has run and may run at the most, as minutes and seconds ("1:20"). */
+  fun blockedAskingFully(ran: String, most: String): String
+  val blockedAgain: String
   /** The session's hosted Minecraft servers (Minecraft Dig): each one's state, start and stop, its log (Administrators). */
   val minecraftSection: String
   val minecraftSectionSubtitle: String
@@ -335,16 +453,19 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
   override val playersHint =
     "One slot per YAML. A slot can have several players (they play it together). Someone without an account is " +
       "invited by e-mail."
-  override val locks = "Locks"
-  override val lockChoose = "Choose per slot"
-  override val lockRandom = "Random"
-  override val lockMixed = "Mixed"
-  override val startOpen = "Start open"
+  override val locks = "Use locks"
+  override val startOpen = "At least open at the start"
   override fun openOf(open: Int, n: Int) = "$open of $n slots"
-  override fun fillersTaken(keys: Int) =
-    if (keys == 1) "The key takes the place of 1 filler item of the other worlds (one for each locked world)."
-    else "The keys take the place of $keys filler items of the other worlds (one for each locked world)."
-  override val startsLocked = "starts locked"
+  override val openByChance = "Pick that number by chance"
+  override val locksBalancing = "Locks' progression balancing"
+  override val locksAccessibility = "Locks' accessibility"
+  override val syncLockNone = "No SyncLock"
+  override fun syncLockName(n: Int) = "SyncLock $n"
+  override fun syncLockAlone(n: Int) = "SyncLock $n has only one slot: give it a second one or take it out."
+  override val keysLeast = "Keys per locked slot, at least"
+  override val keysMost = "at most"
+  override val keysDefault = "Keys: as set above"
+  override val keysOfSlot = "Keys"
   override val stepOptions = "3. Options"
   override val pointHintsCheck = "Point hints"
   override val automaticHintsCheck = "Automatic hints"
@@ -399,6 +520,122 @@ internal object EnglishSessionAdmin : SessionAdminTexts {
     (if (n == 1) "The available checks and the map of 1 slot may be wrong: its logic couldn't be rebuilt "
     else "The available checks and the maps of $n slots may be wrong: their logic couldn't be rebuilt ") +
       "exactly as the seed was made. They are shown with a warning. Why, as the logic says:"
+  override val blockedSection = "Blocked check"
+  override val blockedSectionSubtitle = "what a check that can't be reached now waits for, across the slots"
+  override val blockedTip = "Pick a slot and one of its open checks: the session's logic tells which items it waits " +
+    "for, which slots they lie in, and what those wait for in turn, down to something a slot can do now. With Item, " +
+    "pick one of the slot's items instead: it tells where its copies still to come lie and what blocks those checks. " +
+    "Each check is worked out once: where the chain comes to it again, it is followed where it came first. A long " +
+    "chain is cut where it is deep enough; resolve fully follows every way to its end. It answers only while the " +
+    "logic runs (while the game server is awake). Nothing goes to the live feed; the " +
+    "tracker's log notes who looked up what."
+  override val blockedSlot = "Slot"
+  override val blockedCheck = "Check"
+  override val blockedPickSlotFirst = "Pick a slot first"
+  override val blockedNoChecks = "No open checks"
+  override val blockedWithNames = "with the checks' names"
+  override val blockedWithNamesTip = "Names the check each item lies at, not only its slot: it tells more of the seed."
+  override val blockedAsk = "What blocks it?"
+  override val blockedConfirm = "This tells where items of the running session lie. Show it?"
+  override val blockedAsking = "Asking the session's logic: an answer may take up to half a minute…"
+  override val blockedNotRunning = "The session's logic isn't running: it runs while the game server is awake."
+  override fun blockedState(state: BlockedState) = when (state) {
+    BlockedState.CHECKED -> "checked already"
+    BlockedState.REACHABLE -> "reachable now"
+    BlockedState.BLOCKED -> "not reachable"
+    BlockedState.UNKNOWN -> "not worked out"
+  }
+  override fun blockedNeeds(further: Boolean) = if (further) "that check needs" else "needs"
+  override val blockedLiesIn = "lies in"
+  override fun blockedCopies(n: Int) = when (n) {
+    0 -> "where it lies isn't known"
+    1 -> "1 copy still to come:"
+    else -> "$n copies still to come:"
+  }
+  override fun blockedHeading(by: BlockedBy, enough: Boolean, further: Boolean): String {
+    val words = when (by) {
+      BlockedBy.ANY -> "needs one of these (one is enough)"
+      BlockedBy.ALL -> if (enough) "needs all of these" else "needs all of these, and more besides"
+      BlockedBy.UNCLEAR -> "can be opened in several ways, none of them by one item alone"
+      BlockedBy.NEVER -> "is never reached, not even with every item still to come"
+    }
+    return if (further) "that check $words" else words
+  }
+  override fun blockedReachable(slot: String) = "$slot can reach it now"
+  override fun blockedNotFollowed(note: BlockedNote) = when (note) {
+    BlockedNote.DEPTH -> "not followed further: the chain is deep enough here"
+    BlockedNote.LOOP -> "not followed: it is in the chain above already, the items wait for each other"
+    BlockedNote.NO_LOGIC -> "not followed: the logic has no answer for its slot"
+    BlockedNote.TIME -> "not followed: working it out took too long"
+  }
+  override fun blockedMore(n: Int) = "+ $n more"
+  override fun blockedOtherItems(n: Int) =
+    if (n == 1) "+ 1 other item would do as well" else "+ $n other items would do as well"
+  override fun blockedMorePlaces(n: Int) = if (n == 1) "+ 1 more place" else "+ $n more places"
+  override val blockedEveryWay = "show every way"
+  override val blockedEveryWayTip = "Every item that would do, and every place each one lies in, not only the first: " +
+    "the whole tree, which can be long."
+  override val blockedCut = "The chain goes on: the rest isn't shown."
+  override fun blockedAway(check: String, items: Int, exact: Boolean) =
+    "$check is ${if (exact) "" else "about "}$items ${if (items == 1) "item" else "items"} away."
+  override fun blockedNoWay(check: String) = "No way to $check can be told now."
+  override fun blockedReachableNow(check: String, slot: String) = "$slot can reach $check now."
+  override fun blockedCheckedAlready(check: String) = "$check is checked already."
+  override fun blockedNext(slots: String, several: Boolean) =
+    if (several) "The next steps are with $slots." else "The next step is with $slots."
+  override val blockedNothingNow = "Nothing can be done for it now."
+  override val blockedAnd = "and"
+  override val blockedItem = "Item"
+  override val blockedPickItem = "Search the slot's items"
+  override val blockedNoItems = "No items"
+  override val blockedAskItem = "Where is it stuck?"
+  override fun blockedItemCopies(n: Int) = if (n == 1) "1 copy still to come" else "$n copies still to come"
+  override val blockedItemAllFound = "every copy found already"
+  override val blockedItemNotInSeed = "not in this seed for this slot"
+  override fun blockedItemAway(item: String, items: Int, exact: Boolean) =
+    if (items == 0) "A copy of $item can be collected now."
+    else "$item is ${if (exact) "" else "about "}$items ${if (items == 1) "item" else "items"} away."
+  override fun blockedItemNotPlaced(item: String, slot: String) = "$item isn't in this seed for $slot."
+  override fun blockedItemFoundAll(item: String, slot: String) = "Every copy of $item for $slot is found already."
+  override val blockedPicture = "Picture"
+  override val blockedText = "Text"
+  override val blockedPictureTip = "Each step of the chain is a column; a slot's checks sit together in its panel, " +
+    "the items between the columns. Each check stands once: where several items lie at it, all their lines end at " +
+    "its box. Green: a slot can reach it now. The pointer on a check or an item shows its way; " +
+    "a click keeps it, a click on another shows that one instead, with Ctrl (or Command) a click adds it or takes it " +
+    "out, a click into empty space lets go. The kept checks can be released by the button beside this: each is checked " +
+    "by the cheat that checks a location. Drag to move the picture, the wheel zooms."
+  override val blockedFit = "Show the whole picture"
+  override val blockedOneOf = "one of"
+  override val blockedAllOf = "all of"
+  override val blockedSomeCheck = "a check"
+  override fun blockedBoxNote(note: BlockedNote) = when (note) {
+    BlockedNote.DEPTH -> "the chain is deep enough here"
+    BlockedNote.LOOP -> "in the chain above already"
+    BlockedNote.NO_LOGIC -> "no logic for its slot"
+    BlockedNote.TIME -> "working it out took too long"
+  }
+  override val blockedBoxUnclear = "several ways, no single item"
+  override val blockedBoxNever = "never reached"
+  override val blockedBoxMoreBesides = "all of these and more besides"
+  override fun blockedRelease(n: Int) = if (n == 1) "Release 1 check" else "Release $n checks"
+  override val blockedReleasing = "Releasing…"
+  override fun blockedReleaseConfirm(n: Int, checks: String, support: Boolean) =
+    (if (n == 1) "Release 1 check: $checks. It counts" else "Release $n checks: $checks. Each counts") +
+      " as checked, its item goes to whoever it belongs to; ${if (support) "your help as support" else "a cheat"}, " +
+      "logged with your name and shown in the live feed. Release ${if (n == 1) "it" else "them"}?"
+  override fun blockedReleaseMore(n: Int) = "and $n more"
+  override val blockedReleaseYes = "Release"
+  override fun blockedReleased(n: Int) = if (n == 1) "Released: 1 check counts as checked." else "Released: $n checks count as checked."
+  override fun blockedReleaseRefused(n: Int, message: String) =
+    "Releasing ${if (n == 1) "1 check" else "$n checks"} didn't go through: $message"
+  override val blockedFull = "resolve fully"
+  override val blockedFullTip = "Follows every way to its end: no limit on how deep the chain goes, how many items a " +
+    "check names or how many places an item has. It can take up to 5 minutes, and the session's available checks " +
+    "aren't refreshed meanwhile. It counts at the next lookup."
+  override fun blockedAskingFully(ran: String, most: String) =
+    "Resolving it fully in the session's logic: $ran of at most $most…"
+  override val blockedAgain = "followed above"
   override val minecraftSection = "Minecraft"
   override val minecraftSectionSubtitle = "the Minecraft Dig slots' servers, reached through Randogeddon Bridge"
   override fun minecraftState(status: MinecraftStatus, players: String) = when (status) {
@@ -610,16 +847,19 @@ internal object GermanSessionAdmin : SessionAdminTexts {
   override val playersHint =
     "Ein Slot pro YAML. Ein Slot kann mehrere Spieler haben (sie spielen ihn zusammen). Wer noch kein Konto hat, " +
       "wird per E-Mail eingeladen."
-  override val locks = "Sperren"
-  override val lockChoose = "Je Slot wählen"
-  override val lockRandom = "Zufällig"
-  override val lockMixed = "Gemischt"
-  override val startOpen = "Offen starten"
+  override val locks = "Sperren verwenden"
+  override val startOpen = "Mindestens offen am Start"
   override fun openOf(open: Int, n: Int) = "$open von $n Slots"
-  override fun fillersTaken(keys: Int) =
-    if (keys == 1) "Der Schlüssel nimmt den Platz von 1 Füll-Item der anderen Welten ein (eines je gesperrter Welt)."
-    else "Die Schlüssel nehmen den Platz von $keys Füll-Items der anderen Welten ein (eines je gesperrter Welt)."
-  override val startsLocked = "startet gesperrt"
+  override val openByChance = "Diese Zahl zufällig wählen"
+  override val locksBalancing = "Progression Balancing der Sperren"
+  override val locksAccessibility = "Erreichbarkeit der Sperren"
+  override val syncLockNone = "Keine SyncLock"
+  override fun syncLockName(n: Int) = "SyncLock $n"
+  override fun syncLockAlone(n: Int) = "SyncLock $n hat nur einen Slot: gib ihr einen zweiten oder nimm sie heraus."
+  override val keysLeast = "Schlüssel je gesperrtem Slot, mindestens"
+  override val keysMost = "höchstens"
+  override val keysDefault = "Schlüssel: wie oben"
+  override val keysOfSlot = "Schlüssel"
   override val stepOptions = "3. Optionen"
   override val pointHintsCheck = "Punkte-Hinweise"
   override val automaticHintsCheck = "Automatische Hinweise"
@@ -675,6 +915,123 @@ internal object GermanSessionAdmin : SessionAdminTexts {
     else "Die verfügbaren Checks und die Karten von $n Slots können falsch sein: Ihre Logik konnte nicht ") +
       "genau so nachgebaut werden, wie der Seed erstellt wurde. Sie werden mit einer Warnung gezeigt. Warum, wie die " +
       "Logik sagt:"
+  override val blockedSection = "Blockierter Check"
+  override val blockedSectionSubtitle = "worauf ein Check wartet, der jetzt nicht erreichbar ist, über die Slots hinweg"
+  override val blockedTip = "Wähle einen Slot und einen seiner offenen Checks: Die Logik der Session sagt, auf welche " +
+    "Items er wartet, in welchen Slots sie liegen und worauf diese wiederum warten, bis zu etwas, das ein Slot jetzt " +
+    "tun kann. Mit Item wählst du stattdessen eines der Items des Slots: Sie sagt, wo seine noch kommenden Exemplare " +
+    "liegen und was diese Checks blockiert. Jeder Check wird einmal ermittelt: Kommt die Kette wieder zu ihm, wird er " +
+    "dort verfolgt, wo er zuerst kam. Eine lange Kette wird abgeschnitten, wo sie tief genug ist; vollständig auflösen " +
+    "verfolgt jeden Weg bis zu seinem Ende. Sie antwortet nur, solange die Logik läuft (solange der Spielserver wach " +
+    "ist). Nichts davon kommt in den Live-Feed; das Log des Trackers hält fest, wer was nachgesehen hat."
+  override val blockedSlot = "Slot"
+  override val blockedCheck = "Check"
+  override val blockedPickSlotFirst = "Wähle zuerst einen Slot"
+  override val blockedNoChecks = "Keine offenen Checks"
+  override val blockedWithNames = "mit den Namen der Checks"
+  override val blockedWithNamesTip = "Nennt den Check, an dem jedes Item liegt, nicht nur seinen Slot: Das verrät mehr vom Seed."
+  override val blockedAsk = "Was blockiert ihn?"
+  override val blockedConfirm = "Das verrät, wo Items der laufenden Session liegen. Anzeigen?"
+  override val blockedAsking = "Die Logik der Session wird gefragt: Eine Antwort kann bis zu einer halben Minute dauern…"
+  override val blockedNotRunning = "Die Logik der Session läuft nicht: Sie läuft, solange der Spielserver wach ist."
+  override fun blockedState(state: BlockedState) = when (state) {
+    BlockedState.CHECKED -> "schon gecheckt"
+    BlockedState.REACHABLE -> "jetzt erreichbar"
+    BlockedState.BLOCKED -> "nicht erreichbar"
+    BlockedState.UNKNOWN -> "nicht ermittelt"
+  }
+  override fun blockedNeeds(further: Boolean) = if (further) "dieser Check braucht" else "braucht"
+  override val blockedLiesIn = "liegt in"
+  override fun blockedCopies(n: Int) = when (n) {
+    0 -> "wo es liegt, ist nicht bekannt"
+    1 -> "1 Exemplar kommt noch:"
+    else -> "$n Exemplare kommen noch:"
+  }
+  override fun blockedHeading(by: BlockedBy, enough: Boolean, further: Boolean): String {
+    val words = when (by) {
+      BlockedBy.ANY -> "braucht eins davon (eins genügt)"
+      BlockedBy.ALL -> if (enough) "braucht alle davon" else "braucht alle davon und noch mehr"
+      BlockedBy.UNCLEAR -> "lässt sich auf mehreren Wegen öffnen, keiner davon mit nur einem Item"
+      BlockedBy.NEVER -> "wird nie erreicht, auch nicht mit allen Items, die noch kommen"
+    }
+    return if (further) "dieser Check $words" else words
+  }
+  override fun blockedReachable(slot: String) = "$slot kann ihn jetzt erreichen"
+  override fun blockedNotFollowed(note: BlockedNote) = when (note) {
+    BlockedNote.DEPTH -> "nicht weiter verfolgt: Die Kette ist hier tief genug"
+    BlockedNote.LOOP -> "nicht verfolgt: Er steht schon weiter oben in der Kette, die Items warten aufeinander"
+    BlockedNote.NO_LOGIC -> "nicht verfolgt: Die Logik hat für seinen Slot keine Antwort"
+    BlockedNote.TIME -> "nicht verfolgt: Das Ermitteln hat zu lange gedauert"
+  }
+  override fun blockedMore(n: Int) = "+ $n weitere"
+  override fun blockedOtherItems(n: Int) =
+    if (n == 1) "+ 1 weiteres Item würde es auch tun" else "+ $n weitere Items würden es auch tun"
+  override fun blockedMorePlaces(n: Int) = if (n == 1) "+ 1 weiterer Ort" else "+ $n weitere Orte"
+  override val blockedEveryWay = "alle Wege zeigen"
+  override val blockedEveryWayTip = "Jedes Item, das es auch täte, und jeder Ort, an dem es liegt, nicht nur der erste: " +
+    "der ganze Baum, der lang werden kann."
+  override val blockedCut = "Die Kette geht weiter: Der Rest wird nicht gezeigt."
+  override fun blockedAway(check: String, items: Int, exact: Boolean) =
+    "$check ist ${if (exact) "" else "etwa "}$items ${if (items == 1) "Item" else "Items"} entfernt."
+  override fun blockedNoWay(check: String) = "Ein Weg zu $check lässt sich jetzt nicht sagen."
+  override fun blockedReachableNow(check: String, slot: String) = "$slot kann $check jetzt erreichen."
+  override fun blockedCheckedAlready(check: String) = "$check ist schon gecheckt."
+  override fun blockedNext(slots: String, several: Boolean) =
+    if (several) "Die nächsten Schritte liegen bei $slots." else "Der nächste Schritt liegt bei $slots."
+  override val blockedNothingNow = "Jetzt lässt sich nichts dafür tun."
+  override val blockedAnd = "und"
+  override val blockedItem = "Item"
+  override val blockedPickItem = "Items des Slots durchsuchen"
+  override val blockedNoItems = "Keine Items"
+  override val blockedAskItem = "Wo hängt es fest?"
+  override fun blockedItemCopies(n: Int) = if (n == 1) "1 Exemplar kommt noch" else "$n Exemplare kommen noch"
+  override val blockedItemAllFound = "alle Exemplare schon gefunden"
+  override val blockedItemNotInSeed = "in diesem Seed nicht für diesen Slot"
+  override fun blockedItemAway(item: String, items: Int, exact: Boolean) =
+    if (items == 0) "Ein Exemplar von $item lässt sich jetzt einsammeln."
+    else "$item ist ${if (exact) "" else "etwa "}$items ${if (items == 1) "Item" else "Items"} entfernt."
+  override fun blockedItemNotPlaced(item: String, slot: String) = "$item kommt in diesem Seed für $slot nicht vor."
+  override fun blockedItemFoundAll(item: String, slot: String) = "Alle Exemplare von $item für $slot sind schon gefunden."
+  override val blockedPicture = "Bild"
+  override val blockedText = "Text"
+  override val blockedPictureTip = "Jeder Schritt der Kette ist eine Spalte; die Checks eines Slots stehen zusammen in " +
+    "seinem Kasten, die Items zwischen den Spalten. Jeder Check steht einmal im Bild: Liegen mehrere Items an ihm, " +
+    "enden alle ihre Linien bei ihm. Grün: Ein Slot kann ihn jetzt erreichen. Der Zeiger auf einem Check " +
+    "oder Item zeigt seinen Weg; ein Klick hält ihn fest, ein Klick auf einen anderen zeigt stattdessen diesen, mit " +
+    "Strg (oder Command) fügt ein Klick ihn hinzu oder nimmt ihn heraus, ein Klick ins Leere lässt los. Die " +
+    "festgehaltenen Checks lassen sich mit dem Knopf daneben freigeben: Jeder wird mit dem Cheat gecheckt, der einen " +
+    "Ort checkt. Ziehen verschiebt das Bild, das Mausrad zoomt."
+  override val blockedFit = "Ganzes Bild zeigen"
+  override val blockedOneOf = "eins davon"
+  override val blockedAllOf = "alle davon"
+  override val blockedSomeCheck = "ein Check"
+  override fun blockedBoxNote(note: BlockedNote) = when (note) {
+    BlockedNote.DEPTH -> "die Kette ist hier tief genug"
+    BlockedNote.LOOP -> "steht schon weiter oben"
+    BlockedNote.NO_LOGIC -> "keine Logik für seinen Slot"
+    BlockedNote.TIME -> "das Ermitteln dauerte zu lange"
+  }
+  override val blockedBoxUnclear = "mehrere Wege, keins allein"
+  override val blockedBoxNever = "wird nie erreicht"
+  override val blockedBoxMoreBesides = "alle davon und noch mehr"
+  override fun blockedRelease(n: Int) = if (n == 1) "1 Check freigeben" else "$n Checks freigeben"
+  override val blockedReleasing = "Wird freigegeben…"
+  override fun blockedReleaseConfirm(n: Int, checks: String, support: Boolean) =
+    (if (n == 1) "1 Check freigeben: $checks. Er gilt" else "$n Checks freigeben: $checks. Jeder gilt") +
+      " als gecheckt, sein Item geht an den, dem es gehört; ${if (support) "deine Hilfe als Support" else "ein Cheat"}, " +
+      "mit deinem Namen protokolliert und im Live-Feed gezeigt. Freigeben?"
+  override fun blockedReleaseMore(n: Int) = "und $n weitere"
+  override val blockedReleaseYes = "Freigeben"
+  override fun blockedReleased(n: Int) = if (n == 1) "Freigegeben: 1 Check gilt als gecheckt." else "Freigegeben: $n Checks gelten als gecheckt."
+  override fun blockedReleaseRefused(n: Int, message: String) =
+    "${if (n == 1) "1 Check freizugeben" else "$n Checks freizugeben"} ging nicht: $message"
+  override val blockedFull = "vollständig auflösen"
+  override val blockedFullTip = "Verfolgt jeden Weg bis zu seinem Ende: keine Grenze, wie tief die Kette geht, wie " +
+    "viele Items ein Check nennt oder an wie vielen Orten ein Item liegt. Das kann bis zu 5 Minuten dauern, und die " +
+    "verfügbaren Checks der Session werden solange nicht aufgefrischt. Es gilt beim nächsten Nachsehen."
+  override fun blockedAskingFully(ran: String, most: String) =
+    "Die Logik der Session löst es vollständig auf: $ran von höchstens $most…"
+  override val blockedAgain = "weiter oben verfolgt"
   override val minecraftSection = "Minecraft"
   override val minecraftSectionSubtitle = "die Server der Minecraft-Dig-Slots, erreichbar über Randogeddon Bridge"
   override fun minecraftState(status: MinecraftStatus, players: String) = when (status) {

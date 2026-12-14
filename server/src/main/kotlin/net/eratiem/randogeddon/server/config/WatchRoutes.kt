@@ -107,6 +107,10 @@ fun Route.publicWatchRoutes(links: ShareLinks, archives: Archives, settings: App
       get("/state") { shared(links) { call.respondText(it.publicJson(), ContentType.Application.Json) } }
       // A share link's viewers get the logic's warnings without their reasons
       get("/player/{slot}") { shared(links) { playerDetail(it, archives, reasons = false) } }
+      rangeRoutes(
+        events = { links.sessionOf(parameters["token"].orEmpty())?.feedEvents() },
+        detail = { slot -> links.sessionOf(parameters["token"].orEmpty())?.let { detailOf(it, archives, slot) } },
+      )
       sse("/stream") {
         val token = call.parameters["token"].orEmpty()
         val live = links.sessionOf(token) ?: return@sse
