@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.24.22
+**Behoben**
+- Im Panel eines Slots folgt die Zahl in der Überschrift jeder Liste jetzt dem Filter auf den Tabs Checks und Transportierte Items: Sie zeigt, wie viele Einträge der Filter findet, statt der Größe der ganzen Liste.
+
 ## 0.24.21
 **Behoben**
 - Cheats: Ein Ort, dessen Name mit einem Leerzeichen endet (ein paar in Elden Ring), lässt sich jetzt checken; er wurde als nicht offen abgelehnt.

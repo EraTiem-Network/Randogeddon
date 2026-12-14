@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.24.22
+**Fixed**
+- In a slot's panel, the count in each list's heading now follows the filter on the Checks and the Transported items tabs: it shows how many rows the filter finds instead of the whole list's size.
+
 ## 0.24.21
 **Fixed**
 - Cheats: a location whose name ends in a space (a few in Elden Ring) can now be checked; it was refused as not open.
