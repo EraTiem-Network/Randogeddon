@@ -1,7 +1,7 @@
 # Randogeddon To-Do List
 
 What's open and planned, phase by phase; items within a phase roughly in implementation order. The finished
-phases (1 to 23) are in [DONE.md](DONE.md).
+phases (1 to 24) are in [DONE.md](DONE.md).
 `Open:` marks decisions that are not made yet.
 
 ## Conventions
@@ -19,55 +19,121 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       files: printable ASCII, no spaces, quotes or backslashes. Some games only offer an in-game text field without
       copy and paste.
 
-## Phase 24: what was noted for later (planned)
+## Phase 25: What Phase 24 Left (planned)
 
-*The user on 2026-11-23: the new locks' APWorld "done in Phase 24 as all the currently Later will be as well".*
+*The user, 2026-12-14: "let's close Phase 24 and start with Phase 25"; Phase 25 carries on what Phase 24 left.
+Done points move to [DONE.md](DONE.md).*
 
-- [ ] Windowed lists (board task "All paged lists become windowed lazy lists", in DONE.md), built and tested
-  without a browser: **unchecked in a browser** (no PostgreSQL here for page-look, and the canvas can't be clicked):
-  the feed (docked, floating, share link), a person's and a slot's dialog (checks, items, connections, activity),
-  the pack map's places and checks, the playthrough, the spoiler's placements, paths and full log, every log tab.
-  To see: rows load while scrolling and the bar doesn't jump; new events on top keep the place unless on top; a
-  short list stops loading; Page up/down, Home, End once a list has the focus; day and dark, a phone's width; the
-  log's and the full log's search jumps to the line found. Lists inside a dialog are now boxes of their own (at most
-  420 dp, the spoiler's 600 dp) with their own scroll bar inside the dialog's
-- [ ] **0.24.18, the Blocked check resolved fully** (in DONE.md), not seen: a full lookup that takes minutes or
-  reaches a limit (300 s, 20000 checks, 1000 boxes, 2000 lines; the demo's chains are 4 deep and take a second,
-  the depth beyond 8 is covered by the script's tests alone); the line for a second question while one runs; a
-  real session. To think about: a chain whose checks are shared a lot (seen in the demo: a score check waiting
-  for 18 items) draws many long lines across boxes in between; a kept box lights its ways, which is how to read
-  it. Not built: a way to stop a full lookup once asked; the gateway's wait at its lock has no limit; a tracker
-  that reconnects to the gateway ends a running full lookup without an answer
-- [ ] **0.24.18, a cheat for several items or locations** (in DONE.md), not seen: support's view; a phone's
-  width; a location checked to the slot through the list; the game server stopping on the way; more than 500 kept
-  checks released from the Blocked check's picture (they go in parts of 500, a log entry each); a real session
-- [ ] **0.24.19** (in DONE.md: the Blocked check picture's routed lines, Randogeddon's mark, the cheats' switch
-  "available", the spoiler log's lists fixed, Discord told at the live switch), not seen: the switch "available"
-  in a browser (pressed, the tip where it can't be pressed, "nothing reachable"; its data was checked over the
-  API); the picture after the words' room was
-  widened; the bridge's page served by a running bridge and the `windows-arm64.exe`'s icon; a phone and each
-  theme; how the two messages look in Discord (the user's to look at); live with a real session's dense answer
-- [ ] **0.24.20** (in DONE.md: a cheat for many locations no longer holds the game server, marking text no longer
-  scrolls the page), not seen: a slot with hundreds of locations of a game with thousands (the demo's largest had
-  135) and live; Ctrl+C after marking; a phone's touch; the dialogs. Noticed while testing, not changed: a selection
-  in one part of a page stays marked while another is made in a different part (each part has its own selection)
-- [ ] **0.24.21, a cheat for a location whose name ends in a space** (in DONE.md), not seen: in the demo (its
-  games have no such name) and on live with the Elden Ring slot's 5 locations; whether the spoiler log's placements
-  keep a name's end space (a location checked to a slot from another world, an item hint)
-- [ ] **0.24.21, a cheat for locations no longer makes the slot look online** (in DONE.md), not seen: in the demo
-  and on live. To decide: whether a release from the panel should leave the slot offline too (it still shows it
-  online the same way)
-- [ ] **0.24.19, to decide or do by the user**: upload `logo/mark-1024.png` where wanted (the Discord server's
-  icon); whether the pips' six colours should be matched exactly to Archipelago's own (they are from memory);
-  whether the loading screen should show the mark too; whether very dense pictures need more than this routing
-  (the rooms between columns still fill with parallel upright lines where many different checks are targets)
-- [ ] **0.24.18, the changelog into Discord** (in DONE.md; on live and both summaries posted on 2026-12-07), not
-  seen: how the two messages look in Discord (the user's to look at); a post that was archived meanwhile. Every version's PR from now on writes its section in
-  `discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md`
-- [ ] **0.24.17, release checks from the Blocked check's picture** (on live since 2026-12-07 10:34 UTC), not seen: support's view
-  (their path and wording), a release that fails on the way, the page's real full screen, a real session. To
-  think about: the boxes on a kept check's way stand out too, though only the kept ones (the accent edge) are
-  released; the question names them
+- [ ] orjson's three advisories (PYSEC-2026-4403, -4405, -4406; published 2026-12-08 to 12-10, no fixed version yet)
+  stop the deploy's audit: orjson 3.11.7 is one of Archipelago's Python packages in the gateway's image, used only by
+  six worlds to read their own bundled data (Factorio, Gauntlet Legends, Kirby's Dream Land 3, The Messenger, Pokémon
+  Emerald, shapez), not by MultiServer or the network side. *The user, 2026-12-14: 0.24.22 published with
+  `SKIP_AUDIT=1` this once.* To decide before the next release: an ignore entry in `osv-scanner.toml` (with the
+  reason and a date to look again), `SKIP_AUDIT=1` again, or an orjson update once a fixed version exists
+- [ ] To look at on live or in a browser when it comes up (built and tested; each version's details are in DONE.md,
+  the full notes as Phase 24 left them in its section *Not seen when Phase 24 closed*):
+  - 0.24.22: the slot panel's counts with a filter
+  - 0.24.21: a cheat for a location whose name ends in a space (the Elden Ring slot's 5 locations on live; whether
+    the spoiler log's placements keep the end space); a cheat for locations leaving the slot offline, demo and live
+  - 0.24.20: a cheat for hundreds of locations of a large game, and live; Ctrl+C after marking; a phone's touch;
+    the dialogs
+  - 0.24.19: the cheats' switch "available" in a browser; the picture with the words' wider room; the bridge's
+    page from a running bridge and the `windows-arm64.exe`'s icon; a phone and each theme; live with a dense answer
+  - 0.24.18: a full Blocked check lookup that takes minutes or reaches a limit, and a second question while one
+    runs; a cheat for several items or locations in support's view, at a phone's width, with the game server
+    stopping, over 500 kept checks released; a real session for both
+  - 0.24.18 and 0.24.19: how the changelog's two messages look in Discord (the user's to look at); an archived post
+  - 0.24.17: checks released from the Blocked check's picture: support's view, a release that fails on the way,
+    the page's real full screen, a real session
+  - 0.24.16: the Blocked check's picture in the page's real full screen, a large real answer, a phone's width
+  - 0.24.15: no console question with the real PopTracker; the reports of the slot whose PopTracker hung
+  - 0.24.14: a player's real text client; the Blocked check's picture at a phone's width, as Support, on a large
+    real session
+  - 0.24.13: a lookup as Support and as a Session-Manager, with the game server asleep, with a lock slot, on a
+    large real session, at a phone's width; the risen map of a real large slot; on live the lookup's time and one
+    slot's PopTracker "Ping timeout"
+  - 0.24.12: the memory's headroom when more slots are played at once; the switch as someone who may not change it
+    and through the tracker's restart; day theme, touch, a Mac's Command; a locked slot's Pack logic view; the
+    three views over the window; their click into empty space; the generated map of several hundred regions
+  - The windowed lists (0.24.12, pull request #55): loading while scrolling far, the bar, new events on top keeping
+    the place, the keys, the spoiler's and the logs' lists, day and dark, a phone's width, the logs' search
+  - 0.24.11: a real pack on a slot of its own game; a pack whose Lua makes its grid's items; the grid in the day
+    theme, on touch, in full screen, below a large map; the pack list's item counts; a locked slot; and the rest
+  - 0.24.10: with a player awake, a locked slot's key found and no PopTracker for the slots still locked; the
+    fitted map over the window, full screen, phone, touch, day; the tracker's integration tests (compiled, not run)
+  - 0.24.9: the six pack slots' counts and the map mark when someone plays; a real pack on a built server; more
+    slots with a pack than the limit; several sessions awake; light theme, phone width, the warning's pill
+  - 0.24.8: the pack's own logic while a slot is played (its colours, the switch, Follow, the gateway's log and
+    memory); light theme, phone width, touch, full screen, the dropdown with some hundred maps
+  - 0.24.7: a game icon's real upload through the file picker, then the chip, the feed's line, a locked slot's
+    icon, replace and remove (the user's to do: an upload shows to the players)
+  - 0.24.4: the finishable pill on the real canvas, and the logic's answer against a real seed
+  - 0.24.3: the map's lock panel of several items, a merged box's clusters on hover, touch, light, phone width
+  - 0.23.11: the save's new wording in English; a server that gives up after five crashes
+
+- [ ] The user asked on 2026-12-06 (a side question) whether the running session's whole history is kept, to
+      animate a run-through at its end. Found on live (read only): the database has every event since its first
+      start (some 35,000, each with its time; no hints), nothing is pruned while the session exists, but the
+      events are deleted with the session and a finished session's archive keeps the last 200 only, the session
+      isn't marked to be kept, and the tracker has no way yet to read the whole history from the database (the
+      open point on the events route below). Nothing was asked to be built; before that session ends: keep it,
+      or export its events
+- [ ] The live feed serves the whole session's feed (*the user, 2026-12-14: "events route??? live feed? - if yes,
+  then it should serve the whole sessions feed --> then phase 25"*): the events route serves what the tracker keeps
+  in memory (the last 500 events per session, `MAX_EVENTS`; the archive's 200 for a finished one), while all of
+  them are in `session_events`; the older ones are to be read from the database
+- [ ] 0.24.12, to fix (known and left in Phase 24): in the generated map a text selection can't be started with
+      the mouse inside the map (its presses are taken, so that a click there doesn't scroll the panel). Known and
+      left with it: a map with few regions that lead nowhere gets a little larger than before (the sample with
+      branches: 5 % more area, narrower and taller); the hovered panel gets its outline even when it has no
+      connections; nothing is saved by choosing ours for a slot (its PopTracker runs on)
+- [ ] 0.24.11, known and left, to look at again (*the user, 2026-12-14: "never saw that problem - phase 25
+      relook"*): the grid lies under the map in the panel, and the wheel over the map zooms the map,
+      so the panel is scrolled beside the map or by its bar (as since 0.24.10 for what lies under the map); an
+      item's picture is shown as PopTracker names it, so an image a pack's Lua builds a path for at run time has
+      a picture only if that path is written out somewhere in its Lua; a composed colour effect isn't cut off at
+      white between two effects as PopTracker does (differs only for a brightness above 1 followed by another)
+- [ ] Found while building 0.24.4, left alone: the share link's page never learns whether the logic runs, so its
+      available pill (and now the finishable one) always shows as current; a slot's panel doesn't take the kept
+      available checks after a tracker restart as the dashboard does (empty until the logic's next answer)
+- [ ] The Blocked check, left open by 0.24.16 to 0.24.18 (in DONE.md):
+  - 0.24.18, not built: a way to stop a full lookup once asked; the gateway's wait at its lock has no limit; a
+    tracker that reconnects to the gateway ends a running full lookup without an answer
+  - 0.24.18, to think about: a chain whose checks are shared a lot (seen in the demo: a score check waiting for 18
+    items) draws many long lines across boxes in between; a kept box lights its ways, which is how to read it
+  - 0.24.17, to think about: the boxes on a kept check's way stand out too, though only the kept ones (the accent
+    edge) are released; the question names them
+  - 0.24.16: read as the picture getting the map's size steps; if the user meant more by "not fit in frame" (such
+    as never shown scaled down), that is still open
+- [ ] 0.24.13's lookup works out the whole tree (every way, six items and six places a check, eight deep) although
+  the panel shows the short chain first: 0.3 to 8.3 seconds on the live session, 7.7 seconds once in the demo, and
+  the session's other logic questions wait that long. Working out the short chain first and the rest only for
+  "show every way" would make the usual lookup quick
+- [ ] 0.24.21, to decide: whether a release from the panel should leave the slot offline too (it still shows it
+  online the same way, as a cheat for locations did before 0.24.21)
+- [ ] 0.24.20, noticed while testing, not changed: a selection in one part of a page stays marked while another is
+  made in a different part (each part has its own selection)
+- [ ] Found while building 0.24.8 to 0.24.10 and left as it is, or taken as a default for the user to change (in
+  DONE.md):
+  - 0.24.8: a check of a hidden section that has no level of the pack's isn't hidden (`PackLogics.kt` takes the
+    level first); a status text is held to one line and may be cut at narrow widths
+  - 0.24.9: while our logic hasn't counted a slot yet (or gave a count without its list, an old gateway's answer),
+    the pack's count has only the checks the pack judges; a person's total is greyed as soon as one of their pack
+    slots is on its last known count, and green with one live pack slot even where our logic doesn't run; in the
+    panel our logic's list was always green, also while the logic doesn't run (as before); the hover note of a
+    last known count names the sleeping game server also where the gateway just didn't answer
+  - 0.24.9, my defaults, told to the user on 2026-12-04, theirs to change: available by the pack is *reachable*
+    alone (sequence break and inspect don't count; the panel doesn't list those apart); a check the pack has no
+    place for, or hides, is judged by our logic; eight PopTrackers at once; the goal's flag stays our logic; the
+    map mark is a folded map I drew (four candidates rendered, picked by me, shown to the user in the demo's
+    screenshot)
+  - 0.24.10, my addition, told to the user, theirs to undo: a locked slot's game map doesn't show the pack's logic
+    until its key is found
+- [ ] 0.24.11's changelog says a pack with 19 MB of item images makes two sheets of 4.5 MB together: on live each
+      of the twelve packs has one sheet (150 KB to 2.8 MB, the largest for the pack that was meant). Find out
+      where the two came from (another variant, or a measurement before the images were made smaller) and correct
+      the sentence in the next version's changelog notes
+
 - [ ] **Available checks behind a locked door** (the user, 2026-12-06: "we have a problem with available checks:
   If I search for the skyview temple small key from SSHD slot in blocked checks it shows that the bomb bag is
   needed. But why is every grass patch behind the door shown as available/reachable?"). Found (read on the
@@ -77,18 +143,6 @@ phases (1 to 23) are in [DONE.md](DONE.md).
   or beetle or bombs or bow or whip". The key doors are rules of the rooms' exits, which the grass never passes.
   Nothing of ours is wrong; the apworld's generator believes the same. Open, the user's to decide: report it to
   the apworld's author; whether we should do anything about such a world on our side
-- [ ] **0.24.16, the Blocked check's picture with the map's sizes** (on live since 2026-12-07 10:34 UTC; in DONE.md), not seen: the page's real
-  full screen (the browser gives it to no automated click; the step itself and the way back were seen), a large
-  real answer over the window, a phone's width. Read as: the picture gets the map's size steps; if the user meant
-  more by "not fit in frame" (such as never shown scaled down), that is still open
-- [ ] 0.24.15 on live (in DONE.md), not seen: a run ended for a console question with the real PopTracker (no
-  question comes up any more; tested with a stand-in process); the reports of the slot whose PopTracker hung as
-  the website shows them (its process runs on without a failure, which it couldn't without reporting)
-- [ ] 0.24.14 on live, not seen: a player's real text client (the game server's log has our own connections as
-  "not sent")
-- [ ] **0.24.14, the Blocked check for a check or an item as a picture** (built, in DONE.md): not seen yet at a
-  phone's width, in Support's view, and with a large real session (how big every way gets, how long an item with
-  many copies takes)
 - [ ] **Creating a session together on the website** (the user on 2026-12-06: "New session creation -> Create a
   session with name and invite users (existing or real invite to randogeddon) they can then choose a game and
   create the yaml on the website. So we need saved settings for every slot until the session is generated (which
@@ -110,156 +164,6 @@ phases (1 to 23) are in [DONE.md](DONE.md).
 - [ ] **The same for completed and released slots** (the user on 2026-12-06: "same as before, but for
   completed/released slots"): an animation (and perhaps a sound) when a slot reached its goal or was released, at
   once or at the next visit
-- [ ] 0.24.13 on live (since 2026-12-06 12:25 UTC, in DONE.md), to watch and to think about:
-  - a lookup works out the whole tree (every way, six items and six places a check, eight deep) although the
-    panel shows the short chain first: 0.3 to 8.3 seconds on the live session, 7.7 seconds once in the demo, and
-    the session's other logic questions wait that long. Working out the short chain first and the rest only for
-    "show every way" would make the usual lookup quick
-  - one slot's PopTracker (the same pack each time) and its "Ping timeout": not only after a start, as noted
-    first; it never stopped (see 0.24.14 below)
-- [ ] 0.24.13, not seen or tried yet: a lookup as Support and as a Session-Manager in a browser (the route's
-      roles are tested; seen as the Administrator), with the game server asleep (the button off and its note; the
-      409 is tested), on a session with a lock slot (a key in the chain; tested), on a large real session (how
-      long it takes: 0.0 to 0.8 seconds in the demo of six slots; the limit is 20 seconds, and the session's other
-      logic questions wait that long); the chain at a phone's width; the risen map of a real large slot in a
-      browser (its layout was run on that slot's real structure and looked at as a picture; in the demo a slot of
-      some 40 regions was seen)
-- [ ] 0.24.13, known and left: a lookup holds the session's usual logic questions while it runs; the item's
-      colour in the chain is plain where the tracker has no classification for it at hand; a slot renamed with an
-      alias gets its open checks from the slot's details (the cheats' names route goes by the real name); a map
-      taller than 900 dp by the old rule changes its look as it grows past that (below it nothing changes)
-- [ ] The user asked on 2026-12-06 (a side question) whether the running session's whole history is kept, to
-      animate a run-through at its end. Found on live (read only): the database has every event since its first
-      start (some 35,000, each with its time; no hints), nothing is pruned while the session exists, but the
-      events are deleted with the session and a finished session's archive keeps the last 200 only, the session
-      isn't marked to be kept, and the tracker has no way yet to read the whole history from the database (the
-      open point on the events route below). Nothing was asked to be built; before that session ends: keep it,
-      or export its events
-- [ ] 0.24.12 on live (since 2026-12-06 10:25 UTC, in DONE.md), watched for half an hour after the switch: the
-      eight PopTrackers stayed at 2.7 GB together and the gateway at 3.3 of 5 GiB (0.24.9's first wake was 1.7 GB
-      with six); one slot's PopTracker lost its connection three times in the first three minutes ("Ping
-      timeout", started again by itself each time) and none after. To look at again when more slots are played
-      at once: the memory's headroom (1.7 GiB) with the limit of eight
-- [ ] 0.24.12, not seen or tried yet: the switch as someone who may not change it (another player, support, a
-      watcher, a share link: the route's refusals and the detail's flag are tested, the panel without the switch
-      wasn't looked at); the choice through the tracker's restart in the demo (tested, not seen); the day theme in
-      a browser (the preview pictures have it); touch (a tap pins, no hover); Command on a Mac; a locked slot's
-      Pack logic view and one whose pack never reported (checked and open only; tested, not seen); a pack's
-      PopTracker starting (the line then); the three views over the window with a pack whose maps are chips; the
-      Pack logic and Mixed views' own click into empty space (the builder expects the panel may scroll a little
-      there, as the generated map did before its fix: to try, and to fix the same way if so); the generated map
-      of a slot with several hundred regions (its size, and how it reads)
-- [ ] 0.24.12, known and left: in the generated map a text selection can't be started with the mouse inside the
-      map (its presses are taken, so that a click there doesn't scroll the panel); a map with few regions that
-      lead nowhere gets a little larger than before (the sample with branches: 5 % more area, narrower and
-      taller); the hovered panel gets its outline even when it has no connections; nothing is saved by choosing
-      ours for a slot (its PopTracker runs on)
-- [ ] The windowed lists (forge pull request #55), in 0.24.12 with a changelog entry: their range routes answered
-      on the tracker's native image in the demo (the feed, a slot's checks), and the feed and a slot's Checks tab
-      were seen in a browser there. Still to look at, as the point above lists: loading while scrolling far, the
-      bar, new events on top keeping the place, the keys, the spoiler's and the logs' lists, a phone's width
-- [ ] Open (owner): the events route serves what the tracker keeps in memory (`MAX_EVENTS` = 500 per session, the
-  archive's 200 for a finished one), not the whole history in `session_events`; reading older ones from the
-  database would be a step of its own
-- [ ] 0.24.7's game icons, still to try on live (its section was looked at in a browser on 2026-12-03, in
-      DONE.md): a real upload through its file picker with a large picture (shrunk before it is sent), then the
-      chip, the feed's line, a locked slot's icon, replace and remove. The user's to do: an upload shows to the
-      players
-- [ ] 0.24.8 on live (since 2026-12-03, in DONE.md), still to see: the pack's own logic while a slot is being
-      played. Two game maps were open on live on 2026-12-03 at 23:34 UTC with nobody playing (in DONE.md: their
-      PopTrackers started and connected). To look at when someone plays: a slot's game map with the pack's
-      colours changing as items come in, the switch, Follow when the player's game moves on, and the gateway's
-      log and memory with a PopTracker of the largest pack running
-- [ ] 0.24.8 (the pack's own logic on the map, Follow, the maps' dropdown, the reader's fixes; built and tried,
-      in DONE.md), not seen or tried yet:
-    - a real pack with a real slot on a built server: the levels as a real game's items come in, the tab its Lua
-      switches to when the player's game moves on (the local demo ran a made-up pack; the three real packs ran in
-      PopTracker against a stand-in server only), and what a pack of some 500 MB of memory does to the gateway
-    - in a browser: the light theme, phone width, a touch screen, the map over the window and full screen with
-      the new header, the dropdown with some hundred maps, the status line for "busy" and "failed"
-    - found while building, left as it is: a check of a hidden section that has no level of the pack's isn't
-      hidden (`PackLogics.kt` takes the level first); a status text is held to one line and may be cut at narrow
-      widths (the map dropping to our logic after one failed poll is gone with 0.24.12's Pack logic view)
-- [ ] 0.24.11's changelog says a pack with 19 MB of item images makes two sheets of 4.5 MB together: on live each
-      of the twelve packs has one sheet (150 KB to 2.8 MB, the largest for the pack that was meant). Find out
-      where the two came from (another variant, or a measurement before the images were made smaller) and correct
-      the sentence in the next version's changelog notes
-- [ ] 0.24.11, not seen or tried yet: a real pack on a slot of its own game (the items turning on as the player
-      finds them; only a made-up pack's Lua was seen doing that, the real packs ran on slots of other games); a
-      pack whose Lua makes its grid's items (none of the twelve places one in a grid; the made-up pack did); the
-      grid in the day theme, on a touch screen (a tap for the note), in full screen, and below the large map in a
-      window higher than wide; the Administrator's pack list with the item counts in a browser; a slot still
-      locked in a browser (its line; the route's answer is tested); the note's stage name; what a pack's
-      `overlay_background` and a negative font size look like; the tracker's restart while the game server
-      sleeps (the kept state's items are tested, not seen); more than eight sheets or a pack over the limits
-- [ ] 0.24.11, known and left: the grid lies under the map in the panel, and the wheel over the map zooms the map,
-      so the panel is scrolled beside the map or by its bar (as since 0.24.10 for what lies under the map); an
-      item's picture is shown as PopTracker names it, so an image a pack's Lua builds a path for at run time has
-      a picture only if that path is written out somewhere in its Lua; a composed colour effect isn't cut off at
-      white between two effects as PopTracker does (differs only for a brightness above 1 followed by another)
-- [ ] 0.24.10 on live (since 2026-12-05 13:49 UTC, in DONE.md), not seen or tried yet:
-    - with a player awake: a locked slot's key found on live (its PopTracker starting then), and that no
-      PopTracker starts for the slots still locked
-    - the fitted map over the window and in full screen, at phone width, on a touch screen, day theme; the
-      map's line for a locked slot in a browser (its route's answer was seen); the tracker's integration tests
-      (compiled, not run)
-    - my addition, told to the user, theirs to undo: a locked slot's game map doesn't show the pack's logic
-      until its key is found
-- [ ] 0.24.9 on live (since 2026-12-04 01:35 UTC, in DONE.md), still to see: it changes what runs there, one
-      PopTracker for each of the six slots with a pack as soon as a player wakes the game server, not only for an
-      open map. To look at when someone plays:
-    - the dashboard: the map mark at the number of those six slots, their counts beside what our logic gave
-      before, the greyed last known count once the game server sleeps again
-    - a slot whose pack places only part of its checks (211 of 487; 952 of 1338): its count is the pack's for
-      those and ours for the rest
-- [ ] 0.24.9, not seen or tried yet:
-    - a real pack on a built server (the local demo ran the made-up pack again; no real pack was run for this
-      version: the reading of a pack and PopTracker's side are 0.24.8's, unchanged)
-    - more slots with a pack than the limit: who gets a PopTracker is the order the tracker asks in (by slot),
-      and a map opened for a slot without one takes a place from one nobody looks at; in tests only, not on a
-      running server
-    - several sessions awake at once sharing the limit; a gateway that doesn't answer for long (the tracker
-      asks on, one slot after another, five seconds each at most; nothing backs off)
-    - in a browser: the light theme, phone width, the warning's pill with the map mark (a slot whose logic's
-      rebuild doesn't fit the seed and that has a pack), a finished session's archive
-    - found while building, left as it is: while our logic hasn't counted a slot yet (or gave a count without
-      its list, an old gateway's answer), the pack's count has only the checks the pack judges; a person's
-      total is greyed as soon as one of their pack slots is on its last known count, and green with one live
-      pack slot even where our logic doesn't run; in the panel our logic's list was always green, also while
-      the logic doesn't run (as before); the hover note of a last known count names the sleeping game server
-      also where the gateway just didn't answer
-    - my defaults, told to the user on 2026-12-04, theirs to change: available by the pack is *reachable* alone
-      (sequence break and inspect don't count; the panel doesn't list those apart); a check the pack has no
-      place for, or hides, is judged by our logic; eight PopTrackers at once; the goal's flag stays our logic;
-      the map mark is a folded map I drew (four candidates rendered, picked by me, shown to the user in the
-      demo's screenshot)
-- [ ] Found on live on 2026-12-02, not looked into:
-    - the gateway's log said "Minecraft server {…} sleeps: no player for 30 min" every three seconds for a
-      while (seen at 21:36 UTC, four lines in ten seconds), not once
-    - the management panel's two number fields with "∞" as their placeholder (`AdminUsers.kt`): the theme's font
-      in use has no such glyph, so the canvas tries to fetch a fallback font from Google's font server, which the
-      content policy refuses (as it should), again and again with a growing pause; the glyph should come from a
-      font of our own or be another sign
-- [ ] Lockageddon, still to try (its steps and what was tried on 2026-12-01 are in DONE.md): the handed-out item
-      after a tracker restart and after a game server restart (once, not again); whether the game server's own
-      item-sent packet reaches the tracker; the map's lines in a browser (the demo has no map, so on live)
-- [ ] The map of 0.24.3, not seen yet (the rest was looked at on live on 2026-12-01, in DONE.md): a lock panel
-      of several items ("One of these opens what lies behind"); whether a merged box's clusters still read on
-      hover (nothing marks where one former group ends); a tap on a touch screen; light; phone width
-- [ ] The map still spread out where a slot has very many regions (seen on live on 2026-12-01 with 0.24.3, a slot
-      of about 850 regions): its branches stand closer than before, but the map is still several screens wide
-      and tall, with long chains of one-location regions a full column each and empty room under them. The
-      boxes' and gaps' own measures were not what the user chose that day; to ask again if it is still too much
-- [ ] The finishable pill of 0.24.4, not seen yet (built and tested without a browser, in DONE.md; live since
-      2026-12-02, where the game server slept and the logic was stopped at the switch, and a summary kept from
-      before 0.24.4 has no answer: no pill until a player wakes the session and the logic answers again): the
-      hollow flag before a slot's state on the real canvas, light and dark, its tip, the count on a person's
-      card, the greyed one while the logic doesn't run; and the logic's answer against a real seed (the tests
-      use stand-ins for Archipelago's worlds), with a look into the logic's log for "whether its goal is in reach
-      can't be told"
-- [ ] Found while building 0.24.4, left alone: the share link's page never learns whether the logic runs, so its
-      available pill (and now the finishable one) always shows as current; a slot's panel doesn't take the kept
-      available checks after a tracker restart as the dashboard does (empty until the logic's next answer)
 - [ ] How the available checks are worked out, looked at again: they should be more precise than they are now
       (asked for on 2026-11-23)
     - The user on 2026-12-02: "it seams like we're showing checks on the side that are now available. Can we
@@ -274,51 +178,10 @@ phases (1 to 23) are in [DONE.md](DONE.md).
       in the Overview's panel of the items transported too (asked for on 2026-11-23; can be one pull request)
 - [ ] The spoiler page's *Everything*: whether a check is checked (asked for on 2026-11-23; the placements carry a
       mark since 0.23.2.8: to look at with the user what is missing), and for a World Key which slot it opens
-- [ ] Hosted Minecraft Dig (reported on 2026-11-23): a connected Minecraft Dig server doesn't seem to keep its
-      session's game server awake (players had to reconnect so that it wakes up); and a hosted Minecraft server
-      should shut down after a number of minutes without players that an Administrator sets, 5 by default
-- [ ] The map's line weights, to check on the real canvas (the owner on 2026-11-29: tune them): `TREE_LINE` 2 -> 2.5
-      and `OTHER_LINE` 1.25 -> 1.5 (`MapMeasures` in `web/WorldMap.kt`), chosen from the preview pages (the pictures
-      in `.docs/map-preview/` are made again with them), not on the canvas: `:webApp` can't be built where this was
-      done (the Wasm dependencies aren't in the offline cache). Left: build `:webApp`, look at a slot's map with
-      several branches in light, dark and at phone width, and tune the two if the thin lines are still too pale
-- [ ] Left from Phase 23 (closed on 2026-11-28 with 0.23.11; the user: what was still open of it goes here).
-      To try on the live server and with real clients, nothing to build:
-    - [ ] In a real browser, left after 2026-11-27 (the demo can't show them, or a browser driven from outside
-          can't): the map's full screen (the demo has no map); the file pickers (the system's own dialogs);
-          a phone's keyboard and its Go key; the spoiler page with only its first level and an item hint
-          while *next in playthrough* is hidden (the demo's seeds have every level); the logic's warning
-          on screen (no demo slot whose logic doesn't fit); the slot-only hint's line in a real game
-          client's chat
-    - [ ] Scripts: `publish-bridge.sh`'s comparison of an existing file (a second `--publish` of one version);
-          `measure.sh`; the Traefik overlay on a real Traefik; the build's refusals (a wrong hash in a lock, a
-          wrong wrapper checksum)
-- [ ] The registry (not this repository's): its hourly warning that deleted image manifests can't be removed for
-      good: whether it still comes (`BLOB_GC_ENABLED` is in its compose file where that is kept since
-      2026-11-28, as on its server since 2026-11-22)
-- [ ] Standing chores since 0.23.7: `scripts/base-images.sh` and the audit before a phase's release;
-      `gradle/verification-metadata.xml` at each dependency change; the tooling lock at a Kotlin update; the
-      Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23;
-      its entry `PYSEC-2026-3447` is reported as unused since 2026-11-27
-- [ ] Left from 0.23.11 (2026-11-27): about a second remains between a key found and its slot open (the
-      tracker looks once a second; one of six unlocks in the demo was refused once). Closing it means
-      writing the unlock the moment the key arrives (the tracker's session state), not at the next look
-- [ ] Found on 2026-11-27, not looked into: the spoiler page's header kept "connecting to the tracker…"
-      while the page itself was shown (seen twice in the demo of 0.23.10)
-- [ ] Not tried from 0.23.11: the save's new wording in English; a server that gives up after five
-      crashes (its count, 4)
-- [ ] The project's home is its own forge, no longer GitHub (the user on 2026-11-28: "only forge from now and
-      yes everything needs to be migrated to forge especially releases"). Branches, pull requests and tags go
-      there since 0.23.11. Still to do:
-    - [x] the 163 releases made on GitHub (v0.1.1 to v0.23.10, pre-releases without files) copied to the forge
-          on 2026-11-28, each dated by its tag; counted there (163), their texts not compared one by one
-    - [ ] `scripts/publish-bridge.sh` makes the release on the forge too, besides the one on GitHub with `gh`
-          (the user on 2026-11-28: pre-releases on both). The forge's address and token are the machine's
-          settings, as `IMAGES` is: not in the repository. The GitHub one needs the tag there, which the
-          mirror brings: the script has to wait for it or say that it isn't there yet. Until then the forge's
-          release is made by hand. With it `deploy.sh`'s wording, `DEVELOPMENT.md` and `OPERATIONS.md`
-    - The repository on GitHub stays, not archived: the forge pushes to it as a mirror (set up by the user,
-      said on 2026-11-28). Nothing is pushed there by hand
+- [ ] The map still spread out where a slot has very many regions (seen on live on 2026-12-01 with 0.24.3, a slot
+      of about 850 regions): its branches stand closer than before, but the map is still several screens wide
+      and tall, with long chains of one-location regions a full column each and empty room under them. The
+      boxes' and gaps' own measures were not what the user chose that day; to ask again if it is still too much
 - [ ] The bridge's page: a copy option for the slot's name (asked for on 2026-11-23)
 - [ ] The bridge's page: a copy option for the address as `127.0.0.1:{port}` besides `localhost:{port}` (asked for
       on 2026-11-29). Found on live that day: a player's Minecraft on Windows got "connection refused" with
@@ -477,3 +340,63 @@ phases (1 to 23) are in [DONE.md](DONE.md).
     - [ ] Not run here (as root, which writes anyway): the gateway's report of a folder it can't write
 - [ ] Maps: the games' real map images, uploaded by an Administrator, under the generated map (from Phase 22; the
       user: maybe later). Never in the repository: they are the games' own images
+
+- [ ] **0.24.19, to decide or do by the user**: upload `logo/mark-1024.png` where wanted (the Discord server's
+  icon); whether the pips' six colours should be matched exactly to Archipelago's own (they are from memory);
+  whether the loading screen should show the mark too; whether very dense pictures need more than this routing
+  (the rooms between columns still fill with parallel upright lines where many different checks are targets)
+- [ ] Found on live on 2026-12-02, not looked into:
+    - the gateway's log said "Minecraft server {…} sleeps: no player for 30 min" every three seconds for a
+      while (seen at 21:36 UTC, four lines in ten seconds), not once
+    - the management panel's two number fields with "∞" as their placeholder (`AdminUsers.kt`): the theme's font
+      in use has no such glyph, so the canvas tries to fetch a fallback font from Google's font server, which the
+      content policy refuses (as it should), again and again with a growing pause; the glyph should come from a
+      font of our own or be another sign
+- [ ] Lockageddon, still to try (its steps and what was tried on 2026-12-01 are in DONE.md): the handed-out item
+      after a tracker restart and after a game server restart (once, not again); whether the game server's own
+      item-sent packet reaches the tracker; the map's lines in a browser (the demo has no map, so on live)
+- [ ] Left from 0.23.11 (2026-11-27), to look at again with Lockageddon, whether it still is a problem (*the user,
+      2026-12-14: "relook with lockageddon if it still is a 'problem'"*): about a second remains between a key
+      found and its slot open (the tracker looks once a second; one of six unlocks in the demo was refused once).
+      Closing it means writing the unlock the moment the key arrives (the tracker's session state), not at the
+      next look
+- [ ] Found on 2026-11-27, not looked into: the spoiler page's header kept "connecting to the tracker…"
+      while the page itself was shown (seen twice in the demo of 0.23.10)
+- [ ] Hosted Minecraft Dig (reported on 2026-11-23): a connected Minecraft Dig server doesn't seem to keep its
+      session's game server awake (players had to reconnect so that it wakes up); and a hosted Minecraft server
+      should shut down after a number of minutes without players that an Administrator sets, 5 by default
+- [ ] The map's line weights, to check on the real canvas (the owner on 2026-11-29: tune them): `TREE_LINE` 2 -> 2.5
+      and `OTHER_LINE` 1.25 -> 1.5 (`MapMeasures` in `web/WorldMap.kt`), chosen from the preview pages (the pictures
+      in `.docs/map-preview/` are made again with them), not on the canvas: `:webApp` can't be built where this was
+      done (the Wasm dependencies aren't in the offline cache). Left: build `:webApp`, look at a slot's map with
+      several branches in light, dark and at phone width, and tune the two if the thin lines are still too pale
+- [ ] Left from Phase 23 (closed on 2026-11-28 with 0.23.11; the user: what was still open of it goes here).
+      To try on the live server and with real clients, nothing to build:
+    - [ ] In a real browser, left after 2026-11-27 (the demo can't show them, or a browser driven from outside
+          can't): the map's full screen (the demo has no map); the file pickers (the system's own dialogs);
+          a phone's keyboard and its Go key; the spoiler page with only its first level and an item hint
+          while *next in playthrough* is hidden (the demo's seeds have every level); the logic's warning
+          on screen (no demo slot whose logic doesn't fit); the slot-only hint's line in a real game
+          client's chat
+    - [ ] Scripts: `publish-bridge.sh`'s comparison of an existing file (a second `--publish` of one version);
+          `measure.sh`; the Traefik overlay on a real Traefik; the build's refusals (a wrong hash in a lock, a
+          wrong wrapper checksum)
+- [ ] The registry (not this repository's): its hourly warning that deleted image manifests can't be removed for
+      good: whether it still comes (`BLOB_GC_ENABLED` is in its compose file where that is kept since
+      2026-11-28, as on its server since 2026-11-22)
+- [ ] Standing chores since 0.23.7: `scripts/base-images.sh` and the audit before a phase's release;
+      `gradle/verification-metadata.xml` at each dependency change; the tooling lock at a Kotlin update; the
+      Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23;
+      its entry `PYSEC-2026-3447` is reported as unused since 2026-11-27
+- [ ] The project's home is its own forge, no longer GitHub (the user on 2026-11-28: "only forge from now and
+      yes everything needs to be migrated to forge especially releases"). Branches, pull requests and tags go
+      there since 0.23.11. Still to do:
+    - [x] the 163 releases made on GitHub (v0.1.1 to v0.23.10, pre-releases without files) copied to the forge
+          on 2026-11-28, each dated by its tag; counted there (163), their texts not compared one by one
+    - [ ] `scripts/publish-bridge.sh` makes the release on the forge too, besides the one on GitHub with `gh`
+          (the user on 2026-11-28: pre-releases on both). The forge's address and token are the machine's
+          settings, as `IMAGES` is: not in the repository. The GitHub one needs the tag there, which the
+          mirror brings: the script has to wait for it or say that it isn't there yet. Until then the forge's
+          release is made by hand. With it `deploy.sh`'s wording, `DEVELOPMENT.md` and `OPERATIONS.md`
+    - The repository on GitHub stays, not archived: the forge pushes to it as a mirror (set up by the user,
+      said on 2026-11-28). Nothing is pushed there by hand
