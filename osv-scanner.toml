@@ -15,3 +15,18 @@ reason = "The same finding as PYSEC-2026-3447 under its other name"
 id = "GHSA-xmj3-9gf7-h52w"
 ignoreUntil = 2027-02-23
 reason = "setuptools 80.10.2 in the gateway's image: Archipelago 0.6.8 needs setuptools below 81 (it uses pkg_resources); to look at again with the next Archipelago update"
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4403"
+ignoreUntil = 2027-01-31
+reason = "orjson.loads mixes up object keys whose hashes collide. orjson 3.11.7 in the gateway's image, one of Archipelago 0.6.8's Python packages, with no fixed version yet: only six worlds use it, to read their own bundled data (Factorio, Gauntlet Legends, Kirby's Dream Land 3, The Messenger, Pokemon Emerald, shapez), not MultiServer or the network side; to look at again once orjson has a fix"
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4405"
+ignoreUntil = 2027-01-31
+reason = "orjson.loads reads a released memoryview. orjson 3.11.7 in the gateway's image, one of Archipelago 0.6.8's Python packages, with no fixed version yet: only six worlds use it, to read their own bundled data (Factorio, Gauntlet Legends, Kirby's Dream Land 3, The Messenger, Pokemon Emerald, shapez), not MultiServer or the network side; to look at again once orjson has a fix"
+
+[[IgnoredVulns]]
+id = "PYSEC-2026-4406"
+ignoreUntil = 2027-01-31
+reason = "orjson.dumps writes past its buffer for nested arrays. orjson 3.11.7 in the gateway's image, one of Archipelago 0.6.8's Python packages, with no fixed version yet: only six worlds use it, to read their own bundled data (Factorio, Gauntlet Legends, Kirby's Dream Land 3, The Messenger, Pokemon Emerald, shapez), not MultiServer or the network side; to look at again once orjson has a fix"

@@ -3078,3 +3078,28 @@ TODO.md. The look list under Phase 25 in [TODO.md](TODO.md) points at them.*
       can't be told"
 - Not tried from 0.23.11: the save's new wording in English; a server that gives up after five
       crashes (its count, 4)
+
+## Phase 25: What Phase 24 Left (in progress)
+
+*Started on 2026-12-14 (the user: "let's close Phase 24 and start with Phase 25"); it carries on what Phase 24 left.
+The open points are in [TODO.md](TODO.md).*
+
+### 0.25.1 (not built yet)
+
+*The user, 2026-12-14: "add the orjson advisories to osv-scanner.toml"; asked whether to raise the bridge's Go
+image too, which stopped the same audit: "Yes, raise Go too".*
+
+- [x] orjson's three advisories (PYSEC-2026-4403, -4405, -4406; no fixed version yet) accepted in `osv-scanner.toml`
+  until 2027-01-31, each with its reason: orjson 3.11.7, one of Archipelago 0.6.8's Python packages in the gateway's
+  image, is used only by six worlds to read their own bundled data, not by MultiServer or the network side. They had
+  stopped 0.24.22's publish (published with `SKIP_AUDIT=1` once, on the user's word)
+- [x] The bridge built with Go 1.27.5 (`kotlin.Dockerfile`'s `golang:1.27.5-bookworm`, pinned by its digest) instead
+  of 1.27.4, whose standard library has four advisories that 1.27.5 fixes (GO-2026-7038, -7049, -7051, -7052; in
+  `net/http` and `encoding/json`): govulncheck had found them in the bridge's code at 0.24.22's publish, the second
+  reason its audit stopped
+    - Tried: `scripts/audit.sh` against 0.24.22's published images with both changes: exit 0, nothing known in the
+      project's own dependencies (the Go code with Go 1.27.5 and the Python packages clean, the orjson findings
+      filtered); the bridge's build stage with Go 1.27.5 (its `go vet` and tests run in it)
+    - Seen, not changed: `scripts/base-images.sh` shows two other pins moved (`eclipse-temurin:17-jre-jammy`,
+      `postgres:18.7-alpine`); osv-scanner warns that `ignoreUntil` is deprecated in favour of `effectiveUntil`
+      and that PYSEC-2026-3447 (setuptools) is no longer used

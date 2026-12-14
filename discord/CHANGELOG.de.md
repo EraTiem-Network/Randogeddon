@@ -11,6 +11,11 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.1
+**Sicherheit**
+- Die Bridge wird jetzt mit Go 1.27.5 gebaut, das vier bekannte Schwachstellen in Gos Standardbibliothek behebt.
+- Drei Hinweise zu einer Bibliothek im Image des Spielservers (orjson, noch ohne Fix) sind geprüft und akzeptiert: Nur wenige Spiele lesen damit ihre eigenen Daten, nicht der Spielserver.
+
 ## 0.24.22
 **Behoben**
 - Im Panel eines Slots folgt die Zahl in der Überschrift jeder Liste jetzt dem Filter auf den Tabs Checks und Transportierte Items: Sie zeigt, wie viele Einträge der Filter findet, statt der Größe der ganzen Liste.
