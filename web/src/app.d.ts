@@ -1,5 +1,5 @@
 // See https://svelte.dev/docs/kit/types#app.d.ts
-import type { ThemeHead } from '$lib/theme-head';
+import type { ThemeHead } from '#lib/theme-head.ts';
 
 declare global {
   namespace App {

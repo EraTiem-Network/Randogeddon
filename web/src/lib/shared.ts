@@ -2,7 +2,7 @@
 // one place for texts, themes and their logic. Read here, in one place, into the shapes the app uses, so a change of
 // the library's shape is a change of this file only.
 import * as shared from '@randogeddon/shared';
-import type { ThemeMode } from './theme-head';
+import type { ThemeMode } from './theme-head.ts';
 
 /** A language Randogeddon speaks (Language.kt). */
 export type Lang = 'en' | 'de';

@@ -1,6 +1,6 @@
 // The language the app is in and its texts (from `@randogeddon/shared`), for every component: the layout sets them
 // once the page starts.
-import type { Lang, Texts } from './shared';
+import type { Lang, Texts } from './shared.ts';
 
 export const i18n = $state({
   lang: 'en' as Lang,

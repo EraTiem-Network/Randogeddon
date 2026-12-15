@@ -1,8 +1,8 @@
 <!-- `#/`: the new app's first page, while it is being built (the old app at `/` is the one to use). -->
 <script lang="ts">
-  import { t } from '$lib/i18n.svelte';
-  import Logo from '$lib/ui/Logo.svelte';
-  import PageFrame from '$lib/ui/PageFrame.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
+  import Logo from '#lib/ui/Logo.svelte';
+  import PageFrame from '#lib/ui/PageFrame.svelte';
 </script>
 
 <PageFrame>

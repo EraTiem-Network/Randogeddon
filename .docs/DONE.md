@@ -3212,3 +3212,28 @@ was not the 'smartest'"; after the proposal, decided by the user that day:*
   without a warning, 11 unit tests, 6 browser tests (Playwright 1.66 in its image); the tracker's image built with the
   new stage, run locally: `/next` leads to `/next/`, the page Brotli and revalidated with the hash in its policy (only
   there), `_app/immutable/` a year; `/next/#/kit` in a browser, default theme dark and NES light, no console error
+
+### 0.25.3.1 (built on 2026-12-15)
+
+*The user, 2026-12-15, after the audit found five known vulnerabilities in `@sveltejs/kit` 2.70.4 and its `cookie`
+0.6.0, fixed only in SvelteKit 3: "Move to SvelteKit 3 first": a follow-up 0.25.3.1 instead of releasing 0.25.3.*
+
+- [x] SvelteKit 3 (the TODO point to move to it before the pages grow): `@sveltejs/kit` 3.5.3 instead of 2.70.4
+  (GHSA-27mw-82g8-phjj, GHSA-3r8g-jcqq-3p5j, GHSA-6cf5-gc4q-fm3x, GHSA-pfhg-q3qv-9q6r; `cookie` 0.6.0's
+  GHSA-pxg6-pf52-xh8x), with `@sveltejs/adapter-static` 4.0.1, `@sveltejs/vite-plugin-svelte` 7.3.3, `vite` 8.4.4,
+  `vitest` 5.1.2, `typescript` 6.0.3 (`svelte` 5.61.1, `svelte-check` 4.8.1, `@playwright/test` 1.66.0 as they
+  were); `engines.node` `>=22.17.0`, as SvelteKit 3 asks
+- [x] SvelteKit's options in the `sveltekit({...})` plugin of `vite.config.ts` (SvelteKit 3 passes
+  `configFile: false` to vite-plugin-svelte and reads no `svelte.config.js`: the file went), the same as before:
+  adapter-static (`build/`, fallback `index.html`, strict), `paths.base` `/next`, the hash router,
+  `vitePreprocess()`; `version.pollInterval` 0, SvelteKit 2's default (3's asks for a newer build every hour; it
+  still asks when the tab comes back, which can't be turned off)
+- [x] `$lib/...` (removed in SvelteKit 3) as `#lib/...`, `package.json`'s `"imports": { "#lib/*": "./src/lib/*" }`,
+  every import with its file's extension (relative ones too); no `$app/...` module was used, nothing else to move
+- [x] `tsconfig.json` extends `$app/tsconfig` (written by `svelte-kit sync` to `node_modules/$app/tsconfig.json`),
+  with its own `include` (`src`, `vite.config.ts`, as the generated config had them) and `types` `$app/types` and
+  `node` (the generated config sets `types`, so Node's aren't taken by themselves any more; a unit test reads a file)
+- [x] The page's start script is still one inline `<script>` without attributes (SvelteKit 3's `render.js`), so the
+  tracker's hash of it (`inlineScriptHashes`) needs no change; the image's node stage none either
+- [x] Checked: svelte-check without warnings, the 11 unit and 6 Playwright tests, the build, the audit (nothing
+  known in the npm packages any more), the tracker's image built and `/next/` in a browser under its policy

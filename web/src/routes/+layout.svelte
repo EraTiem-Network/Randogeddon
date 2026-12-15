@@ -4,10 +4,10 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { startAppearance } from '$lib/appearance.svelte';
-  import { i18n } from '$lib/i18n.svelte';
-  import { pickLanguage } from '$lib/language';
-  import { texts, themes } from '$lib/shared';
+  import { startAppearance } from '#lib/appearance.svelte.ts';
+  import { i18n } from '#lib/i18n.svelte.ts';
+  import { pickLanguage } from '#lib/language.ts';
+  import { texts, themes } from '#lib/shared.ts';
 
   let { children }: { children: Snippet } = $props();
 

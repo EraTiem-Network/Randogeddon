@@ -3,12 +3,12 @@
   (dashboard/Watch.kt's Appearance): kept in this browser (`ap-theme`), so the next visit, and the old app, have them too.
 -->
 <script lang="ts">
-  import { appearance, chooseMode, chooseTheme } from './appearance.svelte';
-  import { t } from './i18n.svelte';
-  import { nextMode, type ThemeInfo } from './shared';
+  import { appearance, chooseMode, chooseTheme } from './appearance.svelte.ts';
+  import { t } from './i18n.svelte.ts';
+  import { nextMode, type ThemeInfo } from './shared.ts';
   import IconButton from './ui/IconButton.svelte';
   import Select from './ui/Select.svelte';
-  import type { IconName } from './icons/icons';
+  import type { IconName } from './icons/icons.ts';
 
   let { themes }: { themes: ThemeInfo[] } = $props();
 

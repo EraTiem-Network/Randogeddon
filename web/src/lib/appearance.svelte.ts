@@ -1,7 +1,7 @@
 // The theme, the mode and the fonts as the app's components see them: theme-head.js' state (it keeps them in this
 // browser and paints `<html>`), followed here so the pickers show what applies, also after a change in another tab.
-import type { FontScope, ShownMode, ThemeMode, ThemeState } from './theme-head';
-import type { ThemeInfo } from './shared';
+import type { FontScope, ShownMode, ThemeMode, ThemeState } from './theme-head.ts';
+import type { ThemeInfo } from './shared.ts';
 
 export const appearance = $state({
   theme: 'randogeddon',

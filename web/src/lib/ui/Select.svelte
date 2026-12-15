@@ -5,10 +5,10 @@
   list, Enter takes one, Escape closes it.
 -->
 <script lang="ts" generics="T">
-  import Icon from '$lib/icons/Icon.svelte';
-  import { t } from '$lib/i18n.svelte';
+  import Icon from '#lib/icons/Icon.svelte';
+  import { t } from '#lib/i18n.svelte.ts';
   import TextField from './TextField.svelte';
-  import { onLayoutChange, placePopup, touchScreen } from './popup';
+  import { onLayoutChange, placePopup, touchScreen } from './popup.ts';
 
   let {
     options,

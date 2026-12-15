@@ -12,6 +12,25 @@ Discord forum's two changelog posts when the live server is updated to it.
 ## Phase 25: The New Web App
 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
 
+### 0.25.3.1: The new web app on SvelteKit 3
+No schema change. The tracker's image changes (the new web app) and the build. `/next/` looks and works as in
+0.25.3, and nothing changes in the dashboard people use.
+
+Security:
+- The new web app is built on SvelteKit 3 (`@sveltejs/kit` 3.5.3) instead of 2.70.4, which has four known
+  vulnerabilities (GHSA-27mw-82g8-phjj, GHSA-3r8g-jcqq-3p5j, GHSA-6cf5-gc4q-fm3x, GHSA-pfhg-q3qv-9q6r) and takes
+  `cookie` 0.6.0 with a fifth (GHSA-pxg6-pf52-xh8x). They are fixed only in SvelteKit 3, so the move came before
+  anything else: the audit had found them in 0.25.3.
+
+Changed:
+- With SvelteKit 3 come `@sveltejs/adapter-static` 4.0.1, `@sveltejs/vite-plugin-svelte` 7.3.3, `vite` 8.4.4,
+  `vitest` 5.1.2 and `typescript` 6.0.3; the new app needs Node 22.17 at least (the image's is 26).
+- SvelteKit's options (the static files with `index.html`, the hash router, `/next` as the base) moved from
+  `svelte.config.js`, which SvelteKit 3 no longer reads, into `vite.config.ts`. `$lib/...` imports, which SvelteKit 3
+  removed, are `#lib/...` (the package's own subpath imports) with their file's extension, as are the relative ones.
+  The TypeScript config extends SvelteKit's generated `$app/tsconfig`. SvelteKit 3 asks for a newer build whenever
+  the tab comes back; its new hourly asking is turned off, as it was before.
+
 ### 0.25.3: The new web app's foundation at /next/
 No schema change. The tracker's image changes (the tracker and the new web app) and the build. Nothing changes in the
 dashboard people use: the old web app is frozen until the new one takes its place.

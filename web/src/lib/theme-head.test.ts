@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';
-import type { ThemeHead } from './theme-head';
+import type { ThemeHead } from './theme-head.ts';
 
 const source = readFileSync(fileURLToPath(new URL('../../static/theme-head.js', import.meta.url)), 'utf8');
 

@@ -4,8 +4,8 @@
   Without a text: the icon alone.
 -->
 <script lang="ts">
-  import Icon from '$lib/icons/Icon.svelte';
-  import type { IconName } from '$lib/icons/icons';
+  import Icon from '#lib/icons/Icon.svelte';
+  import type { IconName } from '#lib/icons/icons.ts';
 
   let {
     text,

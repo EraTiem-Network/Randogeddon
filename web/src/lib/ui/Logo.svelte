@@ -3,8 +3,8 @@
   shorter fire). The same in every theme. Decoration beside the name: the name is what is read.
 -->
 <script lang="ts">
-  import mark from '$lib/assets/mark.svg';
-  import markSmall from '$lib/assets/mark-small.svg';
+  import mark from '#lib/assets/mark.svg';
+  import markSmall from '#lib/assets/mark-small.svg';
 
   let { size }: { size: number } = $props();
 </script>

@@ -3,7 +3,7 @@
   anywhere else to close), or while the keyboard has put the focus on it (Tab; Enter or Space closes it).
 -->
 <script lang="ts">
-  import { onLayoutChange, placePopup } from './popup';
+  import { onLayoutChange, placePopup } from './popup.ts';
 
   let { text }: { text: string } = $props();
 

@@ -1,4 +1,4 @@
-import type { Lang } from './shared';
+import type { Lang } from './shared.ts';
 
 /** The language last used in this browser (the old app's key: its login page and the app share it). */
 const LANGUAGE_KEY = 'ap-language';
