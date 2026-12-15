@@ -3,8 +3,8 @@
   label and maybe an icon before it. The arrow keys move the choice, as radio buttons do.
 -->
 <script lang="ts" generics="T">
-  import Icon from '$lib/icons/Icon.svelte';
-  import type { IconName } from '$lib/icons/icons';
+  import Icon from '#lib/icons/Icon.svelte';
+  import type { IconName } from '#lib/icons/icons.ts';
 
   let {
     options,

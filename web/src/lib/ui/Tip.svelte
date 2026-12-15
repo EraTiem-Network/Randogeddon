@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { onLayoutChange, placePopup } from './popup';
+  import { onLayoutChange, placePopup } from './popup.ts';
 
   let { text, wide = false, children }: { text: string; wide?: boolean; children: Snippet } = $props();
 

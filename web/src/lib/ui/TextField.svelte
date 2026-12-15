@@ -5,7 +5,7 @@
 -->
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements';
-  import Icon from '$lib/icons/Icon.svelte';
+  import Icon from '#lib/icons/Icon.svelte';
 
   let {
     value = $bindable(''),

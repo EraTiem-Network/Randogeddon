@@ -3,7 +3,7 @@
   Decoration: what it means is said by its button's label or the text beside it.
 -->
 <script lang="ts">
-  import { ICONS, type IconName } from './icons';
+  import { ICONS, type IconName } from './icons.ts';
 
   let { name, size = 16, color }: { name: IconName; size?: number; color?: string } = $props();
 </script>

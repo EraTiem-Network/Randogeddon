@@ -3,7 +3,7 @@
   an "i" beside it saying more.
 -->
 <script lang="ts">
-  import Icon from '$lib/icons/Icon.svelte';
+  import Icon from '#lib/icons/Icon.svelte';
   import InfoTip from './InfoTip.svelte';
 
   let {

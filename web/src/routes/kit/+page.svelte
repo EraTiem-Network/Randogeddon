@@ -3,29 +3,29 @@
   watch page), to set beside the old app's look. A page for building the app: its headings are the parts' names.
 -->
 <script lang="ts">
-  import Appearance from '$lib/Appearance.svelte';
-  import Icon from '$lib/icons/Icon.svelte';
-  import { ICON_NAMES } from '$lib/icons/icons';
-  import { themes as sharedThemes, version } from '$lib/shared';
-  import Button from '$lib/ui/Button.svelte';
-  import Check from '$lib/ui/Check.svelte';
-  import Choice from '$lib/ui/Choice.svelte';
-  import Dialog from '$lib/ui/Dialog.svelte';
-  import DialogSection from '$lib/ui/DialogSection.svelte';
-  import IconButton from '$lib/ui/IconButton.svelte';
-  import InfoTip from '$lib/ui/InfoTip.svelte';
-  import Logo from '$lib/ui/Logo.svelte';
-  import PageFrame from '$lib/ui/PageFrame.svelte';
-  import Panel from '$lib/ui/Panel.svelte';
-  import Pill from '$lib/ui/Pill.svelte';
-  import ProgressBar from '$lib/ui/ProgressBar.svelte';
-  import Section from '$lib/ui/Section.svelte';
-  import Select from '$lib/ui/Select.svelte';
-  import SmallButton from '$lib/ui/SmallButton.svelte';
-  import Spinner from '$lib/ui/Spinner.svelte';
-  import Tabs from '$lib/ui/Tabs.svelte';
-  import TextField from '$lib/ui/TextField.svelte';
-  import Tip from '$lib/ui/Tip.svelte';
+  import Appearance from '#lib/Appearance.svelte';
+  import Icon from '#lib/icons/Icon.svelte';
+  import { ICON_NAMES } from '#lib/icons/icons.ts';
+  import { themes as sharedThemes, version } from '#lib/shared.ts';
+  import Button from '#lib/ui/Button.svelte';
+  import Check from '#lib/ui/Check.svelte';
+  import Choice from '#lib/ui/Choice.svelte';
+  import Dialog from '#lib/ui/Dialog.svelte';
+  import DialogSection from '#lib/ui/DialogSection.svelte';
+  import IconButton from '#lib/ui/IconButton.svelte';
+  import InfoTip from '#lib/ui/InfoTip.svelte';
+  import Logo from '#lib/ui/Logo.svelte';
+  import PageFrame from '#lib/ui/PageFrame.svelte';
+  import Panel from '#lib/ui/Panel.svelte';
+  import Pill from '#lib/ui/Pill.svelte';
+  import ProgressBar from '#lib/ui/ProgressBar.svelte';
+  import Section from '#lib/ui/Section.svelte';
+  import Select from '#lib/ui/Select.svelte';
+  import SmallButton from '#lib/ui/SmallButton.svelte';
+  import Spinner from '#lib/ui/Spinner.svelte';
+  import Tabs from '#lib/ui/Tabs.svelte';
+  import TextField from '#lib/ui/TextField.svelte';
+  import Tip from '#lib/ui/Tip.svelte';
 
   const themes = sharedThemes();
 

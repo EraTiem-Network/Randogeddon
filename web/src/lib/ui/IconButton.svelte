@@ -3,8 +3,8 @@
   icon about half of it (at most 16 px). [label]: what it does, for assistive tools, and its tip.
 -->
 <script lang="ts">
-  import Icon from '$lib/icons/Icon.svelte';
-  import type { IconName } from '$lib/icons/icons';
+  import Icon from '#lib/icons/Icon.svelte';
+  import type { IconName } from '#lib/icons/icons.ts';
   import Tip from './Tip.svelte';
 
   let {

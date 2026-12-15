@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { languageOf } from './language';
+import { languageOf } from './language.ts';
 
 describe('the language', () => {
   it('is one Randogeddon speaks, by its code or a browser tag', () => {
