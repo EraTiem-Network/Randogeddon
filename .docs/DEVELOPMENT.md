@@ -81,7 +81,8 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   and the four images' operating system packages (reported only). Exit 0: nothing in the project's dependencies;
   1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
   (`deploy.sh`); by hand when a dependency changes. `GRADLE_DEPENDENCIES=<file>` where Gradle and Docker are apart.
-- `./scripts/base-images.sh`: each pinned image's digest beside its tag's current one (exit 1: one has moved).
+- `./scripts/base-images.sh`: each pinned image's digest beside its tag's current one (exit 1: one has moved);
+  postgres and eclipse-temurin follow their labels on purpose and aren't listed.
 - **A real tracker pack** (an Administrator's upload, never in the repository): `REAL_PACK=<its zip>
   ./gradlew :gateway:test --tests '*RealPackTest'` reports what the reader takes of it
   (`gateway/build/real-pack-report.txt`); with `REAL_PACK_RUN=<folder>` it also writes the copy PopTracker runs on

@@ -3103,3 +3103,30 @@ image too, which stopped the same audit: "Yes, raise Go too".*
     - Seen, not changed: `scripts/base-images.sh` shows two other pins moved (`eclipse-temurin:17-jre-jammy`,
       `postgres:18.7-alpine`); osv-scanner warns that `ignoreUntil` is deprecated in favour of `effectiveUntil`
       and that PYSEC-2026-3447 (setuptools) is no longer used
+
+### 0.25.2 (built on 2026-12-15)
+
+*The user, 2026-12-15: "start with A as 0.25.2", with "audit approved" and "bridge approved"; on the base images,
+after re-pinning both: "is there like a 'stable version' label we can use for them, so do not need to pin every
+version?", then for moving labels without digests: "they should be stable enough and if something fails we still
+can move back to pinned ones."*
+
+- [x] postgres and eclipse-temurin by their moving labels, without a digest: `docker-compose.yml`'s `postgres` and
+  `database-roles` on `postgres:18-alpine` (was `18.7-alpine@sha256:…`), `kotlin.Dockerfile`'s `forge` stage (the
+  minecraft image's base) on `eclipse-temurin:17-jre-alpine` (was `17-jre-jammy@sha256:…`); each build takes the
+  newest 18.x and 17.x. A comment at each, in `scripts/base-images.sh`'s header (it lists the digest-pinned images only)
+  and in `OPERATIONS.md` and `DEVELOPMENT.md`; pinned by digest again if one ever breaks something. Every other
+  image from outside stays pinned by its digest
+    - First `17-jre`: it stands on Ubuntu 26.04 now, whose user `ubuntu` holds uid 1000, so `useradd` failed at the
+      build. *The user: "how about 17-jre-alpine?"*: the minecraft stage takes `apk` (python3, setpriv,
+      util-linux-misc for prlimit, findutils for the entrypoint's `find -P`) and Alpine's `adduser`, the same uids
+    - Tried in the built image: Forge 1.19.4 with the Dig mod starts on Alpine (musl) as on jammy ("Done" in about
+      5 s, netty's epoll too); the image 671 MB instead of 758 MB
+- [x] `osv-scanner.toml`: `ignoreUntil` is `effectiveUntil` (osv-scanner had warned it is deprecated), the same
+  dates; the entry `PYSEC-2026-3447`, reported as unused since 2026-11-27 (the finding comes under
+  `GHSA-h35f-9h28-mq5c`), removed, its reason now on that GHSA entry (noting the other name)
+- [x] The bridge's page: a copy button for the slot's name beside it (asked for on 2026-11-23), and in the address's
+  copy menu `127.0.0.1:{port}` besides `localhost:{port}` (asked for on 2026-11-29: a player's Minecraft on Windows
+  got "connection refused" with `localhost:{port}`, which it took as the IPv6 address, and connected with
+  `127.0.0.1:{port}`; the bridge listens on `127.0.0.1` only). Both in English and German, saying Copied for a
+  moment as the address's menu does

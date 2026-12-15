@@ -82,7 +82,8 @@ Done points move to [DONE.md](DONE.md).*
       the mouse inside the map (its presses are taken, so that a click there doesn't scroll the panel). Known and
       left with it: a map with few regions that lead nowhere gets a little larger than before (the sample with
       branches: 5 % more area, narrower and taller); the hovered panel gets its outline even when it has no
-      connections; nothing is saved by choosing ours for a slot (its PopTracker runs on)
+      connections; nothing is saved by choosing ours for a slot (its PopTracker runs on). *The user, 2026-12-15:
+      "there will be more map changes"*: it waits for the coming map changes
 - [ ] 0.24.11, known and left, to look at again (*the user, 2026-12-14: "never saw that problem - phase 25
       relook"*): the grid lies under the map in the panel, and the wheel over the map zooms the map,
       so the panel is scrolled beside the map or by its bar (as since 0.24.10 for what lies under the map); an
@@ -178,12 +179,6 @@ Done points move to [DONE.md](DONE.md).*
       of about 850 regions): its branches stand closer than before, but the map is still several screens wide
       and tall, with long chains of one-location regions a full column each and empty room under them. The
       boxes' and gaps' own measures were not what the user chose that day; to ask again if it is still too much
-- [ ] The bridge's page: a copy option for the slot's name (asked for on 2026-11-23)
-- [ ] The bridge's page: a copy option for the address as `127.0.0.1:{port}` besides `localhost:{port}` (asked for
-      on 2026-11-29). Found on live that day: a player's Minecraft on Windows got "connection refused" with
-      `localhost:{port}` and connected with `127.0.0.1:{port}`. The bridge listens on `127.0.0.1` only, so a PC
-      that takes `localhost` as the IPv6 address finds nothing there; the bridge itself reached the server
-      (its calls answered, no tunnel request ever arrived)
 - [ ] The dashboard's players (asked for on 2026-11-23):
     - [ ] Sorting by: the player's name, the slot's name, progression of the player, progression of the slot,
           last activity
@@ -382,8 +377,9 @@ Done points move to [DONE.md](DONE.md).*
       2026-11-28, as on its server since 2026-11-22)
 - [ ] Standing chores since 0.23.7: `scripts/base-images.sh` and the audit before a phase's release;
       `gradle/verification-metadata.xml` at each dependency change; the tooling lock at a Kotlin update; the
-      Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23;
-      its entry `PYSEC-2026-3447` is reported as unused since 2026-11-27
+      Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23 (orjson's on
+      2027-01-31). Since 0.25.2 postgres and eclipse-temurin follow their moving labels (the user, 2026-12-15), so
+      `base-images.sh` doesn't list them; pinned by digest again if one ever breaks something
 - [ ] The project's home is its own forge, no longer GitHub (the user on 2026-11-28: "only forge from now and
       yes everything needs to be migrated to forge especially releases"). Branches, pull requests and tags go
       there since 0.23.11. Still to do:

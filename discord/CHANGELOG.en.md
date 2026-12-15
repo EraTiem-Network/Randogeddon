@@ -10,6 +10,14 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.2
+**Bridge: more to copy**
+- Next to the slot's name there is now a copy button.
+- The address's copy menu now also offers 127.0.0.1:port besides localhost:port. Use it when a game can't connect to localhost (seen with Minecraft on Windows).
+
+**Behind the scenes**
+- The database and the Java of the hosted Minecraft servers now get their newest patch release with every update instead of a fixed one.
+
 ## 0.25.1
 **Security**
 - The bridge is now built with Go 1.27.5, which fixes four known vulnerabilities in Go's standard library.
