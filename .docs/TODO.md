@@ -55,8 +55,6 @@ Done points move to [DONE.md](DONE.md).*
 - [ ] The tracker and the gateway stay Kotlin, as GraalVM native images (the user's point 2): the backend isn't
   rewritten now
 - [ ] Releases through Jenkins, not Forgejo Actions (the user's point 3): to plan later
-- [ ] SvelteKit 3 (out since 2026-10-01, with Vite 8): 0.25.3 starts on SvelteKit 2.70.4, the line its code was
-  written for and still maintained; move to 3 after reading its migration guide, before the pages grow
 
 ## Phase 26: What Phase 24 Left (planned)
 

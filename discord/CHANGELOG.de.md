@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.3.1
+**Sicherheit**
+- Die Vorschau der neuen Website baut jetzt auf SvelteKit 3 auf, das fünf bekannte Sicherheitslücken der bisher genutzten Version behebt.
+
 ## 0.25.3
 **Eine neue Website entsteht**
 - Wir bauen die Website neu, mit dem gleichen Aussehen, aber als normale Webseite statt als ein gezeichnetes Bild: Text und die Werkzeuge des Browsers funktionieren dann wie auf jeder anderen Seite.
