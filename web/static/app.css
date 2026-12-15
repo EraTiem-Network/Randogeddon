@@ -1,0 +1,249 @@
+/*
+ * The page's frame and the sizes every part shares, as the old app draws them (webApp's ui/: Page.kt, Surfaces.kt,
+ * Focus.kt; 1 dp there is 1 px here). Colours only from themes.css' `--c-*` (made from Themes.kt): the theme and the
+ * mode are `<html data-theme data-mode>` (theme-head.js).
+ */
+
+/* The default theme's font: the face the old app draws with, Compose for Web's own (Skiko's built-in Roboto Regular
+   2.137, Apache 2.0: fonts/licences/Roboto.txt). One weight, as there: bold and semibold are made from it. */
+@font-face {
+  font-family: 'Roboto';
+  src: url('fonts/roboto-regular.ttf') format('truetype');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --c-accent: var(--c-brand-end);
+  --c-danger: var(--c-trap);
+  --g-brand: linear-gradient(to right, var(--c-brand-start), var(--c-brand-end));
+
+  /* The fonts: the theme's (themes.css' --font-theme) unless the app sets them from the font choice (ap-font) */
+  --font-original: 'Roboto', system-ui, sans-serif;
+  --font-text: var(--font-theme, var(--font-original));
+  --font-heading: var(--font-theme, var(--font-original));
+  --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace;
+  /* A font with wide letters is drawn smaller, on the same line height (Fonts.kt's scale) */
+  --font-text-scale: var(--font-theme-scale, 1);
+  --font-heading-scale: var(--font-theme-scale, 1);
+
+  /* Corners */
+  --r-4: 4px;
+  --r-6: 6px;
+  --r-8: 8px;
+  --r-10: 10px;
+  --r-12: 12px;
+  --r-16: 16px;
+  --r-20: 20px;
+  --r-pill: 9999px;
+
+  /* A form's fields, buttons and dropdowns are this tall at least */
+  --field-h: 34px;
+  /* The focus ring: its width and its gap outside the thing focused */
+  --ring: 2px;
+  --ring-gap: 3px;
+  /* How long a new theme or mode takes to fade in (Theme.kt's THEME_FADE_MS) */
+  --fade: 300ms;
+  /* The page's tint from the top, the accent's: 7 % on light pages, 6 % on dark ones */
+  --page-tint: 7%;
+
+  /* The dropdowns' and the tips' layer */
+  --z-popup: 50;
+}
+
+:root[data-mode='dark'] {
+  --page-tint: 6%;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--c-text);
+  font-family: var(--font-text);
+  font-size: calc(14px * var(--font-text-scale));
+  line-height: 1.4;
+  /* Page.kt: the page colour, the accent's tint on top of it from the top, fading out by the middle; the window's,
+     not the content's (the old page's column scrolls under it) */
+  background:
+    linear-gradient(
+        to bottom,
+        color-mix(in srgb, var(--c-accent) var(--page-tint), transparent),
+        transparent 50%
+      )
+      fixed,
+    var(--c-background);
+  transition:
+    background-color var(--fade),
+    color var(--fade);
+}
+
+/* The theme's colours fade in on a change, as the old app's palette does */
+:where(.fades) {
+  transition:
+    background-color var(--fade),
+    border-color var(--fade),
+    color var(--fade),
+    box-shadow var(--fade);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --fade: 0ms;
+  }
+}
+
+/* The large lines (16 px and up) are headings: a display font shows only there (Fonts.kt's HEADING_FROM_SP) */
+.heading {
+  font-family: var(--font-heading);
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+  font-size: inherit;
+  font-weight: inherit;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+  letter-spacing: inherit;
+}
+
+button {
+  margin: 0;
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: inherit;
+}
+
+a {
+  color: var(--c-accent);
+}
+
+/* The keyboard's focus (Tab), not a pointer's press: a ring in the accent colour, 3 px outside (Focus.kt) */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: var(--ring) solid var(--c-accent);
+  outline-offset: var(--ring-gap);
+}
+
+/* Something clickable: the hand over it, also over its text */
+.hand {
+  cursor: pointer;
+}
+
+/* Compose's own touch on a clickable thing: 10 % black while the pointer is on it or the keyboard's focus, 30 % while
+   it is pressed; clipped to its shape */
+.press {
+  position: relative;
+  isolation: isolate;
+}
+
+.press::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: #000;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.press:hover:not(:disabled)::after,
+.press:focus-visible::after {
+  opacity: 0.1;
+}
+
+.press:active:not(:disabled)::after {
+  opacity: 0.3;
+}
+
+/* Text only assistive tools read */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Scrollbars as the old app's (Scrollbar.kt): thin, in the muted colour */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: color-mix(in srgb, var(--c-muted) 40%, transparent) transparent;
+}
+
+::selection {
+  background: color-mix(in srgb, var(--c-accent) 30%, transparent);
+}
+
+/* A soft, rounded surface (Surfaces.kt's card): on light pages a light shadow and a border at 60 %, on dark ones the
+   border alone; the border inside its edge, as Compose draws it (it takes no room) */
+.card {
+  border-radius: var(--r-16);
+  background-color: var(--c-panel);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--c-border) 60%, transparent),
+    0 3px 6px var(--c-shadow);
+  transition:
+    background-color var(--fade),
+    box-shadow var(--fade),
+    color var(--fade);
+}
+
+:root[data-mode='dark'] .card {
+  box-shadow: inset 0 0 0 1px var(--c-border);
+}
+
+/* A divider: a line in the border colour at 70 % */
+.divider {
+  height: 1px;
+  flex: none;
+  align-self: stretch;
+  background: color-mix(in srgb, var(--c-border) 70%, transparent);
+}
+
+/* A popup in the browser's top layer (a dropdown's list, a tip): placed by the script, nothing of the browser's own */
+:where([popover].popup) {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: var(--c-text);
+  overflow: visible;
+}
+
+/* Closed, a popup is nowhere: a component's own `display` (a list's flex) would otherwise beat the browser's rule
+   that hides a closed popover, and leave it drawn in the page */
+[popover].popup:not(:popover-open) {
+  display: none !important;
+}

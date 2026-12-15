@@ -1,0 +1,7 @@
+node_modules/
+.svelte-kit/
+build/
+# Copied from the Gradle build (shared-js) by `npm run shared` before each build
+static/shared/
+test-results/
+playwright-report/

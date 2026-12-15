@@ -1,0 +1,87 @@
+<!--
+  A check box with its [label] (ui/Buttons.kt's Check): a click on either, or Space from the keyboard, turns it. [tip]:
+  an "i" beside it saying more.
+-->
+<script lang="ts">
+  import Icon from '$lib/icons/Icon.svelte';
+  import InfoTip from './InfoTip.svelte';
+
+  let {
+    label,
+    checked = $bindable(false),
+    tip,
+    enabled = true,
+    onchange,
+  }: {
+    label: string;
+    checked?: boolean;
+    tip?: string;
+    enabled?: boolean;
+    onchange?: (checked: boolean) => void;
+  } = $props();
+</script>
+
+<span class="row">
+  <label class="check" class:hand={enabled} class:off={!enabled}>
+    <input
+      type="checkbox"
+      class="visually-hidden"
+      bind:checked
+      disabled={!enabled}
+      onchange={() => onchange?.(checked)}
+    />
+    <span class="box fades" class:checked>
+      {#if checked}<Icon name="CHECK" size={12} color="var(--c-on-brand)" />{/if}
+    </span>
+    <span class="label">{label}</span>
+  </label>
+  {#if tip}<InfoTip text={tip} />{/if}
+</span>
+
+<style>
+  .row {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .check {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 2px;
+    border-radius: var(--r-8);
+  }
+
+  /* The ring on the row, 1 px out, when the keyboard has put the focus on the box in it */
+  .check:has(input:focus-visible) {
+    outline: var(--ring) solid var(--c-accent);
+    outline-offset: 1px;
+  }
+
+  .check.off {
+    opacity: 0.45;
+  }
+
+  .box {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 16px;
+    height: 16px;
+    flex: none;
+    border-radius: var(--r-4);
+    box-shadow: inset 0 0 0 1.5px var(--c-muted);
+  }
+
+  .box.checked {
+    background-color: var(--c-accent);
+    box-shadow: inset 0 0 0 1.5px var(--c-accent);
+  }
+
+  .label {
+    font-size: calc(12.5px * var(--font-text-scale));
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+</style>
