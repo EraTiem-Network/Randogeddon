@@ -13,7 +13,8 @@ const TEXTS = {
     key: "Key", dashboard: "Dashboard", login: "Log in",
     session: "Session", slot: "Slot", address: "Address", state: "State", close: "Close", open: "Open",
     copy: "Copy", copied: "Copied", hosted: "hosted",
-    copyAsShown: "As shown", copyHost: "Host", copyPort: "Port", copyWs: "ws:// address",
+    copyAsShown: "As shown", copyIp: "IP address", copyHost: "Host", copyPort: "Port", copyWs: "ws:// address",
+    copySlot: "Copy the slot's name",
     none: "No connection open yet: pick a session and a slot below.",
     noSessions: "No running session you play in or manage.",
     noSlots: "No slot to open in this session (locked, or hosted without one for you).",
@@ -40,7 +41,8 @@ const TEXTS = {
     key: "Schlüssel", dashboard: "Dashboard", login: "Anmelden",
     session: "Session", slot: "Slot", address: "Adresse", state: "Status", close: "Schließen", open: "Öffnen",
     copy: "Kopieren", copied: "Kopiert", hosted: "gehostet",
-    copyAsShown: "Wie angezeigt", copyHost: "Host", copyPort: "Port", copyWs: "ws://-Adresse",
+    copyAsShown: "Wie angezeigt", copyIp: "IP-Adresse", copyHost: "Host", copyPort: "Port", copyWs: "ws://-Adresse",
+    copySlot: "Slot-Namen kopieren",
     none: "Noch keine Verbindung offen: Wähle unten eine Session und einen Slot.",
     noSessions: "Keine laufende Session, in der du spielst oder die du verwaltest.",
     noSlots: "Kein Slot zum Öffnen in dieser Session (gesperrt, oder gehostet ohne einen für dich).",
@@ -184,39 +186,57 @@ function el(tag, attrs, ...children) {
 
 // The relay whose copy menu is open: the rows are drawn again with every refresh, the menu stays open over it
 let openMenu = null;
-// The relay whose address was just copied: its button says so for a moment
-let copiedRelay = null;
+// The button that just copied (a relay's address: `address <id>`, its slot's name: `slot <id>`): it says so for a
+// moment
+let copiedButton = null;
 let copiedTimer = null;
 document.addEventListener("click", (e) => {
   if (openMenu !== null && !e.target.closest(".copy-menu")) { openMenu = null; renderRows(); }
 });
 
+// Copies the text; the button named by key says Copied for a moment (nothing changes when copying isn't allowed)
+async function copyText(key, text) {
+  try { await navigator.clipboard.writeText(text); } catch (e) { return; /* not allowed: nothing was copied */ }
+  copiedButton = key;
+  renderRows();
+  clearTimeout(copiedTimer);
+  copiedTimer = setTimeout(() => { copiedButton = null; renderRows(); }, 1500);
+}
+
 /**
- * A relay's address to copy as shown, its host, its port, or as a ws:// address (a game asks for one or the other;
- * the relay speaks plain WebSocket). Not as an address for a Minecraft tunnel: Minecraft takes host and port.
+ * A relay's address to copy as shown, as 127.0.0.1:<port> (a game that doesn't resolve localhost), its host, its
+ * port, or as a ws:// address (a game asks for one or the other; the relay speaks plain WebSocket). Not as an address
+ * for a Minecraft tunnel: Minecraft takes host and port.
  */
 function copyMenu(id, address, port, tunnel) {
+  const key = `address ${id}`;
   const button = el("button", { class: "icon", type: "button", "aria-haspopup": "menu", "aria-expanded": String(openMenu === id) },
-    copiedRelay === id ? t.copied : `${t.copy} ▾`);
+    copiedButton === key ? t.copied : `${t.copy} ▾`);
   button.addEventListener("click", () => { openMenu = openMenu === id ? null : id; renderRows(); });
-  const choices = [[t.copyAsShown, address], [t.copyHost, "localhost"], [t.copyPort, String(port)]];
+  const choices = [[t.copyAsShown, address], [t.copyIp, `127.0.0.1:${port}`], [t.copyHost, "localhost"],
+    [t.copyPort, String(port)]];
   if (!tunnel) choices.push([t.copyWs, `ws://${address}`]);
   const menu = el("div", { class: "menu", role: "menu" });
   menu.hidden = openMenu !== id;
   for (const [label, text] of choices) {
     const item = el("button", { type: "button", role: "menuitem" }, el("span", {}, label), el("code", {}, text));
-    item.addEventListener("click", async () => {
+    item.addEventListener("click", () => {
       openMenu = null;
       renderRows();
-      try { await navigator.clipboard.writeText(text); } catch (e) { return; /* not allowed: nothing was copied */ }
-      copiedRelay = id;
-      renderRows();
-      clearTimeout(copiedTimer);
-      copiedTimer = setTimeout(() => { copiedRelay = null; renderRows(); }, 1500);
+      copyText(key, text);
     });
     menu.append(item);
   }
   return el("span", { class: "copy-menu" }, button, menu);
+}
+
+// A relay's slot name to copy (a game that wants one; the bridge puts the right one in anyway)
+function copySlotButton(id, slot) {
+  const key = `slot ${id}`;
+  const button = el("button", { class: "icon", type: "button", title: t.copySlot, "aria-label": t.copySlot },
+    copiedButton === key ? t.copied : t.copy);
+  button.addEventListener("click", () => copyText(key, slot));
+  return button;
 }
 
 function renderRows() {
@@ -233,7 +253,8 @@ function renderRows() {
     closeButton.addEventListener("click", () => act(() => api("DELETE", `/api/relays/${r.id}`)));
     rows.append(el("tr", {},
       el("td", {}, r.title, r.title !== r.session ? el("span", { class: "game" }, r.session) : null),
-      el("td", {}, r.slot, el("span", { class: "game" }, r.game)),
+      el("td", {}, el("span", { class: "slot-name" }, r.slot), copySlotButton(r.id, r.slot),
+        el("span", { class: "game" }, r.game)),
       el("td", {}, el("span", { class: "address" }, address), copy,
         r.tunnel ? el("span", { class: "game" }, t.minecraft) : null),
       el("td", {},

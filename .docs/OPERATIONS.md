@@ -20,8 +20,10 @@ docker compose build     # BuildKit (docker buildx); the native images need abou
 - Without a Maven mirror: `GRADLE_INIT_SCRIPT=/dev/null` (the file the setting names must exist).
 - Before the first start: `install -d -o 1000 -g 1000 data minecraft` (the gateway's and the minecraft service's
   folders, both uid 1000's; Docker would make them root's).
-- **What a build takes is pinned by content:** the base images, the Dockerfile's frontend, postgres and the audit's
-  scanner by digest (`name:tag@sha256:…` where they are written); Archipelago's Python packages by
+- **What a build takes is pinned by content:** the base images, the Dockerfile's frontend, mailpit and the audit's
+  scanner by digest (`name:tag@sha256:…` where they are written), but for two that follow their moving labels on
+  purpose (the user, 2026-12-15: `postgres:18-alpine`, `eclipse-temurin:17-jre-alpine`; pinned again if one ever
+  breaks something); Archipelago's Python packages by
   `archipelago/requirements-<AP_VERSION>.lock` (hashes; `.git.txt`: the two packages that only come from a git
   repository, by commit; `.newer.lock`: what is kept newer than Archipelago's own pin, the CA bundle); Gradle's
   libraries and plugins by `gradle/verification-metadata.xml`, its wrapper by `distributionSha256Sum`; the web

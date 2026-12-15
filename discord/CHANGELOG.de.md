@@ -11,6 +11,14 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.2
+**Bridge: mehr zum Kopieren**
+- Neben dem Slot-Namen gibt es jetzt einen Kopieren-Knopf.
+- Das Kopieren-Menü der Adresse bietet jetzt neben localhost:Port auch 127.0.0.1:Port. Nimm sie, wenn sich ein Spiel nicht mit localhost verbindet (gesehen bei Minecraft unter Windows).
+
+**Hinter den Kulissen**
+- Die Datenbank und das Java der gehosteten Minecraft-Server bekommen jetzt mit jedem Update ihre neueste Patch-Version statt einer festen.
+
 ## 0.25.1
 **Sicherheit**
 - Die Bridge wird jetzt mit Go 1.27.5 gebaut, das vier bekannte Schwachstellen in Gos Standardbibliothek behebt.

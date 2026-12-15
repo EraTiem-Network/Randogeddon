@@ -11,6 +11,22 @@ Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 25: What Phase 24 Left
 
+### 0.25.2: The bridge copies the slot's name and 127.0.0.1; postgres and Java by their labels
+No schema change. The bridge's page (in its builds, which the tracker's image serves) and the build change.
+
+Added:
+- The bridge's page has a copy button beside the slot's name, and its address's copy menu offers
+  `127.0.0.1:{port}` besides `localhost:{port}`: a computer that takes `localhost` as the IPv6 address finds nothing
+  there (the bridge listens on `127.0.0.1` only), as a player's Minecraft on Windows did.
+
+Changed:
+- postgres and the Minecraft servers' Java follow their moving labels instead of a digest: `postgres:18-alpine` and
+  `eclipse-temurin:17-jre-alpine` (Alpine instead of Ubuntu jammy: the image is about 90 MB smaller), so each
+  build takes the newest 18.x and 17.x. Every other image from outside stays pinned by its digest;
+  `scripts/base-images.sh` lists only those.
+- `osv-scanner.toml` uses `effectiveUntil` instead of the deprecated `ignoreUntil` (the same dates) and no longer
+  lists PYSEC-2026-3447, which osv-scanner reports under GHSA-h35f-9h28-mq5c.
+
 ### 0.25.1: The audit passes again: orjson's advisories accepted, the bridge on Go 1.27.5
 No schema change. Only the build changes: the bridge's builds (in the tracker's image) are made with Go 1.27.5.
 
