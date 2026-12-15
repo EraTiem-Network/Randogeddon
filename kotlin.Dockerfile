@@ -12,9 +12,10 @@
 # plugin portal and Google); its login comes from your Gradle init script as a BuildKit secret (see docker-compose.yml),
 # only mounted while Gradle runs and never in an image layer.
 #
-# Every image from outside (the `syntax` line above too) is pinned by its digest beside its tag, as are postgres and
-# mailpit in the compose files: a base changes only when its digest here is raised. ./scripts/base-images.sh shows
-# which tags have moved since.
+# Every image from outside (the `syntax` line above too) is pinned by its digest beside its tag, as is mailpit in the
+# compose files: a base changes only when its digest here is raised. ./scripts/base-images.sh shows which tags have
+# moved since. Two follow their moving labels on purpose (the user, 2026-12-15): eclipse-temurin:17-jre-alpine (the
+# forge stage below) and postgres:18-alpine in docker-compose.yml.
 
 FROM ghcr.io/graalvm/native-image-community:25@sha256:0d936f32bb8acb5bc60c41b33e05f064d7a6aaf36b726538296c54949bd4a3c0 AS build
 # Node.js, which the Kotlin/Wasm build downloads for webpack, needs libatomic; gradlew needs xargs (findutils); the
@@ -281,8 +282,10 @@ RUN python -c "import tarfile; tarfile.open('/tmp/poptracker.tar.xz').extractall
  && test -x /opt/poptracker/poptracker && test -f /opt/poptracker/LICENSE
 
 # Forge's server for Minecraft Dig, with the APWorld's mod: each download checked against its checksum. The installer
-# fetches the libraries (Minecraft's server among them) and checks them itself
-FROM eclipse-temurin:17-jre-jammy@sha256:c6a5dd70fb24f4e07ef88cbda8efb613a5a649a1af071a41de8eaabd1ee6b5da AS forge
+# fetches the libraries (Minecraft's server among them) and checks them itself.
+# Java by its moving label on purpose (the user, 2026-12-15): each build takes the newest 17.x on the label's current
+# Alpine. Pinned by its digest again if one ever breaks something
+FROM eclipse-temurin:17-jre-alpine AS forge
 ARG FORGE_VERSION=1.19.4-45.3.15
 ARG DIG_MOD=aprandomizer-MC1.19.4-0.0.11.jar
 WORKDIR /opt/forge
@@ -359,12 +362,12 @@ ENTRYPOINT ["/app/docker-entrypoint.sh"]
 # prlimit (both util-linux: checked here). Started as any other user (a compose file of before: user "1000"), all of it
 # runs as that one, as before
 FROM forge AS minecraft
-# hadolint ignore=DL3008
-RUN apt-get update \
- && apt-get install -y --no-install-recommends python3 \
- && rm -rf /var/lib/apt/lists/* \
- && useradd --uid 1000 --create-home randogeddon \
- && useradd --uid 1200 --gid randogeddon --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin minecraft-server \
+# Alpine's setpriv and prlimit (util-linux-misc) and GNU find (the entrypoint's find -P); its own adduser for the users
+# hadolint ignore=DL3018
+RUN apk add --no-cache python3 setpriv util-linux-misc findutils \
+ && addgroup -g 1000 randogeddon \
+ && adduser -D -u 1000 -G randogeddon randogeddon \
+ && adduser -D -H -u 1200 -G randogeddon -h /nonexistent -s /sbin/nologin minecraft-server \
  && setpriv --version && prlimit --version
 COPY archipelago/minecraft_host.py /app/
 # It must run on this image's Python, not only on a newer one
