@@ -2,7 +2,9 @@
   A dialog (ui/Dialogs.kt's DialogCard in Compose's Dialog): a card at most [maxWidth] wide and as high as the window,
   16 px from its edges, its [title] in a row on top with the close button, a divider, then [children]. Escape or a
   click beside the card closes it ([onclose]). The keyboard starts in it: the card takes the focus when it opens
-  (unseen), so Tab goes on to its first button or field; it stays in the dialog while it is open.
+  (unseen), so Tab goes on to its first button or field; it stays in the dialog while it is open. [head]: the row's
+  own start in place of the title (a person's avatar and name); [back]: shown inside another view, the button goes
+  back to it instead of closing.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -15,6 +17,8 @@
     onclose,
     maxWidth = 520,
     header,
+    head,
+    back,
     children,
   }: {
     open: boolean;
@@ -23,6 +27,10 @@
     maxWidth?: number;
     /** More in the header row, after the title (before the close button). */
     header?: Snippet;
+    /** The header row's start in place of the title ([title] is then what assistive tools call the dialog). */
+    head?: Snippet;
+    /** The button goes back (to the view it was opened from) instead of closing. */
+    back?: () => void;
     children: Snippet;
   } = $props();
 
@@ -57,15 +65,24 @@
   bind:this={dialog}
   class="dialog"
   style:--dialog-width="{maxWidth}px"
-  aria-labelledby={titleId}
+  aria-labelledby={head ? undefined : titleId}
+  aria-label={head ? title : undefined}
   oncancel={cancel}
   onclick={beside}
 >
   <div class="card body" tabindex="-1" bind:this={card}>
     <div class="head">
-      <h2 id={titleId} class="title heading">{title}</h2>
+      {#if head}
+        {@render head()}
+      {:else}
+        <h2 id={titleId} class="title heading">{title}</h2>
+      {/if}
       {@render header?.()}
-      <IconButton icon="CLOSE" label={t().dialogs.close} onclick={onclose} />
+      {#if back}
+        <IconButton icon="BACK" label={t().dialogs.back} onclick={back} />
+      {:else}
+        <IconButton icon="CLOSE" label={t().dialogs.close} onclick={onclose} />
+      {/if}
     </div>
     <div class="divider"></div>
     <div class="content">{@render children()}</div>

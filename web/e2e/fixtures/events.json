@@ -1,0 +1,63 @@
+{
+  "total": 5,
+  "from": 0,
+  "events": [
+    {
+      "id": 105,
+      "ts": 1765801800000,
+      "type": "chat",
+      "slot": 2,
+      "playerName": "Alice-2",
+      "message": "Testing the share link"
+    },
+    {
+      "id": 104,
+      "ts": 1765801260000,
+      "type": "item",
+      "sender": 3,
+      "receiver": 3,
+      "item": 7003,
+      "location": 8003,
+      "flags": 2,
+      "senderName": "Bob",
+      "receiverName": "Bob",
+      "itemName": "Energy Tank",
+      "locationName": "Brinstar Ceiling"
+    },
+    {
+      "id": 103,
+      "ts": 1765800840000,
+      "type": "hint",
+      "finder": 3,
+      "receiver": 1,
+      "item": 7002,
+      "location": 8002,
+      "flags": 1,
+      "finderName": "Bob",
+      "receiverName": "Alice",
+      "itemName": "Crystal Heart",
+      "locationName": "Morph Ball Room"
+    },
+    {
+      "id": 102,
+      "ts": 1765800540000,
+      "type": "item",
+      "sender": 1,
+      "receiver": 3,
+      "item": 7001,
+      "location": 8001,
+      "flags": 1,
+      "senderName": "Alice",
+      "receiverName": "Bob",
+      "itemName": "Mothwing Cloak",
+      "locationName": "Mantis Village Chest"
+    },
+    {
+      "id": 101,
+      "ts": 1765800300000,
+      "type": "join",
+      "slot": 1,
+      "playerName": "Alice"
+    }
+  ]
+}

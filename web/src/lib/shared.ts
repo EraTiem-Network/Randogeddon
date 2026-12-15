@@ -70,44 +70,65 @@ export function nextMode(mode: ThemeMode): ThemeMode {
 
 /**
  * The texts the app shows, in [lang]: Texts.kt's groups and members by their names (`t.account.modeLabel`,
- * `t.account.mode('dark')`). What the library doesn't have (yet) reads as its own path, so a gap shows on the page.
+ * `t.account.mode('dark')`), with the language's numbers and times (`t.number(n)`, `t.clock(ms)`). The library's own
+ * type (TextsJs.kt): a text the Kotlin side doesn't export yet doesn't compile here.
  */
-export interface Texts {
-  common: { search: string; nothingFound: string };
-  account: {
-    appearanceTitle: string;
-    /** A theme's name, by its code. */
-    theme(code: string): string;
-    modeLabel: string;
-    mode(mode: ThemeMode): string;
-  };
-  dialogs: { close: string };
-  /** The new app's own words while it is built. */
-  next: { building: string };
-}
+export type Texts = shared.TextsJs;
 
 export function texts(lang: Lang): Texts {
-  const all = call('texts', lang) as Loose;
-  const group = (name: string): Loose => (all[name] as Loose | undefined) ?? {};
-  const word = (name: string, member: string): string => text(group(name)[member]) ?? `${name}.${member}`;
-  const fn =
-    (name: string, member: string) =>
-    (...args: unknown[]): string => {
-      const owner = group(name);
-      const f = owner[member];
-      // Called on its group: a Kotlin object's member may need it as `this`
-      if (typeof f !== 'function') return `${name}.${member}`;
-      return String((f as (...a: unknown[]) => unknown).apply(owner, args));
-    };
-  return {
-    common: { search: word('common', 'search'), nothingFound: word('common', 'nothingFound') },
-    account: {
-      appearanceTitle: word('account', 'appearanceTitle'),
-      theme: fn('account', 'theme'),
-      modeLabel: word('account', 'modeLabel'),
-      mode: fn('account', 'mode'),
-    },
-    dialogs: { close: word('dialogs', 'close') },
-    next: { building: word('next', 'building') },
-  };
+  return shared.texts(lang);
 }
+
+// The share link's page (Watch.kt, Windowed.kt): the summary and a slot's detail decoded by the library, and what the
+// page shows worked out there; the page only draws it
+export {
+  decodeCheckRange,
+  decodeEventRange,
+  decodePlayerDetail,
+  decodeReceivedItemRange,
+  decodeSentItemRange,
+  decodeSummary,
+  feedKinds,
+  feedLine,
+  gridColumns,
+  hintRows,
+  hintStates,
+  hintWorlds,
+  liveEvents,
+  masonry,
+  masonryColumns,
+  pathSegment,
+  peopleCards,
+  personPanel,
+  playerPanel,
+  rangePath,
+  retryDelay,
+  statTiles,
+  watchToken,
+  WindowedListJs,
+} from '@randogeddon/shared';
+
+export type {
+  BarsJs,
+  ConnectionJs,
+  EventRangeJs,
+  FactJs,
+  FeedEventJs,
+  FeedLineJs,
+  HintRowJs,
+  ItemJs,
+  LockJs,
+  OpenHintJs,
+  OptionJs,
+  PartJs,
+  PersonCardJs,
+  PersonPanelJs,
+  PersonWorldJs,
+  PillJs,
+  PlayerDetailJs,
+  PlayerPanelJs,
+  RangeRequestJs,
+  SummaryJs,
+  TileJs,
+  WorldRowJs,
+} from '@randogeddon/shared';
