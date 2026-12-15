@@ -27,9 +27,17 @@ docker compose build     # BuildKit (docker buildx); the native images need abou
   `archipelago/requirements-<AP_VERSION>.lock` (hashes; `.git.txt`: the two packages that only come from a git
   repository, by commit; `.newer.lock`: what is kept newer than Archipelago's own pin, the CA bundle); Gradle's
   libraries and plugins by `gradle/verification-metadata.xml`, its wrapper by `distributionSha256Sum`; the web
-  build's npm tooling by `kotlin-js-store/`. A build stops when one of them doesn't fit.
+  build's npm tooling by `kotlin-js-store/`; the new web app's npm packages by `web/package-lock.json` (each with its
+  hash; `npm ci`). A build stops when one of them doesn't fit.
   `./scripts/base-images.sh` says which pinned image has a newer digest under its tag (exit 1); to raise one,
   change its digest where it is written, build, run the audit and the demo.
+- **The tracker's image serves two web apps:** the old one (Compose, `/app/web`) at `/`, and the new one (SvelteKit,
+  `/app/web-next`, `WEB_NEXT_DIR`) at `/next/` beside it while it is built page by page (from 0.25.3: its
+  foundation, a page of its parts at `/next/#/kit`); nothing links there yet, and every link (mails, single sign-on,
+  the command line's) still opens the old one. `/next/` has its own content policy (the old one's without
+  WebAssembly, its start script allowed by hash, see DEVELOPMENT.md); its `_app/immutable/` files are kept a year,
+  the rest is revalidated, all of it precompressed (Brotli, gzip) as the old app's. `docker-compose.web.yml` (the
+  demo on published images) mounts only the old app; `/next/` is the image's.
 
 ## Traefik and DNS
 

@@ -3079,10 +3079,12 @@ TODO.md. The look list under Phase 25 in [TODO.md](TODO.md) points at them.*
 - Not tried from 0.23.11: the save's new wording in English; a server that gives up after five
       crashes (its count, 4)
 
-## Phase 25: What Phase 24 Left (in progress)
+## Phase 25: The New Web App (in progress)
 
-*Started on 2026-12-14 (the user: "let's close Phase 24 and start with Phase 25"); it carries on what Phase 24 left.
-The open points are in [TODO.md](TODO.md).*
+*Started on 2026-12-14 (the user: "let's close Phase 24 and start with Phase 25"). 0.25.1 to 0.25.2.1 still came
+from what Phase 24 left, before the user's decision of 2026-12-15 ("Let's move all points for 25 open to 26 and
+start on this change beginning with 0.25.3"): from 0.25.3 on Phase 25 is the new web app. The open points are in
+[TODO.md](TODO.md).*
 
 ### 0.25.1 (built on 2026-12-14)
 
@@ -3135,7 +3137,7 @@ can move back to pinned ones."*
   0.25.2, all healthy; the switch's last steps (0.25.2 as the last good version in `.env`, the Discord post) didn't
   run. Fixed in 0.25.2.1
 
-### 0.25.2.1 (not built yet)
+### 0.25.2.1 (built on 2026-12-15)
 
 - [x] `scripts/deploy.sh`'s port check (`listens`) by `python3` instead of `bash -c "exec 3<>/dev/tcp/…"`: both
   images have Python, the minecraft image (Alpine since 0.25.2) no `bash`. Tried against the minecraft and gateway
@@ -3148,3 +3150,65 @@ can move back to pinned ones."*
   card, in every state of the page; they go through `Themes.apply`, so the browser keeps them for the next visit (and
   index.html's colours follow). Signed-in users unchanged; one who opens a share link changes this browser's only, and
   their account's comes back at their next dashboard. No unit test: the web app has no test source set
+
+### 0.25.3 (built on 2026-12-15)
+
+*The user, 2026-12-15: "can we talk about rewriting this project again for Phase 26 / I feel like the way we went
+was not the 'smartest'"; after the proposal, decided by the user that day:*
+
+- [x] *"1. we go for it, maybe use a nice framework and style it exactly as randogeddon is right now"*: the web app
+  is rewritten with normal web page elements (DOM) instead of Compose Multiplatform's canvas (Wasm), in SvelteKit
+  with TypeScript (the user's choice), built as static files the tracker serves, styled exactly as Randogeddon looks
+  now. `shared/` (the texts in English and German, the API models, the layout logic of the generated map, the
+  Blocked check's picture and the pack's map) compiled to a JavaScript library the new app imports, so it stays in
+  one tested place
+- [x] *"2. If these native images build way easier we keep them for now"*: the tracker and the gateway stay Kotlin,
+  as GraalVM native images; the backend isn't rewritten now
+- [x] *"3. releases are jenkins not forgejo"*: releases later through Jenkins, not Forgejo Actions; to plan later
+- [x] *"Let's move all points for 25 open to 26 and start on this change beginning with 0.25.3 / And YES I want this
+  change NOW"*; asked how, the user chose: Phase 25 is the new web app from 0.25.3 on (renamed *The New Web App* in
+  TODO.md, DONE.md and CHANGELOG.md), and every point still open in Phase 25 (42, unchanged and in their order)
+  moved to a planned Phase 26 *What Phase 24 Left* in TODO.md
+
+*The user's answers that day on how (the TODO point of the new web app keeps them):*
+
+- [x] *"Same look, browser text"*: the same colours, sizes, spacing, radii, icons and fonts in every theme, light
+  and dark; the text drawn as browsers draw it, not tuned to the pixel
+- [x] *"Bundle the same face"*: the default theme's font is the very face Compose for Web draws by default today,
+  served as one of the app's own files as the other themes' fonts are, with its licence
+- [x] *"Full freeze"*: the old app (`webApp/`) gets no changes at all until the new one replaces it
+- [x] *"web/ and shared-js/"*: the new app lives in `web/`, `shared/`'s JavaScript facade in `shared-js/`
+
+*What 0.25.3 builds: the new web app's foundation, nothing users of the old app see.*
+
+- [x] `shared/` also compiled to JavaScript, through the facade module `shared-js/`: the npm package
+  `@randogeddon/shared` (the version, the themes, the texts in English and German, the light/dark/automatic cycle),
+  `themes.css` with every theme's colours in light and dark generated from `Themes.kt`, and the themes' fonts with
+  their `@font-face` rules (`:shared-js:assembleWeb`)
+- [x] `web/`: SvelteKit 2 with Svelte 5 and TypeScript, static files for `/next/` with the hash router (`#/…` as the
+  old app's links), no inline asset (`assetsInlineLimit` 0), nothing fetched from elsewhere; the theme and mode from
+  the old app's stored choice before the first paint, so one choice is both apps'; the base parts and a page
+  showing them in every theme (`/next/#/kit`); unit tests (Vitest) and browser tests (Playwright)
+- [x] The tracker serves `web/build` at `/next/` (`WEB_NEXT_DIR`, in the image `/app/web-next`; `/next` leads to
+  `/next/`), beside the old app, whose serving is unchanged. `/next/`'s content policy is the old one without
+  `wasm-unsafe-eval`, with the `sha256` hash of SvelteKit's inline start script, which the tracker takes from the
+  served `index.html` at its start (and again when the file changes): no hash written by hand. `_app/immutable/` a
+  year in the browser, everything else revalidated, precompressed files as the old app's. Without the folder only
+  `/next/` answers 404. Tests: `NextAppTest`, `HardeningTest`
+- [x] The image: a `node` stage (Node's current LTS, pinned by digest) installs the packages from
+  `web/package-lock.json` (`npm ci`, no install scripts), runs svelte-check, the unit tests and the build; the
+  Gradle stage builds and tests `shared-js` first. The new app's files are compressed beside the old one's (Brotli,
+  gzip)
+- [x] `scripts/audit.sh` looks up the npm packages of `web/package-lock.json` too; `.gitattributes` keeps `web/` and
+  `shared-js/` in LF but their Kotlin and Markdown; `.dockerignore` lets both into the build
+- [x] Found and fixed while building and trying it: the shared texts got `dialogs.close` and a new `next` group
+  (`next.building`); the app's adapter reads the library's field names and Kotlin's `version` getter; SvelteKit's
+  hash router refuses page options, so `+layout.ts` went; a closed popup (a list, a tip) stayed drawn in the page
+  when its component set `display`: a closed popover is now hidden by one rule for all (a browser test for it)
+- [x] The npm packages pinned to their current releases for SvelteKit 2: `@sveltejs/kit` 2.70.4 (SvelteKit 3 came out
+  on 2026-10-01: moving to it is a step of its own), `svelte` 5.61.1, `vite` 7.3.8, `vitest` 4.1.12, `typescript`
+  5.9.3, `@playwright/test` 1.66.0; Node 26 (`node:26-bookworm-slim`, 26.15.0)
+- [x] Tried: `shared` 231 tests on the JVM and 150 on JavaScript, `shared-js` 7 and 11, the server's 349; svelte-check
+  without a warning, 11 unit tests, 6 browser tests (Playwright 1.66 in its image); the tracker's image built with the
+  new stage, run locally: `/next` leads to `/next/`, the page Brotli and revalidated with the hash in its policy (only
+  there), `_app/immutable/` a year; `/next/#/kit` in a browser, default theme dark and NES light, no console error
