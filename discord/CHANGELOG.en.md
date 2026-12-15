@@ -13,6 +13,7 @@ for a message; a release stops before it publishes anything where one is longer 
 ## 0.25.2.1
 **Fixed**
 - The server update's check no longer takes the hosted Minecraft servers for down when they are running.
+- Watching by a share link, you can choose the theme and switch between light and dark mode now; your browser keeps both for your next visit.
 
 ## 0.25.2
 **Bridge: more to copy**

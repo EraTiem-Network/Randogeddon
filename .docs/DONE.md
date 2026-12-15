@@ -3140,3 +3140,11 @@ can move back to pinned ones."*
 - [x] `scripts/deploy.sh`'s port check (`listens`) by `python3` instead of `bash -c "exec 3<>/dev/tcp/…"`: both
   images have Python, the minecraft image (Alpine since 0.25.2) no `bash`. Tried against the minecraft and gateway
   images: an open port passes, a closed one fails
+- [x] *The user, 2026-12-15: "short bugfix needs to be added: whatchers via link cannot change their viewing theme
+  and light/dark mode"*. The share link's page (`WatchApp`, `dashboard/Watch.kt`) had no control for either: it
+  showed the theme last used in this browser (`Themes`, `ap-theme`), and only the dashboard's top card (the mode) and
+  Your account (both) could change it, neither there without a login. Nothing on the server: the page asks it nothing
+  about the theme. Now a theme choice and the mode's button (as on the dashboard's top card) sit above the link's top
+  card, in every state of the page; they go through `Themes.apply`, so the browser keeps them for the next visit (and
+  index.html's colours follow). Signed-in users unchanged; one who opens a share link changes this browser's only, and
+  their account's comes back at their next dashboard. No unit test: the web app has no test source set

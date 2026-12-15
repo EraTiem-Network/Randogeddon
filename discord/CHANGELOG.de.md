@@ -14,6 +14,7 @@ longer or missing.
 ## 0.25.2.1
 **Behoben**
 - Die Prüfung beim Server-Update hält die gehosteten Minecraft-Server nicht mehr für ausgefallen, wenn sie laufen.
+- Wer über einen Freigabe-Link zuschaut, kann jetzt das Theme wählen und den Modus (Hell, Dunkel, Automatisch) wechseln; der Browser merkt sich beides für den nächsten Besuch.
 
 ## 0.25.2
 **Bridge: mehr zum Kopieren**
