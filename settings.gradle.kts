@@ -29,6 +29,7 @@ pluginManagement {
 }
 
 include(":shared")
+include(":shared-js")
 include(":database")
 include(":server")
 include(":gateway")
