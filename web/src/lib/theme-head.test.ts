@@ -1,0 +1,128 @@
+// static/theme-head.js as the page runs it, in a made-up window: what it reads from the storage, what it paints.
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { describe, expect, it } from 'vitest';
+import type { ThemeHead } from './theme-head';
+
+const source = readFileSync(fileURLToPath(new URL('../../static/theme-head.js', import.meta.url)), 'utf8');
+
+/** A window with [stored] in its storage and the device [dark] or not; `media.change(dark)` switches the device. */
+function page(stored: Record<string, string>, dark = false) {
+  const storage = new Map(Object.entries(stored));
+  const attributes = new Map<string, string>();
+  const style: Record<string, string> = {};
+  const metas = [{ content: '', setAttribute: (_: string, value: string) => (metas[0]!.content = value) }];
+  const mediaListeners: (() => void)[] = [];
+  const media = {
+    matches: dark,
+    addEventListener: (_: string, listener: () => void) => mediaListeners.push(listener),
+  };
+  const window = {
+    localStorage: {
+      getItem: (key: string) => storage.get(key) ?? null,
+      setItem: (key: string, value: string) => storage.set(key, value),
+    },
+    matchMedia: () => media,
+    addEventListener: () => {},
+    getComputedStyle: () => ({ getPropertyValue: () => ' #07070c ' }),
+    document: {
+      documentElement: { setAttribute: (name: string, value: string) => attributes.set(name, value), style },
+      querySelectorAll: () => metas,
+    },
+    randogeddonTheme: undefined as ThemeHead | undefined,
+  };
+  new Function('window', source)(window);
+  return {
+    head: window.randogeddonTheme!,
+    attributes,
+    storage,
+    style,
+    metas,
+    change(toDark: boolean) {
+      media.matches = toDark;
+      mediaListeners.forEach((listener) => listener());
+    },
+  };
+}
+
+describe('the stored theme', () => {
+  const parse = page({}).head.parseTheme;
+
+  it('reads <theme>:<mode>', () => {
+    expect(parse('ocean:dark')).toEqual({ theme: 'ocean', mode: 'dark' });
+    expect(parse('xbox-series:light')).toEqual({ theme: 'xbox-series', mode: 'light' });
+  });
+
+  it('reads the older bare mode as the default theme in it', () => {
+    expect(parse('light')).toEqual({ theme: 'randogeddon', mode: 'light' });
+    expect(parse('dark')).toEqual({ theme: 'randogeddon', mode: 'dark' });
+  });
+
+  it('takes the default theme, automatic, for nothing or anything unreadable', () => {
+    expect(parse(null)).toEqual({ theme: 'randogeddon', mode: 'auto' });
+    expect(parse('')).toEqual({ theme: 'randogeddon', mode: 'auto' });
+    expect(parse('ocean')).toEqual({ theme: 'ocean', mode: 'auto' });
+    expect(parse('ocean:dusk')).toEqual({ theme: 'ocean', mode: 'auto' });
+    expect(parse('<script>:dark')).toEqual({ theme: 'randogeddon', mode: 'dark' });
+  });
+
+  it('reads the font choice and where it shows', () => {
+    const font = page({}).head.parseFont;
+    expect(font(':auto')).toEqual({ choice: null, scope: 'auto' });
+    expect(font('original:all')).toEqual({ choice: 'original', scope: 'all' });
+    expect(font('nes:headings')).toEqual({ choice: 'nes', scope: 'headings' });
+    expect(font('nes:true')).toEqual({ choice: 'nes', scope: 'auto' });
+    expect(font(null)).toEqual({ choice: null, scope: 'auto' });
+  });
+});
+
+describe('the mode', () => {
+  it('resolves automatic by the device', () => {
+    const resolve = page({}).head.resolveMode;
+    expect(resolve('auto', true)).toBe('dark');
+    expect(resolve('auto', false)).toBe('light');
+    expect(resolve('light', true)).toBe('light');
+    expect(resolve('dark', false)).toBe('dark');
+  });
+
+  it('paints the page before the app is there', () => {
+    const { attributes, style, metas } = page({ 'ap-theme': 'ocean:auto', 'ap-font': 'nes:all' }, true);
+    expect(attributes.get('data-theme')).toBe('ocean');
+    expect(attributes.get('data-mode')).toBe('dark');
+    expect(attributes.get('data-font')).toBe('nes');
+    expect(attributes.get('data-font-scope')).toBe('all');
+    expect(style.colorScheme).toBe('dark');
+    expect(metas[0]!.content).toBe('#07070c');
+  });
+
+  it('follows the device while automatic, and not otherwise', () => {
+    const auto = page({ 'ap-theme': 'forest:auto' }, false);
+    expect(auto.attributes.get('data-mode')).toBe('light');
+    auto.change(true);
+    expect(auto.attributes.get('data-mode')).toBe('dark');
+
+    const light = page({ 'ap-theme': 'forest:light' }, false);
+    light.change(true);
+    expect(light.attributes.get('data-mode')).toBe('light');
+  });
+
+  it('keeps a choice as the old app does, and tells who listens', () => {
+    const { head, storage, attributes } = page({});
+    const seen: string[] = [];
+    head.subscribe((state) => seen.push(`${state.theme}:${state.mode}:${state.resolved}`));
+    head.set('xbox-series', 'dark');
+    expect(storage.get('ap-theme')).toBe('xbox-series:dark');
+    expect(attributes.get('data-theme')).toBe('xbox-series');
+    expect(seen).toEqual(['xbox-series:dark:dark']);
+    head.setFont(null, 'headings');
+    expect(storage.get('ap-font')).toBe(':headings');
+  });
+
+  it('shows the default theme for one the app doesn\'t know, without storing it', () => {
+    const { head, storage, attributes } = page({ 'ap-theme': 'future:dark' });
+    head.known(['randogeddon', 'ocean']);
+    expect(attributes.get('data-theme')).toBe('randogeddon');
+    expect(head.get().mode).toBe('dark');
+    expect(storage.get('ap-theme')).toBe('future:dark');
+  });
+});

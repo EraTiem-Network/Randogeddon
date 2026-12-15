@@ -9,7 +9,25 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), which goes into the
 Discord forum's two changelog posts when the live server is updated to it.
 
-## Phase 25: What Phase 24 Left
+## Phase 25: The New Web App
+0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
+
+### 0.25.3: The new web app's foundation at /next/
+No schema change. The tracker's image changes (the tracker and the new web app) and the build. Nothing changes in the
+dashboard people use: the old web app is frozen until the new one takes its place.
+
+Added:
+- The new web app, built page by page in SvelteKit with TypeScript as normal web page elements instead of a canvas,
+  with the same look: its foundation (the themes in light and dark with their fonts, the base parts, a page showing
+  them at `/next/#/kit`), served at `/next/` beside the old app. It takes the theme and mode the old app stored,
+  so a choice is both apps'. Nothing links there yet.
+- `shared/` (the texts, the themes, and later the models and the layout logic) as a JavaScript library the new app
+  takes (`shared-js/`), built and tested with the rest.
+- `/next/` has its own content policy: the old one's without WebAssembly, with SvelteKit's inline start script
+  allowed by its hash, which the tracker takes from the page it serves. Its content-named files are kept a year,
+  the rest revalidated, all of it precompressed (Brotli, gzip).
+- The image builds the new app with Node (its own stage: the packages exactly as `web/package-lock.json` has them,
+  its checks, unit tests and build); `scripts/audit.sh` looks up its npm packages too.
 
 ### 0.25.2.1: The live switch checks the Minecraft host's port without bash; watchers by link choose their theme
 No schema change. `scripts/deploy.sh` and the web app (in the tracker's image) change; the other images are 0.25.2's

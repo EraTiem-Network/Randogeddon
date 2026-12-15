@@ -12,7 +12,15 @@ import net.eratiem.randogeddon.shared.Refusal
 class SecurityHeadersConfig {
   /** Served over HTTPS (the login cookie is Secure): browsers are told to keep to it. */
   var secure: Boolean = true
+
+  /** The new web app's policy ([nextPagePolicy]) as it is now: [InlineScripts.policy]; unset, no inline script. */
+  var nextPolicy: () -> String = { nextPagePolicy(emptyList()) }
 }
+
+/** Everything of [PAGE_POLICY] after its scripts, the same for the new web app ([nextPagePolicy]). */
+private const val PAGE_POLICY_REST = "style-src 'self' 'unsafe-inline'; " +
+  "img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
+  "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 
 /**
  * What a browser may do with the page, for every answer. Everything comes from the page's own address: scripts only
@@ -21,9 +29,14 @@ class SecurityHeadersConfig {
  * image), no `data:` or `blob:` sources. Styles may be inline (index.html's own block). Nothing frames it, nothing is
  * posted elsewhere, no plugins and no `<base>`.
  */
-const val PAGE_POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; style-src 'self' 'unsafe-inline'; " +
-  "img-src 'self'; font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " +
-  "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+const val PAGE_POLICY = "default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; $PAGE_POLICY_REST"
+
+/**
+ * [PAGE_POLICY] for the new web app ([NEXT_PATH]): its scripts are its files and the inline ones [hashes] name
+ * (`'sha256-…'`, [InlineScripts]), nothing else; no WebAssembly, which only the old app needs. The rest is the same.
+ */
+fun nextPagePolicy(hashes: List<String>): String =
+  "default-src 'self'; script-src 'self'${hashes.joinToString("") { " $it" }}; $PAGE_POLICY_REST"
 
 /**
  * What the page may use of the browser: full screen (the dashboard's) and writing to the clipboard (the copy buttons),
@@ -34,7 +47,8 @@ const val PERMISSIONS_POLICY = "fullscreen=(self), clipboard-write=(self), clipb
   "gyroscope=(), magnetometer=()"
 
 /**
- * The headers every answer carries: [PAGE_POLICY] and [PERMISSIONS_POLICY], a window of its own (no page that opens
+ * The headers every answer carries: [PAGE_POLICY] (below [NEXT_PATH] the new web app's [nextPagePolicy]) and
+ * [PERMISSIONS_POLICY], a window of its own (no page that opens
  * it, or that it opens, can reach it), HTTPS only for a year (with [SecurityHeadersConfig.secure]), and for the API's
  * and the bridge's answers (the connection with its passwords among them) no storing. A tracker pack's map image
  * ([PACK_IMAGE]) and a game's icon ([GAME_ICON_IMAGE]) are the API answers a browser keeps, for itself only and asking each time whether it changed: their
@@ -42,16 +56,18 @@ const val PERMISSIONS_POLICY = "fullscreen=(self), clipboard-write=(self), clipb
  */
 val SecurityHeaders = createApplicationPlugin("SecurityHeaders", ::SecurityHeadersConfig) {
   val secure = pluginConfig.secure
+  val nextPolicy = pluginConfig.nextPolicy
   onCall { call ->
     val headers = call.response.headers
+    val path = call.request.path()
     headers.append("X-Content-Type-Options", "nosniff")
     headers.append("Referrer-Policy", "no-referrer")
     headers.append("X-Frame-Options", "DENY")
-    headers.append("Content-Security-Policy", PAGE_POLICY)
+    // The new web app's answers its own, with its inline start script; every other answer the old one's
+    headers.append("Content-Security-Policy", if (isNextApp(path)) nextPolicy() else PAGE_POLICY)
     headers.append("Permissions-Policy", PERMISSIONS_POLICY)
     headers.append("Cross-Origin-Opener-Policy", "same-origin")
     if (secure) headers.append(HttpHeaders.StrictTransportSecurity, "max-age=31536000; includeSubDomains")
-    val path = call.request.path()
     when {
       PACK_IMAGE.matches(path) || GAME_ICON_IMAGE.matches(path) -> headers.append(HttpHeaders.CacheControl, "private, no-cache")
       path.startsWith("/api/") || path.startsWith("/bridge/") -> headers.append(HttpHeaders.CacheControl, "no-store")

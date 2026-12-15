@@ -1,0 +1,124 @@
+<!--
+  A dialog (ui/Dialogs.kt's DialogCard in Compose's Dialog): a card at most [maxWidth] wide and as high as the window,
+  16 px from its edges, its [title] in a row on top with the close button, a divider, then [children]. Escape or a
+  click beside the card closes it ([onclose]). The keyboard starts in it: the card takes the focus when it opens
+  (unseen), so Tab goes on to its first button or field; it stays in the dialog while it is open.
+-->
+<script lang="ts">
+  import type { Snippet } from 'svelte';
+  import { t } from '$lib/i18n.svelte';
+  import IconButton from './IconButton.svelte';
+
+  let {
+    open,
+    title,
+    onclose,
+    maxWidth = 520,
+    header,
+    children,
+  }: {
+    open: boolean;
+    title: string;
+    onclose: () => void;
+    maxWidth?: number;
+    /** More in the header row, after the title (before the close button). */
+    header?: Snippet;
+    children: Snippet;
+  } = $props();
+
+  const titleId = $props.id();
+  let dialog: HTMLDialogElement | undefined = $state();
+  let card: HTMLElement | undefined = $state();
+
+  $effect(() => {
+    if (!dialog) return;
+    if (open && !dialog.open) {
+      dialog.showModal();
+      card?.focus();
+    } else if (!open && dialog.open) {
+      dialog.close();
+    }
+  });
+
+  // Escape: the dialog says it closes; the owner closes it (it holds `open`)
+  function cancel(event: Event) {
+    event.preventDefault();
+    onclose();
+  }
+
+  // A press beside the card: on the dialog's own box around it, or its backdrop
+  function beside(event: MouseEvent) {
+    if (event.target === dialog) onclose();
+  }
+</script>
+
+<!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
+<dialog
+  bind:this={dialog}
+  class="dialog"
+  style:--dialog-width="{maxWidth}px"
+  aria-labelledby={titleId}
+  oncancel={cancel}
+  onclick={beside}
+>
+  <div class="card body" tabindex="-1" bind:this={card}>
+    <div class="head">
+      <h2 id={titleId} class="title heading">{title}</h2>
+      {@render header?.()}
+      <IconButton icon="CLOSE" label={t().dialogs.close} onclick={onclose} />
+    </div>
+    <div class="divider"></div>
+    <div class="content">{@render children()}</div>
+  </div>
+</dialog>
+
+<style>
+  .dialog {
+    width: min(calc(var(--dialog-width) + 32px), 100vw);
+    max-width: 100vw;
+    max-height: 100dvh;
+    margin: auto;
+    padding: 16px;
+    border: 0;
+    background: transparent;
+    color: var(--c-text);
+    overflow: visible;
+  }
+
+  .dialog::backdrop {
+    /* Compose's scrim behind its dialogs */
+    background: rgb(0 0 0 / 32%);
+  }
+
+  .body {
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100dvh - 32px);
+    border-radius: var(--r-20);
+    overflow: hidden;
+  }
+
+  .body:focus-visible {
+    outline: none;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px;
+  }
+
+  .title {
+    flex: 1;
+    min-width: 0;
+    font-size: calc(17px * var(--font-heading-scale));
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .content {
+    padding: 16px;
+    overflow-y: auto;
+  }
+</style>

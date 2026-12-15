@@ -10,6 +10,11 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.3
+**A new website is on its way**
+- We are rebuilding the website with the same look, as a normal web page instead of one drawn picture, so text and the browser's own tools work as on any other page.
+- A first preview of its look: https://randogeddon.eratiem.net/next/#/kit shows every theme in light and dark mode and the building blocks of the new pages. The current website stays as it is until the new one is ready.
+
 ## 0.25.2.1
 **Fixed**
 - The server update's check no longer takes the hosted Minecraft servers for down when they are running.

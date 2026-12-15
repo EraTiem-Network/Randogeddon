@@ -45,6 +45,7 @@ Gradle 9.8.2 (wrapper), Kotlin 2.4, JDK 25; a Maven mirror as `randogeddon.maven
 
 ```sh
 ./gradlew :shared:jvmTest :server:test :gateway:test :database:test  # unit tests (also in the Docker build)
+./gradlew :shared-js:jsTest                     # shared as the new web app's JavaScript library (also there)
 #   the web app's pure functions (routes, retry waits, ...) are in shared's package `web` and tested there: a test
 #   inside :webApp would need a browser (its binary doesn't load without one)
 #   the map's layout and lines are among them (web/WorldMap.kt): its test also writes each of its maps as a page to
@@ -76,7 +77,8 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   project has no npm dependencies of its own (`kotlin-js-store/wasm/yarn.lock` is empty); if it gets one, the
   build stops until the changed lock is committed.
 - `./scripts/audit.sh [--images <tracker> <gateway> <minecraft>]` (without: the local build's images): the
-  project's dependencies (Go, the JVM and Kotlin libraries, the gateway's Python) looked up in OSV (osv-scanner,
+  project's dependencies (Go, the JVM and Kotlin libraries, the new web app's npm packages by
+  `web/package-lock.json`, the gateway's Python) looked up in OSV (osv-scanner,
   in Docker, pinned), the bridge's code and Go's standard library by govulncheck (in the bridge's build image),
   and the four images' operating system packages (reported only). Exit 0: nothing in the project's dependencies;
   1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
@@ -91,6 +93,38 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   `PopTrackerEntryTest`); PopTracker itself only by hand.
 - `./scripts/measure.sh [viewers] [seconds]` (WSL, the demo running): the page's sizes, the images, memory and CPU
   idle and with viewers, answer times, the first screen; `--build` times a build. Results: `MEASUREMENTS.md`.
+
+## The new web app
+
+SvelteKit with TypeScript in `web/`, built as static files the tracker serves at `/next/` beside the old app (the
+user, 2026-12-15), page by page until it takes the old one's place. The old app (`webApp/`) is frozen meanwhile. Its
+texts, themes and layout logic come from `shared/` as a JavaScript library (`shared-js/`, the npm package
+`@randogeddon/shared`), which Gradle builds first; `web/package.json` takes it from there (`file:` link).
+
+```sh
+./gradlew :shared-js:assembleWeb   # shared-js/build/web: lib/ (the package), themes.css, fonts/ (anew after shared)
+cd web
+npm ci                             # the packages exactly as package-lock.json has them (Node: package.json's engines)
+npm run dev                        # the dev server with hot reload (its address printed), under /next/
+npm run check                      # svelte-check: TypeScript and the components
+npm test                           # unit tests (Vitest)
+npm run test:e2e                   # browser tests (Playwright; once: npx playwright install chromium)
+npm run build                      # web/build: what the tracker serves at /next/
+```
+
+- `./gradlew :server:run` serves `web/build` at `/next/` if it is there (`WEB_NEXT_DIR`, default `web/build`); without
+  it only `/next/` answers 404. A new build is taken without a restart: the content policy's hash of its start
+  script (below) is read again when `index.html` changes.
+- **The content policy:** `/next/` gets the old app's strict policy without `wasm-unsafe-eval`, plus the `sha256`
+  hash of each inline `<script>` in its served `index.html` (SvelteKit's start script), which the tracker computes
+  from the file itself (`NextApp.kt`); nothing is written by hand. So no other inline script, no `eval`, no
+  `data:` or `blob:` sources (Vite's `assetsInlineLimit` is 0), fonts and icons only as the app's own files.
+- **Caching:** `/next/_app/immutable/` (named after their content) a year; everything else is revalidated.
+- **A changed npm dependency:** `npm install <package>@<exact version>` in `web/` (exact versions, no ranges), review
+  the `package-lock.json` diff, commit both; the image build installs only from the lock (`npm ci`) and stops when it
+  doesn't fit `package.json`. `./scripts/audit.sh` looks the lock's packages up.
+- The image builds it in its `node` stage (`kotlin.Dockerfile`): `npm ci`, `check`, `test`, `build`; the browser
+  tests need the running stack and aren't part of it.
 
 ## Native build
 

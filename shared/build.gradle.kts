@@ -34,7 +34,7 @@ tasks.matching { it.name.startsWith("compileKotlin") || it.name.endsWith("Source
 
 /**
  * The API contract between the tracker server and the web app. Kept free of JVM-only libraries, so native Android or
- * iOS targets can be added later.
+ * iOS targets can be added later. Also built for JavaScript: `shared-js` makes the new web app's library of it.
  */
 kotlin {
   jvmToolchain(25)
@@ -42,7 +42,13 @@ kotlin {
   jvm()
   @OptIn(ExperimentalWasmDsl::class)
   wasmJs {
-    browser()
+    // Its tests would need a browser; the code they test is the common code, which the JVM and Node run already
+    browser { testTask { enabled = false } }
+  }
+  js(IR) {
+    // The tests in Node (no browser needed); the browser is where the library runs
+    browser { testTask { enabled = false } }
+    nodejs()
   }
 
   sourceSets {
@@ -52,8 +58,9 @@ kotlin {
         api(libs.kotlinx.serialization.json)
       }
     }
-    // The texts' checks (every language complete, no value dropped) use the JVM's reflection
-    jvmTest.dependencies {
+    // The tests of the common code run on the JVM and in Node; the texts' checks (every language complete, no value
+    // dropped), the fonts' files, the signing key and the two large layout tests (they read files) stay in jvmTest
+    commonTest.dependencies {
       implementation(kotlin("test"))
     }
   }

@@ -6,6 +6,9 @@ randogeddon:
     title: "$TRACKER_TITLE:Randogeddon"
     # The built web app (webApp's wasmJs distribution)
     webDir: "$WEB_DIR:webApp/build/dist/wasmJs/productionExecutable"
+    # The new web app's build (web/, SvelteKit's static files), served at /next/ beside the old one; not there: only
+    # /next/ answers 404
+    webNextDir: "$WEB_NEXT_DIR:web/build"
     # Randogeddon Bridge's builds, offered for download (randogeddon-bridge-<os>-<arch>[.exe] and VERSION)
     bridgeDir: "$BRIDGE_DIR:bridge/build/dist"
     # The tracker's files: each session's event history and, once finished, its archive (sessions/<id>/)

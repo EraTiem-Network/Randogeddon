@@ -25,14 +25,24 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HardeningTest {
-  private fun test(secure: Boolean = true, block: suspend ApplicationTestBuilder.(handled: () -> Int) -> Unit) {
+  private fun test(
+    secure: Boolean = true,
+    nextPolicy: (() -> String)? = null,
+    block: suspend ApplicationTestBuilder.(handled: () -> Int) -> Unit,
+  ) {
     var handled = 0
     testApplication {
       install(ContentNegotiation) { json(ApiJson) }
-      install(SecurityHeaders) { this.secure = secure }
+      install(SecurityHeaders) {
+        this.secure = secure
+        if (nextPolicy != null) this.nextPolicy = nextPolicy
+      }
       install(RequestLimits)
       routing {
         get("/") { call.respondText("page") }
+        get("/next/") { call.respondText("the new page") }
+        get("/next/_app/immutable/start.js") { call.respondText("start") }
+        get("/nextdoor") { call.respondText("not the new app") }
         get("/api/me") { call.respondText("me") }
         post("/api/login") {
           handled++
@@ -77,7 +87,33 @@ class HardeningTest {
   }
 
   @Test
-  fun `over plain HTTP (a local demo) nothing promises HTTPS`() = test(secure = false) {
+  fun `the new web app's answers allow its inline start script by hash, and no WebAssembly`() = test(
+    nextPolicy = { nextPagePolicy(listOf("'sha256-aIvTeQdIJvkhQz8YKrSizr4Jr9rVjpjACSf2kbEYS60='")) },
+  ) {
+    val next = client.get("/next/").headers["Content-Security-Policy"].orEmpty()
+    assertTrue("script-src 'self' 'sha256-aIvTeQdIJvkhQz8YKrSizr4Jr9rVjpjACSf2kbEYS60=';" in next, next)
+    assertFalse("wasm-unsafe-eval" in next || "'unsafe-eval'" in next || "script-src 'self' 'unsafe" in next, next)
+    // Everything else as strict as the old app's
+    assertTrue(next.endsWith(PAGE_POLICY.substringAfter("'wasm-unsafe-eval'; ")), next)
+    assertFalse("data:" in next || "blob:" in next, next)
+    // Its files carry it too; the old app and a path that only begins alike keep the old one
+    assertEquals(next, client.get("/next/_app/immutable/start.js").headers["Content-Security-Policy"])
+    assertEquals(PAGE_POLICY, client.get("/").headers["Content-Security-Policy"])
+    assertEquals(PAGE_POLICY, client.get("/nextdoor").headers["Content-Security-Policy"])
+    // The rest of the headers are every answer's
+    assertEquals("DENY", client.get("/next/").headers["X-Frame-Options"])
+  }
+
+  @Test
+  fun `without the new web app's build its policy allows no inline script`() = test {
+    assertEquals(
+      "default-src 'self'; script-src 'self'; " + PAGE_POLICY.substringAfter("'wasm-unsafe-eval'; "),
+      client.get("/next/").headers["Content-Security-Policy"],
+    )
+  }
+
+  @Test
+  fun `over plain HTTP (a local demo) nothing promises HTTPS`()= test(secure = false) {
     assertNull(client.get("/").headers[HttpHeaders.StrictTransportSecurity])
   }
 
