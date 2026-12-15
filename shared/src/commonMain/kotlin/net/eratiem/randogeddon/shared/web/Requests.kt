@@ -22,6 +22,16 @@ fun String.pathSegment(): String = encodeToByteArray().joinToString("") { b ->
 fun Summary.replaces(previous: Summary?): Boolean =
   previous == null || startedAt != previous.startedAt || version >= previous.version || finishedAt != previous.finishedAt
 
+/**
+ * The request of a range of a long list from [path] (a range route, maybe with a query of its own already): the rows
+ * from [from], at most [count], with [q] searched for (trimmed; blank: none).
+ */
+fun rangePath(path: String, from: Int, count: Int, q: String): String {
+  val join = if ('?' in path) '&' else '?'
+  val search = if (q.isBlank()) "" else "&q=${q.trim().pathSegment()}"
+  return "$path${join}from=$from&count=$count$search"
+}
+
 /** How long to wait before the [failures]th attempt in a row: 2 s, 4 s, 8 s … up to 30 s, and up to 1 s more by chance. */
 fun retryDelay(failures: Int): Long =
   minOf(30_000L, 2_000L shl (failures - 1).coerceIn(0, 4)) + Random.nextLong(1_000)
