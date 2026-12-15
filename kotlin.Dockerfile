@@ -1,12 +1,14 @@
 # syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # The images of this repository; the Kotlin apps are native executables (GraalVM Native Image, Linux x86_64):
-#   target tracker   the dashboard server (:server) with the Compose web app (:webApp)
+#   target tracker   the dashboard server (:server) with the Compose web app (:webApp), and the new web app (web/,
+#                    SvelteKit) beside it at /next/ until it takes the old one's place
 #   target gateway   the game host: runs MultiServer (Archipelago, pinned release) and is the game clients' entry to it,
 #                    checking the slot passwords (:gateway); also generates seeds (`ap-generate`)
 #   target minecraft the hosted Minecraft servers of Minecraft Dig slots (Java 17, Forge with the mod, minecraft_host.py);
 #                    nothing of Archipelago
 # The Kotlin apps are built in one stage, so `docker compose build` runs Gradle once. Randogeddon Bridge (bridge/, Go)
-# is built in its own stage for every system the dashboard offers it for; the tracker serves the builds.
+# is built in its own stage for every system the dashboard offers it for; the tracker serves the builds. The new web
+# app is built with Node in a stage of its own, from shared's JavaScript library (shared-js) the Gradle stage makes.
 #
 # Gradle takes its libraries from the Maven mirror in RANDOGEDDON_MAVEN if there is one (else Maven Central, the Gradle
 # plugin portal and Google); its login comes from your Gradle init script as a BuildKit secret (see docker-compose.yml),
@@ -32,6 +34,8 @@ COPY gradle gradle
 # (wasm/yarn.lock) isn't there: the project has no npm dependencies, and the plugin stores no empty lock
 COPY kotlin-js-store kotlin-js-store
 COPY shared shared
+# shared's JavaScript library for the new web app (the node stage below), with its themes' CSS and fonts
+COPY shared-js shared-js
 COPY database database
 COPY server server
 COPY gateway gateway
@@ -58,7 +62,8 @@ ARG GRADLE_VERIFICATION=
 # are kept in the cache mount (Gradle's home), so a change to one app doesn't compile, test and natively build the
 # other again (the build directories start empty in every image build). What Gradle would apply from its home by itself
 # (init scripts, gradle.properties) is removed first: nothing an earlier build left in the cache runs in this one.
-# The unit tests of every module but :webApp (the integration tests need Docker: not here).
+# The unit tests of every module but :webApp (the integration tests need Docker: not here), shared's on the JVM and as
+# the JavaScript library the new web app takes (:shared-js:assembleWeb: shared-js/build/web, for the node stage).
 # The npm tooling's locks: the plugin installs its tooling in <user home>/.kotlin/kotlin-npm-tooling/yarn/<hash>/ and,
 # when a yarn.lock is there already, installs from it and leaves it as it is. This stage runs as root (no USER), and
 # nothing moves .kotlin (no kotlin.user.home), so that is /root/.kotlin, which is no cache mount: each build starts
@@ -79,8 +84,8 @@ RUN --mount=type=secret,id=gradle_init,required=true,target=/run/secrets/init.gr
       --${GRADLE_NO_BUILD_CACHE:+no-}build-cache --console=plain --init-script /run/secrets/init.gradle.kts \
       ${GRADLE_VERIFICATION:+--write-verification-metadata "$GRADLE_VERIFICATION"} -PnativeMarch="$NATIVE_MARCH" \
       -PnativeMaxHeap="$NATIVE_MAX_HEAP" ${NATIVE_OPTIMIZATION:+-PnativeOptimization="$NATIVE_OPTIMIZATION"} \
-      :shared:jvmTest :database:test :server:test :gateway:test \
-      :server:nativeCompile :gateway:nativeCompile :webApp:wasmJsBrowserDistribution \
+      :shared:jvmTest :shared:jsTest :shared-js:jvmTest :shared-js:jsTest :database:test :server:test :gateway:test \
+      :server:nativeCompile :gateway:nativeCompile :webApp:wasmJsBrowserDistribution :shared-js:assembleWeb \
  && for used in "$tooling"/*/; do \
       [ -d "$used" ] || continue; \
       hash="$(basename "$used")"; \
@@ -145,32 +150,53 @@ RUN --mount=type=secret,id=bridge_signing_key,required=false \
     elif [ -n "$BRIDGE_SIGNING_KEY_ID" ]; then echo "BRIDGE_SIGNING_KEY_ID is set, but no bridge_signing_key came" >&2; exit 1; \
     else echo "No bridge_signing_key: the builds' checksums aren't signed"; fi
 
+# The new web app (web/: SvelteKit, TypeScript), served at /next/: its packages exactly as web/package-lock.json has
+# them (npm ci; no package's install script runs), with shared's library from the build stage where its package.json
+# expects it (file:../shared-js/build/web/lib). Then its checks (svelte-check), its unit tests (Vitest) and its build
+# (static files in web/build). Its browser tests (Playwright) need the running stack: not here. Node is the current
+# LTS line.
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node
+ENV CI=true \
+    NPM_CONFIG_UPDATE_NOTIFIER=false \
+    NPM_CONFIG_FUND=false \
+    NPM_CONFIG_AUDIT=false
+WORKDIR /src/web
+COPY --from=build /src/shared-js/build/web /src/shared-js/build/web
+COPY web/package.json web/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
+COPY web/ ./
+RUN npm run check && npm test && npm run build && test -f build/index.html
+
 # The executables link only glibc (--static-nolibc). The build stage (Oracle Linux 9, glibc 2.34) is older than
 # Debian 12 (glibc 2.36), and glibc is backwards compatible.
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
 RUN useradd --uid 1000 --home /app --no-create-home randogeddon && mkdir -p /app && chown randogeddon /app
 WORKDIR /app
 
-# The web app's files compressed once, at their best (Brotli 11, gzip 9), next to each file as .br and .gz: the
-# tracker sends those as they are (Routings.kt, preCompressed) instead of compressing every request. Only what is
-# worth it: text and wasm of 1 KB and more; images and woff2 are compressed already.
+# The web apps' files compressed once, at their best (Brotli 11, gzip 9), next to each file as .br and .gz: the
+# tracker sends those as they are (Routings.kt and NextApp.kt, preCompressed) instead of compressing every request.
+# Only what is worth it: text and wasm of 1 KB and more; images and woff2 are compressed already. The new web app
+# (/web-next, served at /next/) beside the old one's folder, not in it.
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS web
 RUN apt-get update && apt-get install -y --no-install-recommends brotli && rm -rf /var/lib/apt/lists/*
 COPY --from=build /src/webApp/build/dist/wasmJs/productionExecutable /web
-RUN find /web -type f -size +1k \( -name '*.wasm' -o -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.css' \
-      -o -name '*.json' -o -name '*.webmanifest' -o -name '*.svg' -o -name '*.map' -o -name '*.ttf' -o -name '*.otf' \
-      -o -name '*.txt' \) -exec brotli -q 11 -k {} \; -exec gzip -9 -k -n {} \;
+COPY --from=node /src/web/build /web-next
+RUN find /web /web-next -type f -size +1k \( -name '*.wasm' -o -name '*.js' -o -name '*.mjs' -o -name '*.html' \
+      -o -name '*.css' -o -name '*.json' -o -name '*.webmanifest' -o -name '*.svg' -o -name '*.map' -o -name '*.ttf' \
+      -o -name '*.otf' -o -name '*.txt' \) -exec brotli -q 11 -k {} \; -exec gzip -9 -k -n {} \;
 
 FROM runtime AS tracker
 # The named volume behind /state takes this directory's owner, so the tracker can write its history there
 RUN mkdir -p /state && chown randogeddon /state
 COPY --from=build /src/server/build/native/nativeCompile/randogeddon /src/server/build/native/nativeCompile/*.so /app/
 COPY --from=web /web /app/web
+COPY --from=web /web-next /app/web-next
 # Randogeddon Bridge's builds, offered under Your connection (/downloads/bridge/<file>)
 COPY --from=bridge /out /app/bridge
 # `docker compose exec tracker randogeddon admins` finds the binary on the PATH
 RUN ln -s /app/randogeddon /usr/local/bin/randogeddon
 ENV WEB_DIR=/app/web \
+    WEB_NEXT_DIR=/app/web-next \
     BRIDGE_DIR=/app/bridge \
     STATE_DIR=/state \
     DATA_DIR=/data

@@ -14,9 +14,19 @@ archipelago/** text eol=lf
 apworlds/** text eol=lf
 bridge/** text eol=lf
 kotlin-js-store/** text eol=lf
+# The new web app (web/, SvelteKit) and shared's JavaScript library (shared-js/): LF as the tools there write it, but
+# Kotlin, its build scripts and Markdown, which take the platform's line ends as everywhere else (CRLF on Windows)
+web/** text eol=lf
+shared-js/** text eol=lf
+web/**/*.md text !eol
+shared-js/**/*.kt text !eol
+shared-js/**/*.kts text !eol
+shared-js/**/*.md text !eol
 *.bat text eol=crlf
 *.jar binary
 *.png binary
 *.ttf binary
 *.woff2 binary
+*.woff binary
+*.webp binary
 *.ico binary
