@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.2.1
+**Behoben**
+- Die Prüfung beim Server-Update hält die gehosteten Minecraft-Server nicht mehr für ausgefallen, wenn sie laufen.
+
 ## 0.25.2
 **Bridge: mehr zum Kopieren**
 - Neben dem Slot-Namen gibt es jetzt einen Kopieren-Knopf.
