@@ -36,6 +36,8 @@ COPY kotlin-js-store kotlin-js-store
 COPY shared shared
 # shared's JavaScript library for the new web app (the node stage below), with its themes' CSS and fonts
 COPY shared-js shared-js
+# shared-js's tests check the new web app's e2e fixtures (the share link's made-up server) against the model
+COPY web/e2e/fixtures web/e2e/fixtures
 COPY database database
 COPY server server
 COPY gateway gateway
