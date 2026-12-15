@@ -130,6 +130,8 @@ fun Application.routings(trackerConfig: TrackerConfig) {
       call.respondText("""{"ok":true}""", ContentType.Application.Json)
     }
 
+    // The new web app at /next/, beside the old one (its paths are the more specific: the old app's never answer them)
+    nextApp(trackerConfig.webNextDir.toFile())
     webApp(trackerConfig.webDir.toFile())
   }
 }

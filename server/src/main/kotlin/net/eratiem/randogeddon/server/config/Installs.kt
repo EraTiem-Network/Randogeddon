@@ -105,7 +105,11 @@ fun Application.installs(trackerConfig: TrackerConfig) {
   }
 
   install(ContentNegotiation) { json(ApiJson) }
-  install(SecurityHeaders) { secure = trackerConfig.cookieSecure }
+  install(SecurityHeaders) {
+    secure = trackerConfig.cookieSecure
+    // The new web app's start script, allowed by its hash from the index.html it serves
+    nextPolicy = InlineScripts(trackerConfig.webNextDir.resolve("index.html").toFile())::policy
+  }
   install(RequestLimits)
   // The login cookie's name; nothing changes from another site's page
   val loginService by inject<LoginService>()
