@@ -331,7 +331,11 @@ for _ in $(seq 1 60); do
   sleep 2
 done
 curl -sf "$healthz" >/dev/null || { compose logs --tail 30 database-roles tracker; fail "The tracker isn't healthy (its log above)"; }
-listens() { compose exec -T "$1" timeout 3 bash -c "exec 3<>/dev/tcp/127.0.0.1/$2" >/dev/null 2>&1; }
+# By Python, which both images have (the minecraft image is Alpine's, without bash since 0.25.2)
+listens() {
+  local connect="import socket, sys; socket.create_connection(('127.0.0.1', int(sys.argv[1])), 3).close()"
+  compose exec -T "$1" python3 -c "$connect" "$2" >/dev/null 2>&1
+}
 state_of() {
   local id
   id="$(compose ps -q "$1" || true)"

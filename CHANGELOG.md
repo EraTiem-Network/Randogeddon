@@ -11,6 +11,19 @@ Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 25: What Phase 24 Left
 
+### 0.25.2.1: The live switch checks the Minecraft host's port without bash; watchers by link choose their theme
+No schema change. `scripts/deploy.sh` and the web app (in the tracker's image) change; the other images are 0.25.2's
+in all but the version.
+
+Fixed:
+- Whoever watches a session by its share link (no account) can choose the theme and switch between light, dark and
+  automatic: the link's page had no control for either and only showed what this browser had last used. Both
+  now sit above its top card and are kept in this browser, so the next visit by the link has them.
+- The live switch's check that the gateway and the Minecraft host accept connections ran `bash` in their containers;
+  the minecraft image is Alpine's since 0.25.2 and has no `bash`, so the switch to 0.25.2 stopped with "The minecraft
+  doesn't accept connections on its port 8002" although the host ran and was healthy. The check now asks
+  `python3`, which both images have.
+
 ### 0.25.2: The bridge copies the slot's name and 127.0.0.1; postgres and Java by their labels
 No schema change. The bridge's page (in its builds, which the tracker's image serves) and the build change.
 

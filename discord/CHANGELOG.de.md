@@ -11,6 +11,11 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.2.1
+**Behoben**
+- Die Prüfung beim Server-Update hält die gehosteten Minecraft-Server nicht mehr für ausgefallen, wenn sie laufen.
+- Wer über einen Freigabe-Link zuschaut, kann jetzt das Theme wählen und den Modus (Hell, Dunkel, Automatisch) wechseln; der Browser merkt sich beides für den nächsten Besuch.
+
 ## 0.25.2
 **Bridge: mehr zum Kopieren**
 - Neben dem Slot-Namen gibt es jetzt einen Kopieren-Knopf.

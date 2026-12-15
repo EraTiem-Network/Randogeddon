@@ -3084,7 +3084,7 @@ TODO.md. The look list under Phase 25 in [TODO.md](TODO.md) points at them.*
 *Started on 2026-12-14 (the user: "let's close Phase 24 and start with Phase 25"); it carries on what Phase 24 left.
 The open points are in [TODO.md](TODO.md).*
 
-### 0.25.1 (not built yet)
+### 0.25.1 (built on 2026-12-14)
 
 *The user, 2026-12-14: "add the orjson advisories to osv-scanner.toml"; asked whether to raise the bridge's Go
 image too, which stopped the same audit: "Yes, raise Go too".*
@@ -3130,3 +3130,21 @@ can move back to pinned ones."*
   got "connection refused" with `localhost:{port}`, which it took as the IPv6 address, and connected with
   `127.0.0.1:{port}`; the bridge listens on `127.0.0.1` only). Both in English and German, saying Copied for a
   moment as the address's menu does
+- Live's switch to 0.25.2 (the user, 2026-12-15: "merged and update live even if online") stopped at its check of
+  the minecraft port: `deploy.sh` asked `bash` in the container, which Alpine's image hasn't. The containers ran
+  0.25.2, all healthy; the switch's last steps (0.25.2 as the last good version in `.env`, the Discord post) didn't
+  run. Fixed in 0.25.2.1
+
+### 0.25.2.1 (not built yet)
+
+- [x] `scripts/deploy.sh`'s port check (`listens`) by `python3` instead of `bash -c "exec 3<>/dev/tcp/…"`: both
+  images have Python, the minecraft image (Alpine since 0.25.2) no `bash`. Tried against the minecraft and gateway
+  images: an open port passes, a closed one fails
+- [x] *The user, 2026-12-15: "short bugfix needs to be added: whatchers via link cannot change their viewing theme
+  and light/dark mode"*. The share link's page (`WatchApp`, `dashboard/Watch.kt`) had no control for either: it
+  showed the theme last used in this browser (`Themes`, `ap-theme`), and only the dashboard's top card (the mode) and
+  Your account (both) could change it, neither there without a login. Nothing on the server: the page asks it nothing
+  about the theme. Now a theme choice and the mode's button (as on the dashboard's top card) sit above the link's top
+  card, in every state of the page; they go through `Themes.apply`, so the browser keeps them for the next visit (and
+  index.html's colours follow). Signed-in users unchanged; one who opens a share link changes this browser's only, and
+  their account's comes back at their next dashboard. No unit test: the web app has no test source set
