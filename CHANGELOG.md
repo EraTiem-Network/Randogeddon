@@ -12,6 +12,36 @@ Discord forum's two changelog posts when the live server is updated to it.
 ## Phase 25: The New Web App
 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
 
+### 0.25.4: The share link's page in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). The share link's page is also
+in the new app now, at `/next/#/watch/<token>`: the same page as the old app's (`/#/watch/<token>`), which stays
+where it is and is what the link the dashboard gives out opens.
+
+Added:
+- The share link's page in the new web app, as the old one looks and works in every theme, light and dark: the
+  headline and the theme picker, the top card with the session's progress and its live state (live, reconnecting,
+  finished, server offline), the Overview's tiles, the players' cards (sorted by player, progress or activity, in as
+  many columns as fit), the hints (narrow, each in two lines) and the live feed below them, filtered by slot, by kind
+  and by a search. A person's card opens their panel (their numbers, slots, open hints, connections and recent
+  activity), a slot its panel (its checks available now and the rest, its items sent and received, its
+  connections), read-only as the share link is. The slot panel's Map tab still says the new app is being built:
+  the map comes with a later version.
+- Live as in the old app: the summary first (`/api/watch/<token>/state`), then the stream; a dropped stream is
+  followed again after a wait that grows with each failure in a row, the link asked for first, and a link that no
+  longer works says so instead.
+- What the page shows is worked out by the same Kotlin as before, from `:shared` through the library the new app
+  takes (`shared-js`): the summary and a slot's detail are decoded there with the API's JSON, its tiles, cards, pills,
+  bars, hints and feed lines made there. The old app's dashboard logic that lived only in `webApp/` is in `:shared`
+  now (`web/dashboard/`), as a copy; the old app is unchanged. The long lists (the feed, a person's activity, a slot's
+  checks and items) are windowed as in the old app, by the same `WindowedList`.
+- New parts of the new app's kit, as the old app has them: an avatar, a dot, a game's chip (its initials: the games'
+  icons are for those logged in), a row that opens something, a labelled bar, two columns, a windowed list; the info
+  tip explains an option's choices, and a dialog can have its own head and a back button.
+- Tests: the dashboard's logic in `:shared`, the library's exports for the page (its texts, decoders and views), the
+  page's repository with a made-up server and stream (Vitest), and the page in a real browser against a made-up
+  server (Playwright: the session, its numbers, people, hints and feed, a pushed state, both panels, a link that is
+  gone, the theme and the mode after a reload), its fixtures checked against the API's model by a JVM test.
+
 ### 0.25.3.1: The new web app on SvelteKit 3
 No schema change. The tracker's image changes (the new web app) and the build. `/next/` looks and works as in
 0.25.3, and nothing changes in the dashboard people use.

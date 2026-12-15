@@ -11,6 +11,11 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.4
+**Neu**
+- Die Vorschau der neuen Website hat jetzt die Seite der Freigabe-Links: Setze /next/ vor das # eines Freigabe-Links (https://randogeddon.eratiem.net/next/#/watch/…), um die Session dort live zu verfolgen, mit denselben Fenstern für jeden Spieler und jeden Slot wie auf der bisherigen Website. Die Karte im Fenster eines Slots folgt in einer späteren Version.
+- Freigabe-Links öffnen weiterhin die bisherige Website, die bleibt, wie sie ist, bis die neue fertig ist.
+
 ## 0.25.3.1
 **Sicherheit**
 - Die Vorschau der neuen Website baut jetzt auf SvelteKit 3 auf, das fünf bekannte Sicherheitslücken der bisher genutzten Version behebt.

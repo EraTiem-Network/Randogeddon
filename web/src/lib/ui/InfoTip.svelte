@@ -1,11 +1,12 @@
 <!--
   A small "i" next to an option or a button (ui/Tips.kt's InfoTip): what it does, on hover, on a tap (tap again or
-  anywhere else to close), or while the keyboard has put the focus on it (Tab; Enter or Space closes it).
+  anywhere else to close), or while the keyboard has put the focus on it (Tab; Enter or Space closes it). [options]:
+  the option's choices, each its name and what it means, below a divider.
 -->
 <script lang="ts">
   import { onLayoutChange, placePopup } from './popup.ts';
 
-  let { text }: { text: string } = $props();
+  let { text, options = [] }: { text: string; options?: { name: string; meaning: string }[] } = $props();
 
   /** How long a tip stays after the pointer left it and its anchor. */
   const GRACE_MS = 200;
@@ -86,7 +87,18 @@
   onpointerenter={enter}
   onpointerleave={leave}
 >
-  {text}
+  {#if options.length === 0}
+    {text}
+  {:else}
+    {#if text.trim()}<p class="text">{text}</p>{/if}
+    {#each options as option (option.name)}
+      <span class="line"></span>
+      <span class="option">
+        <span class="name">{option.name}</span>
+        <span class="meaning">{option.meaning}</span>
+      </span>
+    {/each}
+  {/if}
 </div>
 
 <style>
@@ -123,5 +135,35 @@
     line-height: 1.4;
     white-space: pre-line;
     user-select: text;
+  }
+
+  .tip:has(.option) {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .line {
+    width: 316px;
+    max-width: 100%;
+    height: 1px;
+    background: color-mix(in srgb, var(--c-border) 70%, transparent);
+  }
+
+  .option {
+    display: flex;
+    gap: 8px;
+  }
+
+  .name {
+    width: 84px;
+    flex: none;
+    color: var(--c-accent);
+    font-weight: 600;
+  }
+
+  .meaning {
+    flex: 1;
+    min-width: 0;
   }
 </style>

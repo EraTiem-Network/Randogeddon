@@ -1,0 +1,18 @@
+{
+  "total": 2,
+  "from": 0,
+  "items": [
+    {
+      "item": "Geo",
+      "from": "Alice",
+      "location": "Crossroads Chest",
+      "flags": 0
+    },
+    {
+      "item": "Mantis Claw",
+      "from": "Bob",
+      "location": "Norfair Reserve",
+      "flags": 1
+    }
+  ]
+}

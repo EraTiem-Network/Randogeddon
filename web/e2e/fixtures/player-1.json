@@ -1,0 +1,50 @@
+{
+  "slot": 1,
+  "name": "Alice",
+  "game": "Hollow Knight",
+  "items": [
+    {
+      "item": "Mantis Claw",
+      "from": "Bob",
+      "location": "Norfair Reserve",
+      "flags": 1
+    },
+    {
+      "item": "Geo",
+      "from": "Alice",
+      "location": "Crossroads Chest",
+      "flags": 0
+    }
+  ],
+  "missing": [
+    "Greenpath Stag",
+    "Crystal Peak Chest",
+    "Fungal Wastes Grub",
+    "King's Pass Geo"
+  ],
+  "checked": 24,
+  "total": 80,
+  "progressionReceived": 4,
+  "progressionChecks": 20,
+  "progressionChecked": 6,
+  "available": 2,
+  "availableLocations": [
+    "Greenpath Stag",
+    "King's Pass Geo"
+  ],
+  "deaths": 1,
+  "sessions": [
+    {
+      "start": 1765800300000
+    }
+  ],
+  "hintPoints": 12,
+  "sentItems": [
+    {
+      "item": "Mothwing Cloak",
+      "to": "Bob",
+      "location": "Mantis Village Chest",
+      "flags": 1
+    }
+  ]
+}

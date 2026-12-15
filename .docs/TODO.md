@@ -38,9 +38,6 @@ Done points move to [DONE.md](DONE.md).*
     served as one of the app's own files as the other themes' fonts are, with its licence
   - *"Full freeze"*: the old app (`webApp/`) gets no changes at all until the new one replaces it
   - *"web/ and shared-js/"*: the new app lives in `web/`, `shared/`'s JavaScript facade in `shared-js/`
-  - [ ] 0.25.4: the Watch page (`/next/#/watch/<token>`): the live updates with the old reconnect rules, the
-    numbers, the people, the hints, the feed, the person and player dialogs, the message for a link that is gone;
-    compared with the old page in screenshots
   - [ ] 0.25.5: login (two-factor, sign-up, a forgotten password, the single sign-on and command line links, the
     login problem), the header, Home and Settings
   - [ ] 0.25.6: a session's dashboard with the maps (the generated map, the pack's map and item grid)

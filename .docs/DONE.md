@@ -3237,3 +3237,60 @@ was not the 'smartest'"; after the proposal, decided by the user that day:*
   tracker's hash of it (`inlineScriptHashes`) needs no change; the image's node stage none either
 - [x] Checked: svelte-check without warnings, the 11 unit and 6 Playwright tests, the build, the audit (nothing
   known in the npm packages any more), the tracker's image built and `/next/` in a browser under its policy
+
+### 0.25.4 (not built yet)
+
+*The TODO point: "0.25.4: the Watch page (`/next/#/watch/<token>`): the live updates with the old reconnect rules,
+the numbers, the people, the hints, the feed, the person and player dialogs, the message for a link that is gone;
+compared with the old page in screenshots".*
+
+- [x] `/next/#/watch/<token>` (`web/src/routes/watch/[token]/+page.svelte`) as the old `WatchApp`: the headline
+  (the mark and the word in the brand's gradient, shrunk together where the page is narrower), the theme picker, the
+  top card (the session's name, its progress, a pill for reconnecting, finished, live or server offline), the
+  Overview's tiles, the players, the hints (in two lines each under 700 px) and the feed below them without its
+  position and hide buttons; the person's and the slot's panel read-only; *Loading…* and the message for a link that
+  is gone; a token that can't be one goes to the first page
+- [x] Live as `api/WatchRepository.kt` (`web/src/lib/watch/watch.svelte.ts`): `GET /api/watch/<token>/state` first
+  (404: gone), then the stream (`EventSource`, its `state` events); a summary is shown only where it replaces the one
+  shown (`Summary.replaces`); a dropped stream waits `retryDelay(failures)`, asks the state (404: gone) and opens
+  again, the failures counted from 0 again once it is open; the times move on every 30 seconds and with every change.
+  The paths are the origin's, not under `/next/`
+- [x] The model and the logic from Kotlin: the summary, a slot's detail and the ranges decoded by `ApiJson` in
+  `shared-js` (`Watch.kt`: its defaults filled in and unknown keys passed by as the old app does, so the web app has
+  no copy of them; the old app reads the same JSON with the same model), handed over as exported views with their
+  colours as CSS (`var(--c-ok)`, a name's hue as `var(--c-hue-N)`) and their icons by name: the tiles, the people's
+  cards and slot rows, the pills (the logic's warning framed), the bars, the facts, the hints, the feed's lines, a
+  person's and a slot's panel. The old app's dashboard logic that lived only in `webApp/` copied into
+  `shared/.../web/dashboard/` (`Overview.kt`, `People.kt`, `Hints.kt`, `Feed.kt`: the tiles, the grid's and the
+  masonry's columns, the people's order, the pills, the bars, the hints' filters, the feed's lines, the live events);
+  `webApp/` unchanged. `rangePath` in `web/Requests.kt` (the old app's `loadRange` path)
+- [x] The texts' library groups as `Texts` has them by name: `frame`, `dashboard`, `feed`, `dialogs` and `watch`
+  beside `common`, `account` and `next`, with the language's `number`, `decimal`, `duration`, `age`, `ago`, `clock`
+  and `date` (`TextsJs.kt`; the clock and the date as the old app's browser code writes them, `Browser.kt`); the web
+  app takes the library's own type for them (`shared.ts`), no hand-written copy
+- [x] The windowed lists by the shared `WindowedList` (`WindowedListJs`): the feed (at most 520 px), a person's
+  activity and a slot's checks and items by ranges under the link's path, rows near what is shown loaded and drawn,
+  measured heights kept, rows that come in live on top keeping the list where it is shown
+- [x] New parts in `web/src/lib/ui/` as the old `ui/` has them: `Avatar`, `Dot`, `GameChip` (the initials: the
+  games' icons need a login, so the old page showed none either), `HoverRow` (a click that ends a text selection
+  opens nothing), `LabeledBar`, `TwoColumns`, `WindowedColumn`; `InfoTip` with an option's choices, `Dialog` with its
+  own head and a back button. The page's parts in `web/src/lib/dashboard/`
+- [x] Left for later: the slot panel's Map tab says the new app is being built (the maps are 0.25.6); the wide tip
+  has no copy button yet
+- [x] Tests: `shared` `DashboardTest` (the grid, the masonry, the people's order, the slot names, the pills, the
+  bars, the hints' filters, the feed's lines, the live events, the tiles), `shared-js` `WatchTest` (JS: the texts,
+  the decoders, the views, the paths, the waits, the windowed list) and `WatchFixturesTest` (JVM: the e2e fixtures
+  decode with ApiJson and with no unknown key), Vitest `watch.test.ts` (the repository with a made-up server, stream
+  and timers: the first state, a gone link, the replace rule, a drop, the wait, the state and the stream anew, longer
+  waits in a row, gone during a wait, stopped), Playwright `e2e/watch.test.ts` (the page against fixtures of made-up
+  people: the session, the numbers, the people, the hints, the feed, a pushed state, both panels, a gone link, the
+  theme and the mode after a reload, no console error)
+- [x] Compose trims a text's line height above its first line and below its last (`LineHeightStyle`'s `Trim.Both`):
+  `app.css` does the same with `text-box: trim-both text` on what holds only text (on a box of boxes it would cut a
+  chip's line to its text's height). The overview's tiles, the hints and the feed now stand where the old page has
+  them; a person's card is still a few pixels taller (the bars' rows)
+- [x] The image's Gradle stage gets `web/e2e/fixtures/`: `WatchFixturesTest` reads them, and the build stopped
+  without them
+- [x] Checked: the Gradle tests, svelte-check without warnings, the 20 unit and 11 Playwright tests, the build, the
+  tracker's image; the old page (`/#/watch/`) and the new one (`/next/#/watch/`) side by side in screenshots with the
+  same made-up server, dark and light. Not yet compared: the two panels (the old page's are drawn on its canvas)

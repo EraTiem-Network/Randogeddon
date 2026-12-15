@@ -89,6 +89,15 @@ body {
     color var(--fade);
 }
 
+/* Compose trims the line height's extra room above a text's first line and below its last (LineHeightStyle's
+   Trim.Both, its default): a line of 14 px takes its font's own height, not 1.4 times 14 px, and only the room
+   between lines grows. The same here on what holds only text, as a Txt does: not on a box holding other boxes,
+   whose line would be cut to its text's height under a taller chip or picture (no weight, so a part can say
+   otherwise). */
+:where(body *:not(:has(*))) {
+  text-box: trim-both text;
+}
+
 /* The theme's colours fade in on a change, as the old app's palette does */
 :where(.fades) {
   transition:
