@@ -38,6 +38,7 @@ interface Texts {
   val tips: SessionTips
   val problems: ProblemTexts
   val mails: MailTexts
+  val next: NextTexts
 }
 
 /** How numbers and times are written; the functions using them are in `Formatting.kt`. */
