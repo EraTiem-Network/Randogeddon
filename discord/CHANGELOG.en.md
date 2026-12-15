@@ -10,6 +10,11 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.4
+**New**
+- The preview of the new website now has the share link's page: put /next/ in front of a share link's # (https://randogeddon.eratiem.net/next/#/watch/…) to watch the session there, live, with the same panels for each player and each slot as on the current website. The map in a slot's panel follows in a later version.
+- Share links still open the current website, which stays as it is until the new one is ready.
+
 ## 0.25.3.1
 **Security**
 - The preview of the new website is now built on SvelteKit 3, which fixes five known vulnerabilities of the version it used before.
