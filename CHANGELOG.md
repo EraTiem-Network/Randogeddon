@@ -12,6 +12,48 @@ Discord forum's two changelog posts when the live server is updated to it.
 ## Phase 25: The New Web App
 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
 
+### 0.25.8: The Session-Management panel's actions, the cheats and the Blocked check in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). The Session-Management panel
+at `/next/#/manage` does everything the old one does during a run now (the user's choice of 2026-12-16, "Panel
+actions + cheats + Blocked"): its buttons work, the cheats and the Blocked check with its picture are there, and the
+note that changes are made in the old panel is gone. A new session and the Administrator's sections are still made
+in the old app at `/`, which stays the one to use.
+
+Added:
+- The panel's actions in the new web app, with the same requests, questions, busy states, messages and rights as in
+  the old one: pausing, ending (now or after the countdown) and cancelling the end, reopening, deleting and the
+  automatic deletion of a session, keeping an Administrator's game server running; the game server's start, stop and
+  restart; the console (Enter sends, the arrows go through what was sent); adding people (an account or a new
+  address, with their role), changing their part or taking them away; the share link; the slots' editor (players,
+  *Open to all*, *Hosted*; a save that takes a slot from someone asks first); the spoiler log's run tried again, the
+  logic built again, the Minecraft servers' buttons; the finished sessions' reopening, automatic deletion and
+  deletion. Support's view gets the Watchers card with its changes.
+- The cheats as in the old panel, also support's own: an item, a location or several, by name or by location IDs,
+  the slot's available locations only, a locked slot's key, the questions before a cheat, the outcome and the
+  session's cheats with the ones for several unfolded.
+- The Blocked check as in the old panel, also in support's view: a check's or an item's lookup asked first while the
+  session runs, the answer as a picture (its routed lines and boxes, zoom and moving it, over the whole window) or as
+  text, resolving fully with its time, a kept box's checks released after a question.
+- What the panel's actions, the cheats and the Blocked check do is worked out by the same Kotlin as before, from
+  `:shared` through `shared-js`: their logic that lived only in `webApp/` is in `:shared` now
+  (`web/manage/Actions.kt`, `Cheats.kt`, `Blocked.kt`, `web/BlockedPictureView.kt`), as a copy; the picture's layout
+  is the one `:shared` already had.
+- New parts of the kit (on `#/kit`): a question in place of the buttons, a check box the page sets, a player picker
+  with invitations, a person's chip, a switch chip.
+- Tests: the new logic in `:shared` and `shared-js`, the actions', the cheats' and the Blocked check's state with a
+  made-up server and timers (Vitest), and all of them in a real browser against a made-up server, each request's
+  method, path and body checked (Playwright), their new fixtures checked against the API's model by JVM tests.
+
+Fixed:
+- The new web app's buttons were 3 px taller than the old app's (a flex box didn't trim its text's line as Compose
+  does); on every page since 0.25.3.
+- The new web app's page could break (an error page) when Escape closed a dropdown and a tip wanted to show on the
+  button that got the focus back: the browser refuses a tip shown during another one's showing (found with the
+  cheats' action list). The tip shows a moment later now.
+
+Removed:
+- The panel's note that changes are still made in the old panel, and its link there.
+
 ### 0.25.7: The spoiler log and the Session-Management panel in the new web app
 No schema change and no server change. The tracker's image changes (the new web app). A session's spoiler log is in
 the new app at `/next/#/<id>/spoiler` now, as the old app's, and its Session-Management panel at `/next/#/manage`,

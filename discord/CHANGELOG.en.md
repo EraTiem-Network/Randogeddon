@@ -10,6 +10,13 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.8
+**New**
+- The management panel in the preview of the new website (/next/) now does everything the current one does during a run: pausing, ending and reopening a session, deleting it, the game server's start, stop and restart, the console, adding people and changing their part, the share link, the slots' editor, trying the spoiler log and the logic again, the Minecraft servers' buttons and the finished sessions' buttons, each with the same questions as before.
+- The cheats and the Blocked check with its picture are in the preview's panel too, also for support. A new session and the Administrator's sections are still made on the current website, which stays as it is until the new one is ready.
+**Fixed**
+- The preview's buttons are as tall as on the current website again.
+
 ## 0.25.7
 **New**
 - The preview of the new website (/next/) now has a session's spoiler log, as on the current website: its settings, where every item lies, the playthrough sphere by sphere, the paths and the whole log as text with its search. A running session's log still asks first.
