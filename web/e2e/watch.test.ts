@@ -1,6 +1,7 @@
 // The share link's page (#/watch/<token>) in a real browser against a made-up server (page.route): it shows the
 // session, its numbers, people, hints and feed; a pushed state changes it; a person's and a slot's panel open and
-// close; a link the server doesn't know says so; the theme and the mode hold after a reload; no errors.
+// close; a slot's map is the generated one, without the views' tabs; the games keep their initials (no uploaded icons
+// there); a link the server doesn't know says so; the theme and the mode hold after a reload; no errors.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type Route } from '@playwright/test';
@@ -90,6 +91,24 @@ test('the share link shows the session, its numbers, people, hints and feed', as
   expect(errors).toEqual([]);
 });
 
+test('the share link keeps the games\' initials: no uploaded icons asked for', async ({ page }) => {
+  const errors = problems(page);
+  await serve(page);
+  let asked = 0;
+  await page.route('**/api/gameicons**', (route) => {
+    asked++;
+    return json(route, '[{"game": "Hollow Knight", "image": "api/gameicons/1a2b3c4d"}]');
+  });
+  await page.goto(`./#/watch/${TOKEN}`);
+  const world = page.getByTestId('world-1');
+  await expect(world).toContainText('Hollow Knight');
+  await expect(world).toContainText('HK');
+  await expect(page.getByTestId('game-icon')).toHaveCount(0);
+  await expect(page.getByTestId('feed-icon')).toHaveCount(0);
+  expect(asked).toBe(0);
+  expect(errors).toEqual([]);
+});
+
 test('a state pushed by the stream changes the page', async ({ page }) => {
   const errors = problems(page);
   let release = () => {};
@@ -135,6 +154,29 @@ test('a person\'s panel and a slot\'s panel open and close', async ({ page }) =>
   await expect(page.getByRole('dialog', { name: 'Bob' })).toContainText('Super Metroid');
   await page.keyboard.press('Escape');
   await expect(slot).toBeHidden();
+  expect(errors).toEqual([]);
+});
+
+test('a slot\'s map on the share link: the generated map alone, no pack asked for', async ({ page }) => {
+  const errors = problems(page);
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  await serve(page);
+  await page.goto(`./#/watch/${TOKEN}`);
+  await page.getByTestId('world-1').getByText('Hollow Knight', { exact: true }).click();
+  const slot = page.getByTestId('player-detail');
+  await slot.getByRole('tab', { name: 'Map', exact: true }).click();
+  const world = slot.getByTestId('world-map');
+  await expect(world).toBeVisible();
+  await expect(world.locator('[data-testid="world-node"][data-name="Greenpath"]').first()).toBeVisible();
+  await expect(slot.getByTestId('map-line')).toContainText('Made from the session\'s logic');
+  await expect(slot.getByTestId('map-view-PACK_LOGIC')).toHaveCount(0);
+  // Its sizes as in the session's own page
+  await slot.getByTestId('map-larger').click();
+  await expect(page.getByTestId('map-window').getByTestId('world-map')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('map-window')).toBeHidden();
+  expect(asked.filter((path) => path.includes('/pack'))).toEqual([]);
   expect(errors).toEqual([]);
 });
 

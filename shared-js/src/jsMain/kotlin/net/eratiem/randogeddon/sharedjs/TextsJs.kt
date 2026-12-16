@@ -6,17 +6,22 @@ import net.eratiem.randogeddon.shared.Theme
 import net.eratiem.randogeddon.shared.ThemeGroup
 import net.eratiem.randogeddon.shared.ThemeMode
 import net.eratiem.randogeddon.shared.AutoDelete
+import net.eratiem.randogeddon.shared.PackLogicStatus
+import net.eratiem.randogeddon.shared.SessionRole
 import net.eratiem.randogeddon.shared.SessionStatus
 import net.eratiem.randogeddon.shared.i18n.AccountTexts
 import net.eratiem.randogeddon.shared.i18n.CommonTexts
+import net.eratiem.randogeddon.shared.i18n.ConnectionTexts
 import net.eratiem.randogeddon.shared.i18n.DashboardTexts
 import net.eratiem.randogeddon.shared.i18n.DialogTexts
 import net.eratiem.randogeddon.shared.i18n.FeedTexts
+import net.eratiem.randogeddon.shared.i18n.FinishTexts
 import net.eratiem.randogeddon.shared.i18n.FrameTexts
 import net.eratiem.randogeddon.shared.i18n.Language
 import net.eratiem.randogeddon.shared.i18n.LoginTexts
 import net.eratiem.randogeddon.shared.i18n.NextTexts
 import net.eratiem.randogeddon.shared.i18n.PanelTexts
+import net.eratiem.randogeddon.shared.i18n.PeopleTexts
 import net.eratiem.randogeddon.shared.i18n.SessionListTexts
 import net.eratiem.randogeddon.shared.i18n.Texts
 import net.eratiem.randogeddon.shared.i18n.WatchTexts
@@ -48,8 +53,11 @@ class TextsJs internal constructor(internal val texts: Texts) {
   val account: AccountTextsJs = AccountTextsJs(texts.account)
   val dashboard: DashboardTextsJs = DashboardTextsJs(texts.dashboard)
   val feed: FeedTextsJs = FeedTextsJs(texts.feed)
+  val finish: FinishTextsJs = FinishTextsJs(texts.finish)
   val dialogs: DialogTextsJs = DialogTextsJs(texts.dialogs)
+  val connection: ConnectionTextsJs = ConnectionTextsJs(texts.connection)
   val watch: WatchTextsJs = WatchTextsJs(texts.watch)
+  val people: PeopleTextsJs = PeopleTextsJs(texts.people)
   val panel: PanelTextsJs = PanelTextsJs(texts.panel)
   val next: NextTextsJs = NextTextsJs(texts.next)
   val login: LoginTextsJs = LoginTextsJs(texts.login)
@@ -113,6 +121,11 @@ class DashboardTextsJs internal constructor(private val t: DashboardTexts) {
   val availableTip: String = t.availableTip
   val availablePackTip: String = t.availablePackTip
   val availablePackLastKnown: String = t.availablePackLastKnown
+  /** The slot panel's switch of which logic counts its available checks: its label, its two ways, its tip. */
+  val availableBy: String = t.availableBy
+  val availableByPack: String = t.availableByPack
+  val availableByOurs: String = t.availableByOurs
+  val availableByTip: String = t.availableByTip
   fun mismatchBanner(reason: String): String = t.mismatchBanner(reason)
   // The hints
   val hints: String = t.hints
@@ -138,13 +151,84 @@ class DashboardTextsJs internal constructor(private val t: DashboardTexts) {
   val pillOpen: String = t.pillOpen
 }
 
-/** The live feed (shared's `FeedTexts`): its frame; its lines come whole (`feedLine`). */
+/** The live feed (shared's `FeedTexts`): its frame; its lines come whole (`feedLine`), its places too. */
 class FeedTextsJs internal constructor(t: FeedTexts) {
   val title: String = t.title
   val newestFirst: String = t.newestFirst
   val everyone: String = t.everyone
   val nothingYet: String = t.nothingYet
   val nothingFound: String = t.nothingFound
+  /** The feed's pin (kept on every view), and its floating window's fold. */
+  val pin: String = t.pin
+  val unpin: String = t.unpin
+  val fold: String = t.fold
+  val unfold: String = t.unfold
+  /** The top card's button that shows the feed on the dashboard, and the feed's own that hides it. */
+  val show: String = t.show
+  val hide: String = t.hide
+}
+
+/** Under the top card while a session finishes, and once it has (shared's `FinishTexts`). */
+class FinishTextsJs internal constructor(private val t: FinishTexts) {
+  val ended: String = t.ended
+  val paused: String = t.paused
+  fun finishedAt(ended: Boolean, date: String): String = t.finishedAt(ended, date)
+  val everySlotDone: String = t.everySlotDone
+  /** [left] as `m:ss`. */
+  fun endsIn(left: String): String = t.endsIn(left)
+  val spoilerLog: String = t.spoilerLog
+  val endNow: String = t.endNow
+  val tip: String = t.tip
+}
+
+/** *Your connection* on the dashboard (shared's `ConnectionTexts`); its notes and parts come whole (`Session.kt`). */
+class ConnectionTextsJs internal constructor(private val t: ConnectionTexts) {
+  val title: String = t.title
+  fun loggedInAs(name: String): String = t.loggedInAs(name)
+  val watching: String = t.watching
+  val support: String = t.support
+  val sessionManager: String = t.sessionManager
+  val server: String = t.server
+  val watcherNote: String = t.watcherNote
+  val supportNote: String = t.supportNote
+  val notPlaying: String = t.notPlaying
+  val slotsAppear: String = t.slotsAppear
+  val slot: String = t.slot
+  val password: String = t.password
+  val hide: String = t.hide
+  val show: String = t.show
+  val patchFiles: String = t.patchFiles
+  val noPatchFiles: String = t.noPatchFiles
+  val hostedNote: String = t.hostedNote
+  val lockedNote: String = t.lockedNote
+  val hostedManagerNote: String = t.hostedManagerNote
+  val download: String = t.download
+  val patchHowTo: String = t.patchHowTo
+  // Randogeddon Bridge
+  val bridge: String = t.bridge
+  fun downloads(version: String): String = t.downloads(version)
+  val checksums: String = t.checksums
+  val signature: String = t.signature
+  val signingKey: String = t.signingKey
+  val fingerprintHint: String = t.fingerprintHint
+  val bridgeWhatTitle: String = t.bridgeWhatTitle
+  val bridgeWhat: String = t.bridgeWhat
+  val bridgeDoesTitle: String = t.bridgeDoesTitle
+  val bridgeDoes: String = t.bridgeDoes
+  val bridgeHowTitle: String = t.bridgeHowTitle
+  val bridgeHow: String = t.bridgeHow
+  val bridgeWindows: String = t.bridgeWindows
+  val bridgeMacos: String = t.bridgeMacos
+  val bridgeLinux: String = t.bridgeLinux
+  val makeKey: String = t.makeKey
+  /** Under a new key: shown once, works until [until] (formatted already). */
+  fun keyMade(until: String): String = t.keyMade(until)
+  val foldBridge: String = t.foldBridge
+  val openBridge: String = t.openBridge
+  val copyAsShown: String = t.copyAsShown
+  val copyHost: String = t.copyHost
+  val copyPort: String = t.copyPort
+  val copyWss: String = t.copyWss
 }
 
 /** The dialogs (shared's `DialogTexts`): the buttons at a dialog's top right, a person's and a slot's panel. */
@@ -179,6 +263,60 @@ class DialogTextsJs internal constructor(private val t: DialogTexts) {
   fun to(receiver: String, location: String): String = t.to(receiver, location)
   /** After a received item: who sent it, and where it was (`null`: from the server). */
   fun from(sender: String, location: String?): String = t.from(sender, location)
+  // A slot's maps (their states, notes, views and lines come whole too: `Maps.kt`)
+  val mapAll: String = t.mapAll
+  val mapChecked: String = t.mapChecked
+  val mapOpen: String = t.mapOpen
+  val mapAvailable: String = t.mapAvailable
+  fun mapFound(item: String, receiver: String): String = t.mapFound(item, receiver)
+  fun mapRegion(checked: Int, total: Int): String = t.mapRegion(checked, total)
+  val mapBlocked: String = t.mapBlocked
+  fun mapOpensWith(several: Boolean): String = t.mapOpensWith(several)
+  fun mapConnections(count: Int): String = t.mapConnections(count)
+  val mapConnectionsToggle: String = t.mapConnectionsToggle
+  val mapToWindow: String = t.mapToWindow
+  val mapToFullScreen: String = t.mapToFullScreen
+  val mapSmaller: String = t.mapSmaller
+  val mapNone: String = t.mapNone
+  val mapGenerated: String = t.mapGenerated
+  val mapMixed: String = t.mapMixed
+  val mapPackView: String = t.mapPackView
+  val mapGeneratedTip: String = t.mapGeneratedTip
+  val mapMixedTip: String = t.mapMixedTip
+  val mapPackViewTip: String = t.mapPackViewTip
+  val mapLineGenerated: String = t.mapLineGenerated
+  val mapLineMixed: String = t.mapLineMixed
+  val mapLinePackLive: String = t.mapLinePackLive
+  fun mapLastKnown(why: String): String = t.mapLastKnown(why)
+  fun mapNotKnown(why: String): String = t.mapNotKnown(why)
+  val mapSlotLocked: String = t.mapSlotLocked
+  /** Why the pack's logic isn't live: its last answer's [status] by name (`null`: none). */
+  fun mapPackWhy(status: String?, answered: Boolean): String =
+    t.mapPackWhy(PackLogicStatus.entries.firstOrNull { it.name == status }, answered)
+  /** The pack's logic's state in one line, [status] by name (`RUNNING`, …; unknown: not running with its server). */
+  fun mapPackLogic(status: String): String =
+    t.mapPackLogic(PackLogicStatus.entries.firstOrNull { it.name == status } ?: PackLogicStatus.SERVER_NOT_RUNNING)
+  val mapSequenceBreak: String = t.mapSequenceBreak
+  val mapInspect: String = t.mapInspect
+  val mapSequenceBreakNote: String = t.mapSequenceBreakNote
+  val mapInspectNote: String = t.mapInspectNote
+  val mapFollow: String = t.mapFollow
+  val mapFollowTip: String = t.mapFollowTip
+  val mapZoomIn: String = t.mapZoomIn
+  val mapZoomOut: String = t.mapZoomOut
+  val mapFit: String = t.mapFit
+  val mapAutoFit: String = t.mapAutoFit
+  val mapImageMissing: String = t.mapImageMissing
+  fun mapUnplaced(n: Int, available: Int): String = t.mapUnplaced(n, available)
+  fun mapMore(n: Int): String = t.mapMore(n)
+  // The pack's item grid
+  val itemsCompact: String = t.itemsCompact
+  val itemsAll: String = t.itemsAll
+  fun itemsLastKnown(ago: String): String = t.itemsLastKnown(ago)
+  val itemsStarting: String = t.itemsStarting
+  val itemsNotKnown: String = t.itemsNotKnown
+  val itemsToggle: String = t.itemsToggle
+  fun itemCount(count: Int, max: Int): String = t.itemCount(count, max)
 }
 
 /** The new web app while it is built (shared's `NextTexts`). */
@@ -314,6 +452,55 @@ class SessionListTextsJs internal constructor(private val t: SessionListTexts) {
   fun yourSlots(slots: String): String = t.yourSlots(slots)
   fun online(n: Int): String = t.online(n)
   fun slots(n: Int): String = t.slots(n)
+}
+
+/**
+ * A session's people, its watchers (for its players) and its share link (shared's `PeopleTexts`); a role by its code
+ * (`player`, `manager`, `support`, `watcher`; anything else: a watcher).
+ */
+class PeopleTextsJs internal constructor(private val t: PeopleTexts) {
+  private fun roleOf(code: String): SessionRole =
+    SessionRole.entries.firstOrNull { it.code == code } ?: SessionRole.WATCHER
+  fun role(role: String): String = t.role(roleOf(role))
+  fun roleCount(role: String, n: Int): String = t.roleCount(roleOf(role), n)
+  fun roleTip(role: String): String = t.roleTip(roleOf(role))
+  val title: String = t.title
+  fun makeRole(role: String): String = t.makeRole(roleOf(role))
+  val onlyPlayer: String = t.onlyPlayer
+  val partLabel: String = t.partLabel
+  val slotsLabel: String = t.slotsLabel
+  val noSlots: String = t.noSlots
+  val progressLabel: String = t.progressLabel
+  val playedLabel: String = t.playedLabel
+  val lastSeenLabel: String = t.lastSeenLabel
+  val nowOnline: String = t.nowOnline
+  val never: String = t.never
+  val lastManager: String = t.lastManager
+  val watchers: String = t.watchers
+  val nobodyWatches: String = t.nobodyWatches
+  fun watching(n: Int): String = t.watching(n)
+  fun invited(address: String, role: String): String = t.invited(address, roleOf(role))
+  fun isNow(name: String, role: String): String = t.isNow(name, roleOf(role))
+  val nobodyLeft: String = t.nobodyLeft
+  val someone: String = t.someone
+  val or: String = t.or
+  val newAddress: String = t.newAddress
+  val adding: String = t.adding
+  val invite: String = t.invite
+  val add: String = t.add
+  val inviteTip: String = t.inviteTip
+  fun takeAway(role: String): String = t.takeAway(roleOf(role))
+  val yes: String = t.yes
+  val remove: String = t.remove
+  val shareLink: String = t.shareLink
+  val shareLinkTip: String = t.shareLinkTip
+  val off: String = t.off
+  fun onSince(date: String, by: String?): String = t.onSince(date, by)
+  val newLink: String = t.newLink
+  val makeLink: String = t.makeLink
+  val yesOff: String = t.yesOff
+  val turnOff: String = t.turnOff
+  val shownOnlyNow: String = t.shownOnlyNow
 }
 
 /** The Session-Management panel (shared's `PanelTexts`): for now its name, the top card's button says it. */

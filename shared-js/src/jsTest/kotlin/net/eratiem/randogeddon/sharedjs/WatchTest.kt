@@ -145,7 +145,7 @@ class WatchTest {
     assertEquals(listOf(100_000.0, 1_000.0), connections.map { it.start })
     assertTrue(connections[0].open)
     assertEquals("1m", connections[0].time)
-    val panel = playerPanel(detail, summary, en, 160_000.0)
+    val panel = playerPanel(detail, summary, en, 160_000.0, logicRunning = true)
     assertEquals(English.dialogs.slotHeading("Hollow Knight", 20, 50, "40.0"), panel.heading)
     assertTrue(panel.facts.isNotEmpty())
     assertNull(decodePlayerDetail("{}"))
@@ -153,10 +153,10 @@ class WatchTest {
 
   @Test
   fun `a person's panel has their slots and open hints`() {
-    val panel = assertNotNull(personPanel(summary, "Bob", en, 300.0))
+    val panel = assertNotNull(personPanel(summary, "Bob", en, 300.0, logicRunning = true))
     assertEquals(listOf(2), panel.slots.toList())
     assertEquals(1, panel.openHints.size)
-    assertNull(personPanel(summary, "Nobody", en, 300.0))
+    assertNull(personPanel(summary, "Nobody", en, 300.0, logicRunning = true))
   }
 
   @Test

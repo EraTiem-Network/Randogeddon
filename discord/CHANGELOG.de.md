@@ -11,6 +11,14 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.6
+**Neu**
+- Die Vorschau der neuen Website (/next/) hat jetzt das Dashboard einer Session: die obere Karte mit dem Fortschritt der Session und ihren Pillen, die Übersicht, Deine Verbindung mit dem Passwort deines Slots, seinen Dateien und Randogeddon Bridge, die Spieler, die Hinweise und den Live-Feed (rechts, links, unten, ausgeblendet oder als Fenster über der Seite angeheftet, wie du ihn verlassen hast), die hochgeladenen Spiel-Icons, die Karte Zuschauer, in der Spieler Zuschauer hinzufügen und den Link zum Teilen erstellen, und die Fenster für jeden Spieler und jeden Slot, mit der Wahl der Logik, die die verfügbaren Checks eines Slots zählt.
+- Der Karten-Tab eines Slots in der Vorschau, wie auf der bisherigen Website: die Karte des Packs mit ihren Orten im Zustand ihrer Checks, ihre drei Ansichten (Pack-Logik, Gemischt, Generiert), Folgen, der Filter und die Legende, Zoomen und Verschieben, die generierte Karte, das Item-Raster des Packs und die Karte über dem ganzen Fenster oder im Vollbild. Die bisherige Website bleibt, wie sie ist, bis die neue fertig ist.
+
+**Behoben**
+- Die Vorschau lädt sich nicht mehr bei jedem Wechsel der Seite neu.
+
 ## 0.25.5
 **Neu**
 - Die Vorschau der neuen Website (/next/) hat jetzt die Anmeldung und alles bis zum Dashboard einer Session: das Anmelden (mit dem zweiten Faktor, einer Einladung, einem vergessenen Passwort und der Anmeldung über den Anbieter), die obere Karte mit ihren Knöpfen, die Liste deiner Sessions und Dein Konto mit allen Einstellungen.

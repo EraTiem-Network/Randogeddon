@@ -24,6 +24,7 @@ import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.web.Route
 import net.eratiem.randogeddon.shared.web.countsByPack
+import net.eratiem.randogeddon.shared.web.feedSlot
 import net.eratiem.randogeddon.shared.web.gameInitials
 import net.eratiem.randogeddon.shared.web.pathSegment
 import net.eratiem.randogeddon.shared.web.replaces
@@ -70,6 +71,7 @@ import net.eratiem.randogeddon.shared.web.dashboard.hintWorlds as hintWorldsOf
 import net.eratiem.randogeddon.shared.web.dashboard.hintsShown as hintsShownOf
 import net.eratiem.randogeddon.shared.web.dashboard.hue as hueOf
 import net.eratiem.randogeddon.shared.web.dashboard.liveEvents as liveEventsOf
+import net.eratiem.randogeddon.shared.web.dashboard.logicRunning as logicRunningOf
 import net.eratiem.randogeddon.shared.web.dashboard.masonry as masonryOf
 import net.eratiem.randogeddon.shared.web.dashboard.masonryColumns as masonryColumnsOf
 import net.eratiem.randogeddon.shared.web.dashboard.newestEvent as newestEventOf
@@ -143,7 +145,7 @@ private fun partsOf(list: List<TextPart>): Array<PartJs> = list.map(::PartJs).to
 // The summary
 
 /** A slot by its number and name (the filters' choices). */
-class SlotJs internal constructor(val slot: Int, val name: String)
+class SlotJs internal constructor(val slot: Int, val name: String, val game: String)
 
 /** A session's summary (`…/state`, the stream's `state`). */
 class SummaryJs internal constructor(internal val s: Summary) {
@@ -153,6 +155,8 @@ class SummaryJs internal constructor(internal val s: Summary) {
   /** The tracker follows the game server. */
   val connected: Boolean = s.connected
   val finished: Boolean = s.finishedAt != null
+  /** When the session ends by itself, every slot done (ms); `null`: it doesn't (yet). */
+  val finishesAt: Double? = s.finishesAt?.toDouble()
   /** Grows with every change (from 0 at each start of the tracker). */
   val version: Double = s.version.toDouble()
   val percent: Double = s.totals.percent
@@ -166,10 +170,20 @@ class SummaryJs internal constructor(internal val s: Summary) {
   /** The people, by name, as the summary has them. */
   val people: Array<String> = s.people.map { it.name }.toTypedArray()
   /** The slots, as the summary has them. */
-  val players: Array<SlotJs> = s.players.map { SlotJs(it.slot, it.name) }.toTypedArray()
+  val players: Array<SlotJs> = s.players.map { SlotJs(it.slot, it.name, it.game) }.toTypedArray()
+
+  /** Its logic runs: the available counts are current (else greyed, the last known). */
+  val logicRunning: Boolean = logicRunningOf(s)
 
   /** Whether this summary is shown instead of [previous] (shared's `Summary.replaces`). */
   fun replaces(previous: SummaryJs?): Boolean = s.replaces(previous?.s)
+
+  /**
+   * Whether *Your connection* is loaded again for this summary after [previous]: the seed got its slots, or the session
+   * finished (the slots' passwords and files change with it). Not for the first one: it is loaded beside it.
+   */
+  fun reloadsConnection(previous: SummaryJs?): Boolean = previous != null &&
+    (s.players.size != previous.s.players.size || s.finishedAt != previous.s.finishedAt)
 
   /** Whether [slot]'s own numbers are the same in [other] as here: its detail needn't be loaded anew. */
   fun sameSlot(other: SummaryJs?, slot: Int): Boolean =
@@ -346,6 +360,8 @@ class FeedEventJs internal constructor(internal val e: FeedEvent) {
   val id: Double = e.id.toDouble()
   /** When, epoch milliseconds. */
   val ts: Double = e.ts.toDouble()
+  /** The slot the line is about (its game's icon beside it); `null`: none. */
+  val slot: Int? = feedSlot(e)
 }
 
 /** A line of the feed; see shared's `FeedLineView`. */
@@ -409,7 +425,13 @@ class OpenHintJs internal constructor(h: HintView, t: TextsJs) {
 }
 
 /** A person's panel: their numbers, their slots, their open hints. */
-class PersonPanelJs internal constructor(s: Summary, person: PersonSummary, t: TextsJs, now: Long) {
+class PersonPanelJs internal constructor(
+  s: Summary,
+  person: PersonSummary,
+  t: TextsJs,
+  now: Long,
+  logicRunning: Boolean,
+) {
   private val worldList = personWorlds(s, person)
   val name: String = person.name
   val hue: String = hueCss(person.name)
@@ -418,10 +440,9 @@ class PersonPanelJs internal constructor(s: Summary, person: PersonSummary, t: T
   val line: String = t.texts.dialogs.personLine(worldList.size, person.checked, person.total, person.online)
   val percent: String = "${t.texts.decimal(person.percent)}%"
   val bars: BarsJs = BarsJs(barsOf(Progress.sum(worldList), t.texts))
-  // The watch page's logic counts as running (it never learns otherwise)
-  val pills: Array<PillJs> = pillsOf(progressPills(Progress.sum(worldList), t.texts, logicRunning = true))
+  val pills: Array<PillJs> = pillsOf(progressPills(Progress.sum(worldList), t.texts, logicRunning))
   val facts: Array<FactJs> = personFacts(s, person, worldList, t.texts, now).map(::FactJs).toTypedArray()
-  val worlds: Array<PersonWorldJs> = worldList.map { PersonWorldJs(it, t, now, logicRunning = true) }.toTypedArray()
+  val worlds: Array<PersonWorldJs> = worldList.map { PersonWorldJs(it, t, now, logicRunning) }.toTypedArray()
   /** Their slots' numbers (the activity's range) and names (the connections' lines). */
   val slots: Array<Int> = worldList.map { it.slot }.toTypedArray()
   val slotNames: Array<String> = worldList.map { it.name }.toTypedArray()
@@ -432,9 +453,12 @@ class PersonPanelJs internal constructor(s: Summary, person: PersonSummary, t: T
   val openHints: Array<OpenHintJs> = open.map { OpenHintJs(it, t) }.toTypedArray()
 }
 
-/** [name]'s panel in [s]; `null`: no such person (any more). */
-fun personPanel(s: SummaryJs, name: String, t: TextsJs, now: Double): PersonPanelJs? =
-  s.s.people.firstOrNull { it.name == name }?.let { PersonPanelJs(s.s, it, t, now.toLong()) }
+/**
+ * [name]'s panel in [s]; `null`: no such person (any more). [logicRunning]: whether the available counts are current
+ * (the share link's page never learns otherwise: there it counts as running).
+ */
+fun personPanel(s: SummaryJs, name: String, t: TextsJs, now: Double, logicRunning: Boolean): PersonPanelJs? =
+  s.s.people.firstOrNull { it.name == name }?.let { PersonPanelJs(s.s, it, t, now.toLong(), logicRunning) }
 
 // A slot's panel
 
@@ -475,6 +499,10 @@ class PlayerDetailJs internal constructor(internal val d: PlayerDetail) {
   val receivedTotal: Int = d.items.size
   /** Its connections so far. */
   val connectionCount: Int = d.sessions.size
+  /** Which logic counts its available checks where both know them: `PACK` or `OURS`; `null`: nothing to choose. */
+  val availableBy: String? = d.availableBy?.name
+  /** This viewer may change [availableBy] (one who plays it, a Session-Manager, an Administrator; while it runs). */
+  val availableByChangeable: Boolean = d.availableByChangeable
 
   /** Its connections, newest first. */
   fun connections(t: TextsJs, now: Double): Array<ConnectionJs> =
@@ -490,22 +518,27 @@ class PlayerPanelJs internal constructor(
   t: TextsJs,
   now: Long,
   pointHints: Boolean,
+  logicRunning: Boolean,
 ) {
   val heading: String =
     t.texts.dialogs.slotHeading(d.game, d.checked, d.total, t.texts.decimal(percentOf(d.checked, d.total)))
   val bars: BarsJs = BarsJs(barsOf(Progress.of(d), t.texts))
   /** Its finishable pill (from its summary, where at hand), then its numbers. */
   val pills: Array<PillJs> = pillsOf(
-    listOfNotNull(world?.let { finishablePill(it, t.texts, logicRunning = true) }) +
-      progressPills(Progress.of(d), t.texts, logicRunning = true)
+    listOfNotNull(world?.let { finishablePill(it, t.texts, logicRunning) }) +
+      progressPills(Progress.of(d), t.texts, logicRunning)
   )
   val facts: Array<FactJs> = playerFacts(d, t.texts, now, pointHints).map(::FactJs).toTypedArray()
 }
 
-/** The panel of [detail]; [s]: the session's summary, for what the detail doesn't say (finishable, point hints). */
-fun playerPanel(detail: PlayerDetailJs, s: SummaryJs?, t: TextsJs, now: Double): PlayerPanelJs = PlayerPanelJs(
-  detail.d, s?.s?.slotChanges(detail.slot), t, now.toLong(), s?.s?.hintSettings?.pointHints != false,
-)
+/**
+ * The panel of [detail]; [s]: the session's summary, for what the detail doesn't say (finishable, point hints);
+ * [logicRunning] as for [personPanel].
+ */
+fun playerPanel(detail: PlayerDetailJs, s: SummaryJs?, t: TextsJs, now: Double, logicRunning: Boolean): PlayerPanelJs =
+  PlayerPanelJs(
+    detail.d, s?.s?.slotChanges(detail.slot), t, now.toLong(), s?.s?.hintSettings?.pointHints != false, logicRunning,
+  )
 
 /** A range of a slot's checks (`…/checks`). */
 class CheckRangeJs internal constructor(val total: Int, val from: Int, val rows: Array<String>)

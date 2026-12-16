@@ -96,7 +96,7 @@ private fun colorCss(name: String): String = "var(${cssVariable(name)})"
  * `settings`, `invite`, `email`, `reset`, `watch`), the session's [id] (a dashboard, a spoiler log, the panel's page:
  * a session, `+new`, `null` for its first), the link's [token], and the hash it is written as.
  */
-class RouteJs internal constructor(route: Route) {
+class RouteJs internal constructor(internal val route: Route) {
   val kind: String = when (route) {
     Route.Home -> "home"
     is Route.Dashboard -> "dashboard"

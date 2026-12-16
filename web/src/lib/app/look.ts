@@ -1,5 +1,7 @@
 // The account's look applied in this browser (theme-head.js keeps and paints it), and what a logout forgets here
 // (the old app's Themes.apply, Themes.applyFont and resetLocalSettings).
+import { resetDashboardSettings } from '#lib/dashboard/settings.svelte.ts';
+import { resetMapSettings } from '#lib/maps/maps.svelte.ts';
 import { forgottenSettings, defaultTheme } from '#lib/shared.ts';
 import type { FontScope, ThemeMode } from '#lib/theme-head.ts';
 import { resetLanguage } from './locale.ts';
@@ -26,6 +28,8 @@ export function resetLocalSettings() {
   applyTheme(null, null);
   applyFont(null, 'auto');
   resetLanguage();
+  resetDashboardSettings();
+  resetMapSettings();
   for (const key of forgottenSettings()) {
     try {
       localStorage.removeItem(key);

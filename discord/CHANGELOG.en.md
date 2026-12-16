@@ -10,6 +10,14 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.6
+**New**
+- The preview of the new website (/next/) now has a session's dashboard: the top card with the session's progress and its pills, the overview, Your connection with your slot's password, its files and Randogeddon Bridge, the players, the hints and the live feed (right, left, below, hidden or pinned as a window over the page, as you left it), the games' uploaded icons, the Watchers card where players add watchers and make the share link, and the panels for each player and each slot, with the choice of the logic that counts a slot's available checks.
+- A slot's Map tab in the preview, as on the current website: the pack's map with its places in their checks' states, its three views (Pack logic, Mixed, Generated), Follow, the filter and the legend, zoom and moving it, the generated map, the pack's item grid, and the map over the whole window or in full screen. The current website stays as it is until the new one is ready.
+
+**Fixed**
+- The preview no longer loads itself again at every move from page to page.
+
 ## 0.25.5
 **New**
 - The preview of the new website (/next/) now has the login and everything up to a session's dashboard: logging in (with the second factor, an invitation, a forgotten password and the login through the provider), the top card with its buttons, the list of your sessions and Your account with all its settings.

@@ -1,7 +1,8 @@
 // The sessions' page and the top card in a real browser against a made-up server: the user's sessions by group, one
 // opened by a click, the only one opened by itself, a session the list doesn't have; the top card's buttons (the
-// switch, the mode saved for the account, the panel, Your account, the logout and its failure); the bubble where a
-// new session starts; the server away; the time zone told to the account; no errors.
+// switch, the mode saved for the account, the panel, Your account, the logout and its failure); the bubble where a new
+// session starts; moving between pages without loading the app again; the server away; the time zone told to the
+// account; no errors.
 import { expect, test } from '@playwright/test';
 import { problems, serve, unexpected } from './server.ts';
 
@@ -21,7 +22,7 @@ test('lists the user’s sessions, the running ones first, and opens one', async
   expect(['', '#/']).toContain(hash(page.url()));
   await page.getByTestId('session-card').first().getByRole('button').click();
   await expect.poll(() => hash(page.url())).toBe('#/Testrun');
-  await expect(page.getByTestId('building')).toBeVisible();
+  await expect(page.getByTestId('connection')).toContainText('testrun.example.org:443');
   await expect(page.getByTestId('session-switch')).toContainText('Testrun');
   expect(unexpected(errors)).toEqual([]);
 });
@@ -32,7 +33,7 @@ test('opens the user’s only session by itself', async ({ page }) => {
   });
   await page.goto('./');
   await expect.poll(() => hash(page.url())).toBe('#/Testrun');
-  await expect(page.getByTestId('building')).toBeVisible();
+  await expect(page.getByTestId('dashboard')).toBeVisible();
   await expect(page.getByTestId('hero-heading')).toHaveText('Testrun');
 });
 
@@ -74,6 +75,29 @@ test('the top card’s buttons: the mode, the panel, your account', async ({ pag
   await expect(page.getByTestId('settings')).toBeVisible();
   await page.getByTestId('hero-settings').click();
   await expect.poll(() => hash(page.url())).toBe('#/');
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('goes from page to page without loading the app again, the browser’s back too', async ({ page }) => {
+  const errors = problems(page);
+  await serve(page);
+  let loads = 0;
+  page.on('request', (request) => {
+    if (request.resourceType() === 'document') loads++;
+  });
+  await page.goto('./');
+  await page.getByTestId('session-card').first().click();
+  await expect.poll(() => hash(page.url())).toBe('#/Testrun');
+  await expect(page.getByTestId('hero-progress')).toBeVisible();
+  await page.getByTestId('hero-settings').click();
+  await expect(page.getByTestId('settings')).toBeVisible();
+  // Back to the session's dashboard: Your account kept it
+  await page.getByTestId('hero-settings').click();
+  await expect.poll(() => hash(page.url())).toBe('#/Testrun');
+  await page.goBack();
+  await expect.poll(() => hash(page.url())).toBe('#/settings');
+  await expect(page.getByTestId('settings')).toBeVisible();
+  expect(loads).toBe(1);
   expect(unexpected(errors)).toEqual([]);
 });
 

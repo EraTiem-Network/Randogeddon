@@ -38,7 +38,6 @@ Done points move to [DONE.md](DONE.md).*
     served as one of the app's own files as the other themes' fonts are, with its licence
   - *"Full freeze"*: the old app (`webApp/`) gets no changes at all until the new one replaces it
   - *"web/ and shared-js/"*: the new app lives in `web/`, `shared/`'s JavaScript facade in `shared-js/`
-  - [ ] 0.25.6: a session's dashboard with the maps (the generated map, the pack's map and item grid)
   - [ ] 0.25.7: the spoiler and the Session-Management panel's read-only parts
   - [ ] 0.25.8 and on: the Administrator pages, a new session, cheats, the logic, Minecraft, the Blocked check with
     its picture

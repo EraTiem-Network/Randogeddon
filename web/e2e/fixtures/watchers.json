@@ -1,0 +1,6 @@
+{
+  "people": [
+    {"id": "user-bob", "name": "Bob", "role": "watcher"},
+    {"id": "user-carol", "name": "Carol", "role": "watcher", "slots": [], "deleted": true}
+  ]
+}

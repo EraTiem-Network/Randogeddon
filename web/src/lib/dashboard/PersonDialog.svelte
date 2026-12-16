@@ -2,6 +2,7 @@
   One person at a glance (dashboard/PersonDialog.kt): their numbers and facts, their slots (each opens that slot in
   this dialog, with a button back), their open hints, their connections (from their slots' details, each loaded again
   only when that slot's numbers changed) and their recent activity (by ranges from the server, new ones on top).
+  [logicRunning]: the session's logic runs (the share link: taken as running).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -22,7 +23,6 @@
   import TwoColumns from '#lib/ui/TwoColumns.svelte';
   import WindowedColumn from '#lib/ui/WindowedColumn.svelte';
   import { WindowedRows } from '#lib/ui/windowed.svelte.ts';
-  import type { WatchRepository } from '#lib/watch/watch.svelte.ts';
   import Bars from './Bars.svelte';
   import Fact from './Fact.svelte';
   import FeedRow from './FeedRow.svelte';
@@ -31,14 +31,23 @@
   import PillView from './PillView.svelte';
   import Pills from './Pills.svelte';
   import PlayerDetail from './PlayerDetail.svelte';
+  import type { SessionSource } from './source.ts';
 
   let {
     name,
     summary,
     now,
     repository,
+    logicRunning = true,
     onclose,
-  }: { name: string; summary: SummaryJs; now: number; repository: WatchRepository; onclose: () => void } = $props();
+  }: {
+    name: string;
+    summary: SummaryJs;
+    now: number;
+    repository: SessionSource;
+    logicRunning?: boolean;
+    onclose: () => void;
+  } = $props();
 
   let openWorld = $state<number | null>(null);
   let windowWidth = $state(typeof window === 'undefined' ? 1024 : window.innerWidth);
@@ -47,7 +56,7 @@
   /** The summary each slot's detail was asked for with (not had: asked again with the next change). */
   const asked = new Map<number, SummaryJs>();
 
-  const panel = $derived(personPanel(summary, name, t(), now));
+  const panel = $derived(personPanel(summary, name, t(), now, logicRunning));
   const dialogs = $derived(t().dialogs);
   const two = $derived(windowWidth - 32 >= 760);
 
@@ -98,7 +107,15 @@
 
 {#if panel}
   {#if openWorld !== null}
-    <PlayerDetail slot={openWorld} {summary} {now} {repository} {onclose} back={() => (openWorld = null)} />
+    <PlayerDetail
+      slot={openWorld}
+      {summary}
+      {now}
+      {repository}
+      {logicRunning}
+      {onclose}
+      back={() => (openWorld = null)}
+    />
   {:else}
     <Dialog open title={panel.name} {onclose} maxWidth={960}>
       {#snippet head()}
@@ -121,7 +138,7 @@
             {#each panel.worlds as world (world.slot)}
               <HoverRow onclick={() => (openWorld = world.slot)}>
                 <div class="world">
-                  <GameChip initials={world.initials} hue={world.hue} />
+                  <GameChip initials={world.initials} hue={world.hue} game={world.game} dimmed={world.locked} />
                   <div class="world-main">
                     <div class="world-head">
                       <span class="game">{world.game}</span>

@@ -12,6 +12,7 @@
   import Choice from '#lib/ui/Choice.svelte';
   import Dialog from '#lib/ui/Dialog.svelte';
   import DialogSection from '#lib/ui/DialogSection.svelte';
+  import FoldRow from '#lib/ui/FoldRow.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
   import InfoTip from '#lib/ui/InfoTip.svelte';
   import Logo from '#lib/ui/Logo.svelte';
@@ -20,6 +21,7 @@
   import Pill from '#lib/ui/Pill.svelte';
   import ProgressBar from '#lib/ui/ProgressBar.svelte';
   import Section from '#lib/ui/Section.svelte';
+  import Segments from '#lib/ui/Segments.svelte';
   import Select from '#lib/ui/Select.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
   import Spinner from '#lib/ui/Spinner.svelte';
@@ -38,6 +40,8 @@
   let search = $state('Archipelago');
   let checked = $state(true);
   let progress = $state(0.42);
+  let segment = $state('ALL');
+  let folded = $state(true);
 
   const fruits = ['apple', 'pear', 'plum'].map((value) => ({ value, label: value }));
   const numbers = Array.from({ length: 30 }, (_, i) => ({ value: i + 1, label: `Option ${i + 1}` }));
@@ -133,6 +137,35 @@
         selected={choice}
         onselect={(value) => (choice = value)}
       />
+      <div class="wrap">
+        <Segments
+          label="Segments"
+          options={[
+            { value: 'ALL', label: 'All' },
+            { value: 'OPEN', label: 'Open' },
+            { value: 'AVAILABLE', label: 'Available now' },
+          ]}
+          selected={segment}
+          onselect={(value) => (segment = value)}
+        />
+        <Segments
+          label="Small segments"
+          small
+          options={[
+            { value: 'ALL', label: 'All' },
+            { value: 'OPEN', label: 'Open' },
+            { value: 'AVAILABLE', label: 'Available now' },
+          ]}
+          selected={segment}
+          onselect={(value) => (segment = value)}
+        />
+      </div>
+      <div>
+        <FoldRow open={!folded} ontoggle={() => (folded = !folded)}>
+          <span class="muted small">FoldRow: what follows it, folded</span>
+        </FoldRow>
+        {#if !folded}<p class="muted small">Unfolded.</p>{/if}
+      </div>
     </div>
   </Section>
 
