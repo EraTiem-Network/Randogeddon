@@ -26,13 +26,11 @@ import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.i18n.fileSize
 import net.eratiem.randogeddon.shared.saveUnreadable
 import net.eratiem.randogeddon.shared.web.NEW_PAGE
-import net.eratiem.randogeddon.shared.web.Route
 import net.eratiem.randogeddon.shared.web.dashboard.allChecked
 import net.eratiem.randogeddon.shared.web.dashboard.dotSegment
 import net.eratiem.randogeddon.shared.web.dashboard.playTime
 import net.eratiem.randogeddon.shared.web.dashboard.roleColor
 import net.eratiem.randogeddon.shared.web.dashboard.slotFilePath
-import net.eratiem.randogeddon.shared.web.hash
 import net.eratiem.randogeddon.shared.web.pathSegment
 import net.eratiem.randogeddon.shared.web.running
 import net.eratiem.randogeddon.shared.web.statusColor
@@ -44,7 +42,7 @@ import net.eratiem.randogeddon.shared.web.statusColor
  * finished sessions and their overview. Copied in 0.25.7 for the new web app from the old web app's manage/
  * (Admin.kt, SessionSwitch.kt, RunningSession.kt, People.kt, SlotsSection.kt, SpoilerRunSection.kt, LogicSection.kt,
  * MinecraftSection.kt, PanelLogs.kt, PastSessionsAdmin.kt), ui/LogView.kt and api/AdminRepository.kt, which keep their
- * own copy until the old app goes. Its actions are the old app's still. Colours by their names in ThemeColors.
+ * own copy until the old app goes. Its actions: Actions.kt (0.25.8). Colours by their names in ThemeColors.
  */
 
 /** How often the panel asks for its sessions (the game servers' states move on by themselves). */
@@ -537,12 +535,6 @@ fun pastRows(t: Texts, past: SessionEntry, now: Long, date: (Long) -> String): L
     s.deletionLabel to (deletion(t, past.deletesAt, past.keep, date) ?: s.notAutomatic),
   )
 }
-
-/**
- * The old app's panel at [page] (a session; `null`: its first page) on the site's page [site] (without its hash and
- * without the new app's `next/`): where changes are still made.
- */
-fun oldPanelUrl(site: String, page: String?): String = site + Route.Admin(page).hash
 
 /** The panel's requests under session [id]: `manage`, `manage/stream`, `people`, `files`, … */
 fun managePath(id: String, rest: String): String = "/api/sessions/${id.pathSegment()}/$rest"
