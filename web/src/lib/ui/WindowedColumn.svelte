@@ -3,8 +3,11 @@
   WindowedColumn). Of [rows] (a range route's, loaded around what is shown) only the rows near what is shown are
   drawn: the others count with their measured height, else the average one, so the scroll bar knows the whole list and
   doesn't jump; a row not loaded yet says *Loading…*. Rows that come in on top move the list down by as many, unless it
-  is on top (it follows the newest). [items]: a list the page has whole instead, drawn whole. [empty]: shown instead of
-  a list without rows. The keys (Page up and down, Home, End, arrows) move it once it has the focus.
+  is on top (it follows the newest). [items]: a list the page has whole instead, drawn whole; [windowed] (a long one: a
+  log, a sphere's steps): drawn as [rows] are, only near what is shown, its rows' heights kept by [key] (rows that come
+  in on top keep the ones shown where they are, unless it is on top). [empty]: shown instead of a list without rows.
+  The keys (Page up and down, Home, End, arrows) move it once it has the focus. [scrollToRow] shows a row on top (a
+  search's finding), [firstShown] says which row is.
 -->
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
@@ -15,6 +18,8 @@
   let {
     rows,
     items,
+    windowed = false,
+    key,
     maxHeight = 420,
     empty,
     row,
@@ -22,6 +27,10 @@
   }: {
     rows?: WindowedRows<T>;
     items?: T[];
+    /** [items] drawn only near what is shown. */
+    windowed?: boolean;
+    /** An item's key (its measured height stays with it); none: its place. */
+    key?: (item: T) => unknown;
     maxHeight?: number | null;
     empty?: Snippet;
     row: Snippet<[T, number]>;
@@ -41,14 +50,34 @@
 
   const total = $derived(rows ? (rows.total ?? 0) : (items?.length ?? 0));
   const known = $derived(rows ? rows.total !== null : true);
+  /** Drawn only near what is shown: the rows of a range route, or [items] so asked for. */
+  const windowing = $derived(rows !== undefined || (windowed && items !== undefined));
+
+  /** A windowed item's height by its key, and the measured ones' sum and count (the average for the others). */
+  const itemHeights = new Map<unknown, number>();
+  let measuredSum = 0;
+  let measuredCount = 0;
+  /** A windowed item's height before it is measured, before any is. */
+  const ITEM_ESTIMATE = 20;
+
+  function itemKey(index: number): unknown {
+    const item = items?.[index];
+    return key && item !== undefined ? key(item) : index;
+  }
+
+  function heightOf(index: number): number {
+    if (rows) return rows.list.height(index);
+    return itemHeights.get(itemKey(index)) ?? (measuredCount > 0 ? measuredSum / measuredCount : ITEM_ESTIMATE);
+  }
 
   // Where each row starts (and the end): measured heights, else the average
   const tops = $derived.by(() => {
-    if (!rows) return new Float64Array(0);
-    void rows.version;
+    if (!windowing) return new Float64Array(0);
+    if (rows) void rows.version;
+    else void items;
     void measures;
     const out = new Float64Array(total + 1);
-    for (let i = 0; i < total; i++) out[i + 1] = out[i]! + rows.list.height(i);
+    for (let i = 0; i < total; i++) out[i + 1] = out[i]! + heightOf(i);
     return out;
   });
 
@@ -65,17 +94,17 @@
   }
 
   // The rows shown: before the first layout, as many as a batch could show
-  const first = $derived(rows && total > 0 ? rowAt(scrollTop) : 0);
+  const first = $derived(windowing && total > 0 ? rowAt(scrollTop) : 0);
   const last = $derived.by(() => {
-    if (!rows || total === 0) return 0;
-    if (viewHeight === 0) return Math.min(total - 1, rows.list.batch - 1);
+    if (!windowing || total === 0) return 0;
+    if (viewHeight === 0) return Math.min(total - 1, (rows?.list.batch ?? 50) - 1);
     return rowAt(scrollTop + viewHeight);
   });
   const from = $derived(Math.max(0, first - OVERSCAN));
   const to = $derived(Math.min(total - 1, last + OVERSCAN));
   const drawn = $derived.by(() => {
-    if (!rows) return [];
-    void rows.version;
+    if (!windowing) return [];
+    if (rows) void rows.version;
     const out: number[] = [];
     for (let i = from; i <= to; i++) out.push(i);
     return out;
@@ -113,18 +142,59 @@
     };
   });
 
-  /** Keeps [index]'s drawn height. */
+  // Windowed items in on top (the first one shown before is further down now): where the list isn't on top, it moves
+  // down by their heights, so the rows shown stay where they were
+  let firstKey: unknown = undefined;
+  $effect(() => {
+    if (rows || !windowed || !items) return;
+    const list = items;
+    untrack(() => {
+      const before = firstKey;
+      firstKey = list.length > 0 ? itemKey(0) : undefined;
+      const box = viewport;
+      if (!key || before === undefined || !box || box.scrollTop <= 0) return;
+      let added = 0;
+      for (let i = 0; i < list.length && itemKey(i) !== before; i++) added += heightOf(i);
+      if (added > 0 && added < (tops[total] ?? 0)) box.scrollTop += added;
+    });
+  });
+
+  /** Keeps [index]'s drawn height (a windowed item's by its key). */
   function measure(index: number) {
     return (element: HTMLElement) => {
       const observer = new ResizeObserver(() => {
         const height = element.offsetHeight;
-        if (!rows || height <= 0 || rows.list.height(index) === height) return;
-        rows.list.measured(index, height);
+        if (height <= 0) return;
+        if (rows) {
+          if (rows.list.height(index) === height) return;
+          rows.list.measured(index, height);
+        } else {
+          const k = itemKey(index);
+          const had = itemHeights.get(k);
+          if (had === height) return;
+          if (had === undefined) measuredCount++;
+          measuredSum += height - (had ?? 0);
+          itemHeights.set(k, height);
+        }
         measures++;
       });
       observer.observe(element);
       return () => observer.disconnect();
     };
+  }
+
+  /** Shows row [index] on top (the list scrolled to it), [above] px of the rows before it still in sight. */
+  export function scrollToRow(index: number, above = 0) {
+    const box = viewport;
+    if (!box || !windowing || total === 0) return;
+    const at = Math.min(Math.max(0, index), total - 1);
+    box.scrollTop = Math.max(0, (tops[at] ?? 0) - above);
+    scrollTop = box.scrollTop;
+  }
+
+  /** The row on top of what is shown. */
+  export function firstShown(): number {
+    return first;
   }
 
   function scrolled() {
@@ -160,6 +230,14 @@
                 {@render row(item, index)}
               {/if}
             </div>
+          {/each}
+        </div>
+      </div>
+    {:else if items && windowed}
+      <div class="space" style:height="{tops[total] ?? 0}px">
+        <div class="window" style:transform="translateY({tops[from] ?? 0}px)">
+          {#each drawn as index (itemKey(index))}
+            <div class="row" role="listitem" {@attach measure(index)}>{@render row(items[index]!, index)}</div>
           {/each}
         </div>
       </div>

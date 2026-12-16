@@ -1,17 +1,26 @@
 <!--
   The logged-in page under the top card, by the route shared's Route reads from the hash (app/App.kt's TrackerApp):
   the sessions' page, *Your account*, an address's confirmation; an invitation's or a reset link opened while logged
-  in (what it needs is done logged out); a session the list doesn't have; a session's dashboard. Its spoiler log and
-  the panel aren't built here yet: they say so.
+  in (what it needs is done logged out); a session the list doesn't have; a session's dashboard, its spoiler log; the
+  Session-Management panel (read-only for now: changes are made in the old one).
 -->
 <script lang="ts">
   import ConfirmEmail from '#lib/account/ConfirmEmail.svelte';
   import Settings from '#lib/account/Settings.svelte';
   import Dashboard from '#lib/dashboard/Dashboard.svelte';
   import { t } from '#lib/i18n.svelte.ts';
-  import { dashboardHash, knownSession, toSessions } from '#lib/shared.ts';
+  import ManagePage from '#lib/manage/ManagePage.svelte';
+  import {
+    dashboardHash,
+    knownSession,
+    panelHash,
+    panelSpoilerHash,
+    spoilerBack,
+    toSessions,
+  } from '#lib/shared.ts';
+  import { giveConsent } from '#lib/spoiler/spoiler.svelte.ts';
+  import SpoilerPage from '#lib/spoiler/SpoilerPage.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
-  import Building from './Building.svelte';
   import { frame } from './frame.ts';
   import Home from './Home.svelte';
   import { go, route } from './nav.svelte.ts';
@@ -24,6 +33,15 @@
 
   function home() {
     go('#/');
+  }
+
+  /**
+   * Whether session [id] runs, for its spoiler log's warning: `null` while the sessions load; one the list doesn't
+   * have counts as running (it asks first).
+   */
+  function running(id: string): boolean | null {
+    if (!sessions) return null;
+    return sessions.find((s) => s.id === id)?.running ?? true;
   }
 </script>
 
@@ -55,8 +73,26 @@
     {:else if sessions && r.id}
       <Dashboard id={r.id} />
     {/if}
-  {:else if r.kind === 'spoiler' || r.kind === 'manage'}
-    <Building />
+  {:else if r.kind === 'spoiler' && r.id}
+    {@const id = r.id}
+    {@const fromAdmin = r.fromAdmin}
+    {#key id}
+      <SpoilerPage app={f.app} {id} running={running(id)} onback={() => go(spoilerBack(id, fromAdmin))} />
+    {/key}
+  {:else if r.kind === 'manage'}
+    <ManagePage
+      app={f.app}
+      administrator={me.administrator}
+      picked={r.id ?? null}
+      onpage={(id) => go(panelHash(id))}
+      onspoiler={(id, confirmed) => {
+        // Asked (a running session) and answered: the spoiler page doesn't ask again in this tab
+        if (confirmed) giveConsent(id);
+        go(panelSpoilerHash(id));
+      }}
+      ondashboard={(id) => go(dashboardHash(id))}
+      onback={() => go(f.selected ? dashboardHash(f.selected) : '#/')}
+    />
   {:else if sessions}
     <Home {sessions} onopen={(id) => go(dashboardHash(id))} />
   {/if}

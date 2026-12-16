@@ -55,10 +55,12 @@
     transform: none;
   }
 
+  /* Its parts 10 px apart, as the old row's */
   .content {
     display: flex;
     flex: 1;
     align-items: center;
+    gap: 10px;
     min-width: 0;
   }
 </style>

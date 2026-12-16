@@ -1,0 +1,45 @@
+{
+  "general": [
+    {
+      "name": "Race",
+      "value": "No"
+    },
+    {
+      "name": "Plando",
+      "value": ""
+    }
+  ],
+  "slots": [
+    {
+      "number": 1,
+      "name": "Alice",
+      "game": "Hollow Knight",
+      "options": [
+        {
+          "name": "Goal",
+          "value": "Any"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "name": "Bob",
+      "game": "Super Metroid",
+      "options": [
+        {
+          "name": "Goal",
+          "value": "Mother Brain"
+        }
+      ]
+    }
+  ],
+  "sections": [
+    {
+      "title": "Shop prices (Alice)",
+      "lines": [
+        "Sly: 120 Geo",
+        "Salubra: 400 Geo"
+      ]
+    }
+  ]
+}

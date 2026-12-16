@@ -1,0 +1,217 @@
+<!--
+  The Session-Management panel, read-only for now (manage/Admin.kt's AdminView; the user's choice of 2026-12-16): a
+  line saying changes are still made in the old panel, with a link to it at the same page; the sessions the user
+  manages (an Administrator: every one), asked for every 15 s. In a frame on top the running session picked in the
+  switch ([picked], from the route; else the newest running one): its state with its game server, people, slots, the
+  sections that ask by themselves (the spoiler log's run, the logic, the Minecraft servers), its files and the logs;
+  for a session the user only supports, support's view. Below the frame the finished ones (not the ones the user only
+  supports). [onpage] goes to another session, [onspoiler] to a spoiler log (`true`: its question answered here),
+  [ondashboard] to a dashboard, [onback] back.
+-->
+<script lang="ts">
+  import { untrack } from 'svelte';
+  import type { Requester } from '#lib/app/call.ts';
+  import { t } from '#lib/i18n.svelte.ts';
+  import { managePage } from '#lib/shared.ts';
+  import IconButton from '#lib/ui/IconButton.svelte';
+  import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
+  import { browserPanelDeps, ManageCache, ManageOverview, type PanelDeps } from './manage.svelte.ts';
+  import OldPanelNote from './OldPanelNote.svelte';
+  import PastSessions from './PastSessions.svelte';
+  import SelectedSession from './SelectedSession.svelte';
+  import SupportedSession from './SupportedSession.svelte';
+
+  /** The panel's headings (the session's), a little bigger than the sections' below them (ADMIN_HEADING). */
+  const HEADING = 20;
+  /** How often the times are counted again (the uptime, the person's panel). */
+  const TICK_MS = 30_000;
+
+  let {
+    app,
+    administrator,
+    picked,
+    onpage,
+    onspoiler,
+    ondashboard,
+    onback,
+    deps = browserPanelDeps,
+  }: {
+    app: Requester;
+    administrator: boolean;
+    picked: string | null;
+    onpage: (id: string) => void;
+    onspoiler: (id: string, confirmed: boolean) => void;
+    ondashboard: (id: string) => void;
+    onback: () => void;
+    deps?: PanelDeps;
+  } = $props();
+
+  const cache = untrack(() => new ManageCache(app, deps));
+  const overview = untrack(
+    () =>
+      new ManageOverview(app, deps, (loaded) => {
+        // What a Session-Manager sees of a session ahead; support gets its own (the session's page loads it)
+        const running = Array.from(loaded.running);
+        const managed = running.filter((id) => !loaded.entry(t(), id, administrator)?.supportOnly);
+        cache.prefetch(managed, running);
+      }),
+  );
+  let now = $state(Date.now());
+
+  $effect(() => {
+    overview.start();
+    const timer = setInterval(() => (now = Date.now()), TICK_MS);
+    return () => {
+      overview.stop();
+      cache.stop();
+      clearInterval(timer);
+    };
+  });
+
+  const loaded = $derived(overview.overview);
+  // A deleted (or finished) session's page goes to the newest running one; with none running, to none
+  const page = $derived(managePage(picked, loaded) ?? null);
+  // The picked session's game server as its stream has it, above (the switch, the state's lines) as in its block
+  const server = $derived(page ? cache.repository(page).state : null);
+  const shown = $derived(loaded?.withServer(page, server) ?? null);
+  const entry = $derived(page && shown ? (shown.entry(t(), page, administrator) ?? null) : null);
+  // Support's view and the manager's sections only for looks: the tracker keeps `…/manage` to the managers
+  const supportOnly = $derived(entry?.supportOnly ?? false);
+  const options = $derived(
+    shown ? Array.from(shown.options(t())).map((o) => ({ value: o.value, label: o.label, detail: o.detail })) : [],
+  );
+  const past = $derived(shown ? Array.from(shown.past(t(), administrator)) : []);
+</script>
+
+<div class="manage" data-testid="manage">
+  <div class="head">
+    <IconButton icon="BACK" label={t().dialogs.back} onclick={onback} testid="manage-back" />
+    <h1 class="title heading" data-testid="manage-title">
+      {administrator ? t().panel.titleAdministrator : t().panel.title}
+    </h1>
+  </div>
+  <OldPanelNote {page} />
+  {#if overview.problem}<p class="problem" data-testid="manage-problem">{overview.problem}</p>{/if}
+  <div class="frame" data-testid="manage-frame">
+    <div class="switch" style:--heading="{HEADING}px">
+      <h2 class="switch-title heading">{t().dashboard.session}</h2>
+      {#if loaded && loaded.noneRunning}
+        <span class="none heading" data-testid="none-running">{t().sessionAdmin.noneRunning}</span>
+      {:else}
+        <span class="picker">
+          <SearchableSelect
+            {options}
+            selected={page ?? ''}
+            onselect={(id) => {
+              if (id) onpage(id);
+            }}
+            label={t().dashboard.session}
+            placeholder={t().sessionAdmin.pickOne}
+            heading={HEADING}
+            testid="manage-switch"
+          />
+        </span>
+      {/if}
+    </div>
+    {#if page === null}
+      {#if loaded}<p class="muted">{t().sessionAdmin.nothingRunning}</p>{/if}
+    {:else}
+      {@const id = page}
+      {#key `${id} ${supportOnly}`}
+        {#if supportOnly && entry}
+          <SupportedSession {app} {entry} ondashboard={() => ondashboard(id)} {deps} />
+        {:else}
+          <SelectedSession
+            {app}
+            {id}
+            {administrator}
+            {entry}
+            overview={shown}
+            {cache}
+            {now}
+            onspoiler={(confirmed) => onspoiler(id, confirmed)}
+            ondashboard={() => ondashboard(id)}
+            {deps}
+          />
+        {/if}
+      {/key}
+    {/if}
+  </div>
+  <PastSessions sessions={past} {now} onspoiler={(id) => onspoiler(id, false)} />
+</div>
+
+<style>
+  .manage {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .title {
+    font-size: calc(20px * var(--font-heading-scale));
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  /* The session's space: framed and tinted, apart from what concerns every session below it */
+  .frame {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
+    border-radius: var(--r-20);
+    background-color: color-mix(in srgb, var(--c-accent) 5%, transparent);
+  }
+
+  .switch {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .switch-title {
+    flex: none;
+    font-size: calc(var(--heading) * var(--font-heading-scale));
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .none {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    padding-left: 8px;
+    color: var(--c-muted);
+    font-size: calc(var(--heading) * var(--font-heading-scale));
+    font-weight: 700;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .picker {
+    display: flex;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .muted {
+    color: var(--c-muted);
+    font-size: calc(13px * var(--font-text-scale));
+  }
+
+  .problem {
+    color: var(--c-trap);
+    font-size: calc(12.5px * var(--font-text-scale));
+  }
+</style>

@@ -3,7 +3,8 @@
   in the panel): who watches the session with them, adding watchers (by name, or a new address: an invitation) and
   taking them away (after a question), and the session's share link: on (since when, by whom) or off, a new one
   (shown here once, to copy; the old one stops working), turning it off (after a question). Whoever has the link
-  sees the session's dashboard without a login: no passwords, no spoiler. Its state: watchers.svelte.ts.
+  sees the session's dashboard without a login: no passwords, no spoiler. Its state: watchers.svelte.ts. [readonly]
+  (the new panel, which changes nothing yet): who watches and the link's state, without adding, taking away or a link.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -32,7 +33,7 @@
   /** The old app's field height (manage/Fields.kt's FIELD_HEIGHT). */
   const FIELD_HEIGHT = 34;
 
-  let { app, id }: { app: Requester; id: string } = $props();
+  let { app, id, readonly = false }: { app: Requester; id: string; readonly?: boolean } = $props();
 
   // One for the card: another session's is another card ({#key} around it)
   const card = untrack(() => new WatchersState(app, id));
@@ -89,42 +90,44 @@
 
 <Section title={p.watchers} subtitle={watchersSubtitle(t(), card.watchers)} actions={tip}>
   <div class="card watchers" data-testid="watchers">
-    <div class="adding">
-      <SearchableSelect
-        {options}
-        selected={user ?? ''}
-        onselect={(value) => {
-          user = value;
-          email = '';
-        }}
-        label={p.someone}
-        placeholder={options.length === 0 ? p.nobodyLeft : p.someone}
-        width={200}
-        minHeight={FIELD_HEIGHT}
-        testid="watcher-pick"
-      />
-      <span class="muted">{p.or}</span>
-      <div class="address" data-testid="watcher-address">
-        <TextField
-          bind:value={email}
-          oninput={() => {
-            user = null;
-            said = null;
+    {#if !readonly}
+      <div class="adding">
+        <SearchableSelect
+          {options}
+          selected={user ?? ''}
+          onselect={(value) => {
+            user = value;
+            email = '';
           }}
-          placeholder={p.newAddress}
-          label={p.newAddress}
-          type="email"
+          label={p.someone}
+          placeholder={options.length === 0 ? p.nobodyLeft : p.someone}
+          width={200}
           minHeight={FIELD_HEIGHT}
-          onsubmit={() => void addWatcher()}
+          testid="watcher-pick"
         />
-      </div>
-      <span class="with-tip">
-        <span data-testid="watcher-add">
-          <Button enabled={add.ready} onclick={() => void addWatcher()}>{add.label}</Button>
+        <span class="muted">{p.or}</span>
+        <div class="address" data-testid="watcher-address">
+          <TextField
+            bind:value={email}
+            oninput={() => {
+              user = null;
+              said = null;
+            }}
+            placeholder={p.newAddress}
+            label={p.newAddress}
+            type="email"
+            minHeight={FIELD_HEIGHT}
+            onsubmit={() => void addWatcher()}
+          />
+        </div>
+        <span class="with-tip">
+          <span data-testid="watcher-add">
+            <Button enabled={add.ready} onclick={() => void addWatcher()}>{add.label}</Button>
+          </span>
+          <InfoTip text={p.inviteTip} />
         </span>
-        <InfoTip text={p.inviteTip} />
-      </span>
-    </div>
+      </div>
+    {/if}
     {#if said}
       <p class="said" class:ok={said[0]} data-testid="watcher-said">{said[1]}</p>
     {/if}
@@ -142,7 +145,9 @@
           </div>
           {#if row.slots}<p class="slots">{row.slots}</p>{/if}
         </div>
-        {#if confirmRemove === row.id}
+        {#if readonly}
+          <!-- Taken away in the old panel -->
+        {:else if confirmRemove === row.id}
           <span class="question">{row.takeAway}</span>
           <span data-testid="watcher-remove-yes">
             <Button
@@ -169,30 +174,32 @@
         <span class="share-title">{p.shareLink}</span>
         <InfoTip text={p.shareLinkTip} />
         <span class="share-line" data-testid="share-line">{shareLine}</span>
-        <span data-testid="share-make">
-          <Button enabled={!card.linking.busy} onclick={() => void card.makeLink(page())}>
-            {on ? p.newLink : p.makeLink}
-          </Button>
-        </span>
-        {#if on}
-          {#if confirmOff}
-            <span data-testid="share-off-yes">
-              <Button
-                danger
-                enabled={!card.linking.busy}
-                onclick={() => {
-                  confirmOff = false;
-                  void card.turnOff();
-                }}
-              >
-                {p.yesOff}
-              </Button>
-            </span>
-            <Button onclick={() => (confirmOff = false)}>{t().common.cancel}</Button>
-          {:else}
-            <span data-testid="share-off">
-              <Button danger onclick={() => (confirmOff = true)}>{p.turnOff}</Button>
-            </span>
+        {#if !readonly}
+          <span data-testid="share-make">
+            <Button enabled={!card.linking.busy} onclick={() => void card.makeLink(page())}>
+              {on ? p.newLink : p.makeLink}
+            </Button>
+          </span>
+          {#if on}
+            {#if confirmOff}
+              <span data-testid="share-off-yes">
+                <Button
+                  danger
+                  enabled={!card.linking.busy}
+                  onclick={() => {
+                    confirmOff = false;
+                    void card.turnOff();
+                  }}
+                >
+                  {p.yesOff}
+                </Button>
+              </span>
+              <Button onclick={() => (confirmOff = false)}>{t().common.cancel}</Button>
+            {:else}
+              <span data-testid="share-off">
+                <Button danger onclick={() => (confirmOff = true)}>{p.turnOff}</Button>
+              </span>
+            {/if}
           {/if}
         {/if}
       </div>

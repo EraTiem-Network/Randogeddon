@@ -1,0 +1,67 @@
+{
+  "session": {
+    "id": "Testrun",
+    "seedName": "12345678901234567890",
+    "apVersion": "0.6.4",
+    "createdAt": 1765713600000,
+    "options": {
+      "pointHints": true,
+      "autoHints": false,
+      "hintCost": 10,
+      "releaseMode": "auto"
+    },
+    "worlds": [
+      {
+        "name": "Alice",
+        "users": [
+          "Alice"
+        ],
+        "userIds": [
+          "u-alice"
+        ]
+      },
+      {
+        "name": "Alice-2",
+        "users": [
+          "Alice"
+        ],
+        "userIds": [
+          "u-alice"
+        ]
+      },
+      {
+        "name": "Bob",
+        "users": [
+          "Bob",
+          "erin@example.org"
+        ],
+        "userIds": [
+          "u-bob",
+          "u-erin"
+        ]
+      },
+      {
+        "name": "Testplayer",
+        "open": true,
+        "hosted": true
+      }
+    ],
+    "percent": 30.0,
+    "checked": 60,
+    "total": 200
+  },
+  "people": [
+    {
+      "id": "u-alice",
+      "name": "Alice"
+    },
+    {
+      "id": "u-bob",
+      "name": "Bob"
+    },
+    {
+      "id": "u-erin",
+      "email": "erin@example.org"
+    }
+  ]
+}

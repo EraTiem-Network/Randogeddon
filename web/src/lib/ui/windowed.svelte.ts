@@ -77,3 +77,9 @@ export class WindowedRows<T> {
     this.version = this.list.version;
   }
 }
+
+/** What a WindowedColumn shown lets its owner do (bind:this): show a row on top, say which row is. */
+export interface ScrollingList {
+  scrollToRow(index: number, above?: number): void;
+  firstShown(): number;
+}

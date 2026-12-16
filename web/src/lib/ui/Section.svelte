@@ -48,9 +48,11 @@
     min-height: var(--field-h);
   }
 
-  /* The whole title or nothing: the actions wrap below it rather than squeezing it */
+  /* The whole title or nothing: the actions wrap below it rather than squeezing it. Only the title counts (the
+     subtitle takes no room of its own, Surfaces.kt measures the title alone): the titles take what the actions
+     leave, and a long subtitle ends in "…" there instead of widening the page */
   .titles {
-    flex: 0 1 auto;
+    flex: 1 1 auto;
     min-width: min(100%, max-content);
   }
 
@@ -64,6 +66,8 @@
   }
 
   .subtitle {
+    width: 0;
+    min-width: 100%;
     color: var(--c-muted);
     font-size: calc(12px * var(--font-text-scale));
     line-height: 1.4;

@@ -1,0 +1,121 @@
+{
+  "sessions": [
+    {
+      "id": "Testrun",
+      "seedName": "12345678901234567890",
+      "title": "Thursday Testrun",
+      "status": "live",
+      "createdAt": 1765713600000,
+      "players": [
+        "Alice",
+        "Bob",
+        "Testplayer"
+      ],
+      "mySlots": [
+        "Alice",
+        "Alice-2"
+      ],
+      "myRole": "manager",
+      "slots": 4,
+      "percent": 30.0,
+      "checked": 60,
+      "total": 200,
+      "goals": 0,
+      "online": 1,
+      "server": {
+        "status": "running",
+        "seed": "AP_12345678901234567890.zip",
+        "since": 1765800000000
+      }
+    },
+    {
+      "id": "Morningrun",
+      "seedName": "56789012345678901234",
+      "title": "Morning Run",
+      "status": "live",
+      "createdAt": 1765720800000,
+      "players": [
+        "Bob",
+        "Testplayer"
+      ],
+      "myRole": "manager",
+      "slots": 2,
+      "percent": 5.0,
+      "checked": 5,
+      "total": 100,
+      "goals": 0,
+      "server": {
+        "status": "idle",
+        "seed": "AP_56789012345678901234.zip"
+      }
+    },
+    {
+      "id": "Helprun",
+      "seedName": "67890123456789012345",
+      "title": "Help Run",
+      "status": "live",
+      "createdAt": 1765720800000,
+      "players": [
+        "Bob",
+        "Carol"
+      ],
+      "myRole": "support",
+      "slots": 2,
+      "percent": 40.0,
+      "checked": 40,
+      "total": 100,
+      "goals": 0,
+      "online": 1,
+      "server": {
+        "status": "running",
+        "seed": "AP_67890123456789012345.zip",
+        "since": 1765790000000
+      }
+    },
+    {
+      "id": "Lastweekrun",
+      "seedName": "78901234567890123456",
+      "title": "Last Week Run",
+      "status": "paused",
+      "createdAt": 1765108800000,
+      "finishedAt": 1765195200000,
+      "finishedBy": "Alice",
+      "players": [
+        "Alice",
+        "Bob"
+      ],
+      "myRole": "manager",
+      "slots": 2,
+      "percent": 64.0,
+      "checked": 64,
+      "total": 100,
+      "goals": 1,
+      "reopenUntil": 1893456000000,
+      "keep": true
+    },
+    {
+      "id": "Fridayrun",
+      "seedName": "45678901234567890123",
+      "title": "Friday Run",
+      "status": "ended",
+      "createdAt": 1765108800000,
+      "finishedAt": 1765195200000,
+      "players": [
+        "Alice",
+        "Testplayer"
+      ],
+      "mySlots": [
+        "Alice"
+      ],
+      "myRole": "manager",
+      "slots": 2,
+      "percent": 100.0,
+      "checked": 150,
+      "total": 150,
+      "goals": 2,
+      "deletesAt": 1767787200000
+    }
+  ],
+  "capacity": 4,
+  "inUse": 2
+}

@@ -5,7 +5,10 @@
 // [FakeServer.release] let it; [FakeServer.drops] streams first end without a state), the games' icons (one, a
 // made-up SVG), the session's watchers and its share link (kept as they are changed), a slot's pack map and the
 // pack's logic ([FakeServer.packs], [FakeServer.packLogic]; the maps' pictures and the item sheet small made-up PNGs
-// made from bytes here). Made-up people only (Alice, Bob, Carol, Dave, Erin, Testplayer).
+// made from bytes here), a session's spoiler log (its outline, settings, lines by ranges, search, lists filtered by
+// slot and search) and the Session-Management panel (the sessions, a session's view, its game server's stream
+// ([FakeServer.serverState], [FakeServer.serverLog]), people, the spoiler log's run, the logic, the Minecraft servers
+// and their logs). Made-up people only (Alice, Bob, Carol, Dave, Erin, Testplayer).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
@@ -157,6 +160,15 @@ export class FakeServer {
   watchers: Person[] = (JSON.parse(fixture('watchers.json')) as { people: Person[] }).people;
   watcherChoices = fixture('watcher-choices.json');
   share = fixture('share-on.json');
+  /** The panel's sessions (`GET /api/manage`), a session's view and people as its Session-Managers see them. */
+  manage = fixture('manage.json');
+  manageSession = fixture('manage-session.json');
+  managePeople = fixture('manage-people.json');
+  /** What a session's game server stream sends: its state, then its log. */
+  serverState = fixture('server-state.json');
+  serverLog = fixture('server-log.json');
+  /** The spoiler log's outline (`GET …/spoiler`). */
+  spoiler = fixture('spoiler.json');
   calls: Call[] = [];
   private handlers = new Map<string, Handler>();
 
@@ -199,6 +211,17 @@ export class FakeServer {
         status: 200,
         headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' },
         body: sent,
+      });
+      return;
+    }
+    // The panel's stream of a session's game server: its state and its log, then it ends (asked again a minute later)
+    if (this.loggedIn && method === 'GET' && /^\/api\/sessions\/[^/]+\/manage\/stream$/.test(path)) {
+      const state = JSON.stringify(JSON.parse(this.serverState));
+      const log = JSON.stringify(JSON.parse(this.serverLog));
+      await route.fulfill({
+        status: 200,
+        headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store' },
+        body: `retry: 60000\n\nevent: state\ndata: ${state}\n\nevent: log\ndata: ${log}\n\n`,
       });
       return;
     }
@@ -269,6 +292,8 @@ export class FakeServer {
         return json(fixture('bridge-key.json'));
       case 'GET /api/gameicons':
         return json(this.gameIcons);
+      case 'GET /api/manage':
+        return json(this.manage);
     }
     const people = /^\/api\/sessions\/[^/]+\/(watchers|share)(?:\/(.+))?$/.exec(path);
     if (people) return this.watching(method, people[1]!, people[2], body);
@@ -280,6 +305,8 @@ export class FakeServer {
       if (rest === '/connection') return json(fixture('connection.json'));
       if (rest === '/files') return json(fixture('files.json'));
       if (rest === '/events') return json(fixture('events.json'));
+      const panel = manageAnswer(this, rest, this.query);
+      if (panel) return panel;
       const slot = /^\/player\/(\d+)(\/.*)?$/.exec(rest);
       if (slot) {
         if (slot[2] === '/checks') return json(fixture(`checks-${list === 'missing' ? 'missing' : 'available'}.json`));
@@ -295,6 +322,75 @@ export class FakeServer {
     if (method === 'PUT' || method === 'DELETE' || key === 'POST /api/account/email') return { status: 204 };
     return { status: 404, body: JSON.stringify({ message: 'Not found.' }) };
   }
+}
+
+/** Of [lines] (a polled log's answer) the ones after `since` (all of them when it is behind). */
+function since(lines: string, query: URLSearchParams): string {
+  const log = JSON.parse(lines) as { lines: { n: number }[]; last: number };
+  const after = Number(query.get('since') ?? '0');
+  if (after > log.last) return lines;
+  return JSON.stringify({ ...log, lines: log.lines.filter((line) => line.n > after) });
+}
+
+/** The rows of a spoiler list ([key] `placements` or `paths`) narrowed to the query's slot and search, a range. */
+function spoilerList(file: string, key: string, query: URLSearchParams): string {
+  const all = (JSON.parse(fixture(file)) as Record<string, Record<string, unknown>[]>)[key]!;
+  const slot = query.get('slot');
+  const q = query.get('q')?.toLowerCase() ?? '';
+  const rows = all.filter((row) => {
+    const values = Object.values(row).flat().map((value) => String(value));
+    const bySlot = slot === null || [row.slot, row.finder, row.receiver].includes(slot);
+    return bySlot && (q === '' || values.some((value) => value.toLowerCase().includes(q)));
+  });
+  const from = Number(query.get('from') ?? '0');
+  const count = Number(query.get('count') ?? '50');
+  return JSON.stringify({ total: rows.length, from, [key]: rows.slice(from, from + count) });
+}
+
+/** A session's spoiler log's and its panel's `GET`s ([rest]: what follows the session's path); `null`: neither. */
+function manageAnswer(server: FakeServer, rest: string, query: URLSearchParams): Answer | null {
+  const json = (text: string): Answer => ({ status: 200, body: text });
+  switch (rest) {
+    case '/spoiler':
+      return json(server.spoiler);
+    case '/spoiler/settings':
+      return json(fixture('spoiler-settings.json'));
+    case '/spoiler/log': {
+      const all = JSON.parse(fixture('spoiler-lines.json')) as { total: number; lines: string[] };
+      const from = Number(query.get('from') ?? '0');
+      const lines = all.lines.slice(from, from + Number(query.get('count') ?? '200'));
+      return json(JSON.stringify({ total: all.total, from, lines }));
+    }
+    case '/spoiler/search':
+      return json(
+        /moon/i.test(query.get('q') ?? '')
+          ? fixture('spoiler-findings.json')
+          : JSON.stringify({ lines: [], more: false }),
+      );
+    case '/spoiler/placements':
+      return json(spoilerList('spoiler-placements.json', 'placements', query));
+    case '/spoiler/paths':
+      return json(spoilerList('spoiler-paths.json', 'paths', query));
+    case '/manage':
+      return json(server.manageSession);
+    case '/people':
+      return json(server.managePeople);
+    case '/manage/spoiler-run':
+    case '/support/spoiler-run':
+      return json(fixture('spoiler-run.json'));
+    case '/manage/spoiler-run/log':
+    case '/support/spoiler-run/log':
+      return json(since(fixture('spoiler-run-log.json'), query));
+    case '/manage/logic':
+      return json(fixture('logic.json'));
+    case '/manage/logic/log':
+      return json(since(fixture('logic-log.json'), query));
+    case '/manage/minecraft':
+      return json(fixture('minecraft.json'));
+    case '/manage/minecraft/log':
+      return json(fixture('minecraft-log.json'));
+  }
+  return null;
 }
 
 /** The watchers' and the share link's requests ([part] `watchers` or `share`, [rest] what follows it). */
