@@ -1,5 +1,6 @@
 // The kit page (#/kit) in a real browser: it loads without an error, and the theme and the mode it picks change the
-// page's colours and hold after a reload, kept as the old app keeps them (ap-theme).
+// page's colours and hold after a reload, kept as the old app keeps them (ap-theme). A question takes the focus (Enter
+// says yes, Escape cancels) in front of a check that shows what is saved; the player picker picks and invites.
 import { expect, test, type Page } from '@playwright/test';
 
 /** Every console error and uncaught error of [page] from now on. */
@@ -31,6 +32,44 @@ test('a closed popup (a list, a tip) takes no room and shows nothing', async ({ 
   const popups = page.locator('[popover].popup');
   expect(await popups.count()).toBeGreaterThan(0);
   for (const popup of await popups.all()) await expect(popup).toBeHidden();
+});
+
+test('a question answers to Enter and Escape; a controlled check shows what is saved', async ({ page }) => {
+  const errors = problems(page);
+  await page.goto('./#/kit');
+  const check = page.getByRole('checkbox', { name: 'Check controlled (asks first)' });
+  await page.getByText('Check controlled (asks first)').click();
+  await expect(page.getByTestId('kit-confirm')).toBeFocused();
+  await expect(check).not.toBeChecked();
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('kit-confirm-answer')).toHaveText('Cancelled');
+  await expect(check).not.toBeChecked();
+  await page.getByText('Check controlled (asks first)').click();
+  await page.keyboard.press('Enter');
+  await expect(page.getByTestId('kit-confirm-answer')).toHaveText('Switched');
+  await expect(check).toBeChecked();
+  expect(errors).toEqual([]);
+});
+
+test('the player picker picks an account, invites an address, and its chips take them off', async ({ page }) => {
+  const errors = problems(page);
+  await page.goto('./#/kit');
+  const picker = page.getByTestId('kit-picker');
+  await expect(picker).toHaveText('Add a player…');
+  await picker.click();
+  await page.locator('[popover]:popover-open').getByRole('textbox').fill('bo');
+  await page.getByRole('option', { name: 'Bob' }).click();
+  await expect(page.getByTestId('user-chip')).toHaveText(['Bob']);
+  await expect(picker).toHaveText('Add another…');
+  await picker.click();
+  await page.locator('[popover]:popover-open').getByRole('textbox').fill('nobody');
+  await expect(page.getByText('No account matches')).toBeVisible();
+  await page.locator('[popover]:popover-open').getByRole('textbox').fill('new@example.org');
+  await page.getByRole('button', { name: 'Invite new@example.org' }).click();
+  await expect(page.getByTestId('user-chip')).toHaveText(['Bob', 'new@example.org (invited)']);
+  await page.getByRole('button', { name: 'Remove Bob' }).click();
+  await expect(page.getByTestId('user-chip')).toHaveText(['new@example.org (invited)']);
+  expect(errors).toEqual([]);
 });
 
 test('the first page is the login without one', async ({ page }) => {

@@ -1,14 +1,19 @@
 <!--
-  One session's sections for its Session-Managers (manage/Admin.kt's SelectedSession), read-only: its state with its
+  One session's sections for its Session-Managers (manage/Admin.kt's SelectedSession): its state and actions with its
   game server (over its stream while it is shown; its state and log kept in the panel's cache for a switch back), its
-  people and slots, the sections that ask by themselves, its files, and every section's log in one place as tabs.
-  One per session ({#key} around it).
+  people and slots, the sections that ask by themselves, its files, the cheats and what blocks a check (while it
+  runs), its game server's console, and every section's log in one place as tabs. After one of its actions its view is
+  asked for again and the panel's list ([onchanged]). One per session ({#key} around it).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Requester } from '#lib/app/call.ts';
   import { t } from '#lib/i18n.svelte.ts';
   import { overviewServer, type AdminOverviewJs, type ManageEntryJs } from '#lib/shared.ts';
+  import { SessionActions } from './actions.svelte.ts';
+  import BlockedSection from './blocked/BlockedSection.svelte';
+  import CheatSection from './cheats/CheatSection.svelte';
+  import ConsoleSection from './ConsoleSection.svelte';
   import LogicSection from './LogicSection.svelte';
   import LogSection from './LogSection.svelte';
   import { PanelLogs, type ManageCache, type PanelDeps } from './manage.svelte.ts';
@@ -29,6 +34,7 @@
     now,
     onspoiler,
     ondashboard,
+    onchanged,
     deps,
   }: {
     app: Requester;
@@ -42,6 +48,8 @@
     now: number;
     onspoiler: (confirmed: boolean) => void;
     ondashboard: () => void;
+    /** One of its actions went (or not): the panel's list is asked for again. */
+    onchanged: () => void;
     deps?: PanelDeps;
   } = $props();
 
@@ -49,10 +57,16 @@
   const logs = new PanelLogs();
   let problem = $state<string | null>(null);
 
+  function loadView() {
+    return cache.loadView(id).then((answer) => (problem = answer));
+  }
+
+  const actions = untrack(() => new SessionActions(app, id, loadView, () => onchanged()));
+
   $effect(() => {
     repository.start();
     // The view: the one loaded last at once, loaded again behind
-    void cache.loadView(id).then((answer) => (problem = answer));
+    void loadView();
     return () => repository.stop();
   });
 
@@ -60,6 +74,8 @@
 </script>
 
 <SessionState
+  {actions}
+  {administrator}
   {view}
   {problem}
   lines={overview ? Array.from(overview.stateLines(t(), id)) : []}
@@ -72,9 +88,19 @@
   {ondashboard}
 />
 <PeopleSection {app} {id} {now} />
-<SlotsSection {view} />
+<SlotsSection {app} {id} {view} onsaved={() => void loadView()} />
 <SpoilerRunSection {app} {id} base="manage" {logs} {deps} />
 <LogicSection {app} {id} {administrator} {logs} {deps} />
 <MinecraftSection {app} {id} {administrator} {logs} {deps} />
 <PatchFilesSection {app} {id} />
+<CheatSection
+  {app}
+  {id}
+  server={repository.state ?? overviewServer(overview, id) ?? null}
+  {cache}
+  playthrough={entry?.spoilerReady !== false}
+  {deps}
+/>
+{#if entry ? !entry.finished : true}<BlockedSection {app} {id} {deps} />{/if}
+<ConsoleSection {actions} />
 <LogSection log={repository.log} {logs} />

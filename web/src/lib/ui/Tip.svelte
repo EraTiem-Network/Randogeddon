@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
-  import { onLayoutChange, placePopup } from './popup.ts';
+  import { onLayoutChange, placePopup, showPopup } from './popup.ts';
 
   let { text, wide = false, children }: { text: string; wide?: boolean; children: Snippet } = $props();
 
@@ -100,7 +100,7 @@
       if (tip.matches(':popover-open')) tip.hidePopover();
       return;
     }
-    if (!tip.matches(':popover-open')) tip.showPopover();
+    showPopup(tip, () => open);
     const at = anchor;
     const popup = tip;
     placePopup(at, popup, 6);

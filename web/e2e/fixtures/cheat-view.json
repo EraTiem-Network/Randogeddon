@@ -1,0 +1,41 @@
+{
+  "slots": [
+    "Alice",
+    "Alice-2",
+    "Bob"
+  ],
+  "done": false,
+  "cheatHints": true,
+  "available": true,
+  "log": [
+    {
+      "ts": 1765800000000,
+      "admin": "Alice",
+      "action": "item",
+      "slot": "Bob",
+      "value": "Morph Ball"
+    },
+    {
+      "ts": 1765799000000,
+      "admin": "Bob",
+      "action": "location",
+      "slot": "Alice",
+      "count": 5,
+      "values": [
+        "Crossroads Map",
+        "Greenpath Map",
+        "Fungal Map",
+        "City Map",
+        "Mantis Village"
+      ]
+    }
+  ],
+  "locked": [
+    {
+      "slot": "Testplayer",
+      "key": "Testplayer's Key",
+      "keyLocation": "King's Pass",
+      "keyWorld": "Alice"
+    }
+  ]
+}

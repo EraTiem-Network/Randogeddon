@@ -1,0 +1,39 @@
+{
+  "slot": 1,
+  "slotName": "Alice",
+  "game": "Hollow Knight",
+  "placed": 1,
+  "need": {
+    "item": "Monarch Wings",
+    "flags": 1,
+    "playerName": "Alice",
+    "copies": 1,
+    "at": [
+      {
+        "slot": 2,
+        "slotName": "Alice-2",
+        "game": "A Link to the Past",
+        "location": "Link's House",
+        "state": "BLOCKED",
+        "by": "ANY",
+        "needs": [
+          {
+            "item": "Lamp",
+            "flags": 1,
+            "playerName": "Alice-2",
+            "copies": 1,
+            "at": [
+              {
+                "slot": 3,
+                "slotName": "Bob",
+                "game": "Super Metroid",
+                "location": "Brinstar Reserve",
+                "state": "REACHABLE"
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}

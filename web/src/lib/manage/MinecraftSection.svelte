@@ -1,7 +1,9 @@
 <!--
   The session's hosted Minecraft servers (manage/MinecraftSection.kt): each slot's server, how it runs (an arc while it
   starts, a dot else) and who plays on it, or that it isn't hosted here; its log a tab of *Logs* (an Administrator's,
-  for the ones hosted here). None: no section. Starting, stopping and hosting are the old panel's still.
+  for the ones hosted here). Its buttons (the library's): *Don't host here* (its server stops), *Host here* (an
+  Administrator's only), *Start* or *Stop* while hosted here; one at a time, why the last one went wrong under the
+  server. None: no section.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -9,6 +11,7 @@
   import { t } from '#lib/i18n.svelte.ts';
   import Dot from '#lib/ui/Dot.svelte';
   import Section from '#lib/ui/Section.svelte';
+  import SmallButton from '#lib/ui/SmallButton.svelte';
   import Spinner from '#lib/ui/Spinner.svelte';
   import { limits, MinecraftState, type PanelDeps, type PanelLogs } from './manage.svelte.ts';
   import SectionLog from './SectionLog.svelte';
@@ -43,8 +46,17 @@
           <div class="main">
             <span class="slot">{row.slot}</span>
             <span class="line" style:color={row.lineColor}>{row.line}</span>
-            {#if row.problem}<span class="problem">{row.problem}</span>{/if}
+            {#if minecraft.problems.get(row.slot) ?? row.problem}
+              <span class="problem" data-testid="minecraft-problem">
+                {minecraft.problems.get(row.slot) ?? row.problem}
+              </span>
+            {/if}
           </div>
+          {#each servers.buttons(t(), id, row.slot, administrator) as button (button.action)}
+            <span data-testid="minecraft-{button.action}">
+              <SmallButton onclick={() => void minecraft.press(row.slot, button)}>{button.label}</SmallButton>
+            </span>
+          {/each}
         </div>
         {#if logged.has(row.slot) && log && log.size > 0}
           <SectionLog

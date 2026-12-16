@@ -8,11 +8,15 @@
 // made from bytes here), a session's spoiler log (its outline, settings, lines by ranges, search, lists filtered by
 // slot and search) and the Session-Management panel (the sessions, a session's view, its game server's stream
 // ([FakeServer.serverState], [FakeServer.serverLog]), people, the spoiler log's run, the logic, the Minecraft servers
-// and their logs). Made-up people only (Alice, Bob, Carol, Dave, Erin, Testplayer).
+// and their logs; since 0.25.8 its actions: every change answered 204, a part given or taken kept, an address invited
+// as a new account). More routes from another module: [FakeServer.use] (asked before the defaults, after [on]); an
+// answer held back until a test lets it go: [FakeServer.hold]. Made-up people only (Alice, Bob, Carol, Dave, Erin,
+// Eve, Testplayer).
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { deflateSync } from 'node:zlib';
 import type { Page, Route } from '@playwright/test';
+import { cheatsAndBlocked } from './server-blocked.ts';
 
 export const fixture = (name: string) =>
   readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)), 'utf8');
@@ -135,6 +139,12 @@ const SLOTS = (JSON.parse(fixture('summary.json')) as { players: { slot: number;
 
 type Handler = (body: unknown) => Answer;
 
+/**
+ * More of the made-up server, e.g. another module's routes: the answer to `method path` (with its body and query), or
+ * `null` (not its route: the next one's, else the defaults).
+ */
+export type Extra = (method: string, path: string, body: unknown, query: URLSearchParams) => Answer | null;
+
 export class FakeServer {
   /** Someone is logged in. */
   loggedIn = true;
@@ -167,14 +177,41 @@ export class FakeServer {
   /** What a session's game server stream sends: its state, then its log. */
   serverState = fixture('server-state.json');
   serverLog = fixture('server-log.json');
+  /** The accounts that can be given a part in the panel (`GET …/people/choices`), kept as parts are given. */
+  peopleChoices = fixture('people-choices.json');
   /** The spoiler log's outline (`GET …/spoiler`). */
   spoiler = fixture('spoiler.json');
   calls: Call[] = [];
   private handlers = new Map<string, Handler>();
+  private extras: Extra[] = [cheatsAndBlocked()];
+  private holds = new Map<string, Promise<void>>();
 
   /** What `METHOD /path` answers from now on. */
   on(key: string, handler: Handler | Answer) {
     this.handlers.set(key, typeof handler === 'function' ? handler : () => handler);
+  }
+
+  /** More routes ([extra]), asked in the order added, after [on]'s and before the defaults. */
+  use(extra: Extra) {
+    this.extras.push(extra);
+  }
+
+  /**
+   * Holds the answers to `METHOD /path` back (a button's busy state) until the function it gives is called; the
+   * requests are kept at once.
+   */
+  hold(key: string): () => void {
+    let release = () => {};
+    this.holds.set(
+      key,
+      new Promise<void>((resolve) => {
+        release = () => {
+          this.holds.delete(key);
+          resolve();
+        };
+      }),
+    );
+    return release;
   }
 
   /** The requests to `METHOD /path` so far, their bodies. */
@@ -244,7 +281,12 @@ export class FakeServer {
       return;
     }
     this.query = url.searchParams;
-    const answer = this.handlers.get(`${method} ${path}`)?.(body) ?? this.answer(method, path, body);
+    const held = this.holds.get(`${method} ${path}`);
+    if (held) await held;
+    const answer =
+      this.handlers.get(`${method} ${path}`)?.(body) ??
+      this.extras.reduce<Answer | null>((found, extra) => found ?? extra(method, path, body, url.searchParams), null) ??
+      this.answer(method, path, body);
     await route.fulfill({
       status: answer.status,
       contentType: 'application/json',
@@ -297,6 +339,10 @@ export class FakeServer {
     }
     const people = /^\/api\/sessions\/[^/]+\/(watchers|share)(?:\/(.+))?$/.exec(path);
     if (people) return this.watching(method, people[1]!, people[2], body);
+    const parts = /^\/api\/sessions\/[^/]+\/people(?:\/(.+))?$/.exec(path);
+    if (parts && method !== 'GET') return partAnswer(this, method, parts[1], body);
+    const action = /^\/api\/sessions\/[^/]+\/manage\/(.+)$/.exec(path);
+    if (action && method === 'POST') return actionAnswer(action[1]!, body);
     const session = /^\/api\/sessions\/[^/]+(\/.*)$/.exec(path);
     if (session && method === 'GET') {
       const rest = session[1]!;
@@ -375,6 +421,8 @@ function manageAnswer(server: FakeServer, rest: string, query: URLSearchParams):
       return json(server.manageSession);
     case '/people':
       return json(server.managePeople);
+    case '/people/choices':
+      return json(server.peopleChoices);
     case '/manage/spoiler-run':
     case '/support/spoiler-run':
       return json(fixture('spoiler-run.json'));
@@ -391,6 +439,42 @@ function manageAnswer(server: FakeServer, rest: string, query: URLSearchParams):
       return json(fixture('minecraft-log.json'));
   }
   return null;
+}
+
+/**
+ * The panel's actions (`POST …/manage/[action]`): taken (204), an address invited (`invite`) a new account with only
+ * its address.
+ */
+function actionAnswer(action: string, body: unknown): Answer {
+  if (action === 'invite') {
+    const email = (body as { email?: string }).email ?? '';
+    return { status: 200, body: JSON.stringify({ id: `u-invited-${email}`, email }) };
+  }
+  return { status: 204 };
+}
+
+/** A part given (`POST …/people`), changed (`PUT …/people/{id}`) or taken (`DELETE`): kept in the people. */
+function partAnswer(server: FakeServer, method: string, rest: string | undefined, body: unknown): Answer {
+  const view = JSON.parse(server.managePeople) as { people: Person[] } & Record<string, unknown>;
+  const choices = JSON.parse(server.peopleChoices) as { id: string; name?: string; email?: string }[];
+  if (rest === undefined && method === 'POST') {
+    const add = body as { role: string; userId?: string; email?: string };
+    const known = choices.find((c) => c.id === add.userId);
+    const person: Person = known
+      ? { id: known.id, name: known.name ?? known.email ?? known.id, role: add.role }
+      : { id: `u-invited-${add.email ?? ''}`, name: add.email ?? '?', role: add.role };
+    server.managePeople = JSON.stringify({ ...view, people: [...view.people, person] });
+    server.peopleChoices = JSON.stringify(choices.filter((c) => c.id !== person.id));
+    return { status: 200, body: JSON.stringify(person) };
+  }
+  if (rest === undefined) return { status: 404, body: JSON.stringify({ message: 'Not found.' }) };
+  const id = decodeURIComponent(rest);
+  const people =
+    method === 'DELETE'
+      ? view.people.filter((p) => p.id !== id)
+      : view.people.map((p) => (p.id === id ? { ...p, role: (body as { role: string }).role } : p));
+  server.managePeople = JSON.stringify({ ...view, people });
+  return { status: 204 };
 }
 
 /** The watchers' and the share link's requests ([part] `watchers` or `share`, [rest] what follows it). */

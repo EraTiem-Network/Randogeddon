@@ -4,7 +4,7 @@
   the option's choices, each its name and what it means, below a divider.
 -->
 <script lang="ts">
-  import { onLayoutChange, placePopup } from './popup.ts';
+  import { onLayoutChange, placePopup, showPopup } from './popup.ts';
 
   let { text, options = [] }: { text: string; options?: { name: string; meaning: string }[] } = $props();
 
@@ -47,7 +47,7 @@
       if (tip.matches(':popover-open')) tip.hidePopover();
       return;
     }
-    if (!tip.matches(':popover-open')) tip.showPopover();
+    showPopup(tip, () => open);
     const at = anchor;
     const popup = tip;
     // 20 px below its top: 4 px below the 16 px "i"

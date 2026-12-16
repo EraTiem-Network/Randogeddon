@@ -1,7 +1,9 @@
 <!--
-  One person's panel, read-only (manage/People.kt's PersonPanel): their part, how far they are in the session (the
-  session's state, asked for once it opens: until then without numbers) and their slots, each with its game, how far
-  and how it stands. Another part for them, or taking theirs, is the old panel's still.
+  One person's panel (manage/People.kt's PersonPanel): their part, how far they are in the session (the session's
+  state, asked for once it opens: until then without numbers) and their slots, each with its game, how far and how it
+  stands; another part for them, or taking theirs (asked first), where it may change (the library's `choices`: never
+  the last Session-Manager's, one's own only for an Administrator; a player keeps their slots). One change at a time;
+  why it wasn't made. Once their part is taken they are no longer in the list, and the panel closes.
 -->
 <script lang="ts">
   import Fact from '#lib/dashboard/Fact.svelte';
@@ -9,14 +11,35 @@
   import { t } from '#lib/i18n.svelte.ts';
   import type { PartPanelJs } from '#lib/shared.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
+  import Button from '#lib/ui/Button.svelte';
   import Dialog from '#lib/ui/Dialog.svelte';
   import GameChip from '#lib/ui/GameChip.svelte';
   import Pill from '#lib/ui/Pill.svelte';
   import ProgressBar from '#lib/ui/ProgressBar.svelte';
+  import SmallButton from '#lib/ui/SmallButton.svelte';
+  import type { PeopleState } from './manage.svelte.ts';
 
-  let { panel, onclose }: { panel: PartPanelJs; onclose: () => void } = $props();
+  let {
+    panel,
+    people,
+    personId,
+    onclose,
+  }: { panel: PartPanelJs; people: PeopleState; personId: string; onclose: () => void } = $props();
+
+  let busy = $state(false);
+  let confirm = $state(false);
+  let problem = $state<string | null>(null);
 
   const p = $derived(t().people);
+  const choices = $derived(people.people?.choices(t(), personId) ?? null);
+
+  async function change(role: string | null) {
+    if (busy) return;
+    busy = true;
+    problem = await people.change(personId, role);
+    busy = false;
+    confirm = false;
+  }
 </script>
 
 <Dialog open title={panel.name} {onclose} maxWidth={560}>
@@ -62,6 +85,29 @@
     <div class="divider"></div>
     <p class="label">{p.partLabel}</p>
     {#if panel.lastManager}<p class="warn">{panel.lastManager}</p>{/if}
+    {#if choices && (choices.roles.length > 0 || choices.remove)}
+      <div class="parts" data-testid="person-parts">
+        {#each choices.roles as part (part.code)}
+          <span data-testid="person-make-{part.code}">
+            <SmallButton onclick={() => void change(part.code)}>{part.label}</SmallButton>
+          </span>
+        {/each}
+        {#if choices.remove}
+          {#if confirm}
+            <span class="question">{choices.takeAway}</span>
+            <span data-testid="person-remove-yes">
+              <Button danger enabled={!busy} onclick={() => void change(null)}>{p.yes}</Button>
+            </span>
+            <Button onclick={() => (confirm = false)}>{t().common.cancel}</Button>
+          {:else}
+            <span data-testid="person-remove">
+              <SmallButton onclick={() => (confirm = !busy)}>{choices.remove}</SmallButton>
+            </span>
+          {/if}
+        {/if}
+      </div>
+    {/if}
+    {#if problem}<p class="problem" data-testid="person-problem">{problem}</p>{/if}
   </div>
 </Dialog>
 
@@ -168,6 +214,24 @@
     line-height: 1.4;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .parts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .question {
+    font-size: calc(12.5px * var(--font-text-scale));
+    line-height: 1.4;
+  }
+
+  .problem {
+    color: var(--c-trap);
+    font-size: calc(12.5px * var(--font-text-scale));
+    line-height: 1.4;
   }
 
   .warn {

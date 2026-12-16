@@ -1,6 +1,7 @@
 <!--
   A check box with its [label] (ui/Buttons.kt's Check): a click on either, or Space from the keyboard, turns it. [tip]:
-  an "i" beside it saying more.
+  an "i" beside it saying more. [controlled]: it shows [checked] as it is given, a click only says what was wanted
+  ([onchange]), as a Compose Check showing what is saved until it is saved otherwise.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
@@ -11,25 +12,28 @@
     checked = $bindable(false),
     tip,
     enabled = true,
+    controlled = false,
     onchange,
   }: {
     label: string;
     checked?: boolean;
     tip?: string;
     enabled?: boolean;
+    controlled?: boolean;
     onchange?: (checked: boolean) => void;
   } = $props();
+
+  function changed(event: Event & { currentTarget: HTMLInputElement }) {
+    const wanted = event.currentTarget.checked;
+    if (controlled) event.currentTarget.checked = checked;
+    else checked = wanted;
+    onchange?.(wanted);
+  }
 </script>
 
 <span class="row">
   <label class="check" class:hand={enabled} class:off={!enabled}>
-    <input
-      type="checkbox"
-      class="visually-hidden"
-      bind:checked
-      disabled={!enabled}
-      onchange={() => onchange?.(checked)}
-    />
+    <input type="checkbox" class="visually-hidden" {checked} disabled={!enabled} onchange={changed} />
     <span class="box fades" class:checked>
       {#if checked}<Icon name="CHECK" size={12} color="var(--c-on-brand)" />{/if}
     </span>

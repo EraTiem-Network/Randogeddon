@@ -4,13 +4,23 @@
 -->
 <script lang="ts">
   import Appearance from '#lib/Appearance.svelte';
+  import SwitchChip from '#lib/manage/cheats/SwitchChip.svelte';
   import Icon from '#lib/icons/Icon.svelte';
   import { ICON_NAMES } from '#lib/icons/icons.ts';
-  import { emptyLog, themes as sharedThemes, version } from '#lib/shared.ts';
+  import {
+    decodeUserRef,
+    decodeUserRefs,
+    emptyLog,
+    hue,
+    themes as sharedThemes,
+    version,
+    type UserRefJs,
+  } from '#lib/shared.ts';
   import SlotTag from '#lib/spoiler/SlotTag.svelte';
   import Button from '#lib/ui/Button.svelte';
   import Check from '#lib/ui/Check.svelte';
   import Choice from '#lib/ui/Choice.svelte';
+  import Confirm from '#lib/ui/Confirm.svelte';
   import Dialog from '#lib/ui/Dialog.svelte';
   import DialogSection from '#lib/ui/DialogSection.svelte';
   import FindingSteps from '#lib/ui/FindingSteps.svelte';
@@ -21,6 +31,7 @@
   import LogView from '#lib/ui/LogView.svelte';
   import MarkedText from '#lib/ui/MarkedText.svelte';
   import PageFrame from '#lib/ui/PageFrame.svelte';
+  import PlayerPicker from '#lib/ui/PlayerPicker.svelte';
   import Panel from '#lib/ui/Panel.svelte';
   import Pill from '#lib/ui/Pill.svelte';
   import ProgressBar from '#lib/ui/ProgressBar.svelte';
@@ -32,6 +43,7 @@
   import Tabs from '#lib/ui/Tabs.svelte';
   import TextField from '#lib/ui/TextField.svelte';
   import Tip from '#lib/ui/Tip.svelte';
+  import UserChip from '#lib/ui/UserChip.svelte';
 
   const themes = sharedThemes();
 
@@ -47,6 +59,23 @@
   let segment = $state('ALL');
   let folded = $state(true);
   let finding = $state(0);
+  /** A controlled check: the box shows what is "saved", a click asks (Confirm) first. */
+  let saved = $state(false);
+  let asking = $state(false);
+  let answer = $state('');
+  let switched = $state(false);
+  /** The player picker's made-up accounts (one only invited) and the ones picked. */
+  const accounts: UserRefJs[] = Array.from(
+    decodeUserRefs(
+      JSON.stringify([
+        { id: 'u-alice', name: 'Alice' },
+        { id: 'u-bob', name: 'Bob' },
+        { id: 'u-test', name: 'Testplayer' },
+        { id: 'u-erin', email: 'erin@example.org' },
+      ]),
+    ) ?? [],
+  );
+  let picked = $state.raw<UserRefJs[]>([]);
 
   /** A made-up game server's log: the gateway's lines in the accent, 300 lines to show it windowed. */
   const log = emptyLog().withStream(
@@ -189,6 +218,8 @@
   <Section title="Inputs">
     <div class="card pad column">
       <div class="wrap">
+        <SwitchChip text="available" on={switched} onchange={(on) => (switched = on)} testid="kit-switch-chip" />
+        <SwitchChip text="available" on={false} enabled={false} onchange={() => {}} />
         <Select label="Select" options={fruits} selected={fruit} onselect={(value) => (fruit = value)} />
         <Select
           label="Select with search"
@@ -206,6 +237,48 @@
       <div class="wrap">
         <Check label="Check" bind:checked tip="A check box with a tip beside it." />
         <Check label="Check disabled" checked={false} enabled={false} />
+        <Check
+          label="Check controlled (asks first)"
+          checked={saved}
+          controlled
+          onchange={() => (asking = true)}
+        />
+      </div>
+      {#if asking}
+        <Confirm
+          question="Switch it? Enter says yes, Escape cancels."
+          yes="Yes, switch"
+          danger
+          onyes={() => {
+            asking = false;
+            saved = !saved;
+            answer = 'Switched';
+          }}
+          oncancel={() => {
+            asking = false;
+            answer = 'Cancelled';
+          }}
+          testid="kit-confirm"
+        />
+      {/if}
+      {#if answer}<p data-testid="kit-confirm-answer">{answer}</p>{/if}
+      <div class="wrap">
+        {#each picked as user (user.id)}
+          <UserChip
+            text={user.invited ? `${user.label} (invited)` : user.label}
+            hue={hue(user.label)}
+            remove="Remove {user.label}"
+            onremove={() => (picked = picked.filter((other) => other.id !== user.id))}
+          />
+        {/each}
+        <PlayerPicker
+          choices={accounts.filter((user) => !picked.some((other) => other.id === user.id))}
+          placeholder={picked.length === 0 ? 'Add a player…' : 'Add another…'}
+          onpick={(user) => (picked = [...picked, user])}
+          oninvite={async (address) =>
+            decodeUserRef(JSON.stringify({ id: `u-${address}`, email: address })) ?? null}
+          testid="kit-picker"
+        />
       </div>
     </div>
   </Section>

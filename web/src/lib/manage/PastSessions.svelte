@@ -1,8 +1,9 @@
 <!--
   The finished sessions, the newest first (manage/PastSessionsAdmin.kt): each with its state, when and by whom it
   finished, how far it got and when it goes; a click shows its overview (how it went, what happens to it, who played),
-  and its spoiler log opens at once (it is finished). Reopening, auto-deletion and deleting are the old panel's still.
-  A phone (under 600 px): the line, then the button below it.
+  and its spoiler log opens at once (it is finished); reopening while it can be, its auto-deletion (asked first) and
+  deleting it (asked first), each question in place of that session's buttons. One action at a time; why the last one
+  went wrong on top ([actions]). A phone (under 600 px): the line, then the buttons below it.
 -->
 <script lang="ts">
   import Fact from '#lib/dashboard/Fact.svelte';
@@ -10,6 +11,7 @@
   import { t } from '#lib/i18n.svelte.ts';
   import type { ManageEntryJs } from '#lib/shared.ts';
   import Avatar from '#lib/ui/Avatar.svelte';
+  import Confirm from '#lib/ui/Confirm.svelte';
   import Dialog from '#lib/ui/Dialog.svelte';
   import HoverRow from '#lib/ui/HoverRow.svelte';
   import InfoTip from '#lib/ui/InfoTip.svelte';
@@ -18,6 +20,7 @@
   import Section from '#lib/ui/Section.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
   import Tip from '#lib/ui/Tip.svelte';
+  import type { PastActions } from './actions.svelte.ts';
 
   /** Narrower than this: a phone's layout. */
   const NARROW = 600;
@@ -25,10 +28,13 @@
   let {
     sessions,
     now,
+    actions,
     onspoiler,
-  }: { sessions: ManageEntryJs[]; now: number; onspoiler: (id: string) => void } = $props();
+  }: { sessions: ManageEntryJs[]; now: number; actions: PastActions; onspoiler: (id: string) => void } = $props();
 
   let open = $state<string | null>(null);
+  /** The session whose question shows in place of its buttons, and which one. */
+  let pending = $state<{ id: string; ask: 'delete' | 'keep' } | null>(null);
   let width = $state(0);
 
   const s = $derived(t().sessionAdmin);
@@ -74,6 +80,7 @@
 
 <Section title={s.pastSessions} subtitle={s.pastSubtitle} actions={keepTip}>
   <div class="card past" bind:clientWidth={width} data-testid="past-sessions">
+    {#if actions.action.problem}<p class="problem" data-testid="past-problem">{actions.action.problem}</p>{/if}
     {#if sessions.length === 0}<p class="note">{s.noneYet}</p>{/if}
     {#each sessions as past, i (past.id)}
       {#if i > 0}<div class="divider"></div>{/if}
@@ -92,14 +99,51 @@
             </span>
           </HoverRow>
         </span>
-        <div class="buttons">
-          <Tip text={t().tips.spoiler}>
-            <span data-testid="past-spoiler">
-              <SmallButton onclick={() => onspoiler(past.id)}>{t().finish.spoilerLog}</SmallButton>
+        {#if pending?.id !== past.id}
+          <div class="buttons">
+            {#if past.reopenable(now)}
+              <Tip text={t().tips.reopen}>
+                <span data-testid="past-reopen">
+                  <SmallButton onclick={() => void actions.reopen(past.id)}>{s.reopen}</SmallButton>
+                </span>
+              </Tip>
+            {/if}
+            <Tip text={t().tips.spoiler}>
+              <span data-testid="past-spoiler">
+                <SmallButton onclick={() => onspoiler(past.id)}>{t().finish.spoilerLog}</SmallButton>
+              </span>
+            </Tip>
+            <Tip text={t().tips.keep}>
+              <span data-testid="past-keep">
+                <SmallButton onclick={() => (pending = { id: past.id, ask: 'keep' })}>
+                  {past.keepChoice(t()).label}
+                </SmallButton>
+              </span>
+            </Tip>
+            <span data-testid="past-delete">
+              <SmallButton onclick={() => (pending = { id: past.id, ask: 'delete' })}>{s.delete}</SmallButton>
             </span>
-          </Tip>
-        </div>
+          </div>
+        {/if}
       </div>
+      {#if pending?.id === past.id}
+        {@const ask = pending?.ask ?? 'delete'}
+        {@const question = ask === 'keep' ? past.keepChoice(t()).question : past.deleteQuestion(t())}
+        <Confirm
+          question={question.text}
+          yes={question.yes}
+          danger={question.danger}
+          onyes={() => {
+            // What was asked, read before the question goes: `ask` follows `pending`
+            const keep = ask === 'keep';
+            pending = null;
+            if (keep) void actions.keep(past.id, !past.keep);
+            else void actions.remove(past.id);
+          }}
+          oncancel={() => (pending = null)}
+          testid="past-{ask}-confirm"
+        />
+      {/if}
     {/each}
   </div>
 </Section>
@@ -128,6 +172,11 @@
     display: flex;
     flex: 1;
     min-width: 0;
+  }
+
+  /* The row takes what the buttons leave, its arrow just before them (the old row's weight) */
+  .title-row > :global(.hover-row) {
+    flex: 1;
   }
 
   .title {
@@ -186,6 +235,12 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px 8px;
+  }
+
+  .problem {
+    color: var(--c-trap);
+    font-size: calc(12.5px * var(--font-text-scale));
+    line-height: 1.4;
   }
 
   .note {
