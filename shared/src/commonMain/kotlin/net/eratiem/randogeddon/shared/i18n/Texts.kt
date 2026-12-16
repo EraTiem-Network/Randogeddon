@@ -39,6 +39,7 @@ interface Texts {
   val problems: ProblemTexts
   val mails: MailTexts
   val next: NextTexts
+  val login: LoginTexts
 }
 
 /** How numbers and times are written; the functions using them are in `Formatting.kt`. */
