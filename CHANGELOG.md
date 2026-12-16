@@ -12,6 +12,66 @@ Discord forum's two changelog posts when the live server is updated to it.
 ## Phase 25: The New Web App
 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
 
+### 0.25.6: A session's dashboard in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). A session's dashboard is in
+the new app at `/next/#/<id>` now, as the old app's, with the slot panel's maps, for whoever is logged in; the old app
+at `/` stays as it is and is still the one to use.
+
+Added:
+- A session's dashboard in the new web app, as the old one looks and works: the notices (the game server asleep, the
+  tracker unable to follow it, a Session-Manager away), the finish banner (the countdown with *End now* and *Cancel*
+  for its Session-Managers, ended or paused with its spoiler log), the Overview's tiles beside *Your connection* where
+  the page is wide enough, the players, the hints and the live feed: beside the players on the right or the left, or
+  below everything, hidden by its button, or pinned: a window over the dashboard, the panel, a spoiler log and *Your
+  account*, at the bottom right until it is moved by its head, folded to its head and unpinned again; where it
+  stands, whether it shows, is pinned or folded and where it was moved to is kept in this browser as in the old app.
+- The games' uploaded icons for whoever is logged in: in the slots' chips (the players, a person's and a slot's
+  panel, *Your connection* and its slot choice) and on the feed's lines of their slots, asked for once; the initials
+  where a game has none. The share link's page keeps the initials, as the old one does.
+- The players' *Watchers* card at the end of the dashboard: who watches the session with them, adding a watcher by
+  name or inviting a new address, taking one away after a question, and the session's share link (on since when and
+  by whom, or off; a new link shown once to copy; turned off after a question). A link made here has the site's
+  address (`/#/watch/…`), not `/next/`'s, so it keeps working when the new app moves to `/`.
+- The top card's session summary: the seed, Archipelago's version and the hint mode (*Connecting…* until it is
+  there), the pills of the spoiler log being completed, the game server and the logic, the feed's button, and the
+  session's progress as its number and bar.
+- *Your connection*: the server (copied as shown, its host, its port or as a `wss://` address), the slot played last
+  or picked (by its short name), its name and its password (shown on demand), its files to download, and
+  Randogeddon Bridge (a new key shown once, the downloads by system, the checksums, their signature and key, the
+  key's fingerprint), folded or open as in the old app; a note instead for someone who doesn't play.
+- A person's and a slot's panel as the logged-in user has them: the available checks greyed while the logic doesn't
+  run, and the slot's choice of the logic that counts its available checks (the pack's or ours) for whoever may
+  change it.
+- Live as in the old app: the state, *Your connection* and the files asked for beside the stream; a summary shown
+  only where it replaces the one shown; the connection and the sessions' list again when the seed's slots or its end
+  change; a dropped stream asks who is logged in, waits longer with each failure in a row and loads the connection
+  again once it is back; one session at a time, stopped when another or none is shown.
+- The slot panel's *Map* tab as in the old app: its three views as the map frame's tabs (*Pack logic*, *Mixed*,
+  *Generated*, kept in this browser) where its game has a tracker pack with maps, else the generated map alone (the
+  share link: always). The pack's map with a square for each place in its checks' states, a place's checks in its
+  note, the pack's maps as chips or a dropdown, *Follow*, the filter and the legend with this map's counts, zoom (the
+  bar, the wheel, a pinch, a double click) and moving it by a drag, auto-fit, and the checks on no map folded below.
+  The generated map with its regions, the lock panels before the blocked ones, its connections besides the tree and
+  pinned notes. The pack's item grid below the map, or beside or below the large map with its own button, in its
+  compact layout or all of it, each item as PopTracker has it now. Larger than the panel over the whole window, at
+  its largest in full screen, with the slot's name, its heading and the mismatch banner above it. The pack's map
+  asked for once it is shown, the pack's own logic every 3 seconds (15 while there is none), paused while the page is
+  hidden.
+- What the dashboard shows is worked out by the same Kotlin as before, from `:shared` through `shared-js`: the old
+  app's dashboard logic that lived only in `webApp/` (the layout, the top card's summary, the notices, the finish
+  banner, *Your connection* and the bridge's parts, the pinned feed's place, the Watchers card) is in `:shared` now
+  (`web/dashboard/Session.kt`, `web/dashboard/Watchers.kt`), as a copy, and so is the maps' drawing logic that lived
+  only there (`web/MapDraw.kt`: the colours, the sizes, the views' choices, the notes' place, the item grid's place);
+  the texts of *Your connection*, the finish banner, the people and the maps come from `Texts` as they are.
+- Tests: the new logic in `:shared` and `shared-js`, the session's live data and the maps' state with a made-up
+  server and clock (Vitest), and the dashboard and its maps in a real browser against a made-up server (Playwright,
+  the maps' pictures made-up PNGs), its new fixtures checked against the API's model by JVM tests.
+
+Fixed:
+- The new web app loaded itself again at every move from page to page (the top card's buttons, a session opened from
+  the sessions' page, since 0.25.5): it set the address's hash itself, which its router takes as one typed into the
+  address bar. It moves through the router now, and keeps what it has (the session followed, the pinned feed).
+
 ### 0.25.5: The login, the top card, the sessions' page and Your account in the new web app
 No schema change. One small server change: a login through the provider started from the new app comes back to it.
 The tracker's image changes (the new web app). The new app at `/next/` now has everything of the old one up to a

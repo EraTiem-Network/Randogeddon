@@ -3346,3 +3346,127 @@ links, the login problem), the header, Home and Settings".*
 - [x] Checked: the Gradle tests (`:shared`, `:shared-js`, `:server` with `LoginReturnTest`), svelte-check without
   warnings, the 44 unit and 44 Playwright tests, the build, the tracker's image; on the image's tracker `/next/`
   shows the login under its policy, and a made-up name's login gets the server's refusal in the page's language
+
+### 0.25.6 (built on 2026-12-16)
+
+*The TODO point: "0.25.6: a session's dashboard with the maps (the generated map, the pack's map and item grid)".
+Both parts are in (the dashboard, then the maps): the point is done.*
+
+- [x] The dashboard (`web/src/lib/dashboard/Dashboard.svelte`, at `#/<id>` by `Routed.svelte`) as `TrackerApp` at a
+  dashboard: the notices, the finish banner (`FinishBanner.svelte`, its own one-second clock; *End now* and *Cancel*
+  by `finishPath`, a refusal below it; *Spoiler log* to `#/<id>/spoiler`, still being built), the tiles beside *Your
+  connection* (`Stats` filling the row's height) or below it, the players, the hints and the feed beside them
+  (as tall as they are, at least 420 px), right after the players or at the very end (`dashboardLayout`). Nothing
+  shows until the summary is there, as in the old app
+- [x] The session's live data (`web/src/lib/session/session.svelte.ts`) as `TrackerRepository` with a session
+  selected: `/state`, `/connection` and `/files` beside the stream, `replaces`, `reloadsConnection` (the players'
+  count or the end changed: the connection and the sessions' list again), a dropped stream checks the login, waits
+  `retryDelay` and opens only the stream again while someone is logged in, the connection again once it is back.
+  The frame (`(app)/+layout.svelte`) keeps one for the session selected, stopped when another or none is; the top
+  card and the dashboard share it (`frame().session`)
+- [x] The top card (`Hero.svelte`) with the session's summary: its lines (`heroSummary`, one a line when stacked),
+  the spoiler log's, the game server's and the logic's pills, the feed's button, the progress number and bar
+- [x] *Your connection* (`Connection.svelte`, `BridgePart.svelte`) as `Connection.kt`; new in `lib/ui/`:
+  `CopyIconButton` (`copying.svelte.ts`), `MonoLine` (one line, cut before its last ten letters), `Segments`
+  (`SegmentedChoice`). Downloads are links (`<a download>`), not script
+- [x] The feed's place and whether it shows, the bridge folded (`dashboard/settings.svelte.ts`), under the old keys;
+  a logout forgets them. The feed's heading has the place's choice (wide pages only) and its hide button
+- [x] A slot's panel: the available-by choice (`PUT …/available-by`, shown at once, the detail again after);
+  `logicRunning` from the summary for the person's and the slot's panels (the share link still takes it as running);
+  the Map tab held `lib/maps/MapPlaceholder.svelte` in the map's place until part two (gone now). `SessionSource`
+  (`dashboard/source.ts`) is what the panels and the feed ask, a share link's repository or a session's
+- [x] From Kotlin: `shared/.../web/dashboard/Session.kt` (the layout, the top card's summary, the notices, the
+  finish banner, *Your connection*'s slot, notes and parts, the bridge's rows, checks and tip, copied from
+  `webApp/`); `shared-js` `Session.kt`, `SummaryJs.logicRunning`, `finishesAt` and `reloadsConnection`,
+  `PlayerDetailJs.availableBy` and `availableByChangeable`, `TextsJs` `finish` and `connection` and the feed's and
+  the dashboard's new words
+- [x] Tests: `shared` `SessionDashboardTest`, `shared-js` `SessionTest` (JS) and `DashboardFixturesTest` (JVM: the
+  new fixtures strict), Vitest `session.test.ts`, Playwright `dashboard.test.ts` (the made-up server has a
+  session's routes and the bridge's downloads now; its stream ends after each state); `home.test.ts` opens a
+  dashboard now
+- [x] The pinned feed (`dashboard/FloatingFeed.svelte`) as `FloatingFeed`: the pin in the feed's heading on every
+  width (before the place's choice, accent while pinned), the window over the dashboard (unless the feed is hidden
+  there), the panel, a spoiler log and *Your account* (`floatingFeedOn`), bottom right until it is moved by its head
+  (pointer events, kept at the drag's end), folded to its head, kept inside the window (`floatingPlace`);
+  `ap-feed-pinned`, `ap-feed-folded`, `ap-feed-at` (`x,y` in whole pixels) read and written as the old app does. The
+  feed's filters and list are `FeedBody.svelte` now, shared by both. Pinned, the feed is out of the dashboard's
+  layout (`feedDocked`)
+- [x] The games' uploaded icons (`app/gameicons.svelte.ts`) as `GameIconImages`: `GET /api/gameicons` once someone
+  is logged in (again only after an asking that failed; forgotten at a logout), given through the frame's context;
+  `GameChip` takes `game` (and `dimmed`, a locked slot's picture grey and faded) and shows the picture, its initials
+  where there is none or it doesn't load; the feed's lines have their slot's icon and keep its room once any game has
+  one (`FeedEventJs.slot`, `SlotJs.game`). The paths are the origin's (`/api/gameicons/…`, the server's are relative
+  to the old page). The share link's page has no context: initials, as the old one
+- [x] The players' *Watchers* card (`dashboard/WatchersSection.svelte`, `watchers.svelte.ts`) as `WatchersSection`
+  for role `player` at the dashboard's end: the watchers and the accounts to add, adding by name or a new address
+  (an invitation), taking one away after a question, the share link (on since when and by whom, a new one shown
+  once with its copy button, turned off after a question; one at a time). Its address is the site's page without
+  `next/` (`/#/watch/…`), not `Platform.pageUrl()`'s: a link goes to others and must keep working once the new app
+  moves to `/`; whichever app is there opens it. From Kotlin:
+  `shared/.../web/dashboard/Watchers.kt`, `shared-js` `Watchers.kt`, `TextsJs.people`; `SearchableSelect` takes a
+  `width` and a `minHeight`
+- [x] The user decided: *Your connection*'s fields stay monospace with the middle cut (`MonoLine`), as the old code
+  meant, though the old app shows them in the normal font
+- [x] Tests for these: `shared` `SessionDashboardTest` (the floating place, `ap-feed-at`, where it floats) and
+  `WatchersTest`; `shared-js` `SessionTest`, `WatchersTest` (JS) and `DashboardFixturesTest` (the icons', watchers'
+  and share link's fixtures); Vitest `gameicons.test.ts`, `watchers.test.ts`; Playwright: the pinned feed (pin,
+  fold, move, kept after a reload, over *Your account*, unpin), the icons (a slot's chip, the feed's lines, the slot
+  choice, a slot's panel; asked once), the Watchers card (add by name and by address, remove, a new link copied,
+  turned off), the share link's page keeping the initials. The made-up server has the icon (an SVG), the watchers
+  and the share link, kept as they change
+- [x] Fixed: every `go()` (the top card's buttons, a session opened from the sessions' page; since 0.25.5) loaded the
+  whole app again: it set `location.hash`, and SvelteKit's hash router takes a `popstate` it didn't start as a hash
+  typed into the address bar (`location.reload()`). `go()` moves by `goto` now; found because the pinned feed was
+  gone on *Your account*. Playwright: page to page and the browser's back with one load of the document
+- [x] Made as the old after the side-by-side screenshots (the same made-up server, wide and narrow, dark and light,
+  a person's and a slot's panel, a player's dashboard with the Watchers card, the pinned feed): the slot choice's
+  game chip (`SlotChoiceJs`, `SearchableSelect`'s `chip`), the small buttons trimmed as Compose's text
+  (`inline-block`, so app.css's `text-box` applies: the bridge's rows 3 px apart less), the top card's line keeping
+  its two spaces around the dot. The made-up icon is an SVG, which the old app can't draw (initials there)
+- [x] The maps (part two, `web/src/lib/maps/`) as the old `PackMap.kt`, `MapViewFrame.kt`, `WorldMap.kt`,
+  `PackItemGrid.kt` and `PlayerDialog.kt`'s map: `SlotMap.svelte` in the slot panel's Map tab (the three views as
+  the frame's tabs where the game's pack has maps, else the generated map alone; "Loading…" while the pack is asked
+  for); `MapViewFrame` (the tabs, a strip, the frame, a foot, the line), `PackView` (the maps as chips or a
+  dropdown, `StripRow`; *Follow* once the pack's logic was seen; the filter; the legend; the checks on no map,
+  `UnplacedChecks` in a `FoldRow`, new in `lib/ui/`), `MapFrame` (zoom by the bar, the wheel, a pinch and a double
+  click, a drag moves it, auto-fit, each map's view kept), `PackPicture` (the image by the browser, the squares by
+  SVG, the place's note), `WorldMap` and `GeneratedView` (SVG lines and HTML panels, the pins, the connections
+  besides the tree, the hover note), `PackItemGrid` / `ItemNode` / `ItemCells` (the layout's tree as HTML, the cells
+  on a canvas each node, each image through its colour matrix, its text, the note fixed in the window)
+- [x] The map larger than its panel (`MapWindow.svelte`): a modal over the whole window with `GameChip` 30, the
+  name, the slot's heading and the mismatch banner; full screen by the page's Fullscreen API (`MapSizing`; leaving
+  it by Esc keeps the window); its own buttons or Escape take it back. The item grid beside the large map or below
+  it, by `itemsBesideMap`, with its button
+- [x] The data: `SessionSource.pack` and `packLogic` (the session's repository: 404 none, 200 the map, else failed;
+  `?items=true` while the grid shows). `maps.svelte.ts`: the Map tab's choices under the old keys (`ap-map-view`,
+  `-follow`, `-autofit`, `-items`, `-links`, `ap-items-layout`; a logout forgets them), `SlotMapState` (the pack's
+  answer, the logic and the one kept for the map a few seconds, the items' states kept, the chosen map, the filter,
+  the views, the pins, the tabs), `poll` every 3 s (15 s without an answer), paused while the page is hidden, one
+  loop for the panel and the window. The share link has neither: the generated map without the views' tabs
+- [x] From Kotlin: `shared/.../web/MapDraw.kt` (the old app's drawing logic that lived only in `webApp/`: the sizes,
+  the colours and their alpha, the inspect colour by theme, the views' choices and their keys, the notes' place, the
+  strip's fit, the item grid's measures and place, the items' line), `shared-js` `Maps.kt` (the decoders, the views
+  of a pack's map, the frame's view, the generated map's layout, the item grid's cells) and `TextsJs` (the maps' and
+  the item grid's words, 1:1 by `Texts` name)
+- [x] Tests for the maps: `shared` `MapDrawTest`, `shared-js` `MapsTest` (JS) and `MapFixturesTest` (JVM: the pack
+  map, the pack's logic and the generated map's fixtures strict and fitting the slot), Vitest `maps/maps.test.ts`
+  (the kept logic and its timer, the items kept, Follow, the polling's waits and the hidden page, the choices and
+  their reset, the sizes with full screen) and `session.test.ts` (the pack's two requests), Playwright
+  `e2e/maps.test.ts` (the squares' states, a place's checks, the filter and the legend, the other map, the checks on
+  no map, zoom, a drag and the wheel, the three sizes, the views' tabs kept after a reload, a slot without a pack,
+  the item grid and its note and layouts, a new logic picked up by the polling and none after the panel closed),
+  `watch.test.ts` (the share link's generated map) and `dashboard.test.ts`. The made-up server has the pack routes
+  and its pictures as PNGs built from bytes (`png()`); the kit shows `Segments` and `FoldRow`
+- [x] Fixed after the maps' first run: a place's note went at a click (the frame took the pointer at once, and the
+  picture lost it): the frame takes it once the pointer moved 3 px (Compose's touch slop), so a click keeps the note
+  and a drag still moves the map. The drag's test moves it up: zoomed once, the map is as wide as the frame and kept
+  inside it, as the old one. Compiled after renames: `packCssColour` (`WebCss.kt` has `cssColour`), the frame's and
+  the item rect's `js()` (exported names clashed), the components' `state` prop as `mapState` inside (`$state`
+  clashed with it), `WorldMap`'s `nodeEnd` snippet (a second `ends`)
+- [x] Side by side with the old app (the same made-up server, dark): a slot's Map tab with the pack's map (the
+  squares and their parts, the views, the map's chips, Follow, the filter, the zoom bar, the legend, the checks on no
+  map, the item grid) and the generated map of a slot without a pack: the same
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`), svelte-check without warnings, the 66 unit and 65
+  Playwright tests, the build, the tracker's image; on the image's tracker `/next/` shows the login under its policy
+  without console messages
+- [x] Left for later: the letters' change when the font changes (`Themes.changedByHand`)
