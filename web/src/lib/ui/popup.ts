@@ -2,6 +2,27 @@
 // card's edges; this places one at its anchor as the old app's popups sit: [gap] px below its start, moved in from the
 // window's edges, above the anchor where there is no room below.
 
+/**
+ * Shows [popup] unless it is shown. The browser refuses a show while another popup is being shown (Escape closing a
+ * dropdown hands the focus back to a button with a tip, whose tip then shows): the error ended the page. Then it is
+ * tried again a frame later, while [wanted] still holds.
+ */
+export function showPopup(popup: HTMLElement, wanted: () => boolean) {
+  if (popup.matches(':popover-open')) return;
+  try {
+    popup.showPopover();
+  } catch {
+    requestAnimationFrame(() => {
+      if (!wanted() || !popup.isConnected || popup.matches(':popover-open')) return;
+      try {
+        popup.showPopover();
+      } catch {
+        // Shown at its next change instead
+      }
+    });
+  }
+}
+
 /** How far a popup keeps from the window's edges. */
 const EDGE = 8;
 

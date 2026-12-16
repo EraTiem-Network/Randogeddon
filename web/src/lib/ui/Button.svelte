@@ -25,11 +25,12 @@
 </button>
 
 <style>
+  /* A block, not a flex box: the text's line trimmed above and below (app.css), as Compose's Txt is (as a flex box
+     it was 3 px taller than the old one) */
   .button {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
+    display: inline-block;
     flex: none;
+    text-align: center;
     padding: 8px 14px;
     border-radius: var(--r-10);
     background-color: var(--c-accent);

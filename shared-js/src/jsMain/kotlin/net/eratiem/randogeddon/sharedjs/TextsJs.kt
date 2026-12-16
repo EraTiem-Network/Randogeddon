@@ -20,7 +20,6 @@ import net.eratiem.randogeddon.shared.i18n.FinishTexts
 import net.eratiem.randogeddon.shared.i18n.FrameTexts
 import net.eratiem.randogeddon.shared.i18n.Language
 import net.eratiem.randogeddon.shared.i18n.LoginTexts
-import net.eratiem.randogeddon.shared.i18n.NextTexts
 import net.eratiem.randogeddon.shared.i18n.PanelTexts
 import net.eratiem.randogeddon.shared.i18n.PeopleTexts
 import net.eratiem.randogeddon.shared.i18n.SessionAdminTexts
@@ -66,7 +65,7 @@ class TextsJs internal constructor(internal val texts: Texts) {
   val spoiler: SpoilerTextsJs = SpoilerTextsJs(texts.spoiler)
   val sessionAdmin: SessionAdminTextsJs = SessionAdminTextsJs(texts.sessionAdmin)
   val tips: SessionTipsJs = SessionTipsJs(texts.tips)
-  val next: NextTextsJs = NextTextsJs(texts.next)
+  val next: NextTextsJs = NextTextsJs()
   val login: LoginTextsJs = LoginTextsJs(texts.login)
 
   /** `12,345` (`12.345` in German). */
@@ -334,12 +333,8 @@ class DialogTextsJs internal constructor(private val t: DialogTexts) {
   fun itemCount(count: Int, max: Int): String = t.itemCount(count, max)
 }
 
-/** The new web app while it is built (shared's `NextTexts`). */
-class NextTextsJs internal constructor(t: NextTexts) {
-  /** The line at the top of the panel: changes are still made in the old one; its button opens it. */
-  val panelReadOnly: String = t.panelReadOnly
-  val openOldPanel: String = t.openOldPanel
-}
+/** The new web app while it is built (shared's `NextTexts`): its own words; none now. */
+class NextTextsJs internal constructor()
 
 /** Words used all over the app (shared's `CommonTexts`). */
 class CommonTextsJs internal constructor(private val t: CommonTexts) {
@@ -520,7 +515,7 @@ class PeopleTextsJs internal constructor(private val t: PeopleTexts) {
   val shownOnlyNow: String = t.shownOnlyNow
 }
 
-/** The Session-Management panel (shared's `PanelTexts`): for now its name, the top card's button says it. */
+/** The Session-Management panel (shared's `PanelTexts`): its name, its game server and console, its logs. */
 class PanelTextsJs internal constructor(private val t: PanelTexts) {
   val title: String = t.title
   val titleAdministrator: String = t.titleAdministrator
@@ -532,6 +527,19 @@ class PanelTextsJs internal constructor(private val t: PanelTexts) {
   fun status(status: String): String =
     t.status(GameServerStatus.entries.firstOrNull { it.name.lowercase() == status } ?: GameServerStatus.STOPPED)
   val saveUnreadable: String = t.saveUnreadable
+  val startTip: String = t.startTip
+  val start: String = t.start
+  val stopTip: String = t.stopTip
+  val stop: String = t.stop
+  val restartTip: String = t.restartTip
+  val restart: String = t.restart
+  fun confirm(restart: Boolean): String = t.confirm(restart)
+  fun yes(restart: Boolean): String = t.yes(restart)
+  // The console
+  val console: String = t.console
+  val consoleSubtitle: String = t.consoleSubtitle
+  val consoleTip: String = t.consoleTip
+  val send: String = t.send
   // The logs
   val log: String = t.log
   val logSubtitle: String = t.logSubtitle
@@ -589,9 +597,8 @@ class SpoilerTextsJs internal constructor(private val t: SpoilerTexts) {
 }
 
 /**
- * The Session-Management panel's words (shared's `SessionAdminTexts`), as far as the new app's panel shows them: it
- * changes nothing yet, so the actions' words come here once it does. Lines with something in them come whole
- * (`Manage.kt`).
+ * The Session-Management panel's words (shared's `SessionAdminTexts`), as far as the new app's panel shows them (not
+ * yet the new session's). Lines with something in them and the questions come whole (`Manage.kt`).
  */
 class SessionAdminTextsJs internal constructor(private val t: SessionAdminTexts) {
   val stateAndControl: String = t.stateAndControl
@@ -628,6 +635,32 @@ class SessionAdminTextsJs internal constructor(private val t: SessionAdminTexts)
   val openTip: String = t.openTip
   val hostedCheck: String = t.hostedCheck
   val hostedTip: String = t.hostedTip
+  // The session's actions
+  val reopen: String = t.reopen
+  val endSession: String = t.endSession
+  val pauseSession: String = t.pauseSession
+  val deleteSession: String = t.deleteSession
+  val delete: String = t.delete
+  val keepRunning: String = t.keepRunning
+  val keepRunningTip: String = t.keepRunningTip
+  val enableAutoDeletion: String = t.enableAutoDeletion
+  val disableAutoDeletion: String = t.disableAutoDeletion
+  // The sections' actions
+  val spoilerRetry: String = t.spoilerRetry
+  val logicRebuild: String = t.logicRebuild
+  val minecraftStart: String = t.minecraftStart
+  val minecraftStop: String = t.minecraftStop
+  val minecraftHostHere: String = t.minecraftHostHere
+  val minecraftDontHost: String = t.minecraftDontHost
+  // The slots' editor
+  val slotSave: String = t.slotSave
+  val addPlayer: String = t.addPlayer
+  val addAnother: String = t.addAnother
+  val inviting: String = t.inviting
+  fun inviteAddress(address: String): String = t.inviteAddress(address)
+  val noAccountMatches: String = t.noAccountMatches
+  fun invitedName(name: String): String = t.invitedName(name)
+  fun removeItem(name: String): String = t.removeItem(name)
 }
 
 /** The tips of the panel's links (shared's `SessionTips`), as far as the new app's panel shows them. */
@@ -636,6 +669,8 @@ class SessionTipsJs internal constructor(t: SessionTips) {
   val spoiler: String = t.spoiler
   val keep: String = t.keep
   val reopen: String = t.reopen
+  val pause: String = t.pause
+  val end: String = t.end
 }
 
 /** The login and its forms (shared's `LoginTexts`). */

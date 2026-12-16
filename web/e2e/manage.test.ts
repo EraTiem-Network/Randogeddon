@@ -1,52 +1,28 @@
-// The Session-Management panel, read-only, in a real browser against a made-up server: the note with the old panel's
-// link at the same page; as a Session-Manager (the session's state with its game server from its stream, people and a
-// person's panel, the slots, the spoiler log's run, the logic, the Minecraft servers, the files, the logs' tabs newest
-// first with their search) and no action anywhere; as an Administrator (the logs only they may read); another session
-// by the switch; the game server given up with why; support's view; the finished sessions with their overview and
-// spoiler log; a running session's spoiler log asked first; to the panel and back without loading the app again; no
-// errors.
-import { expect, test, type Page } from '@playwright/test';
+// The Session-Management panel in a real browser against a made-up server: as a Session-Manager (the session's state
+// with its game server from its stream, people and a person's panel, the slots, the spoiler log's run, the logic, the
+// Minecraft servers, the files, the logs' tabs newest first with their search); as an Administrator (the logs only they
+// may read); another session by the switch; the game server given up with why; support's view; the finished sessions
+// with their overview and spoiler log; a running session's spoiler log asked first; to the panel and back without
+// loading the app again. Its actions (0.25.8; manage-actions.test.ts): none here unless clicked; no errors.
+import { expect, test } from '@playwright/test';
 import { fixture, problems, serve, unexpected } from './server.ts';
 
 const hash = (url: string) => new URL(url).hash;
 
-/** The old panel's actions, none of which the new one has yet. */
-const ACTIONS = [
-  'Start',
-  'Stop',
-  'Restart',
-  'Delete',
-  'Reopen',
-  'End now',
-  'Try again',
-  'Build again',
-  'New session',
-  'Create link',
-  'New link',
-  'Save',
-];
-
-async function noActions(page: Page) {
-  for (const name of ACTIONS) await expect(page.getByRole('button', { name, exact: true })).toHaveCount(0);
-}
-
-test('says the panel only shows, and links to the old one at the same page', async ({ page }) => {
+test('says nothing of the old panel, and has no new session yet', async ({ page }) => {
   const errors = problems(page);
-  await serve(page);
+  const server = await serve(page);
   await page.goto('./#/manage');
   await expect(page.getByTestId('manage-title')).toHaveText('Management panel');
-  await expect(page.getByTestId('old-panel-note')).toContainText('changes are still made in the old management panel');
-  const link = page.getByTestId('old-panel-link');
-  await expect(link).toHaveText('Open the old panel');
-  await expect(link).toHaveAttribute('href', /^http:\/\/localhost:4173\/#\/manage\/Testrun$/);
-  // Another session: the link follows it
-  await page.getByTestId('manage-switch').click();
-  await page.getByRole('option', { name: /Morningrun/ }).click();
-  await expect(link).toHaveAttribute('href', /^http:\/\/localhost:4173\/#\/manage\/Morningrun$/);
+  await expect(page.getByTestId('session-state')).toBeVisible();
+  await expect(page.getByText('old management panel')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'New session', exact: true })).toHaveCount(0);
+  // Nothing changes unless asked
+  expect(server.calls.filter((c) => c.method !== 'GET' && /\/(manage|people|share|watchers)/.test(c.path))).toEqual([]);
   expect(unexpected(errors)).toEqual([]);
 });
 
-test('shows a session to its Session-Manager, without any action', async ({ page }) => {
+test('shows a session to its Session-Manager', async ({ page }) => {
   const errors = problems(page);
   await serve(page);
   await page.goto('./#/manage');
@@ -67,25 +43,29 @@ test('shows a session to its Session-Manager, without any action', async ({ page
   await expect(panel).toContainText('The session\'s only Session-Manager');
   await page.keyboard.press('Escape');
   await expect(panel).toHaveCount(0);
-  await expect(page.getByTestId('people-share-line')).not.toHaveText('…');
+  await expect(people.getByTestId('share-line')).not.toHaveText('…');
   // The slots: one at a time, its players and how it is played
   const slot = page.getByTestId('slot');
   await expect(slot).toContainText('Alice');
   await page.getByTestId('slot-pick').click();
   await page.getByRole('option', { name: 'Bob' }).click();
-  await expect(slot.getByTestId('slot-player')).toHaveText(['Bob', 'erin@example.org (invited)']);
+  await expect(slot.getByTestId('user-chip')).toHaveText(['Bob', 'erin@example.org (invited)']);
   await page.getByTestId('slot-pick').click();
   await page.getByRole('option', { name: 'Testplayer' }).click();
-  await expect(slot.getByTestId('slot-player')).toHaveCount(0);
+  await expect(slot.getByTestId('user-chip')).toHaveCount(0);
+  await expect(slot.getByTestId('slot-picker')).toHaveCount(0);
   await expect(slot.getByRole('checkbox')).toHaveCount(2);
-  for (const check of await slot.getByRole('checkbox').all()) await expect(check).toBeDisabled();
+  for (const check of await slot.getByRole('checkbox').all()) await expect(check).toBeChecked();
   // The sections that ask by themselves, and the files
   await expect(page.getByTestId('spoiler-run')).toContainText('working · 80 % CPU');
   await expect(page.getByTestId('logic-line')).toBeVisible();
   await expect(page.getByTestId('minecraft-server')).toContainText('Testplayer');
   await expect(page.getByTestId('patch-file')).toHaveCount(1);
   await expect(page.getByTestId('patch-file').getByRole('link')).toHaveAttribute('href', /\/files\//);
-  await noActions(page);
+  await expect(page.getByTestId('console')).toBeVisible();
+  // A Session-Manager: no Administrator's check, no Host here
+  await expect(page.getByTestId('session-keep-running')).toHaveCount(0);
+  await expect(page.getByTestId('minecraft-host_here')).toHaveCount(0);
   expect(unexpected(errors)).toEqual([]);
 });
 
@@ -127,7 +107,6 @@ test('shows an Administrator the logs only they may read', async ({ page }) => {
   await expect(logs.getByTestId('log-line').first()).toContainText('Logic built for 4 slots');
   await logs.getByTestId('log-tab').filter({ hasText: 'Testplayer' }).click();
   await expect(logs.getByTestId('log-line').first()).toContainText('Done');
-  await noActions(page);
   expect(unexpected(errors)).toEqual([]);
 });
 
@@ -160,12 +139,16 @@ test('shows a supported session as its support sees it', async ({ page }) => {
   await expect(page.getByTestId('spoiler-run')).toBeVisible();
   // Support's spoiler log's run: by its own path; its log here (no tabs)
   await expect(page.getByTestId('spoiler-run').getByTestId('log-line')).toHaveCount(2);
+  // Support looks on at the run: no Try again
+  await expect(page.getByTestId('spoiler-retry')).toHaveCount(0);
+  // Who watches: support adds and takes away watchers and changes the share link
   const watchers = page.getByTestId('watchers');
   await expect(watchers.getByTestId('watcher')).not.toHaveCount(0);
-  await expect(watchers.getByTestId('watcher-add')).toHaveCount(0);
-  await expect(watchers.getByTestId('watcher-remove')).toHaveCount(0);
-  await expect(watchers.getByTestId('share-make')).toHaveCount(0);
-  await noActions(page);
+  await expect(watchers.getByTestId('watcher-add')).toBeVisible();
+  await expect(watchers.getByTestId('watcher-remove')).not.toHaveCount(0);
+  await expect(watchers.getByTestId('share-make')).toBeVisible();
+  await expect(page.getByTestId('console')).toHaveCount(0);
+  await expect(page.getByTestId('people')).toHaveCount(0);
   expect(unexpected(errors)).toEqual([]);
 });
 

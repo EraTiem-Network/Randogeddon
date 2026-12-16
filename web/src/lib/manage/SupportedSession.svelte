@@ -1,7 +1,7 @@
 <!--
   A session for its support (manage/Admin.kt's SupportedSession): how it stands (its state, their part, the session,
-  how far, its slots) with its dashboard, the spoiler log's run, and who watches it with the share link's state.
-  Giving items, hints and the share link's changes are the old panel's still.
+  how far, its slots) with its dashboard, the spoiler log's run (support looks on), the cheats and what blocks a check,
+  and who watches it: adding watchers and taking them away, and the share link.
 -->
 <script lang="ts">
   import type { Requester } from '#lib/app/call.ts';
@@ -11,6 +11,8 @@
   import Pill from '#lib/ui/Pill.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
   import Tip from '#lib/ui/Tip.svelte';
+  import BlockedSection from './blocked/BlockedSection.svelte';
+  import CheatSection from './cheats/CheatSection.svelte';
   import type { PanelDeps } from './manage.svelte.ts';
   import SpoilerRunSection from './SpoilerRunSection.svelte';
 
@@ -18,8 +20,15 @@
     app,
     entry,
     ondashboard,
+    onspoiler,
     deps,
-  }: { app: Requester; entry: ManageEntryJs; ondashboard: () => void; deps?: PanelDeps } = $props();
+  }: {
+    app: Requester;
+    entry: ManageEntryJs;
+    ondashboard: () => void;
+    onspoiler: (confirmed: boolean) => void;
+    deps?: PanelDeps;
+  } = $props();
 </script>
 
 <div class="card supported" data-testid="supported-session">
@@ -38,7 +47,17 @@
   </Tip>
 </div>
 <SpoilerRunSection {app} id={entry.id} base="support" {deps} />
-<WatchersSection {app} id={entry.id} readonly />
+<CheatSection
+  {app}
+  id={entry.id}
+  support
+  {onspoiler}
+  playthrough={entry.spoilerReady}
+  spoilerAsks={!entry.finished}
+  {deps}
+/>
+{#if !entry.finished}<BlockedSection {app} id={entry.id} support {deps} />{/if}
+<WatchersSection {app} id={entry.id} />
 
 <style>
   .supported {

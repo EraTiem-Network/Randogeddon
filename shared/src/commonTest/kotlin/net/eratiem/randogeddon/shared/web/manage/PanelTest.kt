@@ -224,7 +224,7 @@ class PanelTest {
   }
 
   @Test
-  fun `the files, support's line, the finished sessions and the old panel's address`() {
+  fun `the files, support's line and the finished sessions`() {
     val row = patchFileRow(t, "Test run", SlotFile("AP_1_P1_Alice.apsm", 1, 2048, "Alice"))
     assertEquals("Alice", row.slot)
     assertEquals("/api/sessions/Test%20run/files/AP_1_P1_Alice%2Eapsm", row.path)
@@ -241,8 +241,6 @@ class PanelTest {
       rows.map { it.first },
     )
     assertEquals(t.sessionAdmin.reopenNotPossible, rows.first { it.first == t.sessionAdmin.reopenLabel }.second)
-    assertEquals("https://example.org/#/manage/Testrun", oldPanelUrl("https://example.org/", "Testrun"))
-    assertEquals("https://example.org/#/manage", oldPanelUrl("https://example.org/", null))
     assertEquals("/api/sessions/T/manage/stream", managePath("T", "manage/stream"))
   }
 }

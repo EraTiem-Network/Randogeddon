@@ -1,12 +1,12 @@
 <!--
-  The Session-Management panel, read-only for now (manage/Admin.kt's AdminView; the user's choice of 2026-12-16): a
-  line saying changes are still made in the old panel, with a link to it at the same page; the sessions the user
-  manages (an Administrator: every one), asked for every 15 s. In a frame on top the running session picked in the
+  The Session-Management panel (manage/Admin.kt's AdminView): the sessions the user manages (an Administrator: every
+  one), asked for every 15 s and after every action. In a frame on top the running session picked in the
   switch ([picked], from the route; else the newest running one): its state with its game server, people, slots, the
   sections that ask by themselves (the spoiler log's run, the logic, the Minecraft servers), its files and the logs;
   for a session the user only supports, support's view. Below the frame the finished ones (not the ones the user only
-  supports). [onpage] goes to another session, [onspoiler] to a spoiler log (`true`: its question answered here),
-  [ondashboard] to a dashboard, [onback] back.
+  supports), with their actions. Not yet here: a new session, the Administrators' sections (the old panel's).
+  [onpage] goes to another session, [onspoiler] to a spoiler log (`true`: its question answered here), [ondashboard]
+  to a dashboard, [onback] back.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -15,8 +15,8 @@
   import { managePage } from '#lib/shared.ts';
   import IconButton from '#lib/ui/IconButton.svelte';
   import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
+  import { PastActions } from './actions.svelte.ts';
   import { browserPanelDeps, ManageCache, ManageOverview, type PanelDeps } from './manage.svelte.ts';
-  import OldPanelNote from './OldPanelNote.svelte';
   import PastSessions from './PastSessions.svelte';
   import SelectedSession from './SelectedSession.svelte';
   import SupportedSession from './SupportedSession.svelte';
@@ -56,6 +56,7 @@
         cache.prefetch(managed, running);
       }),
   );
+  const pastActions = untrack(() => new PastActions(app, () => void overview.load()));
   let now = $state(Date.now());
 
   $effect(() => {
@@ -90,7 +91,6 @@
       {administrator ? t().panel.titleAdministrator : t().panel.title}
     </h1>
   </div>
-  <OldPanelNote {page} />
   {#if overview.problem}<p class="problem" data-testid="manage-problem">{overview.problem}</p>{/if}
   <div class="frame" data-testid="manage-frame">
     <div class="switch" style:--heading="{HEADING}px">
@@ -119,7 +119,13 @@
       {@const id = page}
       {#key `${id} ${supportOnly}`}
         {#if supportOnly && entry}
-          <SupportedSession {app} {entry} ondashboard={() => ondashboard(id)} {deps} />
+          <SupportedSession
+            {app}
+            {entry}
+            ondashboard={() => ondashboard(id)}
+            onspoiler={(confirmed) => onspoiler(id, confirmed)}
+            {deps}
+          />
         {:else}
           <SelectedSession
             {app}
@@ -131,13 +137,14 @@
             {now}
             onspoiler={(confirmed) => onspoiler(id, confirmed)}
             ondashboard={() => ondashboard(id)}
+            onchanged={() => void overview.load()}
             {deps}
           />
         {/if}
       {/key}
     {/if}
   </div>
-  <PastSessions sessions={past} {now} onspoiler={(id) => onspoiler(id, false)} />
+  <PastSessions sessions={past} {now} actions={pastActions} onspoiler={(id) => onspoiler(id, false)} />
 </div>
 
 <style>

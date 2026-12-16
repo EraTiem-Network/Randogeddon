@@ -11,6 +11,13 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.8
+**Neu**
+- Die Verwaltung in der Vorschau der neuen Website (/next/) kann jetzt alles, was die bisherige während eines Runs kann: eine Session pausieren, beenden und wieder öffnen, sie löschen, den Spielserver starten, stoppen und neu starten, die Konsole, Personen hinzufügen und ihre Rolle ändern, den Link zum Teilen, den Slot-Editor, den Spoiler-Log und die Logik erneut versuchen, die Knöpfe der Minecraft-Server und der vergangenen Sessions, jeweils mit denselben Fragen wie bisher.
+- Die Cheats und der Blockierte Check mit seinem Bild sind auch in der Verwaltung der Vorschau, auch für den Support. Eine neue Session und die Bereiche für Administratoren gibt es weiterhin auf der bisherigen Website, die bleibt, wie sie ist, bis die neue fertig ist.
+**Behoben**
+- Die Knöpfe der Vorschau sind wieder so hoch wie auf der bisherigen Website.
+
 ## 0.25.7
 **Neu**
 - Die Vorschau der neuen Website (/next/) hat jetzt den Spoiler-Log einer Session, wie auf der bisherigen Website: ihre Einstellungen, wo jedes Item liegt, den Lösungsweg Sphäre für Sphäre, die Wege und den ganzen Log als Text mit seiner Suche. Der Log einer laufenden Session fragt weiterhin zuerst.

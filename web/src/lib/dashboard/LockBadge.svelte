@@ -6,7 +6,7 @@
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
   import type { LockJs } from '#lib/shared.ts';
-  import { onLayoutChange, placePopup } from '#lib/ui/popup.ts';
+  import { onLayoutChange, placePopup, showPopup } from '#lib/ui/popup.ts';
 
   let { lock }: { lock: LockJs } = $props();
 
@@ -35,7 +35,7 @@
       if (tip.matches(':popover-open')) tip.hidePopover();
       return;
     }
-    if (!tip.matches(':popover-open')) tip.showPopover();
+    showPopup(tip, () => open);
     const at = anchor;
     const popup = tip;
     // 22 px below its top, as the old badge's popup

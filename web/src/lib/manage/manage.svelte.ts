@@ -5,9 +5,12 @@
 // switch back shows the last state at once), the session's own view (kept there too), its people, its files, and the
 // sections that ask by themselves: the spoiler log's run, the logic, the Minecraft servers (every 3 s, rarely without
 // one), their logs as they grow. A wait goes on while the page is hidden until it shows again (pollWait). What the
-// panel shows is the library's (shared's web/manage/Panel.kt).
+// panel shows is the library's (shared's web/manage/Panel.kt). Since 0.25.8 the sections' own actions too, as the old
+// ones: a person's part given or taken, the spoiler log's run tried again, the logic built again, a Minecraft server
+// hosted, started or stopped (the session's own: actions.svelte.ts).
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
+import { Action } from '#lib/app/action.svelte.ts';
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import { browserMapDeps, pollWait, type MapDeps } from '#lib/maps/maps.svelte.ts';
 import {
@@ -20,21 +23,26 @@ import {
   decodeSlotFiles,
   decodeSpoilerRun,
   decodeSummary,
+  decodeWatcherChoices,
   emptyLog,
   emptyMinecraftLogs,
   managePath,
   panelLimits,
+  personPath,
+  roleBody,
   type AdminOverviewJs,
   type AdminSessionJs,
   type GameServerStateJs,
   type LogicStateJs,
   type LogJs,
   type ManagePeopleJs,
+  type MinecraftButtonJs,
   type MinecraftJs,
   type MinecraftLogsJs,
   type SlotFilesJs,
   type SpoilerRunJs,
   type SummaryJs,
+  type WatcherChoicesJs,
 } from '#lib/shared.ts';
 
 export const limits = panelLimits();
@@ -210,9 +218,25 @@ export class ManageCache {
   }
 }
 
-/** The session's people (`GET …/people`) and, for a person's panel, the session's state (how far each one is). */
+/** A request whose answer only says whether it went through: why not, or `null` (the old app's `post`). */
+export async function send(
+  app: Requester,
+  method: string,
+  path: string,
+  body: string | null = null,
+): Promise<string | null> {
+  const answer = await call(app, method, path, body);
+  return answer.ok ? null : answer.message;
+}
+
+/**
+ * The session's people (`GET …/people`) with the accounts that can be given a part (`…/people/choices`, asked for
+ * together), someone given a part or another one, or theirs taken (the list asked for again either way), and, for a
+ * person's panel, the session's state (how far each one is).
+ */
 export class PeopleState {
   people = $state.raw<ManagePeopleJs | null>(null);
+  choices = $state.raw<WatcherChoicesJs | null>(null);
   problem = $state<string | null>(null);
   summary = $state.raw<SummaryJs | null>(null);
 
@@ -228,6 +252,24 @@ export class PeopleState {
       this.people = answer.value;
       this.problem = null;
     }
+    const choices = await call(this.app, 'GET', managePath(this.id, 'people/choices'));
+    if (choices.ok) this.choices = decodeWatcherChoices(choices.body) ?? this.choices;
+  }
+
+  /** Gives someone a part ([body]: the library's `personAdd`); its problem, or `null` (the list asked for again). */
+  async add(body: string): Promise<string | null> {
+    const problem = await send(this.app, 'POST', managePath(this.id, 'people'), body);
+    if (problem === null) await this.load();
+    return problem;
+  }
+
+  /** Gives person [userId] part [role] (its code), or takes theirs (`null`); its problem, or `null`. */
+  async change(userId: string, role: string | null): Promise<string | null> {
+    const path = personPath(this.id, userId);
+    const problem =
+      role === null ? await send(this.app, 'DELETE', path) : await send(this.app, 'PUT', path, roleBody(role));
+    await this.load();
+    return problem;
   }
 
   /** The session's state for a person's panel (its failure leaves the panel without numbers). */
@@ -286,6 +328,8 @@ abstract class Asking {
 export class SpoilerRunState extends Asking {
   run = $state.raw<SpoilerRunJs | null>(null);
   log = $state.raw<LogJs>(emptyLog());
+  /** A stopped run tried again (its Session-Managers and Administrators), one at a time; why it wasn't. */
+  readonly retrying = new Action();
 
   constructor(
     private readonly app: Requester,
@@ -296,9 +340,22 @@ export class SpoilerRunState extends Asking {
     super(deps);
   }
 
-  protected async ask(): Promise<number> {
+  private async loadRun() {
     const answer = await load(this.app, managePath(this.id, `${this.base}/spoiler-run`), decodeSpoilerRun);
     if ('value' in answer) this.run = answer.value;
+  }
+
+  /** Tries the stopped run again (after a fix); its state asked for again either way. */
+  retry() {
+    return this.retrying.run(async () => {
+      const problem = await send(this.app, 'POST', managePath(this.id, 'manage/spoiler-run/retry'));
+      await this.loadRun();
+      return problem;
+    });
+  }
+
+  protected async ask(): Promise<number> {
+    await this.loadRun();
     if (this.run?.known) {
       const path = managePath(this.id, `${this.base}/spoiler-run/log?since=${this.log.last}`);
       const part = await call(this.app, 'GET', path);
@@ -317,6 +374,8 @@ export class LogicState extends Asking {
   logic = $state.raw<LogicStateJs | null>(null);
   log = $state.raw<LogJs>(emptyLog());
   summary = $state.raw<SummaryJs | null>(null);
+  /** *Build again*, one at a time; why it wasn't. */
+  readonly rebuilding = new Action();
   private lastMismatches = -Infinity;
 
   constructor(
@@ -328,9 +387,22 @@ export class LogicState extends Asking {
     super(deps);
   }
 
-  protected async ask(): Promise<number> {
+  private async loadLogic() {
     const answer = await load(this.app, managePath(this.id, 'manage/logic'), decodeLogicState);
     if ('value' in answer) this.logic = answer.value;
+  }
+
+  /** Builds the logic again; its state asked for again either way. */
+  rebuild() {
+    return this.rebuilding.run(async () => {
+      const problem = await send(this.app, 'POST', managePath(this.id, 'manage/logic/rebuild'));
+      await this.loadLogic();
+      return problem;
+    });
+  }
+
+  protected async ask(): Promise<number> {
+    await this.loadLogic();
     const known = this.logic?.known ?? false;
     // The log is Administrators' (the tracker refuses it to anyone else too)
     if (this.administrator && known) {
@@ -350,6 +422,10 @@ export class LogicState extends Asking {
 export class MinecraftState extends Asking {
   servers = $state.raw<MinecraftJs | null>(null);
   logs = $state.raw<MinecraftLogsJs>(emptyMinecraftLogs());
+  /** One button at a time: a second click while one is sent is dropped. */
+  readonly action = new Action();
+  /** Why a server's last action went wrong, by its slot (over the server's own problem). */
+  readonly problems = new SvelteMap<string, string>();
 
   constructor(
     private readonly app: Requester,
@@ -360,9 +436,27 @@ export class MinecraftState extends Asking {
     super(deps);
   }
 
-  protected async ask(): Promise<number> {
+  private async loadServers() {
     const answer = await load(this.app, managePath(this.id, 'manage/minecraft'), decodeMinecraft);
     if ('value' in answer) this.servers = answer.value;
+  }
+
+  /**
+   * Slot [slot]'s [button]: its problem kept for the slot (a success takes it away where the button [clears] it), the
+   * servers asked for again.
+   */
+  press(slot: string, button: MinecraftButtonJs) {
+    return this.action.run(async () => {
+      const problem = await send(this.app, 'POST', button.path, button.body ?? null);
+      if (problem !== null) this.problems.set(slot, problem);
+      else if (button.clears) this.problems.delete(slot);
+      await this.loadServers();
+      return null;
+    });
+  }
+
+  protected async ask(): Promise<number> {
+    await this.loadServers();
     const slots = Array.from(this.servers?.slots ?? []);
     if (this.administrator && slots.length > 0) {
       const since = this.logs.since(slots);

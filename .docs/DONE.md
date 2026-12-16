@@ -3574,3 +3574,62 @@ same session.*
   start, stop and restart, the console, people's parts and adding them, the slots' editor, *Hosted*, the share
   link's changes, the spoiler log's and the logic's retry, the Minecraft servers' buttons), cheats, the Blocked
   check, a new session, the Administrator pages
+
+### 0.25.8 (built on 2026-12-16)
+
+*The TODO point: "0.25.8 and on: the Administrator pages, a new session, cheats, the logic, Minecraft, the Blocked
+check with its picture". The user's choice (2026-12-16), asked what 0.25.8 should bring: "Panel actions + cheats +
+Blocked", everything a Session-Manager does during a run; the Administrator pages and a new session after it.*
+
+- [x] The panel's actions (`web/src/lib/manage/`, state in `actions.svelte.ts`: `SessionActions`, `ConsoleHistory`,
+  `PastActions`, `SlotSaving`), the same requests, bodies, questions (`ui/Confirm.svelte`, Fields.kt's), busy states,
+  problems and rights as the old panel: `SessionState` (pause or end asked first, end now, cancel, reopen while it
+  can be, delete asked first, the automatic deletion asked first, *Keep running* for Administrators; after an action
+  the view and the panel's list again), the game server's start, stop and restart (stop and restart asked first),
+  `ConsoleSection` (Send or Enter, the arrows through what was sent), `PeopleSection` and `PersonPanel` (adding by
+  account or address with the role and its tip, *Make <role>*, *Remove* or *Only player* asked first; the share link
+  as `dashboard/ShareLinkPart.svelte`, shared with the Watchers card), `SlotEditor` (players by `ui/PlayerPicker`
+  with invitations, *Open to all*, *Hosted* asked once on and twice off, a save that takes a slot from someone red and
+  asked first), the spoiler log's *Try again*, the logic's *Build again*, the Minecraft servers' buttons with a problem
+  per slot, `PastSessions`' reopen, automatic deletion and delete. Support's Watchers card can be changed now.
+  `OldPanelNote` and its texts are gone; `NextTexts` stays, empty, for the new app's own words
+- [x] The cheats (`manage/cheats/`: `CheatSection`, `PickList`, `CheatLog`, `SwitchChip`, `CheatState`) as
+  `AdminCheats.kt`, in the Session-Manager's view (a hint's next copy once the spoiler log has its playthrough) and
+  support's (their own path, their spoiler log's button asked first): every action, by name or by location IDs, the
+  slot's names every 5 s while *available* is on, the view every 10 s until every check is done, the outcome, the log
+  with a cheat for several unfolded
+- [x] The Blocked check (`manage/blocked/`: `BlockedSection`, `BlockedPicture`, `BlockedRow`, `BlockedWindow`,
+  `BlockedState`) as `BlockedSection.kt` and `BlockedPictureView.kt`, while the session isn't finished, support's
+  too: asked first once per tab while it runs, a full lookup answered 202 asked again every 2 s, the picture from
+  `:shared`'s layout (SVG for frames, lines and pills, the text in HTML), zoom, moving, over the whole window, the
+  text view, a kept box's checks released after a question (then the slot's details, then the lookup with the
+  picture's size kept)
+- [x] From Kotlin: `shared/.../web/manage/Actions.kt`, `Cheats.kt`, `Blocked.kt`, `web/BlockedPictureView.kt` (what
+  lived only in `webApp/`, copied); `shared-js` `Manage.kt` (the actions), `Cheats.kt`, `Blocked.kt` with their texts
+- [x] Tests: `shared` `ActionsTest`, `CheatsTest`, `BlockedTest`, `BlockedPictureViewTest`; `shared-js` `ManageTest`,
+  `CheatsTest`, `BlockedTest` (JS), `ManageFixturesTest` and `BlockedFixturesTest` (JVM: the new fixtures strict);
+  Vitest `manage/actions.test.ts`, `cheats/cheats.test.ts`, `blocked/blocked.test.ts`; Playwright
+  `manage-actions.test.ts`, `cheats.test.ts`, `blocked.test.ts` (each request's method, path and body, cancel sends
+  nothing, busy, a refusal's message, the rights) and two kit tests. The made-up server takes more routes from another
+  module (`use()`, `server-blocked.ts`) and holds an answer for the busy states (`hold()`)
+- [x] Fixed after the first run: two Kotlin test names with `:`; Kotlin's `String?` is `string | null | undefined`
+  in TypeScript (`!= null` where it said `!== null`); two texts asked for on `sessionAdmin` live on the Blocked
+  check's own texts (`blockedTexts`); `Confirm`'s key listener set in code (a group with a listener warned)
+- [x] Found by the tests: *Keep* on a finished session deleted it. The question's Yes read what was asked after the
+  question was gone (`{@const ask}` follows `pending`, which it had just cleared), so it fell back to delete; it is
+  read first now
+- [x] Found by the tests: Escape closing the cheats' action list broke the page (SvelteKit's error page). The
+  button got the focus back, its tip showed during the list's closing, and the browser refused it
+  (`showPopover`: "Invalid to show a popover during another show operation"). `ui/popup.ts` `showPopup` tries again
+  a frame later; `Tip`, `InfoTip` and `LockBadge` use it
+- [x] Side by side with the old app (the same made-up server, dark, 1400 px): the panel as Session-Manager and as
+  support, the cheats, the Blocked check asked and its picture for a check (the boxes, routed lines, pills and the
+  summary line: the same). Made as the old after it: `ui/Button.svelte` a block, not a flex box (its text's line
+  wasn't trimmed: 34 px against 31, on every page since 0.25.3); a finished session's row up to its buttons (its arrow
+  just before them). The games' icons in the slots' choices differ only by the made-up icon (an SVG, which the old
+  app can't draw: it shows the initials)
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`), svelte-check without warnings, the 113 unit and 106
+  Playwright tests, the build, the tracker's image
+- [ ] Left for later (0.25.9 and on): a new session (and the switch's *New session* button), the Administrator
+  sections; the detail picker's tip without each option's meaning (`Tip` has no options); the picture draws
+  everything (no culling); the old player picker ignored a reopening click right after closing
