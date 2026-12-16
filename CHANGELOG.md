@@ -12,6 +12,58 @@ Discord forum's two changelog posts when the live server is updated to it.
 ## Phase 25: The New Web App
 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
 
+### 0.25.7: The spoiler log and the Session-Management panel in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). A session's spoiler log is in
+the new app at `/next/#/<id>/spoiler` now, as the old app's, and its Session-Management panel at `/next/#/manage`,
+read-only for now: it shows everything the old panel shows of a session but changes nothing yet, and says so with a
+link to the old panel at the same page. The old app at `/` stays as it is and is still the one to use.
+
+Added:
+- A session's spoiler log in the new web app, reached from the finish banner and the panel as in the old app: its
+  tabs *Everything*, *Playthrough*, *Paths* and *Text*. What the seed was made with (its own settings, each slot's
+  options and what its games noted, folded), where every item lies (searched a moment after the last key, narrowed to
+  a slot, checked ones marked, a range at a time), the playthrough sphere by sphere (its search, its slot, *Expand all*
+  and *Collapse all*), the way to every item of it, and the whole log as text with the server's search: the lines
+  found counted and marked, the arrows or Enter and Shift+Enter going from one to the next. A running session's log
+  warns first and is asked for only once the warning is answered; the answer is kept for the tab, as the old app
+  keeps it. A phone gets the steps as two lines and the searches below their headings.
+- The Session-Management panel in the new web app, read-only (the user's choice of 2026-12-16): a line on top says
+  changes are still made in the old panel, with a button opening it at the same session. In its frame the running
+  session picked in the switch (the newest by itself) with its state and its game server (its state, uptime, what it
+  runs and why it gave up, over its stream), its people (a click shows a person's part, how far they are and their
+  slots) and the share link's state, its slots (their players, open to all, hosted here), the spoiler log's run, the
+  logic and its mismatches, the Minecraft servers, the slots' files to download, and the logs as tabs (the game
+  server's, the spoiler log's run, and for Administrators the logic's and the Minecraft servers'), newest on top and
+  searchable. Support sees its own view: the session, the dashboard's button, the spoiler log's run and its
+  watchers. Below the frame the finished sessions, each with its overview and its spoiler log. The sessions are asked
+  for every 15 seconds and the sections ask by themselves as in the old app, paused while the page is hidden; no
+  button there changes anything.
+- The sessions' list is asked for again when the panel opens or closes, as in the old app.
+- What the pages show is worked out by the same Kotlin as before, from `:shared` through `shared-js`: the old app's
+  spoiler log and panel logic that lived only in `webApp/` is in `:shared` now (`web/spoiler/SpoilerViews.kt`,
+  `web/manage/Panel.kt`), as a copy; the texts come from `Texts` as they are, the note's two lines are new ones in
+  English and German.
+- New parts of the kit (on `#/kit`): a log as it grows with its search, a search's count with its arrows, a line with
+  its findings marked, a slot's tag. Long lists draw only the rows near what is shown (a sphere's steps, the logs).
+- Tests: the new logic in `:shared` and `shared-js`, the pages' state with a made-up server, timers and a page that
+  can be hidden (Vitest), and both pages in a real browser against a made-up server (Playwright), their new fixtures
+  checked against the API's model by JVM tests.
+
+Fixed:
+- Switching between light and dark (and changing the theme or the font) stuttered in the new web app on a large
+  session's dashboard: some 800 of its parts faded their colours each on their own for 300 ms, and the browser
+  dropped frames all the way. The page now fades as one picture (a view transition) while the parts change at once
+  underneath; with reduced motion, or in a browser without view transitions, the change is immediate.
+- On a phone the new web app's headline (the mark and *RANDOGEDDON*) was cut off at the top since 0.25.5: shrinking
+  it to the width measured its own height down to nothing, and it hung over the page's top edge. It shrinks as a
+  whole now, above the top card. Its glow follows the letters as tightly as the old app's on a phone's sharper screen
+  (it was three times as wide there, a soft square around the word).
+- On a phone a section's subtitle that is longer than the line widened the page (sideways scrolling); it ends in
+  "…" now, as in the old app.
+
+Removed:
+- The new app's note that the spoiler log and the panel were still being built.
+
 ### 0.25.6: A session's dashboard in the new web app
 No schema change and no server change. The tracker's image changes (the new web app). A session's dashboard is in
 the new app at `/next/#/<id>` now, as the old app's, with the slot panel's maps, for whoever is logged in; the old app

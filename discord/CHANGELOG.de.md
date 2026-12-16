@@ -11,6 +11,14 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.7
+**Neu**
+- Die Vorschau der neuen Website (/next/) hat jetzt den Spoiler-Log einer Session, wie auf der bisherigen Website: ihre Einstellungen, wo jedes Item liegt, den Lösungsweg Sphäre für Sphäre, die Wege und den ganzen Log als Text mit seiner Suche. Der Log einer laufenden Session fragt weiterhin zuerst.
+- Die Vorschau hat auch die Verwaltung, vorerst nur zum Ansehen: den Zustand einer Session und ihren Spielserver, ihre Personen, Slots, die Vervollständigung des Spoiler-Logs, die Logik, die Minecraft-Server, die Dateien, die Logs mit ihrer Suche, die Ansicht für den Support und die vergangenen Sessions. Ändern kannst du noch in der bisherigen Verwaltung: ein Knopf oben öffnet sie bei derselben Session. Die bisherige Website bleibt, wie sie ist, bis die neue fertig ist.
+**Behoben**
+- Der Wechsel zwischen hell und dunkel ruckelt in der Vorschau bei großen Sessions nicht mehr: die Seite blendet als Ganzes über.
+- Auf dem Handy ist das Logo oben in der Vorschau wieder ganz zu sehen, und lange Untertitel lassen die Seite nicht mehr seitlich scrollen.
+
 ## 0.25.6
 **Neu**
 - Die Vorschau der neuen Website (/next/) hat jetzt das Dashboard einer Session: die obere Karte mit dem Fortschritt der Session und ihren Pillen, die Übersicht, Deine Verbindung mit dem Passwort deines Slots, seinen Dateien und Randogeddon Bridge, die Spieler, die Hinweise und den Live-Feed (rechts, links, unten, ausgeblendet oder als Fenster über der Seite angeheftet, wie du ihn verlassen hast), die hochgeladenen Spiel-Icons, die Karte Zuschauer, in der Spieler Zuschauer hinzufügen und den Link zum Teilen erstellen, und die Fenster für jeden Spieler und jeden Slot, mit der Wahl der Logik, die die verfügbaren Checks eines Slots zählt.
