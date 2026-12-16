@@ -11,6 +11,11 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.5
+**Neu**
+- Die Vorschau der neuen Website (/next/) hat jetzt die Anmeldung und alles bis zum Dashboard einer Session: das Anmelden (mit dem zweiten Faktor, einer Einladung, einem vergessenen Passwort und der Anmeldung über den Anbieter), die obere Karte mit ihren Knöpfen, die Liste deiner Sessions und Dein Konto mit allen Einstellungen.
+- Das Dashboard einer Session, ihr Spoiler-Log und das Panel folgen in den nächsten Versionen; bis dahin sagen sie das. Die bisherige Website bleibt, wie sie ist, bis die neue fertig ist.
+
 ## 0.25.4
 **Neu**
 - Die Vorschau der neuen Website hat jetzt die Seite der Freigabe-Links: Setze /next/ vor das # eines Freigabe-Links (https://randogeddon.eratiem.net/next/#/watch/…), um die Session dort live zu verfolgen, mit denselben Fenstern für jeden Spieler und jeden Slot wie auf der bisherigen Website. Die Karte im Fenster eines Slots folgt in einer späteren Version.

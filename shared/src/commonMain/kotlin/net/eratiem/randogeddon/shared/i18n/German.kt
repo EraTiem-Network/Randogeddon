@@ -31,6 +31,7 @@ object German : Texts {
   override val problems: ProblemTexts = GermanProblems
   override val mails: MailTexts = GermanMails
   override val next: NextTexts = GermanNext
+  override val login: LoginTexts = GermanLogin
 
   override val format = object : FormatTexts {
     override val decimalSeparator = ','

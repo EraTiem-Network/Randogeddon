@@ -1,0 +1,45 @@
+// Where the page is: the URL's hash (`#/settings`), as the old app follows it (back, forward and links move it too),
+// and a way to go elsewhere, as a new entry of the history or in place of the one there. SvelteKit's hash router
+// follows the same changes to draw the page; the hash read here is what shared's Route makes the route of.
+import { parseRoute, type RouteJs } from '#lib/shared.ts';
+
+export const nav = $state({ hash: '' });
+
+/** The route of the hash last followed. */
+export function route(): RouteJs {
+  return parseRoute(nav.hash);
+}
+
+/** Takes the hash in the address bar as where the page is. */
+export function readHash() {
+  nav.hash = location.hash;
+}
+
+/** Follows the hash from now on; the answer stops it. */
+export function followHash(): () => void {
+  readHash();
+  window.addEventListener('hashchange', readHash);
+  window.addEventListener('popstate', readHash);
+  return () => {
+    window.removeEventListener('hashchange', readHash);
+    window.removeEventListener('popstate', readHash);
+  };
+}
+
+/** Goes to [hash]; [replace]: in place of the page in the history (no way back to it). */
+export function go(hash: string, replace = false) {
+  if (location.hash !== hash && !(hash === '#/' && location.hash === '')) {
+    // A new hash only: the browser tells SvelteKit and this page (hashchange), without loading anything
+    if (replace) location.replace(hash);
+    else location.hash = hash;
+  }
+  nav.hash = hash;
+}
+
+/**
+ * Puts [hash] into the address bar in place of the one there, telling nobody: the page shows what it showed (a link
+ * that shouldn't stay in the history, while its note stays).
+ */
+export function quietHash(hash: string) {
+  history.replaceState(history.state, '', `${location.pathname}${location.search}${hash}`);
+}

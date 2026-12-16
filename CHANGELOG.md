@@ -12,6 +12,42 @@ Discord forum's two changelog posts when the live server is updated to it.
 ## Phase 25: The New Web App
 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
 
+### 0.25.5: The login, the top card, the sessions' page and Your account in the new web app
+No schema change. One small server change: a login through the provider started from the new app comes back to it.
+The tracker's image changes (the new web app). The new app at `/next/` now has everything of the old one up to a
+session's dashboard; the old app at `/` stays as it is and is still the one to use.
+
+Added:
+- The login in the new web app, as the old one looks and works: the name or address and the password (real forms the
+  password manager knows), the authenticator's code or a recovery code, an Administrator's two-factor setup (its QR
+  code, its key, its recovery codes shown once), the sign-up from an invitation's link, a forgotten password (the
+  account, its address, the mail's link and the new password), the address's confirmation link, the provider's login
+  and its problem, the host's CLI login link, and the language chooser. A link's token goes out of the address bar
+  at once; a password stays only in its field, until the form is sent.
+- The top card without a session's summary: the switch between the user's sessions, the mode (saved for the
+  account), the panel with the bubble where a new session starts, Your account and the logout (once at a time, a
+  logout that doesn't reach the server says so). After the login the account's language, theme and font apply, and
+  the browser's time zone is told to the account; a login that ends shows the login again, and a server away says
+  so and is asked again.
+- The sessions' page: the user's sessions by group, running first, one opened by a click, the only one (or the only
+  running one with a slot of the user's, on arriving) opened by itself; a session the list doesn't have says so.
+- Your account: the name, the password (in the login's form), two-factor login, the address, the language, the
+  appearance (mode, font and where it shows, every theme as a card), Randogeddon Bridge's keys and the deletion; an
+  Administrator with single sign-on gets the provider's account instead.
+- A session's dashboard, its spoiler log and the panel say that they are being built: they come with the next
+  versions.
+- What the pages show and send is the same Kotlin as before, from `:shared` through `shared-js`: the answers decoded
+  and the requests encoded with the API's JSON, the texts (the login's too, `LoginTexts`, from the old login page)
+  and the rules; the old app's logic of these pages is in `:shared` now (`web/Account.kt`), as a copy.
+- Tests: the new logic in `:shared` and `shared-js`, the app's state, the login's forms and the account with a
+  made-up server (Vitest), and the login, the sessions' page, the top card and Your account in a real browser
+  against a made-up server (Playwright), their fixtures checked against the API's model by a JVM test.
+
+Changed:
+- `GET /api/login/oidc?to=next` brings a login through the provider back to `/next/`; anything else, as before, to
+  `/`. The way back is one of these two only, never an address from the request, and it goes along in the state's
+  cookie.
+
 ### 0.25.4: The share link's page in the new web app
 No schema change and no server change. The tracker's image changes (the new web app). The share link's page is also
 in the new app now, at `/next/#/watch/<token>`: the same page as the old app's (`/#/watch/<token>`), which stays

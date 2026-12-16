@@ -95,6 +95,9 @@ fun loginLink(hash: String): Boolean = LOGIN_LINK.containsMatchIn(hash)
 
 private val LOGIN_LINK = Regex("^#/login(-problem)?(/|$)")
 
+/** Back from the provider without a login (`#/login-problem`): the login form says why. */
+fun loginProblemLink(hash: String): Boolean = hash.startsWith("#/login-problem")
+
 /** [this] as the URL's hash. */
 val Route.hash: String
   get() = when (this) {
