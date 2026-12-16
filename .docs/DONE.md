@@ -3294,3 +3294,55 @@ compared with the old page in screenshots".*
 - [x] Checked: the Gradle tests, svelte-check without warnings, the 20 unit and 11 Playwright tests, the build, the
   tracker's image; the old page (`/#/watch/`) and the new one (`/next/#/watch/`) side by side in screenshots with the
   same made-up server, dark and light. Not yet compared: the two panels (the old page's are drawn on its canvas)
+
+### 0.25.5 (built on 2026-12-16)
+
+*The TODO point: "0.25.5: login (two-factor, sign-up, a forgotten password, the single sign-on and command line
+links, the login problem), the header, Home and Settings".*
+
+- [x] The login (`web/src/lib/login/`) as the old `index.html`, `page.js` and `page.css`: its forms (login, code,
+  setup, recovery codes, sign-up, password, forgotten password, its address, sent, reset, gone, set) as real
+  `<form>`s with their `autocomplete` and constraints, the password fields' eye, the language chooser (`ap-language`
+  kept, its cookie for the server), the provider's link, the forgotten password's link when the server offers it.
+  `login.svelte.ts` runs them as `page.js` does: the same requests and bodies (by the library's encoders), the same
+  messages (too many attempts, the server's words, the status, unreachable), a refused new password back in its
+  field, the links (`#/invite/`, `#/login/`, `#/reset/`) taken at once and out of the address bar, the provider's
+  problem from its cookie (cleared after), a link opened while the login shows
+- [x] The logged-in frame (`web/src/routes/(app)/+layout.svelte`, `lib/app/`) as `TrackerApp`: `/api/me` first,
+  the sessions every 30 seconds while the page shows (`app.svelte.ts`); 401 or 403 the login (401 forgets this
+  browser's settings, 403 says why), the server away says so and is asked again after 5 seconds, a 401
+  `NOT_LOGGED_IN` of any request shows the login once (LoginWatch); the account's language, theme (an account
+  without one takes this browser's) and font, the time zone told; the login, invitation and reset links out of the
+  address bar while logged in, their notes; Home's forwarding (`homeTarget`, arriving); the logout once at a time,
+  its failure under the top card; *Log out to reset*. The headline goes home on a click
+- [x] The top card (`Hero.svelte`) without a session's summary: the session switch (`SearchableSelect`, new in
+  `lib/ui/` as the old `ui/` has it), its line, the mode (saved for the account), the panel with the new session's
+  bubble, Your account, the logout; stacked under 600 px. The sessions' page (`Home.svelte`) as `SessionPicker`
+- [x] Your account (`web/src/lib/account/`) as `Settings.kt`, `OwnAccount.kt`, `TwoFactor.kt` (the QR code drawn
+  from its rows, black on white), `Appearance.kt` (the theme cards in their own palettes), `BridgeKeys.kt` and
+  `ConfirmEmailView`; the password in the login's frame (`PasswordChange.svelte`). New in `lib/ui/`: `Mono`,
+  `CopyTextButton`
+- [x] Routes: SvelteKit's hash router mounts `(app)/+page.svelte` and `(app)/[...rest]/+page.svelte`, which draw
+  the page of shared's `Route.parse` of the hash (`Routed.svelte`), so every old link opens the same page. The
+  dashboard, the spoiler log and the panel say they are being built (0.25.6 and on); the Watch page needs no login
+- [x] From Kotlin: `shared/.../i18n/LoginTexts.kt` (the login page's words, `Texts.login`), `shared/.../web/Account.kt`
+  (the frame's, the top card's, the sessions' page's and the account's logic, copied from `webApp/`),
+  `Router.kt`'s `loginProblemLink`; `shared-js` `App.kt` (the route, the decoders, the requests' bodies, the
+  refusals' words, the views) and `TextsJs.kt` (`login`, `sessions`, `panel`, all of `frame` and `account`)
+- [x] Server: `GET /api/login/oidc?to=next` comes back to `/next/` (`LoginReturn`: `/` or `/next/` only, carried in
+  the state's cookie after a `.`); nothing else changed. `nextPagePolicy` needs no change: the forms send by
+  `fetch`, the QR code is the page's own SVG
+- [x] Tests: `shared` `AccountTest`, `shared-js` `AppTest` (JS) and `AppFixturesTest` (JVM:
+  the new fixtures strict), `server` `LoginReturnTest`, Vitest `app.test.ts`, `login.test.ts`, `account.test.ts`,
+  Playwright `login.test.ts`, `home.test.ts`, `settings.test.ts` (with `e2e/server.ts`); `kit.test.ts`'s first page
+  is the login now
+- [x] Left for later: the top card's session summary (its pills, the feed's button, the progress) comes with the
+  dashboard (0.25.6); the letters' change when the font changes (`Themes.changedByHand`) is not there
+- [x] As the old app, a reload without a login forgets the language picked on the login page: its 401 at the
+  start resets the local settings before the login form reads them (`TrackerRepository`); the test says so now
+- [x] Side by side with the old app (the same made-up server, dark and light): the login, the sessions' page and
+  Your account. Made like the old: the login's card 340 px wide inside its padding and its buttons' words in
+  their middle, the top card's buttons 12 px apart (8 when stacked), the deletion's list as wide as the old one
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`, `:server` with `LoginReturnTest`), svelte-check without
+  warnings, the 44 unit and 44 Playwright tests, the build, the tracker's image; on the image's tracker `/next/`
+  shows the login under its policy, and a made-up name's login gets the server's refusal in the page's language
