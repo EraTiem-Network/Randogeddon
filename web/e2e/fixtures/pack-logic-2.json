@@ -1,0 +1,26 @@
+{
+  "status": "RUNNING",
+  "levels": {
+    "Greenpath Stag": "REACHABLE",
+    "Crystal Peak Chest": "SEQUENCE_BREAK",
+    "Fungal Wastes Grub": "REACHABLE",
+    "King's Pass Geo": "INSPECT"
+  },
+  "hidden": [],
+  "map": "Hallownest",
+  "reportedAt": 1765800300000,
+  "items": {
+    "dash": {
+      "icon": "items/dash.png",
+      "type": "toggle",
+      "active": true
+    },
+    "geo": {
+      "icon": "items/geo.png",
+      "type": "consumable",
+      "active": true,
+      "count": 4
+    }
+  },
+  "itemsAt": 1765800300000
+}

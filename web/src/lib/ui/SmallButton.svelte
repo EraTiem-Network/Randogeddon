@@ -8,9 +8,9 @@
 <button type="button" class="small-button press hand" {onclick}>{@render children()}</button>
 
 <style>
+  /* A block, not a flex box: the text's line trimmed above and below (app.css), as Compose's Txt is */
   .small-button {
-    display: inline-flex;
-    align-items: center;
+    display: inline-block;
     flex: none;
     padding: 4px 10px;
     border-radius: var(--r-pill);

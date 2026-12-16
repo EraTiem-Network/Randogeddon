@@ -1,0 +1,132 @@
+{
+  "slot": 1,
+  "name": "Alice",
+  "game": "Hollow Knight",
+  "items": [
+    {
+      "item": "Mantis Claw",
+      "from": "Bob",
+      "location": "Norfair Reserve",
+      "flags": 1
+    },
+    {
+      "item": "Geo",
+      "from": "Alice",
+      "location": "Crossroads Chest",
+      "flags": 0
+    }
+  ],
+  "missing": [
+    "Greenpath Stag",
+    "Crystal Peak Chest",
+    "Fungal Wastes Grub",
+    "King's Pass Geo"
+  ],
+  "checked": 24,
+  "total": 80,
+  "progressionReceived": 4,
+  "progressionChecks": 20,
+  "progressionChecked": 6,
+  "available": 3,
+  "availableLocations": [
+    "Greenpath Stag",
+    "King's Pass Geo"
+  ],
+  "deaths": 1,
+  "sessions": [
+    {
+      "start": 1765800300000
+    }
+  ],
+  "hintPoints": 12,
+  "sentItems": [
+    {
+      "item": "Mothwing Cloak",
+      "to": "Bob",
+      "location": "Mantis Village Chest",
+      "flags": 1
+    }
+  ],
+  "availablePack": true,
+  "packAvailableLocations": [
+    "Crystal Peak Chest",
+    "Greenpath Stag",
+    "King's Pass Geo"
+  ],
+  "availableBy": "PACK",
+  "availableByChangeable": true,
+  "map": {
+    "regions": [
+      {
+        "name": "Menu",
+        "locations": []
+      },
+      {
+        "name": "King's Pass",
+        "locations": [
+          "King's Pass Geo"
+        ]
+      },
+      {
+        "name": "Dirtmouth",
+        "locations": [
+          "Dirtmouth Elderbug"
+        ]
+      },
+      {
+        "name": "Greenpath",
+        "locations": [
+          "Greenpath Stag",
+          "Mantis Village Chest"
+        ]
+      },
+      {
+        "name": "Fungal Wastes",
+        "locations": [
+          "Fungal Wastes Grub"
+        ]
+      },
+      {
+        "name": "Crystal Peak",
+        "locations": [
+          "Crystal Peak Chest"
+        ]
+      }
+    ],
+    "links": [
+      [
+        0,
+        1
+      ],
+      [
+        1,
+        2
+      ],
+      [
+        2,
+        3
+      ],
+      [
+        2,
+        4
+      ],
+      [
+        3,
+        4
+      ],
+      [
+        4,
+        5
+      ]
+    ],
+    "blocked": [
+      5
+    ],
+    "needs": [
+      {
+        "region": 5,
+        "item": "Crystal Heart"
+      }
+    ]
+  }
+}

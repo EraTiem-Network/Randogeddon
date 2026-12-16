@@ -1,0 +1,163 @@
+{
+  "pack": "Testpack",
+  "version": "1.0.0",
+  "maps": [
+    {
+      "name": "Hallownest",
+      "image": "api/sessions/Testrun/player/1/pack/maps/0",
+      "width": 320,
+      "height": 200,
+      "size": 16,
+      "border": 2,
+      "places": [
+        {
+          "name": "",
+          "area": "Greenpath/Stag Station",
+          "x": 60,
+          "y": 60,
+          "size": 16,
+          "checks": [
+            "Greenpath Stag",
+            "Mantis Village Chest"
+          ]
+        },
+        {
+          "name": "Crystal Peak Chest",
+          "area": "Crystal Peak",
+          "x": 250,
+          "y": 50,
+          "size": 16,
+          "checks": [
+            "Crystal Peak Chest"
+          ]
+        },
+        {
+          "name": "Fungal Wastes Grub",
+          "area": "Fungal Wastes",
+          "x": 160,
+          "y": 150,
+          "size": 16,
+          "checks": [
+            "Fungal Wastes Grub"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "King's Pass",
+      "image": "api/sessions/Testrun/player/1/pack/maps/1",
+      "width": 160,
+      "height": 100,
+      "size": 16,
+      "border": 2,
+      "places": [
+        {
+          "name": "King's Pass Geo",
+          "area": "King's Pass",
+          "x": 80,
+          "y": 50,
+          "size": 16,
+          "checks": [
+            "King's Pass Geo"
+          ]
+        }
+      ]
+    }
+  ],
+  "unplaced": [
+    "Dirtmouth Elderbug"
+  ],
+  "items": {
+    "compact": {
+      "kind": "GRID",
+      "rows": [
+        [
+          0,
+          1
+        ]
+      ]
+    },
+    "all": {
+      "kind": "TABS",
+      "children": [
+        {
+          "kind": "COLUMN",
+          "title": "Equipment",
+          "children": [
+            {
+              "kind": "GRID",
+              "rows": [
+                [
+                  0
+                ]
+              ]
+            }
+          ]
+        },
+        {
+          "kind": "COLUMN",
+          "title": "Wallet",
+          "children": [
+            {
+              "kind": "GRID",
+              "rows": [
+                [
+                  1
+                ]
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "items": [
+      {
+        "code": "dash",
+        "name": "Mothwing Cloak",
+        "type": "toggle",
+        "imageWidth": 32,
+        "imageHeight": 32
+      },
+      {
+        "code": "geo",
+        "name": "Geo",
+        "type": "consumable",
+        "max": 999,
+        "imageWidth": 32,
+        "imageHeight": 32
+      }
+    ],
+    "sheets": [
+      {
+        "file": "api/sessions/Testrun/player/1/pack/items/0",
+        "type": "image/png",
+        "hash": "1a2b3c4d",
+        "width": 64,
+        "height": 32
+      }
+    ],
+    "sprites": {
+      "items/dash.png": {
+        "sheet": 0,
+        "x": 0,
+        "y": 0,
+        "width": 32,
+        "height": 32,
+        "fullWidth": 32,
+        "fullHeight": 32
+      },
+      "items/geo.png": {
+        "sheet": 0,
+        "x": 32,
+        "y": 0,
+        "width": 32,
+        "height": 32,
+        "fullWidth": 32,
+        "fullHeight": 32
+      }
+    },
+    "disabled": [
+      "grey"
+    ]
+  }
+}

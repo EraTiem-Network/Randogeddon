@@ -1,7 +1,8 @@
 <!--
   An event of the feed (dashboard/Feed.kt's FeedRow): its mark (an icon, else a dot) in its colour, its line (at most
   six lines, a long chat line ends in an ellipsis), a death's cause or the item's location below it, and its time.
-  A key found and a goal on their colour's tint.
+  A key found and a goal on their colour's tint. The line's game icon after its mark ([icon]: its slot's game's, see
+  GameIcons), its room kept where another line has one ([iconRoom]), so the lines start alike.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
@@ -11,7 +12,14 @@
   import Dot from '#lib/ui/Dot.svelte';
   import Parts from './Parts.svelte';
 
-  let { event }: { event: FeedEventJs } = $props();
+  let {
+    event,
+    icon = null,
+    iconRoom = false,
+  }: { event: FeedEventJs; icon?: string | null; iconRoom?: boolean } = $props();
+
+  /** The icon that didn't load: its room only. */
+  let failed = $state<string | null>(null);
 
   const line = $derived(feedLine(event, t()));
 </script>
@@ -25,6 +33,11 @@
         <Dot color={line.color} size={8} />
       {/if}
     </span>
+    {#if icon && icon !== failed}
+      <img class="game" src={icon} alt="" draggable="false" data-testid="feed-icon" onerror={() => (failed = icon)} />
+    {:else if iconRoom || icon}
+      <span class="game"></span>
+    {/if}
     <div class="texts">
       <p class="line"><Parts parts={line.parts} /></p>
       {#if line.cause}<p class="small">{line.cause}</p>{/if}
@@ -58,6 +71,14 @@
     width: 18px;
     height: 18px;
     margin-top: 3px;
+  }
+
+  .game {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    border-radius: var(--r-10);
+    object-fit: contain;
   }
 
   .texts {

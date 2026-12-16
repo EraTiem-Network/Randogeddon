@@ -1,17 +1,26 @@
 <!--
-  One slot as a dialog (dashboard/PlayerDialog.kt's WorldDetail), read-only as the share link is: its game, numbers,
-  bars and pills, its facts, then in tabs its checks (available now, the rest remaining), its map, its items (sent,
-  received) and its connections. Its detail is loaded again when its own numbers in the summary change (a change of
-  another slot doesn't load this one's), its long lists by ranges from the server, searched there as a whole. [back]:
-  shown inside a person's panel, its button goes back there instead of closing.
+  One slot as a dialog (dashboard/PlayerDialog.kt's WorldDetail): its game, numbers, bars and pills, its facts, then
+  in tabs its checks (available now, the rest remaining), its map, its items (sent, received) and its connections.
+  Its detail is loaded again when its own numbers in the summary change (a change of another slot doesn't load this
+  one's), its long lists by ranges from the server, searched there as a whole. Whoever may change which logic counts
+  its available checks (the slot's player, a Session-Manager) has the choice at the pills' end: shown at once, the
+  detail's own again once it is loaded anew (or the change failed); a share link has none. [logicRunning]: the
+  session's logic runs (the share link: taken as running). The map (maps/): the game's maps from its tracker pack
+  asked for once it is shown (again while that failed), the pack's own logic every few seconds while the game's map or
+  the item grid shows (in the panel or over the window, one loop for both); larger than its panel it lies over the
+  whole window, at its largest in full screen. [back]: shown inside a person's panel, its button goes back there
+  instead of closing.
 -->
 <script lang="ts">
+  import { untrack } from 'svelte';
   import Icon from '#lib/icons/Icon.svelte';
   import { t } from '#lib/i18n.svelte.ts';
   import {
     decodeCheckRange,
     decodeReceivedItemRange,
     decodeSentItemRange,
+    gridShown,
+    logicAsked,
     playerPanel,
     type ItemJs,
     type PlayerDetailJs,
@@ -27,7 +36,11 @@
   import TwoColumns from '#lib/ui/TwoColumns.svelte';
   import WindowedColumn from '#lib/ui/WindowedColumn.svelte';
   import { WindowedRows } from '#lib/ui/windowed.svelte.ts';
-  import type { WatchRepository } from '#lib/watch/watch.svelte.ts';
+  import MapWindow from '#lib/maps/MapWindow.svelte';
+  import { mapSettings, MapSizing, SlotMapState } from '#lib/maps/maps.svelte.ts';
+  import SlotMap from '#lib/maps/SlotMap.svelte';
+  import Segments from '#lib/ui/Segments.svelte';
+  import type { SessionSource } from './source.ts';
   import Bars from './Bars.svelte';
   import Fact from './Fact.svelte';
   import Pills from './Pills.svelte';
@@ -38,13 +51,15 @@
     summary,
     now,
     repository,
+    logicRunning = true,
     onclose,
     back,
   }: {
     slot: number;
     summary: SummaryJs;
     now: number;
-    repository: WatchRepository;
+    repository: SessionSource;
+    logicRunning?: boolean;
     onclose: () => void;
     back?: () => void;
   } = $props();
@@ -56,6 +71,8 @@
   let checksQuery = $state('');
   let itemsQuery = $state('');
   let windowWidth = $state(typeof window === 'undefined' ? 1024 : window.innerWidth);
+  /** Which logic counts its available checks, while a change of it is on the way. */
+  let choosing = $state<string | null>(null);
 
   // Loaded again when the slot's own numbers in the summary change; its lists asked again where shown
   let loadedWith: SummaryJs | null = null;
@@ -93,15 +110,84 @@
   const sentRows = $derived(items('sent', itemsQuery, decodeSentItemRange));
   const receivedRows = $derived(items('received', itemsQuery, decodeReceivedItemRange));
 
+  async function chooseAvailableBy(by: string) {
+    if (choosing !== null || !repository.availableBy) return;
+    choosing = by;
+    if (await repository.availableBy?.(slot, by)) {
+      const answer = await repository.player(slot);
+      if (answer) detail = answer;
+      availableRows.refresh();
+      restRows.refresh();
+    }
+    choosing = null;
+  }
+
   /** A list's count: all of it without a search; with one, the server's count of what it found (once it answered). */
   function shownCount(query: string, all: number, rows: WindowedRows<unknown>): number {
     return query.trim() === '' ? all : (rows.total ?? all);
   }
 
-  const panel = $derived(detail ? playerPanel(detail, summary, t(), now) : null);
+  // The map: the same in the panel and over the window; its size with the page's full screen (left when the panel
+  // goes)
+  const mapState = new SlotMapState();
+  const sizing = new MapSizing();
+  $effect(() => () => {
+    mapState.dispose();
+    sizing.dispose();
+  });
+  const mapShown = $derived(chosen === 'map' || sizing.size !== 'PANEL');
+  // The game's map from its tracker pack: asked for once the map is shown, again while it couldn't be had (with the
+  // slot's next change), not when its game has none
+  $effect(() => {
+    void summary;
+    const own = mapState;
+    const ask = repository.pack;
+    const had = untrack(() => own.pack);
+    // A share link has none: the generated map, without the views' tabs
+    if (!ask) {
+      if (had === null) own.pack = { kind: 'none' };
+      return;
+    }
+    if (!mapShown) return;
+    if (had !== null && had.kind !== 'failed') return;
+    let current = true;
+    const of = slot;
+    untrack(() => {
+      void ask.call(repository, of).then((answer) => {
+        if (current) own.pack = answer;
+      });
+    });
+    return () => {
+      current = false;
+    };
+  });
+  const packFound = $derived(mapState.pack?.kind === 'found' ? mapState.pack.map : null);
+  const packMaps = $derived(packFound?.hasMaps ?? false);
+  const gridOn = $derived(
+    gridShown(packFound?.items != null, mapSettings.view, packMaps, sizing.size, chosen === 'map', mapSettings.items),
+  );
+  const asked = $derived(logicAsked(mapShown, mapSettings.view, packMaps, gridOn));
+  // The pack's own logic while the game's map or the item grid shows: every 3 seconds, every 15 while there is none
+  $effect(() => {
+    const ask = repository.packLogic;
+    const items = gridOn;
+    const own = slot;
+    if (!asked || !ask) return;
+    return untrack(() => mapState.poll((withItems) => ask.call(repository, own, withItems), items));
+  });
+
+  const panel = $derived(detail ? playerPanel(detail, summary, t(), now, logicRunning) : null);
   const connections = $derived(detail ? detail.connections(t(), now) : []);
   const dialogs = $derived(t().dialogs);
   const two = $derived(windowWidth - 32 >= 700);
+  /** The choice of the logic that counts (`PACK`, `OURS`), for whoever may change it; `null`: not shown. */
+  const switched = $derived(
+    repository.availableBy && detail?.availableByChangeable ? (choosing ?? detail.availableBy ?? null) : null,
+  );
+  const availableByOptions = $derived([
+    { value: 'PACK', label: t().dashboard.availableByPack },
+    { value: 'OURS', label: t().dashboard.availableByOurs },
+  ]);
   // Its logic's rebuild doesn't fit its seed: the warning above its checks and its map (without why on a share link)
   const mismatch = $derived.by(() => {
     const reason = detail?.logicMismatch;
@@ -115,9 +201,24 @@
 
 <svelte:window bind:innerWidth={windowWidth} />
 
-<Dialog open title={detail?.name ?? '…'} {onclose} {back} maxWidth={900}>
+{#snippet availableBy(value: string)}
+  <span class="available-by" data-testid="available-by">
+    <span class="available-by-label">{t().dashboard.availableBy}</span>
+    <Tip text={t().dashboard.availableByTip}>
+      <Segments
+        options={availableByOptions}
+        selected={value}
+        onselect={(by) => void chooseAvailableBy(by)}
+        label={t().dashboard.availableBy}
+      />
+    </Tip>
+  </span>
+{/snippet}
+
+<!-- The map as wide as the window lets it be -->
+<Dialog open title={detail?.name ?? '…'} {onclose} {back} maxWidth={chosen === 'map' ? 1600 : 900}>
   {#snippet head()}
-    {#if detail}<GameChip initials={detail.initials} hue={detail.hue} size={40} />{/if}
+    {#if detail}<GameChip initials={detail.initials} hue={detail.hue} size={40} game={detail.game} />{/if}
     <div class="titles">
       <h2 class="name heading">{detail?.name ?? '…'}</h2>
       {#if panel}<p class="heading-line">{panel.heading}</p>{/if}
@@ -128,7 +229,18 @@
   {:else}
     <div class="detail" data-testid="player-detail">
       <Bars bars={panel.bars} height={8} />
-      <Pills pills={panel.pills} />
+      {#if switched !== null && two}
+        <div class="pills-row">
+          <div class="grow"><Pills pills={panel.pills} /></div>
+          {@render availableBy(switched)}
+        </div>
+      {:else}
+        <!-- Narrow: after the pills, on a line of its own where they leave no room -->
+        <div class="pills-wrap">
+          <Pills pills={panel.pills} />
+          {#if switched !== null}{@render availableBy(switched)}{/if}
+        </div>
+      {/if}
       <div class="facts">
         {#each panel.facts as fact, i (i)}<Fact {fact} />{/each}
       </div>
@@ -190,7 +302,7 @@
         </TwoColumns>
       {:else if chosen === 'map'}
         {#if mismatch}<WarningBanner text={mismatch} />{/if}
-        <p class="note">{t().next.building}</p>
+        <SlotMap {detail} state={mapState} size="PANEL" onsize={(size) => sizing.change(size)} />
       {:else if chosen === 'transported'}
         <TextField bind:value={itemsQuery} placeholder={dialogs.filter} label={dialogs.filter} />
         <TwoColumns {two} gap={16}>
@@ -251,6 +363,18 @@
   {/if}
 </Dialog>
 
+<!-- The map over the whole window (and in full screen): the slot's name above it, its own buttons take it back -->
+{#if sizing.size !== 'PANEL' && detail && panel}
+  <MapWindow
+    {detail}
+    heading={panel.heading}
+    {mismatch}
+    state={mapState}
+    size={sizing.size}
+    onsize={(size) => sizing.change(size)}
+  />
+{/if}
+
 <style>
   .titles {
     flex: 1;
@@ -292,6 +416,32 @@
     display: flex;
     flex-wrap: wrap;
     gap: 6px;
+  }
+
+  .pills-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .pills-wrap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .available-by {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .available-by-label {
+    color: var(--c-muted);
+    font-size: calc(12.5px * var(--font-text-scale));
+    line-height: 1.4;
+    white-space: nowrap;
   }
 
   .marked {

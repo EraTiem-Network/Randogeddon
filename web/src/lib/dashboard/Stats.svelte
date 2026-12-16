@@ -2,7 +2,7 @@
   The Overview's tiles (dashboard/Overview.kt's Stats): in rows of as many columns of at least 160 px as fit, the rows
   as even as can be (3 + 3 rather than 5 + 1), a row's tiles as tall as its tallest. Each tile: its icon on its
   colour's tint, its label, its value (what it says as its tip, where it has one), then its line, or its parts as
-  pills one below the other.
+  pills one below the other. [fillHeight]: the rows share the height it is given (beside *Your connection*).
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
@@ -13,15 +13,24 @@
   import Tip from '#lib/ui/Tip.svelte';
   import PillView from './PillView.svelte';
 
-  let { summary, now }: { summary: SummaryJs; now: number } = $props();
+  let {
+    summary,
+    now,
+    fillHeight = false,
+  }: { summary: SummaryJs; now: number; fillHeight?: boolean } = $props();
 
   let width = $state(0);
   const tiles = $derived(statTiles(summary, t(), now));
   const columns = $derived(width > 0 ? gridColumns(tiles.length, width, 160, 12, true) : 1);
 </script>
 
-<Section title={t().dashboard.overview}>
-  <div class="grid" bind:clientWidth={width} style:grid-template-columns="repeat({columns}, minmax(0, 1fr))">
+<Section title={t().dashboard.overview} fill={fillHeight}>
+  <div
+    class="grid"
+    class:fill={fillHeight}
+    bind:clientWidth={width}
+    style:grid-template-columns="repeat({columns}, minmax(0, 1fr))"
+  >
     {#each tiles as tile, i (i)}
       <div class="card tile">
         <span class="icon" style:--tile={tile.color}>
@@ -53,6 +62,11 @@
   .grid {
     display: grid;
     gap: 12px;
+  }
+
+  .grid.fill {
+    flex: 1;
+    grid-auto-rows: 1fr;
   }
 
   .tile {

@@ -1,11 +1,14 @@
 <!--
-  A dropdown whose options have a line under their name (ui/Inputs.kt's SearchableSelect, without game chips): with
+  A dropdown whose options have a line under their name (ui/Inputs.kt's SearchableSelect; an option's [chip]: its
+  game's chip before it, in the field too, as the old one's `chip`): with
   [heading] its label is a heading of that size in [headingColor] with a chevron beside it (the top card's session
   switch), else a field. The list in a popup below it, a search field on top when there are more than ten (it finds
   the names and the lines). [placeholder]: shown while nothing of the list is selected. The keyboard as in Select.
+  A field [width] px wide and at least [minHeight] px high where given (the old one's modifier and `minHeight`).
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
+  import GameChip from './GameChip.svelte';
   import { t } from '#lib/i18n.svelte.ts';
   import TextField from './TextField.svelte';
   import { onLayoutChange, placePopup, touchScreen } from './popup.ts';
@@ -19,8 +22,15 @@
     heading,
     headingColor,
     testid,
+    width,
+    minHeight,
   }: {
-    options: { value: string; label: string; detail: string }[];
+    options: {
+      value: string;
+      label: string;
+      detail: string;
+      chip?: { initials: string; hue: string; game?: string };
+    }[];
     selected: string;
     onselect: (value: string) => void;
     /** What is chosen, for assistive tools. */
@@ -30,6 +40,8 @@
     heading?: number;
     headingColor?: string;
     testid?: string;
+    width?: number;
+    minHeight?: number;
   } = $props();
 
   const SEARCH_FROM = 10;
@@ -121,6 +133,8 @@
   aria-label="{label}: {current?.label ?? placeholder}"
   popovertarget={id}
   data-testid={testid}
+  style:width={width ? `${width}px` : undefined}
+  style:min-height={minHeight ? `${minHeight}px` : undefined}
   bind:this={trigger}
 >
   {#if heading !== undefined}
@@ -133,6 +147,9 @@
     </span>
     <Icon name="CHEVRON" size={16} color={chevron} />
   {:else}
+    {#if current?.chip}
+      <GameChip initials={current.chip.initials} hue={current.chip.hue} size={24} game={current.chip.game} />
+    {/if}
     <span class="field-texts">
       <span class="field-label" class:empty={!current}>{current?.label ?? placeholder}</span>
       {#if current?.detail}<span class="detail">{current.detail}</span>{/if}
@@ -169,8 +186,13 @@
           class:active
           onclick={() => pick(option.value)}
         >
-          <span class="option-label">{option.label}</span>
-          {#if option.detail}<span class="detail">{option.detail}</span>{/if}
+          {#if option.chip}
+            <GameChip initials={option.chip.initials} hue={option.chip.hue} size={24} game={option.chip.game} />
+          {/if}
+          <span class="option-texts">
+            <span class="option-label">{option.label}</span>
+            {#if option.detail}<span class="detail">{option.detail}</span>{/if}
+          </span>
         </button>
       {/each}
     </div>
@@ -253,12 +275,19 @@
   .option {
     display: flex;
     flex: none;
-    flex-direction: column;
-    align-items: flex-start;
+    gap: 8px;
+    align-items: center;
     padding: 6px 8px;
     border-radius: var(--r-8);
     color: var(--c-text);
     text-align: start;
+  }
+
+  .option-texts {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    min-width: 0;
   }
 
   .option:focus-visible {

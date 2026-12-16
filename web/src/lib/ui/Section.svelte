@@ -1,6 +1,7 @@
 <!--
   A titled block of the page (ui/Surfaces.kt's Section): the heading (title, subtitle, [actions] on the right) above its
-  content, which brings its own card. Where the actions don't fit beside the whole title, they go below it.
+  content, which brings its own card. Where the actions don't fit beside the whole title, they go below it. [fill]:
+  as high as its place (in a column), its content taking what the heading leaves.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -9,11 +10,12 @@
     title,
     subtitle,
     actions,
+    fill = false,
     children,
-  }: { title: string; subtitle?: string; actions?: Snippet; children: Snippet } = $props();
+  }: { title: string; subtitle?: string; actions?: Snippet; fill?: boolean; children: Snippet } = $props();
 </script>
 
-<section class="section">
+<section class="section" class:fill>
   <div class="head">
     <div class="titles">
       <h2 class="title heading">{title}</h2>
@@ -30,6 +32,11 @@
     flex-direction: column;
     gap: 10px;
     min-width: 0;
+  }
+
+  .section.fill {
+    flex: 1;
+    min-height: 0;
   }
 
   .head {

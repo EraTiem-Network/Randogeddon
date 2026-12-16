@@ -1,12 +1,13 @@
 <!--
   The logged-in page under the top card, by the route shared's Route reads from the hash (app/App.kt's TrackerApp):
   the sessions' page, *Your account*, an address's confirmation; an invitation's or a reset link opened while logged
-  in (what it needs is done logged out); a session the list doesn't have. The dashboard, its spoiler log and the
-  panel aren't built here yet: they say so.
+  in (what it needs is done logged out); a session the list doesn't have; a session's dashboard. Its spoiler log and
+  the panel aren't built here yet: they say so.
 -->
 <script lang="ts">
   import ConfirmEmail from '#lib/account/ConfirmEmail.svelte';
   import Settings from '#lib/account/Settings.svelte';
+  import Dashboard from '#lib/dashboard/Dashboard.svelte';
   import { t } from '#lib/i18n.svelte.ts';
   import { dashboardHash, knownSession, toSessions } from '#lib/shared.ts';
   import SmallButton from '#lib/ui/SmallButton.svelte';
@@ -51,8 +52,8 @@
     {#if sessions && r.id && !knownSession(sessions, r.id)}
       <p class="note" data-testid="note">{t().frame.noSuchSession(r.id)}</p>
       <span><SmallButton onclick={home}>{back}</SmallButton></span>
-    {:else if sessions}
-      <Building />
+    {:else if sessions && r.id}
+      <Dashboard id={r.id} />
     {/if}
   {:else if r.kind === 'spoiler' || r.kind === 'manage'}
     <Building />

@@ -1,21 +1,31 @@
 <!--
-  The top card without a session's summary (dashboard/Header.kt's Hero): light, on the brand's full gradient; dark, a
-  dark card with the gradient's glow. The heading is the session switch (more than one session of the user's: *All
-  sessions* goes to the sessions' page), else what there is to pick; the line under it. On the right the mode (light,
-  dark, automatic, saved for the account), the panel (with the bubble where a new session starts), *Your account*
-  and the logout; brighter while their page is open. [stacked] (a phone): the buttons go below the heading.
+  The top card (dashboard/Header.kt's Hero): light, on the brand's full gradient; dark, a dark card with the
+  gradient's glow. The heading is the session switch (more than one session of the user's: *All sessions* goes to the
+  sessions' page), else what there is to pick; the lines under it (a session shown: its seed, Archipelago's version,
+  its hint mode, or *Connecting…* until its summary is there; stacked, one a line). On the right the session's pills
+  (its spoiler log being completed, the game server's state, its logic's), the feed's button (on a dashboard), the
+  mode (light, dark, automatic, saved for the account), the panel (with the bubble where a new session starts),
+  *Your account* and the logout; brighter while their page is open. Below, the session's progress: its number and
+  bar. [stacked] (a phone): the buttons go below the heading, onto more lines where they don't fit.
 -->
 <script lang="ts">
   import { appearance } from '#lib/appearance.svelte.ts';
   import type { IconName } from '#lib/icons/icons.ts';
   import { t } from '#lib/i18n.svelte.ts';
-  import type { HeroJs } from '#lib/shared.ts';
+  import { heroConnecting, heroSummary, type HeroJs, type SummaryJs } from '#lib/shared.ts';
+  import Dot from '#lib/ui/Dot.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
   import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
+  import Spinner from '#lib/ui/Spinner.svelte';
+  import Tip from '#lib/ui/Tip.svelte';
 
   let {
     hero,
     shown,
+    summary = null,
+    streamOpen = false,
+    feedVisible = true,
+    onfeed,
     stacked,
     settingsOpen,
     adminOpen,
@@ -29,6 +39,14 @@
     hero: HeroJs;
     /** The session shown; `null`: none. */
     shown: string | null;
+    /** The shown session's summary; `null`: none (yet). */
+    summary?: SummaryJs | null;
+    /** Its live stream is open (else it reconnects). */
+    streamOpen?: boolean;
+    /** The live feed shows on the dashboard. */
+    feedVisible?: boolean;
+    /** Shows or hides the feed; absent: no feed on this page, no button. */
+    onfeed?: () => void;
     stacked: boolean;
     settingsOpen: boolean;
     adminOpen: boolean;
@@ -53,7 +71,22 @@
     : 'THEME',
   );
   const options = $derived(Array.from(hero.options, (o) => ({ value: o.value, label: o.label, detail: o.detail })));
+  const session = $derived(summary ? heroSummary(summary, t(), streamOpen) : null);
+  /** A session shown: its lines (or that it connects); else the line saying what to do. */
+  const lines = $derived(
+    session ? Array.from(session.meta)
+    : shown !== null ? Array.from(heroConnecting(t()))
+    : hero.line ? [hero.line]
+    : [],
+  );
 </script>
+
+{#snippet pill(text: string, dot: string | null | undefined, working: boolean)}
+  <span class="pill">
+    {#if working}<Spinner color={ON} />{:else if dot}<Dot color={dot} />{/if}
+    <span class="pill-text">{text}</span>
+  </span>
+{/snippet}
 
 <div
   class="hero card"
@@ -79,9 +112,35 @@
       {:else}
         <h1 class="title heading" data-testid="hero-heading">{hero.heading}</h1>
       {/if}
-      {#if hero.line}<p class="line">{hero.line}</p>{/if}
+      {#if stacked}
+        {#each lines as line, i (i)}<p class="line">{line}</p>{/each}
+      {:else if lines.length > 0}
+        <!-- Its parts two spaces from the dot, as in the old app: kept, not collapsed -->
+        <p class="line spaced">{lines.join('  ·  ')}</p>
+      {/if}
     </div>
     <div class="controls">
+      {#if session}
+        {#each session.pills as p, i (i)}
+          <span data-testid="hero-pill">
+            {#if p.tip}
+              <Tip text={p.tip}>{@render pill(p.text, p.dot, p.working)}</Tip>
+            {:else}
+              {@render pill(p.text, p.dot, p.working)}
+            {/if}
+          </span>
+        {/each}
+      {/if}
+      {#if onfeed}
+        <IconButton
+          icon="FEED"
+          label={feedVisible ? t().feed.hide : t().feed.show}
+          onclick={() => onfeed?.()}
+          tint={ON}
+          background={tint(feedVisible ? 32 : 12)}
+          testid="hero-feed"
+        />
+      {/if}
       <IconButton
         icon={modeIcon}
         label="{t().account.modeLabel}: {t().account.mode(appearance.mode)}"
@@ -126,9 +185,22 @@
       />
     </div>
   </div>
+  {#if session}
+    <div class="progress" data-testid="hero-progress">
+      <span class="percent heading">{session.percent}</span>
+      <span class="checks">{'  ' + session.checks}</span>
+    </div>
+    <div class="bar">
+      {#if session.fraction > 0}<div class="fill" style:width="{session.fraction * 100}%"></div>{/if}
+    </div>
+  {/if}
 </div>
 
 <style>
+  .spaced {
+    white-space: pre-wrap;
+  }
+
   .hero {
     --on-hero: var(--c-on-brand);
     padding: 18px 20px;
@@ -204,6 +276,62 @@
 
   .stacked .controls {
     gap: 8px;
+  }
+
+  /* As tall as the buttons beside it */
+  .pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 34px;
+    padding: 0 12px;
+    border-radius: var(--r-pill);
+    background-color: color-mix(in srgb, var(--on-hero) 20%, transparent);
+  }
+
+  .pill-text {
+    color: var(--on-hero);
+    font-size: calc(12.5px * var(--font-text-scale));
+    font-weight: 600;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+
+  .progress {
+    display: flex;
+    align-items: flex-end;
+    margin-top: 16px;
+  }
+
+  .percent {
+    font-size: calc(34px * var(--font-heading-scale));
+    font-weight: 700;
+    line-height: 1.4;
+  }
+
+  .checks {
+    padding-bottom: 7px;
+    color: color-mix(in srgb, var(--on-hero) 85%, transparent);
+    font-size: calc(13px * var(--font-text-scale));
+    line-height: 1.4;
+    white-space: pre;
+  }
+
+  .bar {
+    height: 10px;
+    overflow: hidden;
+    border-radius: var(--r-pill);
+    background-color: color-mix(in srgb, var(--on-hero) 25%, transparent);
+  }
+
+  .fill {
+    height: 100%;
+    border-radius: var(--r-pill);
+    background-color: var(--on-hero);
+  }
+
+  :global(:root[data-mode='dark']) .fill {
+    background: var(--g-brand);
   }
 
   .admin {

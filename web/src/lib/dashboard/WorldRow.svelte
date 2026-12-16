@@ -20,7 +20,9 @@
   <HoverRow onclick={() => onopen(world.slot)}>
     <div class="inner">
       <div class="side">
-        <span class:dimmed={world.locked}><GameChip initials={world.initials} hue={world.hue} /></span>
+        <span class:dimmed={world.locked}>
+          <GameChip initials={world.initials} hue={world.hue} game={world.game} dimmed={world.locked} />
+        </span>
         {#if world.lock}<LockBadge lock={world.lock} />{/if}
       </div>
       <div class="main">

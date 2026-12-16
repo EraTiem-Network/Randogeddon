@@ -4,6 +4,11 @@
   says so. Logged in: the headline, the top card and the page; the account's language, theme and font applied, and
   the browser's time zone told to the account. The sessions' page may open the user's session by itself
   (homeTarget); a login, invitation or reset link opened while logged in goes out of the address bar (its note stays).
+  The session the dashboard shows is followed here (its repository: one stream at a time, stopped when another or
+  none is shown), kept while the panel or *Your account* is open: the top card shows its summary. The pinned feed
+  floats over the dashboard (unless the feed is hidden there), the panel, a spoiler log and *Your account* with that
+  session's feed (FloatingFeed). The games' uploaded icons are asked for once someone is logged in (GameIcons) and
+  forgotten at a logout.
 -->
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
@@ -12,18 +17,23 @@
   import { Action } from '#lib/app/action.svelte.ts';
   import { AppState, browserDeps } from '#lib/app/app.svelte.ts';
   import { setFrame } from '#lib/app/frame.ts';
+  import { GameIcons, setGameIcons } from '#lib/app/gameicons.svelte.ts';
   import Hero from '#lib/app/Hero.svelte';
   import { browserFetch } from '#lib/app/http.ts';
   import { applyLanguage } from '#lib/app/locale.ts';
   import { applyFont, applyTheme, resetLocalSettings } from '#lib/app/look.ts';
   import { go, nav, quietHash, readHash, route } from '#lib/app/nav.svelte.ts';
   import Banner from '#lib/dashboard/Banner.svelte';
+  import FloatingFeed from '#lib/dashboard/FloatingFeed.svelte';
   import Headline from '#lib/dashboard/Headline.svelte';
+  import { dashboardSettings, pinFeed, showFeed } from '#lib/dashboard/settings.svelte.ts';
   import { t } from '#lib/i18n.svelte.ts';
   import Login from '#lib/login/Login.svelte';
   import { browserLoginDeps, LoginFlow } from '#lib/login/login.svelte.ts';
+  import { browserSessionDeps, SessionRepository } from '#lib/session/session.svelte.ts';
   import {
     dashboardHash,
+    floatingFeedOn,
     hero as heroOf,
     homeTarget,
     knownSession,
@@ -49,6 +59,8 @@
 
   /** The session the dashboard showed last. */
   let selected = $state<string | null>(null);
+  /** Its summary, stream, connection and files. */
+  let session = $state.raw<SessionRepository | null>(null);
   /** The first route after the page loaded or the login has been taken (homeTarget's arriving). */
   let arrived = false;
   let width = $state(0);
@@ -76,10 +88,19 @@
     });
   }
 
+  const icons = new GameIcons((method, path) => app.request(method, path));
+  setGameIcons(icons);
+
   setFrame({
     app,
     get selected() {
       return selected;
+    },
+    get session() {
+      return session;
+    },
+    get width() {
+      return width;
     },
     leaving,
     logOut,
@@ -108,6 +129,9 @@
     if (me === null) {
       arrived = false;
       selected = null;
+      untrack(() => icons.forget());
+    } else {
+      untrack(() => icons.ensure());
     }
   });
 
@@ -178,6 +202,19 @@
     });
   });
 
+  // A repository for each session shown, stopped when another one or none is (the old app's select)
+  $effect(() => {
+    const id = selected;
+    if (id === null) {
+      session = null;
+      return;
+    }
+    const followed = new SessionRepository(id, browserSessionDeps(app));
+    session = followed;
+    untrack(() => followed.start());
+    return () => followed.stop();
+  });
+
   // The session a session list no longer has stops being the dashboard's
   $effect(() => {
     const list = app.sessions;
@@ -192,6 +229,15 @@
     r.kind === 'dashboard' || r.kind === 'spoiler' ? (r.id ?? null) : keepsSession ? selected : null,
   );
   const hero = $derived(me ? heroOf(t(), me, app.sessions, shown, r.kind === 'home') : null);
+  /** The top card's session summary: the shown session's, while it is the one followed. */
+  const shownSession = $derived(session && session.id === shown ? session : null);
+  /** The feed's button: only on a session's dashboard, once its summary is there. */
+  const feedButton = $derived(r.kind === 'dashboard' && shownSession?.summary != null);
+  /** The pinned feed floating over the page: the followed session's, once its summary is there. */
+  const floating = $derived(
+    session?.summary != null &&
+      floatingFeedOn(r, dashboardSettings.feedVisible, dashboardSettings.feedPinned),
+  );
   /** Where back from the panel and *Your account* goes: the dashboard's session, or the sessions' page. */
   const back = $derived(selected ? dashboardHash(selected) : '#/');
 
@@ -218,6 +264,10 @@
       <Hero
         {hero}
         {shown}
+        summary={shownSession?.summary ?? null}
+        streamOpen={shownSession?.streamOpen ?? false}
+        feedVisible={dashboardSettings.feedVisible}
+        onfeed={feedButton ? () => showFeed(!dashboardSettings.feedVisible) : undefined}
         stacked={width > 0 && width < NARROW}
         settingsOpen={r.kind === 'settings'}
         {adminOpen}
@@ -232,6 +282,11 @@
       {@render children()}
     </PageFrame>
   </div>
+  {#if floating && session?.summary}
+    {#key session.id}
+      <FloatingFeed summary={session.summary} repository={session} onunpin={() => pinFeed(false)} />
+    {/key}
+  {/if}
 {:else if app.unreachable}
   <PageFrame>
     <p class="unreachable" data-testid="unreachable">{t().frame.cantReachServer}</p>

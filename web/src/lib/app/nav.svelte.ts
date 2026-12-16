@@ -1,6 +1,7 @@
 // Where the page is: the URL's hash (`#/settings`), as the old app follows it (back, forward and links move it too),
 // and a way to go elsewhere, as a new entry of the history or in place of the one there. SvelteKit's hash router
 // follows the same changes to draw the page; the hash read here is what shared's Route makes the route of.
+import { goto } from '$app/navigation';
 import { parseRoute, type RouteJs } from '#lib/shared.ts';
 
 export const nav = $state({ hash: '' });
@@ -29,9 +30,9 @@ export function followHash(): () => void {
 /** Goes to [hash]; [replace]: in place of the page in the history (no way back to it). */
 export function go(hash: string, replace = false) {
   if (location.hash !== hash && !(hash === '#/' && location.hash === '')) {
-    // A new hash only: the browser tells SvelteKit and this page (hashchange), without loading anything
-    if (replace) location.replace(hash);
-    else location.hash = hash;
+    // Through SvelteKit's router, which writes the history's entry itself: a hash set by hand is to its hash router
+    // one typed into the address bar, and it loads the whole page again (its popstate handler)
+    void goto(hash, { replaceState: replace });
   }
   nav.hash = hash;
 }
