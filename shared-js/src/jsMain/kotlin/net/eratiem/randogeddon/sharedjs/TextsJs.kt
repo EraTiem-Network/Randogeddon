@@ -5,6 +5,8 @@ package net.eratiem.randogeddon.sharedjs
 import net.eratiem.randogeddon.shared.Theme
 import net.eratiem.randogeddon.shared.ThemeGroup
 import net.eratiem.randogeddon.shared.ThemeMode
+import net.eratiem.randogeddon.shared.AutoDelete
+import net.eratiem.randogeddon.shared.SessionStatus
 import net.eratiem.randogeddon.shared.i18n.AccountTexts
 import net.eratiem.randogeddon.shared.i18n.CommonTexts
 import net.eratiem.randogeddon.shared.i18n.DashboardTexts
@@ -12,7 +14,10 @@ import net.eratiem.randogeddon.shared.i18n.DialogTexts
 import net.eratiem.randogeddon.shared.i18n.FeedTexts
 import net.eratiem.randogeddon.shared.i18n.FrameTexts
 import net.eratiem.randogeddon.shared.i18n.Language
+import net.eratiem.randogeddon.shared.i18n.LoginTexts
 import net.eratiem.randogeddon.shared.i18n.NextTexts
+import net.eratiem.randogeddon.shared.i18n.PanelTexts
+import net.eratiem.randogeddon.shared.i18n.SessionListTexts
 import net.eratiem.randogeddon.shared.i18n.Texts
 import net.eratiem.randogeddon.shared.i18n.WatchTexts
 import net.eratiem.randogeddon.shared.i18n.age
@@ -39,12 +44,15 @@ class TextsJs internal constructor(internal val texts: Texts) {
   val language: String = texts.language.code
   val common: CommonTextsJs = CommonTextsJs(texts.common)
   val frame: FrameTextsJs = FrameTextsJs(texts.frame)
+  val sessions: SessionListTextsJs = SessionListTextsJs(texts.sessions)
   val account: AccountTextsJs = AccountTextsJs(texts.account)
   val dashboard: DashboardTextsJs = DashboardTextsJs(texts.dashboard)
   val feed: FeedTextsJs = FeedTextsJs(texts.feed)
   val dialogs: DialogTextsJs = DialogTextsJs(texts.dialogs)
   val watch: WatchTextsJs = WatchTextsJs(texts.watch)
+  val panel: PanelTextsJs = PanelTextsJs(texts.panel)
   val next: NextTextsJs = NextTextsJs(texts.next)
+  val login: LoginTextsJs = LoginTextsJs(texts.login)
 
   /** `12,345` (`12.345` in German). */
   fun number(value: Int): String = texts.number(value)
@@ -62,8 +70,20 @@ class TextsJs internal constructor(internal val texts: Texts) {
   fun date(epochMillis: Double): String = dateOf(epochMillis, texts.language)
 }
 
-/** Around every page (shared's `FrameTexts`): for now the live state's words. */
-class FrameTextsJs internal constructor(t: FrameTexts) {
+/** Around every page (shared's `FrameTexts`): the top card without a session's summary, the live state's words. */
+class FrameTextsJs internal constructor(private val t: FrameTexts) {
+  val cantReachServer: String = t.cantReachServer
+  /** A logout that didn't reach the server: the login is still valid. */
+  val notLoggedOut: String = t.notLoggedOut
+  fun loggedInAs(name: String): String = t.loggedInAs(name)
+  fun noSuchSession(id: String): String = t.noSuchSession(id)
+  val allSessions: String = t.allSessions
+  val pickASession: String = t.pickASession
+  val noSession: String = t.noSession
+  /** The bubble at the panel's button while the user has no session. */
+  val newSessionQuestion: String = t.newSessionQuestion
+  val pickOneOfYourSessions: String = t.pickOneOfYourSessions
+  val connecting: String = t.connecting
   val reconnecting: String = t.reconnecting
   val finished: String = t.finished
   val live: String = t.live
@@ -182,9 +202,59 @@ class CommonTextsJs internal constructor(private val t: CommonTexts) {
   fun failed(status: Int): String = t.failed(status)
 }
 
-/** *Your account* (shared's `AccountTexts`): for now its language and appearance. */
+/** *Your account* (shared's `AccountTexts`). */
 class AccountTextsJs internal constructor(private val t: AccountTexts) {
   val title: String = t.title
+  // The provider's account (single sign-on)
+  fun providerAccount(provider: String): String = t.providerAccount(provider)
+  val providerAccountSubtitle: String = t.providerAccountSubtitle
+  fun providerAccountHint(provider: String): String = t.providerAccountHint(provider)
+  fun openProvider(provider: String): String = t.openProvider(provider)
+  // The name
+  val name: String = t.name
+  val nameSubtitle: String = t.nameSubtitle
+  val yourName: String = t.yourName
+  val nameSaved: String = t.nameSaved
+  val idTip: String = t.idTip
+  fun id(id: String): String = t.id(id)
+  /** The account's ID here, beside the provider's account. */
+  fun localId(id: String): String = t.localId(id)
+  // The password
+  val password: String = t.password
+  val changePassword: String = t.changePassword
+  val passwordChanged: String = t.passwordChanged
+  /** A forgotten password's link opened while logged in as [name]: it is used logged out. */
+  fun resetLoggedIn(name: String): String = t.resetLoggedIn(name)
+  val logOutToReset: String = t.logOutToReset
+  // Two-factor login
+  val twoFactor: String = t.twoFactor
+  val twoFactorSubtitleAdministrator: String = t.twoFactorSubtitleAdministrator
+  val twoFactorSubtitle: String = t.twoFactorSubtitle
+  val twoFactorAdministratorsNeedIt: String = t.twoFactorAdministratorsNeedIt
+  val twoFactorIsOff: String = t.twoFactorIsOff
+  val recoveryCodes: String = t.recoveryCodes
+  val recoveryCodesHint: String = t.recoveryCodesHint
+  val savedThem: String = t.savedThem
+  val scanThis: String = t.scanThis
+  val turnItOn: String = t.turnItOn
+  val off: String = t.off
+  val setItUp: String = t.setItUp
+  fun on(codesLeft: Int): String = t.on(codesLeft)
+  val codeFor: String = t.codeFor
+  val newRecoveryCodes: String = t.newRecoveryCodes
+  val turnItOff: String = t.turnItOff
+  val code: String = t.code
+  // The e-mail address
+  val email: String = t.email
+  val emailSubtitle: String = t.emailSubtitle
+  val noAddress: String = t.noAddress
+  fun waitingForConfirmation(address: String): String = t.waitingForConfirmation(address)
+  val newAddress: String = t.newAddress
+  val sendConfirmation: String = t.sendConfirmation
+  val confirmationSent: String = t.confirmationSent
+  fun addressIsNow(address: String): String = t.addressIsNow(address)
+  val confirmingAddress: String = t.confirmingAddress
+  val yourAccount: String = t.yourAccount
   // The language
   val languageTitle: String = t.languageTitle
   val languageSubtitle: String = t.languageSubtitle
@@ -212,6 +282,110 @@ class AccountTextsJs internal constructor(private val t: AccountTexts) {
   val fontScopeAuto: String = t.fontScopeAuto
   val fontScopeAll: String = t.fontScopeAll
   val fontScopeHeadings: String = t.fontScopeHeadings
+  // Randogeddon Bridge's keys
+  val bridgeKeys: String = t.bridgeKeys
+  val bridgeKeysSubtitle: String = t.bridgeKeysSubtitle
+  /** One key: when it was made, last used (`null`: not yet) and until when it works (dates formatted already). */
+  fun bridgeKey(made: String, used: String?, until: String): String = t.bridgeKey(made, used, until)
+  val endKey: String = t.endKey
+  // Deleting the account
+  val deletion: String = t.deletion
+  val deletionSubtitle: String = t.deletionSubtitle
+  val deleteIt: String = t.deleteIt
+  /** A deletion period by its code (`2w`, …, `never`). */
+  fun autoDelete(period: String): String = t.autoDelete(AutoDelete.of(period))
+  val staysUntilChanged: String = t.staysUntilChanged
+  val notWhileRunning: String = t.notWhileRunning
+  fun deletesOn(date: String): String = t.deletesOn(date)
+}
+
+/** The list of the user's sessions, and how a session stands (shared's `SessionListTexts`). */
+class SessionListTextsJs internal constructor(private val t: SessionListTexts) {
+  /** A session's state by its code: `live`, `finishing`, `paused`, `ended`. */
+  fun status(status: String): String = t.status(
+    requireNotNull(SessionStatus.entries.firstOrNull { it.name.lowercase() == status }) { "No status $status" }
+  )
+  val running: String = t.running
+  val runningSubtitle: String = t.runningSubtitle
+  val finished: String = t.finished
+  val finishedSubtitle: String = t.finishedSubtitle
+  fun finishedOn(date: String): String = t.finishedOn(date)
+  fun since(date: String): String = t.since(date)
+  fun yourSlots(slots: String): String = t.yourSlots(slots)
+  fun online(n: Int): String = t.online(n)
+  fun slots(n: Int): String = t.slots(n)
+}
+
+/** The Session-Management panel (shared's `PanelTexts`): for now its name, the top card's button says it. */
+class PanelTextsJs internal constructor(t: PanelTexts) {
+  val title: String = t.title
+  val titleAdministrator: String = t.titleAdministrator
+}
+
+/** The login and its forms (shared's `LoginTexts`). */
+class LoginTextsJs internal constructor(private val t: LoginTexts) {
+  val nameOrEmail: String = t.nameOrEmail
+  val password: String = t.password
+  val logIn: String = t.logIn
+  // The second factor
+  val yourCode: String = t.yourCode
+  val code: String = t.code
+  val codeHint: String = t.codeHint
+  val twoFactor: String = t.twoFactor
+  val turnItOn: String = t.turnItOn
+  val setupHint: String = t.setupHint
+  val recoveryCodes: String = t.recoveryCodes
+  val copy: String = t.copy
+  val savedThem: String = t.savedThem
+  val recoveryHint: String = t.recoveryHint
+  // The sign-up
+  val welcome: String = t.welcome
+  val name: String = t.name
+  val passwordAgain: String = t.passwordAgain
+  val deleteByItself: String = t.deleteByItself
+  /** A deletion period by its code (`2w`, …, `never`). */
+  fun autoDelete(period: String): String = t.autoDelete(AutoDelete.of(period))
+  val signUp: String = t.signUp
+  fun invited(address: String): String = t.invited(address)
+  // A new password
+  val newPassword: String = t.newPassword
+  val currentPassword: String = t.currentPassword
+  val newPasswordAgain: String = t.newPasswordAgain
+  val otherLoginsEnd: String = t.otherLoginsEnd
+  val changePassword: String = t.changePassword
+  val cancel: String = t.cancel
+  // What went wrong
+  val tooMany: String = t.tooMany
+  fun failed(status: Int): String = t.failed(status)
+  val didntWork: String = t.didntWork
+  val unreachable: String = t.unreachable
+  val differ: String = t.differ
+  val copied: String = t.copied
+  fun sso(provider: String): String = t.sso(provider)
+  val show: String = t.show
+  val hide: String = t.hide
+  val passwordRules: String = t.passwordRules
+  // A forgotten password
+  val forgot: String = t.forgot
+  val forgotTitle: String = t.forgotTitle
+  val forgotHint: String = t.forgotHint
+  val next: String = t.next
+  val backToLogin: String = t.backToLogin
+  val verifyTitle: String = t.verifyTitle
+  val email: String = t.email
+  fun verifyHint(address: String): String = t.verifyHint(address)
+  val sendLink: String = t.sendLink
+  val sentTitle: String = t.sentTitle
+  val sentHint: String = t.sentHint
+  fun resetFor(name: String): String = t.resetFor(name)
+  val allLoginsEnd: String = t.allLoginsEnd
+  val setPassword: String = t.setPassword
+  val goneTitle: String = t.goneTitle
+  val goneHint: String = t.goneHint
+  val askAgain: String = t.askAgain
+  val passwordSet: String = t.passwordSet
+  val passwordSetHint: String = t.passwordSetHint
+  val toLogin: String = t.toLogin
 }
 
 private fun themeOf(id: String): Theme = requireNotNull(Theme.of(id)) { "No theme $id" }
