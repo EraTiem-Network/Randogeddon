@@ -113,6 +113,17 @@ body {
   }
 }
 
+/* A change of the theme, the mode or the font fades as one picture of the page (theme-head.js' view transition), in
+   the elements' own fade's time; the elements' fades stay off meanwhile (800 of them at once dropped frames) */
+:root.theme-change {
+  --fade: 0ms;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: 300ms;
+}
+
 /* The large lines (16 px and up) are headings: a display font shows only there (Fonts.kt's HEADING_FROM_SP) */
 .heading {
   font-family: var(--font-heading);

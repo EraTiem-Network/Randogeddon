@@ -6,16 +6,20 @@
   import Appearance from '#lib/Appearance.svelte';
   import Icon from '#lib/icons/Icon.svelte';
   import { ICON_NAMES } from '#lib/icons/icons.ts';
-  import { themes as sharedThemes, version } from '#lib/shared.ts';
+  import { emptyLog, themes as sharedThemes, version } from '#lib/shared.ts';
+  import SlotTag from '#lib/spoiler/SlotTag.svelte';
   import Button from '#lib/ui/Button.svelte';
   import Check from '#lib/ui/Check.svelte';
   import Choice from '#lib/ui/Choice.svelte';
   import Dialog from '#lib/ui/Dialog.svelte';
   import DialogSection from '#lib/ui/DialogSection.svelte';
+  import FindingSteps from '#lib/ui/FindingSteps.svelte';
   import FoldRow from '#lib/ui/FoldRow.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
   import InfoTip from '#lib/ui/InfoTip.svelte';
   import Logo from '#lib/ui/Logo.svelte';
+  import LogView from '#lib/ui/LogView.svelte';
+  import MarkedText from '#lib/ui/MarkedText.svelte';
   import PageFrame from '#lib/ui/PageFrame.svelte';
   import Panel from '#lib/ui/Panel.svelte';
   import Pill from '#lib/ui/Pill.svelte';
@@ -42,6 +46,19 @@
   let progress = $state(0.42);
   let segment = $state('ALL');
   let folded = $state(true);
+  let finding = $state(0);
+
+  /** A made-up game server's log: the gateway's lines in the accent, 300 lines to show it windowed. */
+  const log = emptyLog().withStream(
+    JSON.stringify({
+      lines: Array.from({ length: 300 }, (_, i) => ({
+        n: i + 1,
+        ts: 1_765_800_000_000 + i * 1000,
+        text: i % 50 === 0 ? `[gateway] Check ${i / 50 + 1}` : `Line ${i + 1}: Alice found the Moon Pearl`,
+      })),
+      last: 300,
+    }),
+  );
 
   const fruits = ['apple', 'pear', 'plum'].map((value) => ({ value, label: value }));
   const numbers = Array.from({ length: 30 }, (_, i) => ({ value: i + 1, label: `Option ${i + 1}` }));
@@ -193,6 +210,37 @@
     </div>
   </Section>
 
+  <Section title="Logs and searches" subtitle="LogView, FindingSteps, MarkedText, SlotTag">
+    <div class="two">
+      <LogView {log} empty="Nothing yet." height={260} accentGateway />
+      <Panel>
+        <div class="pad column">
+          <div class="wrap">
+            <FindingSteps
+              text="{finding + 1} / 3"
+              steps
+              previous="Previous match"
+              next="Next match"
+              onstep={(by) => (finding = (finding + by + 3) % 3)}
+            />
+            <FindingSteps text="none" failed steps={false} previous="Previous" next="Next" onstep={() => {}} />
+          </div>
+          <p class="mono-line">
+            <MarkedText text="Moon Pearl at the Moon Shrine, moon" marks={[0, 18, 31]} length={4} current={false} />
+          </p>
+          <p class="mono-line">
+            <MarkedText text="The current finding's line: Moon" marks={[28]} length={4} current />
+          </p>
+          <div class="wrap">
+            <SlotTag name="Alice" hue="var(--c-hue-1)" />
+            <SlotTag name="Bob" hue="var(--c-hue-4)" />
+            <SlotTag name="Testplayer" hue="var(--c-hue-7)" />
+          </div>
+        </div>
+      </Panel>
+    </div>
+  </Section>
+
   <Section title="Surfaces">
     <div class="two">
       <Panel title="Panel" subtitle="With a subtitle">
@@ -315,6 +363,12 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
     gap: 10px;
+  }
+
+  .mono-line {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    line-height: 1.4;
   }
 
   .two {

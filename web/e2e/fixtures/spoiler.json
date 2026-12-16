@@ -1,0 +1,39 @@
+{
+  "seedName": "12345678901234567890",
+  "spheres": [
+    {
+      "number": 0,
+      "entries": [
+        "Sword (Alice)",
+        "Shield (Bob)"
+      ]
+    },
+    {
+      "number": 1,
+      "entries": [
+        "Cave: Chest (Alice): Moon Pearl (Bob)",
+        "Tower: Top (Bob): Hookshot (Alice)"
+      ],
+      "checked": [
+        true,
+        false
+      ]
+    },
+    {
+      "number": 2,
+      "entries": [
+        "Lake: Shore (Bob): Flippers (Bob)"
+      ],
+      "checked": [
+        true
+      ]
+    }
+  ],
+  "lines": 40,
+  "pathsFrom": 30,
+  "slots": [
+    "Alice",
+    "Bob"
+  ],
+  "placements": 3
+}

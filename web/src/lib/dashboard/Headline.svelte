@@ -25,12 +25,27 @@
     return () => observer.disconnect();
   });
 
+  // The screen's pixels per CSS pixel (the glow is drawn in the screen's, as Compose does), again after a zoom or a
+  // move to another screen (both resize the window)
+  let dpr = $state(1);
+  $effect(() => {
+    const take = () => (dpr = window.devicePixelRatio || 1);
+    take();
+    window.addEventListener('resize', take);
+    return () => window.removeEventListener('resize', take);
+  });
+
   const fit = $derived(natural.width > 0 && width > 0 && natural.width > width ? width / natural.width : 1);
   // The gradient runs corner to corner across the word (as Compose's linear gradient does): its angle is the diagonal's
   const angle = $derived(word.width > 0 ? 90 + (Math.atan2(word.height, word.width) * 180) / Math.PI : 135);
 </script>
 
-<div class="headline" bind:clientWidth={width} style:height={fit < 1 ? `${natural.height * fit}px` : undefined}>
+<div
+  class="headline"
+  style:--dpr={dpr}
+  bind:clientWidth={width}
+  style:height={fit < 1 ? `${natural.height * fit}px` : undefined}
+>
   {#snippet content()}
     <span class="mark"><Logo size={44} /></span>
     <span
@@ -65,8 +80,12 @@
 </div>
 
 <style>
+  /* The row at its own height (not stretched to this one's: its height set from the row's measured itself down to
+     0 on a phone), the padding on top of the shrunk height (Header.kt's Box: padding, then the shrunk row) */
   .headline {
     display: flex;
+    box-sizing: content-box;
+    align-items: flex-start;
     justify-content: center;
     padding-top: 4px;
     overflow: hidden;
@@ -101,8 +120,9 @@
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;
-    /* Compose's blur radius 18 is a deviation of about 11 */
-    filter: drop-shadow(0 4px 11px var(--shadow));
+    /* Compose's shadow is in the screen's pixels: an offset of 4 and a blur radius of 18 (a deviation of about 11),
+       a third as wide on a phone's 3x screen as on a 1x one */
+    filter: drop-shadow(0 calc(4px / var(--dpr)) calc(11px / var(--dpr)) var(--shadow));
     font-size: calc(34px * var(--font-heading-scale));
     font-weight: 900;
     letter-spacing: 6px;

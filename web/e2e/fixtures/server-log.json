@@ -1,0 +1,30 @@
+{
+  "lines": [
+    {
+      "n": 1,
+      "ts": 1765800000000,
+      "text": "[gateway] Starting MultiServer for Testrun"
+    },
+    {
+      "n": 2,
+      "ts": 1765800001000,
+      "text": "Hosting game at 0.0.0.0:38281"
+    },
+    {
+      "n": 3,
+      "ts": 1765800002000,
+      "text": "Alice (Team #1) has joined. Client(0.6.4), ['AP']."
+    },
+    {
+      "n": 4,
+      "ts": 1765800003000,
+      "text": "Bob (Team #1) has joined. Client(0.6.4), ['AP']."
+    },
+    {
+      "n": 5,
+      "ts": 1765800004000,
+      "text": "Notice (all): Alice sent Moon Pearl to Bob (Cave: Chest)"
+    }
+  ],
+  "last": 5
+}

@@ -7,8 +7,8 @@
   The session the dashboard shows is followed here (its repository: one stream at a time, stopped when another or
   none is shown), kept while the panel or *Your account* is open: the top card shows its summary. The pinned feed
   floats over the dashboard (unless the feed is hidden there), the panel, a spoiler log and *Your account* with that
-  session's feed (FloatingFeed). The games' uploaded icons are asked for once someone is logged in (GameIcons) and
-  forgotten at a logout.
+  session's feed (FloatingFeed). The panel opened or closed asks for the sessions again. The games' uploaded icons
+  are asked for once someone is logged in (GameIcons) and forgotten at a logout.
 -->
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
@@ -224,6 +224,16 @@
   });
 
   const adminOpen = $derived(r.kind === 'manage' || (r.kind === 'spoiler' && r.fromAdmin));
+  // The panel may have created, finished or deleted one (in the old panel, for now): the sessions again once it opens
+  // or closes (the first list is asked for with the login anyway)
+  let wasAdminOpen: boolean | null = null;
+  $effect(() => {
+    const open = adminOpen;
+    untrack(() => {
+      if (wasAdminOpen !== null && wasAdminOpen !== open && app.me) void app.refreshSessions();
+      wasAdminOpen = open;
+    });
+  });
   const keepsSession = $derived(adminOpen || r.kind === 'settings');
   const shown = $derived(
     r.kind === 'dashboard' || r.kind === 'spoiler' ? (r.id ?? null) : keepsSession ? selected : null,

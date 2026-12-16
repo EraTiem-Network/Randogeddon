@@ -38,7 +38,6 @@ Done points move to [DONE.md](DONE.md).*
     served as one of the app's own files as the other themes' fonts are, with its licence
   - *"Full freeze"*: the old app (`webApp/`) gets no changes at all until the new one replaces it
   - *"web/ and shared-js/"*: the new app lives in `web/`, `shared/`'s JavaScript facade in `shared-js/`
-  - [ ] 0.25.7: the spoiler and the Session-Management panel's read-only parts
   - [ ] 0.25.8 and on: the Administrator pages, a new session, cheats, the logic, Minecraft, the Blocked check with
     its picture
   - [ ] Then the switch: the new app at `/` (its service worker taking the old one's place), the old app and
@@ -424,3 +423,6 @@ with Phase 25"). Done points move to [DONE.md](DONE.md).*
           release is made by hand. With it `deploy.sh`'s wording, `DEVELOPMENT.md` and `OPERATIONS.md`
     - The repository on GitHub stays, not archived: the forge pushes to it as a mirror (set up by the user,
       said on 2026-11-28). Nothing is pushed there by hand
+- [ ] **Tabs in the Management Panel** (the user, 2026-12-16: "Tabs in Management Panel for Session Management and
+  General -> General should also get a rework to tidy up the space"): the panel split into two tabs, *Session
+  Management* and *General*; *General* reworked so its space is tidier

@@ -1,0 +1,26 @@
+{
+  "total": 3,
+  "from": 0,
+  "placements": [
+    {
+      "location": "Cave: Chest",
+      "finder": "Alice",
+      "item": "Moon Pearl",
+      "receiver": "Bob",
+      "checked": true
+    },
+    {
+      "location": "Tower: Top",
+      "finder": "Bob",
+      "item": "Hookshot",
+      "receiver": "Alice"
+    },
+    {
+      "location": "Lake: Shore",
+      "finder": "Bob",
+      "item": "Flippers",
+      "receiver": "Bob",
+      "checked": true
+    }
+  ]
+}

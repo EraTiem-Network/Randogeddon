@@ -60,6 +60,9 @@
   }
 
   var media = window.matchMedia ? window.matchMedia('(prefers-color-scheme: dark)') : null;
+  var still = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var changing = 0;
+  var waiting = false;
   var state = parseTheme(load(THEME_KEY));
   var font = parseFont(load(FONT_KEY));
   var listeners = [];
@@ -93,9 +96,46 @@
     for (var j = 0; j < listeners.length; j++) listeners[j](now);
   }
 
+  /**
+   * A change of the theme, the mode or the font, shown as one cross-fade of the whole page (a view transition, the
+   * old app's palette fade as one picture), not as every element's own colour fade: on a large session's dashboard
+   * some 800 elements faded at once and dropped frames all the way. `theme-change` holds their fades off meanwhile
+   * (app.css). Without view transitions or with reduced motion: painted at once, the elements' fades as before. A
+   * change while one waits for its picture joins it (a login sets the theme and the font one after the other).
+   */
+  function change() {
+    var document = window.document;
+    if (!document.startViewTransition || (still && still.matches)) {
+      paint();
+      return;
+    }
+    if (waiting) return;
+    var root = document.documentElement;
+    changing++;
+    waiting = true;
+    root.classList.add('theme-change');
+    var done = function () {
+      // A second change while one shows skips the first: the class stays until the last one is through
+      if (--changing === 0) root.classList.remove('theme-change');
+    };
+    var update = function () {
+      waiting = false;
+      paint();
+    };
+    try {
+      var transition = document.startViewTransition(update);
+      // A skipped one (a newer change, a hidden tab) rejects its `ready`: nothing to tell
+      if (transition.ready) transition.ready.catch(function () {});
+      transition.finished.then(done, done);
+    } catch (e) {
+      update();
+      done();
+    }
+  }
+
   if (media) {
     var follow = function () {
-      if (state.mode === 'auto') paint();
+      if (state.mode === 'auto') change();
     };
     if (media.addEventListener) media.addEventListener('change', follow);
     else if (media.addListener) media.addListener(follow);
@@ -106,7 +146,7 @@
       if (event.key !== THEME_KEY && event.key !== FONT_KEY && event.key !== null) return;
       state = parseTheme(load(THEME_KEY));
       font = parseFont(load(FONT_KEY));
-      paint();
+      change();
     });
   }
 
@@ -123,7 +163,7 @@
         mode: MODES.indexOf(mode) >= 0 ? mode : 'auto',
       };
       save(THEME_KEY, state.theme + ':' + state.mode);
-      paint();
+      change();
     },
     /** Applies the font's [choice] (`null`: the theme's) and [scope], and keeps them. */
     setFont: function (choice, scope) {
@@ -132,7 +172,7 @@
         scope: SCOPES.indexOf(scope) >= 0 ? scope : 'auto',
       };
       save(FONT_KEY, (font.choice || '') + ':' + font.scope);
-      paint();
+      change();
     },
     /**
      * The theme codes the app knows (`themes()` of `@randogeddon/shared`): a stored theme that isn't one of them shows

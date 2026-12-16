@@ -3470,3 +3470,107 @@ Both parts are in (the dashboard, then the maps): the point is done.*
   Playwright tests, the build, the tracker's image; on the image's tracker `/next/` shows the login under its policy
   without console messages
 - [x] Left for later: the letters' change when the font changes (`Themes.changedByHand`)
+
+### 0.25.7 (built on 2026-12-16)
+
+*The TODO point: "0.25.7: the spoiler and the Session-Management panel's read-only parts". The user's decision
+(2026-12-16), asked where the panel's actions would be until they are built: "Note + old panel link": no action
+buttons, one line at the panel's top saying changes are still made in the old panel, with a button opening it at the
+same session.*
+
+- [x] The spoiler log (`web/src/lib/spoiler/`, at `#/<id>/spoiler` and `#/manage/<id>/spoiler` by `Routed.svelte`)
+  as `SpoilerView`: the head (back to the dashboard or the panel, `spoilerBack`), the tabs *Everything*,
+  *Playthrough*, *Paths*, *Text* (`SpoilerJs.tabs`), the warning of a running session's log (`spoilerOpen`; one the
+  list doesn't have counts as running; nothing asked while the sessions load) and its answer kept for the tab
+  (`giveConsent`, the panel's button too). `SpoilerSettingsView` (folded rows), `SpoilerPlacementsView` and
+  `SpoilerPathsView` (a range at a time, searched a moment after the last key, by slot: `SpoilerListing`),
+  `PlaythroughView` (the spheres foldable, search and slot unfold what they leave, *Expand all* / *Collapse all*, a
+  sphere's steps windowed), `FullLog` (the lines by ranges, the server's search a moment after the last key, its
+  findings from the line shown on, stepped round by the arrows or Enter and Shift+Enter, marked; an answer to an
+  older search dropped), `StepRow` (two lines on a phone), `SlotTag`. State in `spoiler.svelte.ts`
+- [x] The panel, read-only (`web/src/lib/manage/`, at `#/manage` and `#/manage/<id>`) as `AdminView`: the head
+  (back, the title by part), `OldPanelNote` (the line and the old panel's link at the same page: `oldPanelUrl`, the
+  site's address without `next/`, a full load), the framed session space with the switch (`managePage`: the picked
+  running session or the newest; `#/manage/new` goes there too, the new session's page isn't built), `SelectedSession`
+  (`SessionState` with the overview's lines, the sentence, the dashboard's and the spoiler log's buttons, the
+  spoiler log asking first; the game server's state, uptime, details, the gateway's problem and why it gave up),
+  `PeopleSection` (the pills, `PersonPanel` read-only with the session's state for the numbers, the share link's
+  line), `SlotsSection` (the slot's players, *Open to all* and *Hosted* as greyed checks), `SpoilerRunSection`,
+  `LogicSection` (the mismatches every 15 s), `MinecraftSection`, `PatchFilesSection` (downloads as links),
+  `LogSection` (the tabs as `PanelLogs`, each section putting its own while its viewer may read it; `LogView` newest
+  on top, searchable, windowed). `SupportedSession` for support (the card, `SpoilerRunSection` by `support/`,
+  `WatchersSection` with `readonly`). `PastSessions` below the frame with the overview's dialog and the spoiler log
+- [x] The data (`manage.svelte.ts`) as `AdminCache`, `AdminRepository` and the sections' loops: `api/manage` every
+  15 s (`ManageOverview`, `pollWait`: paused while the page is hidden), the running sessions' views loaded ahead and
+  the gone ones let go (`ManageCache`), a session's game server over `…/manage/stream` (`state`, `log`,
+  `unreachable`) while it is shown, kept for a switch back, the people, the files, the spoiler log's run, the logic
+  and the Minecraft servers every 3 s (60 s while there is none) with their logs as they grow
+- [x] The frame asks for the sessions again when the panel opens or closes (`adminOpen`, as `TrackerApp`), not at
+  the first page
+- [x] New in `lib/ui/`: `LogView` (`ui/LogView.kt`: newest on top, windowed, its search counted and stepped,
+  marked, the gateway's lines in the accent), `FindingSteps`, `MarkedText`; `WindowedColumn` draws long `items`
+  windowed too (`windowed`, `key`; rows coming in on top keep the ones shown) and shows a row on top
+  (`scrollToRow`, `firstShown`); `FoldRow`'s content spaced as the old row's. All on the kit page with `SlotTag`.
+  `Building.svelte` and `NextTexts.building` are gone
+- [x] From Kotlin: `shared/.../web/spoiler/SpoilerViews.kt` and `shared/.../web/manage/Panel.kt` (the old app's
+  spoiler and panel logic that lived only in `webApp/`, copied: the tabs, the paths, the search's count, the
+  playthrough's spheres and steps, the panel's page, the switch's lines, the game server's block, the logs' merging
+  and search, the people's and slots' lines, the sections' state lines, the finished sessions' lines and overview);
+  `shared-js` `Spoiler.kt` and `Manage.kt`; `TextsJs` `spoiler`, `sessionAdmin` (the read-only part), `tips`, and
+  the panel's, dialogs' and frame's new words. The note's two lines are new in `NextTexts` (English, German)
+- [x] Tests: `shared` `SpoilerViewsTest` and `PanelTest`; `shared-js` `SpoilerTest` and `ManageTest` (JS) and
+  `ManageFixturesTest` (JVM: the new fixtures strict); `ExportsTest` without `building`; Vitest
+  `spoiler/spoiler.test.ts` (the warning and its answer, the outline and settings and their failures, a list's
+  search and slot, the log's ranges and search, an older answer dropped) and `manage/manage.test.ts` (the 15 s
+  polling and the hidden page, the stream's events, the cache, the people and files, the sections' loops, the
+  Administrator's logs, the tabs' order); Playwright `spoiler.test.ts` (the views, the playthrough, the paths, the
+  text and its search, the warning, back without a reload) and `manage.test.ts` (the note and its link, as
+  Session-Manager, Administrator and support, the switch, the game server given up, people and slots, the logs' tabs
+  and search, the finished sessions, the spoiler log's question, no action button anywhere, the dashboard and back
+  without a reload); `home.test.ts` sees the panel. The made-up server has the spoiler log's and the panel's routes
+  and the game server's stream
+- [x] Bug (the user, 2026-12-16: "light/dark theme switch is lagging on sidequest session"): measured in the user's
+  browser on that session's dashboard (only the page's `data-mode` switched, nothing saved): some 4,300 elements, 830
+  of them fading their colours for `--fade` (300 ms) each; a switch took a 36 to 43 ms style pass and then dropped
+  7 to 9 frames (up to 67 ms). Without the fades: one 20 ms pass and none dropped; only the cards fading: still 5 to
+  7; one view transition: 1 or 2 slow frames at the click (50 to 200 ms), then smooth. Asked: the user chose
+  *"Whole-page cross-fade"* over an instant switch. `theme-head.js` `change()` paints a change of the theme, the
+  mode or the font inside `document.startViewTransition` with `theme-change` on `<html>` (app.css: `--fade: 0ms`
+  meanwhile, the root's cross-fade 300 ms); a change while one waits for its picture joins it (a login sets the
+  theme, then the font), a skipped one's `ready` is caught, the class goes once the last one is through; with
+  reduced motion or without view transitions painted at once as before; the first paint at load stays at once.
+  Tests: `theme-head.test.ts` (5 new), Playwright `home.test.ts` (the fades off while the new picture is painted,
+  back to 0.3 s after)
+- [x] Fixed after the first run: `Manage.kt` without `decimal`'s import; `ManageTest`'s finished session without
+  `createdAt` (3 rows, not 4); `slot` as a prop name (`SlotTag`, `SearchAndFilter`: Svelte keeps the attribute
+  for itself; `name`, `chosen` now, the kit page too); `manage.test.ts` looked for the finished session's percentage
+  inside the overview's body, where the old dialog has it in its head (now: the dialog)
+- [x] Side by side with the old app (the same made-up server, dark): the spoiler log's *Everything*, *Playthrough*
+  and *Paths*, the panel as a Session-Manager with the finished sessions: the same but for the actions. Made as the
+  old after it: the spoiler log's run's pill right after its line (the line took the row), the steps' `@` column
+  5 px to the left (the item's padding inside its share of the row, as Compose's weight has it), the spheres'
+  pills 10 px apart (FoldRow's spacing). Kept: the log's lines and the files' names in monospace, as the old code
+  asks (the old app has no monospace font: the user's decision of 0.25.6)
+- [x] At a phone's width (390 px), the user asked ("Then try phone now"), side by side with the old app: the spoiler
+  log (*Everything*, *Playthrough*), the panel, a session's dashboard. Found and fixed:
+  - the headline (`dashboard/Headline.svelte`, since 0.25.5) cut off at the top on every page: its height came from
+    the row's, and the row was stretched to its height, so the measuring shrank both to 0 and the drawing hung over
+    the top; the row keeps its own height (`align-items: flex-start`), the 4 px padding on top of the shrunk height
+    (`content-box`). Playwright `home.test.ts`: the headline whole at 390 px, above the top card
+  - the headline's glow on a phone: a soft square around the word, where the old one hugs the letters. Compose's
+    text shadow is in the screen's pixels (offset 4, blur radius 18), so on a 3x screen it is a third as wide; the
+    drop shadow is divided by `--dpr` now (`devicePixelRatio`, again at a resize). Seen in close-ups at 1x and 3x
+    (the same at 1x before and after; a text shadow on a copy behind the word was tried, as wide)
+  - `ui/Section.svelte`: a subtitle longer than the line widened the page (the titles kept their whole width,
+    subtitle included; 543 px on the spoiler log); only the title counts now (as `Surfaces.kt` measures it), the
+    subtitle ends in "…", the titles take what the actions leave. On the dashboard too
+  - the placements' and paths' search on a phone: the field on a line of its own, the slot's dropdown below it at
+    its own width (the old `SearchAndFilter` in the section's column); the playthrough's wraps the same way
+  - Kept as they are: a running spoiler log's pill beside its wrapped line (the old app's empty there), the
+    dashboard's and spoiler log's buttons on the right (with no actions beside them, as the old row puts them)
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`), svelte-check without warnings, the 90 unit and 80
+  Playwright tests, the build, the tracker's image
+- [ ] Left for later (0.25.8 and on): every action of the panel (finish, reopen, keep, delete, the game server's
+  start, stop and restart, the console, people's parts and adding them, the slots' editor, *Hosted*, the share
+  link's changes, the spoiler log's and the logic's retry, the Minecraft servers' buttons), cheats, the Blocked
+  check, a new session, the Administrator pages

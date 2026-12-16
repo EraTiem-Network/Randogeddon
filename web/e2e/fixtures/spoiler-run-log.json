@@ -1,0 +1,15 @@
+{
+  "lines": [
+    {
+      "n": 1,
+      "ts": 1765800000000,
+      "text": "Generating level 3 of the spoiler log"
+    },
+    {
+      "n": 2,
+      "ts": 1765800010000,
+      "text": "Calculating playthrough"
+    }
+  ],
+  "last": 2
+}

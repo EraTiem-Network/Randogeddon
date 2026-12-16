@@ -10,6 +10,14 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.7
+**New**
+- The preview of the new website (/next/) now has a session's spoiler log, as on the current website: its settings, where every item lies, the playthrough sphere by sphere, the paths and the whole log as text with its search. A running session's log still asks first.
+- The preview also has the management panel, for now only to look at: a session's state and its game server, its people, slots, the spoiler log's run, the logic, the Minecraft servers, the files, the logs with their search, support's view and the finished sessions. Changes are still made in the current panel: a button at the top opens it at the same session. The current website stays as it is until the new one is ready.
+**Fixed**
+- Switching between light and dark in the preview no longer stutters on large sessions: the page fades as a whole.
+- On a phone the preview's logo at the top is whole again, and long section subtitles no longer make the page scroll sideways.
+
 ## 0.25.6
 **New**
 - The preview of the new website (/next/) now has a session's dashboard: the top card with the session's progress and its pills, the overview, Your connection with your slot's password, its files and Randogeddon Bridge, the players, the hints and the live feed (right, left, below, hidden or pinned as a window over the page, as you left it), the games' uploaded icons, the Watchers card where players add watchers and make the share link, and the panels for each player and each slot, with the choice of the logic that counts a slot's available checks.
