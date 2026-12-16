@@ -33,11 +33,19 @@ test('a closed popup (a list, a tip) takes no room and shows nothing', async ({ 
   for (const popup of await popups.all()) await expect(popup).toBeHidden();
 });
 
-test('the first page says the app is being built', async ({ page }) => {
+test('the first page is the login without one', async ({ page }) => {
   const errors = problems(page);
+  await page.route('**/api/**', (route) =>
+    route.fulfill({
+      status: route.request().url().endsWith('/api/login/options') ? 200 : 401,
+      contentType: 'application/json',
+      body: '{"message":"Not logged in.","code":"NOT_LOGGED_IN"}',
+    }),
+  );
   await page.goto('./');
   await expect(page.locator('h1')).toHaveText('Randogeddon');
-  expect(errors).toEqual([]);
+  // The browser's own note of the 401 is no error of the page
+  expect(errors.filter((error) => !error.includes('status of 401'))).toEqual([]);
 });
 
 test('automatic follows the device', async ({ page }) => {

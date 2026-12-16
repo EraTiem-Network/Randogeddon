@@ -1,7 +1,7 @@
 import type { Lang } from './shared.ts';
 
 /** The language last used in this browser (the old app's key: its login page and the app share it). */
-const LANGUAGE_KEY = 'ap-language';
+export const LANGUAGE_KEY = 'ap-language';
 
 /**
  * A language Randogeddon speaks for a code or a browser's tag (`de-AT`: its first part), `null` for none or one it
@@ -23,6 +23,10 @@ export function pickLanguage(): Lang {
   } catch {
     // Storage refused: the browser's
   }
-  const browser = navigator.languages?.length ? navigator.languages[0] : navigator.language;
-  return languageOf(stored) ?? languageOf(browser) ?? 'en';
+  return languageOf(stored) ?? browserLanguage() ?? 'en';
+}
+
+/** The browser's first language, if Randogeddon speaks it. */
+export function browserLanguage(): Lang | null {
+  return languageOf(navigator.languages?.length ? navigator.languages[0] : navigator.language);
 }

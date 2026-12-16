@@ -1,0 +1,13 @@
+[
+  {
+    "id": "Bridgekey-0123456789",
+    "createdAt": 1765713600000,
+    "expiresAt": 1797249600000,
+    "lastUsedAt": 1765800000000
+  },
+  {
+    "id": "Bridgekey-9876543210",
+    "createdAt": 1765720800000,
+    "expiresAt": 1797256800000
+  }
+]

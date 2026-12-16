@@ -1,0 +1,83 @@
+[
+  {
+    "id": "Testrun",
+    "seedName": "12345678901234567890",
+    "title": "Thursday Testrun",
+    "status": "live",
+    "createdAt": 1765713600000,
+    "players": [
+      "Alice",
+      "Bob",
+      "Testplayer"
+    ],
+    "mySlots": [
+      "Alice",
+      "Alice-2"
+    ],
+    "myRole": "manager",
+    "slots": 4,
+    "percent": 30.0,
+    "checked": 60,
+    "total": 200,
+    "goals": 0,
+    "online": 1
+  },
+  {
+    "id": "Nightrun",
+    "seedName": "23456789012345678901",
+    "title": "Night Run",
+    "status": "finishing",
+    "createdAt": 1765720800000,
+    "players": [
+      "Alice",
+      "Bob"
+    ],
+    "mySlots": [
+      "Alice"
+    ],
+    "myRole": "player",
+    "slots": 2,
+    "percent": 98.5,
+    "checked": 197,
+    "total": 200,
+    "goals": 2,
+    "online": 0
+  },
+  {
+    "id": "Watchrun",
+    "seedName": "34567890123456789012",
+    "title": "Bob's Run",
+    "status": "live",
+    "createdAt": 1765720800000,
+    "players": [
+      "Bob"
+    ],
+    "myRole": "watcher",
+    "slots": 1,
+    "percent": 12.0,
+    "checked": 12,
+    "total": 100,
+    "online": 1
+  },
+  {
+    "id": "Fridayrun",
+    "seedName": "45678901234567890123",
+    "title": "Friday Run",
+    "status": "ended",
+    "createdAt": 1765108800000,
+    "finishedAt": 1765195200000,
+    "players": [
+      "Alice",
+      "Testplayer"
+    ],
+    "mySlots": [
+      "Alice"
+    ],
+    "myRole": "player",
+    "slots": 2,
+    "percent": 100.0,
+    "checked": 150,
+    "total": 150,
+    "goals": 2
+  }
+]

@@ -1,0 +1,128 @@
+// The sessions' page and the top card in a real browser against a made-up server: the user's sessions by group, one
+// opened by a click, the only one opened by itself, a session the list doesn't have; the top card's buttons (the
+// switch, the mode saved for the account, the panel, Your account, the logout and its failure); the bubble where a
+// new session starts; the server away; the time zone told to the account; no errors.
+import { expect, test } from '@playwright/test';
+import { problems, serve, unexpected } from './server.ts';
+
+const hash = (url: string) => new URL(url).hash;
+
+test('lists the user’s sessions, the running ones first, and opens one', async ({ page }) => {
+  const errors = problems(page);
+  await serve(page);
+  await page.goto('./');
+  const sessions = page.getByTestId('sessions');
+  await expect(sessions.getByRole('heading', { name: 'Running' })).toBeVisible();
+  await expect(sessions.getByRole('heading', { name: 'Finished' })).toBeVisible();
+  await expect(page.getByTestId('session-card')).toHaveCount(4);
+  await expect(page.getByTestId('session-card').first()).toContainText('Thursday Testrun');
+  await expect(page.getByTestId('session-card').first()).toContainText('30.0%');
+  // Two running sessions with her slots: the list stays (no hash or `#/`, both the sessions' page)
+  expect(['', '#/']).toContain(hash(page.url()));
+  await page.getByTestId('session-card').first().getByRole('button').click();
+  await expect.poll(() => hash(page.url())).toBe('#/Testrun');
+  await expect(page.getByTestId('building')).toBeVisible();
+  await expect(page.getByTestId('session-switch')).toContainText('Testrun');
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('opens the user’s only session by itself', async ({ page }) => {
+  await serve(page, (s) => {
+    s.sessions = JSON.stringify(JSON.parse(s.sessions).slice(0, 1));
+  });
+  await page.goto('./');
+  await expect.poll(() => hash(page.url())).toBe('#/Testrun');
+  await expect(page.getByTestId('building')).toBeVisible();
+  await expect(page.getByTestId('hero-heading')).toHaveText('Testrun');
+});
+
+test('says a session isn’t there, with the way back', async ({ page }) => {
+  await serve(page);
+  await page.goto('./#/Nosuchrun');
+  await expect(page.getByTestId('note')).toHaveText('There is no session Nosuchrun, or you aren\'t part of it.');
+  await page.getByRole('button', { name: 'All your sessions' }).click();
+  await expect.poll(() => hash(page.url())).toBe('#/');
+  await expect(page.getByTestId('session-card')).toHaveCount(4);
+});
+
+test('switches sessions in the top card', async ({ page }) => {
+  await serve(page);
+  await page.goto('./');
+  await page.getByTestId('session-switch').click();
+  await page.getByRole('option', { name: /Nightrun/ }).click();
+  await expect.poll(() => hash(page.url())).toBe('#/Nightrun');
+  await page.getByTestId('session-switch').click();
+  await page.getByRole('option', { name: /All sessions/ }).click();
+  await expect.poll(() => hash(page.url())).toBe('#/');
+});
+
+test('the top card’s buttons: the mode, the panel, your account', async ({ page }) => {
+  const errors = problems(page);
+  const server = await serve(page);
+  await page.goto('./');
+  await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');
+  // Dark, then automatic: saved for the account
+  await page.getByTestId('hero-mode').click();
+  await expect.poll(() => server.bodies('PUT /api/account/theme')).toEqual([{ theme: 'ocean', mode: 'auto' }]);
+  await page.getByTestId('hero-admin').click();
+  await expect.poll(() => hash(page.url())).toBe('#/manage');
+  await expect(page.getByTestId('building')).toBeVisible();
+  await page.getByTestId('hero-admin').click();
+  await expect.poll(() => hash(page.url())).toBe('#/');
+  await page.getByTestId('hero-settings').click();
+  await expect.poll(() => hash(page.url())).toBe('#/settings');
+  await expect(page.getByTestId('settings')).toBeVisible();
+  await page.getByTestId('hero-settings').click();
+  await expect.poll(() => hash(page.url())).toBe('#/');
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('logs out to the login, this browser’s look forgotten', async ({ page }) => {
+  const errors = problems(page);
+  const server = await serve(page);
+  await page.goto('./#/settings');
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'ocean');
+  await page.getByTestId('hero-logout').click();
+  await expect(page.getByTestId('login-form')).toBeVisible();
+  expect(server.bodies('POST /api/logout')).toHaveLength(1);
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'randogeddon');
+  await expect.poll(() => hash(page.url())).toBe('#/');
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('says a logout that didn’t reach the server, still logged in', async ({ page }) => {
+  await serve(page, (s) => s.on('POST /api/logout', { status: 503, body: '' }));
+  await page.goto('./');
+  await page.getByTestId('hero-logout').click();
+  await expect(page.getByTestId('banner')).toHaveText(
+    "The server can't be reached, so you are still logged in. Please try again.",
+  );
+  await expect(page.getByTestId('hero')).toBeVisible();
+});
+
+test('says the server can’t be reached', async ({ page }) => {
+  await serve(page, (s) => s.on('GET /api/me', { status: 502, body: '' }));
+  await page.goto('./');
+  await expect(page.getByTestId('unreachable')).toBeVisible();
+});
+
+test('shows the bubble where a new session starts', async ({ page }) => {
+  await serve(page, (s) => {
+    s.me = JSON.stringify({ ...JSON.parse(s.me), createsSessions: true, manages: [] });
+    s.sessions = '[]';
+  });
+  await page.goto('./');
+  await expect(page.getByTestId('hero-heading')).toHaveText('No session');
+  await page.getByTestId('new-session-hint').click();
+  await expect.poll(() => hash(page.url())).toBe('#/manage');
+});
+
+test.describe('in another time zone', () => {
+  test.use({ timezoneId: 'America/New_York' });
+
+  test('tells the account the browser’s time zone', async ({ page }) => {
+    const server = await serve(page);
+    await page.goto('./');
+    await expect.poll(() => server.bodies('PUT /api/account/time-zone')).toEqual([{ zone: 'America/New_York' }]);
+  });
+});

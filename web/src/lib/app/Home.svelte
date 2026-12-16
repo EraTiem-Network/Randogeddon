@@ -1,0 +1,136 @@
+<!--
+  The sessions' page (dashboard/PastSessions.kt's SessionPicker): the user's own sessions as cards, the running ones
+  first, then the finished, each group a section; one to three cards in a row (360 px at least, 16 apart). A card:
+  its title and state, its ID and dates, how far it got, the user's slots and who is online; a click opens it.
+  Without a session nothing shows (the top card says so).
+-->
+<script lang="ts">
+  import { t } from '#lib/i18n.svelte.ts';
+  import { pickerColumns, sessionGroups, type SessionEntryJs } from '#lib/shared.ts';
+  import HoverRow from '#lib/ui/HoverRow.svelte';
+  import Pill from '#lib/ui/Pill.svelte';
+  import ProgressBar from '#lib/ui/ProgressBar.svelte';
+  import Section from '#lib/ui/Section.svelte';
+
+  let { sessions, onopen }: { sessions: SessionEntryJs[]; onopen: (id: string) => void } = $props();
+
+  let width = $state(0);
+  const groups = $derived(Array.from(sessionGroups(sessions, t())));
+  const columns = $derived(pickerColumns(width));
+</script>
+
+<div class="picker" bind:clientWidth={width} data-testid="sessions">
+  {#each groups as group (group.title)}
+    <Section title={group.title} subtitle={group.subtitle}>
+      <div class="grid" style:grid-template-columns="repeat({columns}, minmax(0, 1fr))">
+        {#each group.cards as card (card.id)}
+          <div class="card session" data-testid="session-card">
+            <HoverRow onclick={() => onopen(card.id)} label={card.title}>
+              <div class="inner">
+                <div class="title-row">
+                  <span class="title">{card.title}</span>
+                  <Pill text={card.status} color={card.statusColor} />
+                </div>
+                <span class="muted one">{card.place}</span>
+                <div class="progress">
+                  <span class="bar"><ProgressBar fraction={card.fraction} height={6} /></span>
+                  <span class="percent">{card.percent}</span>
+                </div>
+                <span class="muted two">{card.people}</span>
+              </div>
+            </HoverRow>
+          </div>
+        {/each}
+      </div>
+    </Section>
+  {/each}
+</div>
+
+<style>
+  .picker {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+  }
+
+  .grid {
+    display: grid;
+    gap: 16px;
+  }
+
+  .session {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 4px;
+  }
+
+  .inner {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    padding: 12px;
+  }
+
+  .title-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .title {
+    min-width: 0;
+    overflow: hidden;
+    font-size: calc(15px * var(--font-text-scale));
+    font-weight: 700;
+    line-height: 1.4;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .muted {
+    color: var(--c-muted);
+    font-size: calc(12px * var(--font-text-scale));
+    line-height: 1.4;
+    overflow: hidden;
+  }
+
+  .one {
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .two {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    line-clamp: 2;
+  }
+
+  .progress {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .bar {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-width: 0;
+  }
+
+  .percent {
+    background: var(--g-brand);
+    background-clip: text;
+    -webkit-background-clip: text;
+    color: transparent;
+    font-size: calc(13px * var(--font-text-scale));
+    font-weight: 700;
+    line-height: 1.4;
+  }
+</style>

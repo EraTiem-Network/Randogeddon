@@ -2,9 +2,12 @@
   Randogeddon's mark and "RANDOGEDDON" in the brand's gradient beside it, one row centred above the top card
   (dashboard/Header.kt's Headline): the mark about as tall as the letters' line, both growing with the heading font's
   scale. Where the row is wider than the page (a phone), the mark and the word shrink together until it fits.
+  [onhome]: a click (or Enter) on either goes to the main page.
 -->
 <script lang="ts">
   import Logo from '#lib/ui/Logo.svelte';
+
+  let { onhome }: { onhome?: () => void } = $props();
 
   let width = $state(0);
   let row: HTMLElement | undefined = $state();
@@ -28,7 +31,7 @@
 </script>
 
 <div class="headline" bind:clientWidth={width} style:height={fit < 1 ? `${natural.height * fit}px` : undefined}>
-  <div class="row" bind:this={row} style:transform={fit < 1 ? `scale(${fit})` : undefined}>
+  {#snippet content()}
     <span class="mark"><Logo size={44} /></span>
     <span
       class="word heading"
@@ -36,7 +39,29 @@
       bind:clientWidth={word.width}
       bind:clientHeight={word.height}>RANDOGEDDON</span
     >
-  </div>
+  {/snippet}
+  {#if onhome}
+    <div
+      class="row home hand"
+      role="button"
+      tabindex="0"
+      bind:this={row}
+      style:transform={fit < 1 ? `scale(${fit})` : undefined}
+      onclick={onhome}
+      onkeydown={(event) => {
+        if (event.key === 'Enter' || event.key === ' ') {
+          event.preventDefault();
+          onhome?.();
+        }
+      }}
+    >
+      {@render content()}
+    </div>
+  {:else}
+    <div class="row" bind:this={row} style:transform={fit < 1 ? `scale(${fit})` : undefined}>
+      {@render content()}
+    </div>
+  {/if}
 </div>
 
 <style>
@@ -53,6 +78,10 @@
     align-items: center;
     gap: 10px;
     transform-origin: top center;
+  }
+
+  .home {
+    border-radius: var(--r-10);
   }
 
   .mark {

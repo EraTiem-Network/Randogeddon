@@ -1,0 +1,12 @@
+{
+  "name": "Alice",
+  "administrator": false,
+  "manages": [
+    "Testrun"
+  ],
+  "theme": "ocean",
+  "themeMode": "dark",
+  "fontScope": "auto",
+  "createsSessions": false,
+  "timeZone": "Europe/Berlin"
+}
