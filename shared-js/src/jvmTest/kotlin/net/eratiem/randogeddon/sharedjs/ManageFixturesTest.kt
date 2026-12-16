@@ -24,6 +24,7 @@ import net.eratiem.randogeddon.shared.SpoilerPlacements
 import net.eratiem.randogeddon.shared.SpoilerRunView
 import net.eratiem.randogeddon.shared.SpoilerSettings
 import net.eratiem.randogeddon.shared.Summary
+import net.eratiem.randogeddon.shared.UserRef
 import net.eratiem.randogeddon.shared.saveUnreadable
 import net.eratiem.randogeddon.shared.web.manage.panelPage
 import net.eratiem.randogeddon.shared.web.manage.pastSessions
@@ -36,9 +37,9 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 /**
- * The web app's e2e fixtures of the spoiler log's page and the Session-Management panel (web/e2e/fixtures/, 0.25.7)
- * are what the server sends: each decodes with ApiJson, and also with no unknown key allowed, as in
- * [DashboardFixturesTest].
+ * The web app's e2e fixtures of the spoiler log's page and the Session-Management panel (web/e2e/fixtures/, 0.25.7;
+ * the accounts that can be given a part, 0.25.8) are what the server sends: each decodes with ApiJson, and also with
+ * no unknown key allowed, as in [DashboardFixturesTest].
  */
 class ManageFixturesTest {
   private val strict = Json(ApiJson) { ignoreUnknownKeys = false }
@@ -80,6 +81,15 @@ class ManageFixturesTest {
     assertFalse(failed.saveUnreadable)
     val log = decode("server-log.json", LogLines.serializer())
     assertEquals(log.lines.last().n, log.last)
+  }
+
+  @Test
+  fun `the accounts that can be given a part have none yet, one of them only invited`() {
+    val choices = decode("people-choices.json", ListSerializer(UserRef.serializer()))
+    val people = decode("manage-people.json", SessionPeople.serializer())
+    assertTrue(choices.none { choice -> people.people.any { it.id == choice.id } })
+    assertTrue(choices.any { it.name == null && it.email != null })
+    assertTrue(choices.any { it.name != null })
   }
 
   @Test

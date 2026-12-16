@@ -109,7 +109,7 @@ class ManageTest {
   }
 
   @Test
-  fun `the sections' states, the files and the old panel's address`() {
+  fun `the sections' states and the files`() {
     val run = assertNotNull(decodeSpoilerRun("""{"progress": {"level": 2, "running": 3}}"""))
     assertTrue(run.known)
     assertTrue(run.line(en)!!.working)
@@ -126,12 +126,160 @@ class ManageTest {
     )
     assertEquals("Alice", patchFiles(en, "T", files)[0].slot)
     assertEquals("1 file from the seed", patchFilesSubtitle(en, files))
-    assertEquals("https://example.org/#/manage/T", oldPanelUrl("https://example.org/next/", "T"))
-    assertEquals("https://example.org/#/manage", oldPanelUrl("https://example.org/", null))
     assertEquals("/api/sessions/T/manage/stream", managePath("T", "manage/stream"))
     assertEquals(15_000, panelLimits().pollMs)
     val order = panelLimits().run { listOf(orderGameServer, orderSpoiler, orderLogic, orderMinecraft) }
     assertEquals(listOf(0, 1, 2, 10), order)
     assertNull(logicMismatchWarning(en, null))
+  }
+
+  @Test
+  fun `a session's actions, its game server's and their questions`() {
+    val running = assertNotNull(
+      decodeAdminSession(
+        """{"session": {"id": "T", "seedName": "1", "checked": 5, "total": 10, "keepRunning": true}}""",
+      ),
+    )
+    val controls = assertNotNull(running.controls(en, 0.0, administrator = true))
+    assertEquals("Pause session", controls.finish)
+    assertTrue(controls.finishQuestion.danger)
+    assertNull(controls.keep)
+    assertEquals(true, controls.keepRunning)
+    assertNull(running.controls(en, 0.0, administrator = false)?.keepRunning)
+    val finished = assertNotNull(
+      decodeAdminSession(
+        """{"session": {"id": "T", "seedName": "1", "finishedAt": 5, "reopenUntil": 100, "keep": true}}""",
+      ),
+    )
+    val after = assertNotNull(finished.controls(en, 50.0, administrator = true))
+    assertTrue(after.reopen)
+    assertNull(after.finish)
+    assertNull(after.keepRunning)
+    assertEquals("Enable auto-deletion", after.keep?.label)
+    assertFalse(after.keep!!.question.danger)
+    assertFalse(assertNotNull(finished.controls(en, 150.0, administrator = false)).reopen)
+    assertNull(decodeAdminSession("{}")!!.controls(en, 0.0, administrator = false))
+    assertEquals("""{"keep":false}""", keepBody(false))
+    assertEquals("""{"keepRunning":true}""", keepRunningBody(true))
+    assertEquals("/api/admin/sessions/T/keep-running", keepRunningPath("T"))
+    assertEquals("""{"line":"/players"}""", commandBody("/players"))
+    val state = assertNotNull(decodeGameServerState("""{"status": "starting"}"""))
+    assertFalse(serverControls(state).start)
+    assertTrue(serverControls(state).stop)
+    assertTrue(serverControls(null).start)
+    assertEquals("Yes, restart", serverQuestion(en, true).yes)
+    assertEquals(en.sessionAdmin.showIt, spoilerQuestion(en).yes)
+  }
+
+  @Test
+  fun `the people's parts are given and taken as the old panel does`() {
+    val people = assertNotNull(
+      decodeManagePeople(
+        """{"people": [{"id": "u1", "name": "Alice", "role": "manager", "slots": ["Alice"]},
+          {"id": "u2", "name": "Bob", "role": "player", "slots": ["Bob"]},
+          {"id": "u3", "name": "Carol", "role": "support"}], "you": "u1"}""",
+      ),
+    )
+    // The only Session-Manager: nothing to change
+    val alice = assertNotNull(people.choices(en, "u1"))
+    assertEquals(0, alice.roles.size)
+    assertNull(alice.remove)
+    // A player: Session-Manager or support, not watcher; nothing to take
+    val bob = assertNotNull(people.choices(en, "u2"))
+    assertEquals(listOf("manager", "support"), bob.roles.map { it.code })
+    assertNull(bob.remove)
+    val carol = assertNotNull(people.choices(en, "u3"))
+    assertEquals(listOf("manager", "watcher"), carol.roles.map { it.code })
+    assertEquals(en.people.remove, carol.remove)
+    assertNull(people.choices(en, "u9"))
+    assertEquals(listOf("watcher", "support", "manager"), givenRoles(en).map { it.code })
+    val byName = personAdd(en, "support", "u4", "", busy = false)
+    assertTrue(byName.ready)
+    assertEquals("""{"role":"support","userId":"u4"}""", byName.body)
+    val byAddress = personAdd(en, "watcher", "u4", " New@Example.org ", busy = false)
+    assertTrue(byAddress.byAddress)
+    assertEquals("""{"role":"watcher","email":"New@example.org"}""", byAddress.body)
+    assertFalse(personAdd(en, "watcher", null, "", busy = false).ready)
+    assertFalse(personAdd(en, "watcher", "u4", "", busy = true).ready)
+    val choices = decodeWatcherChoices("""[{"id": "u4", "name": "Erin"}]""")
+    assertEquals(en.people.isNow("Erin", "support"), personAdded(en, choices, "support", "u4", ""))
+    assertEquals("/api/sessions/T/people/u%2F1", personPath("T", "u/1"))
+    assertEquals("""{"role":"manager"}""", roleBody("manager"))
+  }
+
+  @Test
+  fun `a slot is edited, saved and picked for as the old panel does`() {
+    val session = assertNotNull(
+      decodeAdminSession(
+        """{"session": {"id": "T", "seedName": "1", "worlds": [{"name": "Bob", "userIds": ["u2"]},
+          {"name": "Open", "open": true, "hosted": true, "direct": true}]},
+          "people": [{"id": "u2", "name": "Bob"}, {"id": "u3", "name": "Carol"}]}""",
+      ),
+    )
+    val slots = session.slots(en)
+    assertContentEquals(arrayOf("u2"), slots[0].userIds)
+    assertTrue(slots[1].direct)
+    assertTrue(slots[0].key != slots[1].key)
+    val same = assertNotNull(session.editor(en, "Bob", arrayOf("u2"), false, emptyArray()))
+    assertFalse(same.changed)
+    assertEquals(listOf("u3"), same.choices.map { it.id })
+    assertEquals(en.sessionAdmin.addAnother, same.placeholder)
+    // Bob taken off: someone loses it
+    val off = assertNotNull(session.editor(en, "Bob", arrayOf(), false, emptyArray()))
+    assertTrue(off.changed && off.loses)
+    assertEquals(en.sessionAdmin.addPlayer, off.placeholder)
+    // Someone invited from here: their address, so marked
+    val invited = assertNotNull(decodeUserRef("""{"id": "u9", "email": "e@example.org"}"""))
+    assertTrue(invited.invited)
+    val added = assertNotNull(session.editor(en, "Bob", arrayOf("u2", "u9"), false, arrayOf(invited)))
+    assertTrue(added.changed)
+    assertFalse(added.loses)
+    assertEquals(listOf("Bob", "e@example.org (invited)"), added.chips.map { it.text })
+    // No longer open: asked first
+    assertTrue(assertNotNull(session.editor(en, "Open", arrayOf(), false, emptyArray())).loses)
+    assertNull(session.editor(en, "Gone", arrayOf(), false, emptyArray()))
+    assertEquals(3, session.hostedQuestions(en, "Open").size)
+    assertEquals("""{"userIds":[],"open":true}""", slotBody(arrayOf("u2"), true, null))
+    assertEquals("""{"userIds":["u2"],"open":false,"hosted":false}""", slotBody(arrayOf("u2"), false, false))
+    assertEquals("/api/sessions/T/manage/slots/Alice%202", slotPath("T", "Alice 2"))
+    assertEquals("""{"email":"e@example.org"}""", inviteBody(" e@example.org "))
+    assertTrue(slotLosesQuestion(en).danger)
+    val all = decodeUserRefs("""[{"id": "u2", "name": "Bob"}, {"id": "u3", "name": "Carol"}]""")!!
+    assertEquals(listOf("u3"), playerPicker(all, "car").rows.map { it.id })
+    assertEquals("new@example.org", playerPicker(all, "new@example.org").invite)
+    assertNull(playerPicker(all, "nobody").invite)
+  }
+
+  @Test
+  fun `the sections' buttons, retry, build again, the Minecraft servers'`() {
+    val stopped = assertNotNull(decodeSpoilerRun("""{"progress": {"level": 2, "stopped": "out of memory"}}"""))
+    assertTrue(stopped.retry("manage"))
+    assertFalse(stopped.retry("support"))
+    assertFalse(assertNotNull(decodeSpoilerRun("""{"progress": {"level": 2, "running": 3}}""")).retry("manage"))
+    assertFalse(assertNotNull(decodeLogicState("""{"progress": {"status": "starting"}}""")).rebuild)
+    assertTrue(assertNotNull(decodeLogicState("""{"progress": {"status": "running"}}""")).rebuild)
+    val minecraft = assertNotNull(
+      decodeMinecraft(
+        """{"servers": [{"slot": "Testplayer", "status": "running", "direct": true},
+          {"slot": "Bob", "status": "asleep"}, {"slot": "..", "status": "asleep", "direct": true}], "hosting": true}""",
+      ),
+    )
+    val testplayer = minecraft.buttons(en, "T", "Testplayer", administrator = false)
+    assertEquals(listOf("dont_host", "stop"), testplayer.map { it.action })
+    assertEquals("/api/sessions/T/manage/minecraft/Testplayer/direct", testplayer[0].path)
+    assertEquals("""{"direct":false}""", testplayer[0].body)
+    assertFalse(testplayer[1].clears)
+    assertEquals(0, minecraft.buttons(en, "T", "Bob", administrator = false).size)
+    assertEquals(listOf("host_here"), minecraft.buttons(en, "T", "Bob", administrator = true).map { it.action })
+    assertEquals(0, minecraft.buttons(en, "T", "..", administrator = true).size)
+  }
+
+  @Test
+  fun `a finished session's buttons in the list`() {
+    val overview = assertNotNull(decodeAdminOverview(overviewJson))
+    val past = overview.past(en, administrator = false)[0]
+    assertFalse(past.keep)
+    assertEquals(en.sessionAdmin.disableAutoDeletion, past.keepChoice(en).label)
+    assertTrue(past.deleteQuestion(en).danger)
   }
 }

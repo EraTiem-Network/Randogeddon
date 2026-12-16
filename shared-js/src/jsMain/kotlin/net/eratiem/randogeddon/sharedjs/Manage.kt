@@ -3,6 +3,8 @@
 package net.eratiem.randogeddon.sharedjs
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
+import net.eratiem.randogeddon.shared.AddPersonRequest
 import net.eratiem.randogeddon.shared.AdminOverview
 import net.eratiem.randogeddon.shared.AdminSessionView
 import net.eratiem.randogeddon.shared.ApiJson
@@ -14,7 +16,10 @@ import net.eratiem.randogeddon.shared.MinecraftLogs
 import net.eratiem.randogeddon.shared.MinecraftServers
 import net.eratiem.randogeddon.shared.SessionEntry
 import net.eratiem.randogeddon.shared.SessionPeople
+import net.eratiem.randogeddon.shared.SessionRole
 import net.eratiem.randogeddon.shared.SpoilerRunView
+import net.eratiem.randogeddon.shared.UserRef
+import net.eratiem.randogeddon.shared.WorldPlan
 import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.web.NEW_PAGE
 import net.eratiem.randogeddon.shared.web.dashboard.FactView
@@ -22,26 +27,45 @@ import net.eratiem.randogeddon.shared.web.dashboard.PillView
 import net.eratiem.randogeddon.shared.web.dashboard.finishablePill
 import net.eratiem.randogeddon.shared.web.dashboard.logicRunning as logicRunningOf
 import net.eratiem.randogeddon.shared.web.dashboard.statusPill as worldStatusPill
+import net.eratiem.randogeddon.shared.web.dashboard.watcherAddLabel
+import net.eratiem.randogeddon.shared.web.manage.GIVEN_ROLES
+import net.eratiem.randogeddon.shared.web.manage.KeepChoice
 import net.eratiem.randogeddon.shared.web.manage.LOG_MAX_QUERY
 import net.eratiem.randogeddon.shared.web.manage.LOG_MIN_QUERY
 import net.eratiem.randogeddon.shared.web.manage.LogOrder
 import net.eratiem.randogeddon.shared.web.manage.MISMATCHES_ASK_MS
+import net.eratiem.randogeddon.shared.web.manage.MinecraftButton
 import net.eratiem.randogeddon.shared.web.manage.PANEL_POLL_MS
+import net.eratiem.randogeddon.shared.web.manage.PartChoices
+import net.eratiem.randogeddon.shared.web.manage.PersonAdd
 import net.eratiem.randogeddon.shared.web.manage.PolledLog
+import net.eratiem.randogeddon.shared.web.manage.Question
 import net.eratiem.randogeddon.shared.web.manage.RUN_LOG_LINES
 import net.eratiem.randogeddon.shared.web.manage.SECTION_ASK_MS
 import net.eratiem.randogeddon.shared.web.manage.SECTION_ASK_NONE_MS
 import net.eratiem.randogeddon.shared.web.manage.SERVER_LOG_LINES
+import net.eratiem.randogeddon.shared.web.manage.SessionControls
+import net.eratiem.randogeddon.shared.web.manage.SlotEdit
+import net.eratiem.randogeddon.shared.web.manage.commandBody as commandBodyOf
+import net.eratiem.randogeddon.shared.web.manage.deleteFinishedQuestion
 import net.eratiem.randogeddon.shared.web.manage.gatewayLine
+import net.eratiem.randogeddon.shared.web.manage.hostedQuestions as hostedQuestionsOf
+import net.eratiem.randogeddon.shared.web.manage.inviteBody as inviteBodyOf
+import net.eratiem.randogeddon.shared.web.manage.keepBody as keepBodyOf
+import net.eratiem.randogeddon.shared.web.manage.keepChoice as keepChoiceOf
+import net.eratiem.randogeddon.shared.web.manage.keepRunningBody as keepRunningBodyOf
+import net.eratiem.randogeddon.shared.web.manage.keepRunningPath as keepRunningPathOf
 import net.eratiem.randogeddon.shared.web.manage.logFindings
 import net.eratiem.randogeddon.shared.web.manage.logMarks as logMarksOf
 import net.eratiem.randogeddon.shared.web.manage.logicLine
 import net.eratiem.randogeddon.shared.web.manage.logicMismatches
+import net.eratiem.randogeddon.shared.web.manage.logicRebuildOffered
 import net.eratiem.randogeddon.shared.web.manage.managePath as managePathOf
+import net.eratiem.randogeddon.shared.web.manage.minecraftButtons
 import net.eratiem.randogeddon.shared.web.manage.minecraftLogSlots
 import net.eratiem.randogeddon.shared.web.manage.minecraftRow
-import net.eratiem.randogeddon.shared.web.manage.oldPanelUrl as oldPanelUrlOf
 import net.eratiem.randogeddon.shared.web.manage.panelPage
+import net.eratiem.randogeddon.shared.web.manage.partChoices
 import net.eratiem.randogeddon.shared.web.manage.partPanel
 import net.eratiem.randogeddon.shared.web.manage.pastLine
 import net.eratiem.randogeddon.shared.web.manage.pastRows
@@ -49,13 +73,27 @@ import net.eratiem.randogeddon.shared.web.manage.pastSessions
 import net.eratiem.randogeddon.shared.web.manage.patchFileRow
 import net.eratiem.randogeddon.shared.web.manage.patchFilesSubtitle as patchFilesSubtitleOf
 import net.eratiem.randogeddon.shared.web.manage.peopleSubtitle
+import net.eratiem.randogeddon.shared.web.manage.personAdd as personAddOf
+import net.eratiem.randogeddon.shared.web.manage.personAdded as personAddedOf
+import net.eratiem.randogeddon.shared.web.manage.personPath as personPathOf
 import net.eratiem.randogeddon.shared.web.manage.personPill
+import net.eratiem.randogeddon.shared.web.manage.playerPicker as playerPickerOf
 import net.eratiem.randogeddon.shared.web.manage.reopenable as reopenableOf
+import net.eratiem.randogeddon.shared.web.manage.roleBody as roleBodyOf
 import net.eratiem.randogeddon.shared.web.manage.runningSessions
+import net.eratiem.randogeddon.shared.web.manage.serverControls as serverControlsOf
+import net.eratiem.randogeddon.shared.web.manage.serverQuestion as serverQuestionOf
 import net.eratiem.randogeddon.shared.web.manage.serverView as serverViewOf
+import net.eratiem.randogeddon.shared.web.manage.sessionControls as sessionControlsOf
 import net.eratiem.randogeddon.shared.web.manage.sessionDetails
 import net.eratiem.randogeddon.shared.web.manage.sessionSentence
+import net.eratiem.randogeddon.shared.web.manage.slotEdit
+import net.eratiem.randogeddon.shared.web.manage.slotLosesQuestion as slotLosesQuestionOf
+import net.eratiem.randogeddon.shared.web.manage.slotPath as slotPathOf
 import net.eratiem.randogeddon.shared.web.manage.slotPlan
+import net.eratiem.randogeddon.shared.web.manage.slotPlayersBody
+import net.eratiem.randogeddon.shared.web.manage.spoilerQuestion as spoilerQuestionOf
+import net.eratiem.randogeddon.shared.web.manage.spoilerRetryOffered
 import net.eratiem.randogeddon.shared.web.manage.spoilerRunLine
 import net.eratiem.randogeddon.shared.web.manage.stateLines as stateLinesOf
 import net.eratiem.randogeddon.shared.web.manage.statusPill as sessionStatusPill
@@ -69,9 +107,11 @@ import net.eratiem.randogeddon.shared.web.manage.withStreamLines
 import net.eratiem.randogeddon.shared.web.running
 
 /*
- * The Session-Management panel (`#/manage`, `#/manage/<id>`) as far as the new app shows it: how things stand, read
- * only (changes are still made in the old app's panel). Its answers decoded by ApiJson, what it shows worked out by
- * shared's web/manage/Panel.kt. Times are epoch milliseconds as numbers; colours CSS; paths the origin's (`/api/…`).
+ * The Session-Management panel (`#/manage`, `#/manage/<id>`) as far as the new app shows it: how things stand and,
+ * since 0.25.8, what a Session-Manager does during a run (not yet a new session, nor the Administrators' sections).
+ * Its answers decoded and its requests' bodies encoded by ApiJson, what it shows worked out by shared's
+ * web/manage/Panel.kt, what it offers to do by web/manage/Actions.kt. Times are epoch milliseconds as numbers; colours
+ * CSS; paths the origin's (`/api/…`).
  */
 
 private fun <T> decodeManageAnswer(serializer: KSerializer<T>, json: String): T? =
@@ -104,12 +144,6 @@ fun panelLimits(): PanelLimitsJs = PanelLimitsJs()
 
 /** The panel's requests under session [id] (`manage`, `manage/stream`, `people`, `files`, …). */
 fun managePath(id: String, rest: String): String = managePathOf(id, rest)
-
-/**
- * The old app's panel at [page] (a session; `null`: its first page) on this site: [site] is this page's address
- * without its hash; the new app's `next/` is taken off it.
- */
-fun oldPanelUrl(site: String, page: String?): String = oldPanelUrlOf(site.replace(Regex("next/?$"), ""), page)
 
 // The sessions
 
@@ -151,6 +185,12 @@ class ManageEntryJs internal constructor(internal val e: SessionEntry, t: TextsJ
   fun rows(t: TextsJs, now: Double): Array<LabelledJs> =
     pastRows(t.texts, e, now.toLong(), dateIn(t)).map { LabelledJs(it.first, it.second) }.toTypedArray()
   fun reopenable(now: Double): Boolean = reopenableOf(e.reopenUntil, now.toLong())
+  /** Its auto-deletion is disabled. */
+  val keep: Boolean = e.keep
+  /** A finished one's auto-deletion: its button's word and its question. */
+  fun keepChoice(t: TextsJs): KeepChoiceJs = KeepChoiceJs(keepChoiceOf(t.texts, e.keep))
+  /** The question before a finished one is deleted. */
+  fun deleteQuestion(t: TextsJs): QuestionJs = QuestionJs(deleteFinishedQuestion(t.texts))
 }
 
 /** `GET /api/manage`: the sessions the user manages (an Administrator: every one) and the game servers in use. */
@@ -294,12 +334,19 @@ class SlotPlanJs internal constructor(
   val open: Boolean,
   val hosted: Boolean,
   val line: String?,
+  /** As saved: who plays it (account IDs), its Minecraft server hosted here. */
+  val userIds: Array<String>,
+  val direct: Boolean,
+  /** The same for the same slot as saved: its editor starts again once it is saved otherwise. */
+  val key: String,
 )
 
 /** `GET /api/sessions/{id}/manage`: the session as its Session-Managers see it. */
 class AdminSessionJs internal constructor(internal val v: AdminSessionView) {
   /** It is had (a session gone has none). */
   val known: Boolean = v.session != null
+  /** Its auto-deletion is disabled (a finished one's; its button switches it). */
+  val keep: Boolean = v.session?.keep ?: false
   /** The section's subtitle: Archipelago's release, created, the main options. */
   fun details(t: TextsJs): String = sessionDetails(t.texts, v.session, dateIn(t))
   /** How it stands once finished or ending; `null`: it runs. */
@@ -310,8 +357,31 @@ class AdminSessionJs internal constructor(internal val v: AdminSessionView) {
     val plan = slotPlan(t.texts, world, v.people)
     SlotPlanJs(
       plan.name, plan.players.map { SlotPlayerJs(it.text, it.name) }.toTypedArray(), plan.open, plan.hosted, plan.line,
+      world.userIds.toTypedArray(), world.direct, ApiJson.encodeToString(WorldPlan.serializer(), world),
     )
   }.toTypedArray()
+
+  /**
+   * Its actions in its *State and Control* at [now] (an [administrator] keeps its game server running without
+   * players); `null`: the session is gone.
+   */
+  fun controls(t: TextsJs, now: Double, administrator: Boolean): SessionControlsJs? =
+    v.session?.let { SessionControlsJs(sessionControlsOf(t.texts, it, now.toLong(), administrator)) }
+
+  /**
+   * Slot [name]'s editor as changed here ([ids], [open]), its players among the accounts the session can be played by
+   * and those invited from here ([invited]); `null`: no such slot.
+   */
+  fun editor(t: TextsJs, name: String, ids: Array<String>, open: Boolean, invited: Array<UserRefJs>): SlotEditJs? {
+    val world = v.session?.worlds.orEmpty().firstOrNull { it.name == name } ?: return null
+    val people = v.people + invited.map { it.r }.filter { ref -> v.people.none { it.id == ref.id } }
+    return SlotEditJs(slotEdit(t.texts, world, ids.toList(), open, people))
+  }
+
+  /** Slot [name]'s *Hosted* questions: on (once), off (twice). */
+  fun hostedQuestions(t: TextsJs, name: String): Array<QuestionJs> =
+    v.session?.worlds.orEmpty().firstOrNull { it.name == name }
+      ?.let { world -> hostedQuestionsOf(t.texts, world).map(::QuestionJs).toTypedArray() } ?: emptyArray()
 }
 
 fun decodeAdminSession(json: String): AdminSessionJs? =
@@ -403,6 +473,10 @@ class ManagePeopleJs internal constructor(internal val p: SessionPeople) {
       if (v.lastManager) t.texts.people.lastManager else null,
     )
   }
+
+  /** What person [personId]'s panel offers: other parts, taking theirs; `null`: no such person. */
+  fun choices(t: TextsJs, personId: String): PartChoicesJs? =
+    p.people.firstOrNull { it.id == personId }?.let { PartChoicesJs(partChoices(t.texts, it, p), t) }
 }
 
 fun decodeManagePeople(json: String): ManagePeopleJs? =
@@ -429,6 +503,8 @@ class SpoilerRunJs internal constructor(internal val v: SpoilerRunView) {
     val l = spoilerRunLine(t.texts, progress)
     StateLineJs(l.text, cssOf(l.color), null, l.working, l.pill)
   }
+  /** Stopped, and tried again from [base] (`manage`; support looks on). */
+  fun retry(base: String): Boolean = spoilerRetryOffered(v.progress, base)
 }
 
 fun decodeSpoilerRun(json: String): SpoilerRunJs? =
@@ -441,6 +517,8 @@ class LogicStateJs internal constructor(internal val v: LogicView) {
     val l = logicLine(t.texts, progress)
     StateLineJs(l.text, cssOf(l.color), cssOf(l.dot), l.working, null)
   }
+  /** *Build again* is offered (not while it is being built). */
+  val rebuild: Boolean = logicRebuildOffered(v.progress)
 }
 
 fun decodeLogicState(json: String): LogicStateJs? =
@@ -469,6 +547,11 @@ class MinecraftJs internal constructor(internal val m: MinecraftServers) {
   }.toTypedArray()
   /** The servers whose logs show ([administrator] only). */
   fun logSlots(administrator: Boolean): Array<String> = minecraftLogSlots(m, administrator).toTypedArray()
+  /** Slot [slot]'s server's buttons in session [id] (an [administrator] may host it here). */
+  fun buttons(t: TextsJs, id: String, slot: String, administrator: Boolean): Array<MinecraftButtonJs> =
+    m.servers.firstOrNull { it.slot == slot }
+      ?.let { server -> minecraftButtons(t.texts, id, server, m.hosting, administrator).map(::MinecraftButtonJs) }
+      .orEmpty().toTypedArray()
 }
 
 fun decodeMinecraft(json: String): MinecraftJs? =
@@ -490,3 +573,167 @@ fun patchFiles(t: TextsJs, id: String, files: SlotFilesJs): Array<PatchFileJs> =
 
 /** The files' section's subtitle (`…` until they are had). */
 fun patchFilesSubtitle(t: TextsJs, files: SlotFilesJs?): String = patchFilesSubtitleOf(t.texts, files?.files)
+
+// The actions (0.25.8): shared's web/manage/Actions.kt
+
+/** A question asked in place of the buttons before something is done: its words, its yes (red if [danger]). */
+class QuestionJs internal constructor(q: Question) {
+  val text: String = q.text
+  val yes: String = q.yes
+  val danger: Boolean = q.danger
+}
+
+/** A finished session's auto-deletion: its button's word, the question before it is switched. */
+class KeepChoiceJs internal constructor(k: KeepChoice) {
+  val label: String = k.label
+  val question: QuestionJs = QuestionJs(k.question)
+}
+
+/**
+ * A session's line of actions: reopen it ([reopen]), end it now or not ([ending]), pause or end it ([finish]: the
+ * button's word, [finishTip], asked first), delete it (asked first), its auto-deletion ([keep]: a finished one's), its
+ * game server kept running without players ([keepRunning]: its state, an Administrator's; `null`: not offered).
+ */
+class SessionControlsJs internal constructor(c: SessionControls) {
+  val reopen: Boolean = c.reopen
+  val ending: Boolean = c.ending
+  val finish: String? = c.finish
+  val finishTip: String? = c.finishTip
+  val finishQuestion: QuestionJs = QuestionJs(c.finishQuestion)
+  val deleteQuestion: QuestionJs = QuestionJs(c.deleteQuestion)
+  val keep: KeepChoiceJs? = c.keep?.let(::KeepChoiceJs)
+  val keepRunning: Boolean? = c.keepRunning
+}
+
+/** The question before a running session's spoiler log is shown. */
+fun spoilerQuestion(t: TextsJs): QuestionJs = QuestionJs(spoilerQuestionOf(t.texts))
+
+/** `POST …/manage/keep`: [keep] disables a session's auto-deletion. */
+fun keepBody(keep: Boolean): String = keepBodyOf(keep)
+
+/** An Administrator's `PUT` of session [id]'s game server kept running without players ([keepRunningBody]). */
+fun keepRunningPath(id: String): String = keepRunningPathOf(id)
+
+fun keepRunningBody(keepRunning: Boolean): String = keepRunningBodyOf(keepRunning)
+
+/** The game server's buttons as its state has it: *Start* while it doesn't run, *Stop* and *Restart* while it does. */
+class ServerControlsJs internal constructor(val start: Boolean, val stop: Boolean)
+
+fun serverControls(state: GameServerStateJs?): ServerControlsJs =
+  serverControlsOf(state?.s).let { ServerControlsJs(it.start, it.stop) }
+
+/** The question before the game server is stopped or restarted ([restart]). */
+fun serverQuestion(t: TextsJs, restart: Boolean): QuestionJs = QuestionJs(serverQuestionOf(t.texts, restart))
+
+/** `POST …/manage/command`: a line for the game server's console. */
+fun commandBody(line: String): String = commandBodyOf(line)
+
+// The people
+
+/** A part to give: its code (`manager`, `support`, `watcher`), its name, what it may do. */
+class RoleChoiceJs internal constructor(role: SessionRole, t: TextsJs) {
+  val code: String = role.code
+  val label: String = t.texts.people.role(role)
+  val tip: String = t.texts.people.roleTip(role)
+}
+
+/** The parts a Session-Manager gives by name or address, the first one picked at first. */
+fun givenRoles(t: TextsJs): Array<RoleChoiceJs> = GIVEN_ROLES.map { RoleChoiceJs(it, t) }.toTypedArray()
+
+private fun roleOf(code: String): SessionRole = SessionRole.of(code) ?: SessionRole.WATCHER
+
+/**
+ * Giving someone part [role] (its code) by the account [userId] picked or a new address [email] (it wins once anything
+ * is typed): [ready] to be sent unless [busy], its [body] (`POST …/people`), the button's [label].
+ */
+class PersonAddJs internal constructor(add: PersonAdd, val label: String) {
+  val byAddress: Boolean = add.byAddress
+  val ready: Boolean = add.ready
+  val body: String = ApiJson.encodeToString(AddPersonRequest.serializer(), add.body)
+}
+
+fun personAdd(t: TextsJs, role: String, userId: String?, email: String, busy: Boolean): PersonAddJs =
+  personAddOf(roleOf(role), userId, email, busy).let { PersonAddJs(it, watcherAddLabel(t.texts, busy, it.byAddress)) }
+
+/** What adding said: the address invited as [role], or the account (by its name in [choices]) is [role] now. */
+fun personAdded(t: TextsJs, choices: WatcherChoicesJs?, role: String, userId: String?, email: String): String =
+  personAddedOf(t.texts, choices?.refs.orEmpty(), roleOf(role), userId, email)
+
+/** Person [userId] of session [id]: another part (`PUT`, [roleBody]) or theirs taken (`DELETE`). */
+fun personPath(id: String, userId: String): String = personPathOf(id, userId)
+
+fun roleBody(role: String): String = roleBodyOf(roleOf(role))
+
+/** A part a person can get in their panel: its code and its button's word. */
+class PartRoleJs internal constructor(val code: String, val label: String)
+
+/** What a person's panel offers: other parts ([roles]), taking theirs ([remove]; `null`: not) and its question. */
+class PartChoicesJs internal constructor(c: PartChoices, t: TextsJs) {
+  val roles: Array<PartRoleJs> = c.roles.map { PartRoleJs(it.code, t.texts.people.makeRole(it)) }.toTypedArray()
+  val remove: String? = c.remove
+  val takeAway: String = c.takeAway
+}
+
+// The slots
+
+/** An account to pick for a slot: its ID, its name (or address); [invited]: no name yet (muted in a list). */
+class UserRefJs internal constructor(internal val r: UserRef) {
+  val id: String = r.id
+  val label: String = r.label
+  val invited: Boolean = r.name == null
+}
+
+/** `POST …/manage/invite`'s answer: the account invited. */
+fun decodeUserRef(json: String): UserRefJs? = decodeManageAnswer(UserRef.serializer(), json)?.let(::UserRefJs)
+
+/** A list of accounts (`…/people/choices`, the kit's made-up ones). */
+fun decodeUserRefs(json: String): Array<UserRefJs>? =
+  decodeManageAnswer(ListSerializer(UserRef.serializer()), json)?.map(::UserRefJs)?.toTypedArray()
+
+/** A player's chip in the slots' editor: its text (an invited one so marked) in its hue, its ×'s name. */
+class SlotChipJs internal constructor(val id: String, val text: String, val remove: String, label: String) {
+  val hue: String = hue(label)
+}
+
+/** A slot's editor as changed here; see shared's `SlotEdit`. */
+class SlotEditJs internal constructor(e: SlotEdit) {
+  val changed: Boolean = e.changed
+  val loses: Boolean = e.loses
+  val line: String? = e.line
+  val chips: Array<SlotChipJs> = e.chips.map { SlotChipJs(it.id, it.text, it.remove, it.label) }.toTypedArray()
+  val choices: Array<UserRefJs> = e.choices.map(::UserRefJs).toTypedArray()
+  val placeholder: String = e.placeholder
+  val pathSafe: Boolean = e.pathSafe
+}
+
+/** `POST` slot [slot] of session [id] ([slotBody]). */
+fun slotPath(id: String, slot: String): String = slotPathOf(id, slot)
+
+/** Who plays a slot: [ids] unless it is [open]; [hosted] switched (`null`: as it is). */
+fun slotBody(ids: Array<String>, open: Boolean, hosted: Boolean?): String = slotPlayersBody(ids.toList(), open, hosted)
+
+/** `POST …/manage/invite`: an address invited from the slots' editor. */
+fun inviteBody(email: String): String = inviteBodyOf(email)
+
+/** The question before a slot is saved that someone loses. */
+fun slotLosesQuestion(t: TextsJs): QuestionJs = QuestionJs(slotLosesQuestionOf(t.texts))
+
+/** The player picker's list for [query]: the accounts that match, or an address to invite ([invite]). */
+class PickerJs internal constructor(val rows: Array<UserRefJs>, val invite: String?)
+
+fun playerPicker(choices: Array<UserRefJs>, query: String): PickerJs {
+  val view = playerPickerOf(choices.map { it.r }, query)
+  return PickerJs(view.rows.map(::UserRefJs).toTypedArray(), view.invite)
+}
+
+// A Minecraft server
+
+/** A Minecraft server's button: its word, its request (`POST` [path], [body]), [clears] its problem when it goes. */
+class MinecraftButtonJs internal constructor(b: MinecraftButton) {
+  /** `dont_host`, `host_here`, `start`, `stop`. */
+  val action: String = b.action.name.lowercase()
+  val label: String = b.label
+  val path: String = b.path
+  val body: String? = b.body
+  val clears: Boolean = b.clears
+}
