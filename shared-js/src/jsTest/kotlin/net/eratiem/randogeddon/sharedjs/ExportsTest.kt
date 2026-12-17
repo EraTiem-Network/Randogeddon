@@ -77,6 +77,13 @@ class ExportsTest {
     assertEquals(English.spoiler.title, en.spoiler.title)
     assertEquals(English.sessionAdmin.pastSessions, en.sessionAdmin.pastSessions)
     assertEquals(English.tips.dashboard, en.tips.dashboard)
+    val admin: dynamic = adminTexts(texts("en"))
+    assertEquals(English.users.invite, admin.users.invite)
+    assertEquals(English.apworlds.removeCount(2), admin.apworlds.removeCount(2))
+    val newSession: dynamic = newSessionTexts(texts("en"))
+    assertEquals(English.sessionAdmin.cancelGeneration, newSession.cancelGeneration)
+    assertEquals(English.sessionAdmin.lockLocked, newSession.lock("locked"))
+    assertEquals(English.tips.lockSwitch, newSessionTips(texts("en")).lockSwitch)
     val theme: dynamic = themes()[0]
     assertEquals("randogeddon", theme.id)
   }
