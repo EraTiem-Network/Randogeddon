@@ -1,4 +1,4 @@
-// Picking files as the old app does (app/Platform.kt's pickFiles, Platform.wasmJs.kt's jsPickFiles): where the browser
+// Picking files as the old app does (app/Platform.kt's pickFiles and its jsPickFiles): where the browser
 // can (`showOpenFilePicker`, Chromium's), the dialog opens in the folder that kind was last picked from, each kind its
 // own; elsewhere (Firefox, Safari), or where that dialog fails, the plain file dialog of a hidden input. Each file
 // larger than the limit is left out unread, as is one the browser can't read: said once per file. The others are read

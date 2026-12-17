@@ -12,6 +12,30 @@ Discord forum's two changelog posts when the live server is updated to it.
 ## Phase 25: The New Web App
 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
 
+### 0.25.10: The new web app in the old one's place
+No schema change. The tracker's image changes: it serves the new web app (SvelteKit) at `/` and no longer the old one
+(Compose Multiplatform, Kotlin/Wasm), which stays in the repository as an archive (`webApp/`, no part of the build)
+until it is deleted (the user's choice of 2026-12-17: archived first, deleted later).
+
+Changed:
+- The website at `/` is the new web app; `/next` and every address below it lead to `/` (a link's `#/…` stays), so
+  bookmarks and the links in Discord's changelog posts keep working. The links the server writes (invitations,
+  password resets, address changes, share links, single sign-on's way back) open the same pages as before.
+- Installable as the old one was: its manifest (`manifest.webmanifest`, the same name, start and scope), its icons and
+  the home screen's tags. Its service worker (`sw.js`) is at the address the old one had, so an app installed from the
+  old website takes the new one by itself and drops the old one's kept files (its `.wasm` files with them); offline
+  the app opens with what it last loaded (only its own files kept, the current build's and the one before).
+- Every page gets the new app's content policy (its start script allowed by its hash, no WebAssembly); the API's
+  answers the same policy without hashes. Single sign-on no longer takes `?to=next`.
+- The themes' fonts moved from the old app to `shared-js/fonts/` (with their licences); the tracker still answers
+  `/fonts/<file>` with them, where Randogeddon Bridge fetches them.
+- `:webApp` is out of the build: Gradle, the image (`WEB_DIR` only, `WEB_NEXT_DIR` gone), `docker-compose.web.yml`
+  (a local `web/build`), `scripts/demo.sh`, `measure.sh`, `audit.sh`, the README and the docs.
+
+Tests: the tracker's serving (the pages at `/`, the redirects, the cache rules, the service worker, the manifest, the
+fonts' address, the content policy), the service worker's choices (Vitest, with a made-up cache and network), the
+manifest, the icons, the head's tags, the registration and an offline reload (Playwright).
+
 ### 0.25.9: The Administrator's sections and a new session in the new web app
 No schema change and no server change. The tracker's image changes (the new web app). The Session-Management panel
 at `/next/#/manage` has everything the old one has now (the user's choice of 2026-12-17, "Everything"): a new

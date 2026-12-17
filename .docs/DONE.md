@@ -3680,3 +3680,39 @@ the new panel has everything the old one has and only the switch is left.*
   Playwright tests, the build, the tracker's image
 - [ ] Not compared yet: the new session's generation and its log, the account panel and the questions, a phone's
   width and the light theme (before the switch, 0.25.10)
+
+### 0.25.10 (built on 2026-12-17)
+The switch (the user agreed on 2026-12-17: the old app archived first, deleted later).
+- [x] The tracker serves `web/build` at `/` (`WebApp.kt`, in `NextApp.kt`'s place): `_app/immutable/` a year,
+  everything else revalidated (`index.html`, `sw.js`, the manifest, the icons, `shared/`), `.br`/`.gz` as they are,
+  the manifest as `application/manifest+json`; `/next` and everything below it redirect to `/`; `/fonts/<file>` from
+  `shared/fonts/` when the build's `fonts/` hasn't it (the bridge's `BridgeFont` path). One setting, `webDir`
+  (`WEB_DIR`, the image's `/app/web`); live's compose and `.env` set neither variable (looked at, names only)
+- [x] `Hardening.kt`: the old `PAGE_POLICY` with `wasm-unsafe-eval` gone, every page `pagePolicy(hashes)` from the
+  served `index.html`, `/api` and `/bridge` the same without hashes (`isApi`); `LoginRoutes.kt` without `?to=next`
+  (`LoginReturn` gone, the provider's way back always `/#/…`)
+- [x] The build: `settings.gradle.kts` without `:webApp`, `server/build.gradle.kts`'s `run` without it,
+  `kotlin.Dockerfile` without its stage (the node stage checks `build/sw.js` and `build/manifest.webmanifest`),
+  `.dockerignore`, `docker-compose.web.yml` (`./web/build`), `scripts/demo.sh` (`DEMO_IMAGES` builds the new app),
+  `measure.sh` (the files from `index.html`, the first screen by `[data-testid=session]`), `audit.sh`
+  (`:shared-js jsRuntimeClasspath`), the README, `DEVELOPMENT.md`, `OPERATIONS.md`; `kotlin-js-store/` kept (JS and
+  `:shared`'s `wasmJs`, which stays until the deletion)
+- [x] The themes' fonts moved to `shared-js/fonts/` (48 files and 25 licences), `themeFonts`, `FontsTest`,
+  `scripts/fonts.py`
+- [x] The web app at `/`: `paths.base` empty, Playwright at `/` (service workers blocked but where tested), the share
+  link from the site's folder, the provider's link without `?to=next`; `static/manifest.webmanifest` and `icons/` as
+  the old app's (no `id`: the same app), the head's tags (the manifest, `theme-color` per mode, which
+  `theme-head.js` sets to the shown theme's, the home screen's tags, `apple-touch-icon`); `static/sw.js` at the old
+  worker's address (`randogeddon-v3`, the other caches dropped, network first, only the app's own files, offline the
+  kept copy, `_app/immutable/` stamped with their build and kept for two builds), registered on `load` from
+  `app/worker.ts` (not in `vite dev`); `$app/env`, not `$app/environment` (SvelteKit 3)
+- [x] Tests: `WebAppTest` (`NextAppTest` folded in), `HardeningTest`, `LoginReturnTest`; Vitest `sw.test.ts`,
+  `app/worker.test.ts` (159 unit tests in all); Playwright `install.test.ts` (the manifest and icons, the head, the
+  worker served, registered for `/`, the app's files kept, an offline reload; 138 in all)
+- [x] Side by side with the old app (the 0.25.9 image) before the switch: the panel with the Administrator's sections
+  and the new session at 390 px (dark) and at 1400 px (light): the same, the new page at most 28 px longer over
+  3,500; the logs and the patch file's name in the monospace face the old canvas couldn't draw; the old
+  Archipelago card's empty gaps and cut search field not taken over
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`, `:server`, `:server:integrationTest`), svelte-check
+  without warnings, the unit and Playwright tests, the build, the tracker's image
+- [ ] Not compared: the new session's generation and its log, the account panel and the questions

@@ -1,5 +1,5 @@
-// The server's API as the old app asks it (its Platform.request): the origin's paths (`/api/…`: the app is under
-// /next/), nothing from the cache, JSON's type only with a body, no other header; the session cookie goes along by
+// The server's API as the old app asks it (its Platform.request): the origin's paths (`/api/…`, wherever the page
+// is), nothing from the cache, JSON's type only with a body, no other header; the session cookie goes along by
 // itself (same origin). An answer is its status and text; `null`: none (the network, the server away).
 
 export interface Answer {

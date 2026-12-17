@@ -27,7 +27,7 @@ import kotlin.test.assertTrue
 class HardeningTest {
   private fun test(
     secure: Boolean = true,
-    nextPolicy: (() -> String)? = null,
+    policy: (() -> String)? = null,
     block: suspend ApplicationTestBuilder.(handled: () -> Int) -> Unit,
   ) {
     var handled = 0
@@ -35,15 +35,15 @@ class HardeningTest {
       install(ContentNegotiation) { json(ApiJson) }
       install(SecurityHeaders) {
         this.secure = secure
-        if (nextPolicy != null) this.nextPolicy = nextPolicy
+        if (policy != null) this.policy = policy
       }
       install(RequestLimits)
       routing {
         get("/") { call.respondText("page") }
-        get("/next/") { call.respondText("the new page") }
-        get("/next/_app/immutable/start.js") { call.respondText("start") }
-        get("/nextdoor") { call.respondText("not the new app") }
+        get("/_app/immutable/start.js") { call.respondText("start") }
+        get("/sw.js") { call.respondText("the service worker") }
         get("/api/me") { call.respondText("me") }
+        get("/bridge/info") { call.respondText("info") }
         post("/api/login") {
           handled++
           call.respondText("got ${call.receiveText().length}")
@@ -63,14 +63,16 @@ class HardeningTest {
     assertEquals("nosniff", page.headers["X-Content-Type-Options"])
     assertEquals("no-referrer", page.headers["Referrer-Policy"])
     assertEquals("DENY", page.headers["X-Frame-Options"])
-    assertEquals(PAGE_POLICY, page.headers["Content-Security-Policy"])
-    assertTrue("frame-ancestors 'none'" in PAGE_POLICY)
-    // Scripts only from the page's own files: nothing inline, no eval but WebAssembly's
-    assertTrue("script-src 'self' 'wasm-unsafe-eval';" in PAGE_POLICY)
-    assertFalse("script-src 'self' 'unsafe" in PAGE_POLICY)
-    // Nothing comes from a data: or blob: URL (the fonts are fetched, the QR code is inline SVG)
-    assertFalse("data:" in PAGE_POLICY || "blob:" in PAGE_POLICY, PAGE_POLICY)
-    assertTrue("img-src 'self';" in PAGE_POLICY && "font-src 'self';" in PAGE_POLICY, PAGE_POLICY)
+    val policy = pagePolicy(emptyList())
+    assertEquals(policy, page.headers["Content-Security-Policy"])
+    assertTrue("frame-ancestors 'none'" in policy)
+    // Scripts only from the page's own files: nothing inline (without its build's hashes), no eval, no WebAssembly
+    assertTrue("script-src 'self';" in policy, policy)
+    assertFalse("unsafe-eval" in policy || "script-src 'self' 'unsafe" in policy, policy)
+    // Nothing comes from a data: or blob: URL (the QR code is inline SVG); the service worker is the page's own file
+    assertFalse("data:" in policy || "blob:" in policy, policy)
+    assertTrue("img-src 'self';" in policy && "font-src 'self';" in policy, policy)
+    assertTrue("worker-src 'self';" in policy && "manifest-src 'self';" in policy, policy)
     // Full screen and the clipboard for the page itself, nothing else; a window of its own
     assertEquals(PERMISSIONS_POLICY, page.headers["Permissions-Policy"])
     assertTrue("fullscreen=(self)" in PERMISSIONS_POLICY && "clipboard-write=(self)" in PERMISSIONS_POLICY)
@@ -87,29 +89,30 @@ class HardeningTest {
   }
 
   @Test
-  fun `the new web app's answers allow its inline start script by hash, and no WebAssembly`() = test(
-    nextPolicy = { nextPagePolicy(listOf("'sha256-aIvTeQdIJvkhQz8YKrSizr4Jr9rVjpjACSf2kbEYS60='")) },
+  fun `the web app's answers allow its inline start script by hash, the API's none`() = test(
+    policy = { pagePolicy(listOf("'sha256-aIvTeQdIJvkhQz8YKrSizr4Jr9rVjpjACSf2kbEYS60='")) },
   ) {
-    val next = client.get("/next/").headers["Content-Security-Policy"].orEmpty()
-    assertTrue("script-src 'self' 'sha256-aIvTeQdIJvkhQz8YKrSizr4Jr9rVjpjACSf2kbEYS60=';" in next, next)
-    assertFalse("wasm-unsafe-eval" in next || "'unsafe-eval'" in next || "script-src 'self' 'unsafe" in next, next)
-    // Everything else as strict as the old app's
-    assertTrue(next.endsWith(PAGE_POLICY.substringAfter("'wasm-unsafe-eval'; ")), next)
-    assertFalse("data:" in next || "blob:" in next, next)
-    // Its files carry it too; the old app and a path that only begins alike keep the old one
-    assertEquals(next, client.get("/next/_app/immutable/start.js").headers["Content-Security-Policy"])
-    assertEquals(PAGE_POLICY, client.get("/").headers["Content-Security-Policy"])
-    assertEquals(PAGE_POLICY, client.get("/nextdoor").headers["Content-Security-Policy"])
+    val page = client.get("/").headers["Content-Security-Policy"].orEmpty()
+    assertTrue("script-src 'self' 'sha256-aIvTeQdIJvkhQz8YKrSizr4Jr9rVjpjACSf2kbEYS60=';" in page, page)
+    assertFalse("wasm-unsafe-eval" in page || "'unsafe-eval'" in page || "script-src 'self' 'unsafe" in page, page)
+    // Everything else as strict as without the hash
+    assertTrue(page.endsWith(pagePolicy(emptyList()).substringAfter("script-src 'self'; ")), page)
+    assertFalse("data:" in page || "blob:" in page, page)
+    // Its files carry it too, the service worker among them
+    assertEquals(page, client.get("/_app/immutable/start.js").headers["Content-Security-Policy"])
+    assertEquals(page, client.get("/sw.js").headers["Content-Security-Policy"])
+    assertEquals(page, client.get("/nothing-here").headers["Content-Security-Policy"])
+    // The API's and the bridge's answers are no page: no inline script
+    assertEquals(pagePolicy(emptyList()), client.get("/api/me").headers["Content-Security-Policy"])
+    assertEquals(pagePolicy(emptyList()), client.get("/bridge/info").headers["Content-Security-Policy"])
     // The rest of the headers are every answer's
-    assertEquals("DENY", client.get("/next/").headers["X-Frame-Options"])
+    assertEquals("DENY", client.get("/api/me").headers["X-Frame-Options"])
   }
 
   @Test
-  fun `without the new web app's build its policy allows no inline script`() = test {
-    assertEquals(
-      "default-src 'self'; script-src 'self'; " + PAGE_POLICY.substringAfter("'wasm-unsafe-eval'; "),
-      client.get("/next/").headers["Content-Security-Policy"],
-    )
+  fun `the API's paths and no others`() {
+    assertTrue(isApi("/api") && isApi("/api/me") && isApi("/bridge/info"))
+    assertFalse(isApi("/") || isApi("/apis") || isApi("/bridged") || isApi("/downloads/bridge") || isApi("/sw.js"))
   }
 
   @Test

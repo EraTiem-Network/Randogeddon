@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Looks what the project ships up in the OSV database of known vulnerabilities (osv-scanner, pinned, in Docker):
 #   - the bridge's Go modules (bridge/go.mod), and with govulncheck (pinned) its code with them and Go's standard library,
-#   - the JVM and Kotlin/Wasm libraries of the tracker, the gateway and the web app (Gradle's lists),
-#   - the new web app's npm packages (web/package-lock.json: SvelteKit, Vite and the rest, the build's tools as well),
+#   - the JVM and Kotlin/JS libraries of the tracker, the gateway and shared's library in the web app (Gradle's lists),
+#   - the web app's npm packages (web/package-lock.json: SvelteKit, Vite and the rest, the build's tools as well),
 #   - Archipelago's Python packages in the gateway image (pip freeze),
 #   - the three images and the database image docker-compose.yml names, each as a whole: its operating system packages
 #     and what else osv-scanner recognizes in it (Forge's and Minecraft's libraries, the Go runtimes, …). Reported only:
@@ -11,7 +11,7 @@
 # Which images:
 #   ./scripts/audit.sh                                            the local build's (the names docker compose build gives)
 #   ./scripts/audit.sh --images <tracker> <gateway> <minecraft>   exactly these (scripts/deploy.sh: the ones just built)
-# Exit 0: nothing known in the project's own dependencies (the Go modules and code, the JVM and Kotlin/Wasm libraries,
+# Exit 0: nothing known in the project's own dependencies (the Go modules and code, the JVM and Kotlin/JS libraries,
 # the npm packages, the Python packages); 1: something found there; 2: a part couldn't be looked up, an image's scan
 # too (the result is incomplete; an empty list is that as well, never "nothing known"). A finding that can't be fixed
 # yet is passed in osv-scanner.toml at the repository's root ([[IgnoredVulns]] with its id, reason and expiry), which
@@ -110,14 +110,14 @@ else
   esac
 fi
 
-# JVM and Kotlin/Wasm: every library on the runtime classpaths, as a plain list osv-scanner reads (a pom.xml)
+# JVM and Kotlin/JS: every library on the runtime classpaths, as a plain list osv-scanner reads (a pom.xml)
 # (GRADLE_DEPENDENCIES: Gradle's output from elsewhere, where Gradle runs but Docker doesn't)
-echo "== Tracker, gateway and web app (JVM and Kotlin/Wasm libraries)"
+echo "== Tracker, gateway and shared's library of the web app (JVM and Kotlin/JS libraries)"
 listed=""
 if [[ -n "${GRADLE_DEPENDENCIES:-}" ]]; then
   cp "$GRADLE_DEPENDENCIES" "$work/gradle.txt" && listed=1
 elif ./gradlew -q --console=plain :server:dependencies --configuration runtimeClasspath \
-    :gateway:dependencies --configuration runtimeClasspath :webApp:dependencies --configuration wasmJsRuntimeClasspath \
+    :gateway:dependencies --configuration runtimeClasspath :shared-js:dependencies --configuration jsRuntimeClasspath \
     > "$work/gradle.txt" 2> "$work/gradle.err"; then
   listed=1
 else
@@ -139,17 +139,17 @@ else
   if [[ "$libraries" -eq 0 ]]; then
     echo "   No library in Gradle's lists"; failed=1
   else
-    osv "The JVM and Kotlin/Wasm libraries" source --lockfile=/scan/pom.xml
+    osv "The JVM and Kotlin/JS libraries" source --lockfile=/scan/pom.xml
   fi
 fi
 
-# npm: the new web app's packages as its lockfile pins them, every one the image build installs (npm ci), the tools
+# npm: the web app's packages as its lockfile pins them, every one the image build installs (npm ci), the tools
 # that build and check it among them; shared's own library (a file: link in it) is the Kotlin above
-echo "== The new web app (npm packages, web/package-lock.json)"
+echo "== The web app (npm packages, web/package-lock.json)"
 if [[ -f web/package-lock.json ]]; then
   mkdir -p "$work/web"
   cp web/package-lock.json "$work/web/"
-  osv "The new web app's npm packages" source --lockfile=/scan/web/package-lock.json
+  osv "The web app's npm packages" source --lockfile=/scan/web/package-lock.json
 else
   echo "   web/package-lock.json isn't there"; failed=1
 fi

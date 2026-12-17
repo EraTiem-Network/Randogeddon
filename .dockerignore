@@ -1,6 +1,6 @@
-# The build context of kotlin.Dockerfile: only what its stages copy (the Gradle build, kotlin-js-store/, the new web
-# app in web/, bridge/, archipelago/, apworlds/). Everything else stays out (.env, .git, data/, output/, demo/, the
-# documents), even for a COPY that would take more than it names
+# The build context of kotlin.Dockerfile: only what its stages copy (the Gradle build, kotlin-js-store/, the web app
+# in web/, bridge/, archipelago/, apworlds/). Everything else stays out (.env, .git, data/, output/, demo/, the
+# documents, the old web app archived in webApp/), even for a COPY that would take more than it names
 *
 !gradlew
 !settings.gradle.kts
@@ -13,7 +13,6 @@
 !database/
 !server/
 !gateway/
-!webApp/
 !web/
 !bridge/
 !archipelago/

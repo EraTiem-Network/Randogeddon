@@ -1,7 +1,7 @@
 # Overlay for the demo on published images (DEMO_IMAGES=<version> ./scripts/demo.sh): this checkout's web app, built
-# with Gradle (webApp/build/dist/wasmJs/productionExecutable), over the image's. Not compressed beforehand as the
-# image's is: the tracker sends the files as they are.
+# with npm (web/build, see the README), over the image's. Not compressed beforehand as the image's is: the tracker
+# compresses it per request. The tracker reads the page's start script for its content policy from there too.
 services:
   tracker:
     volumes:
-      - ./webApp/build/dist/wasmJs/productionExecutable:/app/web:ro
+      - ./web/build:/app/web:ro

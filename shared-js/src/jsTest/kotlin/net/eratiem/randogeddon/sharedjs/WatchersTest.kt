@@ -55,7 +55,7 @@ class WatchersTest {
     assertTrue(made.on)
     assertEquals("abc", made.token)
     assertTrue(made.line(en).endsWith("created by Alice"))
-    assertEquals("https://example.org/next/#/watch/abc", shareLinkUrl("https://example.org/next/", "abc"))
+    assertEquals("https://example.org/#/watch/abc", shareLinkUrl("https://example.org/", "abc"))
     assertEquals("…", shareLinkUnknown(en))
   }
 }

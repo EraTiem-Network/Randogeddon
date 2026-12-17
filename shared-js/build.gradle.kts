@@ -61,8 +61,8 @@ val writeWebCss by tasks.registering(JavaExec::class) {
   argumentProviders.add(CommandLineArgumentProvider { listOf(out.get().asFile.absolutePath) })
 }
 
-// The themes' fonts, where the old web app keeps them (webApp/ is only read: the files are cut by scripts/fonts.py)
-val themeFonts = rootProject.layout.projectDirectory.dir("webApp/src/wasmJsMain/resources/fonts")
+// The themes' fonts with their licences, kept in this module (scripts/fonts.py cuts them)
+val themeFonts = layout.projectDirectory.dir("fonts")
 
 val assembleWeb by tasks.registering(Sync::class) {
   group = "build"

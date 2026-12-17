@@ -6,14 +6,14 @@ import { defineConfig } from 'vitest/config';
 export default defineConfig({
   plugins: [
     /*
-     * The new web app: static files the tracker serves at /next/ beside the old app (later in its place). Hash routes
-     * (`/next/#/kit`), as the old app's `#/...` links, so the links the server writes into mails stay valid; one
-     * index.html, no server of its own.
+     * The web app: static files the tracker serves at `/` (since 0.25.10, in the old app's place; `/next/` leads
+     * there). Hash routes (`/#/kit`), as the old app's `#/...` links, so the links the server writes into mails stay
+     * valid; one index.html, no server of its own.
      */
     sveltekit({
       preprocess: vitePreprocess(),
       adapter: adapter({ pages: 'build', assets: 'build', fallback: 'index.html', strict: true }),
-      paths: { base: '/next' },
+      paths: { base: '' },
       router: { type: 'hash' },
       // No asking for a new build by the hour (SvelteKit 3's default): it still asks when the tab comes back
       version: { pollInterval: 0 },

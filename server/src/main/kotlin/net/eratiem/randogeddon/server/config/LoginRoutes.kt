@@ -85,40 +85,11 @@ private fun oidcCookie(value: String, maxAge: Int, secure: Boolean) = Cookie(
 )
 
 /**
- * Where a login through the provider comes back to: the web app at `/`, or the new one at `/next/` while it is built
- * beside it. Only these two, never an address a request names: `GET /api/login/oidc?to=next` asks for the new one,
- * anything else is the app at `/`. The choice goes along in the `state`'s cookie ([oidcCookieValue]), as the state
- * does.
+ * Where the browser goes from the provider's paths: the web app at [publicUrl], its sessions or the problem. Always
+ * there, never to an address a request names (until 0.25.10 `?to=next` named the new app's, then at `/next/`).
  */
-internal enum class LoginReturn(val code: String, val path: String) {
-  APP("app", "/"),
-  NEXT("next", "/next/"),
-  ;
-
-  companion object {
-    /** By its [code]; anything else (nothing, an address, a typo): [APP]. */
-    fun of(code: String?): LoginReturn = entries.firstOrNull { it.code == code } ?: APP
-  }
-}
-
-/** The `state` cookie's value: the state, then after a `.` where the login goes back to (nothing for the app). */
-internal fun oidcCookieValue(state: String, back: LoginReturn): String =
-  if (back == LoginReturn.APP) state else "$state.${back.code}"
-
-/**
- * The state and the way back of an [oidcCookieValue]. A state has no `.` (base64url): what follows one names the way
- * back; one that names none is left in the state, which then matches no callback's.
- */
-internal fun oidcCookieParts(value: String): Pair<String, LoginReturn> {
-  val dot = value.lastIndexOf('.')
-  val code = if (dot < 0) null else value.substring(dot + 1)
-  val back = LoginReturn.entries.firstOrNull { it != LoginReturn.APP && it.code == code }
-  return if (back == null) value to LoginReturn.APP else value.substring(0, dot) to back
-}
-
-/** Where the browser goes from the provider's paths: [back]'s app at [publicUrl], its sessions or the problem. */
-internal fun loginReturnUrl(publicUrl: String, back: LoginReturn, problem: Boolean): String =
-  "$publicUrl${back.path}#/" + if (problem) "login-problem" else ""
+internal fun loginReturnUrl(publicUrl: String, problem: Boolean): String =
+  "$publicUrl/#/" + if (problem) "login-problem" else ""
 
 /**
  * Why a login through the provider didn't work, for the login form: the page reads it at `#/login-problem` and takes
@@ -161,22 +132,20 @@ fun Route.loginRoutes(
     }
     get("/api/login/oidc") {
       if (!sso.enabled) return@get call.refuse(HttpStatusCode.NotFound, Refusal(Problem.NO_SSO))
-      val back = LoginReturn.of(call.request.queryParameters["to"])
       val (state, url) = try {
         sso.start()
       } catch (e: Exception) {
         call.response.cookies.append(problemCookie(call.apiError(Refusal.of(Problem.SSO_UNREACHABLE, "provider" to sso.name)).message, secure))
-        return@get call.respondRedirect(loginReturnUrl(publicUrl, back, problem = true))
+        return@get call.respondRedirect(loginReturnUrl(publicUrl, problem = true))
       }
-      call.response.cookies.append(oidcCookie(oidcCookieValue(state, back), 600, secure))
+      call.response.cookies.append(oidcCookie(state, 600, secure))
       call.respondRedirect(url)
     }
     get("/api/login/oidc/callback") {
       val state = call.request.queryParameters["state"].orEmpty()
       val code = call.request.queryParameters["code"]
-      // The state this browser started with, and where its login goes back to
-      val (cookie, back) = call.request.cookies[cookieName(OIDC_COOKIE, secure)]?.let(::oidcCookieParts)
-        ?: (null to LoginReturn.APP)
+      // The state this browser started with
+      val cookie = call.request.cookies[cookieName(OIDC_COOKIE, secure)]
       call.response.cookies.append(oidcCookie("", 0, secure))
       // The state must be this browser's (no logins slipped in from elsewhere)
       val problem = when {
@@ -197,7 +166,7 @@ fun Route.loginRoutes(
       }?.let { call.apiError(it).let { e -> e.message + (e.detail?.let { d -> " ($d)" } ?: "") } }
       // Back to the app; a problem shows on its login form
       if (problem != null) call.response.cookies.append(problemCookie(problem, secure))
-      call.respondRedirect(loginReturnUrl(publicUrl, back, problem = problem != null))
+      call.respondRedirect(loginReturnUrl(publicUrl, problem = problem != null))
     }
     // The provider's back-channel logout (its Logout URI, method Back-channel): a session there ended, its logins here
     // end too. 200 when done, 400 for a token that doesn't pass (OpenID Connect Back-Channel Logout 1.0)

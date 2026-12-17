@@ -14,7 +14,7 @@ const fixture = (name: string) =>
   readFileSync(fileURLToPath(new URL(`../../../e2e/fixtures/${name}`, import.meta.url)), 'utf8');
 
 const BASE = '/api/sessions/Testrun';
-const PAGE = 'https://example.org/next/';
+const PAGE = 'https://example.org/';
 
 beforeAll(() => {
   i18n.lang = 'en';

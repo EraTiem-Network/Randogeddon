@@ -42,8 +42,8 @@ flowchart TB
 |---|---|
 | `server/` | The tracker (Kotlin, Ktor, native image): logins, the API, the dashboard's live data, the host commands (`randogeddon …`) |
 | `gateway/` | The game host: generates seeds, runs one MultiServer per running session (asleep without players), relays each game client and checks its slot password |
-| `webApp/` | The dashboard (Compose Multiplatform, Kotlin/Wasm), installable as an app |
-| `web/`, `shared-js/` | The new dashboard being built (SvelteKit, TypeScript; at `/next/` until it takes the old one's place) and `shared/` as its JavaScript library |
+| `web/`, `shared-js/` | The dashboard (SvelteKit, TypeScript), installable as an app, and `shared/` as its JavaScript library with the themes' fonts |
+| `webApp/` | The dashboard until 0.25.10 (Compose Multiplatform, Kotlin/Wasm): kept as an archive, no part of the build |
 | `bridge/` | Randogeddon Bridge (Go): for game clients without TLS, and the tunnel to a hosted Minecraft server |
 | `database/`, `shared/` | The PostgreSQL schema (Flyway) and the API's types, shared by the others |
 | `archipelago/`, `apworlds/` | Archipelago's wrappers (hint switches, spoiler and logic runs, the Minecraft host) and our World Locks APWorld |
@@ -127,8 +127,7 @@ The command line, the Minecraft tunnel and how it stays safe: [the bridge](.docs
 ```sh
 ./scripts/demo.sh                                    # the stack locally, two sessions played by simulated players
 ./gradlew :shared:jvmTest :server:test :gateway:test :database:test  # unit tests (also run in the Docker build)
-./gradlew :webApp:wasmJsBrowserDistribution          # the web app
-./gradlew :shared-js:assembleWeb && cd web && npm ci && npm run build   # the new web app (/next/)
+./gradlew :shared-js:assembleWeb && cd web && npm ci && npm run build   # the web app (web/build, served at /)
 cd bridge && go test -race ./...                     # the bridge
 ```
 
@@ -144,12 +143,11 @@ Randogeddon stands on these, each under its own license:
 | Where | What |
 |---|---|
 | Games | [Archipelago](https://github.com/ArchipelagoMW/Archipelago) (`MultiServer`, `Generate.py`, its worlds); for Minecraft Dig [Minecraft Forge](https://minecraftforge.net) and the [Minecraft AP Randomizer](https://github.com/jacobmix/Minecraft_AP_Randomizer) mod, on [Eclipse Temurin](https://adoptium.net) 17 |
-| Tracker and gateway | [Kotlin](https://kotlinlang.org), [Ktor](https://ktor.io), [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization), [kaml](https://github.com/charleskorn/kaml), [Koin](https://insert-koin.io), [Exposed](https://github.com/JetBrains/Exposed), [Flyway](https://github.com/flyway/flyway), [HikariCP](https://github.com/brettwooldridge/HikariCP), the [PostgreSQL JDBC driver](https://jdbc.postgresql.org), [Bouncy Castle](https://www.bouncycastle.org) (Argon2id), [SLF4J](https://www.slf4j.org) and [Logback](https://logback.qos.ch); native images with [GraalVM](https://www.graalvm.org) Community |
-| Dashboard | [Compose Multiplatform](https://www.jetbrains.com/compose-multiplatform/) on Kotlin/Wasm, [kotlinx-browser](https://github.com/Kotlin/kotlinx-browser), [QR Code generator](https://github.com/nayuki/QR-Code-generator) (the two-factor setup); its fonts from [Google Fonts](https://fonts.google.com) and others (SIL OFL 1.1, Roboto Slab Apache 2.0; each licence in `webApp/…/fonts/licences/`) |
-| The new dashboard | [SvelteKit](https://svelte.dev/docs/kit) and [Svelte](https://svelte.dev), [TypeScript](https://www.typescriptlang.org), [Vite](https://vite.dev), [Vitest](https://vitest.dev), on [Node.js](https://nodejs.org) to build; `shared/` through [Kotlin/JS](https://kotlinlang.org/docs/js-overview.html) |
+| Tracker and gateway | [Kotlin](https://kotlinlang.org), [Ktor](https://ktor.io), [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization), [kaml](https://github.com/charleskorn/kaml), [Koin](https://insert-koin.io), [Exposed](https://github.com/JetBrains/Exposed), [Flyway](https://github.com/flyway/flyway), [HikariCP](https://github.com/brettwooldridge/HikariCP), the [PostgreSQL JDBC driver](https://jdbc.postgresql.org), [Bouncy Castle](https://www.bouncycastle.org) (Argon2id), [QR Code generator](https://github.com/nayuki/QR-Code-generator) (the two-factor setup), [SLF4J](https://www.slf4j.org) and [Logback](https://logback.qos.ch); native images with [GraalVM](https://www.graalvm.org) Community |
+| Dashboard | [SvelteKit](https://svelte.dev/docs/kit) and [Svelte](https://svelte.dev), [TypeScript](https://www.typescriptlang.org), [Vite](https://vite.dev), [Vitest](https://vitest.dev), on [Node.js](https://nodejs.org) to build; `shared/` through [Kotlin/JS](https://kotlinlang.org/docs/js-overview.html); its fonts from [Google Fonts](https://fonts.google.com) and others (SIL OFL 1.1, Roboto and Roboto Slab Apache 2.0; each licence in `shared-js/fonts/licences/` and `web/static/fonts/licences/`) |
 | Randogeddon Bridge | [Go](https://go.dev), [coder/websocket](https://github.com/coder/websocket), [x/term](https://pkg.go.dev/golang.org/x/term) |
 | Running | [Docker](https://www.docker.com) and Compose, [PostgreSQL](https://www.postgresql.org), [Python](https://www.python.org), [Traefik](https://traefik.io) in front, optionally [Authentik](https://goauthentik.io) for the Administrators' single sign-on; Artifact Keeper as the registry |
-| Building and checking | [Gradle](https://gradle.org), [Binaryen](https://github.com/WebAssembly/binaryen) (by Kotlin/Wasm), [Brotli](https://github.com/google/brotli), [Testcontainers](https://testcontainers.com), [osv-scanner](https://github.com/google/osv-scanner) (the dependencies' known flaws), [hadolint](https://github.com/hadolint/hadolint), [Playwright](https://playwright.dev) (the first screen's timing, the new web app's browser tests), [Mailpit](https://github.com/axllent/mailpit) (mails in the local stack), [Mermaid](https://mermaid.js.org) (the diagrams) |
+| Building and checking | [Gradle](https://gradle.org), [Brotli](https://github.com/google/brotli), [Testcontainers](https://testcontainers.com), [osv-scanner](https://github.com/google/osv-scanner) (the dependencies' known flaws), [hadolint](https://github.com/hadolint/hadolint), [Playwright](https://playwright.dev) (the first screen's timing, the web app's browser tests), [Mailpit](https://github.com/axllent/mailpit) (mails in the local stack), [Mermaid](https://mermaid.js.org) (the diagrams) |
 | Unwanted names | the word lists [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) (CC BY 4.0), [BadWords](https://github.com/FlacSy/badwords) (MIT), [Google Profanity Words](https://github.com/coffee-and-fun/google-profanity-words) (MIT), cleaned with [FrequencyWords](https://github.com/hermitdave/FrequencyWords) |
 
 ## License

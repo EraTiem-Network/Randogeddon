@@ -1,7 +1,7 @@
-// The old app's icons (webApp's ui/Icons.kt, drawn on a canvas there), as SVG: the same shapes in a box of 100 by 100
+// The old app's icons (its ui/Icons.kt, drawn on a canvas there), as SVG: the same shapes in a box of 100 by 100
 // (Icons.kt draws in fractions of the width w; here w = 100), each line w/9 wide as there, in `currentColor`.
-// Converted by hand, shape by shape: a change to an icon there is made here too. The moon and the skull, cut out of
-// one shape by another there (a path difference), are one outline here.
+// Converted by hand, shape by shape. The moon and the skull, cut out of one shape by another there (a path
+// difference), are one outline here.
 
 /** Every icon's name, in Icons.kt's order. */
 export const ICON_NAMES = [
