@@ -55,11 +55,10 @@ graalvmNative {
   }
 }
 
-// `./gradlew :server:run`: against a gateway on localhost (`:gateway:run`), with the web app of this build and the
-// sessions of ./data
+// `./gradlew :server:run`: against a gateway on localhost (`:gateway:run`), with the sessions of ./data and the web
+// app's last build in web/build if there is one (npm's, not Gradle's: see the README; without it only the API answers)
 tasks.named<JavaExec>("run") {
   workingDir = rootDir
-  dependsOn(":webApp:wasmJsBrowserDistribution")
   environment("DATA_DIR", System.getenv("DATA_DIR") ?: "data")
   environment("STATE_DIR", System.getenv("STATE_DIR") ?: "build/tracker-state")
 }
