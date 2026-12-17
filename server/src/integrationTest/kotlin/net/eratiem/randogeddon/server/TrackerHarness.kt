@@ -80,7 +80,6 @@ class TrackerHarness(oidc: OidcConfig? = null, adminPasswordLogin: Boolean = fal
     port = 0,
     title = "Randogeddon",
     webDir = dir.resolve("web"),
-    webNextDir = dir.resolve("web-next"),
     stateDir = dir.resolve("state"),
     dataDir = dir.resolve("data"),
     publicAddress = "{id}.randogeddon.eratiem.net:443",

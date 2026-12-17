@@ -16,6 +16,7 @@ private fun optIn(value: String) = value.trim().lowercase() in setOf("1", "true"
 data class TrackerConfig(
   val port: Int,
   val title: String,
+  /** The web app's build (web/, SvelteKit's static files), served at `/`; not there, only the API answers. */
   val webDir: Path,
   /** The tracker's own files: each session's history and, once it finished, its archive (`sessions/<id>/`). */
   val stateDir: Path,
@@ -54,11 +55,6 @@ data class TrackerConfig(
    * demo, never for a public server; ignored with single sign-on.
    */
   val adminPasswordLogin: Boolean = false,
-  /**
-   * The new web app's build (web/, SvelteKit's static files), served at `/next/` beside the old one ([webDir]) until
-   * it takes its place; not there, only `/next/` answers 404.
-   */
-  val webNextDir: Path = Path.of("web/build"),
   /** Randogeddon Bridge's builds (`randogeddon-bridge-<version>-<os>-<arch>[.exe]` and `VERSION`), offered for download. */
   val bridgeDir: Path = Path.of("bridge/build/dist"),
   /**
@@ -77,7 +73,6 @@ data class TrackerConfig(
         port = value("tracker.port").toInt(),
         title = value("tracker.title"),
         webDir = Path.of(value("tracker.webDir")),
-        webNextDir = Path.of(value("tracker.webNextDir")),
         stateDir = Path.of(value("tracker.stateDir")),
         dataDir = Path.of(value("tracker.dataDir")),
         publicAddress = value("tracker.publicAddress"),
