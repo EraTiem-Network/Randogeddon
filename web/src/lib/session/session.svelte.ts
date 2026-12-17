@@ -9,7 +9,7 @@
 // failure, the connection and the files are loaded again (the tracker may have restarted with the seed's slots). A
 // summary is shown only where it replaces the one shown; one whose slots or end changed loads the connection and the
 // sessions' list again. Requests go through the app's state (`AppState.request`), so any answer saying the login
-// ended shows the login. The paths are the origin's (`/api/sessions/…`), not under `/next/`.
+// ended shows the login. The paths are the origin's (`/api/sessions/…`).
 import type { Answer } from '#lib/app/http.ts';
 import type { AppState } from '#lib/app/app.svelte.ts';
 import type { PackAnswer, SessionSource } from '#lib/dashboard/source.ts';

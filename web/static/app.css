@@ -1,5 +1,5 @@
 /*
- * The page's frame and the sizes every part shares, as the old app draws them (webApp's ui/: Page.kt, Surfaces.kt,
+ * The page's frame and the sizes every part shares, as the old app drew them (its ui/: Page.kt, Surfaces.kt,
  * Focus.kt; 1 dp there is 1 px here). Colours only from themes.css' `--c-*` (made from Themes.kt): the theme and the
  * mode are `<html data-theme data-mode>` (theme-head.js).
  */

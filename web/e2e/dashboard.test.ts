@@ -371,7 +371,7 @@ test('the players\' Watchers card: watchers added and removed, the share link ma
   // A new share link: shown once, copied
   await page.getByTestId('share-make').getByRole('button', { name: 'New link' }).click();
   const url = page.getByTestId('share-url');
-  // The site's page, not /next/: the link keeps working once the new app moves to /
+  // The site's page: the link opens the app at /
   const expected = `${new URL(page.url()).origin}/#/watch/made-up-share-token`;
   await expect(url).toHaveText(expected);
   await expect(page.getByTestId('share-link')).toContainText('Shown only once');

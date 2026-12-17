@@ -21,12 +21,9 @@
   const shareLine = $derived(card.share ? card.share.line(t()) : shareLinkUnknown(t()));
   const on = $derived(card.share?.on ?? false);
 
-  /**
-   * The site's page without the new app's `next/`: a share link goes to others and must keep working, and
-   * `/#/watch/…` opens whichever app is at `/` (the old one now, this one once it moves there).
-   */
+  /** The site's page (its folder, without `index.html`): `/#/watch/…` opens the app's watch page. */
   function page(): string {
-    return window.location.origin + window.location.pathname.replace(/next\/$/, '');
+    return window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
   }
 </script>
 

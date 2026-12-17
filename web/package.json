@@ -2,7 +2,7 @@
   "name": "randogeddon-web",
   "private": true,
   "version": "0.0.0",
-  "description": "Randogeddon's web app in the browser's own DOM (SvelteKit), served at /next/ beside the old one",
+  "description": "Randogeddon's web app in the browser's own DOM (SvelteKit), served at /",
   "type": "module",
   "imports": {
     "#lib/*": "./src/lib/*"

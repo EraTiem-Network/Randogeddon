@@ -1,6 +1,6 @@
 // The login in a real browser against a made-up server: its form as the password manager knows it, a login with and
 // without the second factor, a wrong password, an Administrator's setup, the sign-up from an invitation, a forgotten
-// password and the reset link, the CLI's login link, the provider's problem, the provider's way back to /next/, the
+// password and the reset link, the CLI's login link, the provider's problem, the provider's way back to this app, the
 // language chooser; the account's theme and language after the login; no errors.
 import { expect, test } from '@playwright/test';
 import { fixture, NOT_LOGGED_IN, PASSWORD, problems, serve, TOKEN, unexpected } from './server.ts';
@@ -189,7 +189,7 @@ test('offers the provider’s login, back to this app', async ({ page }) => {
   await serve(page, (s) => (s.loggedIn = false));
   await page.goto('./');
   const sso = page.getByRole('link', { name: 'Administrators: log in with Testprovider' });
-  await expect(sso).toHaveAttribute('href', '/api/login/oidc?to=next');
+  await expect(sso).toHaveAttribute('href', '/api/login/oidc');
 });
 
 test('changes the language and tells the server', async ({ page, context }) => {

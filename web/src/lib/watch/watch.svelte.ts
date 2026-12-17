@@ -1,6 +1,6 @@
 // A session by its share link (api/WatchRepository.kt): its summary, first asked for, then over the live stream, and
 // a slot's detail and the long lists by ranges. Read-only: the server answers no passwords, spoilers or accounts here.
-// The paths are the origin's (`/api/watch/…`), not under the app's `/next/`.
+// The paths are the origin's (`/api/watch/…`).
 import {
   decodePlayerDetail,
   decodeSummary,

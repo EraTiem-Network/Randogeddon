@@ -101,8 +101,8 @@
           >
         {/if}
         {#if flow.provider}
-          <!-- Back to this app afterwards, not the old one at `/` -->
-          <a class="sso" href="/api/login/oidc?to=next" data-sveltekit-reload>{login.sso(flow.provider)}</a>
+          <!-- Back to this app at `/` afterwards (its sessions, or #/login-problem) -->
+          <a class="sso" href="/api/login/oidc" data-sveltekit-reload>{login.sso(flow.provider)}</a>
         {/if}
         <p class="languages">
           {#each languages() as language, at (language.value)}
