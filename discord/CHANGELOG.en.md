@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.11
+**Fixed**
+- On a phone, a new session's ID field stays beside its label again.
+
 ## 0.25.10
 **New**
 - The new website is now the website: everything the current one had, made new, at the same address. Old links and bookmarks (also those to the preview at /next/) keep working.

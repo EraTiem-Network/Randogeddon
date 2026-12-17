@@ -28,6 +28,10 @@ build way easier we keep them for now"; "3. releases are jenkins not forgejo"; "
 from 0.25.3 on (0.25.1 to 0.25.2.1 still came from what Phase 24 left), and every point it had open is in Phase 26.
 Done points move to [DONE.md](DONE.md).*
 
+*The user, 2026-12-17, after 0.25.10 went live: "0.25.11 fix, then close": 0.25.11 fixes the new session's ID field at
+a phone's width, the old app's deletion and the releases through Jenkins move to Phase 26, then the phase closes into
+`main`.*
+
 - [ ] The new web app in SvelteKit with TypeScript (the user's choice), built as static files the tracker serves:
   normal web page elements (DOM) instead of Compose Multiplatform's canvas (Wasm), styled exactly as Randogeddon
   looks now. Page by page at `/next/`, beside the old one until it has everything, then in its place. How, as the
@@ -38,15 +42,11 @@ Done points move to [DONE.md](DONE.md).*
     served as one of the app's own files as the other themes' fonts are, with its licence
   - *"Full freeze"*: the old app (`webApp/`) gets no changes at all until the new one replaces it
   - *"web/ and shared-js/"*: the new app lives in `web/`, `shared/`'s JavaScript facade in `shared-js/`
-  - [ ] At a phone's width the new session's ID field goes below its label (the old app kept it beside, 0.25.10's
-    comparison)
-  - [ ] Later: `webApp/` and `:shared`'s `wasmJs` target deleted, once the new app has run on live for a while
 - [ ] `shared/` as a JavaScript library (Kotlin/JS) the new app imports: the texts in English and German, the API
   models, the layout logic (the generated map, the Blocked check's picture, the pack's map), so it stays in one
   tested place
 - [ ] The tracker and the gateway stay Kotlin, as GraalVM native images (the user's point 2): the backend isn't
   rewritten now
-- [ ] Releases through Jenkins, not Forgejo Actions (the user's point 3): to plan later
 
 ## Phase 26: What Phase 24 Left (planned)
 
@@ -54,6 +54,12 @@ Done points move to [DONE.md](DONE.md).*
 26"). They were gathered in Phase 25 from what Phase 24 left (the user, 2026-12-14: "let's close Phase 24 and start
 with Phase 25"). Done points move to [DONE.md](DONE.md).*
 
+- [ ] `webApp/` and `:shared`'s `wasmJs` target deleted, once the new app has run on live for a while (moved from
+  Phase 25 on 2026-12-17; live has run the new app at `/` since 0.25.10, 2026-12-17): with them the Wasm and Compose
+  entries in `gradle/libs.versions.toml`, the root `build.gradle.kts`'s Compose plugins, `kotlin-js-store/wasm/`
+  and the Wasm entries in `gradle/verification-metadata.xml`
+- [ ] Releases through Jenkins, not Forgejo Actions (the user's point 3 of 2026-12-15, moved from Phase 25 on
+  2026-12-17): to plan
 - [ ] orjson's ignore entries in `osv-scanner.toml` (0.25.1) end on 2027-01-31: by then look whether orjson has
   a fixed version (and Archipelago takes it), else set a new date with the user
 - [ ] To look at on live or in a browser when it comes up (built and tested; each version's details are in DONE.md,

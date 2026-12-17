@@ -3716,3 +3716,12 @@ The switch (the user agreed on 2026-12-17: the old app archived first, deleted l
 - [x] Checked: the Gradle tests (`:shared`, `:shared-js`, `:server`, `:server:integrationTest`), svelte-check
   without warnings, the unit and Playwright tests, the build, the tracker's image
 - [ ] Not compared: the new session's generation and its log, the account panel and the questions
+
+### 0.25.11 (built on 2026-12-17)
+The user's choice after 0.25.10 went live: "0.25.11 fix, then close" (Phase 25).
+- [x] The new session's ID (`NewSessionSection.svelte`): the label, its tip and the field in a line of their own that
+  never wraps (`.id-line`), the field `flex: 0 1 220px` and free to shrink, as the old app's `Row` with its
+  `width(220.dp)` (Compose gives the last child what is left); the ID's problem still wraps below. At 390 px `General`
+  starts at the old app's 425 px again (it was 24 px lower)
+- [x] Tests: Playwright `new-session.test.ts` at 390 px (the field's middle at the label's, to its right, inside the
+  page; 139 in all), svelte-check without warnings, 159 unit tests, the build
