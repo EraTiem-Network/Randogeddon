@@ -38,15 +38,8 @@ Done points move to [DONE.md](DONE.md).*
     served as one of the app's own files as the other themes' fonts are, with its licence
   - *"Full freeze"*: the old app (`webApp/`) gets no changes at all until the new one replaces it
   - *"web/ and shared-js/"*: the new app lives in `web/`, `shared/`'s JavaScript facade in `shared-js/`
-  - [ ] 0.25.10, the switch (the user agreed on 2026-12-17 to archive the old app first and delete it later): the
-    new app at `/` (its base path, `NextApp.kt` and `Routings.kt`; the old links keep working, the routes are the
-    same), a `sw.js` at `/` taking the old service worker's place; the themes' fonts moved out of
-    `webApp/src/wasmJsMain/resources/fonts` (`shared-js` copies them from there, `FontsTest` and `scripts/fonts.py`
-    read and write them there); `:webApp` out of the build (`settings.gradle.kts`, `server/build.gradle.kts`'s
-    dependency, `kotlin.Dockerfile`, `application.yaml`'s `webDir`), its folder kept as an archive; `wasm-unsafe-eval`
-    out of the page policy (`Hardening.kt`); `WebAppTest`, the integration harness, `docker-compose.web.yml`,
-    `scripts/demo.sh`, `measure.sh`, `audit.sh`, `.dockerignore` and the README; before it, the 0.25.8 and 0.25.9
-    parts at a phone's width and in the light theme
+  - [ ] At a phone's width the new session's ID field goes below its label (the old app kept it beside, 0.25.10's
+    comparison)
   - [ ] Later: `webApp/` and `:shared`'s `wasmJs` target deleted, once the new app has run on live for a while
 - [ ] `shared/` as a JavaScript library (Kotlin/JS) the new app imports: the texts in English and German, the API
   models, the layout logic (the generated map, the Blocked check's picture, the pack's map), so it stays in one

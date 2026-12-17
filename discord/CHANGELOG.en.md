@@ -10,6 +10,13 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.10
+**New**
+- The new website is now the website: everything the current one had, made new, at the same address. Old links and bookmarks (also those to the preview at /next/) keep working.
+- It can be installed as an app as before; an app installed from the old website changes over to the new one by itself, and it still opens without a connection with what it last loaded.
+**Changed**
+- Randogeddon Bridge keeps getting the themes' fonts from the same place.
+
 ## 0.25.9
 **New**
 - The management panel in the preview of the new website (/next/) now has everything the current one has: a new session (its ID, the YAMLs checked as they come, each slot's players, Open to all and Hosted, the locks, the options, a seed made elsewhere for Administrators, and the generation with its steps and log) and the Administrator's sections (the users and the settings for everyone, the APWorlds, the game icons, the tracker packs and the versions).

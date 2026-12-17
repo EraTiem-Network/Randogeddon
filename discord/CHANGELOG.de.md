@@ -11,6 +11,13 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.10
+**Neu**
+- Die neue Website ist jetzt die Website: alles, was die bisherige hatte, neu gemacht, unter derselben Adresse. Alte Links und Lesezeichen (auch die zur Vorschau unter /next/) funktionieren weiter.
+- Sie lässt sich wie bisher als App installieren; eine von der alten Website installierte App wechselt von selbst zur neuen und öffnet sich ohne Verbindung weiterhin mit dem zuletzt Geladenen.
+**Geändert**
+- Randogeddon Bridge bekommt die Schriften der Themes weiter vom selben Ort.
+
 ## 0.25.9
 **Neu**
 - Die Verwaltung in der Vorschau der neuen Website (/next/) hat jetzt alles, was die bisherige hat: eine neue Session (ihre ID, die YAMLs, gleich beim Hochladen geprüft, die Spieler jedes Slots, Für alle und Gehostet, die Sperren, die Optionen, für Administratoren ein anderswo erstellter Seed, und das Generieren mit seinen Schritten und seinem Log) und die Bereiche für Administratoren (die Benutzer und die Einstellungen für alle, die APWorlds, die Spielsymbole, die Tracker-Packs und die Versionen).
