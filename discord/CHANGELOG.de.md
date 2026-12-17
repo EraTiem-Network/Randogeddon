@@ -11,6 +11,13 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.9
+**Neu**
+- Die Verwaltung in der Vorschau der neuen Website (/next/) hat jetzt alles, was die bisherige hat: eine neue Session (ihre ID, die YAMLs, gleich beim Hochladen geprüft, die Spieler jedes Slots, Für alle und Gehostet, die Sperren, die Optionen, für Administratoren ein anderswo erstellter Seed, und das Generieren mit seinen Schritten und seinem Log) und die Bereiche für Administratoren (die Benutzer und die Einstellungen für alle, die APWorlds, die Spielsymbole, die Tracker-Packs und die Versionen).
+- Als Nächstes nimmt die neue Website den Platz der bisherigen ein.
+**Behoben**
+- Die Such- und Textfelder und die Seitenknöpfe der Vorschau sind so hoch wie auf der bisherigen Website.
+
 ## 0.25.8
 **Neu**
 - Die Verwaltung in der Vorschau der neuen Website (/next/) kann jetzt alles, was die bisherige während eines Runs kann: eine Session pausieren, beenden und wieder öffnen, sie löschen, den Spielserver starten, stoppen und neu starten, die Konsole, Personen hinzufügen und ihre Rolle ändern, den Link zum Teilen, den Slot-Editor, den Spoiler-Log und die Logik erneut versuchen, die Knöpfe der Minecraft-Server und der vergangenen Sessions, jeweils mit denselben Fragen wie bisher.

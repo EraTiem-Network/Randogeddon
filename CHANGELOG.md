@@ -12,6 +12,48 @@ Discord forum's two changelog posts when the live server is updated to it.
 ## Phase 25: The New Web App
 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
 
+### 0.25.9: The Administrator's sections and a new session in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). The Session-Management panel
+at `/next/#/manage` has everything the old one has now (the user's choice of 2026-12-17, "Everything"): a new
+session with its *New session* button, and below the finished sessions the Administrator's sections under *General*.
+The old app at `/` stays as it is until the new one takes its place (0.25.10).
+
+Added:
+- A new session in the new web app (`#/manage/new`), as in the old one: the switch's *New session* button (filled on
+  its page, breathing while no session runs); the session's ID suggested, typed as a subdomain allows and checked as
+  it is typed; the YAMLs added (one per slot), checked by the server as they come, one that is no player YAML left out
+  with why, one whose game has no APWorld waiting (someone who isn't an Administrator is told to ask one), one or all
+  removed after a question; each slot's players picked or invited by address, *Open to all*, *Hosted* asked first;
+  the locks (each slot's lock, how many start open); the options (the hints, release, collect, remaining, the
+  Archipelago version, plando, progression balancing, race mode); an Administrator's seed made elsewhere, uploaded
+  instead of the YAMLs. Generating shows its steps, its stage, the server's work and its log as the old panel does,
+  can be cancelled, is picked up again after a reload, and ends on the new session's page; a failed one keeps its
+  log to read and download.
+- The Administrator's sections in the new web app, below *General*, as in the old one: the users (an invitation with
+  a suggested name; the settings for everyone: sessions per user, game servers at once, sleep after, share-link
+  streams per address; every account as a pill, its panel with everything about it, its sessions, an invitation sent
+  again, its own limit, a time-out or a suspension with a reason, letting it in again, deleting it after a question);
+  the APWorlds (the supported versions, each release's games by source and searched, APWorlds uploaded in batches with
+  a question for each one they replace, removed after a question, the ones that didn't load, the ones of other
+  releases to try with this one); the game icons (the sessions' games without one, an upload or a replacement, a
+  larger picture made smaller in the browser first, a removal after a question; the page's game chips show the change
+  at once); the tracker packs (an upload, one of the same pack and version replaced after a question, each pack's
+  game, variant and use, its deletion); the versions running. Nobody else gets them, nor asks for them.
+- What these do is worked out by the same Kotlin as before, from `:shared` through `shared-js`: their logic that
+  lived only in `webApp/` is in `:shared` now (`web/manage/admin/Users.kt`, `Apworlds.kt`, `Packs.kt`,
+  `web/manage/newsession/NewSession.kt`), as a copy.
+- New parts of the kit (on `#/kit`): a number field, a file picker, a person's pill, a YAML's chip, a lock switch, a
+  step slider.
+- Tests: the new logic in `:shared` and `shared-js`, the sections' and the new session's state with a made-up server
+  and timers (Vitest), and all of it in a real browser against a made-up server, each request's method, path and body
+  checked, uploads included (Playwright), their new fixtures checked against the API's model by JVM tests.
+
+Fixed:
+- The new web app's text fields without a height of their own (searches, the console, a person's address, the log
+  searches) were 32 px tall against the old app's 29: they took a line height the old field doesn't have.
+- The new web app's page buttons (the panel's *New session*, the tabs) were 0.2 px taller than the old app's and their
+  text 1 px lower; the panel's frame took 1 px more on each side for its border (Compose draws a border inside).
+
 ### 0.25.8: The Session-Management panel's actions, the cheats and the Blocked check in the new web app
 No schema change and no server change. The tracker's image changes (the new web app). The Session-Management panel
 at `/next/#/manage` does everything the old one does during a run now (the user's choice of 2026-12-16, "Panel

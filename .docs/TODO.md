@@ -38,9 +38,16 @@ Done points move to [DONE.md](DONE.md).*
     served as one of the app's own files as the other themes' fonts are, with its licence
   - *"Full freeze"*: the old app (`webApp/`) gets no changes at all until the new one replaces it
   - *"web/ and shared-js/"*: the new app lives in `web/`, `shared/`'s JavaScript facade in `shared-js/`
-  - [ ] 0.25.9 and on: the Administrator pages (users, APWorlds, game icons, tracker packs, versions), a new session
-  - [ ] Then the switch: the new app at `/` (its service worker taking the old one's place), the old app and
-    `wasm-unsafe-eval` removed
+  - [ ] 0.25.10, the switch (the user agreed on 2026-12-17 to archive the old app first and delete it later): the
+    new app at `/` (its base path, `NextApp.kt` and `Routings.kt`; the old links keep working, the routes are the
+    same), a `sw.js` at `/` taking the old service worker's place; the themes' fonts moved out of
+    `webApp/src/wasmJsMain/resources/fonts` (`shared-js` copies them from there, `FontsTest` and `scripts/fonts.py`
+    read and write them there); `:webApp` out of the build (`settings.gradle.kts`, `server/build.gradle.kts`'s
+    dependency, `kotlin.Dockerfile`, `application.yaml`'s `webDir`), its folder kept as an archive; `wasm-unsafe-eval`
+    out of the page policy (`Hardening.kt`); `WebAppTest`, the integration harness, `docker-compose.web.yml`,
+    `scripts/demo.sh`, `measure.sh`, `audit.sh`, `.dockerignore` and the README; before it, the 0.25.8 and 0.25.9
+    parts at a phone's width and in the light theme
+  - [ ] Later: `webApp/` and `:shared`'s `wasmJs` target deleted, once the new app has run on live for a while
 - [ ] `shared/` as a JavaScript library (Kotlin/JS) the new app imports: the texts in English and German, the API
   models, the layout logic (the generated map, the Blocked check's picture, the pack's map), so it stays in one
   tested place
@@ -425,3 +432,15 @@ with Phase 25"). Done points move to [DONE.md](DONE.md).*
 - [ ] **Tabs in the Management Panel** (the user, 2026-12-16: "Tabs in Management Panel for Session Management and
   General -> General should also get a rework to tidy up the space"): the panel split into two tabs, *Session
   Management* and *General*; *General* reworked so its space is tidier
+- [ ] **A session dropdown on the dashboard** (the user, 2026-12-17: "Admins/Users should have a dropdown on
+  dashboard if there is more than one session THEY can at least see"): an Administrator or a user who may see more
+  than one session (watching counts) picks the dashboard's session from a dropdown; with only one, nothing changes
+
+## Phase 27: Adjustments for New Sessions (planned)
+
+*The user, 2026-12-17: "TODO: Phase 27 - adjustments for new sessions". Done points move to [DONE.md](DONE.md).*
+
+- [ ] **A player's own hints** (the user, 2026-12-17: "Additional Hint system: Player can hint by themselves up
+  to 2 items they need --> only the slot never the location (this can do only supporter and up)"): a player asks
+  for a hint for up to 2 items they need by themselves; such a hint says only the slot the item is in, never its
+  location. A hint with the location stays with Support and up
