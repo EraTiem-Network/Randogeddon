@@ -93,6 +93,21 @@ test('draws the eye while no session runs, not on its own page', async ({ page }
   await expect(button).not.toHaveClass(/attention/);
 });
 
+test("keeps the ID's field beside its label at a phone's width, as the old app's row", async ({ page }) => {
+  const errors = problems(page);
+  await page.setViewportSize({ width: 390, height: 900 });
+  await open(page);
+  const label = await page.getByTestId('new-id').locator('xpath=..').locator('.label').boundingBox();
+  const field = await page.getByTestId('new-id').getByRole('textbox').boundingBox();
+  expect(label).not.toBeNull();
+  expect(field).not.toBeNull();
+  // On one line: the field's middle at the label's, and to its right
+  expect(Math.abs(label!.y + label!.height / 2 - (field!.y + field!.height / 2))).toBeLessThan(3);
+  expect(field!.x).toBeGreaterThan(label!.x + label!.width);
+  expect(field!.x + field!.width).toBeLessThanOrEqual(390);
+  expect(unexpected(errors)).toEqual([]);
+});
+
 test('suggests an ID, takes it as a subdomain allows and says what is wrong with it', async ({ page }) => {
   const errors = problems(page);
   const server = await open(page);

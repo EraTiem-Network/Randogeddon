@@ -12,6 +12,15 @@ Discord forum's two changelog posts when the live server is updated to it.
 ## Phase 25: The New Web App
 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
 
+### 0.25.11: The new session's ID beside its label at a phone's width
+No schema change and no server change. The tracker's image changes (the web app).
+
+Fixed:
+- At a phone's width the new session's *Session ID* field went below its label; it stays beside it again, as on the
+  old website, and takes the room that is left (at most 220 px as before).
+
+Tests: a browser test at 390 px, the field on the label's line.
+
 ### 0.25.10: The new web app in the old one's place
 No schema change. The tracker's image changes: it serves the new web app (SvelteKit) at `/` and no longer the old one
 (Compose Multiplatform, Kotlin/Wasm), which stays in the repository as an archive (`webApp/`, no part of the build)
