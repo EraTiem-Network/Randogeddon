@@ -108,7 +108,8 @@ import net.eratiem.randogeddon.shared.web.running
 
 /*
  * The Session-Management panel (`#/manage`, `#/manage/<id>`) as far as the new app shows it: how things stand and,
- * since 0.25.8, what a Session-Manager does during a run (not yet a new session, nor the Administrators' sections).
+ * since 0.25.8, what a Session-Manager does during a run; since 0.25.9 the new session's page (`#/manage/new`, its
+ * form: NewSession.kt).
  * Its answers decoded and its requests' bodies encoded by ApiJson, what it shows worked out by shared's
  * web/manage/Panel.kt, what it offers to do by web/manage/Actions.kt. Times are epoch milliseconds as numbers; colours
  * CSS; paths the origin's (`/api/…`).
@@ -219,11 +220,13 @@ fun decodeAdminOverview(json: String): AdminOverviewJs? =
   decodeManageAnswer(AdminOverview.serializer(), json)?.let(::AdminOverviewJs)
 
 /**
- * The panel's page: [picked] from the route while it runs, else the newest running session; `null`: none, or the
- * sessions aren't had yet. The new session's page isn't the new app's (yet): it goes to the newest running one too.
+ * The panel's page: the new session's ([newPage]) once asked for, or [picked] from the route while it runs, else the
+ * newest running session; `null`: none, or the sessions aren't had yet.
  */
-fun managePage(picked: String?, overview: AdminOverviewJs?): String? =
-  panelPage(picked?.takeIf { it != NEW_PAGE }, overview?.o)
+fun managePage(picked: String?, overview: AdminOverviewJs?): String? = panelPage(picked, overview?.o)
+
+/** The panel's page of a new session (`#/manage/new`); no session's ID looks like it. */
+fun newPage(): String = NEW_PAGE
 
 // The game server
 
@@ -257,25 +260,33 @@ fun serverView(t: TextsJs, state: GameServerStateJs?, problem: String?, now: Dou
 
 // The logs
 
-/** A line of a log: its number, its text; [gateway]: the gateway's own (it stands out). */
-class LogLineJs internal constructor(l: LogLine) {
+/**
+ * A line of a log: its number, its text; [gateway]: it stands out (the gateway's own; in a generation's log, what ran
+ * too).
+ */
+class LogLineJs internal constructor(l: LogLine, accent: Boolean = gatewayLine(l)) {
   val n: Double = l.n.toDouble()
   val text: String = l.text
-  val gateway: Boolean = gatewayLine(l)
+  val gateway: Boolean = accent
 }
 
 /**
  * A log as far as it is had, oldest first inside; shown newest first ([newestFirst]). Each change makes a new one
- * (the page keeps the one it shows). [last]: the number to ask a polled log with next (`since=`).
+ * (the page keeps the one it shows). [last]: the number to ask a polled log with next (`since=`). [accent]: the lines
+ * that stand out (the gateway's own).
  */
-class LogJs internal constructor(internal val lines: List<LogLine>, internal val lastN: Long) {
+class LogJs internal constructor(
+  internal val lines: List<LogLine>,
+  internal val lastN: Long,
+  internal val accent: (LogLine) -> Boolean = ::gatewayLine,
+) {
   val size: Int = lines.size
   val last: Double = lastN.toDouble()
   private var newest: Array<LogLineJs>? = null
 
   /** Its lines, the newest on top. */
   fun newestFirst(): Array<LogLineJs> =
-    newest ?: lines.asReversed().map(::LogLineJs).toTypedArray().also { newest = it }
+    newest ?: lines.asReversed().map { LogLineJs(it, accent(it)) }.toTypedArray().also { newest = it }
 
   /** The lines that contain [query] (any case, at least two characters), as places in [newestFirst]. */
   fun findings(query: String): Array<Int> = logFindings(lines, query).map { lines.size - 1 - it }.toTypedArray()
@@ -283,14 +294,14 @@ class LogJs internal constructor(internal val lines: List<LogLine>, internal val
   /** With a stream's `log` event's lines ([json]); unchanged where it isn't one. */
   fun withStream(json: String): LogJs {
     val part = decodeManageAnswer(LogLines.serializer(), json) ?: return this
-    return LogJs(withStreamLines(lines, part.lines), part.last)
+    return LogJs(withStreamLines(lines, part.lines), part.last, accent)
   }
 
   /** With a polled part ([json], asked for `since=`[last]); unchanged where it isn't one. */
   fun withPolled(json: String): LogJs {
     val part = decodeManageAnswer(LogLines.serializer(), json) ?: return this
     val next = withPolledLines(PolledLog(lines, lastN), part)
-    return LogJs(next.lines, next.last)
+    return LogJs(next.lines, next.last, accent)
   }
 }
 

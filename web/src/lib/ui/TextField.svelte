@@ -100,7 +100,8 @@
     color: var(--c-text);
     caret-color: var(--c-accent);
     font-size: calc(13px * var(--font-text-scale));
-    line-height: 1.4;
+    /* The font's own line, as Compose's field has it (no line height of its own): 29 px with its padding, not 32 */
+    line-height: normal;
   }
 
   input:focus-visible {

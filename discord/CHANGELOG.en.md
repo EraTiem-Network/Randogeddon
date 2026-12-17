@@ -10,6 +10,13 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.9
+**New**
+- The management panel in the preview of the new website (/next/) now has everything the current one has: a new session (its ID, the YAMLs checked as they come, each slot's players, Open to all and Hosted, the locks, the options, a seed made elsewhere for Administrators, and the generation with its steps and log) and the Administrator's sections (the users and the settings for everyone, the APWorlds, the game icons, the tracker packs and the versions).
+- Next, the new website takes the current one's place.
+**Fixed**
+- The preview's search and text fields and its page buttons are as tall as on the current website.
+
 ## 0.25.8
 **New**
 - The management panel in the preview of the new website (/next/) now does everything the current one does during a run: pausing, ending and reopening a session, deleting it, the game server's start, stop and restart, the console, adding people and changing their part, the share link, the slots' editor, trying the spoiler log and the logic again, the Minecraft servers' buttons and the finished sessions' buttons, each with the same questions as before.

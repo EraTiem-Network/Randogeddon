@@ -1,0 +1,11 @@
+{
+  "id": "friday-chaos",
+  "state": "running",
+  "progress": {
+    "stage": "FILLING",
+    "percent": 40,
+    "cpu": 98
+  },
+  "creator": "Alice",
+  "startedAt": 1765800000000
+}

@@ -40,7 +40,9 @@
 <style>
   .page-button {
     display: inline-flex;
-    align-items: center;
+    /* Compose's text keeps to the top of its 34 px, on the font's own line (not 1.4): 34 px, its text where the old
+       one has it */
+    align-items: flex-start;
     justify-content: center;
     flex: none;
     min-height: var(--field-h);
@@ -50,7 +52,7 @@
     color: var(--c-accent);
     font-size: calc(13px * var(--font-text-scale));
     font-weight: 600;
-    line-height: 1.4;
+    line-height: normal;
     white-space: nowrap;
     transition:
       background-color var(--fade),

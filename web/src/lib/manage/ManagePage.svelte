@@ -3,20 +3,27 @@
   one), asked for every 15 s and after every action. In a frame on top the running session picked in the
   switch ([picked], from the route; else the newest running one): its state with its game server, people, slots, the
   sections that ask by themselves (the spoiler log's run, the logic, the Minecraft servers), its files and the logs;
-  for a session the user only supports, support's view. Below the frame the finished ones (not the ones the user only
-  supports), with their actions. Not yet here: a new session, the Administrators' sections (the old panel's).
-  [onpage] goes to another session, [onspoiler] to a spoiler log (`true`: its question answered here), [ondashboard]
-  to a dashboard, [onback] back.
+  for a session the user only supports, support's view. *New session* at the switch's right (SessionSwitch.kt's
+  AdminSwitch: marked while its page is open, drawing the eye while none is running) opens the new session's page
+  ([picked] `+new`, `#/manage/new`; the switch then shows none picked): the form, and once a session is made the
+  sessions asked for again and its page. Below the frame the finished ones (not the ones the user only supports), with
+  their actions; for an Administrator the *General* heading above them, and below them the Administrators' sections
+  (admin/AdminSections.svelte). [onpage] goes to another session (or the new session's page), [onspoiler] to a
+  spoiler log (`true`: its question answered here), [ondashboard] to a dashboard, [onback] back.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Requester } from '#lib/app/call.ts';
   import { t } from '#lib/i18n.svelte.ts';
-  import { managePage } from '#lib/shared.ts';
+  import { managePage, newPage } from '#lib/shared.ts';
   import IconButton from '#lib/ui/IconButton.svelte';
+  import PageButton from '#lib/ui/PageButton.svelte';
   import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
   import { PastActions } from './actions.svelte.ts';
+  import AdminHeading from './admin/AdminHeading.svelte';
+  import AdminSections from './admin/AdminSections.svelte';
   import { browserPanelDeps, ManageCache, ManageOverview, type PanelDeps } from './manage.svelte.ts';
+  import NewSessionSection from './new/NewSessionSection.svelte';
   import PastSessions from './PastSessions.svelte';
   import SelectedSession from './SelectedSession.svelte';
   import SupportedSession from './SupportedSession.svelte';
@@ -57,6 +64,8 @@
       }),
   );
   const pastActions = untrack(() => new PastActions(app, () => void overview.load()));
+  /** The new session's page (no session's ID looks like it). */
+  const NEW_PAGE = newPage();
   let now = $state(Date.now());
 
   $effect(() => {
@@ -72,10 +81,12 @@
   const loaded = $derived(overview.overview);
   // A deleted (or finished) session's page goes to the newest running one; with none running, to none
   const page = $derived(managePage(picked, loaded) ?? null);
+  // The session shown: none on the new session's page
+  const session = $derived(page === NEW_PAGE ? null : page);
   // The picked session's game server as its stream has it, above (the switch, the state's lines) as in its block
-  const server = $derived(page ? cache.repository(page).state : null);
-  const shown = $derived(loaded?.withServer(page, server) ?? null);
-  const entry = $derived(page && shown ? (shown.entry(t(), page, administrator) ?? null) : null);
+  const server = $derived(session ? cache.repository(session).state : null);
+  const shown = $derived(loaded?.withServer(session, server) ?? null);
+  const entry = $derived(session && shown ? (shown.entry(t(), session, administrator) ?? null) : null);
   // Support's view and the manager's sections only for looks: the tracker keeps `…/manage` to the managers
   const supportOnly = $derived(entry?.supportOnly ?? false);
   const options = $derived(
@@ -101,7 +112,7 @@
         <span class="picker">
           <SearchableSelect
             {options}
-            selected={page ?? ''}
+            selected={session ?? ''}
             onselect={(id) => {
               if (id) onpage(id);
             }}
@@ -112,11 +123,29 @@
           />
         </span>
       {/if}
+      <span data-testid="new-session-button">
+        <PageButton
+          active={page === NEW_PAGE}
+          attention={(loaded?.noneRunning ?? false) && page !== NEW_PAGE}
+          onclick={() => onpage(NEW_PAGE)}>{t().sessionAdmin.newSession}</PageButton
+        >
+      </span>
     </div>
-    {#if page === null}
+    {#if page === NEW_PAGE}
+      <NewSessionSection
+        {app}
+        overview={loaded}
+        {administrator}
+        oncreated={(id) =>
+          void overview.load().then(() => {
+            onpage(id);
+          })}
+        {deps}
+      />
+    {:else if session === null}
       {#if loaded}<p class="muted">{t().sessionAdmin.nothingRunning}</p>{/if}
     {:else}
-      {@const id = page}
+      {@const id = session}
       {#key `${id} ${supportOnly}`}
         {#if supportOnly && entry}
           <SupportedSession
@@ -144,7 +173,9 @@
       {/key}
     {/if}
   </div>
+  {#if administrator}<AdminHeading />{/if}
   <PastSessions sessions={past} {now} actions={pastActions} onspoiler={(id) => onspoiler(id, false)} />
+  <AdminSections {app} {administrator} onchanged={() => void overview.load()} {ondashboard} {deps} />
 </div>
 
 <style>
@@ -174,8 +205,9 @@
     gap: 16px;
     min-width: 0;
     padding: 14px;
-    border: 1px solid color-mix(in srgb, var(--c-accent) 30%, transparent);
     border-radius: var(--r-20);
+    /* Its border over the padding, as Compose's border is (it takes no room): 1 px less on each side otherwise */
+    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 30%, transparent);
     background-color: color-mix(in srgb, var(--c-accent) 5%, transparent);
   }
 

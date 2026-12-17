@@ -3633,3 +3633,50 @@ Blocked", everything a Session-Manager does during a run; the Administrator page
 - [ ] Left for later (0.25.9 and on): a new session (and the switch's *New session* button), the Administrator
   sections; the detail picker's tip without each option's meaning (`Tip` has no options); the picture draws
   everything (no culling); the old player picker ignored a reopening click right after closing
+
+### 0.25.9 (built on 2026-12-17)
+
+*The TODO point: "0.25.9 and on: the Administrator pages (users, APWorlds, game icons, tracker packs, versions), a
+new session". The user's choice (2026-12-17), asked what 0.25.9 should bring: "Everything", both in one version, so
+the new panel has everything the old one has and only the switch is left.*
+
+- [x] A new session (`manage/new/`: `NewSessionSection`, `CreateForm`, `SlotRow`, `LockSwitch`, `YamlChip`,
+  `Generating`, `GenerationLog`, `GenerationError`; state in `newsession.svelte.ts`) as `NewSession.kt` and
+  `GenerationViews.kt`: the switch's *New session* (`ui/PageButton`, breathing while none runs), `#/manage/new` as
+  its own page (`managePage` keeps `+new`), the ID suggested and checked as typed, the YAMLs inspected as they come
+  (refused, waiting for an APWorld), removed after a question, the slots' players picked or invited, *Open to all*,
+  *Hosted* asked first, the locks with the slider of how many start open (`ui/StepSlider`), the options, an
+  Administrator's seed from elsewhere; the generation's steps, stage, work and log, cancel, after a reload, a failed
+  one's log to read and download (`app/download.ts`), then the overview again and the new session's page
+- [x] The Administrator's sections (`manage/admin/`: `AdminHeading`, `AdminSections`, `UsersSection`,
+  `SettingsRow`, `UserPanel`, `OwnLimit`, `AccountActions`, `ApworldsSection`, `UploadPills`, `GameIconsSection`,
+  `TrackerPacksSection`, `PackCard`, `VersionsSection`; state in `admin.svelte.ts`) as `AdminUsers.kt`,
+  `AdminApworlds.kt`, `AdminGameIcons.kt` and `AdminTrackerPacks.kt`: the same requests and bodies (uploads as JSON
+  with base64, APWorlds in the old batches, each replacement asked one by one, a fully good upload's pills gone after
+  10 s), a game icon larger than 128 px made smaller in the browser (`images.ts`), the page's game chips told; only
+  for Administrators, nobody else sends a request there. New ui parts: `NumberField`, `FilePicker` with `files.ts`
+  (the browser's file picker with an ID per kind, else a hidden input), `AvatarPill`
+- [x] From Kotlin: `shared/.../web/manage/admin/Users.kt`, `Apworlds.kt`, `Packs.kt`,
+  `web/manage/newsession/NewSession.kt` (what lived only in `webApp/`, copied); `shared-js` `Admin.kt`,
+  `NewSession.kt` with their own texts (`adminTexts`, `newSessionTexts`, `newSessionTips`)
+- [x] Tests: `shared` `AdminSectionsTest`, `NewSessionTest`; `shared-js` `AdminTest`, `NewSessionTest` (JS),
+  `AdminFixturesTest`, `NewSessionFixturesTest` (JVM: the new fixtures strict), `ExportsTest`'s texts; Vitest
+  `admin/admin.test.ts`, `new/newsession.test.ts` (145 unit tests in all); Playwright `admin.test.ts` (15) and
+  `new-session.test.ts` (13), each request's method, path and body, uploads through the file dialog, cancel sends
+  nothing, the rights (134 in all)
+- [x] Fixed after the first run: two private `code` properties in two exported files (Kotlin/JS refuses the same
+  exported name: the lock's is `lockCode`); a Kotlin `ReleaseView?` read as `undefined` in TypeScript (`?? null`); a
+  start time read once (`untrack`); a unit test that read the list asked for after an upload instead of the upload; a
+  browser test that clicked the breathing *New session* (it holds still under reduced motion)
+- [x] Side by side with the old app (the same made-up server, dark, 1400 px), measured down pixel columns (the old app
+  is a canvas): the Administrator's sections and the new session's form, with two YAMLs, and with none running. Made
+  as the old after it: `ui/TextField` on the font's own line (the old field has no line height: 29 px, not 32; every
+  field without a height of its own); `ui/PageButton` exactly 34 px with its text at the top as Compose's; the
+  panel's frame draws its border inside (an inset shadow), as Compose's takes no room; the new session's check boxes
+  without a text line of their wrapper (4 px each), a slot's lines as tall as the old. Left: *General* and the
+  Archipelago card's chip rows round half a pixel differently (2 px at the page's end), the slots' *Open to all* and
+  *Hosted* 1 px higher; the made-up icon (an SVG, which the old app can't draw: it shows the initials)
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`), svelte-check without warnings, the 145 unit and 134
+  Playwright tests, the build, the tracker's image
+- [ ] Not compared yet: the new session's generation and its log, the account panel and the questions, a phone's
+  width and the light theme (before the switch, 0.25.10)
