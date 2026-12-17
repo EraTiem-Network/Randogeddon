@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetches the themes' fonts and makes the files the web app ships (webApp/src/wasmJsMain/resources/fonts/).
+"""Fetches the themes' fonts and makes the files the web app ships (shared-js/fonts/: shared-js's build takes them).
 
     docker run --rm -v "$PWD":/work -w /work python:3.12-slim sh -c "pip install -q fonttools && python scripts/fonts.py"
 
@@ -25,7 +25,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 GOOGLE = "https://raw.githubusercontent.com/google/fonts/main/"
-OUT = pathlib.Path("webApp/src/wasmJsMain/resources/fonts")
+OUT = pathlib.Path("shared-js/fonts")
 # Basic Latin, Latin-1, Latin Extended-A, and the punctuation, arrows and marks the app's texts use
 UNICODES = "U+0020-007E,U+00A0-00FF,U+0100-017F,U+2010-2027,U+2030,U+2032-2033,U+2039-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+2260,U+2264-2265,U+2713-2714,U+2717"
 

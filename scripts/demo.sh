@@ -12,8 +12,9 @@
 # looking at a change to the web app alone:
 #   DEMO_IMAGES=<version or commit> ./scripts/demo.sh
 # takes that version's published images (from IMAGES, as scripts/deploy.sh has it; an edge build by its 12-digit
-# commit) and builds only the web app, here with Gradle (a JDK; no native-image), mounted over the tracker's. Right only
-# while the tracker and the gateway are as that version has them. The stack keeps the database: going between
+# commit) and builds only the web app, here with Gradle (shared's library: a JDK, no native-image) and npm (Node), and
+# mounts it over the tracker's. Right only while the tracker and the gateway are as that version has them (0.25.10 and
+# later: the web app at /, docker-compose.web.yml). The stack keeps the database: going between
 # DEMO_IMAGES and a local build may need `docker compose down -v` first (a tracker older than the database's schema
 # doesn't start).
 #
@@ -60,8 +61,9 @@ if [[ -n "${DEMO_IMAGES:-}" ]]; then
   if [[ "$DEMO_IMAGES" =~ ^[0-9a-f]{12}$ ]]; then GATEWAY_TAG="$AP_VERSION-$DEMO_IMAGES"; fi
   export COMPOSE_FILE="$COMPOSE_FILE:docker-compose.web.yml"
   docker compose pull -q tracker gateway minecraft
-  ./gradlew -q :webApp:wasmJsBrowserDistribution
+  ./gradlew -q :shared-js:assembleWeb
   ./gradlew -q --stop >/dev/null 2>&1 || true
+  (cd web && npm ci --ignore-scripts --no-audit --no-fund && npm run build)
   image="$GATEWAY_IMAGE:$GATEWAY_TAG"
 else
   # The gateway image has Archipelago (and Python, for the simulated players and the admin calls)

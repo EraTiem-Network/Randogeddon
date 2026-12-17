@@ -56,7 +56,10 @@ served() {
   for _ in 1 2 3 4 5; do curl -s -o /dev/null -H 'Accept-Encoding: gzip' -w '%{time_total}\n' "$BASE/$1"; done \
     | sort -n | awk 'NR == 3 { printf "%.1f ms", $1 * 1000 }'
 }
-files="index.html page.js theme.js webApp.js $(curl -s "$BASE/webApp.js" | grep -o -E '[0-9a-f]{20}\.wasm' | sort -u | tr '\n' ' ')"
+# The page and what its index.html names of the app's own scripts and stylesheets (SvelteKit's entry and its preloads,
+# the themes' CSS, theme-head.js); the chunks a route loads later aren't in it
+files="index.html $(curl -s "$BASE/" | grep -o -E '(href|src)="[^"]+\.(js|css)"' \
+  | sed -E 's/^[a-z]+="(\.?\/)*//; s/"$//' | sort -u | tr '\n' ' ')"
 total_plain=0 total_gzip=0 total_br=0
 for f in $files; do
   plain=$(size "$f" identity) gz=$(size "$f" gzip) br=$(size "$f" br)
@@ -118,9 +121,9 @@ docker run --rm -i --ipc=host --network randogeddon_default -e URL="http://track
   sh -c 'pip install -q --break-system-packages "playwright==$PLAYWRIGHT_VERSION" >/dev/null && python3 -' <<'PY'
 import os, statistics
 from playwright.sync_api import sync_playwright
-# The dashboard is drawn once Compose has started (it removes index.html's loading splash, Main.kt) and the session's
-# state has come (the splash can go before it), two frames after both. Screenshots can't tell: taken while the page
-# starts, they hold up its start in headless Chromium
+# The dashboard is drawn once the session's state has come and the Watch page shows the session's card
+# (data-testid="session"), two frames after both. Screenshots can't tell: taken while the page starts, they hold up
+# its start in headless Chromium
 runs = []
 with sync_playwright() as p:
     browser = p.chromium.launch(args=["--use-gl=swiftshader", "--enable-unsafe-swiftshader"])
@@ -130,7 +133,7 @@ with sync_playwright() as p:
         state = []
         page.on("response", lambda r: state.append(r.status) if r.url.endswith("/state") else None)
         page.goto(os.environ["URL"], wait_until="load")
-        page.wait_for_selector("#splash", state="detached", timeout=60000)
+        page.wait_for_selector("[data-testid=session]", timeout=60000)
         while not state:
             page.wait_for_timeout(10)
         page.evaluate("() => new Promise(r => requestAnimationFrame(() => requestAnimationFrame(r)))")
