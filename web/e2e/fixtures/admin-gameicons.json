@@ -1,0 +1,19 @@
+{
+  "icons": [
+    {
+      "game": "Hollow Knight",
+      "file": "1a2b3c4d.svg",
+      "type": "image/svg+xml",
+      "width": 16,
+      "height": 16,
+      "size": 180,
+      "hash": "1a2b3c4d",
+      "uploadedAt": 1765500000000
+    }
+  ],
+  "missing": [
+    "A Link to the Past",
+    "Ocarina of Time",
+    "Super Metroid"
+  ]
+}

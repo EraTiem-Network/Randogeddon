@@ -1,0 +1,67 @@
+{
+  "packs": [
+    {
+      "id": "testpack-1.0.0",
+      "name": "Testpack",
+      "gameName": "Hollow Knight",
+      "version": "1.0.0",
+      "variants": [
+        {
+          "key": "",
+          "name": "Standard",
+          "maps": 2
+        },
+        {
+          "key": "items_only",
+          "name": "Items only",
+          "maps": 0
+        }
+      ],
+      "game": "Hollow Knight",
+      "variant": "",
+      "inUse": true,
+      "suggestion": "Hollow Knight",
+      "matchedWith": "Hollow Knight",
+      "maps": 2,
+      "images": 2,
+      "locations": 200,
+      "placed": 180,
+      "unmatched": 4,
+      "notes": [
+        "maps/broken.png: not a picture"
+      ],
+      "size": 1048576,
+      "uploadedAt": 1765600000000,
+      "itemsCompact": 12,
+      "itemsAll": 40
+    },
+    {
+      "id": "metroidpack-0.3",
+      "name": "Metroid Pack",
+      "gameName": "Super Metroid",
+      "version": "0.3",
+      "variants": [
+        {
+          "key": "",
+          "name": "Standard",
+          "maps": 1
+        }
+      ],
+      "variant": "",
+      "inUse": false,
+      "suggestion": "Super Metroid",
+      "maps": 1,
+      "images": 1,
+      "placed": 0,
+      "size": 524288,
+      "uploadedAt": 1765650000000
+    }
+  ],
+  "games": [
+    "A Link to the Past",
+    "Hollow Knight",
+    "Ocarina of Time",
+    "Super Metroid"
+  ],
+  "release": "0.6.2"
+}

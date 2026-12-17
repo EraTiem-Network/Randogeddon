@@ -1,0 +1,20 @@
+{
+  "lines": [
+    {
+      "n": 1,
+      "ts": 1765800000000,
+      "text": "$ python Generate.py --player_files_path /yamls"
+    },
+    {
+      "n": 2,
+      "ts": 1765800001000,
+      "text": "Generating for 2 players"
+    },
+    {
+      "n": 3,
+      "ts": 1765800002000,
+      "text": "[gateway] Generate.py is running"
+    }
+  ],
+  "last": 3
+}

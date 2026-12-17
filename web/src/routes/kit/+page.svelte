@@ -5,6 +5,8 @@
 <script lang="ts">
   import Appearance from '#lib/Appearance.svelte';
   import SwitchChip from '#lib/manage/cheats/SwitchChip.svelte';
+  import LockSwitch from '#lib/manage/new/LockSwitch.svelte';
+  import YamlChip from '#lib/manage/new/YamlChip.svelte';
   import Icon from '#lib/icons/Icon.svelte';
   import { ICON_NAMES } from '#lib/icons/icons.ts';
   import {
@@ -17,12 +19,14 @@
     type UserRefJs,
   } from '#lib/shared.ts';
   import SlotTag from '#lib/spoiler/SlotTag.svelte';
+  import AvatarPill from '#lib/ui/AvatarPill.svelte';
   import Button from '#lib/ui/Button.svelte';
   import Check from '#lib/ui/Check.svelte';
   import Choice from '#lib/ui/Choice.svelte';
   import Confirm from '#lib/ui/Confirm.svelte';
   import Dialog from '#lib/ui/Dialog.svelte';
   import DialogSection from '#lib/ui/DialogSection.svelte';
+  import FilePicker from '#lib/ui/FilePicker.svelte';
   import FindingSteps from '#lib/ui/FindingSteps.svelte';
   import FoldRow from '#lib/ui/FoldRow.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
@@ -30,6 +34,7 @@
   import Logo from '#lib/ui/Logo.svelte';
   import LogView from '#lib/ui/LogView.svelte';
   import MarkedText from '#lib/ui/MarkedText.svelte';
+  import NumberField from '#lib/ui/NumberField.svelte';
   import PageFrame from '#lib/ui/PageFrame.svelte';
   import PlayerPicker from '#lib/ui/PlayerPicker.svelte';
   import Panel from '#lib/ui/Panel.svelte';
@@ -40,6 +45,7 @@
   import Select from '#lib/ui/Select.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
   import Spinner from '#lib/ui/Spinner.svelte';
+  import StepSlider from '#lib/ui/StepSlider.svelte';
   import Tabs from '#lib/ui/Tabs.svelte';
   import TextField from '#lib/ui/TextField.svelte';
   import Tip from '#lib/ui/Tip.svelte';
@@ -64,6 +70,13 @@
   let asking = $state(false);
   let answer = $state('');
   let switched = $state(false);
+  /** The number field's text, the file picker and what it brought (made-up files only). */
+  let number = $state('');
+  let filePicker: FilePicker | undefined = $state();
+  let pickedFiles = $state('');
+  /** The new session's slider and lock switch. */
+  let slider = $state(2);
+  let lock = $state('random');
   /** The player picker's made-up accounts (one only invited) and the ones picked. */
   const accounts: UserRefJs[] = Array.from(
     decodeUserRefs(
@@ -235,6 +248,30 @@
         <TextField value="" placeholder="34 px" label="34 px" minHeight={34} />
       </div>
       <div class="wrap">
+        <NumberField
+          value={number}
+          placeholder="∞"
+          min={1}
+          max={100}
+          label="NumberField"
+          onchange={(value) => (number = value)}
+          testid="kit-number"
+        />
+        <AvatarPill initial="B" hue={hue('Bob')} label="Bob" onclick={() => (answer = 'Bob')} testid="kit-avatar-pill">
+          <span class="small">Bob</span>
+        </AvatarPill>
+        <SmallButton onclick={() => filePicker?.pick()}>Pick a file</SmallButton>
+        <FilePicker
+          bind:this={filePicker}
+          kind="kit"
+          accept=".txt"
+          maxBytes={1024}
+          onpicked={(files) => (pickedFiles = files.map((file) => file.fileName).join(', '))}
+          testid="kit-file"
+        />
+        {#if pickedFiles}<span data-testid="kit-files">{pickedFiles}</span>{/if}
+      </div>
+      <div class="wrap">
         <Check label="Check" bind:checked tip="A check box with a tip beside it." />
         <Check label="Check disabled" checked={false} enabled={false} />
         <Check
@@ -279,6 +316,22 @@
             decodeUserRef(JSON.stringify({ id: `u-${address}`, email: address })) ?? null}
           testid="kit-picker"
         />
+      </div>
+      <div class="wrap">
+        <YamlChip fileName="alice.yaml" games="Hollow Knight" remove="Remove alice.yaml" onremove={() => {}} />
+        <LockSwitch choice={lock} lockAllowed onchange={(next) => (lock = next)} testid="kit-lock" />
+        <LockSwitch choice="open" lockAllowed={false} word={false} onchange={() => {}} />
+      </div>
+      <div class="wrap" style:max-width="480px">
+        <StepSlider
+          value={slider}
+          first={1}
+          last={5}
+          label="Slots open"
+          onchange={(n) => (slider = n)}
+          testid="kit-slider"
+        />
+        <span>{slider}</span>
       </div>
     </div>
   </Section>

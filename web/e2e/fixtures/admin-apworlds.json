@@ -1,0 +1,71 @@
+{
+  "releases": [
+    {
+      "version": "0.6.2",
+      "games": [
+        {
+          "game": "Hollow Knight",
+          "source": "bundled",
+          "module": "worlds.hk"
+        },
+        {
+          "game": "Super Metroid",
+          "source": "bundled",
+          "module": "worlds.sm"
+        },
+        {
+          "game": "Testgame",
+          "source": "uploaded",
+          "apworld": "testgame.apworld",
+          "module": "worlds.testgame"
+        },
+        {
+          "game": "Handmade",
+          "source": "manual",
+          "apworld": "handmade.apworld"
+        }
+      ],
+      "failed": [
+        {
+          "name": "broken.apworld",
+          "reason": "No module named 'worlds.broken'"
+        }
+      ]
+    },
+    {
+      "version": "0.6.1",
+      "games": [
+        {
+          "game": "Hollow Knight",
+          "source": "bundled",
+          "module": "worlds.hk"
+        }
+      ]
+    }
+  ],
+  "apworlds": [
+    {
+      "file": "testgame.apworld",
+      "release": "0.6.2",
+      "source": "uploaded",
+      "size": 20480,
+      "game": "Testgame",
+      "version": "1.2.0",
+      "minimumAp": "0.6.0"
+    },
+    {
+      "file": "handmade.apworld",
+      "release": "0.6.2",
+      "source": "manual",
+      "size": 4096
+    },
+    {
+      "file": "oldgame.apworld",
+      "release": "0.6.1",
+      "source": "uploaded",
+      "size": 8192,
+      "game": "Oldgame",
+      "version": "0.1.0"
+    }
+  ]
+}
