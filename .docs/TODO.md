@@ -19,40 +19,14 @@ phases (1 to 24) are in [DONE.md](DONE.md).
       files: printable ASCII, no spaces, quotes or backslashes. Some games only offer an in-game text field without
       copy and paste.
 
-## Phase 25: The New Web App (in progress)
-
-*The user, 2026-12-15, on rewriting the project ("I feel like the way we went was not the 'smartest'"): "1. we go
-for it, maybe use a nice framework and style it exactly as randogeddon is right now"; "2. If these native images
-build way easier we keep them for now"; "3. releases are jenkins not forgejo"; "Let's move all points for 25 open to
-26 and start on this change beginning with 0.25.3 / And YES I want this change NOW". So Phase 25 is the new web app
-from 0.25.3 on (0.25.1 to 0.25.2.1 still came from what Phase 24 left), and every point it had open is in Phase 26.
-Done points move to [DONE.md](DONE.md).*
-
-*The user, 2026-12-17, after 0.25.10 went live: "0.25.11 fix, then close": 0.25.11 fixes the new session's ID field at
-a phone's width, the old app's deletion and the releases through Jenkins move to Phase 26, then the phase closes into
-`main`.*
-
-- [ ] The new web app in SvelteKit with TypeScript (the user's choice), built as static files the tracker serves:
-  normal web page elements (DOM) instead of Compose Multiplatform's canvas (Wasm), styled exactly as Randogeddon
-  looks now. Page by page at `/next/`, beside the old one until it has everything, then in its place. How, as the
-  user answered on 2026-12-15:
-  - *"Same look, browser text"*: the same colours, sizes, spacing, radii, icons and fonts in every theme, light and
-    dark; the text drawn as browsers draw it, not tuned to the pixel
-  - *"Bundle the same face"*: the default theme's font is the very face Compose for Web draws by default today,
-    served as one of the app's own files as the other themes' fonts are, with its licence
-  - *"Full freeze"*: the old app (`webApp/`) gets no changes at all until the new one replaces it
-  - *"web/ and shared-js/"*: the new app lives in `web/`, `shared/`'s JavaScript facade in `shared-js/`
-- [ ] `shared/` as a JavaScript library (Kotlin/JS) the new app imports: the texts in English and German, the API
-  models, the layout logic (the generated map, the Blocked check's picture, the pack's map), so it stays in one
-  tested place
-- [ ] The tracker and the gateway stay Kotlin, as GraalVM native images (the user's point 2): the backend isn't
-  rewritten now
-
 ## Phase 26: What Phase 24 Left (planned)
 
 *The user, 2026-12-15: the open points of Phase 25 moved here, unchanged ("Let's move all points for 25 open to
 26"). They were gathered in Phase 25 from what Phase 24 left (the user, 2026-12-14: "let's close Phase 24 and start
 with Phase 25"). Done points move to [DONE.md](DONE.md).*
+
+*Phase 25 (the new web app) closed on 2026-12-18 with 0.25.11 (the user's choice of 2026-12-17, "0.25.11 fix, then
+close"); its two open points are the first two here.*
 
 - [ ] `webApp/` and `:shared`'s `wasmJs` target deleted, once the new app has run on live for a while (moved from
   Phase 25 on 2026-12-17; live has run the new app at `/` since 0.25.10, 2026-12-17): with them the Wasm and Compose

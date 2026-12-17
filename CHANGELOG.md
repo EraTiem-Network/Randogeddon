@@ -10,7 +10,18 @@ short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHAN
 Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 25: The New Web App
-0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
+The web app made new: SvelteKit with TypeScript in place of Compose Multiplatform on a canvas (Kotlin/Wasm), looking
+as Randogeddon looked, its texts, themes and layout logic still from `shared/` (as the JavaScript library
+`shared-js`). 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
+
+In all: the audit passing again and the bridge on Go 1.27.5 (0.25.1); the bridge's copy buttons, images by their
+labels and the live switch's port check (0.25.2, 0.25.2.1); the new app built page by page at `/next/` beside the old
+one: its foundation and kit (0.25.3, 0.25.3.1), the share link's page (0.25.4), the login, the top card, the sessions'
+page and Your account (0.25.5), a session's dashboard with its maps (0.25.6), the spoiler log and the panel to read
+(0.25.7), the panel's actions, the cheats and the Blocked check (0.25.8), the Administrator's sections and a new
+session (0.25.9); then the new app at `/` in the old one's place, installable and opening offline as the old one, the
+old one archived in `webApp/` (0.25.10), and a fix at a phone's width (0.25.11). Updating from Phase 24: no migration
+(schema 31 throughout); since 0.25.10 the tracker's image sets only `WEB_DIR`.
 
 ### 0.25.11: The new session's ID beside its label at a phone's width
 No schema change and no server change. The tracker's image changes (the web app).
