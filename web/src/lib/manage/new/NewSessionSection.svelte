@@ -124,16 +124,18 @@
       {#if head.atLimit}<p class="trap" data-testid="new-at-limit">{n.atLimit}</p>{/if}
       {#if head.mayCreate != null}<p class="muted" data-testid="new-may-create">{head.mayCreate}</p>{/if}
       <div class="id">
-        <span class="label">{n.sessionId}</span>
-        <InfoTip text={tips.sessionId} />
-        <span class="field" data-testid="new-id">
-          <TextField
-            bind:value={() => shown, (text) => (typed = sessionIdTyped(text))}
-            placeholder="friday-chaos"
-            label={n.sessionId}
-            minHeight={34}
-            onsubmit={submit}
-          />
+        <span class="id-line">
+          <span class="label">{n.sessionId}</span>
+          <InfoTip text={tips.sessionId} />
+          <span class="field" data-testid="new-id">
+            <TextField
+              bind:value={() => shown, (text) => (typed = sessionIdTyped(text))}
+              placeholder="friday-chaos"
+              label={n.sessionId}
+              minHeight={34}
+              onsubmit={submit}
+            />
+          </span>
         </span>
         {#if idProblem != null}<span class="trap" data-testid="new-id-problem">{idProblem}</span>{/if}
       </div>
@@ -177,18 +179,30 @@
   }
 
   .label {
+    flex: none;
     font-size: calc(13px * var(--font-text-scale));
     font-weight: 600;
     line-height: 1.4;
   }
 
+  /* The label, its tip and the field on one line, as the old app's row: at a phone's width the field takes what is
+     left (220 px at most) instead of going below its label */
+  .id-line {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+
   .field {
     display: flex;
-    width: 220px;
+    flex: 0 1 220px;
+    min-width: 0;
   }
 
   .field > :global(*) {
     flex: 1;
+    min-width: 0;
   }
 
   .muted,
