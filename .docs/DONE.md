@@ -3079,12 +3079,23 @@ TODO.md. The look list under Phase 25 in [TODO.md](TODO.md) points at them.*
 - Not tried from 0.23.11: the save's new wording in English; a server that gives up after five
       crashes (its count, 4)
 
-## Phase 25: The New Web App (in progress)
+## Phase 25: The New Web App (done)
 
 *Started on 2026-12-14 (the user: "let's close Phase 24 and start with Phase 25"). 0.25.1 to 0.25.2.1 still came
 from what Phase 24 left, before the user's decision of 2026-12-15 ("Let's move all points for 25 open to 26 and
-start on this change beginning with 0.25.3"): from 0.25.3 on Phase 25 is the new web app. The open points are in
-[TODO.md](TODO.md).*
+start on this change beginning with 0.25.3"): from 0.25.3 on Phase 25 is the new web app. Closed on 2026-12-18 with
+0.25.11 (the user, 2026-12-17: "0.25.11 fix, then close"); the old app's deletion and the releases through Jenkins
+went to Phase 26 in [TODO.md](TODO.md).*
+
+- [x] The new web app in SvelteKit with TypeScript (the user's choice of 2026-12-15), static files the tracker serves,
+  normal web page elements instead of Compose Multiplatform's canvas, styled as Randogeddon looked: built page by page
+  at `/next/` beside the old one (0.25.3 to 0.25.9), compared with the old one side by side, then in its place at `/`
+  (0.25.10, live since 2026-12-17); the user's answers of 2026-12-15 held: *"Same look, browser text"*, *"Bundle the
+  same face"*, *"Full freeze"* (`webApp/` unchanged until it was archived), *"web/ and shared-js/"*
+- [x] `shared/` as a JavaScript library (`shared-js`, Kotlin/JS, the npm package `@randogeddon/shared`) the new app
+  imports: the texts in English and German, the API models, the layout logic (the generated map, the Blocked check's
+  picture, the pack's map), the logic that lived only in `webApp/` copied into `:shared` as each page came
+- [x] The tracker and the gateway stayed Kotlin, as GraalVM native images (the user's point 2 of 2026-12-15)
 
 ### 0.25.1 (built on 2026-12-14)
 
