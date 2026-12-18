@@ -33,4 +33,4 @@ include(":shared-js")
 include(":database")
 include(":server")
 include(":gateway")
-// webApp/ (the old web app, Compose on Kotlin/Wasm) is kept as an archive since 0.25.10, no part of the build
+// The old web app (Compose on Kotlin/Wasm) was the dashboard until 0.25.10 and is deleted since 0.26.1
