@@ -7,7 +7,7 @@ import net.eratiem.randogeddon.shared.web.WindowedList
 
 /*
  * A long list's rows as far as they are loaded, for the web app's windowed lists (shared's `WindowedList`, which the
- * old web app's lists keep too): the rows near what is shown loaded a batch at a time, those far away dropped, each
+ * old web app's lists kept too): the rows near what is shown loaded a batch at a time, those far away dropped, each
  * row's height kept once measured and the others estimated from them. Its rows are whatever the page keeps there.
  */
 

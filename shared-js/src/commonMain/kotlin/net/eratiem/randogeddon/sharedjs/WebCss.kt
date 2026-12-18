@@ -6,16 +6,16 @@ import net.eratiem.randogeddon.shared.fontOf
 import net.eratiem.randogeddon.shared.palettes
 
 /**
- * The font the default theme draws with, and every other theme's after its own: the face Compose for Web draws
- * with by itself (Roboto Regular 2.137, the one font skiko.wasm carries; bold is made of it). The new web app ships
- * that very file (`web/`), so its family name is the one here.
+ * The font the default theme draws with, and every other theme's after its own: the face the old web app (Compose
+ * for Web) drew with by itself (Roboto Regular 2.137, the one font skiko.wasm carried; bold is made of it). The
+ * web app ships that very file (`web/`), so its family name is the one here.
  */
 const val ORIGINAL_FONT_FAMILY = "Roboto"
 
 /** The page's mode in the CSS (`data-mode`): automatic is resolved in the page, by `prefers-color-scheme`. */
 val CSS_MODES = listOf("light", "dark")
 
-/** A theme as the page names it (`data-theme`, `ap-theme`): its code, as the old web app stores it. */
+/** A theme as the page names it (`data-theme`, `ap-theme`): its code, as the old web app stored it. */
 val Theme.cssId: String get() = code
 
 /** `panelAlt` -> `--c-panel-alt`. */

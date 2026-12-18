@@ -75,7 +75,7 @@ import net.eratiem.randogeddon.shared.web.toSessions as toSessionsOf
 
 /*
  * The logged-in app up to the dashboard (`#/`, `#/settings`) and the login before it: the server's answers decoded
- * and the requests' bodies encoded here by ApiJson, as the old web app does (so the web app has no copy of the
+ * and the requests' bodies encoded here by ApiJson, as the old web app did (so the web app has no copy of the
  * models), and what the pages show worked out here (shared's web/Account.kt, web/Router.kt). Times are epoch
  * milliseconds as numbers; colours CSS (`var(--c-ok)`); an enum by its code as the API writes it (`2w`, `dark`).
  */
