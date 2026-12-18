@@ -32,6 +32,34 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
   decision "the tracker and the gateway stay Kotlin, as GraalVM native images" (the user's point 2 of 2026-12-15:
   "If these native images build way easier we keep them for now") held until this phase
 
+  - [ ] **The gateway first** (the user's choice of 2026-12-18, "Gateway first"): the new gateway runs beside the
+    Kotlin one with the same API and database and replaces it only after measuring at least as well; then the
+    tracker. Before it, 0.25.11 measured again (`MEASUREMENTS.md`'s numbers are from 0.18.4)
+  - [ ] The language and its tools, narrowed to Go, Elixir and Python (the user, 2026-12-18: "let's reduce it to Go,
+    Elixir and Python"; C# with Native AOT, TypeScript, Rust, Zig and C++ dropped), then decided after their pros
+    and cons (the user: "So this drops it down to python for archipelago and a wrapper for is to use it directly"):
+    - the gateway in Python, a wrapper that uses Archipelago's own code directly; the sessions' servers rather in
+      one process than one each, if one session's crash can be kept from the others (the user: "2 would be nice,
+      but can we catch crashes of sessions, so not everything crashes?")
+      Decided on 2026-12-18 (the user: "The Python os.fork sounds very good idea"): the gateway loads Archipelago
+      and its worlds once and forks a process per session (`os.fork`, `gc.freeze()` first), so the worlds are
+      shared in memory and a crash, a freeze or running out of memory stays in its session; the saving against
+      today's ~330 MB per session to be measured
+    - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
+      elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
+      "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the
+      shootout before the gateway (the user's choice, "Shootout first")
+      Decided on 2026-12-18 after the written comparison (the user: "Let's go Elixir"): **the tracker in
+      Elixir** (Phoenix without LiveView, Ecto, a process per session, PubSub for the streams, supervisors). What
+      it gives up and needs: static types (more tests and review), a C compiler in the image for Argon2, a remote
+      shell into live that stays look-only
+  - [ ] What becomes of `shared/`: decided later (the user, 2026-12-18). The new web app still takes its texts, API
+    models and layouts from it through `shared-js` (#lib/shared.ts), also once `webApp/` is gone
+- [ ] `webApp/` and `:shared`'s `wasmJs` target deleted (the user, 2026-12-18: "webApp can now be dropped"; moved
+  from Phase 27, where it waited until the new app had run on live for a while; live has run it at `/` since 0.25.10,
+  2026-12-17): with them the Wasm and Compose entries in `gradle/libs.versions.toml`, the root `build.gradle.kts`'s
+  Compose plugins, `kotlin-js-store/wasm/` and the Wasm entries in `gradle/verification-metadata.xml`
+
 ## Phase 27: What Phase 24 Left (planned)
 
 *The user, 2026-12-15: the open points of Phase 25 moved here, unchanged ("Let's move all points for 25 open to
@@ -40,12 +68,9 @@ with Phase 25"). Phase 27 since 2026-12-18 (the user swapped it with the server'
 move to [DONE.md](DONE.md).*
 
 *Phase 25 (the new web app) closed on 2026-12-18 with 0.25.11 (the user's choice of 2026-12-17, "0.25.11 fix, then
-close"); its two open points are the first two here.*
+close"); of its two open points the releases through Jenkins is the first here, the old app's deletion went on to
+Phase 26 (the user, 2026-12-18).*
 
-- [ ] `webApp/` and `:shared`'s `wasmJs` target deleted, once the new app has run on live for a while (moved from
-  Phase 25 on 2026-12-17; live has run the new app at `/` since 0.25.10, 2026-12-17): with them the Wasm and Compose
-  entries in `gradle/libs.versions.toml`, the root `build.gradle.kts`'s Compose plugins, `kotlin-js-store/wasm/`
-  and the Wasm entries in `gradle/verification-metadata.xml`
 - [ ] Releases through Jenkins, not Forgejo Actions (the user's point 3 of 2026-12-15, moved from Phase 25 on
   2026-12-17): to plan
 - [ ] orjson's ignore entries in `osv-scanner.toml` (0.25.1) end on 2027-01-31: by then look whether orjson has
