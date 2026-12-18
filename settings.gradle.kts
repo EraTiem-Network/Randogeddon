@@ -29,7 +29,8 @@ pluginManagement {
 }
 
 include(":shared")
+include(":shared-js")
 include(":database")
 include(":server")
 include(":gateway")
-include(":webApp")
+// webApp/ (the old web app, Compose on Kotlin/Wasm) is kept as an archive since 0.25.10, no part of the build

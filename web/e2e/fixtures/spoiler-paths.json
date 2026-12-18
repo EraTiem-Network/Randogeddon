@@ -1,0 +1,23 @@
+{
+  "total": 2,
+  "from": 0,
+  "paths": [
+    {
+      "location": "Tower: Top",
+      "slot": "Bob",
+      "regions": [
+        "Menu",
+        "Overworld",
+        "Tower"
+      ]
+    },
+    {
+      "location": "Cave: Chest",
+      "slot": "Alice",
+      "regions": [
+        "Menu",
+        "Cave"
+      ]
+    }
+  ]
+}

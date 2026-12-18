@@ -1,0 +1,14 @@
+{
+  "id": "friday-chaos",
+  "state": "failed",
+  "progress": {
+    "stage": "FILLING",
+    "percent": 40
+  },
+  "error": {
+    "message": "The generation failed.",
+    "detail": "Exception: No location left for the Moon Key"
+  },
+  "creator": "Alice",
+  "startedAt": 1765800000000
+}

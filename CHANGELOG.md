@@ -9,6 +9,391 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), which goes into the
 Discord forum's two changelog posts when the live server is updated to it.
 
+## Phase 25: The New Web App
+The web app made new: SvelteKit with TypeScript in place of Compose Multiplatform on a canvas (Kotlin/Wasm), looking
+as Randogeddon looked, its texts, themes and layout logic still from `shared/` (as the JavaScript library
+`shared-js`). 0.25.1 to 0.25.2.1 still carried on what Phase 24 left; from 0.25.3 on the phase is the new web app.
+
+In all: the audit passing again and the bridge on Go 1.27.5 (0.25.1); the bridge's copy buttons, images by their
+labels and the live switch's port check (0.25.2, 0.25.2.1); the new app built page by page at `/next/` beside the old
+one: its foundation and kit (0.25.3, 0.25.3.1), the share link's page (0.25.4), the login, the top card, the sessions'
+page and Your account (0.25.5), a session's dashboard with its maps (0.25.6), the spoiler log and the panel to read
+(0.25.7), the panel's actions, the cheats and the Blocked check (0.25.8), the Administrator's sections and a new
+session (0.25.9); then the new app at `/` in the old one's place, installable and opening offline as the old one, the
+old one archived in `webApp/` (0.25.10), and a fix at a phone's width (0.25.11). Updating from Phase 24: no migration
+(schema 31 throughout); since 0.25.10 the tracker's image sets only `WEB_DIR`.
+
+### 0.25.11: The new session's ID beside its label at a phone's width
+No schema change and no server change. The tracker's image changes (the web app).
+
+Fixed:
+- At a phone's width the new session's *Session ID* field went below its label; it stays beside it again, as on the
+  old website, and takes the room that is left (at most 220 px as before).
+
+Tests: a browser test at 390 px, the field on the label's line.
+
+### 0.25.10: The new web app in the old one's place
+No schema change. The tracker's image changes: it serves the new web app (SvelteKit) at `/` and no longer the old one
+(Compose Multiplatform, Kotlin/Wasm), which stays in the repository as an archive (`webApp/`, no part of the build)
+until it is deleted (the user's choice of 2026-12-17: archived first, deleted later).
+
+Changed:
+- The website at `/` is the new web app; `/next` and every address below it lead to `/` (a link's `#/…` stays), so
+  bookmarks and the links in Discord's changelog posts keep working. The links the server writes (invitations,
+  password resets, address changes, share links, single sign-on's way back) open the same pages as before.
+- Installable as the old one was: its manifest (`manifest.webmanifest`, the same name, start and scope), its icons and
+  the home screen's tags. Its service worker (`sw.js`) is at the address the old one had, so an app installed from the
+  old website takes the new one by itself and drops the old one's kept files (its `.wasm` files with them); offline
+  the app opens with what it last loaded (only its own files kept, the current build's and the one before).
+- Every page gets the new app's content policy (its start script allowed by its hash, no WebAssembly); the API's
+  answers the same policy without hashes. Single sign-on no longer takes `?to=next`.
+- The themes' fonts moved from the old app to `shared-js/fonts/` (with their licences); the tracker still answers
+  `/fonts/<file>` with them, where Randogeddon Bridge fetches them.
+- `:webApp` is out of the build: Gradle, the image (`WEB_DIR` only, `WEB_NEXT_DIR` gone), `docker-compose.web.yml`
+  (a local `web/build`), `scripts/demo.sh`, `measure.sh`, `audit.sh`, the README and the docs.
+
+Tests: the tracker's serving (the pages at `/`, the redirects, the cache rules, the service worker, the manifest, the
+fonts' address, the content policy), the service worker's choices (Vitest, with a made-up cache and network), the
+manifest, the icons, the head's tags, the registration and an offline reload (Playwright).
+
+### 0.25.9: The Administrator's sections and a new session in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). The Session-Management panel
+at `/next/#/manage` has everything the old one has now (the user's choice of 2026-12-17, "Everything"): a new
+session with its *New session* button, and below the finished sessions the Administrator's sections under *General*.
+The old app at `/` stays as it is until the new one takes its place (0.25.10).
+
+Added:
+- A new session in the new web app (`#/manage/new`), as in the old one: the switch's *New session* button (filled on
+  its page, breathing while no session runs); the session's ID suggested, typed as a subdomain allows and checked as
+  it is typed; the YAMLs added (one per slot), checked by the server as they come, one that is no player YAML left out
+  with why, one whose game has no APWorld waiting (someone who isn't an Administrator is told to ask one), one or all
+  removed after a question; each slot's players picked or invited by address, *Open to all*, *Hosted* asked first;
+  the locks (each slot's lock, how many start open); the options (the hints, release, collect, remaining, the
+  Archipelago version, plando, progression balancing, race mode); an Administrator's seed made elsewhere, uploaded
+  instead of the YAMLs. Generating shows its steps, its stage, the server's work and its log as the old panel does,
+  can be cancelled, is picked up again after a reload, and ends on the new session's page; a failed one keeps its
+  log to read and download.
+- The Administrator's sections in the new web app, below *General*, as in the old one: the users (an invitation with
+  a suggested name; the settings for everyone: sessions per user, game servers at once, sleep after, share-link
+  streams per address; every account as a pill, its panel with everything about it, its sessions, an invitation sent
+  again, its own limit, a time-out or a suspension with a reason, letting it in again, deleting it after a question);
+  the APWorlds (the supported versions, each release's games by source and searched, APWorlds uploaded in batches with
+  a question for each one they replace, removed after a question, the ones that didn't load, the ones of other
+  releases to try with this one); the game icons (the sessions' games without one, an upload or a replacement, a
+  larger picture made smaller in the browser first, a removal after a question; the page's game chips show the change
+  at once); the tracker packs (an upload, one of the same pack and version replaced after a question, each pack's
+  game, variant and use, its deletion); the versions running. Nobody else gets them, nor asks for them.
+- What these do is worked out by the same Kotlin as before, from `:shared` through `shared-js`: their logic that
+  lived only in `webApp/` is in `:shared` now (`web/manage/admin/Users.kt`, `Apworlds.kt`, `Packs.kt`,
+  `web/manage/newsession/NewSession.kt`), as a copy.
+- New parts of the kit (on `#/kit`): a number field, a file picker, a person's pill, a YAML's chip, a lock switch, a
+  step slider.
+- Tests: the new logic in `:shared` and `shared-js`, the sections' and the new session's state with a made-up server
+  and timers (Vitest), and all of it in a real browser against a made-up server, each request's method, path and body
+  checked, uploads included (Playwright), their new fixtures checked against the API's model by JVM tests.
+
+Fixed:
+- The new web app's text fields without a height of their own (searches, the console, a person's address, the log
+  searches) were 32 px tall against the old app's 29: they took a line height the old field doesn't have.
+- The new web app's page buttons (the panel's *New session*, the tabs) were 0.2 px taller than the old app's and their
+  text 1 px lower; the panel's frame took 1 px more on each side for its border (Compose draws a border inside).
+
+### 0.25.8: The Session-Management panel's actions, the cheats and the Blocked check in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). The Session-Management panel
+at `/next/#/manage` does everything the old one does during a run now (the user's choice of 2026-12-16, "Panel
+actions + cheats + Blocked"): its buttons work, the cheats and the Blocked check with its picture are there, and the
+note that changes are made in the old panel is gone. A new session and the Administrator's sections are still made
+in the old app at `/`, which stays the one to use.
+
+Added:
+- The panel's actions in the new web app, with the same requests, questions, busy states, messages and rights as in
+  the old one: pausing, ending (now or after the countdown) and cancelling the end, reopening, deleting and the
+  automatic deletion of a session, keeping an Administrator's game server running; the game server's start, stop and
+  restart; the console (Enter sends, the arrows go through what was sent); adding people (an account or a new
+  address, with their role), changing their part or taking them away; the share link; the slots' editor (players,
+  *Open to all*, *Hosted*; a save that takes a slot from someone asks first); the spoiler log's run tried again, the
+  logic built again, the Minecraft servers' buttons; the finished sessions' reopening, automatic deletion and
+  deletion. Support's view gets the Watchers card with its changes.
+- The cheats as in the old panel, also support's own: an item, a location or several, by name or by location IDs,
+  the slot's available locations only, a locked slot's key, the questions before a cheat, the outcome and the
+  session's cheats with the ones for several unfolded.
+- The Blocked check as in the old panel, also in support's view: a check's or an item's lookup asked first while the
+  session runs, the answer as a picture (its routed lines and boxes, zoom and moving it, over the whole window) or as
+  text, resolving fully with its time, a kept box's checks released after a question.
+- What the panel's actions, the cheats and the Blocked check do is worked out by the same Kotlin as before, from
+  `:shared` through `shared-js`: their logic that lived only in `webApp/` is in `:shared` now
+  (`web/manage/Actions.kt`, `Cheats.kt`, `Blocked.kt`, `web/BlockedPictureView.kt`), as a copy; the picture's layout
+  is the one `:shared` already had.
+- New parts of the kit (on `#/kit`): a question in place of the buttons, a check box the page sets, a player picker
+  with invitations, a person's chip, a switch chip.
+- Tests: the new logic in `:shared` and `shared-js`, the actions', the cheats' and the Blocked check's state with a
+  made-up server and timers (Vitest), and all of them in a real browser against a made-up server, each request's
+  method, path and body checked (Playwright), their new fixtures checked against the API's model by JVM tests.
+
+Fixed:
+- The new web app's buttons were 3 px taller than the old app's (a flex box didn't trim its text's line as Compose
+  does); on every page since 0.25.3.
+- The new web app's page could break (an error page) when Escape closed a dropdown and a tip wanted to show on the
+  button that got the focus back: the browser refuses a tip shown during another one's showing (found with the
+  cheats' action list). The tip shows a moment later now.
+
+Removed:
+- The panel's note that changes are still made in the old panel, and its link there.
+
+### 0.25.7: The spoiler log and the Session-Management panel in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). A session's spoiler log is in
+the new app at `/next/#/<id>/spoiler` now, as the old app's, and its Session-Management panel at `/next/#/manage`,
+read-only for now: it shows everything the old panel shows of a session but changes nothing yet, and says so with a
+link to the old panel at the same page. The old app at `/` stays as it is and is still the one to use.
+
+Added:
+- A session's spoiler log in the new web app, reached from the finish banner and the panel as in the old app: its
+  tabs *Everything*, *Playthrough*, *Paths* and *Text*. What the seed was made with (its own settings, each slot's
+  options and what its games noted, folded), where every item lies (searched a moment after the last key, narrowed to
+  a slot, checked ones marked, a range at a time), the playthrough sphere by sphere (its search, its slot, *Expand all*
+  and *Collapse all*), the way to every item of it, and the whole log as text with the server's search: the lines
+  found counted and marked, the arrows or Enter and Shift+Enter going from one to the next. A running session's log
+  warns first and is asked for only once the warning is answered; the answer is kept for the tab, as the old app
+  keeps it. A phone gets the steps as two lines and the searches below their headings.
+- The Session-Management panel in the new web app, read-only (the user's choice of 2026-12-16): a line on top says
+  changes are still made in the old panel, with a button opening it at the same session. In its frame the running
+  session picked in the switch (the newest by itself) with its state and its game server (its state, uptime, what it
+  runs and why it gave up, over its stream), its people (a click shows a person's part, how far they are and their
+  slots) and the share link's state, its slots (their players, open to all, hosted here), the spoiler log's run, the
+  logic and its mismatches, the Minecraft servers, the slots' files to download, and the logs as tabs (the game
+  server's, the spoiler log's run, and for Administrators the logic's and the Minecraft servers'), newest on top and
+  searchable. Support sees its own view: the session, the dashboard's button, the spoiler log's run and its
+  watchers. Below the frame the finished sessions, each with its overview and its spoiler log. The sessions are asked
+  for every 15 seconds and the sections ask by themselves as in the old app, paused while the page is hidden; no
+  button there changes anything.
+- The sessions' list is asked for again when the panel opens or closes, as in the old app.
+- What the pages show is worked out by the same Kotlin as before, from `:shared` through `shared-js`: the old app's
+  spoiler log and panel logic that lived only in `webApp/` is in `:shared` now (`web/spoiler/SpoilerViews.kt`,
+  `web/manage/Panel.kt`), as a copy; the texts come from `Texts` as they are, the note's two lines are new ones in
+  English and German.
+- New parts of the kit (on `#/kit`): a log as it grows with its search, a search's count with its arrows, a line with
+  its findings marked, a slot's tag. Long lists draw only the rows near what is shown (a sphere's steps, the logs).
+- Tests: the new logic in `:shared` and `shared-js`, the pages' state with a made-up server, timers and a page that
+  can be hidden (Vitest), and both pages in a real browser against a made-up server (Playwright), their new fixtures
+  checked against the API's model by JVM tests.
+
+Fixed:
+- Switching between light and dark (and changing the theme or the font) stuttered in the new web app on a large
+  session's dashboard: some 800 of its parts faded their colours each on their own for 300 ms, and the browser
+  dropped frames all the way. The page now fades as one picture (a view transition) while the parts change at once
+  underneath; with reduced motion, or in a browser without view transitions, the change is immediate.
+- On a phone the new web app's headline (the mark and *RANDOGEDDON*) was cut off at the top since 0.25.5: shrinking
+  it to the width measured its own height down to nothing, and it hung over the page's top edge. It shrinks as a
+  whole now, above the top card. Its glow follows the letters as tightly as the old app's on a phone's sharper screen
+  (it was three times as wide there, a soft square around the word).
+- On a phone a section's subtitle that is longer than the line widened the page (sideways scrolling); it ends in
+  "…" now, as in the old app.
+
+Removed:
+- The new app's note that the spoiler log and the panel were still being built.
+
+### 0.25.6: A session's dashboard in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). A session's dashboard is in
+the new app at `/next/#/<id>` now, as the old app's, with the slot panel's maps, for whoever is logged in; the old app
+at `/` stays as it is and is still the one to use.
+
+Added:
+- A session's dashboard in the new web app, as the old one looks and works: the notices (the game server asleep, the
+  tracker unable to follow it, a Session-Manager away), the finish banner (the countdown with *End now* and *Cancel*
+  for its Session-Managers, ended or paused with its spoiler log), the Overview's tiles beside *Your connection* where
+  the page is wide enough, the players, the hints and the live feed: beside the players on the right or the left, or
+  below everything, hidden by its button, or pinned: a window over the dashboard, the panel, a spoiler log and *Your
+  account*, at the bottom right until it is moved by its head, folded to its head and unpinned again; where it
+  stands, whether it shows, is pinned or folded and where it was moved to is kept in this browser as in the old app.
+- The games' uploaded icons for whoever is logged in: in the slots' chips (the players, a person's and a slot's
+  panel, *Your connection* and its slot choice) and on the feed's lines of their slots, asked for once; the initials
+  where a game has none. The share link's page keeps the initials, as the old one does.
+- The players' *Watchers* card at the end of the dashboard: who watches the session with them, adding a watcher by
+  name or inviting a new address, taking one away after a question, and the session's share link (on since when and
+  by whom, or off; a new link shown once to copy; turned off after a question). A link made here has the site's
+  address (`/#/watch/…`), not `/next/`'s, so it keeps working when the new app moves to `/`.
+- The top card's session summary: the seed, Archipelago's version and the hint mode (*Connecting…* until it is
+  there), the pills of the spoiler log being completed, the game server and the logic, the feed's button, and the
+  session's progress as its number and bar.
+- *Your connection*: the server (copied as shown, its host, its port or as a `wss://` address), the slot played last
+  or picked (by its short name), its name and its password (shown on demand), its files to download, and
+  Randogeddon Bridge (a new key shown once, the downloads by system, the checksums, their signature and key, the
+  key's fingerprint), folded or open as in the old app; a note instead for someone who doesn't play.
+- A person's and a slot's panel as the logged-in user has them: the available checks greyed while the logic doesn't
+  run, and the slot's choice of the logic that counts its available checks (the pack's or ours) for whoever may
+  change it.
+- Live as in the old app: the state, *Your connection* and the files asked for beside the stream; a summary shown
+  only where it replaces the one shown; the connection and the sessions' list again when the seed's slots or its end
+  change; a dropped stream asks who is logged in, waits longer with each failure in a row and loads the connection
+  again once it is back; one session at a time, stopped when another or none is shown.
+- The slot panel's *Map* tab as in the old app: its three views as the map frame's tabs (*Pack logic*, *Mixed*,
+  *Generated*, kept in this browser) where its game has a tracker pack with maps, else the generated map alone (the
+  share link: always). The pack's map with a square for each place in its checks' states, a place's checks in its
+  note, the pack's maps as chips or a dropdown, *Follow*, the filter and the legend with this map's counts, zoom (the
+  bar, the wheel, a pinch, a double click) and moving it by a drag, auto-fit, and the checks on no map folded below.
+  The generated map with its regions, the lock panels before the blocked ones, its connections besides the tree and
+  pinned notes. The pack's item grid below the map, or beside or below the large map with its own button, in its
+  compact layout or all of it, each item as PopTracker has it now. Larger than the panel over the whole window, at
+  its largest in full screen, with the slot's name, its heading and the mismatch banner above it. The pack's map
+  asked for once it is shown, the pack's own logic every 3 seconds (15 while there is none), paused while the page is
+  hidden.
+- What the dashboard shows is worked out by the same Kotlin as before, from `:shared` through `shared-js`: the old
+  app's dashboard logic that lived only in `webApp/` (the layout, the top card's summary, the notices, the finish
+  banner, *Your connection* and the bridge's parts, the pinned feed's place, the Watchers card) is in `:shared` now
+  (`web/dashboard/Session.kt`, `web/dashboard/Watchers.kt`), as a copy, and so is the maps' drawing logic that lived
+  only there (`web/MapDraw.kt`: the colours, the sizes, the views' choices, the notes' place, the item grid's place);
+  the texts of *Your connection*, the finish banner, the people and the maps come from `Texts` as they are.
+- Tests: the new logic in `:shared` and `shared-js`, the session's live data and the maps' state with a made-up
+  server and clock (Vitest), and the dashboard and its maps in a real browser against a made-up server (Playwright,
+  the maps' pictures made-up PNGs), its new fixtures checked against the API's model by JVM tests.
+
+Fixed:
+- The new web app loaded itself again at every move from page to page (the top card's buttons, a session opened from
+  the sessions' page, since 0.25.5): it set the address's hash itself, which its router takes as one typed into the
+  address bar. It moves through the router now, and keeps what it has (the session followed, the pinned feed).
+
+### 0.25.5: The login, the top card, the sessions' page and Your account in the new web app
+No schema change. One small server change: a login through the provider started from the new app comes back to it.
+The tracker's image changes (the new web app). The new app at `/next/` now has everything of the old one up to a
+session's dashboard; the old app at `/` stays as it is and is still the one to use.
+
+Added:
+- The login in the new web app, as the old one looks and works: the name or address and the password (real forms the
+  password manager knows), the authenticator's code or a recovery code, an Administrator's two-factor setup (its QR
+  code, its key, its recovery codes shown once), the sign-up from an invitation's link, a forgotten password (the
+  account, its address, the mail's link and the new password), the address's confirmation link, the provider's login
+  and its problem, the host's CLI login link, and the language chooser. A link's token goes out of the address bar
+  at once; a password stays only in its field, until the form is sent.
+- The top card without a session's summary: the switch between the user's sessions, the mode (saved for the
+  account), the panel with the bubble where a new session starts, Your account and the logout (once at a time, a
+  logout that doesn't reach the server says so). After the login the account's language, theme and font apply, and
+  the browser's time zone is told to the account; a login that ends shows the login again, and a server away says
+  so and is asked again.
+- The sessions' page: the user's sessions by group, running first, one opened by a click, the only one (or the only
+  running one with a slot of the user's, on arriving) opened by itself; a session the list doesn't have says so.
+- Your account: the name, the password (in the login's form), two-factor login, the address, the language, the
+  appearance (mode, font and where it shows, every theme as a card), Randogeddon Bridge's keys and the deletion; an
+  Administrator with single sign-on gets the provider's account instead.
+- A session's dashboard, its spoiler log and the panel say that they are being built: they come with the next
+  versions.
+- What the pages show and send is the same Kotlin as before, from `:shared` through `shared-js`: the answers decoded
+  and the requests encoded with the API's JSON, the texts (the login's too, `LoginTexts`, from the old login page)
+  and the rules; the old app's logic of these pages is in `:shared` now (`web/Account.kt`), as a copy.
+- Tests: the new logic in `:shared` and `shared-js`, the app's state, the login's forms and the account with a
+  made-up server (Vitest), and the login, the sessions' page, the top card and Your account in a real browser
+  against a made-up server (Playwright), their fixtures checked against the API's model by a JVM test.
+
+Changed:
+- `GET /api/login/oidc?to=next` brings a login through the provider back to `/next/`; anything else, as before, to
+  `/`. The way back is one of these two only, never an address from the request, and it goes along in the state's
+  cookie.
+
+### 0.25.4: The share link's page in the new web app
+No schema change and no server change. The tracker's image changes (the new web app). The share link's page is also
+in the new app now, at `/next/#/watch/<token>`: the same page as the old app's (`/#/watch/<token>`), which stays
+where it is and is what the link the dashboard gives out opens.
+
+Added:
+- The share link's page in the new web app, as the old one looks and works in every theme, light and dark: the
+  headline and the theme picker, the top card with the session's progress and its live state (live, reconnecting,
+  finished, server offline), the Overview's tiles, the players' cards (sorted by player, progress or activity, in as
+  many columns as fit), the hints (narrow, each in two lines) and the live feed below them, filtered by slot, by kind
+  and by a search. A person's card opens their panel (their numbers, slots, open hints, connections and recent
+  activity), a slot its panel (its checks available now and the rest, its items sent and received, its
+  connections), read-only as the share link is. The slot panel's Map tab still says the new app is being built:
+  the map comes with a later version.
+- Live as in the old app: the summary first (`/api/watch/<token>/state`), then the stream; a dropped stream is
+  followed again after a wait that grows with each failure in a row, the link asked for first, and a link that no
+  longer works says so instead.
+- What the page shows is worked out by the same Kotlin as before, from `:shared` through the library the new app
+  takes (`shared-js`): the summary and a slot's detail are decoded there with the API's JSON, its tiles, cards, pills,
+  bars, hints and feed lines made there. The old app's dashboard logic that lived only in `webApp/` is in `:shared`
+  now (`web/dashboard/`), as a copy; the old app is unchanged. The long lists (the feed, a person's activity, a slot's
+  checks and items) are windowed as in the old app, by the same `WindowedList`.
+- New parts of the new app's kit, as the old app has them: an avatar, a dot, a game's chip (its initials: the games'
+  icons are for those logged in), a row that opens something, a labelled bar, two columns, a windowed list; the info
+  tip explains an option's choices, and a dialog can have its own head and a back button.
+- Tests: the dashboard's logic in `:shared`, the library's exports for the page (its texts, decoders and views), the
+  page's repository with a made-up server and stream (Vitest), and the page in a real browser against a made-up
+  server (Playwright: the session, its numbers, people, hints and feed, a pushed state, both panels, a link that is
+  gone, the theme and the mode after a reload), its fixtures checked against the API's model by a JVM test.
+
+### 0.25.3.1: The new web app on SvelteKit 3
+No schema change. The tracker's image changes (the new web app) and the build. `/next/` looks and works as in
+0.25.3, and nothing changes in the dashboard people use.
+
+Security:
+- The new web app is built on SvelteKit 3 (`@sveltejs/kit` 3.5.3) instead of 2.70.4, which has four known
+  vulnerabilities (GHSA-27mw-82g8-phjj, GHSA-3r8g-jcqq-3p5j, GHSA-6cf5-gc4q-fm3x, GHSA-pfhg-q3qv-9q6r) and takes
+  `cookie` 0.6.0 with a fifth (GHSA-pxg6-pf52-xh8x). They are fixed only in SvelteKit 3, so the move came before
+  anything else: the audit had found them in 0.25.3.
+
+Changed:
+- With SvelteKit 3 come `@sveltejs/adapter-static` 4.0.1, `@sveltejs/vite-plugin-svelte` 7.3.3, `vite` 8.4.4,
+  `vitest` 5.1.2 and `typescript` 6.0.3; the new app needs Node 22.17 at least (the image's is 26).
+- SvelteKit's options (the static files with `index.html`, the hash router, `/next` as the base) moved from
+  `svelte.config.js`, which SvelteKit 3 no longer reads, into `vite.config.ts`. `$lib/...` imports, which SvelteKit 3
+  removed, are `#lib/...` (the package's own subpath imports) with their file's extension, as are the relative ones.
+  The TypeScript config extends SvelteKit's generated `$app/tsconfig`. SvelteKit 3 asks for a newer build whenever
+  the tab comes back; its new hourly asking is turned off, as it was before.
+
+### 0.25.3: The new web app's foundation at /next/
+No schema change. The tracker's image changes (the tracker and the new web app) and the build. Nothing changes in the
+dashboard people use: the old web app is frozen until the new one takes its place.
+
+Added:
+- The new web app, built page by page in SvelteKit with TypeScript as normal web page elements instead of a canvas,
+  with the same look: its foundation (the themes in light and dark with their fonts, the base parts, a page showing
+  them at `/next/#/kit`), served at `/next/` beside the old app. It takes the theme and mode the old app stored,
+  so a choice is both apps'. Nothing links there yet.
+- `shared/` (the texts, the themes, and later the models and the layout logic) as a JavaScript library the new app
+  takes (`shared-js/`), built and tested with the rest.
+- `/next/` has its own content policy: the old one's without WebAssembly, with SvelteKit's inline start script
+  allowed by its hash, which the tracker takes from the page it serves. Its content-named files are kept a year,
+  the rest revalidated, all of it precompressed (Brotli, gzip).
+- The image builds the new app with Node (its own stage: the packages exactly as `web/package-lock.json` has them,
+  its checks, unit tests and build); `scripts/audit.sh` looks up its npm packages too.
+
+### 0.25.2.1: The live switch checks the Minecraft host's port without bash; watchers by link choose their theme
+No schema change. `scripts/deploy.sh` and the web app (in the tracker's image) change; the other images are 0.25.2's
+in all but the version.
+
+Fixed:
+- Whoever watches a session by its share link (no account) can choose the theme and switch between light, dark and
+  automatic: the link's page had no control for either and only showed what this browser had last used. Both
+  now sit above its top card and are kept in this browser, so the next visit by the link has them.
+- The live switch's check that the gateway and the Minecraft host accept connections ran `bash` in their containers;
+  the minecraft image is Alpine's since 0.25.2 and has no `bash`, so the switch to 0.25.2 stopped with "The minecraft
+  doesn't accept connections on its port 8002" although the host ran and was healthy. The check now asks
+  `python3`, which both images have.
+
+### 0.25.2: The bridge copies the slot's name and 127.0.0.1; postgres and Java by their labels
+No schema change. The bridge's page (in its builds, which the tracker's image serves) and the build change.
+
+Added:
+- The bridge's page has a copy button beside the slot's name, and its address's copy menu offers
+  `127.0.0.1:{port}` besides `localhost:{port}`: a computer that takes `localhost` as the IPv6 address finds nothing
+  there (the bridge listens on `127.0.0.1` only), as a player's Minecraft on Windows did.
+
+Changed:
+- postgres and the Minecraft servers' Java follow their moving labels instead of a digest: `postgres:18-alpine` and
+  `eclipse-temurin:17-jre-alpine` (Alpine instead of Ubuntu jammy: the image is about 90 MB smaller), so each
+  build takes the newest 18.x and 17.x. Every other image from outside stays pinned by its digest;
+  `scripts/base-images.sh` lists only those.
+- `osv-scanner.toml` uses `effectiveUntil` instead of the deprecated `ignoreUntil` (the same dates) and no longer
+  lists PYSEC-2026-3447, which osv-scanner reports under GHSA-h35f-9h28-mq5c.
+
+### 0.25.1: The audit passes again: orjson's advisories accepted, the bridge on Go 1.27.5
+No schema change. Only the build changes: the bridge's builds (in the tracker's image) are made with Go 1.27.5.
+
+Security:
+- The bridge is built with Go 1.27.5 instead of 1.27.4, whose standard library has four known vulnerabilities that
+  1.27.5 fixes (GO-2026-7038, GO-2026-7049, GO-2026-7051, GO-2026-7052; in `net/http` and `encoding/json`).
+- orjson's three advisories (PYSEC-2026-4403, PYSEC-2026-4405, PYSEC-2026-4406) are accepted in `osv-scanner.toml`
+  until 2027-01-31: orjson has no fixed version yet, and in the gateway's image only six worlds use it, to read their
+  own bundled data, not the game server or its network side. Both had stopped the audit of 0.24.22, which was
+  published past it once.
+
 ## Phase 24: What Was Noted for Later
 What Phase 23 and the phases before it left for later, together with Lockageddon, which replaces World Locks for new
 sessions, and what came up while the session ran live.

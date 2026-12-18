@@ -19,17 +19,23 @@ phases (1 to 24) are in [DONE.md](DONE.md).
       files: printable ASCII, no spaces, quotes or backslashes. Some games only offer an in-game text field without
       copy and paste.
 
-## Phase 25: What Phase 24 Left (planned)
+## Phase 26: What Phase 24 Left (planned)
 
-*The user, 2026-12-14: "let's close Phase 24 and start with Phase 25"; Phase 25 carries on what Phase 24 left.
-Done points move to [DONE.md](DONE.md).*
+*The user, 2026-12-15: the open points of Phase 25 moved here, unchanged ("Let's move all points for 25 open to
+26"). They were gathered in Phase 25 from what Phase 24 left (the user, 2026-12-14: "let's close Phase 24 and start
+with Phase 25"). Done points move to [DONE.md](DONE.md).*
 
-- [ ] orjson's three advisories (PYSEC-2026-4403, -4405, -4406; published 2026-12-08 to 12-10, no fixed version yet)
-  stop the deploy's audit: orjson 3.11.7 is one of Archipelago's Python packages in the gateway's image, used only by
-  six worlds to read their own bundled data (Factorio, Gauntlet Legends, Kirby's Dream Land 3, The Messenger, Pokémon
-  Emerald, shapez), not by MultiServer or the network side. *The user, 2026-12-14: 0.24.22 published with
-  `SKIP_AUDIT=1` this once.* To decide before the next release: an ignore entry in `osv-scanner.toml` (with the
-  reason and a date to look again), `SKIP_AUDIT=1` again, or an orjson update once a fixed version exists
+*Phase 25 (the new web app) closed on 2026-12-18 with 0.25.11 (the user's choice of 2026-12-17, "0.25.11 fix, then
+close"); its two open points are the first two here.*
+
+- [ ] `webApp/` and `:shared`'s `wasmJs` target deleted, once the new app has run on live for a while (moved from
+  Phase 25 on 2026-12-17; live has run the new app at `/` since 0.25.10, 2026-12-17): with them the Wasm and Compose
+  entries in `gradle/libs.versions.toml`, the root `build.gradle.kts`'s Compose plugins, `kotlin-js-store/wasm/`
+  and the Wasm entries in `gradle/verification-metadata.xml`
+- [ ] Releases through Jenkins, not Forgejo Actions (the user's point 3 of 2026-12-15, moved from Phase 25 on
+  2026-12-17): to plan
+- [ ] orjson's ignore entries in `osv-scanner.toml` (0.25.1) end on 2027-01-31: by then look whether orjson has
+  a fixed version (and Archipelago takes it), else set a new date with the user
 - [ ] To look at on live or in a browser when it comes up (built and tested; each version's details are in DONE.md,
   the full notes as Phase 24 left them in its section *Not seen when Phase 24 closed*):
   - 0.24.22: the slot panel's counts with a filter
@@ -86,7 +92,8 @@ Done points move to [DONE.md](DONE.md).*
       the mouse inside the map (its presses are taken, so that a click there doesn't scroll the panel). Known and
       left with it: a map with few regions that lead nowhere gets a little larger than before (the sample with
       branches: 5 % more area, narrower and taller); the hovered panel gets its outline even when it has no
-      connections; nothing is saved by choosing ours for a slot (its PopTracker runs on)
+      connections; nothing is saved by choosing ours for a slot (its PopTracker runs on). *The user, 2026-12-15:
+      "there will be more map changes"*: it waits for the coming map changes
 - [ ] 0.24.11, known and left, to look at again (*the user, 2026-12-14: "never saw that problem - phase 25
       relook"*): the grid lies under the map in the panel, and the wheel over the map zooms the map,
       so the panel is scrolled beside the map or by its bar (as since 0.24.10 for what lies under the map); an
@@ -182,12 +189,6 @@ Done points move to [DONE.md](DONE.md).*
       of about 850 regions): its branches stand closer than before, but the map is still several screens wide
       and tall, with long chains of one-location regions a full column each and empty room under them. The
       boxes' and gaps' own measures were not what the user chose that day; to ask again if it is still too much
-- [ ] The bridge's page: a copy option for the slot's name (asked for on 2026-11-23)
-- [ ] The bridge's page: a copy option for the address as `127.0.0.1:{port}` besides `localhost:{port}` (asked for
-      on 2026-11-29). Found on live that day: a player's Minecraft on Windows got "connection refused" with
-      `localhost:{port}` and connected with `127.0.0.1:{port}`. The bridge listens on `127.0.0.1` only, so a PC
-      that takes `localhost` as the IPv6 address finds nothing there; the bridge itself reached the server
-      (its calls answered, no tunnel request ever arrived)
 - [ ] The dashboard's players (asked for on 2026-11-23):
     - [ ] Sorting by: the player's name, the slot's name, progression of the player, progression of the slot,
           last activity
@@ -386,8 +387,9 @@ Done points move to [DONE.md](DONE.md).*
       2026-11-28, as on its server since 2026-11-22)
 - [ ] Standing chores since 0.23.7: `scripts/base-images.sh` and the audit before a phase's release;
       `gradle/verification-metadata.xml` at each dependency change; the tooling lock at a Kotlin update; the
-      Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23;
-      its entry `PYSEC-2026-3447` is reported as unused since 2026-11-27
+      Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23 (orjson's on
+      2027-01-31). Since 0.25.2 postgres and eclipse-temurin follow their moving labels (the user, 2026-12-15), so
+      `base-images.sh` doesn't list them; pinned by digest again if one ever breaks something
 - [ ] The project's home is its own forge, no longer GitHub (the user on 2026-11-28: "only forge from now and
       yes everything needs to be migrated to forge especially releases"). Branches, pull requests and tags go
       there since 0.23.11. Still to do:
@@ -400,3 +402,18 @@ Done points move to [DONE.md](DONE.md).*
           release is made by hand. With it `deploy.sh`'s wording, `DEVELOPMENT.md` and `OPERATIONS.md`
     - The repository on GitHub stays, not archived: the forge pushes to it as a mirror (set up by the user,
       said on 2026-11-28). Nothing is pushed there by hand
+- [ ] **Tabs in the Management Panel** (the user, 2026-12-16: "Tabs in Management Panel for Session Management and
+  General -> General should also get a rework to tidy up the space"): the panel split into two tabs, *Session
+  Management* and *General*; *General* reworked so its space is tidier
+- [ ] **A session dropdown on the dashboard** (the user, 2026-12-17: "Admins/Users should have a dropdown on
+  dashboard if there is more than one session THEY can at least see"): an Administrator or a user who may see more
+  than one session (watching counts) picks the dashboard's session from a dropdown; with only one, nothing changes
+
+## Phase 27: Adjustments for New Sessions (planned)
+
+*The user, 2026-12-17: "TODO: Phase 27 - adjustments for new sessions". Done points move to [DONE.md](DONE.md).*
+
+- [ ] **A player's own hints** (the user, 2026-12-17: "Additional Hint system: Player can hint by themselves up
+  to 2 items they need --> only the slot never the location (this can do only supporter and up)"): a player asks
+  for a hint for up to 2 items they need by themselves; such a hint says only the slot the item is in, never its
+  location. A hint with the location stays with Support and up

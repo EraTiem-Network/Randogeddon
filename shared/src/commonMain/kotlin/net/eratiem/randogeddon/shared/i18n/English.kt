@@ -27,6 +27,8 @@ object English : Texts {
   override val tips: SessionTips = EnglishSessionTips
   override val problems: ProblemTexts = EnglishProblems
   override val mails: MailTexts = EnglishMails
+  override val next: NextTexts = EnglishNext
+  override val login: LoginTexts = EnglishLogin
 
   override val format = object : FormatTexts {
     override val decimalSeparator = '.'

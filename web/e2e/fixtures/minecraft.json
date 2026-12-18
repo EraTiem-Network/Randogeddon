@@ -1,0 +1,14 @@
+{
+  "servers": [
+    {
+      "slot": "Testplayer",
+      "status": "running",
+      "since": 1765800000000,
+      "players": [
+        "Testplayer"
+      ],
+      "direct": true
+    }
+  ],
+  "hosting": true
+}

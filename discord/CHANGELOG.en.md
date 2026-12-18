@@ -10,6 +10,84 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.25.11
+**Fixed**
+- On a phone, a new session's ID field stays beside its label again.
+
+## 0.25.10
+**New**
+- The new website is now the website: everything the current one had, made new, at the same address. Old links and bookmarks (also those to the preview at /next/) keep working.
+- It can be installed as an app as before; an app installed from the old website changes over to the new one by itself, and it still opens without a connection with what it last loaded.
+**Changed**
+- Randogeddon Bridge keeps getting the themes' fonts from the same place.
+
+## 0.25.9
+**New**
+- The management panel in the preview of the new website (/next/) now has everything the current one has: a new session (its ID, the YAMLs checked as they come, each slot's players, Open to all and Hosted, the locks, the options, a seed made elsewhere for Administrators, and the generation with its steps and log) and the Administrator's sections (the users and the settings for everyone, the APWorlds, the game icons, the tracker packs and the versions).
+- Next, the new website takes the current one's place.
+**Fixed**
+- The preview's search and text fields and its page buttons are as tall as on the current website.
+
+## 0.25.8
+**New**
+- The management panel in the preview of the new website (/next/) now does everything the current one does during a run: pausing, ending and reopening a session, deleting it, the game server's start, stop and restart, the console, adding people and changing their part, the share link, the slots' editor, trying the spoiler log and the logic again, the Minecraft servers' buttons and the finished sessions' buttons, each with the same questions as before.
+- The cheats and the Blocked check with its picture are in the preview's panel too, also for support. A new session and the Administrator's sections are still made on the current website, which stays as it is until the new one is ready.
+**Fixed**
+- The preview's buttons are as tall as on the current website again.
+
+## 0.25.7
+**New**
+- The preview of the new website (/next/) now has a session's spoiler log, as on the current website: its settings, where every item lies, the playthrough sphere by sphere, the paths and the whole log as text with its search. A running session's log still asks first.
+- The preview also has the management panel, for now only to look at: a session's state and its game server, its people, slots, the spoiler log's run, the logic, the Minecraft servers, the files, the logs with their search, support's view and the finished sessions. Changes are still made in the current panel: a button at the top opens it at the same session. The current website stays as it is until the new one is ready.
+**Fixed**
+- Switching between light and dark in the preview no longer stutters on large sessions: the page fades as a whole.
+- On a phone the preview's logo at the top is whole again, and long section subtitles no longer make the page scroll sideways.
+
+## 0.25.6
+**New**
+- The preview of the new website (/next/) now has a session's dashboard: the top card with the session's progress and its pills, the overview, Your connection with your slot's password, its files and Randogeddon Bridge, the players, the hints and the live feed (right, left, below, hidden or pinned as a window over the page, as you left it), the games' uploaded icons, the Watchers card where players add watchers and make the share link, and the panels for each player and each slot, with the choice of the logic that counts a slot's available checks.
+- A slot's Map tab in the preview, as on the current website: the pack's map with its places in their checks' states, its three views (Pack logic, Mixed, Generated), Follow, the filter and the legend, zoom and moving it, the generated map, the pack's item grid, and the map over the whole window or in full screen. The current website stays as it is until the new one is ready.
+
+**Fixed**
+- The preview no longer loads itself again at every move from page to page.
+
+## 0.25.5
+**New**
+- The preview of the new website (/next/) now has the login and everything up to a session's dashboard: logging in (with the second factor, an invitation, a forgotten password and the login through the provider), the top card with its buttons, the list of your sessions and Your account with all its settings.
+- A session's dashboard, its spoiler log and the panel follow in the next versions; until then they say so. The current website stays as it is until the new one is ready.
+
+## 0.25.4
+**New**
+- The preview of the new website now has the share link's page: put /next/ in front of a share link's # (https://randogeddon.eratiem.net/next/#/watch/…) to watch the session there, live, with the same panels for each player and each slot as on the current website. The map in a slot's panel follows in a later version.
+- Share links still open the current website, which stays as it is until the new one is ready.
+
+## 0.25.3.1
+**Security**
+- The preview of the new website is now built on SvelteKit 3, which fixes five known vulnerabilities of the version it used before.
+
+## 0.25.3
+**A new website is on its way**
+- We are rebuilding the website with the same look, as a normal web page instead of one drawn picture, so text and the browser's own tools work as on any other page.
+- A first preview of its look: https://randogeddon.eratiem.net/next/#/kit shows every theme in light and dark mode and the building blocks of the new pages. The current website stays as it is until the new one is ready.
+
+## 0.25.2.1
+**Fixed**
+- The server update's check no longer takes the hosted Minecraft servers for down when they are running.
+- Watching by a share link, you can choose the theme and switch between light and dark mode now; your browser keeps both for your next visit.
+
+## 0.25.2
+**Bridge: more to copy**
+- Next to the slot's name there is now a copy button.
+- The address's copy menu now also offers 127.0.0.1:port besides localhost:port. Use it when a game can't connect to localhost (seen with Minecraft on Windows).
+
+**Behind the scenes**
+- The database and the Java of the hosted Minecraft servers now get their newest patch release with every update instead of a fixed one.
+
+## 0.25.1
+**Security**
+- The bridge is now built with Go 1.27.5, which fixes four known vulnerabilities in Go's standard library.
+- Three advisories in a library of the game server's image (orjson, no fix yet) are reviewed and accepted: only a few games use it to read their own data, not the game server.
+
 ## 0.24.22
 **Fixed**
 - In a slot's panel, the count in each list's heading now follows the filter on the Checks and the Transported items tabs: it shows how many rows the filter finds instead of the whole list's size.

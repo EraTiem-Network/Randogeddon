@@ -1,0 +1,55 @@
+[
+  {
+    "id": "u-alice",
+    "name": "Alice",
+    "email": "alice@example.org",
+    "state": "active",
+    "administrator": true,
+    "sessions": [
+      "Testrun"
+    ],
+    "createdAt": 1765000000000,
+    "password": true,
+    "twoFactor": true,
+    "language": "en",
+    "autoDelete": "never"
+  },
+  {
+    "id": "u-bob",
+    "name": "Bob",
+    "email": "bob@example.org",
+    "state": "active",
+    "administrator": false,
+    "sessions": [
+      "Testrun"
+    ],
+    "createdAt": 1765100000000,
+    "sessionsRunning": 1,
+    "password": true,
+    "language": "de",
+    "autoDelete": "1y",
+    "deletesAt": 1797000000000
+  },
+  {
+    "id": "u-testplayer",
+    "name": "Testplayer",
+    "email": "testplayer@example.org",
+    "state": "active",
+    "sessions": [],
+    "createdAt": 1765200000000,
+    "sessionLimit": 2,
+    "password": true,
+    "block": {
+      "since": 1765700000000,
+      "reason": "Testing the panel",
+      "by": "Alice"
+    }
+  },
+  {
+    "id": "u-invited",
+    "email": "newcomer@example.org",
+    "state": "invited",
+    "createdAt": 1765300000000,
+    "invitationExpiresAt": 4102444800000
+  }
+]

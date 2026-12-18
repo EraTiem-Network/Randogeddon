@@ -1,0 +1,41 @@
+{
+  "items": [
+    "Mantis Claw",
+    "Monarch Wings",
+    "Simple Key"
+  ],
+  "locations": [
+    "Crossroads Map",
+    "Greenpath Map",
+    "Fungal Map",
+    "Mantis Village"
+  ],
+  "incoming": [
+    {
+      "location": "Morph Ball Room",
+      "world": "Bob",
+      "item": "Monarch Wings"
+    }
+  ],
+  "placementsKnown": true,
+  "hintLocations": [
+    "Greenpath Map",
+    "Fungal Map"
+  ],
+  "hintItems": [
+    "Mantis Claw",
+    "Monarch Wings"
+  ],
+  "slotHintItems": [
+    "Mantis Claw"
+  ],
+  "itemCopies": {
+    "Mantis Claw": 1,
+    "Monarch Wings": 1,
+    "Simple Key": 4
+  },
+  "availableLocations": [
+    "Crossroads Map",
+    "Greenpath Map"
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "token": "seed-0123456789",
+  "seedName": "98765432109876543210",
+  "release": "0.6.3",
+  "generatedWith": "0.6.1",
+  "slots": [
+    {
+      "name": "Alice",
+      "game": "Hollow Knight"
+    },
+    {
+      "name": "Bob",
+      "game": "Celeste"
+    }
+  ],
+  "spoiler": false,
+  "files": 1
+}

@@ -1,0 +1,14 @@
+{
+  "logs": {
+    "Testplayer": {
+      "lines": [
+        {
+          "n": 1,
+          "ts": 1765800000000,
+          "text": "Done (3.2s)! For help, type \"help\""
+        }
+      ],
+      "last": 1
+    }
+  }
+}

@@ -1,24 +1,26 @@
 # syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
 # The images of this repository; the Kotlin apps are native executables (GraalVM Native Image, Linux x86_64):
-#   target tracker   the dashboard server (:server) with the Compose web app (:webApp)
+#   target tracker   the dashboard server (:server) with the web app (web/, SvelteKit)
 #   target gateway   the game host: runs MultiServer (Archipelago, pinned release) and is the game clients' entry to it,
 #                    checking the slot passwords (:gateway); also generates seeds (`ap-generate`)
 #   target minecraft the hosted Minecraft servers of Minecraft Dig slots (Java 17, Forge with the mod, minecraft_host.py);
 #                    nothing of Archipelago
 # The Kotlin apps are built in one stage, so `docker compose build` runs Gradle once. Randogeddon Bridge (bridge/, Go)
-# is built in its own stage for every system the dashboard offers it for; the tracker serves the builds.
+# is built in its own stage for every system the dashboard offers it for; the tracker serves the builds. The web app
+# is built with Node in a stage of its own, from shared's JavaScript library (shared-js) the Gradle stage makes.
 #
 # Gradle takes its libraries from the Maven mirror in RANDOGEDDON_MAVEN if there is one (else Maven Central, the Gradle
 # plugin portal and Google); its login comes from your Gradle init script as a BuildKit secret (see docker-compose.yml),
 # only mounted while Gradle runs and never in an image layer.
 #
-# Every image from outside (the `syntax` line above too) is pinned by its digest beside its tag, as are postgres and
-# mailpit in the compose files: a base changes only when its digest here is raised. ./scripts/base-images.sh shows
-# which tags have moved since.
+# Every image from outside (the `syntax` line above too) is pinned by its digest beside its tag, as is mailpit in the
+# compose files: a base changes only when its digest here is raised. ./scripts/base-images.sh shows which tags have
+# moved since. Two follow their moving labels on purpose (the user, 2026-12-15): eclipse-temurin:17-jre-alpine (the
+# forge stage below) and postgres:18-alpine in docker-compose.yml.
 
 FROM ghcr.io/graalvm/native-image-community:25@sha256:0d936f32bb8acb5bc60c41b33e05f064d7a6aaf36b726538296c54949bd4a3c0 AS build
-# Node.js, which the Kotlin/Wasm build downloads for webpack, needs libatomic; gradlew needs xargs (findutils); the
-# npm lock's check needs diff (diffutils)
+# Node.js, which the Kotlin/JS build downloads for its tests and its tooling, needs libatomic; gradlew needs xargs
+# (findutils); the npm lock's check needs diff (diffutils)
 RUN microdnf install -y libatomic findutils diffutils && microdnf clean all
 WORKDIR /src
 ENV GRADLE_USER_HOME=/gradle-home
@@ -26,15 +28,18 @@ COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 # gradle/ holds the wrapper (with the distribution's checksum) and verification-metadata.xml, which Gradle checks
 # every download against
 COPY gradle gradle
-# The npm locks: kotlin-npm-tooling/<hash>/yarn.lock is the lock of the Kotlin plugin's npm tooling (webpack and its
-# tools, which it installs for the Wasm build; <hash> names the tooling of one Kotlin version). The project's own lock
-# (wasm/yarn.lock) isn't there: the project has no npm dependencies, and the plugin stores no empty lock
+# The npm locks: kotlin-npm-tooling/<hash>/yarn.lock is the lock of the Kotlin plugin's npm tooling (webpack, karma,
+# mocha and their tools, which it installs for the JavaScript builds and tests; <hash> names the tooling of one Kotlin
+# version); yarn.lock and wasm/yarn.lock are the project's own for JavaScript and Wasm (no npm dependencies of its own)
 COPY kotlin-js-store kotlin-js-store
 COPY shared shared
+# shared's JavaScript library for the web app (the node stage below), with its themes' CSS and fonts (shared-js/fonts)
+COPY shared-js shared-js
+# shared-js's tests check the web app's e2e fixtures (the share link's made-up server) against the model
+COPY web/e2e/fixtures web/e2e/fixtures
 COPY database database
 COPY server server
 COPY gateway gateway
-COPY webApp webApp
 # :shared's tests check the fingerprint the web app shows against it
 COPY bridge/signing-key.pub bridge/signing-key.pub
 # CPU level of the native code: x86-64-v3 runs on the i7-8700 (and every AVX2 CPU); `native` only when building on it
@@ -57,7 +62,8 @@ ARG GRADLE_VERIFICATION=
 # are kept in the cache mount (Gradle's home), so a change to one app doesn't compile, test and natively build the
 # other again (the build directories start empty in every image build). What Gradle would apply from its home by itself
 # (init scripts, gradle.properties) is removed first: nothing an earlier build left in the cache runs in this one.
-# The unit tests of every module but :webApp (the integration tests need Docker: not here).
+# The unit tests of every module (the integration tests need Docker: not here), shared's on the JVM and as the
+# JavaScript library the web app takes (:shared-js:assembleWeb: shared-js/build/web, for the node stage).
 # The npm tooling's locks: the plugin installs its tooling in <user home>/.kotlin/kotlin-npm-tooling/yarn/<hash>/ and,
 # when a yarn.lock is there already, installs from it and leaves it as it is. This stage runs as root (no USER), and
 # nothing moves .kotlin (no kotlin.user.home), so that is /root/.kotlin, which is no cache mount: each build starts
@@ -78,8 +84,8 @@ RUN --mount=type=secret,id=gradle_init,required=true,target=/run/secrets/init.gr
       --${GRADLE_NO_BUILD_CACHE:+no-}build-cache --console=plain --init-script /run/secrets/init.gradle.kts \
       ${GRADLE_VERIFICATION:+--write-verification-metadata "$GRADLE_VERIFICATION"} -PnativeMarch="$NATIVE_MARCH" \
       -PnativeMaxHeap="$NATIVE_MAX_HEAP" ${NATIVE_OPTIMIZATION:+-PnativeOptimization="$NATIVE_OPTIMIZATION"} \
-      :shared:jvmTest :database:test :server:test :gateway:test \
-      :server:nativeCompile :gateway:nativeCompile :webApp:wasmJsBrowserDistribution \
+      :shared:jvmTest :shared:jsTest :shared-js:jvmTest :shared-js:jsTest :database:test :server:test :gateway:test \
+      :server:nativeCompile :gateway:nativeCompile :shared-js:assembleWeb \
  && for used in "$tooling"/*/; do \
       [ -d "$used" ] || continue; \
       hash="$(basename "$used")"; \
@@ -108,7 +114,7 @@ COPY --from=build /src/gradle/verification-metadata.xml /
 # the rest) turns winres/randogeddon.ico into a resource object for each Windows architecture, written into the main
 # package as rsrc_windows_<arch>.syso, which Go links into that architecture's build by its name (and every other
 # build ignores). Made here, after the tests, never committed.
-FROM golang:1.27.4-bookworm@sha256:ce59b41415e2524ae99926fe1f37ce48ba8c194dcbd2a56a65436cdcefa2bd34 AS bridge
+FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS bridge
 WORKDIR /src
 COPY bridge/go.mod bridge/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -144,6 +150,25 @@ RUN --mount=type=secret,id=bridge_signing_key,required=false \
     elif [ -n "$BRIDGE_SIGNING_KEY_ID" ]; then echo "BRIDGE_SIGNING_KEY_ID is set, but no bridge_signing_key came" >&2; exit 1; \
     else echo "No bridge_signing_key: the builds' checksums aren't signed"; fi
 
+# The web app (web/: SvelteKit, TypeScript), served at /: its packages exactly as web/package-lock.json has
+# them (npm ci; no package's install script runs), with shared's library from the build stage where its package.json
+# expects it (file:../shared-js/build/web/lib). Then its checks (svelte-check), its unit tests (Vitest) and its build
+# (static files in web/build), which must have the page, the service worker and the manifest at its root: an installed
+# app (the old one's too) finds them there. Its browser tests (Playwright) need the running stack: not here. Node is
+# the current LTS line.
+FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node
+ENV CI=true \
+    NPM_CONFIG_UPDATE_NOTIFIER=false \
+    NPM_CONFIG_FUND=false \
+    NPM_CONFIG_AUDIT=false
+WORKDIR /src/web
+COPY --from=build /src/shared-js/build/web /src/shared-js/build/web
+COPY web/package.json web/package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
+COPY web/ ./
+RUN npm run check && npm test && npm run build \
+ && test -f build/index.html && test -f build/sw.js && test -f build/manifest.webmanifest
+
 # The executables link only glibc (--static-nolibc). The build stage (Oracle Linux 9, glibc 2.34) is older than
 # Debian 12 (glibc 2.36), and glibc is backwards compatible.
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
@@ -151,14 +176,14 @@ RUN useradd --uid 1000 --home /app --no-create-home randogeddon && mkdir -p /app
 WORKDIR /app
 
 # The web app's files compressed once, at their best (Brotli 11, gzip 9), next to each file as .br and .gz: the
-# tracker sends those as they are (Routings.kt, preCompressed) instead of compressing every request. Only what is
-# worth it: text and wasm of 1 KB and more; images and woff2 are compressed already.
+# tracker sends those as they are (WebApp.kt, preCompressed) instead of compressing every request. Only what is worth
+# it: text and fonts of 1 KB and more; images and woff2 are compressed already.
 FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS web
 RUN apt-get update && apt-get install -y --no-install-recommends brotli && rm -rf /var/lib/apt/lists/*
-COPY --from=build /src/webApp/build/dist/wasmJs/productionExecutable /web
-RUN find /web -type f -size +1k \( -name '*.wasm' -o -name '*.js' -o -name '*.mjs' -o -name '*.html' -o -name '*.css' \
-      -o -name '*.json' -o -name '*.webmanifest' -o -name '*.svg' -o -name '*.map' -o -name '*.ttf' -o -name '*.otf' \
-      -o -name '*.txt' \) -exec brotli -q 11 -k {} \; -exec gzip -9 -k -n {} \;
+COPY --from=node /src/web/build /web
+RUN find /web -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.html' \
+      -o -name '*.css' -o -name '*.json' -o -name '*.webmanifest' -o -name '*.svg' -o -name '*.map' -o -name '*.ttf' \
+      -o -name '*.otf' -o -name '*.txt' \) -exec brotli -q 11 -k {} \; -exec gzip -9 -k -n {} \;
 
 FROM runtime AS tracker
 # The named volume behind /state takes this directory's owner, so the tracker can write its history there
@@ -281,8 +306,10 @@ RUN python -c "import tarfile; tarfile.open('/tmp/poptracker.tar.xz').extractall
  && test -x /opt/poptracker/poptracker && test -f /opt/poptracker/LICENSE
 
 # Forge's server for Minecraft Dig, with the APWorld's mod: each download checked against its checksum. The installer
-# fetches the libraries (Minecraft's server among them) and checks them itself
-FROM eclipse-temurin:17-jre-jammy@sha256:c6a5dd70fb24f4e07ef88cbda8efb613a5a649a1af071a41de8eaabd1ee6b5da AS forge
+# fetches the libraries (Minecraft's server among them) and checks them itself.
+# Java by its moving label on purpose (the user, 2026-12-15): each build takes the newest 17.x on the label's current
+# Alpine. Pinned by its digest again if one ever breaks something
+FROM eclipse-temurin:17-jre-alpine AS forge
 ARG FORGE_VERSION=1.19.4-45.3.15
 ARG DIG_MOD=aprandomizer-MC1.19.4-0.0.11.jar
 WORKDIR /opt/forge
@@ -359,12 +386,12 @@ ENTRYPOINT ["/app/docker-entrypoint.sh"]
 # prlimit (both util-linux: checked here). Started as any other user (a compose file of before: user "1000"), all of it
 # runs as that one, as before
 FROM forge AS minecraft
-# hadolint ignore=DL3008
-RUN apt-get update \
- && apt-get install -y --no-install-recommends python3 \
- && rm -rf /var/lib/apt/lists/* \
- && useradd --uid 1000 --create-home randogeddon \
- && useradd --uid 1200 --gid randogeddon --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin minecraft-server \
+# Alpine's setpriv and prlimit (util-linux-misc) and GNU find (the entrypoint's find -P); its own adduser for the users
+# hadolint ignore=DL3018
+RUN apk add --no-cache python3 setpriv util-linux-misc findutils \
+ && addgroup -g 1000 randogeddon \
+ && adduser -D -u 1000 -G randogeddon randogeddon \
+ && adduser -D -H -u 1200 -G randogeddon -h /nonexistent -s /sbin/nologin minecraft-server \
  && setpriv --version && prlimit --version
 COPY archipelago/minecraft_host.py /app/
 # It must run on this image's Python, not only on a newer one

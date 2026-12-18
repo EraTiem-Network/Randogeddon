@@ -1,0 +1,15 @@
+{
+  "server": "testrun.example.org:443",
+  "slots": [
+    {
+      "name": "Alice",
+      "game": "Hollow Knight",
+      "password": "Testpassword-1"
+    },
+    {
+      "name": "Alice-2",
+      "game": "A Link to the Past",
+      "password": "Testpassword-2"
+    }
+  ]
+}

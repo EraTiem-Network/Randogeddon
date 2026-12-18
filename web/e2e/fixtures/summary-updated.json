@@ -1,0 +1,261 @@
+{
+  "title": "Testrun",
+  "sessionId": "Testrun",
+  "connected": true,
+  "seedName": "12345678901234567890",
+  "serverVersion": "0.6.4",
+  "generatorVersion": "0.6.4",
+  "hintCost": 10,
+  "hintSettings": {
+    "pointHints": true,
+    "autoHints": true,
+    "costPercent": 10,
+    "checkPoints": 1
+  },
+  "startedAt": 1765800000000,
+  "sessionTimeMs": 1800000,
+  "sessionRunningSince": 1765800000000,
+  "createdAt": 1765713600000,
+  "releaseMode": "goal",
+  "version": 13,
+  "totals": {
+    "checked": 61,
+    "total": 200,
+    "percent": 30.5,
+    "players": 4,
+    "goals": 1,
+    "online": 1,
+    "locked": 1,
+    "lockable": 1,
+    "itemsSent": 59,
+    "progressionSent": 13,
+    "trapsSent": 2,
+    "deaths": 1,
+    "trapLinks": 0
+  },
+  "people": [
+    {
+      "name": "Alice",
+      "slots": [
+        1,
+        2
+      ],
+      "checked": 36,
+      "total": 140,
+      "percent": 25.7,
+      "goals": 0,
+      "online": true,
+      "lastActivity": 1765801800000,
+      "playTimeMs": 2580000
+    },
+    {
+      "name": "Bob",
+      "slots": [
+        3
+      ],
+      "checked": 25,
+      "total": 40,
+      "percent": 62.5,
+      "goals": 1,
+      "online": false,
+      "lastActivity": 1765802100000,
+      "playTimeMs": 2400000
+    },
+    {
+      "name": "Testplayer",
+      "slots": [
+        4
+      ],
+      "checked": 0,
+      "total": 20,
+      "percent": 0.0,
+      "goals": 0,
+      "online": false
+    }
+  ],
+  "players": [
+    {
+      "slot": 1,
+      "name": "Alice",
+      "game": "Hollow Knight",
+      "checked": 24,
+      "total": 80,
+      "percent": 30.0,
+      "status": "online",
+      "online": true,
+      "connections": 1,
+      "lastActivity": 1765801800000,
+      "itemsReceived": 9,
+      "itemsSent": 22,
+      "progressionReceived": 4,
+      "progressionChecks": 20,
+      "progressionChecked": 6,
+      "available": 7,
+      "hintPoints": 12,
+      "hintCost": 10,
+      "person": "Alice",
+      "playTimeMs": 1500000,
+      "onlineSince": 1765800300000,
+      "firstCheckAt": 1765800360000,
+      "lastCheckAt": 1765801740000
+    },
+    {
+      "slot": 2,
+      "name": "Alice-2",
+      "game": "A Link to the Past",
+      "checked": 12,
+      "total": 60,
+      "percent": 20.0,
+      "status": "idle",
+      "online": false,
+      "lastActivity": 1765801800000,
+      "itemsReceived": 5,
+      "itemsSent": 11,
+      "progressionReceived": 2,
+      "progressionChecks": 15,
+      "progressionChecked": 3,
+      "available": 4,
+      "hintPoints": 4,
+      "hintCost": 10,
+      "person": "Alice",
+      "playTimeMs": 1080000,
+      "firstCheckAt": 1765800420000,
+      "lastCheckAt": 1765801440000
+    },
+    {
+      "slot": 3,
+      "name": "Bob",
+      "game": "Super Metroid",
+      "checked": 25,
+      "total": 40,
+      "percent": 62.5,
+      "status": "goal",
+      "online": false,
+      "lastActivity": 1765802100000,
+      "itemsReceived": 14,
+      "itemsSent": 26,
+      "progressionReceived": 6,
+      "progressionChecks": 10,
+      "progressionChecked": 6,
+      "available": 3,
+      "hintPoints": 30,
+      "hintCost": 10,
+      "person": "Bob",
+      "playTimeMs": 2400000,
+      "firstCheckAt": 1765800120000,
+      "lastCheckAt": 1765802100000,
+      "goalAt": 1765802100000
+    },
+    {
+      "slot": 4,
+      "name": "Testplayer",
+      "game": "Ocarina of Time",
+      "checked": 0,
+      "total": 20,
+      "percent": 0.0,
+      "status": "locked",
+      "online": false,
+      "itemsReceived": 0,
+      "progressionReceived": 0,
+      "person": "Testplayer",
+      "lock": {
+        "key": "Key to Testplayer",
+        "unlocked": false
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": 101,
+      "ts": 1765800300000,
+      "type": "join",
+      "slot": 1,
+      "playerName": "Alice"
+    },
+    {
+      "id": 102,
+      "ts": 1765800540000,
+      "type": "item",
+      "sender": 1,
+      "receiver": 3,
+      "item": 7001,
+      "location": 8001,
+      "flags": 1,
+      "senderName": "Alice",
+      "receiverName": "Bob",
+      "itemName": "Mothwing Cloak",
+      "locationName": "Mantis Village Chest"
+    },
+    {
+      "id": 103,
+      "ts": 1765800840000,
+      "type": "hint",
+      "finder": 3,
+      "receiver": 1,
+      "item": 7002,
+      "location": 8002,
+      "flags": 1,
+      "finderName": "Bob",
+      "receiverName": "Alice",
+      "itemName": "Crystal Heart",
+      "locationName": "Morph Ball Room"
+    },
+    {
+      "id": 104,
+      "ts": 1765801260000,
+      "type": "item",
+      "sender": 3,
+      "receiver": 3,
+      "item": 7003,
+      "location": 8003,
+      "flags": 2,
+      "senderName": "Bob",
+      "receiverName": "Bob",
+      "itemName": "Energy Tank",
+      "locationName": "Brinstar Ceiling"
+    },
+    {
+      "id": 105,
+      "ts": 1765801800000,
+      "type": "chat",
+      "slot": 2,
+      "playerName": "Alice-2",
+      "message": "Testing the share link"
+    },
+    {
+      "id": 106,
+      "ts": 1765802100000,
+      "type": "goal",
+      "slot": 3,
+      "playerName": "Bob"
+    }
+  ],
+  "hints": [
+    {
+      "receivingPlayer": 1,
+      "findingPlayer": 3,
+      "location": 8002,
+      "item": 7002,
+      "found": false,
+      "itemFlags": 1,
+      "status": 30,
+      "finderName": "Bob",
+      "receiverName": "Alice",
+      "itemName": "Crystal Heart",
+      "locationName": "Morph Ball Room"
+    },
+    {
+      "receivingPlayer": 3,
+      "findingPlayer": 2,
+      "location": 8004,
+      "item": 7004,
+      "found": true,
+      "itemFlags": 1,
+      "status": 40,
+      "finderName": "Alice-2",
+      "receiverName": "Bob",
+      "itemName": "Varia Suit",
+      "locationName": "Kakariko Well"
+    }
+  ]
+}

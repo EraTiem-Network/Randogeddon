@@ -1,0 +1,13 @@
+{
+  "id": "0123456789abcdef",
+  "name": "Alice",
+  "email": "alice@example.org",
+  "autoDelete": "3m",
+  "deletesAt": 1773576000000,
+  "administrator": false,
+  "twoFactor": false,
+  "recoveryCodesLeft": 0,
+  "theme": "ocean",
+  "themeMode": "dark",
+  "fontScope": "auto"
+}

@@ -16,6 +16,7 @@ private fun optIn(value: String) = value.trim().lowercase() in setOf("1", "true"
 data class TrackerConfig(
   val port: Int,
   val title: String,
+  /** The web app's build (web/, SvelteKit's static files), served at `/`; not there, only the API answers. */
   val webDir: Path,
   /** The tracker's own files: each session's history and, once it finished, its archive (`sessions/<id>/`). */
   val stateDir: Path,

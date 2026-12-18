@@ -1,21 +1,15 @@
 package net.eratiem.randogeddon.server.config
 
-import io.ktor.http.CacheControl
 import io.ktor.http.ContentDisposition
 import io.ktor.http.ContentType
 import io.ktor.http.HttpHeaders
 import io.ktor.server.application.Application
 import io.ktor.server.application.ApplicationCall
-import io.ktor.server.http.content.CompressedFileType
-import io.ktor.server.http.content.preCompressed
-import io.ktor.server.http.content.staticFiles
 import io.ktor.server.response.header
 import io.ktor.server.response.respondText
-import io.ktor.server.routing.Route
 import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
-import java.io.File
 import net.eratiem.randogeddon.database.AppSettingsStore
 import net.eratiem.randogeddon.server.account.AccountService
 import net.eratiem.randogeddon.server.account.BridgeKeys
@@ -48,8 +42,6 @@ import net.eratiem.randogeddon.server.session.GameIconFiles
 import net.eratiem.randogeddon.server.session.TrackerPackFiles
 import net.eratiem.randogeddon.shared.SessionRole
 import org.koin.ktor.ext.inject
-
-private val HASHED = Regex("[0-9a-f]{16,}\\.wasm")
 
 fun Application.routings(trackerConfig: TrackerConfig) {
   val logins by inject<LoginService>()
@@ -130,6 +122,7 @@ fun Application.routings(trackerConfig: TrackerConfig) {
       call.respondText("""{"ok":true}""", ContentType.Application.Json)
     }
 
+    // The web app at /, and /next (its address before 0.25.10) leading there: every path the routes above don't answer
     webApp(trackerConfig.webDir.toFile())
   }
 }
@@ -139,26 +132,3 @@ internal fun ApplicationCall.attachment(name: String) = response.header(
   HttpHeaders.ContentDisposition,
   ContentDisposition.Attachment.withParameter(ContentDisposition.Parameters.FileName, name).toString(),
 )
-
-/**
- * The web app from [dir]. The .wasm files are named after their content hash and never change; everything else is
- * revalidated (ETag/Last-Modified), so a new build is picked up on the next load. Files compressed when the image was
- * built (`.br`, `.gz` beside them, kotlin.Dockerfile) go out as they are, for a browser that takes them; the others
- * (a local build) are compressed per request by [Compression][io.ktor.server.plugins.compression.Compression].
- */
-fun Route.webApp(dir: File) {
-  staticFiles("/", dir, index = "index.html") {
-    preCompressed(CompressedFileType.BROTLI, CompressedFileType.GZIP)
-    cacheControl { file ->
-      if (HASHED.matches(file.name)) listOf(CacheControl.MaxAge(maxAgeSeconds = 31_536_000, visibility = CacheControl.Visibility.Public))
-      else listOf(CacheControl.NoCache(null))
-    }
-    contentType { file ->
-      when (file.extension) {
-        "wasm" -> ContentType("application", "wasm")
-        "webmanifest" -> ContentType("application", "manifest+json")
-        else -> null
-      }
-    }
-  }
-}

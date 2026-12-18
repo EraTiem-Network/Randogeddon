@@ -1,0 +1,17 @@
+{
+  "id": "friday-chaos",
+  "state": "done",
+  "progress": {
+    "stage": "SERVER",
+    "percent": 100
+  },
+  "created": {
+    "id": "friday-chaos",
+    "seedName": "24680246802468024680",
+    "locked": [
+      "Bob"
+    ]
+  },
+  "creator": "Alice",
+  "startedAt": 1765800000000
+}

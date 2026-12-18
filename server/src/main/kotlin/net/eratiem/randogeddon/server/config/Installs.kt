@@ -105,7 +105,11 @@ fun Application.installs(trackerConfig: TrackerConfig) {
   }
 
   install(ContentNegotiation) { json(ApiJson) }
-  install(SecurityHeaders) { secure = trackerConfig.cookieSecure }
+  install(SecurityHeaders) {
+    secure = trackerConfig.cookieSecure
+    // The web app's start script, allowed by its hash from the index.html it serves
+    policy = InlineScripts(trackerConfig.webDir.resolve("index.html").toFile())::policy
+  }
   install(RequestLimits)
   // The login cookie's name; nothing changes from another site's page
   val loginService by inject<LoginService>()
@@ -139,8 +143,9 @@ fun Application.installs(trackerConfig: TrackerConfig) {
   install(SSE)
   // ETag/Last-Modified for the static files, so the browser revalidates the web app instead of downloading it again
   install(ConditionalHeaders)
-  // The web app is ~11 MB uncompressed (mostly Compose's Skia engine); gzip brings it to roughly a third. The live
-  // stream must not be compressed, or the events are held back in the compressor's buffer.
+  // What a local build of the web app and the API send, gzipped per request (the image's web app comes compressed
+  // already: WebApp.kt). The live stream must not be compressed, or the events are held back in the compressor's
+  // buffer.
   install(Compression) {
     gzip {
       excludeContentType(ContentType.Text.EventStream)

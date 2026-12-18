@@ -1,0 +1,42 @@
+{
+  "people": [
+    {
+      "id": "u-alice",
+      "name": "Alice",
+      "role": "manager",
+      "slots": [
+        "Alice",
+        "Alice-2"
+      ]
+    },
+    {
+      "id": "u-bob",
+      "name": "Bob",
+      "role": "player",
+      "slots": [
+        "Bob"
+      ]
+    },
+    {
+      "id": "u-test",
+      "name": "Testplayer",
+      "role": "player",
+      "slots": [
+        "Testplayer"
+      ]
+    },
+    {
+      "id": "u-carol",
+      "name": "Carol",
+      "role": "support"
+    },
+    {
+      "id": "u-dave",
+      "name": "Dave",
+      "role": "watcher",
+      "deleted": true
+    }
+  ],
+  "you": "u-alice",
+  "mayLeave": false
+}

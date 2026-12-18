@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" data-theme="randogeddon" data-mode="light">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Randogeddon</title>
+    <meta name="description" content="Live tracker for our Archipelago multiworld session" />
+    <link rel="icon" href="%sveltekit.assets%/favicon.svg" type="image/svg+xml" />
+    <!-- Installable as the old app was (its manifest, icons and sw.js at the same addresses): a phone or desktop
+         that installed it opens this one. The bar's colour by the device's mode until theme-head.js sets both to the
+         chosen theme's background -->
+    <link rel="manifest" href="%sveltekit.assets%/manifest.webmanifest" />
+    <meta name="theme-color" content="#f5f4fa" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#07070c" media="(prefers-color-scheme: dark)" />
+    <!-- iOS: "Add to Home Screen" opens it full screen with its own icon -->
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="apple-mobile-web-app-title" content="Randogeddon" />
+    <link rel="apple-touch-icon" href="%sveltekit.assets%/icons/apple-touch-icon.png" />
+    <!-- The themes' colours and fonts (made from :shared by Gradle), then the page's own frame: all before the first
+         paint, as is theme-head.js, which picks the theme and the mode this browser keeps -->
+    <link rel="stylesheet" href="%sveltekit.assets%/shared/fonts.css" />
+    <link rel="stylesheet" href="%sveltekit.assets%/shared/themes.css" />
+    <link rel="stylesheet" href="%sveltekit.assets%/app.css" />
+    <script src="%sveltekit.assets%/theme-head.js"></script>
+    %sveltekit.head%
+  </head>
+  <body data-sveltekit-preload-data="hover">
+    <div class="app">%sveltekit.body%</div>
+  </body>
+</html>

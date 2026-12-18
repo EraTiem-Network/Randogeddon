@@ -1,0 +1,53 @@
+{
+  "sessions": [
+    {
+      "id": "Testrun",
+      "seedName": "12345678901234567890",
+      "title": "Thursday Testrun",
+      "status": "live",
+      "createdAt": 1765713600000,
+      "players": [
+        "Alice",
+        "Bob",
+        "Testplayer"
+      ],
+      "myRole": "manager",
+      "slots": 4,
+      "percent": 30.0,
+      "checked": 60,
+      "total": 200,
+      "goals": 0,
+      "online": 1,
+      "server": {
+        "status": "running",
+        "seed": "AP_12345678901234567890.zip",
+        "since": 1765800000000
+      }
+    }
+  ],
+  "apVersions": [
+    "0.6.4",
+    "0.6.3"
+  ],
+  "people": [
+    {
+      "id": "u-alice",
+      "name": "Alice"
+    },
+    {
+      "id": "u-bob",
+      "name": "Bob"
+    },
+    {
+      "id": "u-testplayer",
+      "name": "Testplayer"
+    }
+  ],
+  "capacity": 4,
+  "suggestedId": "friday-chaos",
+  "taken": [
+    "hidden-run"
+  ],
+  "inUse": 1,
+  "left": 2
+}

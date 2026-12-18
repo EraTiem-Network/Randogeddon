@@ -25,15 +25,25 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HardeningTest {
-  private fun test(secure: Boolean = true, block: suspend ApplicationTestBuilder.(handled: () -> Int) -> Unit) {
+  private fun test(
+    secure: Boolean = true,
+    policy: (() -> String)? = null,
+    block: suspend ApplicationTestBuilder.(handled: () -> Int) -> Unit,
+  ) {
     var handled = 0
     testApplication {
       install(ContentNegotiation) { json(ApiJson) }
-      install(SecurityHeaders) { this.secure = secure }
+      install(SecurityHeaders) {
+        this.secure = secure
+        if (policy != null) this.policy = policy
+      }
       install(RequestLimits)
       routing {
         get("/") { call.respondText("page") }
+        get("/_app/immutable/start.js") { call.respondText("start") }
+        get("/sw.js") { call.respondText("the service worker") }
         get("/api/me") { call.respondText("me") }
+        get("/bridge/info") { call.respondText("info") }
         post("/api/login") {
           handled++
           call.respondText("got ${call.receiveText().length}")
@@ -53,14 +63,16 @@ class HardeningTest {
     assertEquals("nosniff", page.headers["X-Content-Type-Options"])
     assertEquals("no-referrer", page.headers["Referrer-Policy"])
     assertEquals("DENY", page.headers["X-Frame-Options"])
-    assertEquals(PAGE_POLICY, page.headers["Content-Security-Policy"])
-    assertTrue("frame-ancestors 'none'" in PAGE_POLICY)
-    // Scripts only from the page's own files: nothing inline, no eval but WebAssembly's
-    assertTrue("script-src 'self' 'wasm-unsafe-eval';" in PAGE_POLICY)
-    assertFalse("script-src 'self' 'unsafe" in PAGE_POLICY)
-    // Nothing comes from a data: or blob: URL (the fonts are fetched, the QR code is inline SVG)
-    assertFalse("data:" in PAGE_POLICY || "blob:" in PAGE_POLICY, PAGE_POLICY)
-    assertTrue("img-src 'self';" in PAGE_POLICY && "font-src 'self';" in PAGE_POLICY, PAGE_POLICY)
+    val policy = pagePolicy(emptyList())
+    assertEquals(policy, page.headers["Content-Security-Policy"])
+    assertTrue("frame-ancestors 'none'" in policy)
+    // Scripts only from the page's own files: nothing inline (without its build's hashes), no eval, no WebAssembly
+    assertTrue("script-src 'self';" in policy, policy)
+    assertFalse("unsafe-eval" in policy || "script-src 'self' 'unsafe" in policy, policy)
+    // Nothing comes from a data: or blob: URL (the QR code is inline SVG); the service worker is the page's own file
+    assertFalse("data:" in policy || "blob:" in policy, policy)
+    assertTrue("img-src 'self';" in policy && "font-src 'self';" in policy, policy)
+    assertTrue("worker-src 'self';" in policy && "manifest-src 'self';" in policy, policy)
     // Full screen and the clipboard for the page itself, nothing else; a window of its own
     assertEquals(PERMISSIONS_POLICY, page.headers["Permissions-Policy"])
     assertTrue("fullscreen=(self)" in PERMISSIONS_POLICY && "clipboard-write=(self)" in PERMISSIONS_POLICY)
@@ -77,7 +89,34 @@ class HardeningTest {
   }
 
   @Test
-  fun `over plain HTTP (a local demo) nothing promises HTTPS`() = test(secure = false) {
+  fun `the web app's answers allow its inline start script by hash, the API's none`() = test(
+    policy = { pagePolicy(listOf("'sha256-aIvTeQdIJvkhQz8YKrSizr4Jr9rVjpjACSf2kbEYS60='")) },
+  ) {
+    val page = client.get("/").headers["Content-Security-Policy"].orEmpty()
+    assertTrue("script-src 'self' 'sha256-aIvTeQdIJvkhQz8YKrSizr4Jr9rVjpjACSf2kbEYS60=';" in page, page)
+    assertFalse("wasm-unsafe-eval" in page || "'unsafe-eval'" in page || "script-src 'self' 'unsafe" in page, page)
+    // Everything else as strict as without the hash
+    assertTrue(page.endsWith(pagePolicy(emptyList()).substringAfter("script-src 'self'; ")), page)
+    assertFalse("data:" in page || "blob:" in page, page)
+    // Its files carry it too, the service worker among them
+    assertEquals(page, client.get("/_app/immutable/start.js").headers["Content-Security-Policy"])
+    assertEquals(page, client.get("/sw.js").headers["Content-Security-Policy"])
+    assertEquals(page, client.get("/nothing-here").headers["Content-Security-Policy"])
+    // The API's and the bridge's answers are no page: no inline script
+    assertEquals(pagePolicy(emptyList()), client.get("/api/me").headers["Content-Security-Policy"])
+    assertEquals(pagePolicy(emptyList()), client.get("/bridge/info").headers["Content-Security-Policy"])
+    // The rest of the headers are every answer's
+    assertEquals("DENY", client.get("/api/me").headers["X-Frame-Options"])
+  }
+
+  @Test
+  fun `the API's paths and no others`() {
+    assertTrue(isApi("/api") && isApi("/api/me") && isApi("/bridge/info"))
+    assertFalse(isApi("/") || isApi("/apis") || isApi("/bridged") || isApi("/downloads/bridge") || isApi("/sw.js"))
+  }
+
+  @Test
+  fun `over plain HTTP (a local demo) nothing promises HTTPS`()= test(secure = false) {
     assertNull(client.get("/").headers[HttpHeaders.StrictTransportSecurity])
   }
 

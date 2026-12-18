@@ -75,6 +75,8 @@ td { padding: 10px 8px; border-bottom: 1px solid var(--border); vertical-align: 
 td.empty { color: var(--muted); text-align: center; padding: 18px; }
 .game { display: block; font-size: 12px; color: var(--muted); }
 .address { font-family: ui-monospace, Consolas, monospace; margin-right: 6px; }
+/* The slot's name, its copy button beside it */
+.slot-name { margin-right: 6px; }
 /* The address's copy menu: its ways under its button */
 .copy-menu { position: relative; display: inline-block; }
 .copy-menu .menu {

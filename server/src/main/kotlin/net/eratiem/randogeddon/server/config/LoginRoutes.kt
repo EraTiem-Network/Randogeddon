@@ -85,6 +85,13 @@ private fun oidcCookie(value: String, maxAge: Int, secure: Boolean) = Cookie(
 )
 
 /**
+ * Where the browser goes from the provider's paths: the web app at [publicUrl], its sessions or the problem. Always
+ * there, never to an address a request names (until 0.25.10 `?to=next` named the new app's, then at `/next/`).
+ */
+internal fun loginReturnUrl(publicUrl: String, problem: Boolean): String =
+  "$publicUrl/#/" + if (problem) "login-problem" else ""
+
+/**
  * Why a login through the provider didn't work, for the login form: the page reads it at `#/login-problem` and takes
  * it away. In a cookie, because a link could carry anyone's words onto the form (only this server sets cookies here).
  * Named by [cookieName] (`__Host-randogeddon_login_problem` where it is Secure), so no other host under the domain can
@@ -129,7 +136,7 @@ fun Route.loginRoutes(
         sso.start()
       } catch (e: Exception) {
         call.response.cookies.append(problemCookie(call.apiError(Refusal.of(Problem.SSO_UNREACHABLE, "provider" to sso.name)).message, secure))
-        return@get call.respondRedirect("$publicUrl/#/login-problem")
+        return@get call.respondRedirect(loginReturnUrl(publicUrl, problem = true))
       }
       call.response.cookies.append(oidcCookie(state, 600, secure))
       call.respondRedirect(url)
@@ -137,6 +144,7 @@ fun Route.loginRoutes(
     get("/api/login/oidc/callback") {
       val state = call.request.queryParameters["state"].orEmpty()
       val code = call.request.queryParameters["code"]
+      // The state this browser started with
       val cookie = call.request.cookies[cookieName(OIDC_COOKIE, secure)]
       call.response.cookies.append(oidcCookie("", 0, secure))
       // The state must be this browser's (no logins slipped in from elsewhere)
@@ -158,7 +166,7 @@ fun Route.loginRoutes(
       }?.let { call.apiError(it).let { e -> e.message + (e.detail?.let { d -> " ($d)" } ?: "") } }
       // Back to the app; a problem shows on its login form
       if (problem != null) call.response.cookies.append(problemCookie(problem, secure))
-      call.respondRedirect(if (problem == null) "$publicUrl/#/" else "$publicUrl/#/login-problem")
+      call.respondRedirect(loginReturnUrl(publicUrl, problem = problem != null))
     }
     // The provider's back-channel logout (its Logout URI, method Back-channel): a session there ended, its logins here
     // end too. 200 when done, 400 for a token that doesn't pass (OpenID Connect Back-Channel Logout 1.0)

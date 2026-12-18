@@ -7,8 +7,8 @@ import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FontsTest {
-  /** The web app's static fonts (`scripts/fonts.py` makes them), from this module's directory. */
-  private val files = File("../webApp/src/wasmJsMain/resources")
+  /** The themes' fonts in `shared-js/fonts/` (`scripts/fonts.py` makes them), from this module's directory. */
+  private val files = File("../shared-js")
 
   @Test
   fun `every theme but the default brings a font, with its files and its licence`() {

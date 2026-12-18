@@ -3078,3 +3078,661 @@ TODO.md. The look list under Phase 25 in [TODO.md](TODO.md) points at them.*
       can't be told"
 - Not tried from 0.23.11: the save's new wording in English; a server that gives up after five
       crashes (its count, 4)
+
+## Phase 25: The New Web App (done)
+
+*Started on 2026-12-14 (the user: "let's close Phase 24 and start with Phase 25"). 0.25.1 to 0.25.2.1 still came
+from what Phase 24 left, before the user's decision of 2026-12-15 ("Let's move all points for 25 open to 26 and
+start on this change beginning with 0.25.3"): from 0.25.3 on Phase 25 is the new web app. Closed on 2026-12-18 with
+0.25.11 (the user, 2026-12-17: "0.25.11 fix, then close"); the old app's deletion and the releases through Jenkins
+went to Phase 26 in [TODO.md](TODO.md).*
+
+- [x] The new web app in SvelteKit with TypeScript (the user's choice of 2026-12-15), static files the tracker serves,
+  normal web page elements instead of Compose Multiplatform's canvas, styled as Randogeddon looked: built page by page
+  at `/next/` beside the old one (0.25.3 to 0.25.9), compared with the old one side by side, then in its place at `/`
+  (0.25.10, live since 2026-12-17); the user's answers of 2026-12-15 held: *"Same look, browser text"*, *"Bundle the
+  same face"*, *"Full freeze"* (`webApp/` unchanged until it was archived), *"web/ and shared-js/"*
+- [x] `shared/` as a JavaScript library (`shared-js`, Kotlin/JS, the npm package `@randogeddon/shared`) the new app
+  imports: the texts in English and German, the API models, the layout logic (the generated map, the Blocked check's
+  picture, the pack's map), the logic that lived only in `webApp/` copied into `:shared` as each page came
+- [x] The tracker and the gateway stayed Kotlin, as GraalVM native images (the user's point 2 of 2026-12-15)
+
+### 0.25.1 (built on 2026-12-14)
+
+*The user, 2026-12-14: "add the orjson advisories to osv-scanner.toml"; asked whether to raise the bridge's Go
+image too, which stopped the same audit: "Yes, raise Go too".*
+
+- [x] orjson's three advisories (PYSEC-2026-4403, -4405, -4406; no fixed version yet) accepted in `osv-scanner.toml`
+  until 2027-01-31, each with its reason: orjson 3.11.7, one of Archipelago 0.6.8's Python packages in the gateway's
+  image, is used only by six worlds to read their own bundled data, not by MultiServer or the network side. They had
+  stopped 0.24.22's publish (published with `SKIP_AUDIT=1` once, on the user's word)
+- [x] The bridge built with Go 1.27.5 (`kotlin.Dockerfile`'s `golang:1.27.5-bookworm`, pinned by its digest) instead
+  of 1.27.4, whose standard library has four advisories that 1.27.5 fixes (GO-2026-7038, -7049, -7051, -7052; in
+  `net/http` and `encoding/json`): govulncheck had found them in the bridge's code at 0.24.22's publish, the second
+  reason its audit stopped
+    - Tried: `scripts/audit.sh` against 0.24.22's published images with both changes: exit 0, nothing known in the
+      project's own dependencies (the Go code with Go 1.27.5 and the Python packages clean, the orjson findings
+      filtered); the bridge's build stage with Go 1.27.5 (its `go vet` and tests run in it)
+    - Seen, not changed: `scripts/base-images.sh` shows two other pins moved (`eclipse-temurin:17-jre-jammy`,
+      `postgres:18.7-alpine`); osv-scanner warns that `ignoreUntil` is deprecated in favour of `effectiveUntil`
+      and that PYSEC-2026-3447 (setuptools) is no longer used
+
+### 0.25.2 (built on 2026-12-15)
+
+*The user, 2026-12-15: "start with A as 0.25.2", with "audit approved" and "bridge approved"; on the base images,
+after re-pinning both: "is there like a 'stable version' label we can use for them, so do not need to pin every
+version?", then for moving labels without digests: "they should be stable enough and if something fails we still
+can move back to pinned ones."*
+
+- [x] postgres and eclipse-temurin by their moving labels, without a digest: `docker-compose.yml`'s `postgres` and
+  `database-roles` on `postgres:18-alpine` (was `18.7-alpine@sha256:…`), `kotlin.Dockerfile`'s `forge` stage (the
+  minecraft image's base) on `eclipse-temurin:17-jre-alpine` (was `17-jre-jammy@sha256:…`); each build takes the
+  newest 18.x and 17.x. A comment at each, in `scripts/base-images.sh`'s header (it lists the digest-pinned images only)
+  and in `OPERATIONS.md` and `DEVELOPMENT.md`; pinned by digest again if one ever breaks something. Every other
+  image from outside stays pinned by its digest
+    - First `17-jre`: it stands on Ubuntu 26.04 now, whose user `ubuntu` holds uid 1000, so `useradd` failed at the
+      build. *The user: "how about 17-jre-alpine?"*: the minecraft stage takes `apk` (python3, setpriv,
+      util-linux-misc for prlimit, findutils for the entrypoint's `find -P`) and Alpine's `adduser`, the same uids
+    - Tried in the built image: Forge 1.19.4 with the Dig mod starts on Alpine (musl) as on jammy ("Done" in about
+      5 s, netty's epoll too); the image 671 MB instead of 758 MB
+- [x] `osv-scanner.toml`: `ignoreUntil` is `effectiveUntil` (osv-scanner had warned it is deprecated), the same
+  dates; the entry `PYSEC-2026-3447`, reported as unused since 2026-11-27 (the finding comes under
+  `GHSA-h35f-9h28-mq5c`), removed, its reason now on that GHSA entry (noting the other name)
+- [x] The bridge's page: a copy button for the slot's name beside it (asked for on 2026-11-23), and in the address's
+  copy menu `127.0.0.1:{port}` besides `localhost:{port}` (asked for on 2026-11-29: a player's Minecraft on Windows
+  got "connection refused" with `localhost:{port}`, which it took as the IPv6 address, and connected with
+  `127.0.0.1:{port}`; the bridge listens on `127.0.0.1` only). Both in English and German, saying Copied for a
+  moment as the address's menu does
+- Live's switch to 0.25.2 (the user, 2026-12-15: "merged and update live even if online") stopped at its check of
+  the minecraft port: `deploy.sh` asked `bash` in the container, which Alpine's image hasn't. The containers ran
+  0.25.2, all healthy; the switch's last steps (0.25.2 as the last good version in `.env`, the Discord post) didn't
+  run. Fixed in 0.25.2.1
+
+### 0.25.2.1 (built on 2026-12-15)
+
+- [x] `scripts/deploy.sh`'s port check (`listens`) by `python3` instead of `bash -c "exec 3<>/dev/tcp/…"`: both
+  images have Python, the minecraft image (Alpine since 0.25.2) no `bash`. Tried against the minecraft and gateway
+  images: an open port passes, a closed one fails
+- [x] *The user, 2026-12-15: "short bugfix needs to be added: whatchers via link cannot change their viewing theme
+  and light/dark mode"*. The share link's page (`WatchApp`, `dashboard/Watch.kt`) had no control for either: it
+  showed the theme last used in this browser (`Themes`, `ap-theme`), and only the dashboard's top card (the mode) and
+  Your account (both) could change it, neither there without a login. Nothing on the server: the page asks it nothing
+  about the theme. Now a theme choice and the mode's button (as on the dashboard's top card) sit above the link's top
+  card, in every state of the page; they go through `Themes.apply`, so the browser keeps them for the next visit (and
+  index.html's colours follow). Signed-in users unchanged; one who opens a share link changes this browser's only, and
+  their account's comes back at their next dashboard. No unit test: the web app has no test source set
+
+### 0.25.3 (built on 2026-12-15)
+
+*The user, 2026-12-15: "can we talk about rewriting this project again for Phase 26 / I feel like the way we went
+was not the 'smartest'"; after the proposal, decided by the user that day:*
+
+- [x] *"1. we go for it, maybe use a nice framework and style it exactly as randogeddon is right now"*: the web app
+  is rewritten with normal web page elements (DOM) instead of Compose Multiplatform's canvas (Wasm), in SvelteKit
+  with TypeScript (the user's choice), built as static files the tracker serves, styled exactly as Randogeddon looks
+  now. `shared/` (the texts in English and German, the API models, the layout logic of the generated map, the
+  Blocked check's picture and the pack's map) compiled to a JavaScript library the new app imports, so it stays in
+  one tested place
+- [x] *"2. If these native images build way easier we keep them for now"*: the tracker and the gateway stay Kotlin,
+  as GraalVM native images; the backend isn't rewritten now
+- [x] *"3. releases are jenkins not forgejo"*: releases later through Jenkins, not Forgejo Actions; to plan later
+- [x] *"Let's move all points for 25 open to 26 and start on this change beginning with 0.25.3 / And YES I want this
+  change NOW"*; asked how, the user chose: Phase 25 is the new web app from 0.25.3 on (renamed *The New Web App* in
+  TODO.md, DONE.md and CHANGELOG.md), and every point still open in Phase 25 (42, unchanged and in their order)
+  moved to a planned Phase 26 *What Phase 24 Left* in TODO.md
+
+*The user's answers that day on how (the TODO point of the new web app keeps them):*
+
+- [x] *"Same look, browser text"*: the same colours, sizes, spacing, radii, icons and fonts in every theme, light
+  and dark; the text drawn as browsers draw it, not tuned to the pixel
+- [x] *"Bundle the same face"*: the default theme's font is the very face Compose for Web draws by default today,
+  served as one of the app's own files as the other themes' fonts are, with its licence
+- [x] *"Full freeze"*: the old app (`webApp/`) gets no changes at all until the new one replaces it
+- [x] *"web/ and shared-js/"*: the new app lives in `web/`, `shared/`'s JavaScript facade in `shared-js/`
+
+*What 0.25.3 builds: the new web app's foundation, nothing users of the old app see.*
+
+- [x] `shared/` also compiled to JavaScript, through the facade module `shared-js/`: the npm package
+  `@randogeddon/shared` (the version, the themes, the texts in English and German, the light/dark/automatic cycle),
+  `themes.css` with every theme's colours in light and dark generated from `Themes.kt`, and the themes' fonts with
+  their `@font-face` rules (`:shared-js:assembleWeb`)
+- [x] `web/`: SvelteKit 2 with Svelte 5 and TypeScript, static files for `/next/` with the hash router (`#/…` as the
+  old app's links), no inline asset (`assetsInlineLimit` 0), nothing fetched from elsewhere; the theme and mode from
+  the old app's stored choice before the first paint, so one choice is both apps'; the base parts and a page
+  showing them in every theme (`/next/#/kit`); unit tests (Vitest) and browser tests (Playwright)
+- [x] The tracker serves `web/build` at `/next/` (`WEB_NEXT_DIR`, in the image `/app/web-next`; `/next` leads to
+  `/next/`), beside the old app, whose serving is unchanged. `/next/`'s content policy is the old one without
+  `wasm-unsafe-eval`, with the `sha256` hash of SvelteKit's inline start script, which the tracker takes from the
+  served `index.html` at its start (and again when the file changes): no hash written by hand. `_app/immutable/` a
+  year in the browser, everything else revalidated, precompressed files as the old app's. Without the folder only
+  `/next/` answers 404. Tests: `NextAppTest`, `HardeningTest`
+- [x] The image: a `node` stage (Node's current LTS, pinned by digest) installs the packages from
+  `web/package-lock.json` (`npm ci`, no install scripts), runs svelte-check, the unit tests and the build; the
+  Gradle stage builds and tests `shared-js` first. The new app's files are compressed beside the old one's (Brotli,
+  gzip)
+- [x] `scripts/audit.sh` looks up the npm packages of `web/package-lock.json` too; `.gitattributes` keeps `web/` and
+  `shared-js/` in LF but their Kotlin and Markdown; `.dockerignore` lets both into the build
+- [x] Found and fixed while building and trying it: the shared texts got `dialogs.close` and a new `next` group
+  (`next.building`); the app's adapter reads the library's field names and Kotlin's `version` getter; SvelteKit's
+  hash router refuses page options, so `+layout.ts` went; a closed popup (a list, a tip) stayed drawn in the page
+  when its component set `display`: a closed popover is now hidden by one rule for all (a browser test for it)
+- [x] The npm packages pinned to their current releases for SvelteKit 2: `@sveltejs/kit` 2.70.4 (SvelteKit 3 came out
+  on 2026-10-01: moving to it is a step of its own), `svelte` 5.61.1, `vite` 7.3.8, `vitest` 4.1.12, `typescript`
+  5.9.3, `@playwright/test` 1.66.0; Node 26 (`node:26-bookworm-slim`, 26.15.0)
+- [x] Tried: `shared` 231 tests on the JVM and 150 on JavaScript, `shared-js` 7 and 11, the server's 349; svelte-check
+  without a warning, 11 unit tests, 6 browser tests (Playwright 1.66 in its image); the tracker's image built with the
+  new stage, run locally: `/next` leads to `/next/`, the page Brotli and revalidated with the hash in its policy (only
+  there), `_app/immutable/` a year; `/next/#/kit` in a browser, default theme dark and NES light, no console error
+
+### 0.25.3.1 (built on 2026-12-15)
+
+*The user, 2026-12-15, after the audit found five known vulnerabilities in `@sveltejs/kit` 2.70.4 and its `cookie`
+0.6.0, fixed only in SvelteKit 3: "Move to SvelteKit 3 first": a follow-up 0.25.3.1 instead of releasing 0.25.3.*
+
+- [x] SvelteKit 3 (the TODO point to move to it before the pages grow): `@sveltejs/kit` 3.5.3 instead of 2.70.4
+  (GHSA-27mw-82g8-phjj, GHSA-3r8g-jcqq-3p5j, GHSA-6cf5-gc4q-fm3x, GHSA-pfhg-q3qv-9q6r; `cookie` 0.6.0's
+  GHSA-pxg6-pf52-xh8x), with `@sveltejs/adapter-static` 4.0.1, `@sveltejs/vite-plugin-svelte` 7.3.3, `vite` 8.4.4,
+  `vitest` 5.1.2, `typescript` 6.0.3 (`svelte` 5.61.1, `svelte-check` 4.8.1, `@playwright/test` 1.66.0 as they
+  were); `engines.node` `>=22.17.0`, as SvelteKit 3 asks
+- [x] SvelteKit's options in the `sveltekit({...})` plugin of `vite.config.ts` (SvelteKit 3 passes
+  `configFile: false` to vite-plugin-svelte and reads no `svelte.config.js`: the file went), the same as before:
+  adapter-static (`build/`, fallback `index.html`, strict), `paths.base` `/next`, the hash router,
+  `vitePreprocess()`; `version.pollInterval` 0, SvelteKit 2's default (3's asks for a newer build every hour; it
+  still asks when the tab comes back, which can't be turned off)
+- [x] `$lib/...` (removed in SvelteKit 3) as `#lib/...`, `package.json`'s `"imports": { "#lib/*": "./src/lib/*" }`,
+  every import with its file's extension (relative ones too); no `$app/...` module was used, nothing else to move
+- [x] `tsconfig.json` extends `$app/tsconfig` (written by `svelte-kit sync` to `node_modules/$app/tsconfig.json`),
+  with its own `include` (`src`, `vite.config.ts`, as the generated config had them) and `types` `$app/types` and
+  `node` (the generated config sets `types`, so Node's aren't taken by themselves any more; a unit test reads a file)
+- [x] The page's start script is still one inline `<script>` without attributes (SvelteKit 3's `render.js`), so the
+  tracker's hash of it (`inlineScriptHashes`) needs no change; the image's node stage none either
+- [x] Checked: svelte-check without warnings, the 11 unit and 6 Playwright tests, the build, the audit (nothing
+  known in the npm packages any more), the tracker's image built and `/next/` in a browser under its policy
+
+### 0.25.4 (not built yet)
+
+*The TODO point: "0.25.4: the Watch page (`/next/#/watch/<token>`): the live updates with the old reconnect rules,
+the numbers, the people, the hints, the feed, the person and player dialogs, the message for a link that is gone;
+compared with the old page in screenshots".*
+
+- [x] `/next/#/watch/<token>` (`web/src/routes/watch/[token]/+page.svelte`) as the old `WatchApp`: the headline
+  (the mark and the word in the brand's gradient, shrunk together where the page is narrower), the theme picker, the
+  top card (the session's name, its progress, a pill for reconnecting, finished, live or server offline), the
+  Overview's tiles, the players, the hints (in two lines each under 700 px) and the feed below them without its
+  position and hide buttons; the person's and the slot's panel read-only; *Loading…* and the message for a link that
+  is gone; a token that can't be one goes to the first page
+- [x] Live as `api/WatchRepository.kt` (`web/src/lib/watch/watch.svelte.ts`): `GET /api/watch/<token>/state` first
+  (404: gone), then the stream (`EventSource`, its `state` events); a summary is shown only where it replaces the one
+  shown (`Summary.replaces`); a dropped stream waits `retryDelay(failures)`, asks the state (404: gone) and opens
+  again, the failures counted from 0 again once it is open; the times move on every 30 seconds and with every change.
+  The paths are the origin's, not under `/next/`
+- [x] The model and the logic from Kotlin: the summary, a slot's detail and the ranges decoded by `ApiJson` in
+  `shared-js` (`Watch.kt`: its defaults filled in and unknown keys passed by as the old app does, so the web app has
+  no copy of them; the old app reads the same JSON with the same model), handed over as exported views with their
+  colours as CSS (`var(--c-ok)`, a name's hue as `var(--c-hue-N)`) and their icons by name: the tiles, the people's
+  cards and slot rows, the pills (the logic's warning framed), the bars, the facts, the hints, the feed's lines, a
+  person's and a slot's panel. The old app's dashboard logic that lived only in `webApp/` copied into
+  `shared/.../web/dashboard/` (`Overview.kt`, `People.kt`, `Hints.kt`, `Feed.kt`: the tiles, the grid's and the
+  masonry's columns, the people's order, the pills, the bars, the hints' filters, the feed's lines, the live events);
+  `webApp/` unchanged. `rangePath` in `web/Requests.kt` (the old app's `loadRange` path)
+- [x] The texts' library groups as `Texts` has them by name: `frame`, `dashboard`, `feed`, `dialogs` and `watch`
+  beside `common`, `account` and `next`, with the language's `number`, `decimal`, `duration`, `age`, `ago`, `clock`
+  and `date` (`TextsJs.kt`; the clock and the date as the old app's browser code writes them, `Browser.kt`); the web
+  app takes the library's own type for them (`shared.ts`), no hand-written copy
+- [x] The windowed lists by the shared `WindowedList` (`WindowedListJs`): the feed (at most 520 px), a person's
+  activity and a slot's checks and items by ranges under the link's path, rows near what is shown loaded and drawn,
+  measured heights kept, rows that come in live on top keeping the list where it is shown
+- [x] New parts in `web/src/lib/ui/` as the old `ui/` has them: `Avatar`, `Dot`, `GameChip` (the initials: the
+  games' icons need a login, so the old page showed none either), `HoverRow` (a click that ends a text selection
+  opens nothing), `LabeledBar`, `TwoColumns`, `WindowedColumn`; `InfoTip` with an option's choices, `Dialog` with its
+  own head and a back button. The page's parts in `web/src/lib/dashboard/`
+- [x] Left for later: the slot panel's Map tab says the new app is being built (the maps are 0.25.6); the wide tip
+  has no copy button yet
+- [x] Tests: `shared` `DashboardTest` (the grid, the masonry, the people's order, the slot names, the pills, the
+  bars, the hints' filters, the feed's lines, the live events, the tiles), `shared-js` `WatchTest` (JS: the texts,
+  the decoders, the views, the paths, the waits, the windowed list) and `WatchFixturesTest` (JVM: the e2e fixtures
+  decode with ApiJson and with no unknown key), Vitest `watch.test.ts` (the repository with a made-up server, stream
+  and timers: the first state, a gone link, the replace rule, a drop, the wait, the state and the stream anew, longer
+  waits in a row, gone during a wait, stopped), Playwright `e2e/watch.test.ts` (the page against fixtures of made-up
+  people: the session, the numbers, the people, the hints, the feed, a pushed state, both panels, a gone link, the
+  theme and the mode after a reload, no console error)
+- [x] Compose trims a text's line height above its first line and below its last (`LineHeightStyle`'s `Trim.Both`):
+  `app.css` does the same with `text-box: trim-both text` on what holds only text (on a box of boxes it would cut a
+  chip's line to its text's height). The overview's tiles, the hints and the feed now stand where the old page has
+  them; a person's card is still a few pixels taller (the bars' rows)
+- [x] The image's Gradle stage gets `web/e2e/fixtures/`: `WatchFixturesTest` reads them, and the build stopped
+  without them
+- [x] Checked: the Gradle tests, svelte-check without warnings, the 20 unit and 11 Playwright tests, the build, the
+  tracker's image; the old page (`/#/watch/`) and the new one (`/next/#/watch/`) side by side in screenshots with the
+  same made-up server, dark and light. Not yet compared: the two panels (the old page's are drawn on its canvas)
+
+### 0.25.5 (built on 2026-12-16)
+
+*The TODO point: "0.25.5: login (two-factor, sign-up, a forgotten password, the single sign-on and command line
+links, the login problem), the header, Home and Settings".*
+
+- [x] The login (`web/src/lib/login/`) as the old `index.html`, `page.js` and `page.css`: its forms (login, code,
+  setup, recovery codes, sign-up, password, forgotten password, its address, sent, reset, gone, set) as real
+  `<form>`s with their `autocomplete` and constraints, the password fields' eye, the language chooser (`ap-language`
+  kept, its cookie for the server), the provider's link, the forgotten password's link when the server offers it.
+  `login.svelte.ts` runs them as `page.js` does: the same requests and bodies (by the library's encoders), the same
+  messages (too many attempts, the server's words, the status, unreachable), a refused new password back in its
+  field, the links (`#/invite/`, `#/login/`, `#/reset/`) taken at once and out of the address bar, the provider's
+  problem from its cookie (cleared after), a link opened while the login shows
+- [x] The logged-in frame (`web/src/routes/(app)/+layout.svelte`, `lib/app/`) as `TrackerApp`: `/api/me` first,
+  the sessions every 30 seconds while the page shows (`app.svelte.ts`); 401 or 403 the login (401 forgets this
+  browser's settings, 403 says why), the server away says so and is asked again after 5 seconds, a 401
+  `NOT_LOGGED_IN` of any request shows the login once (LoginWatch); the account's language, theme (an account
+  without one takes this browser's) and font, the time zone told; the login, invitation and reset links out of the
+  address bar while logged in, their notes; Home's forwarding (`homeTarget`, arriving); the logout once at a time,
+  its failure under the top card; *Log out to reset*. The headline goes home on a click
+- [x] The top card (`Hero.svelte`) without a session's summary: the session switch (`SearchableSelect`, new in
+  `lib/ui/` as the old `ui/` has it), its line, the mode (saved for the account), the panel with the new session's
+  bubble, Your account, the logout; stacked under 600 px. The sessions' page (`Home.svelte`) as `SessionPicker`
+- [x] Your account (`web/src/lib/account/`) as `Settings.kt`, `OwnAccount.kt`, `TwoFactor.kt` (the QR code drawn
+  from its rows, black on white), `Appearance.kt` (the theme cards in their own palettes), `BridgeKeys.kt` and
+  `ConfirmEmailView`; the password in the login's frame (`PasswordChange.svelte`). New in `lib/ui/`: `Mono`,
+  `CopyTextButton`
+- [x] Routes: SvelteKit's hash router mounts `(app)/+page.svelte` and `(app)/[...rest]/+page.svelte`, which draw
+  the page of shared's `Route.parse` of the hash (`Routed.svelte`), so every old link opens the same page. The
+  dashboard, the spoiler log and the panel say they are being built (0.25.6 and on); the Watch page needs no login
+- [x] From Kotlin: `shared/.../i18n/LoginTexts.kt` (the login page's words, `Texts.login`), `shared/.../web/Account.kt`
+  (the frame's, the top card's, the sessions' page's and the account's logic, copied from `webApp/`),
+  `Router.kt`'s `loginProblemLink`; `shared-js` `App.kt` (the route, the decoders, the requests' bodies, the
+  refusals' words, the views) and `TextsJs.kt` (`login`, `sessions`, `panel`, all of `frame` and `account`)
+- [x] Server: `GET /api/login/oidc?to=next` comes back to `/next/` (`LoginReturn`: `/` or `/next/` only, carried in
+  the state's cookie after a `.`); nothing else changed. `nextPagePolicy` needs no change: the forms send by
+  `fetch`, the QR code is the page's own SVG
+- [x] Tests: `shared` `AccountTest`, `shared-js` `AppTest` (JS) and `AppFixturesTest` (JVM:
+  the new fixtures strict), `server` `LoginReturnTest`, Vitest `app.test.ts`, `login.test.ts`, `account.test.ts`,
+  Playwright `login.test.ts`, `home.test.ts`, `settings.test.ts` (with `e2e/server.ts`); `kit.test.ts`'s first page
+  is the login now
+- [x] Left for later: the top card's session summary (its pills, the feed's button, the progress) comes with the
+  dashboard (0.25.6); the letters' change when the font changes (`Themes.changedByHand`) is not there
+- [x] As the old app, a reload without a login forgets the language picked on the login page: its 401 at the
+  start resets the local settings before the login form reads them (`TrackerRepository`); the test says so now
+- [x] Side by side with the old app (the same made-up server, dark and light): the login, the sessions' page and
+  Your account. Made like the old: the login's card 340 px wide inside its padding and its buttons' words in
+  their middle, the top card's buttons 12 px apart (8 when stacked), the deletion's list as wide as the old one
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`, `:server` with `LoginReturnTest`), svelte-check without
+  warnings, the 44 unit and 44 Playwright tests, the build, the tracker's image; on the image's tracker `/next/`
+  shows the login under its policy, and a made-up name's login gets the server's refusal in the page's language
+
+### 0.25.6 (built on 2026-12-16)
+
+*The TODO point: "0.25.6: a session's dashboard with the maps (the generated map, the pack's map and item grid)".
+Both parts are in (the dashboard, then the maps): the point is done.*
+
+- [x] The dashboard (`web/src/lib/dashboard/Dashboard.svelte`, at `#/<id>` by `Routed.svelte`) as `TrackerApp` at a
+  dashboard: the notices, the finish banner (`FinishBanner.svelte`, its own one-second clock; *End now* and *Cancel*
+  by `finishPath`, a refusal below it; *Spoiler log* to `#/<id>/spoiler`, still being built), the tiles beside *Your
+  connection* (`Stats` filling the row's height) or below it, the players, the hints and the feed beside them
+  (as tall as they are, at least 420 px), right after the players or at the very end (`dashboardLayout`). Nothing
+  shows until the summary is there, as in the old app
+- [x] The session's live data (`web/src/lib/session/session.svelte.ts`) as `TrackerRepository` with a session
+  selected: `/state`, `/connection` and `/files` beside the stream, `replaces`, `reloadsConnection` (the players'
+  count or the end changed: the connection and the sessions' list again), a dropped stream checks the login, waits
+  `retryDelay` and opens only the stream again while someone is logged in, the connection again once it is back.
+  The frame (`(app)/+layout.svelte`) keeps one for the session selected, stopped when another or none is; the top
+  card and the dashboard share it (`frame().session`)
+- [x] The top card (`Hero.svelte`) with the session's summary: its lines (`heroSummary`, one a line when stacked),
+  the spoiler log's, the game server's and the logic's pills, the feed's button, the progress number and bar
+- [x] *Your connection* (`Connection.svelte`, `BridgePart.svelte`) as `Connection.kt`; new in `lib/ui/`:
+  `CopyIconButton` (`copying.svelte.ts`), `MonoLine` (one line, cut before its last ten letters), `Segments`
+  (`SegmentedChoice`). Downloads are links (`<a download>`), not script
+- [x] The feed's place and whether it shows, the bridge folded (`dashboard/settings.svelte.ts`), under the old keys;
+  a logout forgets them. The feed's heading has the place's choice (wide pages only) and its hide button
+- [x] A slot's panel: the available-by choice (`PUT …/available-by`, shown at once, the detail again after);
+  `logicRunning` from the summary for the person's and the slot's panels (the share link still takes it as running);
+  the Map tab held `lib/maps/MapPlaceholder.svelte` in the map's place until part two (gone now). `SessionSource`
+  (`dashboard/source.ts`) is what the panels and the feed ask, a share link's repository or a session's
+- [x] From Kotlin: `shared/.../web/dashboard/Session.kt` (the layout, the top card's summary, the notices, the
+  finish banner, *Your connection*'s slot, notes and parts, the bridge's rows, checks and tip, copied from
+  `webApp/`); `shared-js` `Session.kt`, `SummaryJs.logicRunning`, `finishesAt` and `reloadsConnection`,
+  `PlayerDetailJs.availableBy` and `availableByChangeable`, `TextsJs` `finish` and `connection` and the feed's and
+  the dashboard's new words
+- [x] Tests: `shared` `SessionDashboardTest`, `shared-js` `SessionTest` (JS) and `DashboardFixturesTest` (JVM: the
+  new fixtures strict), Vitest `session.test.ts`, Playwright `dashboard.test.ts` (the made-up server has a
+  session's routes and the bridge's downloads now; its stream ends after each state); `home.test.ts` opens a
+  dashboard now
+- [x] The pinned feed (`dashboard/FloatingFeed.svelte`) as `FloatingFeed`: the pin in the feed's heading on every
+  width (before the place's choice, accent while pinned), the window over the dashboard (unless the feed is hidden
+  there), the panel, a spoiler log and *Your account* (`floatingFeedOn`), bottom right until it is moved by its head
+  (pointer events, kept at the drag's end), folded to its head, kept inside the window (`floatingPlace`);
+  `ap-feed-pinned`, `ap-feed-folded`, `ap-feed-at` (`x,y` in whole pixels) read and written as the old app does. The
+  feed's filters and list are `FeedBody.svelte` now, shared by both. Pinned, the feed is out of the dashboard's
+  layout (`feedDocked`)
+- [x] The games' uploaded icons (`app/gameicons.svelte.ts`) as `GameIconImages`: `GET /api/gameicons` once someone
+  is logged in (again only after an asking that failed; forgotten at a logout), given through the frame's context;
+  `GameChip` takes `game` (and `dimmed`, a locked slot's picture grey and faded) and shows the picture, its initials
+  where there is none or it doesn't load; the feed's lines have their slot's icon and keep its room once any game has
+  one (`FeedEventJs.slot`, `SlotJs.game`). The paths are the origin's (`/api/gameicons/…`, the server's are relative
+  to the old page). The share link's page has no context: initials, as the old one
+- [x] The players' *Watchers* card (`dashboard/WatchersSection.svelte`, `watchers.svelte.ts`) as `WatchersSection`
+  for role `player` at the dashboard's end: the watchers and the accounts to add, adding by name or a new address
+  (an invitation), taking one away after a question, the share link (on since when and by whom, a new one shown
+  once with its copy button, turned off after a question; one at a time). Its address is the site's page without
+  `next/` (`/#/watch/…`), not `Platform.pageUrl()`'s: a link goes to others and must keep working once the new app
+  moves to `/`; whichever app is there opens it. From Kotlin:
+  `shared/.../web/dashboard/Watchers.kt`, `shared-js` `Watchers.kt`, `TextsJs.people`; `SearchableSelect` takes a
+  `width` and a `minHeight`
+- [x] The user decided: *Your connection*'s fields stay monospace with the middle cut (`MonoLine`), as the old code
+  meant, though the old app shows them in the normal font
+- [x] Tests for these: `shared` `SessionDashboardTest` (the floating place, `ap-feed-at`, where it floats) and
+  `WatchersTest`; `shared-js` `SessionTest`, `WatchersTest` (JS) and `DashboardFixturesTest` (the icons', watchers'
+  and share link's fixtures); Vitest `gameicons.test.ts`, `watchers.test.ts`; Playwright: the pinned feed (pin,
+  fold, move, kept after a reload, over *Your account*, unpin), the icons (a slot's chip, the feed's lines, the slot
+  choice, a slot's panel; asked once), the Watchers card (add by name and by address, remove, a new link copied,
+  turned off), the share link's page keeping the initials. The made-up server has the icon (an SVG), the watchers
+  and the share link, kept as they change
+- [x] Fixed: every `go()` (the top card's buttons, a session opened from the sessions' page; since 0.25.5) loaded the
+  whole app again: it set `location.hash`, and SvelteKit's hash router takes a `popstate` it didn't start as a hash
+  typed into the address bar (`location.reload()`). `go()` moves by `goto` now; found because the pinned feed was
+  gone on *Your account*. Playwright: page to page and the browser's back with one load of the document
+- [x] Made as the old after the side-by-side screenshots (the same made-up server, wide and narrow, dark and light,
+  a person's and a slot's panel, a player's dashboard with the Watchers card, the pinned feed): the slot choice's
+  game chip (`SlotChoiceJs`, `SearchableSelect`'s `chip`), the small buttons trimmed as Compose's text
+  (`inline-block`, so app.css's `text-box` applies: the bridge's rows 3 px apart less), the top card's line keeping
+  its two spaces around the dot. The made-up icon is an SVG, which the old app can't draw (initials there)
+- [x] The maps (part two, `web/src/lib/maps/`) as the old `PackMap.kt`, `MapViewFrame.kt`, `WorldMap.kt`,
+  `PackItemGrid.kt` and `PlayerDialog.kt`'s map: `SlotMap.svelte` in the slot panel's Map tab (the three views as
+  the frame's tabs where the game's pack has maps, else the generated map alone; "Loading…" while the pack is asked
+  for); `MapViewFrame` (the tabs, a strip, the frame, a foot, the line), `PackView` (the maps as chips or a
+  dropdown, `StripRow`; *Follow* once the pack's logic was seen; the filter; the legend; the checks on no map,
+  `UnplacedChecks` in a `FoldRow`, new in `lib/ui/`), `MapFrame` (zoom by the bar, the wheel, a pinch and a double
+  click, a drag moves it, auto-fit, each map's view kept), `PackPicture` (the image by the browser, the squares by
+  SVG, the place's note), `WorldMap` and `GeneratedView` (SVG lines and HTML panels, the pins, the connections
+  besides the tree, the hover note), `PackItemGrid` / `ItemNode` / `ItemCells` (the layout's tree as HTML, the cells
+  on a canvas each node, each image through its colour matrix, its text, the note fixed in the window)
+- [x] The map larger than its panel (`MapWindow.svelte`): a modal over the whole window with `GameChip` 30, the
+  name, the slot's heading and the mismatch banner; full screen by the page's Fullscreen API (`MapSizing`; leaving
+  it by Esc keeps the window); its own buttons or Escape take it back. The item grid beside the large map or below
+  it, by `itemsBesideMap`, with its button
+- [x] The data: `SessionSource.pack` and `packLogic` (the session's repository: 404 none, 200 the map, else failed;
+  `?items=true` while the grid shows). `maps.svelte.ts`: the Map tab's choices under the old keys (`ap-map-view`,
+  `-follow`, `-autofit`, `-items`, `-links`, `ap-items-layout`; a logout forgets them), `SlotMapState` (the pack's
+  answer, the logic and the one kept for the map a few seconds, the items' states kept, the chosen map, the filter,
+  the views, the pins, the tabs), `poll` every 3 s (15 s without an answer), paused while the page is hidden, one
+  loop for the panel and the window. The share link has neither: the generated map without the views' tabs
+- [x] From Kotlin: `shared/.../web/MapDraw.kt` (the old app's drawing logic that lived only in `webApp/`: the sizes,
+  the colours and their alpha, the inspect colour by theme, the views' choices and their keys, the notes' place, the
+  strip's fit, the item grid's measures and place, the items' line), `shared-js` `Maps.kt` (the decoders, the views
+  of a pack's map, the frame's view, the generated map's layout, the item grid's cells) and `TextsJs` (the maps' and
+  the item grid's words, 1:1 by `Texts` name)
+- [x] Tests for the maps: `shared` `MapDrawTest`, `shared-js` `MapsTest` (JS) and `MapFixturesTest` (JVM: the pack
+  map, the pack's logic and the generated map's fixtures strict and fitting the slot), Vitest `maps/maps.test.ts`
+  (the kept logic and its timer, the items kept, Follow, the polling's waits and the hidden page, the choices and
+  their reset, the sizes with full screen) and `session.test.ts` (the pack's two requests), Playwright
+  `e2e/maps.test.ts` (the squares' states, a place's checks, the filter and the legend, the other map, the checks on
+  no map, zoom, a drag and the wheel, the three sizes, the views' tabs kept after a reload, a slot without a pack,
+  the item grid and its note and layouts, a new logic picked up by the polling and none after the panel closed),
+  `watch.test.ts` (the share link's generated map) and `dashboard.test.ts`. The made-up server has the pack routes
+  and its pictures as PNGs built from bytes (`png()`); the kit shows `Segments` and `FoldRow`
+- [x] Fixed after the maps' first run: a place's note went at a click (the frame took the pointer at once, and the
+  picture lost it): the frame takes it once the pointer moved 3 px (Compose's touch slop), so a click keeps the note
+  and a drag still moves the map. The drag's test moves it up: zoomed once, the map is as wide as the frame and kept
+  inside it, as the old one. Compiled after renames: `packCssColour` (`WebCss.kt` has `cssColour`), the frame's and
+  the item rect's `js()` (exported names clashed), the components' `state` prop as `mapState` inside (`$state`
+  clashed with it), `WorldMap`'s `nodeEnd` snippet (a second `ends`)
+- [x] Side by side with the old app (the same made-up server, dark): a slot's Map tab with the pack's map (the
+  squares and their parts, the views, the map's chips, Follow, the filter, the zoom bar, the legend, the checks on no
+  map, the item grid) and the generated map of a slot without a pack: the same
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`), svelte-check without warnings, the 66 unit and 65
+  Playwright tests, the build, the tracker's image; on the image's tracker `/next/` shows the login under its policy
+  without console messages
+- [x] Left for later: the letters' change when the font changes (`Themes.changedByHand`)
+
+### 0.25.7 (built on 2026-12-16)
+
+*The TODO point: "0.25.7: the spoiler and the Session-Management panel's read-only parts". The user's decision
+(2026-12-16), asked where the panel's actions would be until they are built: "Note + old panel link": no action
+buttons, one line at the panel's top saying changes are still made in the old panel, with a button opening it at the
+same session.*
+
+- [x] The spoiler log (`web/src/lib/spoiler/`, at `#/<id>/spoiler` and `#/manage/<id>/spoiler` by `Routed.svelte`)
+  as `SpoilerView`: the head (back to the dashboard or the panel, `spoilerBack`), the tabs *Everything*,
+  *Playthrough*, *Paths*, *Text* (`SpoilerJs.tabs`), the warning of a running session's log (`spoilerOpen`; one the
+  list doesn't have counts as running; nothing asked while the sessions load) and its answer kept for the tab
+  (`giveConsent`, the panel's button too). `SpoilerSettingsView` (folded rows), `SpoilerPlacementsView` and
+  `SpoilerPathsView` (a range at a time, searched a moment after the last key, by slot: `SpoilerListing`),
+  `PlaythroughView` (the spheres foldable, search and slot unfold what they leave, *Expand all* / *Collapse all*, a
+  sphere's steps windowed), `FullLog` (the lines by ranges, the server's search a moment after the last key, its
+  findings from the line shown on, stepped round by the arrows or Enter and Shift+Enter, marked; an answer to an
+  older search dropped), `StepRow` (two lines on a phone), `SlotTag`. State in `spoiler.svelte.ts`
+- [x] The panel, read-only (`web/src/lib/manage/`, at `#/manage` and `#/manage/<id>`) as `AdminView`: the head
+  (back, the title by part), `OldPanelNote` (the line and the old panel's link at the same page: `oldPanelUrl`, the
+  site's address without `next/`, a full load), the framed session space with the switch (`managePage`: the picked
+  running session or the newest; `#/manage/new` goes there too, the new session's page isn't built), `SelectedSession`
+  (`SessionState` with the overview's lines, the sentence, the dashboard's and the spoiler log's buttons, the
+  spoiler log asking first; the game server's state, uptime, details, the gateway's problem and why it gave up),
+  `PeopleSection` (the pills, `PersonPanel` read-only with the session's state for the numbers, the share link's
+  line), `SlotsSection` (the slot's players, *Open to all* and *Hosted* as greyed checks), `SpoilerRunSection`,
+  `LogicSection` (the mismatches every 15 s), `MinecraftSection`, `PatchFilesSection` (downloads as links),
+  `LogSection` (the tabs as `PanelLogs`, each section putting its own while its viewer may read it; `LogView` newest
+  on top, searchable, windowed). `SupportedSession` for support (the card, `SpoilerRunSection` by `support/`,
+  `WatchersSection` with `readonly`). `PastSessions` below the frame with the overview's dialog and the spoiler log
+- [x] The data (`manage.svelte.ts`) as `AdminCache`, `AdminRepository` and the sections' loops: `api/manage` every
+  15 s (`ManageOverview`, `pollWait`: paused while the page is hidden), the running sessions' views loaded ahead and
+  the gone ones let go (`ManageCache`), a session's game server over `…/manage/stream` (`state`, `log`,
+  `unreachable`) while it is shown, kept for a switch back, the people, the files, the spoiler log's run, the logic
+  and the Minecraft servers every 3 s (60 s while there is none) with their logs as they grow
+- [x] The frame asks for the sessions again when the panel opens or closes (`adminOpen`, as `TrackerApp`), not at
+  the first page
+- [x] New in `lib/ui/`: `LogView` (`ui/LogView.kt`: newest on top, windowed, its search counted and stepped,
+  marked, the gateway's lines in the accent), `FindingSteps`, `MarkedText`; `WindowedColumn` draws long `items`
+  windowed too (`windowed`, `key`; rows coming in on top keep the ones shown) and shows a row on top
+  (`scrollToRow`, `firstShown`); `FoldRow`'s content spaced as the old row's. All on the kit page with `SlotTag`.
+  `Building.svelte` and `NextTexts.building` are gone
+- [x] From Kotlin: `shared/.../web/spoiler/SpoilerViews.kt` and `shared/.../web/manage/Panel.kt` (the old app's
+  spoiler and panel logic that lived only in `webApp/`, copied: the tabs, the paths, the search's count, the
+  playthrough's spheres and steps, the panel's page, the switch's lines, the game server's block, the logs' merging
+  and search, the people's and slots' lines, the sections' state lines, the finished sessions' lines and overview);
+  `shared-js` `Spoiler.kt` and `Manage.kt`; `TextsJs` `spoiler`, `sessionAdmin` (the read-only part), `tips`, and
+  the panel's, dialogs' and frame's new words. The note's two lines are new in `NextTexts` (English, German)
+- [x] Tests: `shared` `SpoilerViewsTest` and `PanelTest`; `shared-js` `SpoilerTest` and `ManageTest` (JS) and
+  `ManageFixturesTest` (JVM: the new fixtures strict); `ExportsTest` without `building`; Vitest
+  `spoiler/spoiler.test.ts` (the warning and its answer, the outline and settings and their failures, a list's
+  search and slot, the log's ranges and search, an older answer dropped) and `manage/manage.test.ts` (the 15 s
+  polling and the hidden page, the stream's events, the cache, the people and files, the sections' loops, the
+  Administrator's logs, the tabs' order); Playwright `spoiler.test.ts` (the views, the playthrough, the paths, the
+  text and its search, the warning, back without a reload) and `manage.test.ts` (the note and its link, as
+  Session-Manager, Administrator and support, the switch, the game server given up, people and slots, the logs' tabs
+  and search, the finished sessions, the spoiler log's question, no action button anywhere, the dashboard and back
+  without a reload); `home.test.ts` sees the panel. The made-up server has the spoiler log's and the panel's routes
+  and the game server's stream
+- [x] Bug (the user, 2026-12-16: "light/dark theme switch is lagging on sidequest session"): measured in the user's
+  browser on that session's dashboard (only the page's `data-mode` switched, nothing saved): some 4,300 elements, 830
+  of them fading their colours for `--fade` (300 ms) each; a switch took a 36 to 43 ms style pass and then dropped
+  7 to 9 frames (up to 67 ms). Without the fades: one 20 ms pass and none dropped; only the cards fading: still 5 to
+  7; one view transition: 1 or 2 slow frames at the click (50 to 200 ms), then smooth. Asked: the user chose
+  *"Whole-page cross-fade"* over an instant switch. `theme-head.js` `change()` paints a change of the theme, the
+  mode or the font inside `document.startViewTransition` with `theme-change` on `<html>` (app.css: `--fade: 0ms`
+  meanwhile, the root's cross-fade 300 ms); a change while one waits for its picture joins it (a login sets the
+  theme, then the font), a skipped one's `ready` is caught, the class goes once the last one is through; with
+  reduced motion or without view transitions painted at once as before; the first paint at load stays at once.
+  Tests: `theme-head.test.ts` (5 new), Playwright `home.test.ts` (the fades off while the new picture is painted,
+  back to 0.3 s after)
+- [x] Fixed after the first run: `Manage.kt` without `decimal`'s import; `ManageTest`'s finished session without
+  `createdAt` (3 rows, not 4); `slot` as a prop name (`SlotTag`, `SearchAndFilter`: Svelte keeps the attribute
+  for itself; `name`, `chosen` now, the kit page too); `manage.test.ts` looked for the finished session's percentage
+  inside the overview's body, where the old dialog has it in its head (now: the dialog)
+- [x] Side by side with the old app (the same made-up server, dark): the spoiler log's *Everything*, *Playthrough*
+  and *Paths*, the panel as a Session-Manager with the finished sessions: the same but for the actions. Made as the
+  old after it: the spoiler log's run's pill right after its line (the line took the row), the steps' `@` column
+  5 px to the left (the item's padding inside its share of the row, as Compose's weight has it), the spheres'
+  pills 10 px apart (FoldRow's spacing). Kept: the log's lines and the files' names in monospace, as the old code
+  asks (the old app has no monospace font: the user's decision of 0.25.6)
+- [x] At a phone's width (390 px), the user asked ("Then try phone now"), side by side with the old app: the spoiler
+  log (*Everything*, *Playthrough*), the panel, a session's dashboard. Found and fixed:
+  - the headline (`dashboard/Headline.svelte`, since 0.25.5) cut off at the top on every page: its height came from
+    the row's, and the row was stretched to its height, so the measuring shrank both to 0 and the drawing hung over
+    the top; the row keeps its own height (`align-items: flex-start`), the 4 px padding on top of the shrunk height
+    (`content-box`). Playwright `home.test.ts`: the headline whole at 390 px, above the top card
+  - the headline's glow on a phone: a soft square around the word, where the old one hugs the letters. Compose's
+    text shadow is in the screen's pixels (offset 4, blur radius 18), so on a 3x screen it is a third as wide; the
+    drop shadow is divided by `--dpr` now (`devicePixelRatio`, again at a resize). Seen in close-ups at 1x and 3x
+    (the same at 1x before and after; a text shadow on a copy behind the word was tried, as wide)
+  - `ui/Section.svelte`: a subtitle longer than the line widened the page (the titles kept their whole width,
+    subtitle included; 543 px on the spoiler log); only the title counts now (as `Surfaces.kt` measures it), the
+    subtitle ends in "…", the titles take what the actions leave. On the dashboard too
+  - the placements' and paths' search on a phone: the field on a line of its own, the slot's dropdown below it at
+    its own width (the old `SearchAndFilter` in the section's column); the playthrough's wraps the same way
+  - Kept as they are: a running spoiler log's pill beside its wrapped line (the old app's empty there), the
+    dashboard's and spoiler log's buttons on the right (with no actions beside them, as the old row puts them)
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`), svelte-check without warnings, the 90 unit and 80
+  Playwright tests, the build, the tracker's image
+- [ ] Left for later (0.25.8 and on): every action of the panel (finish, reopen, keep, delete, the game server's
+  start, stop and restart, the console, people's parts and adding them, the slots' editor, *Hosted*, the share
+  link's changes, the spoiler log's and the logic's retry, the Minecraft servers' buttons), cheats, the Blocked
+  check, a new session, the Administrator pages
+
+### 0.25.8 (built on 2026-12-16)
+
+*The TODO point: "0.25.8 and on: the Administrator pages, a new session, cheats, the logic, Minecraft, the Blocked
+check with its picture". The user's choice (2026-12-16), asked what 0.25.8 should bring: "Panel actions + cheats +
+Blocked", everything a Session-Manager does during a run; the Administrator pages and a new session after it.*
+
+- [x] The panel's actions (`web/src/lib/manage/`, state in `actions.svelte.ts`: `SessionActions`, `ConsoleHistory`,
+  `PastActions`, `SlotSaving`), the same requests, bodies, questions (`ui/Confirm.svelte`, Fields.kt's), busy states,
+  problems and rights as the old panel: `SessionState` (pause or end asked first, end now, cancel, reopen while it
+  can be, delete asked first, the automatic deletion asked first, *Keep running* for Administrators; after an action
+  the view and the panel's list again), the game server's start, stop and restart (stop and restart asked first),
+  `ConsoleSection` (Send or Enter, the arrows through what was sent), `PeopleSection` and `PersonPanel` (adding by
+  account or address with the role and its tip, *Make <role>*, *Remove* or *Only player* asked first; the share link
+  as `dashboard/ShareLinkPart.svelte`, shared with the Watchers card), `SlotEditor` (players by `ui/PlayerPicker`
+  with invitations, *Open to all*, *Hosted* asked once on and twice off, a save that takes a slot from someone red and
+  asked first), the spoiler log's *Try again*, the logic's *Build again*, the Minecraft servers' buttons with a problem
+  per slot, `PastSessions`' reopen, automatic deletion and delete. Support's Watchers card can be changed now.
+  `OldPanelNote` and its texts are gone; `NextTexts` stays, empty, for the new app's own words
+- [x] The cheats (`manage/cheats/`: `CheatSection`, `PickList`, `CheatLog`, `SwitchChip`, `CheatState`) as
+  `AdminCheats.kt`, in the Session-Manager's view (a hint's next copy once the spoiler log has its playthrough) and
+  support's (their own path, their spoiler log's button asked first): every action, by name or by location IDs, the
+  slot's names every 5 s while *available* is on, the view every 10 s until every check is done, the outcome, the log
+  with a cheat for several unfolded
+- [x] The Blocked check (`manage/blocked/`: `BlockedSection`, `BlockedPicture`, `BlockedRow`, `BlockedWindow`,
+  `BlockedState`) as `BlockedSection.kt` and `BlockedPictureView.kt`, while the session isn't finished, support's
+  too: asked first once per tab while it runs, a full lookup answered 202 asked again every 2 s, the picture from
+  `:shared`'s layout (SVG for frames, lines and pills, the text in HTML), zoom, moving, over the whole window, the
+  text view, a kept box's checks released after a question (then the slot's details, then the lookup with the
+  picture's size kept)
+- [x] From Kotlin: `shared/.../web/manage/Actions.kt`, `Cheats.kt`, `Blocked.kt`, `web/BlockedPictureView.kt` (what
+  lived only in `webApp/`, copied); `shared-js` `Manage.kt` (the actions), `Cheats.kt`, `Blocked.kt` with their texts
+- [x] Tests: `shared` `ActionsTest`, `CheatsTest`, `BlockedTest`, `BlockedPictureViewTest`; `shared-js` `ManageTest`,
+  `CheatsTest`, `BlockedTest` (JS), `ManageFixturesTest` and `BlockedFixturesTest` (JVM: the new fixtures strict);
+  Vitest `manage/actions.test.ts`, `cheats/cheats.test.ts`, `blocked/blocked.test.ts`; Playwright
+  `manage-actions.test.ts`, `cheats.test.ts`, `blocked.test.ts` (each request's method, path and body, cancel sends
+  nothing, busy, a refusal's message, the rights) and two kit tests. The made-up server takes more routes from another
+  module (`use()`, `server-blocked.ts`) and holds an answer for the busy states (`hold()`)
+- [x] Fixed after the first run: two Kotlin test names with `:`; Kotlin's `String?` is `string | null | undefined`
+  in TypeScript (`!= null` where it said `!== null`); two texts asked for on `sessionAdmin` live on the Blocked
+  check's own texts (`blockedTexts`); `Confirm`'s key listener set in code (a group with a listener warned)
+- [x] Found by the tests: *Keep* on a finished session deleted it. The question's Yes read what was asked after the
+  question was gone (`{@const ask}` follows `pending`, which it had just cleared), so it fell back to delete; it is
+  read first now
+- [x] Found by the tests: Escape closing the cheats' action list broke the page (SvelteKit's error page). The
+  button got the focus back, its tip showed during the list's closing, and the browser refused it
+  (`showPopover`: "Invalid to show a popover during another show operation"). `ui/popup.ts` `showPopup` tries again
+  a frame later; `Tip`, `InfoTip` and `LockBadge` use it
+- [x] Side by side with the old app (the same made-up server, dark, 1400 px): the panel as Session-Manager and as
+  support, the cheats, the Blocked check asked and its picture for a check (the boxes, routed lines, pills and the
+  summary line: the same). Made as the old after it: `ui/Button.svelte` a block, not a flex box (its text's line
+  wasn't trimmed: 34 px against 31, on every page since 0.25.3); a finished session's row up to its buttons (its arrow
+  just before them). The games' icons in the slots' choices differ only by the made-up icon (an SVG, which the old
+  app can't draw: it shows the initials)
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`), svelte-check without warnings, the 113 unit and 106
+  Playwright tests, the build, the tracker's image
+- [ ] Left for later (0.25.9 and on): a new session (and the switch's *New session* button), the Administrator
+  sections; the detail picker's tip without each option's meaning (`Tip` has no options); the picture draws
+  everything (no culling); the old player picker ignored a reopening click right after closing
+
+### 0.25.9 (built on 2026-12-17)
+
+*The TODO point: "0.25.9 and on: the Administrator pages (users, APWorlds, game icons, tracker packs, versions), a
+new session". The user's choice (2026-12-17), asked what 0.25.9 should bring: "Everything", both in one version, so
+the new panel has everything the old one has and only the switch is left.*
+
+- [x] A new session (`manage/new/`: `NewSessionSection`, `CreateForm`, `SlotRow`, `LockSwitch`, `YamlChip`,
+  `Generating`, `GenerationLog`, `GenerationError`; state in `newsession.svelte.ts`) as `NewSession.kt` and
+  `GenerationViews.kt`: the switch's *New session* (`ui/PageButton`, breathing while none runs), `#/manage/new` as
+  its own page (`managePage` keeps `+new`), the ID suggested and checked as typed, the YAMLs inspected as they come
+  (refused, waiting for an APWorld), removed after a question, the slots' players picked or invited, *Open to all*,
+  *Hosted* asked first, the locks with the slider of how many start open (`ui/StepSlider`), the options, an
+  Administrator's seed from elsewhere; the generation's steps, stage, work and log, cancel, after a reload, a failed
+  one's log to read and download (`app/download.ts`), then the overview again and the new session's page
+- [x] The Administrator's sections (`manage/admin/`: `AdminHeading`, `AdminSections`, `UsersSection`,
+  `SettingsRow`, `UserPanel`, `OwnLimit`, `AccountActions`, `ApworldsSection`, `UploadPills`, `GameIconsSection`,
+  `TrackerPacksSection`, `PackCard`, `VersionsSection`; state in `admin.svelte.ts`) as `AdminUsers.kt`,
+  `AdminApworlds.kt`, `AdminGameIcons.kt` and `AdminTrackerPacks.kt`: the same requests and bodies (uploads as JSON
+  with base64, APWorlds in the old batches, each replacement asked one by one, a fully good upload's pills gone after
+  10 s), a game icon larger than 128 px made smaller in the browser (`images.ts`), the page's game chips told; only
+  for Administrators, nobody else sends a request there. New ui parts: `NumberField`, `FilePicker` with `files.ts`
+  (the browser's file picker with an ID per kind, else a hidden input), `AvatarPill`
+- [x] From Kotlin: `shared/.../web/manage/admin/Users.kt`, `Apworlds.kt`, `Packs.kt`,
+  `web/manage/newsession/NewSession.kt` (what lived only in `webApp/`, copied); `shared-js` `Admin.kt`,
+  `NewSession.kt` with their own texts (`adminTexts`, `newSessionTexts`, `newSessionTips`)
+- [x] Tests: `shared` `AdminSectionsTest`, `NewSessionTest`; `shared-js` `AdminTest`, `NewSessionTest` (JS),
+  `AdminFixturesTest`, `NewSessionFixturesTest` (JVM: the new fixtures strict), `ExportsTest`'s texts; Vitest
+  `admin/admin.test.ts`, `new/newsession.test.ts` (145 unit tests in all); Playwright `admin.test.ts` (15) and
+  `new-session.test.ts` (13), each request's method, path and body, uploads through the file dialog, cancel sends
+  nothing, the rights (134 in all)
+- [x] Fixed after the first run: two private `code` properties in two exported files (Kotlin/JS refuses the same
+  exported name: the lock's is `lockCode`); a Kotlin `ReleaseView?` read as `undefined` in TypeScript (`?? null`); a
+  start time read once (`untrack`); a unit test that read the list asked for after an upload instead of the upload; a
+  browser test that clicked the breathing *New session* (it holds still under reduced motion)
+- [x] Side by side with the old app (the same made-up server, dark, 1400 px), measured down pixel columns (the old app
+  is a canvas): the Administrator's sections and the new session's form, with two YAMLs, and with none running. Made
+  as the old after it: `ui/TextField` on the font's own line (the old field has no line height: 29 px, not 32; every
+  field without a height of its own); `ui/PageButton` exactly 34 px with its text at the top as Compose's; the
+  panel's frame draws its border inside (an inset shadow), as Compose's takes no room; the new session's check boxes
+  without a text line of their wrapper (4 px each), a slot's lines as tall as the old. Left: *General* and the
+  Archipelago card's chip rows round half a pixel differently (2 px at the page's end), the slots' *Open to all* and
+  *Hosted* 1 px higher; the made-up icon (an SVG, which the old app can't draw: it shows the initials)
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`), svelte-check without warnings, the 145 unit and 134
+  Playwright tests, the build, the tracker's image
+- [ ] Not compared yet: the new session's generation and its log, the account panel and the questions, a phone's
+  width and the light theme (before the switch, 0.25.10)
+
+### 0.25.10 (built on 2026-12-17)
+The switch (the user agreed on 2026-12-17: the old app archived first, deleted later).
+- [x] The tracker serves `web/build` at `/` (`WebApp.kt`, in `NextApp.kt`'s place): `_app/immutable/` a year,
+  everything else revalidated (`index.html`, `sw.js`, the manifest, the icons, `shared/`), `.br`/`.gz` as they are,
+  the manifest as `application/manifest+json`; `/next` and everything below it redirect to `/`; `/fonts/<file>` from
+  `shared/fonts/` when the build's `fonts/` hasn't it (the bridge's `BridgeFont` path). One setting, `webDir`
+  (`WEB_DIR`, the image's `/app/web`); live's compose and `.env` set neither variable (looked at, names only)
+- [x] `Hardening.kt`: the old `PAGE_POLICY` with `wasm-unsafe-eval` gone, every page `pagePolicy(hashes)` from the
+  served `index.html`, `/api` and `/bridge` the same without hashes (`isApi`); `LoginRoutes.kt` without `?to=next`
+  (`LoginReturn` gone, the provider's way back always `/#/…`)
+- [x] The build: `settings.gradle.kts` without `:webApp`, `server/build.gradle.kts`'s `run` without it,
+  `kotlin.Dockerfile` without its stage (the node stage checks `build/sw.js` and `build/manifest.webmanifest`),
+  `.dockerignore`, `docker-compose.web.yml` (`./web/build`), `scripts/demo.sh` (`DEMO_IMAGES` builds the new app),
+  `measure.sh` (the files from `index.html`, the first screen by `[data-testid=session]`), `audit.sh`
+  (`:shared-js jsRuntimeClasspath`), the README, `DEVELOPMENT.md`, `OPERATIONS.md`; `kotlin-js-store/` kept (JS and
+  `:shared`'s `wasmJs`, which stays until the deletion)
+- [x] The themes' fonts moved to `shared-js/fonts/` (48 files and 25 licences), `themeFonts`, `FontsTest`,
+  `scripts/fonts.py`
+- [x] The web app at `/`: `paths.base` empty, Playwright at `/` (service workers blocked but where tested), the share
+  link from the site's folder, the provider's link without `?to=next`; `static/manifest.webmanifest` and `icons/` as
+  the old app's (no `id`: the same app), the head's tags (the manifest, `theme-color` per mode, which
+  `theme-head.js` sets to the shown theme's, the home screen's tags, `apple-touch-icon`); `static/sw.js` at the old
+  worker's address (`randogeddon-v3`, the other caches dropped, network first, only the app's own files, offline the
+  kept copy, `_app/immutable/` stamped with their build and kept for two builds), registered on `load` from
+  `app/worker.ts` (not in `vite dev`); `$app/env`, not `$app/environment` (SvelteKit 3)
+- [x] Tests: `WebAppTest` (`NextAppTest` folded in), `HardeningTest`, `LoginReturnTest`; Vitest `sw.test.ts`,
+  `app/worker.test.ts` (159 unit tests in all); Playwright `install.test.ts` (the manifest and icons, the head, the
+  worker served, registered for `/`, the app's files kept, an offline reload; 138 in all)
+- [x] Side by side with the old app (the 0.25.9 image) before the switch: the panel with the Administrator's sections
+  and the new session at 390 px (dark) and at 1400 px (light): the same, the new page at most 28 px longer over
+  3,500; the logs and the patch file's name in the monospace face the old canvas couldn't draw; the old
+  Archipelago card's empty gaps and cut search field not taken over
+- [x] Checked: the Gradle tests (`:shared`, `:shared-js`, `:server`, `:server:integrationTest`), svelte-check
+  without warnings, the unit and Playwright tests, the build, the tracker's image
+- [ ] Not compared: the new session's generation and its log, the account panel and the questions
+
+### 0.25.11 (built on 2026-12-17)
+The user's choice after 0.25.10 went live: "0.25.11 fix, then close" (Phase 25).
+- [x] The new session's ID (`NewSessionSection.svelte`): the label, its tip and the field in a line of their own that
+  never wraps (`.id-line`), the field `flex: 0 1 220px` and free to shrink, as the old app's `Row` with its
+  `width(220.dp)` (Compose gives the last child what is left); the ID's problem still wraps below. At 390 px `General`
+  starts at the old app's 425 px again (it was 24 px lower)
+- [x] Tests: Playwright `new-session.test.ts` at 390 px (the field's middle at the label's, to its right, inside the
+  page; 139 in all), svelte-check without warnings, 159 unit tests, the build

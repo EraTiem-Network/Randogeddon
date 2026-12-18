@@ -11,6 +11,84 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.25.11
+**Behoben**
+- Auf dem Handy steht das Feld für die ID einer neuen Session wieder neben seiner Beschriftung.
+
+## 0.25.10
+**Neu**
+- Die neue Website ist jetzt die Website: alles, was die bisherige hatte, neu gemacht, unter derselben Adresse. Alte Links und Lesezeichen (auch die zur Vorschau unter /next/) funktionieren weiter.
+- Sie lässt sich wie bisher als App installieren; eine von der alten Website installierte App wechselt von selbst zur neuen und öffnet sich ohne Verbindung weiterhin mit dem zuletzt Geladenen.
+**Geändert**
+- Randogeddon Bridge bekommt die Schriften der Themes weiter vom selben Ort.
+
+## 0.25.9
+**Neu**
+- Die Verwaltung in der Vorschau der neuen Website (/next/) hat jetzt alles, was die bisherige hat: eine neue Session (ihre ID, die YAMLs, gleich beim Hochladen geprüft, die Spieler jedes Slots, Für alle und Gehostet, die Sperren, die Optionen, für Administratoren ein anderswo erstellter Seed, und das Generieren mit seinen Schritten und seinem Log) und die Bereiche für Administratoren (die Benutzer und die Einstellungen für alle, die APWorlds, die Spielsymbole, die Tracker-Packs und die Versionen).
+- Als Nächstes nimmt die neue Website den Platz der bisherigen ein.
+**Behoben**
+- Die Such- und Textfelder und die Seitenknöpfe der Vorschau sind so hoch wie auf der bisherigen Website.
+
+## 0.25.8
+**Neu**
+- Die Verwaltung in der Vorschau der neuen Website (/next/) kann jetzt alles, was die bisherige während eines Runs kann: eine Session pausieren, beenden und wieder öffnen, sie löschen, den Spielserver starten, stoppen und neu starten, die Konsole, Personen hinzufügen und ihre Rolle ändern, den Link zum Teilen, den Slot-Editor, den Spoiler-Log und die Logik erneut versuchen, die Knöpfe der Minecraft-Server und der vergangenen Sessions, jeweils mit denselben Fragen wie bisher.
+- Die Cheats und der Blockierte Check mit seinem Bild sind auch in der Verwaltung der Vorschau, auch für den Support. Eine neue Session und die Bereiche für Administratoren gibt es weiterhin auf der bisherigen Website, die bleibt, wie sie ist, bis die neue fertig ist.
+**Behoben**
+- Die Knöpfe der Vorschau sind wieder so hoch wie auf der bisherigen Website.
+
+## 0.25.7
+**Neu**
+- Die Vorschau der neuen Website (/next/) hat jetzt den Spoiler-Log einer Session, wie auf der bisherigen Website: ihre Einstellungen, wo jedes Item liegt, den Lösungsweg Sphäre für Sphäre, die Wege und den ganzen Log als Text mit seiner Suche. Der Log einer laufenden Session fragt weiterhin zuerst.
+- Die Vorschau hat auch die Verwaltung, vorerst nur zum Ansehen: den Zustand einer Session und ihren Spielserver, ihre Personen, Slots, die Vervollständigung des Spoiler-Logs, die Logik, die Minecraft-Server, die Dateien, die Logs mit ihrer Suche, die Ansicht für den Support und die vergangenen Sessions. Ändern kannst du noch in der bisherigen Verwaltung: ein Knopf oben öffnet sie bei derselben Session. Die bisherige Website bleibt, wie sie ist, bis die neue fertig ist.
+**Behoben**
+- Der Wechsel zwischen hell und dunkel ruckelt in der Vorschau bei großen Sessions nicht mehr: die Seite blendet als Ganzes über.
+- Auf dem Handy ist das Logo oben in der Vorschau wieder ganz zu sehen, und lange Untertitel lassen die Seite nicht mehr seitlich scrollen.
+
+## 0.25.6
+**Neu**
+- Die Vorschau der neuen Website (/next/) hat jetzt das Dashboard einer Session: die obere Karte mit dem Fortschritt der Session und ihren Pillen, die Übersicht, Deine Verbindung mit dem Passwort deines Slots, seinen Dateien und Randogeddon Bridge, die Spieler, die Hinweise und den Live-Feed (rechts, links, unten, ausgeblendet oder als Fenster über der Seite angeheftet, wie du ihn verlassen hast), die hochgeladenen Spiel-Icons, die Karte Zuschauer, in der Spieler Zuschauer hinzufügen und den Link zum Teilen erstellen, und die Fenster für jeden Spieler und jeden Slot, mit der Wahl der Logik, die die verfügbaren Checks eines Slots zählt.
+- Der Karten-Tab eines Slots in der Vorschau, wie auf der bisherigen Website: die Karte des Packs mit ihren Orten im Zustand ihrer Checks, ihre drei Ansichten (Pack-Logik, Gemischt, Generiert), Folgen, der Filter und die Legende, Zoomen und Verschieben, die generierte Karte, das Item-Raster des Packs und die Karte über dem ganzen Fenster oder im Vollbild. Die bisherige Website bleibt, wie sie ist, bis die neue fertig ist.
+
+**Behoben**
+- Die Vorschau lädt sich nicht mehr bei jedem Wechsel der Seite neu.
+
+## 0.25.5
+**Neu**
+- Die Vorschau der neuen Website (/next/) hat jetzt die Anmeldung und alles bis zum Dashboard einer Session: das Anmelden (mit dem zweiten Faktor, einer Einladung, einem vergessenen Passwort und der Anmeldung über den Anbieter), die obere Karte mit ihren Knöpfen, die Liste deiner Sessions und Dein Konto mit allen Einstellungen.
+- Das Dashboard einer Session, ihr Spoiler-Log und das Panel folgen in den nächsten Versionen; bis dahin sagen sie das. Die bisherige Website bleibt, wie sie ist, bis die neue fertig ist.
+
+## 0.25.4
+**Neu**
+- Die Vorschau der neuen Website hat jetzt die Seite der Freigabe-Links: Setze /next/ vor das # eines Freigabe-Links (https://randogeddon.eratiem.net/next/#/watch/…), um die Session dort live zu verfolgen, mit denselben Fenstern für jeden Spieler und jeden Slot wie auf der bisherigen Website. Die Karte im Fenster eines Slots folgt in einer späteren Version.
+- Freigabe-Links öffnen weiterhin die bisherige Website, die bleibt, wie sie ist, bis die neue fertig ist.
+
+## 0.25.3.1
+**Sicherheit**
+- Die Vorschau der neuen Website baut jetzt auf SvelteKit 3 auf, das fünf bekannte Sicherheitslücken der bisher genutzten Version behebt.
+
+## 0.25.3
+**Eine neue Website entsteht**
+- Wir bauen die Website neu, mit dem gleichen Aussehen, aber als normale Webseite statt als ein gezeichnetes Bild: Text und die Werkzeuge des Browsers funktionieren dann wie auf jeder anderen Seite.
+- Eine erste Vorschau ihres Aussehens: https://randogeddon.eratiem.net/next/#/kit zeigt jedes Theme in Hell und Dunkel und die Bausteine der neuen Seiten. Die bisherige Website bleibt, wie sie ist, bis die neue fertig ist.
+
+## 0.25.2.1
+**Behoben**
+- Die Prüfung beim Server-Update hält die gehosteten Minecraft-Server nicht mehr für ausgefallen, wenn sie laufen.
+- Wer über einen Freigabe-Link zuschaut, kann jetzt das Theme wählen und den Modus (Hell, Dunkel, Automatisch) wechseln; der Browser merkt sich beides für den nächsten Besuch.
+
+## 0.25.2
+**Bridge: mehr zum Kopieren**
+- Neben dem Slot-Namen gibt es jetzt einen Kopieren-Knopf.
+- Das Kopieren-Menü der Adresse bietet jetzt neben localhost:Port auch 127.0.0.1:Port. Nimm sie, wenn sich ein Spiel nicht mit localhost verbindet (gesehen bei Minecraft unter Windows).
+
+**Hinter den Kulissen**
+- Die Datenbank und das Java der gehosteten Minecraft-Server bekommen jetzt mit jedem Update ihre neueste Patch-Version statt einer festen.
+
+## 0.25.1
+**Sicherheit**
+- Die Bridge wird jetzt mit Go 1.27.5 gebaut, das vier bekannte Schwachstellen in Gos Standardbibliothek behebt.
+- Drei Hinweise zu einer Bibliothek im Image des Spielservers (orjson, noch ohne Fix) sind geprüft und akzeptiert: Nur wenige Spiele lesen damit ihre eigenen Daten, nicht der Spielserver.
+
 ## 0.24.22
 **Behoben**
 - Im Panel eines Slots folgt die Zahl in der Überschrift jeder Liste jetzt dem Filter auf den Tabs Checks und Transportierte Items: Sie zeigt, wie viele Einträge der Filter findet, statt der Größe der ganzen Liste.

@@ -2,6 +2,8 @@
 # Shows, for each image the build and the stack take from outside, the digest it is pinned to beside the one its tag
 # points at now. The pins are found where they are written, as `<image>:<tag>@sha256:<digest>`: kotlin.Dockerfile (its
 # syntax line and FROM lines), the compose files and the scripts; there is no second list to keep.
+# Only digest-pinned images are listed: postgres (postgres:18-alpine) and eclipse-temurin (17-jre-alpine) follow
+# their moving labels on purpose (the user, 2026-12-15), so there is no digest of theirs to compare.
 # A tag that has moved is a newer image: raise the digest where it is written, build, run ./scripts/audit.sh and the
 # demo. Run it before each phase's release, beside audit.sh: ./scripts/base-images.sh
 # It ends with 0 when every pin is current, 1 when a tag has moved, 2 when a tag (or anything) couldn't be looked up.

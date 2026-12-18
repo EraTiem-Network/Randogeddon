@@ -18,16 +18,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import net.eratiem.randogeddon.shared.Theme
+import net.eratiem.randogeddon.shared.ThemeMode
 import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.number
 import net.eratiem.randogeddon.webapp.api.WatchRepository
 import net.eratiem.randogeddon.webapp.app.LocalTexts
 import net.eratiem.randogeddon.webapp.app.Platform
+import net.eratiem.randogeddon.webapp.ui.Icon
+import net.eratiem.randogeddon.webapp.ui.IconButton
 import net.eratiem.randogeddon.webapp.ui.PageFrame
 import net.eratiem.randogeddon.webapp.ui.rememberNow
 import net.eratiem.randogeddon.webapp.ui.LocalPalette
 import net.eratiem.randogeddon.webapp.ui.Pill
 import net.eratiem.randogeddon.webapp.ui.RandogeddonTheme
+import net.eratiem.randogeddon.webapp.ui.Select
 import net.eratiem.randogeddon.webapp.ui.Selectable
 import net.eratiem.randogeddon.webapp.ui.Themes
 import net.eratiem.randogeddon.webapp.ui.Txt
@@ -56,12 +61,13 @@ fun WatchApp(token: String) {
   var detailSlot by remember { mutableStateOf<Int?>(null) }
   var detailPerson by remember { mutableStateOf<String?>(null) }
 
-  // No account here: the theme last used in this browser
+  // No account here: the theme last used in this browser, changed here for this browser only
   RandogeddonTheme(Themes.palette) {
     val p = LocalPalette.current
     val t = LocalTexts.current
     PageFrame(16.dp) { _, contentWidth ->
       Headline()
+      Appearance()
       val s = summary
       when {
         gone -> Txt(
@@ -111,5 +117,40 @@ fun WatchApp(token: String) {
         world = summary?.slotChanges(slot),
       )
     }
+  }
+}
+
+/**
+ * The theme and the mode (light, dark, automatic) for whoever watches by the link, at the page's right edge: kept in
+ * this browser ([Themes.apply]: `ap-theme`), so the next visit has them again. No account here to keep them in.
+ */
+@Composable
+private fun Appearance() {
+  val t = LocalTexts.current
+  val acc = t.account
+  Row(
+    Modifier.fillMaxWidth(),
+    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+    verticalAlignment = Alignment.CenterVertically,
+  ) {
+    Select(
+      Theme.entries.map { it to acc.theme(it) },
+      Themes.theme,
+      { theme ->
+        Themes.changedByHand()
+        Themes.apply(theme, Themes.mode)
+      },
+      minHeight = 34.dp, maxLabel = 140.dp,
+    )
+    // As on the top card of the dashboard: light, dark, automatic in turn
+    val modeIcon = when (Themes.mode) {
+      ThemeMode.LIGHT -> Icon.SUN
+      ThemeMode.DARK -> Icon.MOON
+      ThemeMode.AUTO -> Icon.THEME
+    }
+    IconButton(
+      { Themes.apply(Themes.theme, Themes.mode.next) }, modeIcon,
+      label = "${acc.modeLabel}: ${acc.mode(Themes.mode)}",
+    )
   }
 }

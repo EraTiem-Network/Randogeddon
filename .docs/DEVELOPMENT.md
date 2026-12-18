@@ -45,8 +45,8 @@ Gradle 9.8.2 (wrapper), Kotlin 2.4, JDK 25; a Maven mirror as `randogeddon.maven
 
 ```sh
 ./gradlew :shared:jvmTest :server:test :gateway:test :database:test  # unit tests (also in the Docker build)
-#   the web app's pure functions (routes, retry waits, ...) are in shared's package `web` and tested there: a test
-#   inside :webApp would need a browser (its binary doesn't load without one)
+./gradlew :shared-js:jsTest                     # shared as the new web app's JavaScript library (also there)
+#   the web app's pure functions (routes, retry waits, ...) are in shared's package `web` and tested there
 #   the map's layout and lines are among them (web/WorldMap.kt): its test also writes each of its maps as a page to
 #   shared/build/map-preview/*.html, a sketch by the canvas's rules, not the canvas. The pictures in
 #   .docs/map-preview/ are those pages in a browser at the map's size (width and height in the page's <svg>): made
@@ -54,9 +54,8 @@ Gradle 9.8.2 (wrapper), Kotlin 2.4, JDK 25; a Maven mirror as `randogeddon.maven
 python -m unittest discover -s archipelago/tests  # the wrappers' tests (also in the Docker build; Linux)
 ./gradlew :database:integrationTest             # against PostgreSQL (Testcontainers, Linux Docker)
 ./gradlew :server:integrationTest               # the tracker's classes on PostgreSQL, a fake gateway and mailer
-./gradlew :server:run                           # tracker on :8000 (builds the web app first); DB_USER, DB_PASSWORD
+./gradlew :server:run                           # tracker on :8000 (web/build if built); DB_USER, DB_PASSWORD
 AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gateway on :38281
-./gradlew :webApp:wasmJsBrowserDevelopmentRun   # the web app with hot reload, /api proxied to :8000
 ```
 
 - Settings: `server/…/application.yaml` and `gateway/…/application.yaml`, each with the environment variable that
@@ -65,23 +64,25 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   can't scan the classpath; a test checks it).
 - **A changed dependency** (a library, a plugin, Gradle itself) needs `gradle/verification-metadata.xml` made
   again, or the build stops naming what it doesn't know: `./gradlew --write-verification-metadata sha256 <the tasks
-  that resolve it>` (for everything: the unit and integration tests and `:webApp:wasmJsBrowserDistribution`, in
+  that resolve it>` (for everything: the unit and integration tests and `:shared-js:assembleWeb`, in
   WSL and once on Windows for its own downloads; for the image build's exact set, the Dockerfile's
   `verification-metadata` stage with `--build-arg GRADLE_VERIFICATION=sha256 --output type=local,dest=gradle`).
   Review the diff. Gradle itself: `./gradlew wrapper --gradle-version <x> --distribution-type bin
   --gradle-distribution-sha256-sum <sum>`.
 - **A Kotlin update** changes the plugin's npm tooling (webpack and the rest), and the image build stops naming its
-  new hash: build the web app once, copy `~/.kotlin/kotlin-npm-tooling/yarn/<hash>/yarn.lock` to
+  new hash: build `:shared-js:assembleWeb` once, copy `~/.kotlin/kotlin-npm-tooling/yarn/<hash>/yarn.lock` to
   `kotlin-js-store/kotlin-npm-tooling/<hash>/`, review it against the old one and delete the old folder. The
   project has no npm dependencies of its own (`kotlin-js-store/wasm/yarn.lock` is empty); if it gets one, the
   build stops until the changed lock is committed.
 - `./scripts/audit.sh [--images <tracker> <gateway> <minecraft>]` (without: the local build's images): the
-  project's dependencies (Go, the JVM and Kotlin libraries, the gateway's Python) looked up in OSV (osv-scanner,
+  project's dependencies (Go, the JVM and Kotlin libraries, the new web app's npm packages by
+  `web/package-lock.json`, the gateway's Python) looked up in OSV (osv-scanner,
   in Docker, pinned), the bridge's code and Go's standard library by govulncheck (in the bridge's build image),
   and the four images' operating system packages (reported only). Exit 0: nothing in the project's dependencies;
   1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
   (`deploy.sh`); by hand when a dependency changes. `GRADLE_DEPENDENCIES=<file>` where Gradle and Docker are apart.
-- `./scripts/base-images.sh`: each pinned image's digest beside its tag's current one (exit 1: one has moved).
+- `./scripts/base-images.sh`: each pinned image's digest beside its tag's current one (exit 1: one has moved);
+  postgres and eclipse-temurin follow their labels on purpose and aren't listed.
 - **A real tracker pack** (an Administrator's upload, never in the repository): `REAL_PACK=<its zip>
   ./gradlew :gateway:test --tests '*RealPackTest'` reports what the reader takes of it
   (`gateway/build/real-pack-report.txt`); with `REAL_PACK_RUN=<folder>` it also writes the copy PopTracker runs on
@@ -90,6 +91,47 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   `PopTrackerEntryTest`); PopTracker itself only by hand.
 - `./scripts/measure.sh [viewers] [seconds]` (WSL, the demo running): the page's sizes, the images, memory and CPU
   idle and with viewers, answer times, the first screen; `--build` times a build. Results: `MEASUREMENTS.md`.
+
+## The web app
+
+SvelteKit with TypeScript in `web/`, built as static files the tracker serves at `/` (from 0.25.10; built at `/next/`
+beside the old app from 0.25.3, the user's choice of 2026-12-15). Its texts, themes and layout logic come from
+`shared/` as a JavaScript library (`shared-js/`, the npm package `@randogeddon/shared`), which Gradle builds first;
+`web/package.json` takes it from there (`file:` link). The old app (Compose, Kotlin/Wasm) is kept in `webApp/` as an
+archive until it is deleted: nothing builds, tests or ships it.
+
+```sh
+./gradlew :shared-js:assembleWeb   # shared-js/build/web: lib/ (the package), themes.css, fonts/ (anew after shared)
+cd web
+npm ci                             # the packages exactly as package-lock.json has them (Node: package.json's engines)
+npm run dev                        # the dev server with hot reload (its address printed)
+npm run check                      # svelte-check: TypeScript and the components
+npm test                           # unit tests (Vitest)
+npm run test:e2e                   # browser tests (Playwright; once: npx playwright install chromium)
+npm run build                      # web/build: what the tracker serves at /
+```
+
+- `./gradlew :server:run` serves `web/build` at `/` if it is there (`WEB_DIR`, default `web/build`); without it the
+  pages answer 404, the API is as ever. A new build is taken without a restart: the content policy's hash of its
+  start script (below) is read again when `index.html` changes. `/next` and everything below it lead to `/`.
+- **The content policy:** every page gets a strict policy plus the `sha256` hash of each inline `<script>` in the
+  served `index.html` (SvelteKit's start script), which the tracker computes from the file itself (`WebApp.kt`);
+  nothing is written by hand. So no other inline script, no `eval`, no WebAssembly, no `data:` or `blob:` sources
+  (Vite's `assetsInlineLimit` is 0), fonts and icons only as the app's own files. The API's answers get the same
+  policy without hashes.
+- **Caching:** `_app/immutable/` (named after their content) a year; everything else (`index.html`, `sw.js`, the
+  manifest, the icons, the themes' files) is revalidated.
+- **Installed and offline:** `manifest.webmanifest`, `icons/` and the service worker `sw.js` (`web/static/`) are at
+  the addresses the old app had them, so an app installed from the old one takes the new one by itself. The worker
+  keeps only the app's own files (network first, never the API), the current build's and the one before; offline
+  the page opens with the last loaded one.
+- **The themes' fonts** are in `shared-js/fonts/` (with their licences); the app has them at `shared/fonts/`, and
+  the tracker also answers `/fonts/<file>` with them, where Randogeddon Bridge fetches them.
+- **A changed npm dependency:** `npm install <package>@<exact version>` in `web/` (exact versions, no ranges), review
+  the `package-lock.json` diff, commit both; the image build installs only from the lock (`npm ci`) and stops when it
+  doesn't fit `package.json`. `./scripts/audit.sh` looks the lock's packages up.
+- The image builds it in its `node` stage (`kotlin.Dockerfile`): `npm ci`, `check`, `test`, `build`; the browser
+  tests need the running stack and aren't part of it.
 
 ## Native build
 
@@ -116,12 +158,12 @@ Randogeddon's mark (a die falling like a meteor) is kept as SVG in `logo/`: `mar
 units, no ground of its own) and `mark-small.svg` (for 24 px and below: a larger die, a shorter fire);
 `icon-maskable.svg` and `icon-square.svg` put it on the app's near black for the two icons whose platforms fill or
 cut the ground themselves. Made from them, and to be made again when the mark changes: the web app's icons
-(`webApp/src/wasmJsMain/resources/icons/`: `icon.svg` is the small form, `icon-192.png` and `icon-512.png` the bare
-mark, `icon-maskable-512.png`, `apple-touch-icon.png`), `logo/mark-1024.png`, `logo/randogeddon.ico` (the small form
-at 16, 24, 32 and 48 px, the full one at 64 and 256 px, each a PNG picture) with its copy
+(`web/static/icons/`: `icon.svg` is the small form, also `web/static/favicon.svg`; `icon-192.png` and `icon-512.png` the
+bare mark, `icon-maskable-512.png`, `apple-touch-icon.png`), `logo/mark-1024.png`, `logo/randogeddon.ico` (the small
+form at 16, 24, 32 and 48 px, the full one at 64 and 256 px, each a PNG picture) with its copy
 `bridge/winres/randogeddon.ico`, and the bridge page's copies `bridge/ui/mark.svg` and `mark-small.svg`. The web app
-draws the mark itself (`ui/Logo.kt`, the same shapes as Compose paths) and the sign-in form has it inline in
-`index.html`: a change of the mark is made in those two as well. The mark is never recoloured.
+draws the mark itself (`web/src/lib/ui/Logo.svelte`, the same shapes): a change of the mark is made there as well.
+The mark is never recoloured.
 
 The bridge's Windows builds get the icon in the image's stage `bridge`: `go run ./winres winres/randogeddon.ico
 <arch> rsrc_windows_<arch>.syso` writes a resource object into the main package, which Go links into that

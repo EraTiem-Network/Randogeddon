@@ -1,0 +1,6 @@
+{
+  "sessionsPerUser": 1,
+  "gameServers": 8,
+  "idleMinutes": 30,
+  "watchStreams": 0
+}

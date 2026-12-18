@@ -4,8 +4,9 @@ randogeddon:
     port: "$PORT:8000"
     # Title shown in the dashboard
     title: "$TRACKER_TITLE:Randogeddon"
-    # The built web app (webApp's wasmJs distribution)
-    webDir: "$WEB_DIR:webApp/build/dist/wasmJs/productionExecutable"
+    # The web app's build (web/, SvelteKit's static files), served at /; not there: only the API answers (the image:
+    # /app/web)
+    webDir: "$WEB_DIR:web/build"
     # Randogeddon Bridge's builds, offered for download (randogeddon-bridge-<os>-<arch>[.exe] and VERSION)
     bridgeDir: "$BRIDGE_DIR:bridge/build/dist"
     # The tracker's files: each session's event history and, once finished, its archive (sessions/<id>/)
