@@ -3737,3 +3737,21 @@ The user's choice after 0.25.10 went live: "0.25.11 fix, then close" (Phase 25).
   starts at the old app's 425 px again (it was 24 px lower)
 - [x] Tests: Playwright `new-session.test.ts` at 390 px (the field's middle at the label's, to its right, inside the
   page; 139 in all), svelte-check without warnings, 159 unit tests, the build
+
+## Phase 26: Rewrite the Server (in progress)
+
+*Started on 2026-12-18 (the user put it before what Phase 24 left, "because of build times and resources needed to
+build the app"). Its decisions and open points are in [TODO.md](TODO.md).*
+
+### 0.26.1 (built on 2026-12-18)
+The user, 2026-12-18: "webApp can now be dropped", then "delete the old webApp".
+- [x] `webApp/` deleted (86 files), with `shared/`'s `wasmJs` target, the root's Compose plugins, the version
+  catalogue's Compose entries and `kotlinx-browser`, `kotlin-js-store/wasm/`, and 113 of the 500 components in
+  `gradle/verification-metadata.xml` (`androidx.*` 46, `org.jetbrains.androidx.*` 16, `org.jetbrains.compose*` 36,
+  Skiko 2, the Compose compiler and the Wasm standard libraries 5, the kotlinx Wasm builds and `kotlinx-browser` 7,
+  Binaryen 1). Comments and docs name the old app as history; `MEASUREMENTS.md` keeps its numbers as the old app's
+- [ ] Tests: `:shared:jvmTest`, `:shared:jsTest`, `:shared-js` (JVM, JS, `assembleWeb`), `:server:test`,
+  `:gateway:test`; the web app's svelte-check, unit tests and build: still running at the commit (the user wanted it
+  committed before they were done), their result to add
+- [ ] Not tried: whether Gradle still needs `-Xmx3g` and the Kotlin daemon `-Xmx4g` (sized with the Wasm compile);
+  to see with `scripts/measure.sh --build`

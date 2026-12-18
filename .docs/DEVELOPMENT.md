@@ -72,8 +72,8 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
 - **A Kotlin update** changes the plugin's npm tooling (webpack and the rest), and the image build stops naming its
   new hash: build `:shared-js:assembleWeb` once, copy `~/.kotlin/kotlin-npm-tooling/yarn/<hash>/yarn.lock` to
   `kotlin-js-store/kotlin-npm-tooling/<hash>/`, review it against the old one and delete the old folder. The
-  project has no npm dependencies of its own (`kotlin-js-store/wasm/yarn.lock` is empty); if it gets one, the
-  build stops until the changed lock is committed.
+  project has no npm dependencies of its own; if it gets one, the build stops until the changed lock
+  (`kotlin-js-store/yarn.lock`) is committed.
 - `./scripts/audit.sh [--images <tracker> <gateway> <minecraft>]` (without: the local build's images): the
   project's dependencies (Go, the JVM and Kotlin libraries, the new web app's npm packages by
   `web/package-lock.json`, the gateway's Python) looked up in OSV (osv-scanner,
@@ -97,8 +97,7 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
 SvelteKit with TypeScript in `web/`, built as static files the tracker serves at `/` (from 0.25.10; built at `/next/`
 beside the old app from 0.25.3, the user's choice of 2026-12-15). Its texts, themes and layout logic come from
 `shared/` as a JavaScript library (`shared-js/`, the npm package `@randogeddon/shared`), which Gradle builds first;
-`web/package.json` takes it from there (`file:` link). The old app (Compose, Kotlin/Wasm) is kept in `webApp/` as an
-archive until it is deleted: nothing builds, tests or ships it.
+`web/package.json` takes it from there (`file:` link). The old app (Compose, Kotlin/Wasm) is deleted since 0.26.1.
 
 ```sh
 ./gradlew :shared-js:assembleWeb   # shared-js/build/web: lib/ (the package), themes.css, fonts/ (anew after shared)

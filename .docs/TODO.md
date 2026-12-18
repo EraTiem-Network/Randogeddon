@@ -55,11 +55,6 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       shell into live that stays look-only
   - [ ] What becomes of `shared/`: decided later (the user, 2026-12-18). The new web app still takes its texts, API
     models and layouts from it through `shared-js` (#lib/shared.ts), also once `webApp/` is gone
-- [ ] `webApp/` and `:shared`'s `wasmJs` target deleted (the user, 2026-12-18: "webApp can now be dropped"; moved
-  from Phase 27, where it waited until the new app had run on live for a while; live has run it at `/` since 0.25.10,
-  2026-12-17): with them the Wasm and Compose entries in `gradle/libs.versions.toml`, the root `build.gradle.kts`'s
-  Compose plugins, `kotlin-js-store/wasm/` and the Wasm entries in `gradle/verification-metadata.xml`
-
 ## Phase 27: What Phase 24 Left (planned)
 
 *The user, 2026-12-15: the open points of Phase 25 moved here, unchanged ("Let's move all points for 25 open to

@@ -13,10 +13,12 @@ are in Git's history (`.docs/MEASUREMENTS.md` before Phase 22) and the CHANGELOG
 | after a comment only | 63 s |
 | nothing changed | 3 s |
 
-The image build keeps Gradle's task results, the native images and Binaryen's optimisation in its cache mount.
+The image build keeps Gradle's task results, the native images and Binaryen's optimisation (the old app's wasm) in its
+cache mount.
 
-## The page's files
+## The old app's page files (0.18.4)
 
+The old web app's (Compose on Kotlin/Wasm, the dashboard until 0.25.10, deleted since 0.26.1), kept as history.
 Compressed once in the image's build (`.br` and `.gz` beside each); the tracker sends them as they are (about 10 ms of
 its time per page load).
 
@@ -27,8 +29,8 @@ its time per page load).
 | the app's wasm | 4,236 KB | 1,328 KB | 986 KB |
 | **all** (with `index.html`, `page.js`, `theme.js`) | **12,221 KB** | **4,408 KB** | **3,422 KB** |
 
-Browsers take Brotli over HTTPS. The fonts load only when chosen. The first screen (headless Chromium, local, until
-the session's state shows): 1.2–1.7 s, mostly the wasm compiling; on a real connection the 3.4 MB decide it.
+Browsers take Brotli over HTTPS. The fonts loaded only when chosen. The first screen (headless Chromium, local, until
+the session's state showed): 1.2–1.7 s, mostly the wasm compiling; on a real connection the 3.4 MB decided it.
 
 ## Images
 

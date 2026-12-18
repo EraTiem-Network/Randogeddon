@@ -9,6 +9,22 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), which goes into the
 Discord forum's two changelog posts when the live server is updated to it.
 
+## Phase 26: Rewrite the Server
+The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
+performance: the gateway in Python, using Archipelago's own code, the tracker in Elixir.
+
+### 0.26.1: The old web app deleted
+No schema change and no server change. The tracker's image changes (built without the old app's parts).
+
+Removed:
+- The old web app (`webApp/`, Compose Multiplatform on Kotlin/Wasm), the dashboard until 0.25.10 and an archive
+  outside the build since: its folder, `shared/`'s Wasm target, the Compose libraries and plugins in the version
+  catalogue, their 113 entries in the dependency verification (Compose, AndroidX, Skiko, the Wasm builds of the
+  Kotlin libraries, Binaryen) and the Wasm lock in `kotlin-js-store/`. Comments and docs speak of it as history;
+  `MEASUREMENTS.md` keeps its page files' numbers (0.18.4) as the old app's.
+
+Tests: `shared` (JVM and Node), `shared-js`, the tracker and the gateway; the web app's check, unit tests and build.
+
 ## Phase 25: The New Web App
 The web app made new: SvelteKit with TypeScript in place of Compose Multiplatform on a canvas (Kotlin/Wasm), looking
 as Randogeddon looked, its texts, themes and layout logic still from `shared/` (as the JavaScript library
