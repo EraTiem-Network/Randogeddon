@@ -34,7 +34,7 @@ import net.eratiem.randogeddon.shared.web.pathSegment
  * A new session (`#/manage/new`): its ID, the form (the YAMLs or a seed generated elsewhere, who plays which slot,
  * the locks, the options), the request it sends, and the generation as it goes on. Copied in 0.25.9 for the new web
  * app from the old web app's manage/NewSession.kt, SlotRows.kt (WorldRow), GenerationViews.kt, Fields.kt
- * (pickProblem) and app/Platform.kt (PickLimits), which keep their own until the old app goes. The form is a value:
+ * (pickProblem) and app/Platform.kt (PickLimits), deleted with the old app in 0.26.1. The form is a value:
  * each change makes a new one; what it shows is [newSessionView], what it sends [createRequest].
  */
 

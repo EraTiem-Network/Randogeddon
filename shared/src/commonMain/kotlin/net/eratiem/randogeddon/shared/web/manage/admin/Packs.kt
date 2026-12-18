@@ -16,7 +16,7 @@ import net.eratiem.randogeddon.shared.i18n.fileSize
  * The Session-Management panel's Administrator sections, the game icons' and the tracker packs' cards: their requests
  * and bodies, what an upload said, a pack's card (its game and variant as choices, what its maps place, its item grid,
  * its notes, its use) and the settings each choice sends. Copied in 0.25.9 for the new web app from the old web app's
- * manage/AdminGameIcons.kt and AdminTrackerPacks.kt, which keep their own copy until the old app goes. Colours are the
+ * manage/AdminGameIcons.kt and AdminTrackerPacks.kt, deleted with the old app in 0.26.1. Colours are the
  * palette's names.
  */
 

@@ -8,10 +8,10 @@ import net.eratiem.randogeddon.shared.i18n.duration
 import net.eratiem.randogeddon.shared.i18n.number
 
 /*
- * The dashboard's parts as the web apps show them, worked out from a session's summary: moved here from the old web
+ * The dashboard's parts as the web app shows them, worked out from a session's summary: moved here from the old web
  * app's dashboard/ (Overview.kt, Players.kt, Hints.kt, Feed.kt, the dialogs) in 0.25.4 for the new web app, which
- * draws them; the old app keeps its own copy until it goes. Colours by their names in ThemeColors (`ok`, `muted`,
- * `brandStart`), icons by their names in the web apps' icon set (`FLAG`, `SIGNPOST`).
+ * draws them (the old app is deleted since 0.26.1). Colours by their names in ThemeColors (`ok`, `muted`,
+ * `brandStart`), icons by their names in the web app's icon set (`FLAG`, `SIGNPOST`).
  */
 
 /**

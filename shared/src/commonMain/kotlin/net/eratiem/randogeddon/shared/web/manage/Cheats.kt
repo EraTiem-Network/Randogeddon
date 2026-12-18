@@ -21,7 +21,7 @@ import net.eratiem.randogeddon.shared.web.pathSegment
  * with a cheat for several items or locations, since 0.24.19 with "available"), as plain logic: what the form holds
  * and how each choice changes it ([CheatForm]), what it shows ([cheatFormView]), the request it sends and what it says
  * once that went through ([cheatSend]), and the session's cheats so far ([cheatLog]). Copied in 0.25.8 for the new web
- * app; the old app keeps its own copy until it goes. The requests and their bodies are the old app's.
+ * app (the old app is deleted since 0.26.1). The requests and their bodies are the old app's.
  */
 
 /** Which copy an item hint names, and what it names (only the slot, or its location too): kept in this browser. */

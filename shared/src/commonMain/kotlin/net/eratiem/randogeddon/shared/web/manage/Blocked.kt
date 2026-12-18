@@ -20,7 +20,7 @@ import net.eratiem.randogeddon.shared.web.pathSegment
  * (from the session's state), the lookups' requests and their answers (the chain, or a full lookup still worked out),
  * how long a full lookup has run, and the release of the checks kept in the picture (its requests, its question and how
  * it went). The chain's lines and summary are `web/BlockedChecks.kt`'s, its picture `web/BlockedPicture.kt`'s. Copied
- * in 0.25.8 for the new web app; the old app keeps its own copy until it goes.
+ * in 0.25.8 for the new web app (the old app is deleted since 0.26.1).
  */
 
 /**

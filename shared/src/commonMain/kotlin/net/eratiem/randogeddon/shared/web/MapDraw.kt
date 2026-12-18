@@ -9,11 +9,11 @@ import net.eratiem.randogeddon.shared.i18n.DialogTexts
 import net.eratiem.randogeddon.shared.i18n.Texts
 import net.eratiem.randogeddon.shared.i18n.ago
 
-// A slot's maps as the old web app draws them (webApp's dashboard/PackMap.kt, MapViewFrame.kt, WorldMap.kt and
+// A slot's maps as the old web app drew them (its dashboard/PackMap.kt, MapViewFrame.kt, WorldMap.kt and
 // PackItemGrid.kt), what of it isn't drawing: the states' colours and names, the views' names and the line under the
 // frame, what the browser keeps of the maps, when the pack's logic is asked for, where a note goes, how the frame's
-// top strip and the views' tabs fit, and where the pack's item grid goes with the large map. Copied from webApp/ for
-// the new web app (0.25.6), so both draw by the same rules; tested on the JVM.
+// top strip and the views' tabs fit, and where the pack's item grid goes with the large map. Copied from the old
+// app for the new web app (0.25.6), so both drew by the same rules; tested on the JVM.
 
 /** How large the map is shown: in its panel, over the whole window, or with the page in full screen. */
 enum class MapSize { PANEL, WINDOW, FULL_SCREEN }

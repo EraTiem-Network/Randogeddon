@@ -13,8 +13,8 @@ import net.eratiem.randogeddon.shared.web.hash
 /*
  * The players' *Watchers* card on a session's dashboard: who watches the session with them, adding watchers (by name,
  * or a new address: an invitation) and taking them away, and the session's share link. Copied in 0.25.6 for the new
- * web app from the old web app's manage/People.kt (WatchersSection, AddPerson, PersonRow, ShareLinkPart), which keeps
- * its own copy until the old app goes.
+ * web app from the old web app's manage/People.kt (WatchersSection, AddPerson, PersonRow, ShareLinkPart), deleted with
+ * the old app in 0.26.1.
  */
 
 /** The card's line under its title: `…` until the watchers are known, nobody yet, or how many. */
