@@ -3085,7 +3085,8 @@ TODO.md. The look list under Phase 25 in [TODO.md](TODO.md) points at them.*
 from what Phase 24 left, before the user's decision of 2026-12-15 ("Let's move all points for 25 open to 26 and
 start on this change beginning with 0.25.3"): from 0.25.3 on Phase 25 is the new web app. Closed on 2026-12-18 with
 0.25.11 (the user, 2026-12-17: "0.25.11 fix, then close"); the old app's deletion and the releases through Jenkins
-went to Phase 26 in [TODO.md](TODO.md).*
+went to Phase 27 in [TODO.md](TODO.md) (Phase 26 until the user swapped it with the server's rewrite on
+2026-12-18).*
 
 - [x] The new web app in SvelteKit with TypeScript (the user's choice of 2026-12-15), static files the tracker serves,
   normal web page elements instead of Compose Multiplatform's canvas, styled as Randogeddon looked: built page by page

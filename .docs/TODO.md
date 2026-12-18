@@ -19,11 +19,25 @@ phases (1 to 24) are in [DONE.md](DONE.md).
       files: printable ASCII, no spaces, quotes or backslashes. Some games only offer an in-game text field without
       copy and paste.
 
-## Phase 26: What Phase 24 Left (planned)
+## Phase 26: Rewrite the Server (planned)
+
+*The user, 2026-12-18: "Phase 27: Rewrite Server -> Simmilar or better performance than Kotlin Native" (the phase
+that was 27 is 28 now), then "it makes more sense to switch 26 and 27, because of build times and resources needed to
+build the app": first, before what Phase 24 left (Phase 27 now). Done points move to [DONE.md](DONE.md).*
+
+- [ ] **The server rewritten**, with similar or better performance than today's Kotlin native images (GraalVM): to
+  plan with the user first: which parts (the tracker, the gateway, both), in what language and framework, how the
+  performance is measured against today's (`scripts/measure.sh`, `.docs/MEASUREMENTS.md`: memory, CPU, answer
+  times, start), and what becomes of `shared/`'s Kotlin, which the web app takes through `shared-js`. Phase 25's
+  decision "the tracker and the gateway stay Kotlin, as GraalVM native images" (the user's point 2 of 2026-12-15:
+  "If these native images build way easier we keep them for now") held until this phase
+
+## Phase 27: What Phase 24 Left (planned)
 
 *The user, 2026-12-15: the open points of Phase 25 moved here, unchanged ("Let's move all points for 25 open to
 26"). They were gathered in Phase 25 from what Phase 24 left (the user, 2026-12-14: "let's close Phase 24 and start
-with Phase 25"). Done points move to [DONE.md](DONE.md).*
+with Phase 25"). Phase 27 since 2026-12-18 (the user swapped it with the server's rewrite, now Phase 26). Done points
+move to [DONE.md](DONE.md).*
 
 *Phase 25 (the new web app) closed on 2026-12-18 with 0.25.11 (the user's choice of 2026-12-17, "0.25.11 fix, then
 close"); its two open points are the first two here.*
@@ -409,9 +423,10 @@ close"); its two open points are the first two here.*
   dashboard if there is more than one session THEY can at least see"): an Administrator or a user who may see more
   than one session (watching counts) picks the dashboard's session from a dropdown; with only one, nothing changes
 
-## Phase 27: Adjustments for New Sessions (planned)
+## Phase 28: Adjustments for New Sessions (planned)
 
-*The user, 2026-12-17: "TODO: Phase 27 - adjustments for new sessions". Done points move to [DONE.md](DONE.md).*
+*The user, 2026-12-17: "TODO: Phase 27 - adjustments for new sessions"; Phase 28 since 2026-12-18 (the user: "Phase
+27 -> 28"). Done points move to [DONE.md](DONE.md).*
 
 - [ ] **A player's own hints** (the user, 2026-12-17: "Additional Hint system: Player can hint by themselves up
   to 2 items they need --> only the slot never the location (this can do only supporter and up)"): a player asks
