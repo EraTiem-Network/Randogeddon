@@ -26,7 +26,7 @@ BASE=http://localhost:8000
 # By its digest (scripts/base-images.sh finds it here); the Python package is the release of the image's tag
 PLAYWRIGHT="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright/python:v1.49.1-noble@sha256:42e251ec3238672c931be6c3565ff279690ae072c3e22058128d0412494f686627}"
 PLAYWRIGHT_VERSION="${PLAYWRIGHT_VERSION:-$(sed -nE 's/^[^@]*:v([0-9]+(\.[0-9]+)*)-[^@]*(@.*)?$/\1/p' <<<"$PLAYWRIGHT")}"
-: "${PLAYWRIGHT_VERSION:?PLAYWRIGHT_IMAGE's tag names no Playwright release (v<version>-<os>): set PLAYWRIGHT_VERSION}"
+: "${PLAYWRIGHT_VERSION:?the tag of PLAYWRIGHT_IMAGE names no Playwright release (v<version>-<os>): set PLAYWRIGHT_VERSION}"
 [[ -r output/demo/admin.password ]] || { echo "No demo: ./scripts/demo.sh first"; exit 1; }
 curl -sf "$BASE/healthz" >/dev/null || { echo "The tracker isn't up at $BASE: ./scripts/demo.sh first"; exit 1; }
 
