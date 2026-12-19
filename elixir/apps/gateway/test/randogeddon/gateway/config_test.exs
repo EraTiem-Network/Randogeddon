@@ -23,6 +23,7 @@ defmodule Randogeddon.Gateway.ConfigTest do
            }
 
     server = config.game_server
+
     assert {server.ap_root, server.python, server.data_dir, server.custom_worlds} ==
              {"/opt/archipelago", "python", "/data", "/custom_worlds"}
 

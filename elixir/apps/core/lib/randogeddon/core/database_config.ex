@@ -149,13 +149,13 @@ defmodule Randogeddon.Core.DatabaseConfig do
   end
 
   # The database is the user's name when the URL names none, as PostgreSQL's
+  # (a `%` not followed by two hex digits is refused here: this Elixir's `URI.decode/1` keeps it as it is)
   defp database(path, user) do
-    case URI.decode(path) do
-      "" -> {:ok, user}
-      name -> {:ok, name}
+    cond do
+      Regex.match?(~r/%(?![0-9A-Fa-f]{2})/, path) -> {:error, "DB_URL: the database's name isn't readable"}
+      path == "" -> {:ok, user}
+      true -> {:ok, URI.decode(path)}
     end
-  rescue
-    ArgumentError -> {:error, "DB_URL: the database's name isn't readable"}
   end
 
   defp query_params(""), do: {:ok, []}

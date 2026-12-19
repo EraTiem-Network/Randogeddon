@@ -72,8 +72,10 @@ defmodule Randogeddon.Core.Database do
   @doc "A statement's rows, in the transaction `fun` runs in (`Repo.query!/2`)."
   @spec rows(String.t(), list()) :: [list()]
   def rows(statement, params \\ []) do
-    %{rows: rows} = Repo.query!(statement, params)
-    rows || []
+    case Repo.query!(statement, params) do
+      %{rows: nil} -> []
+      %{rows: rows} -> rows
+    end
   end
 
   @doc """
