@@ -22,6 +22,11 @@ web/**/*.md text !eol
 shared-js/**/*.kt text !eol
 shared-js/**/*.kts text !eol
 shared-js/**/*.md text !eol
+# The Elixir server (elixir/) and the API's contract samples (contract/, read by the Elixir and the Kotlin tests):
+# LF, but the Markdown in elixir/, which takes the platform's line ends as everywhere else
+elixir/** text eol=lf
+elixir/**/*.md text !eol
+contract/** text eol=lf
 *.bat text eol=crlf
 *.jar binary
 *.png binary

@@ -284,6 +284,29 @@ COPY archipelago/ archipelago/
 COPY apworlds/ apworlds/
 RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
 
+# The Elixir server's checks (elixir/: the gateway rewritten in Elixir, Phase 26, not in an image yet): only the
+# dependencies mix.lock pins (Hex checks each against its checksum there), compiled with warnings as errors, the
+# format, Credo, Dialyzer and the tests; those against PostgreSQL are left out (they need one: .docs/DEVELOPMENT.md).
+# They read the contract samples (contract/) and the migrations' list. The gateway's image isn't built unless they pass.
+# The PLTs (Dialyzer's analysis of OTP, Elixir and the dependencies, minutes to make) are kept in a build cache
+FROM hexpm/elixir:1.20.5-erlang-29.2-debian-bookworm-20261123@sha256:FILL_DIGEST AS elixir-tests
+ENV MIX_ENV=test LANG=C.UTF-8
+WORKDIR /build
+COPY database/src/main/resources/db/migration/ database/src/main/resources/db/migration/
+COPY contract/ contract/
+COPY elixir/ elixir/
+WORKDIR /build/elixir
+RUN mix local.hex --force && mix local.rebar --force \
+ && mix deps.get --check-locked \
+ && mix deps.compile
+RUN --mount=type=cache,id=randogeddon-elixir-plts,target=/build/elixir/priv/plts \
+    mix compile --warnings-as-errors \
+ && mix format --check-formatted \
+ && mix credo --strict \
+ && mix dialyzer \
+ && mix test --warnings-as-errors --exclude database \
+ && mkdir -p /tests && touch /tests/passed
+
 # PopTracker (https://github.com/black-sliver/PopTracker, GPL-3.0-only), pinned: its Linux release for the packs' own
 # logic (gateway/.../PopTrackers.kt) and its full source beside it, which the GPL asks to be offered with the program
 # (/opt/poptracker/source/). Run as a program of its own, unchanged; nothing of it is linked to the gateway. It asks
@@ -356,8 +379,10 @@ COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py arc
 COPY apworlds/ worlds/
 # Compiled now: Archipelago's user can't write __pycache__ here, so every listing of the games, generation and game
 # server start compiled all of Archipelago again (listing the games: 5 s, compiled 2 s; the image grows by about 40 MB).
-# The Python tests' result is mounted here only so that this image depends on them; nothing of it stays in the image
+# The Python tests' and the Elixir server's results are mounted here only so that this image depends on them; nothing
+# of them stays in the image
 RUN --mount=type=bind,from=python-tests,source=/tests/passed,target=/tmp/python-tests-passed \
+    --mount=type=bind,from=elixir-tests,source=/tests/passed,target=/tmp/elixir-tests-passed \
     python -m compileall -q -j 0 .
 # PopTracker with its source (the stage above) and the SDL libraries it needs; it runs without a screen (SDL's dummy
 # video driver), which its --version here tries
