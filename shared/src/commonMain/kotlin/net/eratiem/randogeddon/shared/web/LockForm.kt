@@ -3,8 +3,8 @@ package net.eratiem.randogeddon.shared.web
 import net.eratiem.randogeddon.shared.KeyRange
 
 /**
- * The new session form's locks, the parts that need a test (a test in `:webApp` needs a browser): the bar of the slots
- * left to chance, and the SyncLocks' numbering.
+ * The new session form's locks, the parts that need a test (the old web app's tests needed a browser): the bar of the
+ * slots left to chance, and the SyncLocks' numbering.
  */
 object LockForm {
   /**

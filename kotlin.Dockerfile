@@ -30,7 +30,7 @@ COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle gradle
 # The npm locks: kotlin-npm-tooling/<hash>/yarn.lock is the lock of the Kotlin plugin's npm tooling (webpack, karma,
 # mocha and their tools, which it installs for the JavaScript builds and tests; <hash> names the tooling of one Kotlin
-# version); yarn.lock and wasm/yarn.lock are the project's own for JavaScript and Wasm (no npm dependencies of its own)
+# version); yarn.lock is the project's own for JavaScript (no npm dependencies of its own)
 COPY kotlin-js-store kotlin-js-store
 COPY shared shared
 # shared's JavaScript library for the web app (the node stage below), with its themes' CSS and fonts (shared-js/fonts)

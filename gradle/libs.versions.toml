@@ -12,14 +12,6 @@ kotlinx-serialization = "1.11.0"
 # Pinned to the version ktor-server-config-yaml is built against (see its POM): newer kaml versions changed
 # YamlMap.get, and Ktor's YAML config then fails at startup with "reified type parameter ... called directly"
 kaml = "0.79.0"
-# https://mvnrepository.com/artifact/org.jetbrains.kotlinx/kotlinx-browser
-kotlinx-browser = "0.5.0"
-
-# https://mvnrepository.com/artifact/org.jetbrains.compose/compose-gradle-plugin
-# Material 3 is not used: its last stable release (1.9.0) is built against Compose 1.9.
-# A beta for now: 1.13 draws at a new pixel density by itself (a browser zoom; CMP-7230), 1.12 only after a reload.
-# To 1.13.0 once it is stable.
-compose-multiplatform = "1.13.0-beta02"
 
 # https://mvnrepository.com/artifact/io.insert-koin/koin-core
 koin-core = "4.2.2"
@@ -78,8 +70,6 @@ ktor-server-login = [
 
 database = ["exposed-core", "exposed-jdbc", "exposed-java-time", "flyway-core", "flyway-database-postgresql", "postgresql", "hikari"]
 
-compose = ["compose-runtime", "compose-foundation", "compose-ui"]
-
 [libraries]
 
 kotlinx-coroutines = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-core", version.ref = "kotlinx-coroutines" }
@@ -87,11 +77,6 @@ kotlinx-coroutines-test = { group = "org.jetbrains.kotlinx", name = "kotlinx-cor
 
 kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinx-serialization" }
 kaml = { group = "com.charleskorn.kaml", name = "kaml", version.ref = "kaml" }
-kotlinx-browser = { group = "org.jetbrains.kotlinx", name = "kotlinx-browser", version.ref = "kotlinx-browser" }
-
-compose-runtime = { group = "org.jetbrains.compose.runtime", name = "runtime", version.ref = "compose-multiplatform" }
-compose-foundation = { group = "org.jetbrains.compose.foundation", name = "foundation", version.ref = "compose-multiplatform" }
-compose-ui = { group = "org.jetbrains.compose.ui", name = "ui", version.ref = "compose-multiplatform" }
 
 koin-core = { group = "io.insert-koin", name = "koin-core", version.ref = "koin-core" }
 koin-ktor = { group = "io.insert-koin", name = "koin-ktor", version.ref = "koin-core" }
@@ -133,8 +118,6 @@ logback-classic = { group = "ch.qos.logback", name = "logback-classic", version.
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
-kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
-compose-multiplatform = { id = "org.jetbrains.compose", version.ref = "compose-multiplatform" }
 
 ktor = { id = "io.ktor.plugin", version.ref = "ktor" }
 koin = { id = "io.insert-koin.compiler.plugin", version.ref = "koin-plugin" }

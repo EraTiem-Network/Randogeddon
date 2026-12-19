@@ -35,7 +35,7 @@ import net.eratiem.randogeddon.shared.web.pathSegment
  * paths and bodies. Copied in 0.25.8 for the new web app from the old web app's manage/ (RunningSession.kt's
  * SessionSummary, Admin.kt's ServerControls and ConsoleSection, People.kt's PeopleSection, AddPerson and PersonPanel,
  * SlotsSection.kt's SlotEditor, SlotRows.kt's PlayerPicker and UserChip, SpoilerRunSection.kt, LogicSection.kt,
- * MinecraftSection.kt, PastSessionsAdmin.kt), which keep their own copy until the old app goes.
+ * MinecraftSection.kt, PastSessionsAdmin.kt), deleted with the old app in 0.26.1.
  */
 
 /** A question asked in place of the buttons before something is done: its words, its yes, red if [danger]. */

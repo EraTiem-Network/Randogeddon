@@ -3,7 +3,7 @@ package net.eratiem.randogeddon.sharedjs
 import net.eratiem.randogeddon.shared.i18n.Language
 
 /*
- * What the browser does for the texts, as the old web app asks its browser (webApp's Platform.wasmJs.kt): the time
+ * What the browser does for the texts, as the old web app asked its browser (its Platform.wasmJs.kt): the time
  * and the date in the language's way. Not exported: TextsJs' `clock` and `date` call them.
  */
 

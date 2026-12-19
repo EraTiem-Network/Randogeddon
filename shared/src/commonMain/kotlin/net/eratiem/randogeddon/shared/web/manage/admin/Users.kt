@@ -24,8 +24,8 @@ import net.eratiem.randogeddon.shared.web.pathSegment
 /*
  * The Session-Management panel's Administrator sections, the users' card: an invitation, the settings for everyone,
  * the accounts as pills, an account's panel with its facts, its own limit, its time-out, suspension and deletion, and
- * the versions' card. Copied in 0.25.9 for the new web app from the old web app's manage/AdminUsers.kt, which keeps its
- * own copy until the old app goes. Colours are the palette's names (`accent`, `ok`, `warn`, `trap`).
+ * the versions' card. Copied in 0.25.9 for the new web app from the old web app's manage/AdminUsers.kt, deleted with
+ * the old app in 0.26.1. Colours are the palette's names (`accent`, `ok`, `warn`, `trap`).
  */
 
 /** The accounts (`GET`), an invitation (`POST`). */

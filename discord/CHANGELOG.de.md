@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.1
+**Entfernt**
+- Der Code der alten Website, die seit 0.25.10 durch die neue ersetzt ist. Für euch ändert sich nichts; der Server baut schneller.
+
 ## 0.25.11
 **Behoben**
 - Auf dem Handy steht das Feld für die ID einer neuen Session wieder neben seiner Beschriftung.

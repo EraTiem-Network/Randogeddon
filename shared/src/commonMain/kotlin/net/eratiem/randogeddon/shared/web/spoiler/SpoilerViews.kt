@@ -11,8 +11,8 @@ import net.eratiem.randogeddon.shared.web.pathSegment
 /*
  * A session's spoiler log page (`#/<id>/spoiler`, `#/manage/<id>/spoiler`): its tabs, its views' requests, the log's
  * search, the playthrough's steps, folding and filters. Copied in 0.25.7 for the new web app from the old web app's
- * dashboard/SpoilerLog.kt, SpoilerView.kt, SpoilerViews.kt and Playthrough.kt, which keep their own copy until the old
- * app goes. Paths are the origin's (`/api/…`).
+ * dashboard/SpoilerLog.kt, SpoilerView.kt, SpoilerViews.kt and Playthrough.kt, deleted with the old app
+ * in 0.26.1. Paths are the origin's (`/api/…`).
  */
 
 /** How many lines of the log are asked for at once. */

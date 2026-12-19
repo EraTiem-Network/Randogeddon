@@ -9,8 +9,8 @@ import net.eratiem.randogeddon.shared.web.PictureMeasures.LINK_CORNER
 // The Blocked check's picture as its frame shows it (the old app's manage/BlockedPictureView.kt, 0.24.14 to 0.24.19):
 // where the picture lies in its frame (the view shown first, kept on the frame when moved or zoomed), and the shape
 // of its lines (level and upright pieces with rounded corners, the room of the words where a box's lines part) as
-// SVG paths. Copied in 0.25.8 for the new web app, which draws it in the page instead of on a canvas; the old app
-// keeps its own copy until it goes. Sizes are dp, which are CSS pixels.
+// SVG paths. Copied in 0.25.8 for the new web app, which draws it in the page instead of on a canvas (the old app is
+// deleted since 0.26.1). Sizes are dp, which are CSS pixels.
 
 /** The frame's measures and how it shows a picture first. */
 object PictureFrame {
