@@ -6,6 +6,8 @@
 /apps/*/_build/
 /apps/*/deps/
 /apps/*/.elixir_ls/
+# ExUnit's tmp_dir (the tests' own folders)
+/apps/*/tmp/
 *.plt
 *.plt.hash
 erl_crash.dump

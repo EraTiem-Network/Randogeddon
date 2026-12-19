@@ -72,8 +72,10 @@ defmodule Randogeddon.Core.Database do
   @doc "A statement's rows, in the transaction `fun` runs in (`Repo.query!/2`)."
   @spec rows(String.t(), list()) :: [list()]
   def rows(statement, params \\ []) do
-    %{rows: rows} = Repo.query!(statement, params)
-    rows || []
+    case Repo.query!(statement, params) do
+      %{rows: nil} -> []
+      %{rows: rows} -> rows
+    end
   end
 
   @doc """
@@ -93,16 +95,18 @@ defmodule Randogeddon.Core.Database do
   @spec await_ready(non_neg_integer()) :: :ok | {:error, String.t()}
   def await_ready(wait_ms) do
     with :ok <- retried_until(wait_ms, "log in", fn -> Repo.query!("SELECT 1") end) do
-      retried_until(wait_ms, "read its tables", fn -> transaction(fn -> Enum.each(@tables, &Repo.query!/1) end) end)
+      retried_until(wait_ms, "read its tables", &read_tables/0)
     end
   end
+
+  defp read_tables, do: transaction(fn -> Enum.each(@tables, &Repo.query!/1) end)
 
   defp attempt(fun, attempt) do
     {:ok, value} = Repo.transact(fn -> {:ok, fun.()} end)
     value
   rescue
     error in [Postgrex.Error, ConnectionError] ->
-      if attempt >= @attempts, do: raise(DatabaseError.from(error)), else: attempt(fun, attempt + 1)
+      if attempt >= @attempts, do: reraise(DatabaseError.from(error), __STACKTRACE__), else: attempt(fun, attempt + 1)
   end
 
   defp retried_until(wait_ms, what, check) do

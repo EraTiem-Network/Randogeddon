@@ -289,14 +289,19 @@ RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
 # format, Credo, Dialyzer and the tests; those against PostgreSQL are left out (they need one: .docs/DEVELOPMENT.md).
 # They read the contract samples (contract/) and the migrations' list. The gateway's image isn't built unless they pass.
 # The PLTs (Dialyzer's analysis of OTP, Elixir and the dependencies, minutes to make) are kept in a build cache
-FROM hexpm/elixir:1.20.5-erlang-29.2-debian-bookworm-20261123@sha256:FILL_DIGEST AS elixir-tests
+# elixir:slim (Docker's own image): the newest Elixir on the newest OTP, by its moving tag alone, without a digest
+# (the user's rule for base images, 2026-12-20)
+FROM elixir:slim AS elixir-tests
 ENV MIX_ENV=test LANG=C.UTF-8
 WORKDIR /build
 COPY database/src/main/resources/db/migration/ database/src/main/resources/db/migration/
 COPY contract/ contract/
 COPY elixir/ elixir/
 WORKDIR /build/elixir
-RUN mix local.hex --force && mix local.rebar --force \
+# The slim image has no CA certificates: Hex fetches over HTTPS
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
+ && mix local.hex --force && mix local.rebar --force \
  && mix deps.get --check-locked \
  && mix deps.compile
 RUN --mount=type=cache,id=randogeddon-elixir-plts,target=/build/elixir/priv/plts \

@@ -13,8 +13,12 @@ defmodule Randogeddon.Core.Repo do
   @spec put_connect_options(keyword()) :: :ok
   def put_connect_options(options) when is_list(options), do: :persistent_term.put(@key, options)
 
-  # The stored connection, under what a start names itself (a second pool of a test, with its own login)
+  # The stored connection over what Ecto gives: Ecto has put its own defaults (a pool of 10) in `config` already, so
+  # they mustn't win. A second pool of a test, with its own login, gives its options as `connect:` instead
   @impl Ecto.Repo
   @spec init(:supervisor | :runtime, keyword()) :: {:ok, keyword()}
-  def init(_context, config), do: {:ok, Keyword.merge(:persistent_term.get(@key, []), config)}
+  def init(_context, config) do
+    {given, config} = Keyword.pop(config, :connect)
+    {:ok, Keyword.merge(config, given || :persistent_term.get(@key, []))}
+  end
 end

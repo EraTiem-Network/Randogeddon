@@ -39,11 +39,12 @@ defmodule Randogeddon.Core.ApiJson do
     end
   end
 
-  @doc "A string the model can't be without."
+  @doc "A string the model can't be without: `null` counts as missing (`explicitNulls = false`)."
   @spec required_string(object(), String.t()) :: {:ok, String.t()} | {:error, String.t()}
   def required_string(object, key) do
     case Map.fetch(object, key) do
       {:ok, value} when is_binary(value) -> {:ok, value}
+      {:ok, nil} -> {:error, "#{key}: missing"}
       {:ok, _value} -> {:error, "#{key}: not a string"}
       :error -> {:error, "#{key}: missing"}
     end
@@ -64,7 +65,7 @@ defmodule Randogeddon.Core.ApiJson do
   def string_map(object, key, default) do
     case Map.fetch(object, key) do
       {:ok, value} when is_map(value) ->
-        if Enum.all?(value, fn {_name, text} -> is_binary(text) end) do
+        if all_strings?(value) do
           {:ok, value}
         else
           {:error, "#{key}: not an object of strings"}
@@ -77,6 +78,8 @@ defmodule Randogeddon.Core.ApiJson do
         {:ok, default}
     end
   end
+
+  defp all_strings?(map), do: Enum.all?(map, fn {_name, text} -> is_binary(text) end)
 
   @doc "A `List<String>`."
   @spec string_list(term(), String.t()) :: {:ok, [String.t()]} | {:error, String.t()}

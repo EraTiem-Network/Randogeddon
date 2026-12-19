@@ -25,12 +25,16 @@ Added:
   `versions`.
 - JSON samples both sides test against (`contract/gateway/`): `shared`'s Kotlin models and the Elixir gateway's, so
   the tracker keeps understanding the gateway it talks to.
-- The image build checks `elixir/` (a stage of its own: formatting, warnings, Credo, Dialyzer, the tests); the audit
-  reads its lock.
+- The image build checks `elixir/` (a stage of its own on `elixir:slim`: formatting, warnings, Credo, Dialyzer, the
+  tests); the audit reads its lock.
 
 Fixed:
 - `scripts/measure.sh` ran no more since 0.25.10: an apostrophe in a message (`PLAYWRIGHT_IMAGE's`) inside
-  `${...:?...}` broke bash 5.2's parsing of the whole script.
+  `${...:?...}` broke bash 5.2's parsing of the whole script; the Playwright image's digest had two characters too
+  many.
+
+Tests: the Elixir checks (formatting, warnings as errors, Credo strict, Dialyzer, the tests: `core` 36 with
+PostgreSQL 18, `gateway` 25) and the image's stage `elixir-tests`; `shared`'s contract and tunnel key tests.
 
 ### 0.26.1: The old web app deleted
 No schema change and no server change. The tracker's image changes (built without the old app's parts).

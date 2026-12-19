@@ -47,7 +47,7 @@ defmodule Randogeddon.Core.TestDatabase do
   def drop(%__MODULE__{} = database) do
     _ =
       admin(fn conn ->
-        _ = Postgrex.query!(conn, ~s(DROP DATABASE IF EXISTS "#{database.name}" WITH (FORCE)), [])
+        _ = Postgrex.query!(conn, "DROP DATABASE IF EXISTS \"#{database.name}\" WITH (FORCE)", [])
         Postgrex.query!(conn, "DROP ROLE IF EXISTS #{database.role}", [])
       end)
 

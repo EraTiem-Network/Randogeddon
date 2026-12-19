@@ -16,13 +16,14 @@ defmodule Randogeddon.Gateway.InternalApi do
   crash report), `:versions` (a function listing the Archipelago releases, newest first).
   """
 
-  use Plug.Router
+  # The options `init/1` got, for the plugs: in `conn.assigns.internal_api` (Plug.Builder's `copy_opts_to_assign`)
+  use Plug.Router, copy_opts_to_assign: :internal_api
   use Plug.ErrorHandler
 
   alias Randogeddon.Core.Models.ApiError
   alias Randogeddon.Core.Models.Versions
 
-  plug :authorize, builder_opts()
+  plug :authorize
   plug :match
   plug :dispatch
 
@@ -60,7 +61,8 @@ defmodule Randogeddon.Gateway.InternalApi do
   @spec handle_errors(Plug.Conn.t(), map()) :: Plug.Conn.t()
   def handle_errors(conn, _error), do: send_resp(conn, conn.status, "")
 
-  defp authorize(conn, options) do
+  defp authorize(conn, _options) do
+    options = conn.assigns.internal_api
     conn = put_private(conn, :internal_api, options)
     header = conn |> get_req_header("authorization") |> List.first()
 

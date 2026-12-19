@@ -25,7 +25,7 @@ defmodule Randogeddon.Gateway.InternalApiTest do
     InternalApi.init(token: fn -> token end, version: fn -> version end, versions: versions)
   end
 
-  defp call(options, method, path, authorization \\ nil) do
+  defp call(options, method, path, authorization) do
     conn = conn(method, path)
     conn = if authorization, do: put_req_header(conn, "authorization", authorization), else: conn
     InternalApi.call(conn, options)

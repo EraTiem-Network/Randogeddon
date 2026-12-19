@@ -77,6 +77,11 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       Elixir** (Phoenix without LiveView, Ecto, a process per session, PubSub for the streams, supervisors). What
       it gives up and needs: static types (more tests and review), a C compiler in the image for Argon2, a remote
       shell into live that stays look-only
+  - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
+    :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
+    `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on
+    (`elixir:slim`); the other lines (GraalVM, Go, Node, Debian, Python, Temurin) and `scripts/base-images.sh`, which
+    keeps their digests, in a version of their own
   - [ ] What becomes of `shared/`: decided later (the user, 2026-12-18). The new web app still takes its texts, API
     models and layouts from it through `shared-js` (#lib/shared.ts), also once `webApp/` is gone
 ## Phase 27: What Phase 24 Left (planned)

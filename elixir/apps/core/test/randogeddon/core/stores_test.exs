@@ -161,6 +161,7 @@ defmodule Randogeddon.Core.StoresTest do
     # Other tests' sessions lie between these two
     assert hd(everything).id == "list-new"
     last = List.last(everything)
+
     assert {last.id, last.seed_name, last.ap_version, last.created_at, last.finished_at} ==
              {"list-old", "seed-list-old", "0.6.2", old, nil}
   end
@@ -283,8 +284,8 @@ defmodule Randogeddon.Core.StoresTest do
     # The URL's own login is left out: DB_USER and DB_PASSWORD count
     config = %DatabaseConfig{url: URI.to_string(url), user: "never_there", password: "x"}
     {:ok, connect} = DatabaseConfig.connect(config)
-    options = Keyword.merge(Database.repo_options(connect, 1), name: nil, queue_target: 200, queue_interval: 1000)
-    {:ok, pool} = Repo.start_link(options)
+    options = Keyword.merge(Database.repo_options(connect, 1), queue_target: 200, queue_interval: 1000)
+    {:ok, pool} = Repo.start_link(name: nil, connect: options)
     Repo.put_dynamic_repo(pool)
 
     try do
