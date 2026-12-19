@@ -3796,4 +3796,6 @@ The user, 2026-12-19: "merged" (#87); 0.26.2's publish stopped in the image buil
 - [x] `kotlin.Dockerfile`: the build stage copies `contract/` (`:shared:jvmTest`'s input `gatewayContract` since
   0.26.2; Gradle: "Input file does not exist"). The checks of 0.26.2 ran the Kotlin tests by Gradle outside the
   image and built only the stage `elixir-tests`; the tag `v0.26.2` stays (a pushed tag isn't moved)
-- [ ] Tests: the release's own build (to run at the publish)
+- [x] Tests: the image's stage `build` from an LF clone of the branch (every Kotlin test, `:shared:jvmTest` with the
+  samples, both native images, the web files): built in 3 min 49 s
+- [ ] Not tried: the whole publish (at the release)
