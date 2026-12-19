@@ -45,6 +45,18 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       and its worlds once and forks a process per session (`os.fork`, `gc.freeze()` first), so the worlds are
       shared in memory and a crash, a freeze or running out of memory stays in its session; the saving against
       today's ~330 MB per session to be measured
+      The gateway's plan (2026-12-19, after a survey of the Kotlin gateway): a coordinator (asyncio, today's gateway
+      user, holding the secrets, the database, the relay on 38281 and the internal API on 8001, and everything shared
+      between sessions) and a zygote per Archipelago release (started fresh as `archipelago` without secrets,
+      Archipelago and its worlds imported once, the forks made from it). Decided by the user: the tools "aiohttp set"
+      (aiohttp, asyncpg, pydantic, uv with hashed locks, pytest, mypy --strict, an environment of its own apart from
+      Archipelago's); "Beside, in steps": built in `gateway-py/` over several versions, each part with its tests
+      (foundation; files and processes; game servers; the relay; generation and seeds; apworlds, icons and packs;
+      logic; PopTracker; Minecraft), live keeping the Kotlin gateway until a last version switches the image after
+      measuring and a test on live. What the zygotes fork (the user, after what a zygote is was explained: "game
+      servers and logic, because all sessions run the logic, when live"): the game servers (one zygote per release)
+      and the logic processes (a second zygote per release, with the generation's `PYTHONHASHSEED=0`); generation,
+      spoiler runs and the helper scripts start as today
     - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
       elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
       "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the
