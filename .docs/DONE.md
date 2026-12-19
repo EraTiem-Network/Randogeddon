@@ -3773,5 +3773,20 @@ closed unmerged: the gateway's main part goes Elixir).
 - [x] `kotlin.Dockerfile`: the stage `elixir-tests`, which the gateway image's build waits for; `.dockerignore`,
   `.gitattributes`, `scripts/audit.sh` (osv-scanner reads `mix.lock`), DEVELOPMENT.md's section
 - [x] `scripts/measure.sh`: the message that broke bash 5.2's parsing reworded; every project script passes `bash -n`
-- [ ] Not tried at the commit (the user wanted it committed before the checks): the Elixir code compiled, formatted,
-  Credo, Dialyzer, the tests, `mix.lock`, the Elixir image's digest (still `FILL_DIGEST`), the Kotlin tests
+- [x] Checked after PR #86 (merged before its checks; the rest in PR #87, a draft until done): a SQL string with
+  `(FORCE)` out of `~s(...)` (it broke the parse), `reraise` with the stacktrace and two functions less nested
+  (Credo), `mix.lock`; the stage on `elixir:slim` by its moving tag alone (the user, 2026-12-20), with CA
+  certificates for Hex; `copy_opts_to_assign` for the deprecated `builder_opts()`; `Database.rows/2`'s spec with nil;
+  a `null` message is missing (`explicitNulls = false`); a broken `%` in the database's name refused (`URI.decode/1`
+  no longer raises); ExUnit's `tmp/` ignored
+- [x] The Repo's pool: Ecto puts its defaults (`pool_size: 10`) into the config before `init/2`, and they won over
+  the stored options; the gateway would have opened 10 connections, its role allows 6. The stored options win now; a
+  test's second pool gives its own login as `connect:`
+- [x] Tests: `mix compile --warnings-as-errors`, `mix format --check-formatted`, `mix credo --strict`, `mix dialyzer`
+  (0 errors), `mix test --warnings-as-errors` (`core` 36 with PostgreSQL 18, no connection refused; `gateway` 25),
+  the stage `elixir-tests` built; `GatewayContractTest` and `TunnelKeysTest` pass
+- [x] `scripts/measure.sh`: the Playwright digest without the two characters too many; the baseline of v0.26.1
+  measured (build 563 s, tracker 131 MiB idle, gateway 834 MiB with two sessions, API medians 1.8 to 5.8 ms, first
+  screen 575 ms) for the rewrite to be compared with
+- [ ] Not tried: the Elixir gateway started as a program against a database (only its parts in the tests);
+  `scripts/audit.sh` with `mix.lock` (at the publish)
