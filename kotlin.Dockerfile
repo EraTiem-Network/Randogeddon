@@ -289,7 +289,9 @@ RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
 # format, Credo, Dialyzer and the tests; those against PostgreSQL are left out (they need one: .docs/DEVELOPMENT.md).
 # They read the contract samples (contract/) and the migrations' list. The gateway's image isn't built unless they pass.
 # The PLTs (Dialyzer's analysis of OTP, Elixir and the dependencies, minutes to make) are kept in a build cache
-FROM hexpm/elixir:1.20.5-erlang-29.2-debian-bookworm-20261123@sha256:FILL_DIGEST AS elixir-tests
+# elixir:slim (Docker's own image): the newest Elixir on the newest OTP, by its moving tag alone, without a digest
+# (the user's rule for base images, 2026-12-20)
+FROM elixir:slim AS elixir-tests
 ENV MIX_ENV=test LANG=C.UTF-8
 WORKDIR /build
 COPY database/src/main/resources/db/migration/ database/src/main/resources/db/migration/
