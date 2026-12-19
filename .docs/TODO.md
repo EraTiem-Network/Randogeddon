@@ -69,6 +69,10 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       again as the Elixir gateway's foundation (the user: "yes, close it and start the Elixir foundation"). The
       steps stay: foundation (0.26.2); files and processes; game servers with the zygotes; the relay; generation
       and seeds; apworlds, icons and packs; logic; PopTracker; Minecraft; the switch
+      **The shared folders (0.26.3)**: Erlang's file API can't open a file without following a symbolic link (no
+      `openat`, no `O_NOFOLLOW`), which the Kotlin gateway's `SharedFolder` does in the folders Archipelago's user
+      writes into. Asked how (acting as that user, a small C helper, check-then-open, a NIF), the user chose "Small C
+      helper" (2026-12-19): a C program run as a Port, with the same system calls as today
     - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
       elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
       "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the
