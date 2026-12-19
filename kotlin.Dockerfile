@@ -300,9 +300,11 @@ COPY database/src/main/resources/db/migration/ database/src/main/resources/db/mi
 COPY contract/ contract/
 COPY elixir/ elixir/
 WORKDIR /build/elixir
-# The slim image has no CA certificates: Hex fetches over HTTPS
+# The slim image has no CA certificates: Hex fetches over HTTPS. gcc and libc6-dev build the shared folders' helper
+# (apps/gateway/c_src, its Mix compiler compile.shared_folder), whose tests run here too
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates && rm -rf /var/lib/apt/lists/* \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev \
+ && rm -rf /var/lib/apt/lists/* \
  && mix local.hex --force && mix local.rebar --force \
  && mix deps.get --check-locked \
  && mix deps.compile

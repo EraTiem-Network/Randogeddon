@@ -13,6 +13,27 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.3: The Elixir gateway's files and processes
+No schema change. No image changes what it runs: the Elixir gateway is still built and tested beside the Kotlin one.
+
+Added:
+- The session folders, which Archipelago's user writes into too, handled through a small C program of the gateway's
+  (`elixir/apps/gateway/c_src/shared_folder.c`, run as a Port): no symbolic link is ever followed (`openat` with
+  `O_NOFOLLOW`, only regular files read, files written new with `O_EXCL` and renamed into place, trees deleted without
+  entering a link, owners and modes set on what was opened), as the Kotlin gateway's `SharedFolder`; large files in
+  pieces of 256 KiB. Erlang's own file functions can't avoid following a link.
+- Archipelago's processes started as its own user (`setpriv`, `prlimit`, `choom`, as `ProcessUser.kt`): without the
+  gateway's secrets in their environment, their input closed unless asked for, their output's lines cut as they are
+  read, and ended with everything they started, also when the part of the gateway that started one ends.
+- The session folders and seed files (`SeedFiles.kt`): the newest seed, the spoiler log, the slots' files (also from a
+  seed zip, read in pieces by a zip reader through the C program: Erlang's own opens the zip by its path and gives an
+  entry whole), the save files kept after a crash.
+- The image's Elixir stage installs a C compiler for it.
+
+Tests: the Elixir checks (formatting, warnings as errors, Credo strict, Dialyzer, the tests: `core` 36 with
+PostgreSQL 18, `gateway` 66, among them links swapped in, FIFOs, a process tree ended, an owner's end leaving no
+orphan) and all three images built as the release builds them.
+
 ### 0.26.2.2: The Elixir stage takes a fix's version
 No schema change. 0.26.2 in images: the release of 0.26.2.1 stopped in the build too, so nothing of 0.26.2 or
 0.26.2.1 was published.

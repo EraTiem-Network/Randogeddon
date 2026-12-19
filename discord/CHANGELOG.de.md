@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.3
+**Hinter den Kulissen**
+- Das neue Gateway lernt, die Dateien der Sessions und die Prozesse von Archipelago so sicher zu behandeln wie das jetzige. Für euch ändert sich noch nichts.
+
 ## 0.26.2.2
 **Hinter den Kulissen**
 - Der Build des neuen Gateways nimmt die Versionsnummer eines Fixes. Für euch ändert sich nichts.
