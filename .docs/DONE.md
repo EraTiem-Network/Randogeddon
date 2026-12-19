@@ -3810,3 +3810,31 @@ The user, 2026-12-19: "merged" (#88); 0.26.2.1's publish stopped in the stage `e
   `elixir-tests` ran anew (Credo no issues, Dialyzer 0 errors, `core` 23 passed and the database's 13 left out,
   `gateway` 26 passed); the Kotlin build in 4 min 44 s. 0.26.2.1's check had built the Kotlin stage alone
 - [ ] Not tried: the whole publish (at the release)
+
+### 0.26.3 (built on 2026-12-19)
+The user, 2026-12-19: "start with 0.26.3" (the step after the foundation: files and processes); asked how to keep
+the shared folders safe without `O_NOFOLLOW` in Erlang: "Small C helper".
+- [x] `c_src/shared_folder.c` (C17, libc only, `-Wall -Wextra -Werror`, hardening flags), a Port with `{:packet, 4}`
+  frames: stat, list, open/read/pread/close, open/write/commit (`O_EXCL`, then `renameat`), mkdir (`mkdirat` level by
+  level), move, delete (a tree, the depth limit, no link entered), give (`fchown`/`fchmod` on what was opened); 128
+  handles at most, a handle of an earlier helper refused. Built by a Mix compiler of the gateway's own into `_build`;
+  skipped with a message where there is no Linux or no compiler. `SharedFolder` (a GenServer owning the Port, a
+  request's 60 s, the helper started again after its end; callers get `{:error, ...}`, never a crash)
+- [x] `ProcessUser`, `Processes` (`KEPT`, the Python variables, `MAX_LOG_LINE`, `WORLDS_HASH_SEED`, the oom scores),
+  `LineReader`: input closed by `sh -c 'exec "$@" </dev/null'`; no `setsid`: Erlang starts every Port program in a
+  session of its own already (`erl_child_setup`), where `setsid` forked and lost the process; a tree ended by its
+  pid, its group and its descendants in `/proc`; a watcher ends the tree when the owner ends (the start time compared
+  first, so a reused pid is never signalled)
+- [x] `SeedFiles`, `SessionDirs`, `SessionFile`, `SeedZip` (stored, deflate, Zip64 through the helper's `pread`; an
+  entry that doesn't inflate to its listed size is refused), `SessionIds` in `core`
+- [x] Found by the checks and fixed: pins in bitstring sizes (Elixir 1.20); the compiler's target from the umbrella
+  (`build_path`, not `app_path`); three specs (Dialyzer); `setsid` forking (exit status 0, no tree, an orphan); the
+  zip reader taking `safeInflate`'s `{:finished, _}` for the stream's end (entries cut after 256 KiB of input)
+- [x] Tests: compile with warnings as errors, format, Credo strict (no issues), Dialyzer (0 errors), `core` 36 with
+  PostgreSQL 18, `gateway` 66 (none left out), in `elixir:slim` with gcc
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.2.2` with
+  this version's files and the release's version (`0.26.3`): all three built; the stage `elixir-tests` with gcc
+  (Credo no issues, Dialyzer 0 errors, `core` 23 and the database's 13 left out, `gateway` 66). A first try was
+  stopped while Windows was low on memory (the tracker's native compile, 6 GB)
+- [ ] Not ported yet: the link test of `room_info.py` (needs the launcher, a later step), `endAfter`, the `killed()`
+  part of `eachLine`, `processTempDir`; nothing starts `SharedFolder` in the application yet

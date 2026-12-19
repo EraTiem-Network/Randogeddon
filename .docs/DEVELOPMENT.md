@@ -97,16 +97,20 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
 The server rewritten in Elixir (Phase 26, `TODO.md`): first the gateway, built beside the Kotlin gateway (`gateway/`)
 over several versions with the same API and database; live keeps the Kotlin gateway until a last version switches the
 image. Then the tracker, as a second app of the same project. Python stays only where Archipelago's own code is needed
-(later the zygotes, and the scripts in `archipelago/`). Elixir 1.20 on Erlang/OTP 29 (the image `hexpm/elixir`,
-Debian bookworm), a Mix umbrella in `elixir/`:
+(later the zygotes, and the scripts in `archipelago/`). Elixir 1.20 on Erlang/OTP 29 (the image `elixir:slim` by its
+moving tag, Debian trixie), a Mix umbrella in `elixir/`:
 
 - `apps/core`: what the gateway and the tracker share: numbers and addresses read as the Kotlin code reads them, the
   database (`Repo`, the stores the gateway uses, each mirroring its Kotlin store in `database/`), the JSON rules of
   shared's `ApiJson` and the models, the settings' cache (`Cached.kt`)
 - `apps/gateway`: the gateway: its settings (every one of `gateway/.../application.yaml`, the same environment
   variables and checks), its start (waits up to 2 minutes for the database, as the Kotlin gateway), the internal API
-  (Bandit and Plug, `INTERNAL_PORT`, `/internal`). Not in any image or compose file yet; a release `gateway` is set up
-  (`mix release gateway`)
+  (Bandit and Plug, `INTERNAL_PORT`, `/internal`), Archipelago's processes as its own user and the session folders.
+  Not in any image or compose file yet; a release `gateway` is set up (`mix release gateway`)
+- **The shared folders' helper** (`apps/gateway/c_src/shared_folder.c`): the session folders are written by
+  Archipelago's user too, so the gateway never follows a link there, which Erlang's file functions can't promise; a
+  small C program run as a Port does it (`SharedFolder`). `mix compile` builds it with `cc` (or `CC`) on Linux; on
+  Windows or without a compiler it is left out with a message, and its tests (tags `linux`, `shared_folder`) with it
 - No Ecto migrations: the tracker's Flyway migrations own the schema. The gateway's pool has 3 connections, its role
   allows 6 (`GatewayRole.kt`). Unlike the Kotlin gateway it doesn't drop the sessions' open counts at its start while
   the Kotlin gateway runs on the same database
@@ -132,7 +136,8 @@ TEST_DATABASE_URL=postgresql://postgres:<password>@localhost:5432/postgres mix t
   sends or takes gets its sample, and its place in both tests.
 - **A changed dependency**: `mix deps.update <name>` changes `elixir/mix.lock`; review its diff (Hex checks every
   package against its checksum there). `./scripts/audit.sh` looks the lock up in OSV.
-- The project's version is in `elixir/VERSION` as well (the image will set `RANDOGEDDON_VERSION`).
+- The project's version is in `elixir/VERSION` as well (the image will set `RANDOGEDDON_VERSION`); Mix gets it in
+  SemVer (a fourth part as build metadata: `0.26.2.1` is `0.26.2+1`).
 
 ## The web app
 
