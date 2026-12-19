@@ -3750,8 +3750,8 @@ The user, 2026-12-18: "webApp can now be dropped", then "delete the old webApp".
   `gradle/verification-metadata.xml` (`androidx.*` 46, `org.jetbrains.androidx.*` 16, `org.jetbrains.compose*` 36,
   Skiko 2, the Compose compiler and the Wasm standard libraries 5, the kotlinx Wasm builds and `kotlinx-browser` 7,
   Binaryen 1). Comments and docs name the old app as history; `MEASUREMENTS.md` keeps its numbers as the old app's
-- [ ] Tests: `:shared:jvmTest`, `:shared:jsTest`, `:shared-js` (JVM, JS, `assembleWeb`), `:server:test`,
-  `:gateway:test`; the web app's svelte-check, unit tests and build: still running at the commit (the user wanted it
-  committed before they were done), their result to add
+- [x] Tests: `:shared:jvmTest`, `:shared:jsTest`, `:shared-js` (JVM, JS, `assembleWeb`), `:server:test`,
+  `:gateway:test` without a failure (Gradle sees the five modules, no `:webApp`); the web app's svelte-check without
+  warnings, 159 unit tests, the build
 - [ ] Not tried: whether Gradle still needs `-Xmx3g` and the Kotlin daemon `-Xmx4g` (sized with the Wasm compile);
   to see with `scripts/measure.sh --build`
