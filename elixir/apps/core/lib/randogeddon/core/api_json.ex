@@ -64,7 +64,7 @@ defmodule Randogeddon.Core.ApiJson do
   def string_map(object, key, default) do
     case Map.fetch(object, key) do
       {:ok, value} when is_map(value) ->
-        if Enum.all?(value, fn {_name, text} -> is_binary(text) end) do
+        if all_strings?(value) do
           {:ok, value}
         else
           {:error, "#{key}: not an object of strings"}
@@ -77,6 +77,8 @@ defmodule Randogeddon.Core.ApiJson do
         {:ok, default}
     end
   end
+
+  defp all_strings?(map), do: Enum.all?(map, fn {_name, text} -> is_binary(text) end)
 
   @doc "A `List<String>`."
   @spec string_list(term(), String.t()) :: {:ok, [String.t()]} | {:error, String.t()}
