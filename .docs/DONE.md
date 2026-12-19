@@ -3799,3 +3799,14 @@ The user, 2026-12-19: "merged" (#87); 0.26.2's publish stopped in the image buil
 - [x] Tests: the image's stage `build` from an LF clone of the branch (every Kotlin test, `:shared:jvmTest` with the
   samples, both native images, the web files): built in 3 min 49 s
 - [ ] Not tried: the whole publish (at the release)
+
+### 0.26.2.2 (built on 2026-12-19)
+The user, 2026-12-19: "merged" (#88); 0.26.2.1's publish stopped in the stage `elixir-tests`: Mix: "Expected
+:version to be a valid Version, got: "0.26.2.1"". Nothing was published; the tags `v0.26.2` and `v0.26.2.1` stay.
+- [x] `elixir/mix.exs` and the apps' own: `VERSION` in SemVer for Mix, a fourth part as build metadata (`0.26.2+1`,
+  with `-SNAPSHOT` before it); `Randogeddon.Gateway.version/0` gives `VERSION` as it is written; tests for both
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.2.1` with
+  this change and the release's version (`0.26.2.2`), as `deploy.sh` builds them: all three built; the stage
+  `elixir-tests` ran anew (Credo no issues, Dialyzer 0 errors, `core` 23 passed and the database's 13 left out,
+  `gateway` 26 passed); the Kotlin build in 4 min 44 s. 0.26.2.1's check had built the Kotlin stage alone
+- [ ] Not tried: the whole publish (at the release)

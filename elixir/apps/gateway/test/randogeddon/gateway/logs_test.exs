@@ -18,7 +18,17 @@ defmodule Randogeddon.Gateway.LogsTest do
     assert line(:critical, []) =~ " ERROR "
   end
 
-  test "the version is RANDOGEDDON_VERSION's, else the application's" do
+  test "the version is RANDOGEDDON_VERSION's, else elixir/VERSION as it is written (a fourth part too)" do
+    written = "../../../../../VERSION" |> Path.expand(__DIR__) |> File.read!() |> String.trim()
+
+    if System.get_env("RANDOGEDDON_VERSION", "") == "" do
+      assert Randogeddon.Gateway.version() == written
+    end
+
     assert Randogeddon.Gateway.version() =~ ~r/\A\d+\.\d+\.\d+/
+  end
+
+  test "Mix's version is VERSION in SemVer: a fourth part as build metadata" do
+    assert {:ok, _version} = :gateway |> Application.spec(:vsn) |> to_string() |> Version.parse()
   end
 end
