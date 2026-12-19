@@ -40,6 +40,8 @@ COPY web/e2e/fixtures web/e2e/fixtures
 COPY database database
 COPY server server
 COPY gateway gateway
+# :shared's tests check the Kotlin models against the samples the Elixir gateway is tested with too
+COPY contract contract
 # :shared's tests check the fingerprint the web app shows against it
 COPY bridge/signing-key.pub bridge/signing-key.pub
 # CPU level of the native code: x86-64-v3 runs on the i7-8700 (and every AVX2 CPU); `native` only when building on it
