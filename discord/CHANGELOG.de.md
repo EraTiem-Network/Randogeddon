@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.2.2
+**Hinter den Kulissen**
+- Der Build des neuen Gateways nimmt die Versionsnummer eines Fixes. Für euch ändert sich nichts.
+
 ## 0.26.2.1
 **Hinter den Kulissen**
 - Die Images des Servers bauen wieder mit den Testbeispielen des neuen Gateways. Für euch ändert sich nichts.

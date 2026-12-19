@@ -13,6 +13,18 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.2.2: The Elixir stage takes a fix's version
+No schema change. 0.26.2 in images: the release of 0.26.2.1 stopped in the build too, so nothing of 0.26.2 or
+0.26.2.1 was published.
+
+Fixed:
+- The Elixir gateway's build takes a version with a fourth part (a fix of a release, as 0.26.2.1): Mix takes SemVer
+  only and stopped at `0.26.2.1`; it gets the fourth part as build metadata (`0.26.2+1`), and the gateway still gives
+  `elixir/VERSION` as it is written.
+
+Tests: the Elixir checks and all three images built as the release builds them (`docker compose build`, from a clean
+copy with the release's version).
+
 ### 0.26.2.1: The images build again
 No schema change. 0.26.2 in images: its release stopped in the build, so nothing of 0.26.2 was published.
 
