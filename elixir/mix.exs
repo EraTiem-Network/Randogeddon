@@ -2,8 +2,14 @@ defmodule Randogeddon.Umbrella.MixProject do
   @moduledoc false
   use Mix.Project
 
-  # The project's version, for every app here (VERSION; the root build.gradle.kts has the same)
-  @version "VERSION" |> Path.expand(__DIR__) |> File.read!() |> String.trim()
+  # The project's version, for every app here (VERSION; the root build.gradle.kts has the same). Mix takes SemVer only:
+  # a fourth part (a fix of a release, 0.26.2.1) goes into its build metadata (0.26.2+1); Randogeddon.Gateway.version/0
+  # gives VERSION as it is written
+  @version "VERSION"
+           |> Path.expand(__DIR__)
+           |> File.read!()
+           |> String.trim()
+           |> String.replace(~r/^(\d+\.\d+\.\d+)\.(\d+)(-[^+]*)?$/, "\\1\\3+\\2")
 
   def project do
     [

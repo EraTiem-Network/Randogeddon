@@ -6,14 +6,19 @@ defmodule Randogeddon.Gateway do
   API's frame (`Randogeddon.Gateway.InternalApi`).
   """
 
+  # elixir/VERSION as it is written (Mix's own version is its SemVer form: elixir/mix.exs)
+  @version_file Path.expand("../../../../VERSION", __DIR__)
+  @external_resource @version_file
+  @version @version_file |> File.read!() |> String.trim()
+
   @doc """
   This build's version (the panel shows it), as the Kotlin gateway's `RandogeddonVersion.VERSION`: the image that runs
-  it sets `RANDOGEDDON_VERSION`; without it (a checkout, the tests) the application's own (elixir/VERSION).
+  it sets `RANDOGEDDON_VERSION`; without it (a checkout, the tests) elixir/VERSION as it is written.
   """
   @spec version() :: String.t()
   def version do
     case "RANDOGEDDON_VERSION" |> System.get_env("") |> String.trim() do
-      "" -> :gateway |> Application.spec(:vsn) |> to_string()
+      "" -> @version
       version -> version
     end
   end

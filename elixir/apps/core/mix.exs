@@ -2,7 +2,12 @@ defmodule Randogeddon.Core.MixProject do
   @moduledoc false
   use Mix.Project
 
-  @version "../../VERSION" |> Path.expand(__DIR__) |> File.read!() |> String.trim()
+  # VERSION in SemVer for Mix (elixir/mix.exs): a fourth part as build metadata
+  @version "../../VERSION"
+           |> Path.expand(__DIR__)
+           |> File.read!()
+           |> String.trim()
+           |> String.replace(~r/^(\d+\.\d+\.\d+)\.(\d+)(-[^+]*)?$/, "\\1\\3+\\2")
 
   def project do
     [
