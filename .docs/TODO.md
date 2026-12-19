@@ -57,6 +57,18 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       servers and logic, because all sessions run the logic, when live"): the game servers (one zygote per release)
       and the logic processes (a second zygote per release, with the generation's `PYTHONHASHSEED=0`); generation,
       spoiler runs and the helper scripts start as today
+      **Changed on 2026-12-19** (the user, asked why the gateway was being rewritten in Python: "Python wrapper, rest
+      Elixir", "the wrapper was in my thinking ... meant for accessing internal functions in archipelago ... Only
+      when and if needed, but we can have a prepared wrapper if not already needed"): the gateway's main part (the
+      coordinator: the relay on 38281, the internal API, the database, supervising the zygotes and processes,
+      generation, packs, PopTracker, Minecraft) in **Elixir**, like the tracker; Python only where Archipelago's own
+      code is needed: the zygotes (game servers, logic) and the existing scripts (`serve.py`, `logic_run.py`,
+      generation, `list_games.py`, `pack_sprites.py`), a new entry point only when the gateway needs more of
+      Archipelago's internals. The Python foundation (PR #85, closed unmerged; branch
+      `phase/twentysix-0.26.2-python` kept for reference) is dropped but for its contract samples; 0.26.2 starts
+      again as the Elixir gateway's foundation (the user: "yes, close it and start the Elixir foundation"). The
+      steps stay: foundation (0.26.2); files and processes; game servers with the zygotes; the relay; generation
+      and seeds; apworlds, icons and packs; logic; PopTracker; Minecraft; the switch
     - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
       elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
       "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the
