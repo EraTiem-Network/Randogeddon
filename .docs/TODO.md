@@ -73,6 +73,10 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       `openat`, no `O_NOFOLLOW`), which the Kotlin gateway's `SharedFolder` does in the folders Archipelago's user
       writes into. Asked how (acting as that user, a small C helper, check-then-open, a NIF), the user chose "Small C
       helper" (2026-12-19): a C program run as a Port, with the same system calls as today
+      **Before the switch (found in 0.26.4)**: a zygote's game servers outlive a zygote that ends (on purpose: one
+      crash doesn't end every session), so an orphan's parent becomes PID 1; the Elixir gateway's image needs an init
+      that reaps them (tini, or the gateway as a subreaper), or they stay as zombies. And the image copies
+      `archipelago/zygote.py` beside `serve.py`
     - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
       elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
       "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the
@@ -475,6 +479,8 @@ Phase 26 (the user, 2026-12-18).*
 - [ ] **A session dropdown on the dashboard** (the user, 2026-12-17: "Admins/Users should have a dropdown on
   dashboard if there is more than one session THEY can at least see"): an Administrator or a user who may see more
   than one session (watching counts) picks the dashboard's session from a dropdown; with only one, nothing changes
+- [ ] **A date line in the live feed** (the user, 2026-12-19: "Live feed seperator line for date"): where the date
+  changes between two events, the feed shows a separator line with the new day's date
 
 ## Phase 28: Adjustments for New Sessions (planned)
 
