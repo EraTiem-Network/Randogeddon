@@ -13,6 +13,16 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.2.1: The images build again
+No schema change. 0.26.2 in images: its release stopped in the build, so nothing of 0.26.2 was published.
+
+Fixed:
+- The images' build copies `contract/` for `shared`'s tests: `:shared:jvmTest` reads the contract samples since
+  0.26.2, and Gradle stopped at the missing folder. The checks before 0.26.2's release ran the Kotlin tests outside
+  the image and built only its Elixir stage.
+
+Tests: the release's own build (every Kotlin test, the native images, the Elixir stage).
+
 ### 0.26.2: The Elixir gateway's foundation
 No schema change. No image changes what it runs: the new gateway is built and tested beside the Kotlin one, which
 live keeps until a later version switches to it.
