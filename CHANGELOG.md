@@ -11,7 +11,26 @@ Discord forum's two changelog posts when the live server is updated to it.
 
 ## Phase 26: Rewrite the Server
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
-performance: the gateway in Python, using Archipelago's own code, the tracker in Elixir.
+performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
+
+### 0.26.2: The Elixir gateway's foundation
+No schema change. No image changes what it runs: the new gateway is built and tested beside the Kotlin one, which
+live keeps until a later version switches to it.
+
+Added:
+- `elixir/`, the server in Elixir (one project, the apps `core` and `gateway`; the tracker joins later): its
+  configuration from the Kotlin gateway's environment variables and defaults (`DB_URL` in its JDBC form too; the
+  secrets never in a log), the database with every store the gateway uses (connected as the gateway's own role, with
+  the Kotlin gateway's waits and retries), the internal API's frame with its token check and the routes `version` and
+  `versions`.
+- JSON samples both sides test against (`contract/gateway/`): `shared`'s Kotlin models and the Elixir gateway's, so
+  the tracker keeps understanding the gateway it talks to.
+- The image build checks `elixir/` (a stage of its own: formatting, warnings, Credo, Dialyzer, the tests); the audit
+  reads its lock.
+
+Fixed:
+- `scripts/measure.sh` ran no more since 0.25.10: an apostrophe in a message (`PLAYWRIGHT_IMAGE's`) inside
+  `${...:?...}` broke bash 5.2's parsing of the whole script.
 
 ### 0.26.1: The old web app deleted
 No schema change and no server change. The tracker's image changes (built without the old app's parts).

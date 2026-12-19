@@ -3755,3 +3755,23 @@ The user, 2026-12-18: "webApp can now be dropped", then "delete the old webApp".
   warnings, 159 unit tests, the build
 - [ ] Not tried: whether Gradle still needs `-Xmx3g` and the Kotlin daemon `-Xmx4g` (sized with the Wasm compile);
   to see with `scripts/measure.sh --build`
+
+### 0.26.2 (built on 2026-12-19)
+The user, 2026-12-19: "yes, close it and start the Elixir foundation" (after the Python foundation, PR #85, was
+closed unmerged: the gateway's main part goes Elixir).
+- [x] `elixir/` (an umbrella: `core`, `gateway`; Elixir 1.20.5 on OTP 29.2; Bandit, Plug, Ecto SQL, Postgrex, the
+  built-in `JSON`; Credo strict, Dialyzer, specs on public functions): the configuration (`application.yaml`'s
+  variables, `DB_URL` as JDBC or `postgresql://`), the database (a pool of 3, the wait of 2 minutes in a starter
+  process, three tries per transaction, every store the Kotlin gateway uses in plain SQL, the tunnel key's HMAC), the
+  30 s settings cache, the internal API (the token in constant time before every path of the internal port, `version`,
+  `versions`), the `ApiJson` rules, stdout logs as logback's; the version from `elixir/VERSION`
+- [x] Differences from the Kotlin gateway, on purpose: a wrong token answers 401 on every path of the internal port;
+  `MINECRAFT_TOKEN` equal to `INTERNAL_TOKEN` is ignored with a warning; the open counts are not dropped at start while
+  the Kotlin gateway runs live on the same database
+- [x] The contract samples moved to `contract/gateway/` (LF), read by `GatewayContractTest.kt` and the Elixir tests;
+  `TunnelKeysTest.kt` got the HMAC's two vectors
+- [x] `kotlin.Dockerfile`: the stage `elixir-tests`, which the gateway image's build waits for; `.dockerignore`,
+  `.gitattributes`, `scripts/audit.sh` (osv-scanner reads `mix.lock`), DEVELOPMENT.md's section
+- [x] `scripts/measure.sh`: the message that broke bash 5.2's parsing reworded; every project script passes `bash -n`
+- [ ] Not tried at the commit (the user wanted it committed before the checks): the Elixir code compiled, formatted,
+  Credo, Dialyzer, the tests, `mix.lock`, the Elixir image's digest (still `FILL_DIGEST`), the Kotlin tests
