@@ -13,6 +13,27 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.4: Game servers forked from a zygote
+No schema change. No image changes what it runs: the Elixir gateway is still built and tested beside the Kotlin one;
+the Kotlin gateway still starts `serve.py` as before.
+
+Added:
+- `archipelago/zygote.py`: one process per Archipelago release, started as Archipelago's user without secrets, that
+  loads MultiServer and the worlds once, freezes them (`gc.freeze()`) and forks each game server from that, instead of
+  each start loading them anew. A fork gets a session of its own, its out-of-memory score, exactly the environment the
+  gateway gives, and its own connection to the gateway (a Unix socket that only Archipelago's user and the gateway can
+  reach, the peer's pid checked): a zygote that crashes leaves its game servers running, and is started again.
+- The Elixir gateway's game server per session (`GameServer.kt`): started only when idle, stopped, put to sleep and
+  started again, the console (a room or server password and the item cheat refused, as before), its last 10 000 log
+  lines with the room password masked, a save that can't be read kept and not started over, a crash started again
+  after the same waits.
+- `serve.py` can be run by the zygote as well as on its own (the hint switches read at each run).
+- The image's Elixir stage installs Python for the zygote's tests.
+
+Tests: the Python tests (151, the zygote's among them: its forks, their environment, a killed zygote leaving its
+child running) and the Elixir checks (`core` 36 with PostgreSQL 18, `gateway` 101: the game server with stand-ins,
+the zygote with the real `zygote.py`), and all three images built as the release builds them.
+
 ### 0.26.3: The Elixir gateway's files and processes
 No schema change. No image changes what it runs: the Elixir gateway is still built and tested beside the Kotlin one.
 
