@@ -1,0 +1,8 @@
+{
+  "message": "No session brave-otter",
+  "code": "NO_SESSION",
+  "args": {
+    "id": "brave-otter"
+  },
+  "detail": "MultiServer said: gone"
+}

@@ -1,0 +1,59 @@
+defmodule Randogeddon.Core.Stores.AppSettings do
+  @moduledoc """
+  What Administrators set for everyone, by key: only read here (AppSettingsStore.kt, `get`, `gameServers` and
+  `idleMinutes`).
+  """
+
+  alias Randogeddon.Core.Database
+  alias Randogeddon.Core.Parsing
+
+  # The keys of the settings the gateway reads, their defaults and their highest values (AppSettingsStore.kt)
+  @game_servers "game_servers"
+  @default_game_servers 8
+  @max_game_servers 100
+  @idle_minutes "idle_minutes"
+  @default_idle_minutes 30
+  @max_idle_minutes 24 * 60
+
+  @doc "The key of how many game servers may run at once."
+  @spec game_servers_key() :: String.t()
+  def game_servers_key, do: @game_servers
+
+  @doc "The key of how many minutes a game server runs without a player before it sleeps."
+  @spec idle_minutes_key() :: String.t()
+  def idle_minutes_key, do: @idle_minutes
+
+  @doc "How many game servers may run at once without a setting (DEFAULT_GAME_SERVERS)."
+  @spec default_game_servers() :: pos_integer()
+  def default_game_servers, do: @default_game_servers
+
+  @doc "When a game server sleeps without a setting (DEFAULT_IDLE_MINUTES)."
+  @spec default_idle_minutes() :: pos_integer()
+  def default_idle_minutes, do: @default_idle_minutes
+
+  @doc "The value of `key`; `nil` if it isn't set."
+  @spec get(String.t()) :: String.t() | nil
+  def get(key) do
+    Database.transaction(fn ->
+      case Database.rows("SELECT value FROM app_settings WHERE key = $1", [key]) do
+        [[value]] -> value
+        [] -> nil
+      end
+    end)
+  end
+
+  @doc "How many game servers may run at once, of every session; 0: no limit. Out of range or no number: the default."
+  @spec game_servers() :: non_neg_integer()
+  def game_servers, do: in_range(get(@game_servers), @max_game_servers, @default_game_servers)
+
+  @doc "How many minutes a game server runs without a player before it sleeps; 0: never. Else as `game_servers/0`."
+  @spec idle_minutes() :: non_neg_integer()
+  def idle_minutes, do: in_range(get(@idle_minutes), @max_idle_minutes, @default_idle_minutes)
+
+  defp in_range(value, highest, default) do
+    case Parsing.int_or_nil(value) do
+      number when is_integer(number) and number >= 0 and number <= highest -> number
+      _ -> default
+    end
+  end
+end

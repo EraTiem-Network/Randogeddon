@@ -1,0 +1,12 @@
+# What Mix, the language server and Dialyzer make here
+/_build/
+/deps/
+/.elixir_ls/
+/priv/plts/
+/apps/*/_build/
+/apps/*/deps/
+/apps/*/.elixir_ls/
+*.plt
+*.plt.hash
+erl_crash.dump
+*.ez

@@ -76,10 +76,10 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   (`kotlin-js-store/yarn.lock`) is committed.
 - `./scripts/audit.sh [--images <tracker> <gateway> <minecraft>]` (without: the local build's images): the
   project's dependencies (Go, the JVM and Kotlin libraries, the new web app's npm packages by
-  `web/package-lock.json`, the gateway's Python) looked up in OSV (osv-scanner,
-  in Docker, pinned), the bridge's code and Go's standard library by govulncheck (in the bridge's build image),
-  and the four images' operating system packages (reported only). Exit 0: nothing in the project's dependencies;
-  1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
+  `web/package-lock.json`, the Elixir server's Hex packages by `elixir/mix.lock`, the gateway's Python) looked up in
+  OSV (osv-scanner, in Docker, pinned), the bridge's code and Go's standard library by govulncheck (in the bridge's
+  build image), and the four images' operating system packages (reported only). Exit 0: nothing in the project's
+  dependencies; 1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
   (`deploy.sh`); by hand when a dependency changes. `GRADLE_DEPENDENCIES=<file>` where Gradle and Docker are apart.
 - `./scripts/base-images.sh`: each pinned image's digest beside its tag's current one (exit 1: one has moved);
   postgres and eclipse-temurin follow their labels on purpose and aren't listed.
@@ -91,6 +91,48 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
   `PopTrackerEntryTest`); PopTracker itself only by hand.
 - `./scripts/measure.sh [viewers] [seconds]` (WSL, the demo running): the page's sizes, the images, memory and CPU
   idle and with viewers, answer times, the first screen; `--build` times a build. Results: `MEASUREMENTS.md`.
+
+## The Elixir server (elixir/)
+
+The server rewritten in Elixir (Phase 26, `TODO.md`): first the gateway, built beside the Kotlin gateway (`gateway/`)
+over several versions with the same API and database; live keeps the Kotlin gateway until a last version switches the
+image. Then the tracker, as a second app of the same project. Python stays only where Archipelago's own code is needed
+(later the zygotes, and the scripts in `archipelago/`). Elixir 1.20 on Erlang/OTP 29 (the image `hexpm/elixir`,
+Debian bookworm), a Mix umbrella in `elixir/`:
+
+- `apps/core`: what the gateway and the tracker share: numbers and addresses read as the Kotlin code reads them, the
+  database (`Repo`, the stores the gateway uses, each mirroring its Kotlin store in `database/`), the JSON rules of
+  shared's `ApiJson` and the models, the settings' cache (`Cached.kt`)
+- `apps/gateway`: the gateway: its settings (every one of `gateway/.../application.yaml`, the same environment
+  variables and checks), its start (waits up to 2 minutes for the database, as the Kotlin gateway), the internal API
+  (Bandit and Plug, `INTERNAL_PORT`, `/internal`). Not in any image or compose file yet; a release `gateway` is set up
+  (`mix release gateway`)
+- No Ecto migrations: the tracker's Flyway migrations own the schema. The gateway's pool has 3 connections, its role
+  allows 6 (`GatewayRole.kt`). Unlike the Kotlin gateway it doesn't drop the sessions' open counts at its start while
+  the Kotlin gateway runs on the same database
+
+```sh
+cd elixir
+mix deps.get                       # as elixir/mix.lock pins them (the image: mix deps.get --check-locked)
+mix compile --warnings-as-errors
+mix format --check-formatted
+mix credo --strict                 # a @spec on every public function, too
+mix dialyzer                       # the first run makes its PLTs in priv/plts (minutes)
+mix test                           # without TEST_DATABASE_URL the stores' tests are left out
+# The stores against a real PostgreSQL: a superuser's URL; each run makes a database of its own with the migrations
+# (in index.txt's order) and the gateway's role as GatewayRole.kt grants it, tests connected AS that role, drops both
+TEST_DATABASE_URL=postgresql://postgres:<password>@localhost:5432/postgres mix test
+```
+
+- The image build runs all of these but the stores' tests (stage `elixir-tests` in `kotlin.Dockerfile`); the
+  gateway's image isn't built unless they pass.
+- **The contract samples** (`contract/gateway/`): each file is one model of the gateway's API as shared's `ApiJson`
+  encodes it. The Elixir tests read each into its model and write it back (`contract_test.exs`); shared's
+  `GatewayContractTest.kt` encodes its sample objects and compares them with the same files. A model the gateway
+  sends or takes gets its sample, and its place in both tests.
+- **A changed dependency**: `mix deps.update <name>` changes `elixir/mix.lock`; review its diff (Hex checks every
+  package against its checksum there). `./scripts/audit.sh` looks the lock up in OSV.
+- The project's version is in `elixir/VERSION` as well (the image will set `RANDOGEDDON_VERSION`).
 
 ## The web app
 
