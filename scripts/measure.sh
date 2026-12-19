@@ -24,7 +24,7 @@ AP_VERSION="${AP_VERSION:-$ap_default}"
 gateway_image="randogeddon-gateway:$AP_VERSION"
 BASE=http://localhost:8000
 # By its digest (scripts/base-images.sh finds it here); the Python package is the release of the image's tag
-PLAYWRIGHT="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright/python:v1.49.1-noble@sha256:42e251ec3238672c931be6c3565ff279690ae072c3e22058128d0412494f686627}"
+PLAYWRIGHT="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright/python:v1.49.1-noble@sha256:42e251ec3238672c931be6c3565ff279690ae072c3e22058128d0412494f6866}"
 PLAYWRIGHT_VERSION="${PLAYWRIGHT_VERSION:-$(sed -nE 's/^[^@]*:v([0-9]+(\.[0-9]+)*)-[^@]*(@.*)?$/\1/p' <<<"$PLAYWRIGHT")}"
 : "${PLAYWRIGHT_VERSION:?the tag of PLAYWRIGHT_IMAGE names no Playwright release (v<version>-<os>): set PLAYWRIGHT_VERSION}"
 [[ -r output/demo/admin.password ]] || { echo "No demo: ./scripts/demo.sh first"; exit 1; }
