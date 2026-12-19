@@ -34,6 +34,10 @@ defmodule Randogeddon.Gateway.Processes do
   start time in `/proc` as at the start) or gone (its number then stays its process group's while any of the group is
   left), never a later process given the same pid. A gateway killed as a whole (its VM gone) leaves them to the
   container's end.
+
+  **A zygote's forks** (`Randogeddon.Gateway.Zygote`): a zygote is started with `keep_sessions: true`, so its end
+  leaves the game servers it forked (each in a session of its own) running; their owner (the game server's process)
+  holds a `guard/3` instead, which ends a game server's tree when that owner ends.
   """
 
   alias Randogeddon.Gateway.LineReader
@@ -61,7 +65,7 @@ defmodule Randogeddon.Gateway.Processes do
   `start/3`'s options: `extra` variables added, `input` kept open, the `oom_score` (`ProcessUser.oom_first/0` by
   default), the `user` (default: the application's `:process_user`, set at the start; `nil`: the gateway's own),
   `worlds` (it builds a seed's worlds: `worlds_hash_seed/0`), `memory` (its address space's bound in bytes, as its own
-  user only).
+  user only), `keep_sessions` (its tree's end leaves the descendants that made sessions of their own: a zygote's).
   """
   @type option ::
           {:extra, %{optional(String.t()) => String.t()}}
@@ -70,6 +74,7 @@ defmodule Randogeddon.Gateway.Processes do
           | {:user, ProcessUser.t() | nil}
           | {:worlds, boolean()}
           | {:memory, pos_integer() | nil}
+          | {:keep_sessions, boolean()}
 
   @doc "The variables of the gateway's environment its processes keep (by their names in capitals)."
   @spec kept() :: [String.t()]
@@ -90,7 +95,7 @@ defmodule Randogeddon.Gateway.Processes do
   """
   @spec environment(%{optional(String.t()) => String.t()}, [option()]) :: [{charlist(), charlist() | false}]
   def environment(gateway_env, opts) do
-    removed = for {name, _value} <- gateway_env, String.upcase(name) not in @kept, into: %{}, do: {name, false}
+    removed = for {name, _value} <- gateway_env, not kept?(name), into: %{}, do: {name, false}
     user = Keyword.get(opts, :user)
     own = if user, do: %{"HOME" => ProcessUser.home(user), "PYTHONSAFEPATH" => "1"}, else: %{}
     python = %{"PYTHONNOUSERSITE" => "1", "PYTHONDONTWRITEBYTECODE" => "1"}
@@ -99,6 +104,14 @@ defmodule Randogeddon.Gateway.Processes do
     [own, python, worlds, Keyword.get(opts, :extra, %{})]
     |> Enum.reduce(removed, &Map.merge(&2, &1))
     |> Enum.map(fn {name, value} -> {String.to_charlist(name), env_value(value)} end)
+  end
+
+  # Names as they are written: on Linux `Home` is another variable than `HOME` (Kotlin's upper-casing is Windows')
+  defp kept?(name) do
+    case :os.type() do
+      {:win32, _} -> String.upcase(name) in @kept
+      _unix -> name in @kept
+    end
   end
 
   defp env_value(false), do: false
@@ -111,7 +124,8 @@ defmodule Randogeddon.Gateway.Processes do
   is full, the kernel ends it before the gateway, which then sees it end as any other end. As its own user it raises
   its score itself (`choom`): the gateway may not write another user's; else the gateway raises it right after the
   start. The caller owns the port: it gets `{port, {:data, binary}}` and `{port, {:exit_status, status}}`
-  (`each_line/3` reads them), and its end ends the process's tree.
+  (`each_line/3` reads them), and its end ends the process's tree (with `keep_sessions: true`, not the descendants
+  that made sessions of their own: a zygote's game servers).
   """
   @spec start([String.t(), ...], Path.t() | nil, [option()]) :: {:ok, t()} | {:error, term()}
   def start([_ | _] = command, home, opts \\ []) do
@@ -120,16 +134,31 @@ defmodule Randogeddon.Gateway.Processes do
     full = if user, do: ProcessUser.command(user, command, oom_score, Keyword.get(opts, :memory)), else: command
     args = if Keyword.get(opts, :input, false), do: full, else: ["sh", "-c", ~s(exec "$@" </dev/null), "sh" | full]
     env = environment(System.get_env(), Keyword.put(opts, :user, user))
+    keep_sessions = Keyword.get(opts, :keep_sessions, false)
 
     [program | rest] = args
 
     case System.find_executable(program) do
       nil -> {:error, {:not_found, program}}
-      executable -> open(executable, rest, home, env, if(user, do: nil, else: oom_score))
+      executable -> open(executable, rest, {home, env}, if(user, do: nil, else: oom_score), keep_sessions)
     end
   end
 
-  defp open(executable, args, home, env, oom_score) do
+  @doc """
+  The environment a process gets, as a whole (what `environment/2` leaves of `gateway_env` and adds to it): for a
+  process the gateway doesn't start itself, a zygote's fork.
+  """
+  @spec child_environment(%{optional(String.t()) => String.t()}, [option()]) :: %{optional(String.t()) => String.t()}
+  def child_environment(gateway_env, opts) do
+    gateway_env
+    |> environment(opts)
+    |> Enum.reduce(gateway_env, fn
+      {name, false}, acc -> Map.delete(acc, to_string(name))
+      {name, value}, acc -> Map.put(acc, to_string(name), to_string(value))
+    end)
+  end
+
+  defp open(executable, args, {home, env}, oom_score, keep_sessions) do
     cd = if home, do: [cd: String.to_charlist(home)], else: []
     options = [:binary, :exit_status, :stderr_to_stdout, :use_stdio, :hide, args: args, env: env] ++ cd
     port = Port.open({:spawn_executable, executable}, options)
@@ -142,7 +171,7 @@ defmodule Randogeddon.Gateway.Processes do
 
     if os_pid do
       _ = oom_score && raise_oom_score(os_pid, oom_score)
-      watch(self(), port, os_pid, start_time(os_pid))
+      watch(self(), port, os_pid, {start_time(os_pid), keep_sessions})
     end
 
     {:ok, %__MODULE__{port: port, os_pid: os_pid}}
@@ -150,32 +179,62 @@ defmodule Randogeddon.Gateway.Processes do
     error in [ErlangError, ArgumentError] -> {:error, Exception.message(error)}
   end
 
-  defp watch(owner, port, os_pid, started) do
-    _ = spawn(fn -> reap(owner, port, os_pid, started) end)
+  defp watch(owner, port, os_pid, how) do
+    _ = spawn(fn -> reap(owner, port, os_pid, how) end)
     :ok
   end
 
-  defp reap(owner, port, os_pid, started) do
+  defp reap(owner, port, os_pid, {started, keep_sessions}) do
     owner_ref = Process.monitor(owner)
     port_ref = Port.monitor(port)
 
     receive do
       {:DOWN, ^owner_ref, :process, _owner, _reason} ->
-        end_own_tree(os_pid, started)
+        end_tree(os_pid, started, keep_sessions: keep_sessions)
 
       {:DOWN, ^port_ref, :port, _port, _reason} ->
-        if Process.alive?(owner), do: :ok, else: end_own_tree(os_pid, started)
+        if Process.alive?(owner), do: :ok, else: end_tree(os_pid, started, keep_sessions: keep_sessions)
     end
   end
 
-  # The tree of os_pid, unless the pid is another process's by now (not the start time seen at the start). One gone
-  # leaves its number to its process group while any of the group is left: that is still its tree's
-  defp end_own_tree(os_pid, started) do
+  @doc """
+  The tree of `os_pid` ended (`end_tree/1`), unless the pid is another process's by now: not the start time `started`
+  (`start_time/1`) seen at its start. One gone leaves its number to its process group while any of the group is left:
+  that is still its tree's. With `keep_sessions: true` only the process, its group and the descendants in its own
+  session: a descendant that made a session of its own (a zygote's game server) runs on.
+  """
+  @spec end_tree(pos_integer(), non_neg_integer() | nil, keyword()) :: :ok
+  def end_tree(os_pid, started, opts \\ []) when is_integer(os_pid) and os_pid > 1 do
     case start_time(os_pid) do
-      ^started -> end_tree(os_pid)
-      nil -> end_tree(os_pid)
+      same when same == started or is_nil(same) -> kill_tree(os_pid, Keyword.get(opts, :keep_sessions, false))
       _other -> :ok
     end
+  end
+
+  defp kill_tree(os_pid, false), do: end_tree(os_pid)
+
+  defp kill_tree(os_pid, true) do
+    session = session_of(os_pid)
+    own = for pid <- descendants(os_pid), session != nil and session_of(pid) == session, do: Integer.to_string(pid)
+    pid = Integer.to_string(os_pid)
+    kill([pid, "-" <> pid | own])
+  end
+
+  @doc """
+  Ends `os_pid`'s tree (`end_tree/3`) when `owner` ends, unless the guard is sent `:done` before: for a process the
+  owner didn't start as its port (a zygote's game server), so that it doesn't run on without its owner. The guard's
+  pid.
+  """
+  @spec guard(pid(), pos_integer(), non_neg_integer() | nil) :: pid()
+  def guard(owner, os_pid, started) do
+    spawn(fn ->
+      ref = Process.monitor(owner)
+
+      receive do
+        {:DOWN, ^ref, :process, _owner, _reason} -> end_tree(os_pid, started)
+        :done -> :ok
+      end
+    end)
   end
 
   @doc "Writes `data` to the process's standard input (started with `input: true`); `{:error, :closed}` after its end."
@@ -269,18 +328,26 @@ defmodule Randogeddon.Gateway.Processes do
     end
   end
 
-  defp parent_of(pid) do
+  @doc "Process `pid`'s parent, from `/proc`; `:error` where it is gone (or there is no `/proc`)."
+  @spec parent_of(pos_integer()) :: {:ok, non_neg_integer()} | :error
+  def parent_of(pid) do
     case stat_field(pid, 1) do
       nil -> :error
       parent -> {:ok, parent}
     end
   end
 
-  # When the process started (clock ticks after the boot), to tell it from a later one with its pid; nil: gone
-  defp start_time(pid), do: stat_field(pid, 19)
+  @doc """
+  When process `pid` started (clock ticks after the boot), to tell it from a later one with its pid; `nil`: gone (or
+  no `/proc`).
+  """
+  @spec start_time(pos_integer()) :: non_neg_integer() | nil
+  def start_time(pid), do: stat_field(pid, 19)
+
+  defp session_of(pid), do: stat_field(pid, 3)
 
   # A number of /proc/<pid>/stat after the command's name in parentheses (which may hold any character): 0 its state,
-  # 1 its parent, 19 its start time (proc(5)'s fields 3, 4 and 22)
+  # 1 its parent, 3 its session, 19 its start time (proc(5)'s fields 3, 4, 6 and 22)
   defp stat_field(pid, index) do
     with {:ok, stat} <- File.read("/proc/#{pid}/stat"),
          field when is_binary(field) <- stat |> String.split(")") |> List.last() |> String.split() |> Enum.at(index),

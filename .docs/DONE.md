@@ -3838,3 +3838,31 @@ the shared folders safe without `O_NOFOLLOW` in Erlang: "Small C helper".
   stopped while Windows was low on memory (the tracker's native compile, 6 GB)
 - [ ] Not ported yet: the link test of `room_info.py` (needs the launcher, a later step), `endAfter`, the `killed()`
   part of `eachLine`, `processTempDir`; nothing starts `SharedFolder` in the application yet
+
+### 0.26.4 (built on 2026-12-19)
+The user, 2026-12-19: "start with 0.26.4" (the step after files and processes: game servers with the zygotes). A
+zygote's crash must not end its game servers (the user, 2026-12-18: "can we catch crashes of sessions, so not
+everything crashes?"): each fork holds its own connection to the gateway.
+- [x] `archipelago/zygote.py`: one JSON object per line on stdin and stdout (`ready`, `spawn`, `spawned`, `refused`,
+  `exit`); imports serve.py and the preloads, `gc.collect()` and `gc.freeze()`; a fork: `setsid`, its oom score,
+  exactly the given environment, `chdir`, the Unix socket on 0, 1 and 2, serve.py's main, `os._exit`; children
+  reaped and reported, none ended with the zygote (no `PR_SET_PDEATHSIG`); stdin's end ends the zygote alone
+- [x] `serve.py`: `read_switches()` (the hint switches at each run, also in a fork); as a script unchanged
+- [x] Elixir: `Zygote` (a GenServer per release; started again after a crash with waits of 1 to 30 s, its forks left
+  running: `keep_sessions`), `GameServer` (`GameServer.kt`: states, start only when idle, stop, sleep, restart,
+  console, `LogBuffer` of 10 000 lines, the room password masked, `SAVE_REFUSED`, the supervision), `Launch`,
+  `LogSecrets`; the console socket in a directory of its own (0700, or 0710 with the socket 0660 for the process
+  user's group), the peer's pid checked (`SO_PEERCRED`), removed once connected; a guard ends a game server's tree
+  when its owner ends. On Linux the environment's names are compared as written (`Home` isn't `HOME`)
+- [x] Found by the checks and fixed: `finish_run` too complex (Credo); `LogBuffer.t` opaque (Dialyzer); tests with a
+  race (two seeds 20 ms apart), a `kill` program the image doesn't have, a `setsid` forking away, a process holding
+  the port's pipe (no exit status reported)
+- [x] Tests: the image's `python-tests` stage (151 passed); in `elixir:slim` with gcc and python3: compile with
+  warnings as errors, format, Credo strict (no issues), Dialyzer (0 errors), `core` 36 with PostgreSQL 18, `gateway`
+  101 (the zygote with the real `zygote.py`)
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.3` with
+  this version's files and the release's version (`0.26.4`): all three built; the stage `elixir-tests` with gcc and
+  python3 (Credo no issues, Dialyzer 0 errors, `core` 23 and the database's 13 left out, `gateway` 101, the zygote's
+  tests among them). A first try was stopped while Windows was low on memory (the tracker's native compile)
+- [ ] Not wired yet: nothing calls `Launch.serve` (the session's options, ports, the relay, the kept room, PopTracker,
+  the logic's zygote, the routes); the gateway's image doesn't copy `zygote.py` yet; an init for orphans (TODO)

@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.4
+**Hinter den Kulissen**
+- Das neue Gateway startet Spielserver aus einem nur einmal geladenen Archipelago, damit Sessions schneller und mit weniger Speicher starten (gemessen vor der Umstellung). Eine abstürzende Session kann die anderen nicht mitreißen. Für euch ändert sich noch nichts.
+
 ## 0.26.3
 **Hinter den Kulissen**
 - Das neue Gateway lernt, die Dateien der Sessions und die Prozesse von Archipelago so sicher zu behandeln wie das jetzige. Für euch ändert sich noch nichts.

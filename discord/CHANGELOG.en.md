@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.4
+**Behind the scenes**
+- The new gateway starts game servers from a copy of Archipelago that is loaded only once, meant to start sessions faster with less memory (measured before the switch). One crashing session can't take the others with it. Nothing changes for you yet.
+
 ## 0.26.3
 **Behind the scenes**
 - The new gateway learns to handle the sessions' files and Archipelago's processes as safely as the current one. Nothing changes for you yet.

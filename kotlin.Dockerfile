@@ -299,11 +299,13 @@ WORKDIR /build
 COPY database/src/main/resources/db/migration/ database/src/main/resources/db/migration/
 COPY contract/ contract/
 COPY elixir/ elixir/
+# The game servers' zygote, which the tests of Randogeddon.Gateway.Zygote run with a stand-in for serve.py
+COPY archipelago/zygote.py archipelago/zygote.py
 WORKDIR /build/elixir
 # The slim image has no CA certificates: Hex fetches over HTTPS. gcc and libc6-dev build the shared folders' helper
-# (apps/gateway/c_src, its Mix compiler compile.shared_folder), whose tests run here too
+# (apps/gateway/c_src, its Mix compiler compile.shared_folder), whose tests run here too; python3 runs the zygote
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev python3 \
  && rm -rf /var/lib/apt/lists/* \
  && mix local.hex --force && mix local.rebar --force \
  && mix deps.get --check-locked \

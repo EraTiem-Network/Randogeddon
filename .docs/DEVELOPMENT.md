@@ -111,6 +111,10 @@ moving tag, Debian trixie), a Mix umbrella in `elixir/`:
   Archipelago's user too, so the gateway never follows a link there, which Erlang's file functions can't promise; a
   small C program run as a Port does it (`SharedFolder`). `mix compile` builds it with `cc` (or `CC`) on Linux; on
   Windows or without a compiler it is left out with a message, and its tests (tags `linux`, `shared_folder`) with it
+- **The game servers' zygote** (`archipelago/zygote.py`, `Zygote`, `GameServer`): one per Archipelago release, forking
+  each game server from MultiServer and the worlds loaded once. Its Elixir tests run the real `zygote.py` with a
+  stand-in for serve.py where `python3` is found (tag `python`); the Python tests (`archipelago/tests/test_zygote.py`)
+  run in the image's `python-tests` stage
 - No Ecto migrations: the tracker's Flyway migrations own the schema. The gateway's pool has 3 connections, its role
   allows 6 (`GatewayRole.kt`). Unlike the Kotlin gateway it doesn't drop the sessions' open counts at its start while
   the Kotlin gateway runs on the same database

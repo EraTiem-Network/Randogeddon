@@ -50,8 +50,15 @@ defmodule Randogeddon.Gateway.ProcessesTest do
     env = Map.new(Processes.environment(gateway, user: user, worlds: true, extra: %{"AP_PORT" => "1"}))
 
     assert env[~c"DB_PASSWORD"] == false
-    # Kept by name in capitals, as Kotlin keeps them: never unset, so as the gateway has them
-    refute Map.has_key?(env, ~c"PATH") or Map.has_key?(env, ~c"Home")
+    # Kept by name: never unset, so as the gateway has them. On Linux by the name as written (`Home` isn't `HOME`, so
+    # it goes); on Windows in capitals, as Kotlin keeps them
+    refute Map.has_key?(env, ~c"PATH")
+
+    case :os.type() do
+      {:win32, _} -> refute Map.has_key?(env, ~c"Home")
+      _unix -> assert env[~c"Home"] == false
+    end
+
     assert env[~c"HOME"] == ~c"/home/archipelago"
     assert env[~c"PYTHONSAFEPATH"] == ~c"1"
     assert env[~c"PYTHONNOUSERSITE"] == ~c"1"
@@ -151,6 +158,78 @@ defmodule Randogeddon.Gateway.ProcessesTest do
     Process.exit(owner, :kill)
     assert ended_soon?(os_pid)
     assert ended_soon?(child)
+  end
+
+  test "a zygote's fork gets the environment as a whole: what is kept, Python's own, extra last" do
+    gateway = %{"PATH" => "/usr/bin", "Home" => "/root", "DB_PASSWORD" => "x", "PYTHONNOUSERSITE" => "0"}
+    user = ProcessUser.new("archipelago")
+    env = Processes.child_environment(gateway, user: user, extra: %{"AP_POINT_HINTS" => "false"})
+
+    assert env == %{
+             "PATH" => "/usr/bin",
+             "HOME" => "/home/archipelago",
+             "PYTHONSAFEPATH" => "1",
+             "PYTHONNOUSERSITE" => "1",
+             "PYTHONDONTWRITEBYTECODE" => "1",
+             "AP_POINT_HINTS" => "false"
+           }
+  end
+
+  @tag :linux
+  test "keep_sessions: a tree's end leaves a descendant in a session of its own" do
+    # A zygote's game server: its own session (setsid), here started by the shell in the background. It says its
+    # own pid: setsid forks when it is its group's leader already, then `$!` would be the setsid that waits (-w).
+    # Then it lets go of the port's output, as a game server does (its socket on 0, 1, 2): while a process holds the
+    # port's pipe, the port sees no end and reports no exit status
+    own_session = ~S(setsid -w sh -c 'echo "own $$"; exec sleep 300 </dev/null >/dev/null 2>&1' &)
+    script = own_session <> ~S( sleep 300 & echo "same $!"; wait)
+    {:ok, proc} = Processes.start(["sh", "-c", script], nil, user: nil, keep_sessions: true)
+    port = proc.port
+    %{"own" => own, "same" => same} = tagged_pids(port, "")
+
+    assert Processes.end_tree(proc.os_pid, Processes.start_time(proc.os_pid), keep_sessions: true) == :ok
+    assert_receive {^port, {:exit_status, 137}}, 5_000
+    assert ended_soon?(same)
+    refute ended_soon?(own, 10)
+    Processes.kill([Integer.to_string(own)])
+    assert ended_soon?(own)
+  end
+
+  @tag :linux
+  test "a guard ends a tree its owner didn't start as a port when the owner ends, and not after :done" do
+    {:ok, proc} = Processes.start(["sh", "-c", "sleep 300 & echo $!; wait"], nil, user: nil)
+    port = proc.port
+    assert_receive {^port, {:data, _child}}, 5_000
+    started = Processes.start_time(proc.os_pid)
+    owner = spawn(fn -> Process.sleep(:infinity) end)
+
+    done = Processes.guard(owner, proc.os_pid, started)
+    send(done, :done)
+    Process.exit(owner, :kill)
+    refute ended_soon?(proc.os_pid, 10)
+
+    other = spawn(fn -> Process.sleep(:infinity) end)
+    _guard = Processes.guard(other, proc.os_pid, started)
+    Process.exit(other, :kill)
+    assert_receive {^port, {:exit_status, 137}}, 5_000
+  end
+
+  # The pids port's output names, a line `<tag> <pid>` each, once there are two (in either order)
+  defp tagged_pids(port, text) do
+    pids =
+      for line <- String.split(text, "\n"), [tag, pid] <- [String.split(line)], into: %{} do
+        {tag, String.to_integer(pid)}
+      end
+
+    if map_size(pids) == 2 and String.ends_with?(text, "\n") do
+      pids
+    else
+      receive do
+        {^port, {:data, data}} -> tagged_pids(port, text <> data)
+      after
+        5_000 -> flunk("no pids in #{inspect(text)}")
+      end
+    end
   end
 
   @tag :linux
