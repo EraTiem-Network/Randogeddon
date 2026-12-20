@@ -34,8 +34,18 @@ defmodule Randogeddon.Core.ContractTest do
     "seed_info.json" => {&SeedInfo.from_json/1, &SeedInfo.to_json/1}
   }
 
+  # The APWorld library's, the game icons' and the tracker packs' samples have tests of their own below
+  @own_tests ~w(apworld archipelago game_icon tracker_pack)
+
   test "every sample has its model and every model its sample" do
-    files = @contract |> Path.join("*.json") |> Path.wildcard() |> Enum.map(&Path.basename/1) |> MapSet.new()
+    files =
+      @contract
+      |> Path.join("*.json")
+      |> Path.wildcard()
+      |> Enum.map(&Path.basename/1)
+      |> Enum.reject(&String.starts_with?(&1, @own_tests))
+      |> MapSet.new()
+
     assert files == @round_trips |> Map.keys() |> MapSet.new()
   end
 
@@ -110,5 +120,133 @@ defmodule Randogeddon.Core.ContractTest do
     assert {:error, "stage: not a stage"} = GenerationProgress.from_json(~s({"stage":"done","percent":1}))
     assert {:ok, %{last: 9_223_372_036_854_775_807}} = LogLines.from_json(~s({"lines":[],"last":9223372036854775807}))
     assert {:error, "last: not a number"} = LogLines.from_json(~s({"lines":[],"last":9223372036854775808}))
+  end
+
+  # 0.26.7: the APWorld library's and the game icons' samples (contract/gateway/apworld*, archipelago*, game_icon*),
+  # left out of "every sample has its model" above
+  alias Randogeddon.Core.Models.ApworldRemoval
+  alias Randogeddon.Core.Models.ApworldResults
+  alias Randogeddon.Core.Models.ApworldTry
+  alias Randogeddon.Core.Models.ApworldUpload
+  alias Randogeddon.Core.Models.ArchipelagoInfo
+  alias Randogeddon.Core.Models.GameIconIndex
+  alias Randogeddon.Core.Models.GameIconRemoval
+  alias Randogeddon.Core.Models.GameIconResult
+  alias Randogeddon.Core.Models.GameIconUpload
+
+  @apworld_round_trips %{
+    "archipelago_info.json" => {&ArchipelagoInfo.from_json/1, &ArchipelagoInfo.to_json/1},
+    "apworld_upload.json" => {&ApworldUpload.from_json/1, &ApworldUpload.to_json/1},
+    "apworld_results.json" => {&ApworldResults.from_json/1, &ApworldResults.to_json/1},
+    "apworld_result.json" => {&ApworldResults.result_from_json/1, &ApworldResults.result_json/1},
+    "apworld_removal.json" => {&ApworldRemoval.from_json/1, &ApworldRemoval.to_json/1},
+    "apworld_try.json" => {&ApworldTry.from_json/1, &ApworldTry.to_json/1},
+    "game_icon_index.json" => {&GameIconIndex.from_json/1, &GameIconIndex.to_json/1},
+    "game_icon_upload.json" => {&GameIconUpload.from_json/1, &GameIconUpload.to_json/1},
+    "game_icon_removal.json" => {&GameIconRemoval.from_json/1, &GameIconRemoval.to_json/1},
+    "game_icon_result.json" => {&GameIconResult.from_json/1, &GameIconResult.to_json/1}
+  }
+
+  test "the APWorld library's and the game icons' samples each have their model" do
+    files =
+      @contract
+      |> Path.join("{apworld,archipelago,game_icon}*.json")
+      |> Path.wildcard()
+      |> Enum.map(&Path.basename/1)
+      |> MapSet.new()
+
+    assert files == @apworld_round_trips |> Map.keys() |> MapSet.new()
+  end
+
+  test "the APWorld library's and the game icons' samples read into their models and write back the same" do
+    for {name, {read, write}} <- @apworld_round_trips do
+      text = File.read!(Path.join(@contract, name))
+      assert {:ok, value} = read.(text), name
+      written = write.(value)
+      assert JSON.decode!(written) == JSON.decode!(text), name
+      assert written == JSON.encode!(JSON.decode!(written)), name
+    end
+  end
+
+  test "a release's games and an APWorld's file as the library has them" do
+    {:ok, info} = @contract |> Path.join("archipelago_info.json") |> File.read!() |> ArchipelagoInfo.from_json()
+    [newest, older] = info.releases
+    assert Enum.map(newest.games, & &1.source) == [:uploaded, :bundled, :manual]
+    assert %{game: "Hollow Knight", apworld: nil, module: "worlds.hk"} = Enum.at(newest.games, 1)
+    assert older.error =~ "Listing the games failed"
+    assert [%{from: "0.6.7", minimum_ap: "0.6.7", size: 123_456}, %{source: :manual, from: nil}] = info.apworlds
+  end
+
+  test "an APWorld's source and a conflict are read strictly, with Kotlin's defaults" do
+    release = ~s({"version":"0.6.8","games":[{"game":"X","source":"BUNDLED"}]})
+    assert {:error, "releases: games: source: not a source"} = ArchipelagoInfo.from_json(~s({"releases":[#{release}]}))
+
+    assert {:ok, %ApworldResults{results: [%{conflict: %{same_file: false, game: nil, other_file: nil}}]}} =
+             ApworldResults.from_json(~s({"results":[{"file":"a.apworld","conflict":{}}]}))
+
+    assert {:ok, %ApworldUpload{replace: false}} = ApworldUpload.from_json(~s({"release":"0.6.8","files":[]}))
+
+    icon = ~s({"game":"G","file":"f","type":"t","width":1,"height":1,"size":1,"hash":"h","uploadedAt":1.5})
+    assert {:error, "icons: uploadedAt: not a number"} = GameIconIndex.from_json(~s({"icons":[#{icon}]}))
+  end
+
+  # 0.26.7: the tracker packs' samples (contract/gateway/tracker_pack*), left out of "every sample has its model" above
+  alias Randogeddon.Core.Models.PackItems
+  alias Randogeddon.Core.Models.PreparedPack
+  alias Randogeddon.Core.Models.TrackerPackList
+  alias Randogeddon.Core.Models.TrackerPackResult
+  alias Randogeddon.Core.Models.TrackerPackSetting
+  alias Randogeddon.Core.Models.TrackerPackUpload
+
+  @tracker_pack_round_trips %{
+    "tracker_pack_list.json" => {&TrackerPackList.from_json/1, &TrackerPackList.to_json/1},
+    "tracker_pack_upload.json" => {&TrackerPackUpload.from_json/1, &TrackerPackUpload.to_json/1},
+    "tracker_pack_setting.json" => {&TrackerPackSetting.from_json/1, &TrackerPackSetting.to_json/1},
+    "tracker_pack_result.json" => {&TrackerPackResult.from_json/1, &TrackerPackResult.to_json/1},
+    "tracker_pack_prepared.json" => {&PreparedPack.from_json/1, &PreparedPack.to_json/1}
+  }
+
+  test "the tracker packs' samples each have their model" do
+    files = @contract |> Path.join("tracker_pack*.json") |> Path.wildcard() |> Enum.map(&Path.basename/1)
+    assert MapSet.new(files) == @tracker_pack_round_trips |> Map.keys() |> MapSet.new()
+  end
+
+  test "the tracker packs' samples read into their models and write back the same" do
+    for {name, {read, write}} <- @tracker_pack_round_trips do
+      text = File.read!(Path.join(@contract, name))
+      assert {:ok, value} = read.(text), name
+      written = write.(value)
+      assert JSON.decode!(written) == JSON.decode!(text), name
+      assert written == JSON.encode!(JSON.decode!(written)), name
+    end
+  end
+
+  test "a prepared pack's maps and item grid as the tracker reads them" do
+    {:ok, pack} = @contract |> Path.join("tracker_pack_prepared.json") |> File.read!() |> PreparedPack.from_json()
+    [with_image, without] = pack.maps
+    assert %{image: "maps/0-0123456789abcdef.png", width: 1024, places: [%{x: 120, checks: [_]}]} = with_image
+    assert %{image: nil, type: nil, border: 0, places: []} = without
+    assert %PackItems{compact: nil, all: %{kind: :column, title: "Items", children: [grid, item]}} = pack.items
+    assert %{kind: :grid, rows: [[0, -1, 1]], margin: [5, 5, 5, 5], title: nil} = grid
+    assert %{kind: :item, item: 2, image_h: 1} = item
+    assert PackItems.cell_count(pack.items.all) == 3
+    assert %{"images/dash.png" => %{full_width: 32, sheet: 0}} = pack.items.sprites
+  end
+
+  test "a tracker pack's models take Kotlin's defaults and types" do
+    assert {:ok, %TrackerPackSetting{game: nil, variant: nil, in_use: false}} = TrackerPackSetting.from_json("{}")
+    assert {:ok, %TrackerPackUpload{replace: false}} = TrackerPackUpload.from_json(~s({"fileName":"a","base64":""}))
+    assert {:error, "fileName: missing"} = TrackerPackUpload.from_json(~s({"base64":""}))
+    assert {:ok, %PreparedPack{reader: 0, items: nil, variant: ""}} = PreparedPack.from_json(~s({"id":"a","name":"b"}))
+    assert {:error, "uploadedAt: not a number"} = PreparedPack.from_json(~s({"id":"a","name":"b","uploadedAt":1.5}))
+
+    assert {:error, "items: all: kind: not a node's kind"} =
+             PreparedPack.from_json(~s({"id":"a","name":"b","items":{"all":{"kind":"row"}}}))
+
+    assert {:ok, %PreparedPack{items: %PackItems{disabled: ["grey"], all: %{width: 32, gap_x: 5, image_v: -1}}}} =
+             PreparedPack.from_json(~s({"id":"a","name":"b","items":{"all":{"kind":"ITEM","item":0}}}))
+
+    assert {:ok, %PreparedPack{size: 9_223_372_036_854_775_807}} =
+             PreparedPack.from_json(~s({"id":"a","name":"b","size":9223372036854775807}))
   end
 end

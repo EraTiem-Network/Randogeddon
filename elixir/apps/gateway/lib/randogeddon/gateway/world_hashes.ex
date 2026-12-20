@@ -8,8 +8,8 @@ defmodule Randogeddon.Gateway.WorldHashes do
   `bundled_world_locks/0` and `bundled_lockageddon/0`. A seed of before that keeps none counts as made with the ones
   there are.
 
-  The library's files come through the generator's seam (`Randogeddon.Gateway.Generator.Apworlds`): the APWorld
-  library is the next step's.
+  The library's files come through the generator's seam (`Randogeddon.Gateway.Generator.Apworlds`), from the
+  APWorld library (`Randogeddon.Gateway.Apworlds`).
   """
 
   @bundled_world_locks "World Locks (bundled with the gateway)"

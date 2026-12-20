@@ -1,0 +1,20 @@
+{
+  "file": "celeste_tracker.zip",
+  "error": "it has no manifest.json (at its top or in its one folder): no PopTracker pack",
+  "conflict": {
+    "id": "celeste_tracker-1.2.0",
+    "name": "Celeste Tracker",
+    "variants": [],
+    "variant": "",
+    "inUse": false,
+    "maps": 0,
+    "images": 0,
+    "placed": 0,
+    "unmatched": 0,
+    "notes": [],
+    "size": 1024,
+    "uploadedAt": 1766217600000,
+    "itemsCompact": 0,
+    "itemsAll": 0
+  }
+}

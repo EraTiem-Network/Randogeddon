@@ -1,0 +1,10 @@
+{
+  "release": "0.6.8",
+  "files": [
+    {
+      "fileName": "celeste.apworld",
+      "base64": "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA=="
+    }
+  ],
+  "replace": true
+}

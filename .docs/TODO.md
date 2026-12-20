@@ -503,6 +503,9 @@ Phase 26 (the user, 2026-12-18).*
     releases and runs a session on the one it was generated with: to look at what's missing, after Phase 26's
     gateway)
   - APWorlds: several versions of an APWorld kept, one version per session (two versions in one session clash)
+- [ ] **Last activity as time ago** (the user, 2026-12-20: "slot: last check <time ago> + last connection <time ago>;
+  player: last connection <time ago>"): a slot shows when its last check was made and when it was last connected,
+  each as a time ago (e.g. "5 min ago"); a player shows when they last connected, as a time ago
 
 ## Phase 28: Adjustments for New Sessions (planned)
 
