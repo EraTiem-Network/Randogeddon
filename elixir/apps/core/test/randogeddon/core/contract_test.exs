@@ -34,8 +34,9 @@ defmodule Randogeddon.Core.ContractTest do
     "seed_info.json" => {&SeedInfo.from_json/1, &SeedInfo.to_json/1}
   }
 
-  # The APWorld library's, the game icons', the tracker packs' and the logic's samples have tests of their own below
-  @own_tests ~w(apworld archipelago game_icon tracker_pack logic)
+  # The APWorld library's, the game icons', the tracker packs', the logic's and PopTracker's samples have tests of their
+  # own below
+  @own_tests ~w(apworld archipelago game_icon tracker_pack logic poptracker)
 
   test "every sample has its model and every model its sample" do
     files =
@@ -300,5 +301,52 @@ defmodule Randogeddon.Core.ContractTest do
 
     assert {:error, _} = BlockedCheck.from_json(~s({"slot":1,"location":10,"state":"LOST"}))
     assert {:ok, %LogicProgress{status: :stopped, since: nil}} = LogicProgress.from_json(~s({"status":"stopped"}))
+  end
+
+  # 0.26.9: PopTracker's report of a slot (contract/gateway/poptracker_*), left out of "every sample has its
+  # model" above
+  alias Randogeddon.Core.Models.PopTrackerReport
+
+  @poptracker_round_trips %{
+    "poptracker_report.json" => {&PopTrackerReport.from_json/1, &PopTrackerReport.to_json/1},
+    "poptracker_report_busy.json" => {&PopTrackerReport.from_json/1, &PopTrackerReport.to_json/1}
+  }
+
+  test "PopTracker's samples each have their model" do
+    files = @contract |> Path.join("poptracker_*.json") |> Path.wildcard() |> Enum.map(&Path.basename/1)
+    assert MapSet.new(files) == @poptracker_round_trips |> Map.keys() |> MapSet.new()
+  end
+
+  test "PopTracker's samples read into their models and write back the same" do
+    for {name, {read, write}} <- @poptracker_round_trips do
+      text = File.read!(Path.join(@contract, name))
+      assert {:ok, value} = read.(text), name
+      written = write.(value)
+      assert JSON.decode!(written) == JSON.decode!(text), name
+      assert written == JSON.encode!(JSON.decode!(written)), name
+    end
+  end
+
+  test "PopTracker's report, its sections and items with their defaults as Kotlin's" do
+    {:ok, report} = @contract |> Path.join("poptracker_report.json") |> File.read!() |> PopTrackerReport.from_json()
+    assert %PopTrackerReport{status: :running, pack: "meadow_pack-1.2.0", reported_at: 1_766_217_600_000} = report
+    assert report.sections["@Kokiri Forest/Shop/"] == %{level: 5, available: 0, visible: false}
+    lamp = PopTrackerReport.item_state(icon: "images/lamp.png", type: "toggle", active: true, badge_color: "#ff0")
+    assert report.items["lamp"] == lamp
+
+    assert {:ok, %PopTrackerReport{status: :starting, pack: nil, sections: %{}, tabs: [], items: %{}, items_at: nil}} =
+             PopTrackerReport.from_json(~s({"status":"STARTING"}))
+
+    assert {:ok, %PopTrackerReport{sections: %{"@A/B" => %{level: 6, available: 0, visible: true}}}} =
+             PopTrackerReport.from_json(~s({"status":"RUNNING","sections":{"@A/B":{"level":6}}}))
+
+    assert {:ok, %PopTrackerReport{items: %{"x" => %{icon: "", active: false, badge_color: ""}}}} =
+             PopTrackerReport.from_json(~s({"status":"RUNNING","items":{"x":{}}}))
+
+    assert {:error, _} = PopTrackerReport.from_json(~s({"status":"ASLEEP"}))
+    assert {:error, _} = PopTrackerReport.from_json(~s({"status":"RUNNING","sections":{"@A/B":{}}}))
+
+    assert JSON.decode!(PopTrackerReport.to_json(%PopTrackerReport{status: :no_pack})) ==
+             %{"status" => "NO_PACK", "sections" => %{}, "tabs" => [], "items" => %{}}
   end
 end

@@ -39,3 +39,4 @@ elixir/_build/
 elixir/deps/
 elixir/.elixir_ls/
 elixir/priv/plts/
+elixir/apps/gateway/priv/shared_folder

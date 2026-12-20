@@ -9,6 +9,7 @@ defmodule Randogeddon.Gateway.TrackerPacksTest do
   alias Randogeddon.Core.Models.TrackerPackSetting
   alias Randogeddon.Core.Models.TrackerPackUpload
   alias Randogeddon.Gateway.PackReader
+  alias Randogeddon.Gateway.PackRunCopy
   alias Randogeddon.Gateway.TrackerPacks
 
   @moduletag :shared_folder
@@ -349,5 +350,81 @@ defmodule Randogeddon.Gateway.TrackerPacksTest do
     assert TrackerPacks.suggestion("meadow quest", ["Meadow Quest", "meadow quest"]) == "meadow quest"
     assert TrackerPacks.suggestion("Nowhere", ["Meadow Quest"]) == nil
     assert TrackerPacks.suggestion(nil, ["Meadow Quest"]) == nil
+  end
+
+  # ------------------------------------------------------------------------------------- PopTracker's copy (0.26.9)
+
+  test "PopTracker's copy of the pack in use is written once, used again, and written anew once prepared again",
+       %{dir: dir, packs: packs} do
+    id = upload(packs, meadow()).pack.id
+    copies = Path.join(Path.dirname(dir), "copies")
+    assert TrackerPacks.in_use(packs, "Meadow Quest") == nil
+    {:ok, _list} = TrackerPacks.set(packs, id, setting("Meadow Quest", nil, true))
+    assert TrackerPacks.in_use(packs, "Lantern Run") == nil
+    pack = TrackerPacks.in_use(packs, "Meadow Quest")
+    assert pack.id == id
+    {:ok, copy} = TrackerPacks.run_copy(packs, pack, copies, nil)
+    assert Path.basename(copy) == "#{id}~~r#{PackReader.reader()}~c#{PackRunCopy.revision()}"
+    assert File.read!(Path.join(copy, "scripts/init.lua")) =~ "rg_pack_init.lua"
+    assert File.read!(Path.join(copy, "scripts/rg_sections.lua")) =~ "@Old Well/Bucket"
+    # Used again while the pack is as it was
+    File.write!(Path.join(copy, "marker"), "kept")
+    assert TrackerPacks.run_copy(packs, pack, copies, nil) == {:ok, copy}
+    assert File.exists?(Path.join(copy, "marker"))
+    # Prepared again (its pack json written anew): another stamp, a new copy in the same place
+    json = Path.join([dir, id, "pack.json"])
+    File.write!(json, File.read!(json))
+    File.touch!(json, System.os_time(:second) + 5)
+    again = TrackerPacks.in_use(packs, "Meadow Quest")
+    assert again.stamp != pack.stamp
+    assert TrackerPacks.run_copy(packs, again, copies, nil) == {:ok, copy}
+    refute File.exists?(Path.join(copy, "marker"))
+    # Out of use: none
+    {:ok, _list} = TrackerPacks.set(packs, id, setting("Meadow Quest", nil, false))
+    assert TrackerPacks.in_use(packs, "Meadow Quest") == nil
+    assert File.ls!(copies) == [Path.basename(copy)]
+  end
+
+  test "a copy an earlier revision wrote is written anew once, without the pack being prepared again",
+       %{dir: dir, packs: packs} do
+    manifest =
+      "\uFEFF" <>
+        ~s({"name": "Meadow Map Pack", "game_name": "meadow quest", "package_uid": "meadow pack", ) <>
+        ~s("package_version": "1", "versions_url": "https://example.invalid/versions.json"})
+
+    world =
+      ~s([{"name": "Old Well", "sections": [{"name": "Bucket"}], ) <>
+        ~s("map_locations": [{"map": "Overworld", "x": 1, "y": 2}]}])
+
+    bytes =
+      zip([
+        {"manifest.json", manifest},
+        {"scripts/init.lua", ~s{Tracker:AddMaps("maps/maps.json") Tracker:AddLocations("locations/world.json")}},
+        {"maps/maps.json", ~s([{"name": "Overworld", "img": "images/overworld.png"}])},
+        {"locations/world.json", world},
+        {"images/overworld.png", png(64, 48)}
+      ])
+
+    id = upload(packs, bytes).pack.id
+    {:ok, _list} = TrackerPacks.set(packs, id, setting("Meadow Quest", nil, true))
+    pack = TrackerPacks.in_use(packs, "Meadow Quest")
+    # The copy as the revision before wrote it, of this very preparation: its manifest as uploaded
+    copies = Path.join(Path.dirname(dir), "earlier-copies")
+    earlier = Path.join(copies, "#{id}~~r#{PackReader.reader()}")
+    File.mkdir_p!(earlier)
+    File.write!(Path.join(earlier, "manifest.json"), manifest)
+    File.write!(Path.join(earlier, ".randogeddon-stamp"), pack.stamp)
+    {:ok, copy} = TrackerPacks.run_copy(packs, pack, copies, nil)
+    assert Path.basename(copy) == "#{id}~~r#{PackReader.reader()}~c#{PackRunCopy.revision()}"
+    assert File.ls!(copies) == [Path.basename(copy)]
+    written = File.read!(Path.join(copy, "manifest.json"))
+    refute written =~ "versions_url"
+    assert String.starts_with?(written, ~s({"name":"Meadow Map Pack")), written
+    # Once: used again after that; the pack wasn't prepared again
+    File.write!(Path.join(copy, "marker"), "kept")
+    assert TrackerPacks.run_copy(packs, pack, copies, nil) == {:ok, copy}
+    assert File.exists?(Path.join(copy, "marker"))
+    assert prepared(dir, id).reader == PackReader.reader()
+    assert TrackerPacks.refresh(packs) == 0
   end
 end
