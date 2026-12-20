@@ -1,15 +1,19 @@
 defmodule Randogeddon.Gateway.Test.StandInMultiServer do
   @moduledoc """
-  A stand-in MultiServer for the relay's tests: a Bandit on a free port of 127.0.0.1 whose WebSockets (on any path)
-  speak like MultiServer. Each new connection gets the `room_info` frame first (default `[{"cmd":"RoomInfo"}]`); each
-  text frame it gets is told to the `test` process (`{:multi_server, :seen, text}`, as each connection is:
-  `{:multi_server, :opened}`). Then it answers:
+  A stand-in MultiServer for the relay's and the PopTracker entry's tests: a Bandit on a free port of 127.0.0.1
+  whose WebSockets (on any path) speak like MultiServer. Each new connection gets the `room_info` frame first
+  (default `[{"cmd":"RoomInfo"}]`); each text frame it gets is told to the `test` process
+  (`{:multi_server, :seen, text}`, as each connection is: `{:multi_server, :opened}`). Then it answers:
 
     * `answers: :connect` (default) - `[{"cmd":"Connected"}]` to a frame that has `"Connect"` in it (it takes everyone
       in, as MultiServer does a group)
     * `answers: :packets` - each `Connect` packet with `[{"cmd":"Connected","team":0,"slot":1}]`, each
       `GetDataPackage` with the `packages` (game name => its data package's JSON text) of the games asked for that it
       has, as MultiServer answers
+    * `answers: :refuse` - `[{"cmd":"ConnectionRefused","errors":["InvalidSlot"]}]` to a frame that has `"Connect"`
+      in it
+
+  With `close_after_connect: true` it closes the connection (1000, "Bye") right after its answer to a `Connect`.
   """
 
   @behaviour Plug
@@ -56,6 +60,8 @@ defmodule Randogeddon.Gateway.Test.StandInMultiServer do
 
     alias Randogeddon.Gateway.Test.StandInMultiServer
 
+    @refused ~s([{"cmd":"ConnectionRefused","errors":["InvalidSlot"]}])
+
     @impl WebSock
     @spec init(keyword()) :: WebSock.handle_result()
     def init(opts) do
@@ -70,11 +76,17 @@ defmodule Randogeddon.Gateway.Test.StandInMultiServer do
 
       case answers(text, opts) do
         [] -> {:ok, opts}
-        frames -> {:push, Enum.map(frames, &{:text, &1}), opts}
+        frames -> answered(Enum.map(frames, &{:text, &1}), opts)
       end
     end
 
     def handle_in(_frame, opts), do: {:ok, opts}
+
+    defp answered(frames, opts) do
+      if Keyword.get(opts, :close_after_connect, false),
+        do: {:stop, :normal, {1000, "Bye"}, frames, opts},
+        else: {:push, frames, opts}
+    end
 
     @impl WebSock
     @spec handle_info(term(), keyword()) :: WebSock.handle_result()
@@ -83,6 +95,7 @@ defmodule Randogeddon.Gateway.Test.StandInMultiServer do
     defp answers(text, opts) do
       case Keyword.get(opts, :answers, :connect) do
         :connect -> if String.contains?(text, ~s("Connect")), do: [~s([{"cmd":"Connected"}])], else: []
+        :refuse -> if String.contains?(text, ~s("Connect")), do: [@refused], else: []
         :packets -> text |> JSON.decode!() |> Enum.flat_map(&answer(&1, opts))
       end
     end
