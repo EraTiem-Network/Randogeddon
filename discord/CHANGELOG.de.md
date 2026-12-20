@@ -11,6 +11,11 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.6
+**Hinter den Kulissen**
+- Das neue Gateway kann jetzt den Seed einer Session generieren und hochgeladene Seeds übernehmen, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
+- Das Image der Minecraft-Server heißt jetzt nach dem, was es ausführt: Minecraft Dig für Minecraft 1.19.4 mit dem Archipelago-Mod.
+
 ## 0.26.5
 **Hinter den Kulissen**
 - Das neue Gateway kann jetzt die Verbindung eures Spiel-Clients an den Spielserver eurer Session weitergeben, das Passwort eures Slots prüfen und eine schlafende Session wecken, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
