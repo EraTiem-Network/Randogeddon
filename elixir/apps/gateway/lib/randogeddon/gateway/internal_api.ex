@@ -17,7 +17,10 @@ defmodule Randogeddon.Gateway.InternalApi do
   `Randogeddon.Gateway.Generator`), `:seeds` (the `Randogeddon.Gateway.UploadedSeeds`), `:session_added` (a function
   told the ID of a session that got its seed, as `Sessions.added` in InternalApi.kt: its game server is to wait for a
   start; the switch's step gives it), `:apworlds` (the `Randogeddon.Gateway.Apworlds`), `:game_icons` (the
-  `Randogeddon.Gateway.GameIcons`).
+  `Randogeddon.Gateway.GameIcons`), `:logic` (the `Randogeddon.Gateway.Logic`), `:remove_session` (a function given a
+  session's ID and whether to purge it, which stops its game server and moves its files away, `true` where there was
+  one: `Sessions.remove` in InternalApi.kt's deletion, the switch's; without it a deletion answers 404 after its logic
+  and spoiler run are ended).
 
   A body is read up to 128 MiB (an uploaded seed of 64 MB comes as base64): more is a 413 with nothing in it. One that
   isn't the route's JSON is a 400 with why (Ktor's `receive` answered a 400 too).
@@ -33,6 +36,12 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Core.Models.ApworldTry
   alias Randogeddon.Core.Models.ApworldUpload
   alias Randogeddon.Core.Models.ArchipelagoInfo
+  alias Randogeddon.Core.Models.AvailableAnswer
+  alias Randogeddon.Core.Models.AvailableRequest
+  alias Randogeddon.Core.Models.BlockedCheck
+  alias Randogeddon.Core.Models.BlockedItemFound
+  alias Randogeddon.Core.Models.BlockedItemRequest
+  alias Randogeddon.Core.Models.BlockedRequest
   alias Randogeddon.Core.Models.GameIconIndex
   alias Randogeddon.Core.Models.GameIconRemoval
   alias Randogeddon.Core.Models.GameIconResult
@@ -50,6 +59,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.GameIcons
   alias Randogeddon.Gateway.Generator
+  alias Randogeddon.Gateway.Logic
   alias Randogeddon.Gateway.UploadedSeeds
 
   # The most of a body that is read
@@ -207,8 +217,66 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
+  # The questions to a session's logic. How many of each slot's locations it can check now (no content: it isn't
+  # running)
+  post "/internal/sessions/:id/logic/available" do
+    with {:ok, id} <- session_id(conn, id),
+         {:ok, request, conn} <- read_json(conn, &AvailableRequest.from_json/1) do
+      case Logic.available(option(conn, :logic), id, request) do
+        nil -> send_resp(conn, 204, "")
+        answer -> send_json(conn, 200, AvailableAnswer.to_json(answer))
+      end
+    end
+  end
+
+  # What blocks a slot's check (404: it isn't running, or it has no answer for that slot)
+  post "/internal/sessions/:id/logic/blocked" do
+    with {:ok, id} <- session_id(conn, id),
+         {:ok, request, conn} <- read_json(conn, &BlockedRequest.from_json/1) do
+      case Logic.blocked(option(conn, :logic), id, request) do
+        nil -> no_logic_answer(conn, id)
+        check -> send_json(conn, 200, BlockedCheck.to_json(check))
+      end
+    end
+  end
+
+  # Where an item of a slot still lies and what blocks those checks (404 as for what blocks a check)
+  post "/internal/sessions/:id/logic/blocked-item" do
+    with {:ok, id} <- session_id(conn, id),
+         {:ok, request, conn} <- read_json(conn, &BlockedItemRequest.from_json/1) do
+      case Logic.blocked_item(option(conn, :logic), id, request) do
+        nil -> no_logic_answer(conn, id)
+        found -> send_json(conn, 200, BlockedItemFound.to_json(found))
+      end
+    end
+  end
+
+  # Built again from the start (also after a failed build)
+  post "/internal/sessions/:id/logic/rebuild" do
+    with {:ok, id} <- session_id(conn, id) do
+      send_resp(conn, if(Logic.rebuild(option(conn, :logic), id), do: 204, else: 404), "")
+    end
+  end
+
+  # Its logic's log: lines after ?since=
+  get "/internal/sessions/:id/logic/log" do
+    with {:ok, id} <- session_id(conn, id) do
+      conn = fetch_query_params(conn)
+      lines(conn, Logic.log(option(conn, :logic), id, since(conn)))
+    end
+  end
+
+  # Stops its game server; its files go to data/old, or for good with ?purge=true. Its spoiler run and its logic end
+  # first, its logic's log isn't handed to a new session of its ID
+  delete "/internal/sessions/:id" do
+    with {:ok, id} <- session_id(conn, id) do
+      conn = fetch_query_params(conn)
+      remove_session(conn, id, conn.query_params["purge"] == "true")
+    end
+  end
+
   # The later steps' routes go here, each under /internal as in InternalApi.kt: /sessions (the list), /sessions/:id
-  # (its deletion, its server, its files); the tracker packs' (/trackerpacks) are a router of their own
+  # (its server, its files); the tracker packs' (/trackerpacks) are a router of their own
 
   match "/internal/version", do: method_not_allowed(conn, "GET")
   match "/internal/versions", do: method_not_allowed(conn, "GET")
@@ -227,6 +295,12 @@ defmodule Randogeddon.Gateway.InternalApi do
   match "/internal/sessions/:_id/generate/log.txt", do: method_not_allowed(conn, "GET")
   match "/internal/sessions/:_id/spoiler-run/log", do: method_not_allowed(conn, "GET")
   match "/internal/sessions/:_id/spoiler-run/retry", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/logic/available", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/logic/blocked", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/logic/blocked-item", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/logic/rebuild", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/logic/log", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id", do: method_not_allowed(conn, "DELETE")
   # The tracker packs' routes, a router of their own (its options: `:tracker_packs`)
   forward "/internal/trackerpacks", to: Randogeddon.Gateway.InternalApi.TrackerPacks
 
@@ -298,6 +372,26 @@ defmodule Randogeddon.Gateway.InternalApi do
 
   defp generated(conn, _id, {:error, {:conflict, why}}), do: api_error(conn, 409, why)
   defp generated(_conn, id, {:error, {:failed, why}}), do: raise("Generating #{id} failed: #{why}")
+
+  defp no_logic_answer(conn, id), do: api_error(conn, 404, "No logic's answer for session #{id}")
+
+  # A session's deletion: its spoiler run and its logic end, its logic's log is forgotten, then the session itself
+  # goes (the switch's: its game server, its files); 404 where there was none
+  defp remove_session(conn, id, purge) do
+    generator = option(conn, :generator)
+    _ = generator && Generator.drop_spoiler(generator, id)
+    logic = option(conn, :logic)
+    _ = logic && Logic.stop(logic, id)
+    _ = logic && Logic.forget(logic, id)
+
+    removed =
+      case option(conn, :remove_session) do
+        nil -> false
+        remove -> remove.(id, purge) == true
+      end
+
+    send_resp(conn, if(removed, do: 204, else: 404), "")
+  end
 
   # Its game server is to wait for a start (the switch's step: the sessions)
   defp added(conn, id) do
