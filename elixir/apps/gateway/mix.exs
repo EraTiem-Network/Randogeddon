@@ -89,7 +89,7 @@ defmodule Randogeddon.Gateway.MixProject do
       deps_path: "../../deps",
       lockfile: "../../mix.lock",
       elixir: "~> 1.20",
-      elixirc_paths: ["lib"],
+      elixirc_paths: elixirc_paths(Mix.env()),
       # The shared folders' helper (Mix.Tasks.Compile.SharedFolder above) after the gateway's own modules
       compilers: Mix.compilers() ++ [:shared_folder],
       start_permanent: Mix.env() == :prod,
@@ -104,12 +104,19 @@ defmodule Randogeddon.Gateway.MixProject do
     ]
   end
 
+  # The tests' stand-ins (a MultiServer speaking WebSocket, a client) in test/support
+  defp elixirc_paths(:test), do: ["lib", "test/support"]
+  defp elixirc_paths(_), do: ["lib"]
+
   defp deps do
     [
       {:core, in_umbrella: true},
       {:bandit, "~> 1.16"},
       {:plug, "~> 1.20"},
-      {:plug_crypto, "~> 2.1"}
+      {:plug_crypto, "~> 2.1"},
+      # The relay: game clients' WebSockets on Bandit, and the gateway's own WebSocket client to MultiServer (Mint)
+      {:websock_adapter, "~> 0.7"},
+      {:mint_web_socket, "~> 1.0"}
     ]
   end
 end
