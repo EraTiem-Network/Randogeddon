@@ -94,6 +94,11 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on
     (`elixir:slim`); the other lines (GraalVM, Go, Node, Debian, Python, Temurin) and `scripts/base-images.sh`, which
     keeps their digests, in a version of their own
+  - [ ] **The minecraft image named for what it is** (the user, 2026-12-20, after asking what it is: "adjust the name
+    for minecraft-dig-<mc-version>-archipelago"): `minecraft-dig-1.19.4-archipelago` in the registry
+    (`randogeddon-minecraft-dig-1.19.4-archipelago` built locally), in 0.26.6; the compose service stays `minecraft`.
+    `scripts/deploy.sh` takes each version's name from its compose file, so a switch or rollback to a version
+    before 0.26.6 still finds its image as `minecraft`; a new Minecraft version is a new name
   - [ ] What becomes of `shared/`: decided later (the user, 2026-12-18). The new web app still takes its texts, API
     models and layouts from it through `shared-js` (#lib/shared.ts), also once `webApp/` is gone
 ## Phase 27: What Phase 24 Left (planned)
@@ -485,6 +490,19 @@ Phase 26 (the user, 2026-12-18).*
   than one session (watching counts) picks the dashboard's session from a dropdown; with only one, nothing changes
 - [ ] **A date line in the live feed** (the user, 2026-12-19: "Live feed seperator line for date"): where the date
   changes between two events, the feed shows a separator line with the new day's date
+- [ ] **A page of the games' links and a wiki per APWorld** (the user, 2026-12-20: "After the Admin-Panel rework: A
+  page to save links to games like APWorld (if present) to Pagelink. This should also include a small wiki per
+  APWorld for generating games + and general instructions for this apworld version (starting with only one version,
+  because this needs rework on the server, see point after this)"): after the Management Panel's rework (*Tabs in
+  the Management Panel* above), a page that keeps each game's links (its APWorld, if there is one, and its page),
+  and a small wiki per APWorld: how to generate with it (its YAML's options) and general instructions for that
+  APWorld's version. At first one version per APWorld; several only with the multi-version support below
+- [ ] **Several versions at once** (the user, 2026-12-20: "MultiVersion Support: Archipelago it-self; APWorlds (one
+  version per session otherwise they clash)"):
+  - Archipelago itself: more than one release installed and chosen per session (the gateway already lists its
+    releases and runs a session on the one it was generated with: to look at what's missing, after Phase 26's
+    gateway)
+  - APWorlds: several versions of an APWorld kept, one version per session (two versions in one session clash)
 
 ## Phase 28: Adjustments for New Sessions (planned)
 
