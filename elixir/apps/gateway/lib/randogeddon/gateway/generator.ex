@@ -24,9 +24,9 @@ defmodule Randogeddon.Gateway.Generator do
   `ProcessRun.pause/2`) and signals to its process (`Processes.signal/2`). The tasks are this process's: its end ends
   them, and with them their processes' trees (`Processes`' watchers).
 
-  **The APWorld library** is the next step's (Apworlds.kt): what the generator needs of it comes through `apworlds`, a
-  module of the behaviour `Randogeddon.Gateway.Generator.Apworlds` (`Randogeddon.Gateway.Generator.NoApworlds` until
-  then).
+  **The APWorld library** (`Randogeddon.Gateway.Apworlds`): what the generator needs of it comes through `apworlds`,
+  a module of the behaviour `Randogeddon.Gateway.Generator.Apworlds` (`Randogeddon.Gateway.Generator.NoApworlds` by
+  default: no library).
 
   Nothing starts it yet: the switch's step wires it to the internal API (`Randogeddon.Gateway.InternalApi`'s
   `:generator`).
