@@ -1,0 +1,14 @@
+{
+  "token": "0123456789abcdef0123456789abcdef",
+  "seedName": "12345",
+  "release": "0.6.8",
+  "generatedWith": "0.6.8",
+  "slots": [
+    {
+      "name": "Alice",
+      "game": "APQuest"
+    }
+  ],
+  "spoiler": true,
+  "files": 1
+}

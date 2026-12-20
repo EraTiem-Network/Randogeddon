@@ -1,0 +1,20 @@
+{
+  "slots": [],
+  "log": [
+    "Traceback (most recent call last):",
+    "Game appears as unbeatable"
+  ],
+  "suspects": [
+    {
+      "game": "Celeste",
+      "reason": "Archipelago 0.6.8 has no APWorld for it"
+    },
+    {
+      "game": "Hollow Knight",
+      "reason": "named in the error",
+      "apworld": "hk.apworld",
+      "from": "0.6.7"
+    }
+  ],
+  "cancelled": false
+}
