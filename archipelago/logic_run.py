@@ -47,6 +47,11 @@ followed on the same way and with the same limits ("full" too), and how many cop
 in all (see blocked_item; the tracker's BlockedItemFound; `null`: no answer for that slot).
 Ready: {"ready": true, "slots": [<the slots answered>], "mismatches": {"3": "<what didn't fit>"}}. Everything else it
 prints is its log.
+
+It runs as a script (`python logic_run.py <arguments>`, with PYTHONHASHSEED=0 as Generate.py ran) or forked from the
+release's logic zygote (zygote.py with --serve logic_run, started with PYTHONHASHSEED=0: a fork keeps its hash seed),
+which imported this module and Archipelago's worlds once and calls main() with sys.argv, the environment and the
+standard streams (a Unix socket to the gateway) set; main() starts from this module's state as it was imported.
 """
 import json
 import os
@@ -907,7 +912,19 @@ def prepare(multiworld, seed: Seed) -> tuple:
     return answered, mismatches, seed_flags(multiworld, seed)
 
 
+def fresh() -> None:
+    """This module's state as it was imported: what one run worked out (the maps' regions, the openers, what it said
+    once) is never another's. A run as a script starts so; a fork of the zygote starts from what the zygote left, which
+    is that too, unless something there ran a question before it forked."""
+    MAP_REGIONS.clear()
+    OPENERS.clear()
+    SAID.clear()
+
+
 def main() -> None:
+    """The logic with the arguments in sys.argv: run as a script, or in a fork of zygote.py (which sets sys.argv, the
+    environment and the standard streams first)."""
+    fresh()
     seed_file, arguments = sys.argv[1], sys.argv[2:]
     sys.path.insert(0, os.getcwd())
     started = time.time()
