@@ -20,7 +20,8 @@ defmodule Randogeddon.Gateway.InternalApi do
   `Randogeddon.Gateway.GameIcons`), `:logic` (the `Randogeddon.Gateway.Logic`), `:remove_session` (a function given a
   session's ID and whether to purge it, which stops its game server and moves its files away, `true` where there was
   one: `Sessions.remove` in InternalApi.kt's deletion, the switch's; without it a deletion answers 404 after its logic
-  and spoiler run are ended).
+  and spoiler run are ended), `:poptracker_reports` (the options of `Randogeddon.Gateway.PopTrackerReports.report/4`,
+  the switch's: its sessions' rooms and game servers; without them every slot's PopTracker report is a 404).
 
   A body is read up to 128 MiB (an uploaded seed of 64 MB comes as base64): more is a 413 with nothing in it. One that
   isn't the route's JSON is a 400 with why (Ktor's `receive` answered a 400 too).
@@ -50,6 +51,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Core.Models.GenerateResult
   alias Randogeddon.Core.Models.GenerationProgress
   alias Randogeddon.Core.Models.LogLines
+  alias Randogeddon.Core.Models.PopTrackerReport
   alias Randogeddon.Core.Models.SeedInfo
   alias Randogeddon.Core.Models.SeedInstall
   alias Randogeddon.Core.Models.SeedUpload
@@ -60,6 +62,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Gateway.GameIcons
   alias Randogeddon.Gateway.Generator
   alias Randogeddon.Gateway.Logic
+  alias Randogeddon.Gateway.PopTrackerReports
   alias Randogeddon.Gateway.UploadedSeeds
 
   # The most of a body that is read
@@ -251,6 +254,22 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
+  # The pack's own logic for its slot :slot (its number) from PopTracker, started where none runs (only while its
+  # game server runs: never started or woken for it); ?background=true: the tracker's own question, nobody looking
+  # (it takes only a free place, see PopTrackers.view/4); 404: no such session or player's slot
+  get "/internal/sessions/:id/poptracker/:slot" do
+    with {:ok, id} <- session_id(conn, id) do
+      case Integer.parse(slot) do
+        {number, ""} when number in -2_147_483_648..2_147_483_647 ->
+          conn = fetch_query_params(conn)
+          pop_tracker(conn, id, number, conn.query_params["background"] == "true")
+
+        _other ->
+          send_resp(conn, 400, "")
+      end
+    end
+  end
+
   # Built again from the start (also after a failed build)
   post "/internal/sessions/:id/logic/rebuild" do
     with {:ok, id} <- session_id(conn, id) do
@@ -300,6 +319,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   match "/internal/sessions/:_id/logic/blocked-item", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id/logic/rebuild", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id/logic/log", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/poptracker/:_slot", do: method_not_allowed(conn, "GET")
   match "/internal/sessions/:_id", do: method_not_allowed(conn, "DELETE")
   # The tracker packs' routes, a router of their own (its options: `:tracker_packs`)
   forward "/internal/trackerpacks", to: Randogeddon.Gateway.InternalApi.TrackerPacks
@@ -372,6 +392,20 @@ defmodule Randogeddon.Gateway.InternalApi do
 
   defp generated(conn, _id, {:error, {:conflict, why}}), do: api_error(conn, 409, why)
   defp generated(_conn, id, {:error, {:failed, why}}), do: raise("Generating #{id} failed: #{why}")
+
+  # A slot's PopTracker report (the switch's step gives the reports' options: without them, no session is known)
+  defp pop_tracker(conn, id, slot, background) do
+    report =
+      case option(conn, :poptracker_reports) do
+        nil -> nil
+        opts -> PopTrackerReports.report(opts, id, slot, background)
+      end
+
+    case report do
+      nil -> api_error(conn, 404, "No session #{id} with a player's slot #{slot}")
+      report -> send_json(conn, 200, PopTrackerReport.to_json(report))
+    end
+  end
 
   defp no_logic_answer(conn, id), do: api_error(conn, 404, "No logic's answer for session #{id}")
 
