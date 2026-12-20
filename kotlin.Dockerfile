@@ -278,8 +278,9 @@ WORKDIR ${AP_HOME}
 # Never try to pip-install anything at runtime
 ENV SKIP_REQUIREMENTS_UPDATE=true
 
-# The Python tests (archipelago/tests: the wrappers, World Locks and minecraft_host.py, each with stand-ins for what
-# they use of Archipelago) on the gateway's Python; the gateway's image isn't built unless they pass
+# The Python tests (archipelago/tests: the wrappers, the zygote of both kinds, World Locks and minecraft_host.py, each
+# with stand-ins for what they use of Archipelago) on the gateway's Python; the gateway's image isn't built unless they
+# pass
 FROM archipelago AS python-tests
 WORKDIR /tests
 COPY archipelago/ archipelago/
@@ -299,7 +300,8 @@ WORKDIR /build
 COPY database/src/main/resources/db/migration/ database/src/main/resources/db/migration/
 COPY contract/ contract/
 COPY elixir/ elixir/
-# The game servers' zygote, which the tests of Randogeddon.Gateway.Zygote run with a stand-in for serve.py
+# The zygote (the game servers' and the logic's), which the tests of Randogeddon.Gateway.Zygote and .Logic run with
+# stand-ins for serve.py and logic_run.py
 COPY archipelago/zygote.py archipelago/zygote.py
 WORKDIR /build/elixir
 # The slim image has no CA certificates: Hex fetches over HTTPS. gcc and libc6-dev build the shared folders' helper

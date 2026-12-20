@@ -1,0 +1,49 @@
+{
+  "slot": 1,
+  "location": 10,
+  "state": "BLOCKED",
+  "by": "ANY",
+  "needs": [
+    {
+      "item": 100,
+      "player": 1,
+      "at": [
+        {
+          "slot": 2,
+          "location": 20,
+          "state": "REACHABLE",
+          "needs": [],
+          "more": 0,
+          "enough": true,
+          "ref": 2,
+          "again": false
+        },
+        {
+          "slot": 1,
+          "location": 10,
+          "state": "BLOCKED",
+          "needs": [],
+          "more": 0,
+          "enough": true,
+          "ref": 1,
+          "again": true
+        },
+        {
+          "slot": 3,
+          "location": 30,
+          "state": "UNKNOWN",
+          "needs": [],
+          "more": 0,
+          "enough": true,
+          "note": "DEPTH",
+          "again": false
+        }
+      ],
+      "copies": 3
+    }
+  ],
+  "more": 1,
+  "enough": false,
+  "ref": 1,
+  "again": false
+}

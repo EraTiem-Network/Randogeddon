@@ -1,26 +1,41 @@
-"""A zygote: the game servers of one Archipelago release forked from one process that imported Archipelago once.
+"""A zygote: the game servers (or the logic runs) of one Archipelago release forked from one process that imported
+Archipelago once.
 
-The gateway starts one per release, as Archipelago's user without the gateway's secrets, in the release's directory
-(`python zygote.py --serve serve --preload worlds`). It imports serve.py's module (and with it MultiServer) and the
-modules named by --preload (Archipelago's worlds: the expensive part, seconds and some hundred MB), moves everything it
-made into the permanent generation (`gc.freeze()`: the collector never touches those objects again, so their pages
-stay shared with every fork instead of being copied at the first collection), and then forks a game server for each
-request. Each fork runs serve.py's main as `python serve.py <argv>` would; what it changes in memory is its own.
+The gateway starts one per release and kind, as Archipelago's user without the gateway's secrets, in the release's
+directory. The kind is the module whose main each fork runs (--serve):
+
+  game servers  `python zygote.py --serve serve --preload worlds`: serve.py's main, as `python serve.py <argv>` would
+  the logic     `PYTHONHASHSEED=0 python zygote.py --serve logic_run --preload worlds --hash-seed 0 --what logic`:
+                logic_run.py's main, as `python logic_run.py <argv>` would (a session's seed rebuilt up to the fill,
+                then its questions answered on its standard input and output)
+
+It imports that module and the modules named by --preload (Archipelago's worlds: the expensive part, seconds and some
+hundred MB), moves everything it made into the permanent generation (`gc.freeze()`: the collector never touches those
+objects again, so their pages stay shared with every fork instead of being copied at the first collection), and then
+forks one for each request; what a fork changes in memory is its own.
+
+The hash seed: Python's string hashes (and with them the order of a set of names) are fixed when the interpreter
+starts, and a fork keeps its zygote's. The logic must rebuild a seed's worlds as Generate.py built them, with
+PYTHONHASHSEED=0 (the gateway's WORLDS_HASH_SEED), so its zygote is started with it; --hash-seed names the seed it
+must have been started with, and a zygote without it ends at once (exit code 2) instead of forking runs that would
+build other worlds. The game servers' zygote has none (their dictionaries hold what clients send). --what names a
+fork in the zygote's own lines ("game server" by default).
 
 The protocol: one JSON object a line, UTF-8, on standard input (the gateway's requests) and standard output (the
 zygote's messages). Anything else on standard output (a warning, a traceback: its errors go there too) is no message.
 
   request  {"op": "spawn", "id": <int>, "argv": [<str>...], "env": {<str>: <str>}, "cwd": <str>, "socket": <str>,
             "oom_score": <int>}
-  message  {"event": "ready", "pid": <the zygote's pid>, "frozen": <objects frozen>}   once its imports are done
+  message  {"event": "ready", "pid": <the zygote's pid>, "frozen": <objects frozen>,
+            "hash_seed": <its PYTHONHASHSEED or null>}                                once its imports are done
            {"event": "spawned", "id": <int>, "pid": <the game server's pid>}           a request's fork
            {"event": "refused", "id": <int or null>, "error": <str>}                    a request it can't serve
            {"event": "exit", "pid": <pid>, "status": <int or null>}                     a game server's end
 
 A spawn's child starts a session of its own (`setsid`: the gateway ends it and whatever it started by its process
 group), raises its out-of-memory score to `oom_score`, takes exactly `env` as its environment, changes to `cwd`,
-connects to the Unix socket `socket` (the gateway listens there, one per game server) and makes that connection its
-standard input, output and errors; then serve.py's main runs with `argv` (the arguments after the script). Its end is
+connects to the Unix socket `socket` (the gateway listens there, one per fork) and makes that connection its
+standard input, output and errors; then the module's main runs with `argv` (the arguments after the script). Its end is
 Python's own (threads waited for, atexit handlers run: MultiServer's last save) and then `os._exit`, never a way back
 into the zygote's loop. Its exit status: the code, or 128 plus the signal that ended it (as a shell says).
 
@@ -49,6 +64,10 @@ MAX_REQUEST = 1024 * 1024
 REAP_SECONDS = 1.0
 # What a fork's standard streams take and give
 ENCODING = "utf-8"
+# What a fork is, in the zygote's own lines (--what)
+FORK_NAME = "game server"
+# The exit code of a zygote started without the hash seed it must have (--hash-seed)
+WRONG_HASH_SEED_EXIT = 2
 
 
 class Refused(Exception):
@@ -194,7 +213,8 @@ def child_streams() -> None:
 
 
 def child(request: dict, serve, wakeup: tuple) -> None:
-    """The fork: a game server on its own connection (see the module's description). Never returns."""
+    """The fork: a game server (or a logic run) on its own connection (see the module's description). Never
+    returns."""
     code = 1
     try:
         signal.set_wakeup_fd(-1)
@@ -212,13 +232,13 @@ def child(request: dict, serve, wakeup: tuple) -> None:
             os.dup2(connection.fileno(), fd)
         connection.close()
         child_streams()
-        sys.argv = [getattr(serve, "__file__", None) or "serve.py", *request["argv"]]
+        sys.argv = [getattr(serve, "__file__", None) or serve.__name__ + ".py", *request["argv"]]
     except BaseException as error:
         # Before its connection (or while it was made) its errors still reach the zygote's output: one short line
         # (a write this short is never mixed into the zygote's own lines)
         why = " ".join(f"{type(error).__name__}: {error}".split())[:300]
         try:
-            os.write(2, f"zygote: game server {os.getpid()} not started: {why}\n".encode(ENCODING, "replace"))
+            os.write(2, f"zygote: {FORK_NAME} {os.getpid()} not started: {why}\n".encode(ENCODING, "replace"))
         except OSError:
             pass
         end_child(code)
@@ -249,7 +269,7 @@ def spawn(line: bytes, serve, wakeup: tuple) -> None:
 
 
 def serve_requests(serve) -> None:
-    """Forks a game server for each request on standard input and says each child's end, until the input ends."""
+    """Forks one for each request on standard input and says each child's end, until the input ends."""
     wakeup = os.pipe()
     for fd in wakeup:
         os.set_blocking(fd, False)
@@ -286,16 +306,41 @@ def serve_requests(serve) -> None:
 
 
 def parse_args(argv=None) -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Forks the game servers of one Archipelago release.")
-    parser.add_argument("--serve", default="serve", help="the module whose main runs in each fork (serve.py's)")
+    parser = argparse.ArgumentParser(description="Forks the game servers (or the logic runs) of one Archipelago "
+                                                 "release.")
+    parser.add_argument("--serve", default="serve",
+                        help="the module whose main runs in each fork: serve (serve.py's) or logic_run"
+                             " (logic_run.py's)")
     parser.add_argument("--preload", action="append", default=[], help="a module imported before the forks")
+    parser.add_argument("--hash-seed", default=None,
+                        help="the PYTHONHASHSEED the zygote must have been started with (its forks inherit it)")
+    parser.add_argument("--what", default=FORK_NAME, help="what a fork is, in the zygote's own lines")
     return parser.parse_args(argv)
 
 
+def hash_seed_problem(wanted) -> str:
+    """Why this interpreter's hash seed isn't [wanted] (None: any will do); None: it is."""
+    if wanted is None:
+        return None
+    seed = os.environ.get("PYTHONHASHSEED")
+    if seed != wanted:
+        return f"started with PYTHONHASHSEED={seed}, not {wanted}"
+    if wanted == "0" and sys.flags.hash_randomization:
+        return "its string hashes are random although PYTHONHASHSEED=0"
+    return None
+
+
 def main(argv=None) -> None:
+    global FORK_NAME
     args = parse_args(argv)
+    FORK_NAME = args.what
+    # The hash seed is fixed when the interpreter starts: a fork can't change it, so a wrong one ends the zygote
+    problem = hash_seed_problem(args.hash_seed)
+    if problem is not None:
+        print(f"zygote: {problem}: its forks would build other worlds", file=sys.stderr, flush=True)
+        raise SystemExit(WRONG_HASH_SEED_EXIT)
     # The release's directory (the working one) last on the path, after Python's own modules, as randogeddon.pth puts
-    # it in the image: serve.py, MultiServer and the worlds are found there
+    # it in the image: serve.py, logic_run.py, MultiServer and the worlds are found there
     if os.getcwd() not in sys.path:
         sys.path.append(os.getcwd())
     serve = importlib.import_module(args.serve)
@@ -303,7 +348,8 @@ def main(argv=None) -> None:
         importlib.import_module(name)
     gc.collect()
     gc.freeze()
-    send({"event": "ready", "pid": os.getpid(), "frozen": gc.get_freeze_count()})
+    send({"event": "ready", "pid": os.getpid(), "frozen": gc.get_freeze_count(),
+          "hash_seed": os.environ.get("PYTHONHASHSEED")})
     try:
         serve_requests(serve)
     except BrokenPipeError:

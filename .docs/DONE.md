@@ -3950,3 +3950,29 @@ at once, each with its own files (the APWorlds and icons; the tracker packs, wit
   (Credo no issues, Dialyzer 0 errors, `core` 35 and the database's 13 left out, `gateway` 298, 1 skipped)
 - [ ] Not wired yet: nothing starts the APWorlds, the icons or the packs (`application.ex`, at the switch); the
   packs' copy for PopTracker (with PopTracker, next step but one)
+
+### 0.26.8 (built on 2026-12-20)
+The user, 2026-12-20: "start 0.26.8" (the logic, the step after the APWorlds, icons and packs); the logic forked
+from a zygote of its own as the user decided on 2026-12-18 ("game servers and logic, because all sessions run the
+logic, when live"). The PR without asking again once every check passed (the user, 2026-12-20).
+- [x] Python: `zygote.py` serves the game servers or the logic (`--what`), started with `--hash-seed` and refusing
+  another; `logic_run.py`'s `fresh()` at the start of `main()`, so a fork starts from the module as imported
+- [x] Elixir: `Logic` (the runs, their progress and logs, the build places, lingering, rebuild, forget, the
+  questions), `Logic.Run` (one process per session's run: build, ready line, questions one at a time, answers by
+  number), `Logic.Questions`, `ForkConsole` (a fork's Unix socket); `Zygote`'s `:kind`; the core's models of the
+  questions and answers, with samples in `contract/gateway/`
+- [x] Differences from Kotlin: a question goes straight to its session's run, so a long one holds up no other
+  session; a run is killed rather than cancelled, which frees its build place, its hold on the library and its
+  folders at once
+- [x] Found by the checks and fixed by me: a test read the 404's message from `error` (the field is `message`);
+  `Questions.line/2`'s spec named `iodata()` where it returns a list (Dialyzer)
+- [x] Tests: the image's `python-tests` stage (155); in `elixir:slim` with gcc and python3: compile with warnings
+  as errors, format, Credo strict (no issues), Dialyzer (0 errors), `core` 51 with PostgreSQL 18, `gateway` 316
+  (1 skipped: the real pack)
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.7` with
+  this version's files and the release's version (`0.26.8`): all three built (the Kotlin stage's tests with the new
+  contract samples among them, the `python-tests` stage); the stage `elixir-tests` (Credo no issues, Dialyzer 0
+  errors, `core` 38 and the database's 13 left out, `gateway` 316, 1 skipped)
+- [ ] Not wired yet (the switch's): starting the logic zygotes under a supervisor and again after an APWorld
+  change, the game servers' start and end telling the logic, the sweep every minute, the session list's logic
+  progress, removing a session

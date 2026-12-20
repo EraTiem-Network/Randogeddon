@@ -4,8 +4,21 @@ defmodule Randogeddon.Gateway.Zygote do
   MultiServer and the release's worlds once, froze them (`gc.freeze()`) and forks a game server for each request, so
   that every game server of the release shares those pages in memory instead of importing them again (some hundred
   MB and seconds each). This GenServer owns its port: started through `Randogeddon.Gateway.Processes` as Archipelago's
-  user (`ProcessUser`), without the gateway's secrets, in the release's directory, `worlds: false` (the game servers'
-  dictionaries hold what clients send: no fixed hash seed).
+  user (`ProcessUser`), without the gateway's secrets, in the release's directory.
+
+  **Its kind** (`kind`), one zygote per release and kind:
+
+    * `:game_servers` (the default): serve.py's main in each fork, `worlds: false` (the game servers' dictionaries
+      hold what clients send: no fixed hash seed), out-of-memory score `ProcessUser.oom_game_server/0`.
+    * `:logic`: logic_run.py's main in each fork (each session's logic, `Randogeddon.Gateway.Logic`), started with
+      `worlds: true`: `PYTHONHASHSEED` is `Processes.worlds_hash_seed/0`, which a fork keeps (it is fixed when the
+      interpreter starts) and needs to rebuild a seed's worlds as Generate.py built them; zygote.py is told so
+      (`--hash-seed`) and ends at once without it. Its forks' environment has it too, and their score is
+      `ProcessUser.oom_first/0` (a logic goes before a game server when memory is full).
+
+  A zygote holds the worlds as they were when it started: after a change of a release's APWorlds its logic zygote is
+  to be started again (the switch's: `Randogeddon.Gateway.Logic` builds only seeds whose APWorlds are unchanged, but
+  the worlds it forks with are the zygote's).
 
   **The protocol** (documented in full in zygote.py): one JSON object a line on its standard input (the requests) and
   output (its messages; its errors share that output: a line that isn't one of its messages is logged as its own).
@@ -50,16 +63,21 @@ defmodule Randogeddon.Gateway.Zygote do
   # A process ID the zygote may name: never the kernel's (0) or init's (1)
   defguardp is_os_pid(pid) when is_integer(pid) and pid > 1
 
+  @typedoc "What its forks are: game servers (serve.py) or each session's logic (logic_run.py)."
+  @type kind :: :game_servers | :logic
+
   @typedoc """
   `start_link/1`'s options: `python` (the program, required), `home` (the release's directory, required: the
-  zygote's working directory and its forks' by default), `script` (zygote.py, relative to `home` or absolute;
-  `"zygote.py"`), `serve` (the module each fork runs, `"serve"`), `preload` (modules imported before the forks,
-  `["worlds"]`), `user` (default: the application's `:process_user`; `nil`: the gateway's own), `version` (the
-  release's, for its log and its child spec's id), `name`.
+  zygote's working directory and its forks' by default), `kind` (`kind/0`, `:game_servers` by default), `script`
+  (zygote.py, relative to `home` or absolute; `"zygote.py"`), `serve` (the module each fork runs: `"serve"`, for the
+  logic `"logic_run"`), `preload` (modules imported before the forks, `["worlds"]`), `user` (default: the
+  application's `:process_user`; `nil`: the gateway's own), `version` (the release's, for its log and its child
+  spec's id), `name`.
   """
   @type option ::
           {:python, String.t()}
           | {:home, Path.t()}
+          | {:kind, kind()}
           | {:script, Path.t()}
           | {:serve, String.t()}
           | {:preload, [String.t()]}
@@ -68,9 +86,10 @@ defmodule Randogeddon.Gateway.Zygote do
           | {:name, GenServer.name()}
 
   @typedoc """
-  A game server to fork: serve.py's arguments (`argv`), the extra environment variables (`env`), its directory
-  (`cwd`; `nil`: the zygote's `home`), the Unix socket it connects to (`socket`) and its out-of-memory score
-  (`oom_score`; `ProcessUser.oom_game_server/0` when not given).
+  A game server (or a logic run) to fork: its script's arguments (`argv`), the extra environment variables (`env`),
+  its directory (`cwd`; `nil`: the zygote's `home`), the Unix socket it connects to (`socket`) and its out-of-memory
+  score (`oom_score`; when not given the kind's: `ProcessUser.oom_game_server/0`, for the logic
+  `ProcessUser.oom_first/0`).
   """
   @type request :: %{
           required(:argv) => [String.t()],
@@ -89,10 +108,11 @@ defmodule Randogeddon.Gateway.Zygote do
     end
   end
 
-  @doc "One per release under a supervisor: its id names the release."
+  @doc "One per release and kind under a supervisor: its id names both."
   @spec child_spec([option()]) :: Supervisor.child_spec()
   def child_spec(opts) do
-    %{id: {__MODULE__, Keyword.get(opts, :version, Keyword.get(opts, :home))}, start: {__MODULE__, :start_link, [opts]}}
+    release = Keyword.get(opts, :version, Keyword.get(opts, :home))
+    %{id: {__MODULE__, release, Keyword.get(opts, :kind, :game_servers)}, start: {__MODULE__, :start_link, [opts]}}
   end
 
   @doc """
@@ -122,12 +142,14 @@ defmodule Randogeddon.Gateway.Zygote do
     # A port that ends abnormally (its pipe broken) is an exit signal: seen as the zygote's end, not this server's
     Process.flag(:trap_exit, true)
     user = Keyword.get_lazy(opts, :user, fn -> Application.get_env(:gateway, :process_user) end)
+    kind = Keyword.get(opts, :kind, :game_servers)
 
     state = %{
       python: Keyword.fetch!(opts, :python),
       home: Keyword.fetch!(opts, :home),
+      kind: kind,
       script: Keyword.get(opts, :script, "zygote.py"),
-      serve: Keyword.get(opts, :serve, "serve"),
+      serve: Keyword.get(opts, :serve, if(kind == :logic, do: "logic_run", else: "serve")),
       preload: Keyword.get(opts, :preload, ["worlds"]),
       user: user,
       version: Keyword.get(opts, :version, Path.basename(Keyword.fetch!(opts, :home))),
@@ -213,20 +235,31 @@ defmodule Randogeddon.Gateway.Zygote do
 
   defp start_zygote(state) do
     preload = Enum.flat_map(state.preload, &["--preload", &1])
-    command = [state.python, state.script, "--serve", state.serve | preload]
-    opts = [input: true, oom_score: ProcessUser.oom_game_server(), user: state.user, keep_sessions: true]
+    command = [state.python, state.script, "--serve", state.serve | preload] ++ kind_arguments(state.kind)
+    worlds = state.kind == :logic
+    opts = [input: true, oom_score: oom_score(state.kind), user: state.user, keep_sessions: true, worlds: worlds]
 
     case Processes.start(command, state.home, opts) do
       {:ok, proc} ->
-        Logger.info("Zygote of Archipelago #{state.version} started (#{proc.os_pid})")
+        Logger.info("#{label(state)} started (#{proc.os_pid})")
         reader = LineReader.new(Processes.max_log_line())
         %{state | proc: proc, reader: reader, ready: false, started_at: System.monotonic_time(:millisecond)}
 
       {:error, reason} ->
-        Logger.error("Zygote of Archipelago #{state.version} not started: #{inspect(reason)}")
+        Logger.error("#{label(state)} not started: #{inspect(reason)}")
         schedule_restart(state)
     end
   end
+
+  # The logic's zygote must have the worlds' hash seed (zygote.py ends without it), its forks are named so
+  defp kind_arguments(:logic), do: ["--hash-seed", Processes.worlds_hash_seed(), "--what", "logic"]
+  defp kind_arguments(_kind), do: []
+
+  defp oom_score(:logic), do: ProcessUser.oom_first()
+  defp oom_score(_kind), do: ProcessUser.oom_game_server()
+
+  defp label(%{kind: :logic, version: version}), do: "Logic zygote of Archipelago #{version}"
+  defp label(%{version: version}), do: "Zygote of Archipelago #{version}"
 
   defp schedule_restart(state) do
     _ = Process.send_after(self(), :restart, state.restart)
@@ -234,7 +267,7 @@ defmodule Randogeddon.Gateway.Zygote do
   end
 
   defp ended(state, how) do
-    Logger.warning("Zygote of Archipelago #{state.version} ended (#{inspect(how)}); its game servers run on")
+    Logger.warning("#{label(state)} ended (#{inspect(how)}); its forks run on")
 
     Enum.each(state.pending, fn {_id, {from, _notify, timer}} ->
       _ = Process.cancel_timer(timer)
@@ -248,22 +281,23 @@ defmodule Randogeddon.Gateway.Zygote do
 
   defp request_message(state, id, request) do
     extra = Map.get(request, :env, %{})
+    env_opts = [user: state.user, extra: extra, worlds: state.kind == :logic]
 
     %{
       "op" => "spawn",
       "id" => id,
       "argv" => request.argv,
-      "env" => Processes.child_environment(System.get_env(), user: state.user, extra: extra),
+      "env" => Processes.child_environment(System.get_env(), env_opts),
       "cwd" => Map.get(request, :cwd) || state.home,
       "socket" => request.socket,
-      "oom_score" => Map.get(request, :oom_score, ProcessUser.oom_game_server())
+      "oom_score" => Map.get(request, :oom_score, oom_score(state.kind))
     }
   end
 
   defp message(line, state) do
     case decode(line) do
       {:ready, pid, frozen} ->
-        Logger.info("Zygote of Archipelago #{state.version} ready (#{pid}, #{inspect(frozen)} objects frozen)")
+        Logger.info("#{label(state)} ready (#{pid}, #{inspect(frozen)} objects frozen)")
         %{state | ready: true}
 
       {:spawned, id, pid} ->
@@ -310,7 +344,7 @@ defmodule Randogeddon.Gateway.Zygote do
           GenServer.reply(from, {:ok, pid})
           put_in(state.children[pid], notify)
         else
-          Logger.warning("Zygote of Archipelago #{state.version}: #{pid} said to be forked isn't its child")
+          Logger.warning("#{label(state)}: #{pid} said to be forked isn't its child")
           GenServer.reply(from, {:error, {:not_a_child, pid}})
           state
         end
@@ -336,7 +370,7 @@ defmodule Randogeddon.Gateway.Zygote do
         %{state | pending: pending}
 
       {nil, _pending} ->
-        Logger.warning("Zygote of Archipelago #{state.version} refused a request: #{inspect(error)}")
+        Logger.warning("#{label(state)} refused a request: #{inspect(error)}")
         state
     end
   end
