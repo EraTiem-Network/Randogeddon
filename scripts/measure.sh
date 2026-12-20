@@ -73,7 +73,8 @@ mb() { awk -v b="$1" 'BEGIN { printf "%.0f MB", b / 1048576 }'; }
 inside() { docker run --rm --entrypoint sh "$1" -c "du -sm $2 2>/dev/null" | awk '{printf "%s %s MB, ", $2, $1}' | sed 's/, $//'; }
 echo "| tracker | $(mb "$(docker image inspect -f '{{.Size}}' randogeddon-tracker:latest)") | $(inside randogeddon-tracker:latest '/app/*') |"
 echo "| gateway | $(mb "$(docker image inspect -f '{{.Size}}' "$gateway_image")") | $(inside "$gateway_image" '/app/* /opt/archipelago /usr/local/lib/python3*/site-packages') |"
-echo "| minecraft | $(mb "$(docker image inspect -f '{{.Size}}' randogeddon-minecraft:latest)") | $(inside randogeddon-minecraft:latest '/app/* /opt/forge /opt/java') |"
+minecraft_image="$(sed -nE 's/^ *image: \$\{MINECRAFT_IMAGE:-([a-z0-9._-]+)\}:.*/\1/p' docker-compose.yml | head -1):latest"
+echo "| minecraft | $(mb "$(docker image inspect -f '{{.Size}}' "$minecraft_image")") | $(inside "$minecraft_image" '/app/* /opt/forge /opt/java') |"
 
 stats() { docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' | grep '^randogeddon-' | grep -v demo-sim; }
 echo; echo "## Containers"; echo; echo "| Container | Idle: CPU, memory | With $viewers viewers: CPU (most), memory (most) |"; echo "|---|---|---|"
