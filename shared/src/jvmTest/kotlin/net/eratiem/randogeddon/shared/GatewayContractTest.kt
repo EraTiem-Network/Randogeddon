@@ -88,7 +88,7 @@ class GatewayContractTest {
   fun `every fixture has its sample and every sample its fixture`() {
     assertTrue(folder.isDirectory, "No folder ${folder.absolutePath}")
     val files = folder.listFiles { _, name -> name.endsWith(".json") }.orEmpty().map { it.name }.toSet()
-    assertEquals(samples.keys, files)
+    assertEquals(samples.keys + apworldSamples.keys + trackerPackSamples.keys, files)
   }
 
   @Test
@@ -100,5 +100,172 @@ class GatewayContractTest {
     val text = folder.resolve(name).readText()
     assertEquals(ApiJson.parseToJsonElement(text), ApiJson.encodeToJsonElement(sample.serializer, sample.value), name)
     assertEquals(sample.value, ApiJson.decodeFromString(sample.serializer, text), name)
+  }
+
+  private val icon = GameIcon(
+    "Celeste", "0123456789abcdef0123456789abcdef.png", "image/png", 128, 96, 5120, "0123456789abcdef0123456789abcdef",
+    1766217600000,
+  )
+
+  /**
+   * 0.26.7: the APWorld library's and the game icons' samples (apworld*, archipelago*, game_icon*); the first test
+   * above counts them once [samples] takes these too.
+   */
+  private val apworldSamples: Map<String, Sample<*>> = mapOf(
+    // GET /internal/archipelago
+    "archipelago_info.json" to Sample(
+      ArchipelagoInfo.serializer(),
+      ArchipelagoInfo(
+        listOf(
+          ReleaseInfo(
+            "0.6.8",
+            listOf(
+              GameInfo("Celeste", GameSource.UPLOADED, "celeste.apworld", "worlds.celeste"),
+              GameInfo("Hollow Knight", GameSource.BUNDLED, module = "worlds.hk"),
+              GameInfo("Yacht Dice", GameSource.MANUAL, "yacht.apworld"),
+            ),
+            listOf(FailedLoad("broken", "cannot import")),
+          ),
+          ReleaseInfo("0.6.7", error = "Listing the games failed: ModuleNotFoundError: No module named 'yaml'"),
+        ),
+        listOf(
+          ApworldFile("celeste.apworld", "0.6.8", GameSource.UPLOADED, "0.6.7", 123456, "Celeste", "1.2.0", "0.6.7"),
+          ApworldFile("yacht.apworld", "0.6.8", GameSource.MANUAL, size = 2048),
+        ),
+      ),
+    ),
+    // POST /internal/apworlds, /internal/apworlds/try, /internal/apworlds/remove and their answers
+    "apworld_upload.json" to Sample(
+      ApworldUpload.serializer(),
+      ApworldUpload("0.6.8", listOf(ApworldUploadFile("celeste.apworld", "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==")), true),
+    ),
+    "apworld_results.json" to Sample(
+      ApworldResults.serializer(),
+      ApworldResults(
+        listOf(
+          ApworldResult("celeste.apworld", listOf("Celeste")),
+          ApworldResult("broken.apworld", error = "cannot import"),
+          ApworldResult(
+            "yacht_new.apworld",
+            conflict = ApworldConflict(game = "Yacht Dice", otherFile = "yacht.apworld"),
+          ),
+          ApworldResult("hk2.apworld", conflict = ApworldConflict(sameFile = true)),
+        ),
+      ),
+    ),
+    "apworld_result.json" to Sample(ApworldResult.serializer(), ApworldResult("yacht.apworld", listOf("Yacht Dice"))),
+    "apworld_removal.json" to Sample(
+      ApworldRemoval.serializer(),
+      ApworldRemoval("0.6.8", listOf("celeste.apworld", "yacht.apworld")),
+    ),
+    "apworld_try.json" to Sample(ApworldTry.serializer(), ApworldTry("0.6.8", "0.6.7", "yacht.apworld")),
+    // GET and POST /internal/gameicons, POST /internal/gameicons/remove
+    "game_icon_index.json" to Sample(GameIconIndex.serializer(), GameIconIndex(listOf(icon))),
+    "game_icon_upload.json" to Sample(GameIconUpload.serializer(), GameIconUpload("Celeste", "iVBORw0KGgo=")),
+    "game_icon_removal.json" to Sample(GameIconRemoval.serializer(), GameIconRemoval("Celeste")),
+    "game_icon_result.json" to Sample(
+      GameIconResult.serializer(),
+      GameIconResult(listOf(icon), "It is no PNG, JPEG, GIF or WebP image"),
+    ),
+  )
+
+  @Test
+  fun `the APWorld library and game icon samples encode as their fixtures and decode back`() {
+    val prefixes = listOf("apworld", "archipelago", "game_icon")
+    val files = folder.listFiles { _, name -> name.endsWith(".json") && prefixes.any { name.startsWith(it) } }
+      .orEmpty().map { it.name }.toSet()
+    assertEquals(apworldSamples.keys, files)
+    for ((name, sample) in apworldSamples) compare(name, sample)
+  }
+
+  private val trackerPack = TrackerPackInfo(
+    "celeste_tracker-1.2.0", "Celeste Tracker", "celeste", "1.2.0",
+    listOf(TrackerPackVariant("", "Map Tracker", listOf("ap"), 2), TrackerPackVariant("items_only", "Items Only")),
+    "Celeste", "", true, "Celeste", "Celeste", 2, 1, 120, 95, 3,
+    listOf("Map Summit: its image images/summit.webp can't be read"), 2048000, 1766217600000, 12, 30,
+  )
+
+  /**
+   * 0.26.7: the tracker packs' samples (tracker_pack*); the first test above counts them once [samples] takes these
+   * too.
+   */
+  private val trackerPackSamples: Map<String, Sample<*>> = mapOf(
+    // GET /internal/trackerpacks (and the answer of PUT and DELETE /internal/trackerpacks/{pack})
+    "tracker_pack_list.json" to Sample(
+      TrackerPackList.serializer(),
+      TrackerPackList(
+        listOf(trackerPack, TrackerPackInfo("pack", "Untitled")),
+        listOf("Celeste", "Hollow Knight"),
+        "0.6.8",
+      ),
+    ),
+    // POST /internal/trackerpacks and its answer, PUT /internal/trackerpacks/{pack}
+    "tracker_pack_upload.json" to Sample(
+      TrackerPackUpload.serializer(),
+      TrackerPackUpload("celeste_tracker.zip", "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==", true),
+    ),
+    "tracker_pack_result.json" to Sample(
+      TrackerPackResult.serializer(),
+      TrackerPackResult(
+        "celeste_tracker.zip",
+        error = "it has no manifest.json (at its top or in its one folder): no PopTracker pack",
+        conflict = TrackerPackInfo("celeste_tracker-1.2.0", "Celeste Tracker", size = 1024, uploadedAt = 1766217600000),
+      ),
+    ),
+    "tracker_pack_setting.json" to Sample(
+      TrackerPackSetting.serializer(),
+      TrackerPackSetting("Celeste", "items_only", true),
+    ),
+    // A pack's pack.json, which the tracker reads
+    "tracker_pack_prepared.json" to Sample(
+      PreparedPack.serializer(),
+      PreparedPack(
+        "celeste_tracker-1.2.0", "Celeste Tracker", "celeste", "celeste_tracker", "1.2.0",
+        listOf(TrackerPackVariant("", "Map Tracker", listOf("ap"), 2)), "Celeste", "", true, "Celeste",
+        listOf(
+          PreparedMap(
+            "Forsaken City", "maps/0-0123456789abcdef.png", "image/png", "0123456789abcdef", 1024, 768, 16, 1,
+            listOf(PackPlace("Strawberry 1", "Forsaken City", 120, 80, 24, listOf("Forsaken City - Strawberry 1"))),
+          ),
+          PreparedMap("Summit", size = 16),
+        ),
+        120, 95, 3, listOf("Map Summit: its image images/summit.webp can't be read"), 2048000, 1766217600000, 5,
+        listOf(PackTab("Forsaken City", listOf("Forsaken City"))),
+        mapOf("Forsaken City - Strawberry 1" to "@Forsaken City/Strawberry 1/"),
+        PackItems(
+          all = PackItemNode(
+            PackNodeKind.COLUMN,
+            listOf(
+              PackItemNode(PackNodeKind.GRID, rows = listOf(listOf(0, -1, 1)), margin = listOf(5, 5, 5, 5)),
+              PackItemNode(PackNodeKind.ITEM, item = 2, width = 48, height = 48, imageH = 1, imageV = 1),
+            ),
+            title = "Items",
+          ),
+          items = listOf(
+            PackItem(
+              "dash", "Dash", "progressive", stages = listOf("", "Two Dashes"), imageWidth = 32, imageHeight = 32,
+            ),
+            PackItem(
+              "strawberry", "Strawberries", "consumable", allowDisabled = false, max = 175, overlayAlign = -1,
+              overlaySize = 9, overlayBackground = "#000000",
+            ),
+            PackItem("unknown"),
+          ),
+          sheets = listOf(
+            PackSheet("items/0-fedcba9876543210.png", hash = "fedcba9876543210", width = 64, height = 32),
+          ),
+          sprites = mapOf("images/dash.png" to PackSprite(0, 0, 0, 32, 32, 32, 32)),
+          disabled = listOf("grey", "dim"),
+        ),
+      ),
+    ),
+  )
+
+  @Test
+  fun `the tracker pack samples encode as their fixtures and decode back`() {
+    val files = folder.listFiles { _, name -> name.endsWith(".json") && name.startsWith("tracker_pack") }
+      .orEmpty().map { it.name }.toSet()
+    assertEquals(trackerPackSamples.keys, files)
+    for ((name, sample) in trackerPackSamples) compare(name, sample)
   }
 }

@@ -1,0 +1,57 @@
+{
+  "packs": [
+    {
+      "id": "celeste_tracker-1.2.0",
+      "name": "Celeste Tracker",
+      "gameName": "celeste",
+      "version": "1.2.0",
+      "variants": [
+        {
+          "key": "",
+          "name": "Map Tracker",
+          "flags": ["ap"],
+          "maps": 2
+        },
+        {
+          "key": "items_only",
+          "name": "Items Only",
+          "flags": [],
+          "maps": 0
+        }
+      ],
+      "game": "Celeste",
+      "variant": "",
+      "inUse": true,
+      "suggestion": "Celeste",
+      "matchedWith": "Celeste",
+      "maps": 2,
+      "images": 1,
+      "locations": 120,
+      "placed": 95,
+      "unmatched": 3,
+      "notes": ["Map Summit: its image images/summit.webp can't be read"],
+      "size": 2048000,
+      "uploadedAt": 1766217600000,
+      "itemsCompact": 12,
+      "itemsAll": 30
+    },
+    {
+      "id": "pack",
+      "name": "Untitled",
+      "variants": [],
+      "variant": "",
+      "inUse": false,
+      "maps": 0,
+      "images": 0,
+      "placed": 0,
+      "unmatched": 0,
+      "notes": [],
+      "size": 0,
+      "uploadedAt": 0,
+      "itemsCompact": 0,
+      "itemsAll": 0
+    }
+  ],
+  "games": ["Celeste", "Hollow Knight"],
+  "release": "0.6.8"
+}

@@ -1,0 +1,15 @@
+{
+  "icons": [
+    {
+      "game": "Celeste",
+      "file": "0123456789abcdef0123456789abcdef.png",
+      "type": "image/png",
+      "width": 128,
+      "height": 96,
+      "size": 5120,
+      "hash": "0123456789abcdef0123456789abcdef",
+      "uploadedAt": 1766217600000
+    }
+  ],
+  "error": "It is no PNG, JPEG, GIF or WebP image"
+}
