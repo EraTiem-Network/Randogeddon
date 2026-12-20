@@ -3916,6 +3916,9 @@ minecraft image is: "adjust the name for minecraft-dig-<mc-version>-archipelago"
   findings fixed by me
 - [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
   issues), Dialyzer (0 errors), `core` 40 with PostgreSQL 18, `gateway` 209
-- [ ] Tests: `docker compose build` of the three images from a clean clone with the release's version
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.5` with
+  this version's files and the release's version (`0.26.6`): all three built (the Kotlin stage's tests with the new
+  contract samples among them); the stage `elixir-tests` (Credo no issues, Dialyzer 0 errors, `core` 27 and the
+  database's 13 left out, `gateway` 209)
 - [ ] Not wired yet: nothing starts the generator or the uploaded seeds; the sessions list, a session's deletion,
   `/spoiler` and `/files` (with the sessions, at the switch); the APWorlds (next step)
