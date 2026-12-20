@@ -21,7 +21,11 @@ defmodule Randogeddon.Gateway.InternalApi do
   session's ID and whether to purge it, which stops its game server and moves its files away, `true` where there was
   one: `Sessions.remove` in InternalApi.kt's deletion, the switch's; without it a deletion answers 404 after its logic
   and spoiler run are ended), `:poptracker_reports` (the options of `Randogeddon.Gateway.PopTrackerReports.report/4`,
-  the switch's: its sessions' rooms and game servers; without them every slot's PopTracker report is a 404).
+  the switch's: its sessions' rooms and game servers; without them every slot's PopTracker report is a 404),
+  `:minecraft` (the `Randogeddon.Gateway.Minecraft`; without it no Minecraft is hosted: no servers, a start refused,
+  a stop a 404, no logs), `:slot_disconnect` (a function given a session's ID and a slot whose password is new, which
+  reads the session's passwords again and closes the slot's connections, the switch's: how many it closed, `nil`
+  where there is no such session; without it every such call is a 404).
 
   A body is read up to 128 MiB (an uploaded seed of 64 MB comes as base64): more is a 413 with nothing in it. One that
   isn't the route's JSON is a 400 with why (Ktor's `receive` answered a 400 too).
@@ -30,6 +34,8 @@ defmodule Randogeddon.Gateway.InternalApi do
   # The options `init/1` got, for the plugs: in `conn.assigns.internal_api` (Plug.Builder's `copy_opts_to_assign`)
   use Plug.Router, copy_opts_to_assign: :internal_api
   use Plug.ErrorHandler
+
+  require Logger
 
   alias Randogeddon.Core.Models.ApiError
   alias Randogeddon.Core.Models.ApworldRemoval
@@ -51,6 +57,8 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Core.Models.GenerateResult
   alias Randogeddon.Core.Models.GenerationProgress
   alias Randogeddon.Core.Models.LogLines
+  alias Randogeddon.Core.Models.MinecraftLogs
+  alias Randogeddon.Core.Models.MinecraftServers
   alias Randogeddon.Core.Models.PopTrackerReport
   alias Randogeddon.Core.Models.SeedInfo
   alias Randogeddon.Core.Models.SeedInstall
@@ -59,9 +67,11 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Core.SessionIds
   alias Randogeddon.Gateway.Apworlds
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.ConnectionLimits
   alias Randogeddon.Gateway.GameIcons
   alias Randogeddon.Gateway.Generator
   alias Randogeddon.Gateway.Logic
+  alias Randogeddon.Gateway.Minecraft
   alias Randogeddon.Gateway.PopTrackerReports
   alias Randogeddon.Gateway.UploadedSeeds
 
@@ -285,6 +295,65 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
+  # Someone was taken off a slot (its password is new): the new one read at once, the slot's connections closed (they
+  # connect again with the new one), its hosted Minecraft server connected again (the switch's `:slot_disconnect`:
+  # without it, or without the session, a 404)
+  post "/internal/sessions/:id/slots/:slot/disconnect" do
+    with {:ok, id} <- session_id(conn, id) do
+      disconnect(conn, id, slot)
+    end
+  end
+
+  # Its Minecraft Dig slots' servers: their state; started and stopped by hand; their logs (by slot)
+  get "/internal/sessions/:id/minecraft" do
+    with {:ok, id} <- session_id(conn, id) do
+      servers =
+        case option(conn, :minecraft) do
+          nil -> %MinecraftServers{}
+          minecraft -> Minecraft.servers(minecraft, id)
+        end
+
+      send_json(conn, 200, MinecraftServers.to_json(servers))
+    end
+  end
+
+  get "/internal/sessions/:id/minecraft/log" do
+    with {:ok, id} <- session_id(conn, id) do
+      conn = fetch_query_params(conn)
+
+      logs =
+        case option(conn, :minecraft) do
+          nil -> %MinecraftLogs{}
+          minecraft -> Minecraft.log(minecraft, id, since(conn))
+        end
+
+      send_json(conn, 200, MinecraftLogs.to_json(logs))
+    end
+  end
+
+  post "/internal/sessions/:id/minecraft/:slot/start" do
+    with {:ok, id} <- session_id(conn, id) do
+      started =
+        case option(conn, :minecraft) do
+          nil -> {:error, "No Minecraft is hosted here"}
+          minecraft -> Minecraft.start(minecraft, id, slot)
+        end
+
+      case started do
+        :ok -> send_resp(conn, 204, "")
+        {:error, why} -> api_error(conn, 409, why)
+      end
+    end
+  end
+
+  post "/internal/sessions/:id/minecraft/:slot/stop" do
+    with {:ok, id} <- session_id(conn, id) do
+      minecraft = option(conn, :minecraft)
+      stopped = minecraft != nil and Minecraft.stop(minecraft, id, slot)
+      send_resp(conn, if(stopped, do: 204, else: 404), "")
+    end
+  end
+
   # Stops its game server; its files go to data/old, or for good with ?purge=true. Its spoiler run and its logic end
   # first, its logic's log isn't handed to a new session of its ID
   delete "/internal/sessions/:id" do
@@ -320,6 +389,11 @@ defmodule Randogeddon.Gateway.InternalApi do
   match "/internal/sessions/:_id/logic/rebuild", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id/logic/log", do: method_not_allowed(conn, "GET")
   match "/internal/sessions/:_id/poptracker/:_slot", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/slots/:_slot/disconnect", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/minecraft", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/minecraft/log", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/minecraft/:_slot/start", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/minecraft/:_slot/stop", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id", do: method_not_allowed(conn, "DELETE")
   # The tracker packs' routes, a router of their own (its options: `:tracker_packs`)
   forward "/internal/trackerpacks", to: Randogeddon.Gateway.InternalApi.TrackerPacks
@@ -407,6 +481,28 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
+  # A slot's new password (the switch's: the session's passwords read again, the slot's connections closed, how many),
+  # then its Minecraft server connected again with it
+  defp disconnect(conn, id, slot) do
+    closed =
+      case option(conn, :slot_disconnect) do
+        nil -> nil
+        disconnect -> disconnect.(id, slot)
+      end
+
+    case closed do
+      count when is_integer(count) ->
+        minecraft = option(conn, :minecraft)
+        _ = minecraft && Minecraft.reconnect(minecraft, id, slot)
+        printable = ConnectionLimits.printable(slot)
+        Logger.info("#{id}'s slot #{printable}: its password is new, #{count} connection(s) closed")
+        send_resp(conn, 204, "")
+
+      _none ->
+        send_resp(conn, 404, "")
+    end
+  end
+
   defp no_logic_answer(conn, id), do: api_error(conn, 404, "No logic's answer for session #{id}")
 
   # A session's deletion: its spoiler run and its logic end, its logic's log is forgotten, then the session itself
@@ -417,6 +513,8 @@ defmodule Randogeddon.Gateway.InternalApi do
     logic = option(conn, :logic)
     _ = logic && Logic.stop(logic, id)
     _ = logic && Logic.forget(logic, id)
+    minecraft = option(conn, :minecraft)
+    _ = minecraft && Minecraft.remove(minecraft, id)
 
     removed =
       case option(conn, :remove_session) do
