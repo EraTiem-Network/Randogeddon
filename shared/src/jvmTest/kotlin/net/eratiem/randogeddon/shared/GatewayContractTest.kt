@@ -88,7 +88,10 @@ class GatewayContractTest {
   fun `every fixture has its sample and every sample its fixture`() {
     assertTrue(folder.isDirectory, "No folder ${folder.absolutePath}")
     val files = folder.listFiles { _, name -> name.endsWith(".json") }.orEmpty().map { it.name }.toSet()
-    assertEquals(samples.keys + apworldSamples.keys + trackerPackSamples.keys + logicSamples.keys, files)
+    assertEquals(
+      samples.keys + apworldSamples.keys + trackerPackSamples.keys + logicSamples.keys + popTrackerSamples.keys,
+      files,
+    )
   }
 
   @Test
@@ -343,5 +346,39 @@ class GatewayContractTest {
       .orEmpty().map { it.name }.toSet()
     assertEquals(logicSamples.keys, files)
     for ((name, sample) in logicSamples) compare(name, sample)
+  }
+
+  // 0.26.9: PopTracker's report of a slot (GET /internal/sessions/{id}/poptracker/{slot})
+  private val popTrackerSamples: Map<String, Sample<*>> = mapOf(
+    "poptracker_report.json" to Sample(
+      PopTrackerReport.serializer(),
+      PopTrackerReport(
+        PackLogicStatus.RUNNING,
+        "meadow_pack-1.2.0",
+        mapOf(
+          "@Old Well/Bucket" to PopTrackerSection(6, 1),
+          "@Kokiri Forest/Shop/" to PopTrackerSection(5, visible = false),
+        ),
+        listOf("Overworld", "Cave \"East\""),
+        1766217600000,
+        items = mapOf(
+          "lamp" to PackItemState("images/lamp.png", "toggle", active = true, badgeColor = "#ff0"),
+          "key \"small\"" to PackItemState("images/key.png:@disabled,grey", "consumable", count = 3, badge = "3"),
+        ),
+        itemsAt = 1766217599000,
+      ),
+    ),
+    "poptracker_report_busy.json" to Sample(
+      PopTrackerReport.serializer(),
+      PopTrackerReport(PackLogicStatus.BUSY, "meadow_pack-1.2.0"),
+    ),
+  )
+
+  @Test
+  fun `the PopTracker samples encode as their fixtures and decode back`() {
+    val files = folder.listFiles { _, name -> name.endsWith(".json") && name.startsWith("poptracker_") }
+      .orEmpty().map { it.name }.toSet()
+    assertEquals(popTrackerSamples.keys, files)
+    for ((name, sample) in popTrackerSamples) compare(name, sample)
   }
 }
