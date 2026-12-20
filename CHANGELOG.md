@@ -13,6 +13,29 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.8: The Elixir gateway's logic, forked from a zygote of its own
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts the logic yet.
+
+Added, in the Elixir gateway:
+- Each session's logic (`Logic.kt`): its seed's worlds generated again up to the fill by `logic_run.py`, kept running
+  to answer the available checks, the map's regions, what blocks a check or an item and whether a slot can finish;
+  its build (30 minutes at most, a limited number at once, the APWorld library held meanwhile), its ready line with
+  the slots that don't fit the seed, its log (5 000 lines), and how long it stays after its game server ended. Only
+  for seeds generated here since 0.19.3, as before.
+- The logic runs come from a second zygote per Archipelago release, started with the generation's `PYTHONHASHSEED=0`
+  (a fork keeps its zygote's hash seed, which the rebuild needs): Archipelago and its worlds are imported once per
+  release instead of once per session. A run talks over a Unix socket of its own and outlives a zygote that ends.
+- The internal API's `/sessions/{id}/logic/available`, `/blocked`, `/blocked-item`, `/rebuild`, `/log` and the
+  session's `DELETE`, with the same JSON (new samples in `contract/gateway/`, checked against the Kotlin models too).
+
+Changed:
+- `zygote.py` serves either kind (`--what logic` with `--hash-seed 0`; it refuses to start when its hash seed isn't
+  the one asked for), and `logic_run.py` runs from a fork as from the command line, with nothing left of a run before.
+
+Tests: the Python tests (155, the zygote's logic kind with the real `logic_run.py` among them), the Elixir checks
+(`core` 51 with PostgreSQL 18, `gateway` 316: every case of `LogicTest.kt` that applies, the routes, a fork from a
+real logic zygote), and all three images built as the release builds them.
+
 ### 0.26.7: The Elixir gateway's APWorlds, game icons and tracker packs
 No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts these parts.
 
