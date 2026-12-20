@@ -6,6 +6,7 @@ defmodule Randogeddon.Gateway.Archipelago do
   """
 
   alias Randogeddon.Core.Parsing
+  alias Randogeddon.Gateway.ConnectionLimits
 
   @doc """
   The releases under `root`, newest first; none when `root` is no directory. Equal versions keep the listing's order,
@@ -30,6 +31,23 @@ defmodule Randogeddon.Gateway.Archipelago do
       [newest | _] -> {:ok, newest}
       [] -> :error
     end
+  end
+
+  @doc """
+  The directory of release `version` under `root`, only for one of `versions/1` (its name becomes a path: `..` or
+  `0.6.8/../0.6.8` is none); else why not, as Archipelago.kt's `home` says it (`not_installed/2`).
+  """
+  @spec home(Path.t(), String.t()) :: {:ok, Path.t()} | {:error, String.t()}
+  def home(root, version) do
+    installed = versions(root)
+    if version in installed, do: {:ok, Path.join(root, version)}, else: {:error, not_installed(version, installed)}
+  end
+
+  @doc "Why release `version` can't be used, the gateway having `installed`."
+  @spec not_installed(String.t(), [String.t()]) :: String.t()
+  def not_installed(version, installed) do
+    has = if installed == [], do: "none", else: Enum.join(installed, ", ")
+    "Archipelago #{ConnectionLimits.printable(version)} is not installed in this gateway (it has #{has})"
   end
 
   @doc """

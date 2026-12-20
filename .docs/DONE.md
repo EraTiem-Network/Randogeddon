@@ -3893,3 +3893,32 @@ The user, 2026-12-20: "start with 0.26.5" (the relay, the step after the game se
   issues, Dialyzer 0 errors, `core` 25 and the database's 13 left out, `gateway` 165)
 - [ ] Not wired yet: nothing starts the relay (`application.ex`: the port, the route from a session's host or path,
   the wake through `GameServer`, hosted slots, `SessionEvents`); the Minecraft tunnel's path and PopTracker's way in
+
+### 0.26.6 (built on 2026-12-20)
+The user, 2026-12-20: "go on" (generation and seeds, the step after the relay); and, after asking what the
+minecraft image is: "adjust the name for minecraft-dig-<mc-version>-archipelago".
+- [x] The minecraft image `minecraft-dig-1.19.4-archipelago` (`docker-compose.yml`); `deploy.sh` reads a version's
+  name from its compose file (`minecraft` before 0.26.6: tried on v0.26.5's file), in the switch, the rollback and
+  the build; `audit.sh`, `measure.sh`, `demo.sh`, OPERATIONS.md
+- [x] Elixir: `Generator` (a GenServer: places, a queue in turn, logs, the background spoiler runs, pause and
+  resume by STOP and CONT, the CPU share) with `Generator.Run`, `Generation`, `GenerationLog`, `SpoilerStages`,
+  `UploadedZip`, `UploadedSeeds`, `RoomInfo`, `ProcessRun`, `ProcessTemp`, `WorldHashes`; the core's models
+  `GenerateRequest`, `GenerateResult`, `GenerationProgress`, `SpoilerProgress`, `LogLines`, `SeedUpload`,
+  `SeedInstall`, `SeedInfo` with samples in `contract/gateway/` (Kotlin's `GatewayContractTest` reads them too);
+  the internal API's routes; `Generator.Apworlds`, the seam for the next step
+- [x] Differences from Kotlin: waiting generations in turn; the background runs on the generator's own timer;
+  `stages.json` read at each look; an uploaded zip's entries copied as they were checked, not packed again;
+  Lockageddon's `keys_per_slot` sorted by name
+- [x] Found by the checks and fixed: Credo (three functions too complex or nested); Dialyzer (a helper giving back
+  `:ok` or a value, a pattern that couldn't match, `fail/1` without `no_return`, a zip offset typed as a number); a
+  second `/generate` for a session with a seed wiping the first one's log (the generator now answers 409 before
+  making a log); three tests building a request without `yamls` (required, as in Kotlin). The last two Dialyzer
+  findings fixed by me
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 40 with PostgreSQL 18, `gateway` 209
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.5` with
+  this version's files and the release's version (`0.26.6`): all three built (the Kotlin stage's tests with the new
+  contract samples among them); the stage `elixir-tests` (Credo no issues, Dialyzer 0 errors, `core` 27 and the
+  database's 13 left out, `gateway` 209)
+- [ ] Not wired yet: nothing starts the generator or the uploaded seeds; the sessions list, a session's deletion,
+  `/spoiler` and `/files` (with the sessions, at the switch); the APWorlds (next step)

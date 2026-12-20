@@ -35,7 +35,7 @@ elif [[ $# -eq 0 ]]; then
   ap_default="$(sed -n 's/^ *AP_VERSION: \${AP_VERSION:-\([^}]*\)}$/\1/p' docker-compose.yml)"
   ap_version="${AP_VERSION:-$ap_default}"
   [[ -n "$ap_version" ]] || { echo "docker-compose.yml names no AP_VERSION" >&2; exit 2; }
-  tracker=randogeddon-tracker:latest gateway="randogeddon-gateway:$ap_version" minecraft=randogeddon-minecraft:latest
+  tracker=randogeddon-tracker:latest gateway="randogeddon-gateway:$ap_version" minecraft="$(sed -nE 's/^ *image: \$\{MINECRAFT_IMAGE:-([a-z0-9._-]+)\}:.*/\1/p' docker-compose.yml | head -1):latest"
   echo "The local build's images (others: --images <tracker> <gateway> <minecraft>): $tracker $gateway $minecraft"
 else
   usage

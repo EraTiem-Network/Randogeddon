@@ -13,6 +13,32 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.6: The Elixir gateway's generation and seeds; the minecraft image's name
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts its generator.
+
+Changed:
+- The minecraft image is named for what it is: `minecraft-dig-1.19.4-archipelago` in the registry
+  (`randogeddon-minecraft-dig-1.19.4-archipelago` built locally): Minecraft Dig's Forge server for Minecraft 1.19.4
+  with the Archipelago mod. The compose service is still `minecraft`. `scripts/deploy.sh` takes each version's name
+  from its own compose file, so a switch or rollback to a version before 0.26.6 still pulls `minecraft`;
+  `audit.sh`, `measure.sh` and `demo.sh` read it there too.
+
+Added, in the Elixir gateway (`Archipelago.kt`'s `Generator`, `UploadedSeeds.kt`, `SpoilerStages.kt`):
+- The generator: `Generate.py` as Archipelago's user without secrets, one generation a session, at most
+  `GENERATIONS_AT_ONCE` together and the rest waiting in turn (Kotlin's waited in no set order), the same arguments,
+  time limits and Lockageddon YAML, the generation's log (20 000 lines, kept an hour), the seed checked and
+  installed, the spoiler log completed in the background in stages, paused while a generation runs.
+- Uploaded seeds: the zip checked and written anew (sizes, names, entries, CRC), `seed_info.py` with its limits,
+  tokens kept an hour, at most 8 waiting.
+- The internal API's `/generate`, `/seed`, `/seeds` and `/seeds/{token}`, with the same JSON (new samples in
+  `contract/gateway/`, checked against the Kotlin models too). The APWorlds come in through a seam until the next
+  step (`Apworlds.kt`).
+
+Tests: the Elixir checks (`core` 40 with PostgreSQL 18, `gateway` 209: Generate.py and the Python helpers stood in
+by shell scripts, every case of `GeneratorTest.kt`, `GeneratorSettingsTest.kt`, `GenerationsAtOnceTest.kt`,
+`UploadedSeedsTest.kt`, `SpoilerStagesTest.kt` and `SpoilerRetryTest.kt` that applies), and all three images built
+as the release builds them.
+
 ### 0.26.5: The Elixir gateway's relay
 No schema change. No image changes what it runs: the Elixir gateway is still built and tested beside the Kotlin one,
 and nothing starts its relay yet.

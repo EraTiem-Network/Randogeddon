@@ -10,6 +10,11 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.6
+**Behind the scenes**
+- The new gateway can now generate a session's seed and take uploaded seeds, as the current one does. It isn't in use yet, so nothing changes for you.
+- The Minecraft server image is now named after what it runs: Minecraft Dig for Minecraft 1.19.4 with the Archipelago mod.
+
 ## 0.26.5
 **Behind the scenes**
 - The new gateway can now pass your game client's connection on to your session's game server, check your slot's password and wake a sleeping session, as the current one does. It isn't in use yet, so nothing changes for you.

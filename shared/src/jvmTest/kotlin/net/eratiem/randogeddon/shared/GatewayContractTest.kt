@@ -29,6 +29,59 @@ class GatewayContractTest {
     ),
     // GET /internal/versions: the Archipelago releases, newest first
     "versions.json" to Sample(ListSerializer(String.serializer()), listOf("0.6.10", "0.6.8", "0.6.2")),
+    // POST /internal/sessions/{id}/generate and its answers
+    "generate_request.json" to Sample(
+      GenerateRequest.serializer(),
+      GenerateRequest(
+        yamls = listOf(UploadedYaml("Alice HK.yaml", "name: Alice-HK\ngame: Hollow Knight\n")),
+        locked = listOf("Alice-HK"),
+        earlyKeys = true,
+        syncLocks = listOf(listOf("Bob", "Carol")),
+        keys = KeyRange(1, 3),
+        keysPerSlot = mapOf("Bob" to KeyRange(2)),
+        apVersion = "0.6.8",
+        games = listOf("Hollow Knight"),
+        plando = setOf(PlandoModule.BOSSES, PlandoModule.ITEMS),
+        skipBalancing = true,
+      ),
+    ),
+    "generate_result.json" to Sample(
+      GenerateResult.serializer(),
+      GenerateResult(
+        log = listOf("Traceback (most recent call last):", "Game appears as unbeatable"),
+        suspects = listOf(
+          Suspect("Celeste", "Archipelago 0.6.8 has no APWorld for it"),
+          Suspect("Hollow Knight", "named in the error", "hk.apworld", "0.6.7"),
+        ),
+      ),
+    ),
+    "generate_result_seed.json" to Sample(
+      GenerateResult.serializer(),
+      GenerateResult(seedName = "12345", seedFile = "AP_12345.zip", log = listOf("Done. Enjoy. Total Time: 12.3")),
+    ),
+    // GET /internal/sessions/{id}/progress, a session's spoiler log in the listing, a log's lines
+    "generation_progress.json" to Sample(
+      GenerationProgress.serializer(),
+      GenerationProgress(GenerationStage.FILLING, 40, 97),
+    ),
+    "spoiler_progress.json" to Sample(SpoilerProgress.serializer(), SpoilerProgress(2, running = 3, cpu = 98)),
+    "log_lines.json" to Sample(
+      LogLines.serializer(),
+      LogLines(listOf(LogLine(41, 1766217600000, "Creating MultiWorld.")), 41),
+    ),
+    // POST /internal/seeds, POST /internal/sessions/{id}/seed
+    "seed_upload.json" to Sample(
+      SeedUpload.serializer(),
+      SeedUpload("AP_12345.zip", "UEsFBgAAAAAAAAAAAAAAAAAAAAAAAA==", "0.6.8"),
+    ),
+    "seed_install.json" to Sample(SeedInstall.serializer(), SeedInstall("0123456789abcdef0123456789abcdef")),
+    "seed_info.json" to Sample(
+      SeedInfo.serializer(),
+      SeedInfo(
+        "0123456789abcdef0123456789abcdef", "12345", "0.6.8", "0.6.8", listOf(SeedSlot("Alice", "APQuest")),
+        spoiler = true, files = 1,
+      ),
+    ),
   )
 
   @Test

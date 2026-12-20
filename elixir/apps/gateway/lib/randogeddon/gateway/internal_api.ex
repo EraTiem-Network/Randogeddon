@@ -13,7 +13,13 @@ defmodule Randogeddon.Gateway.InternalApi do
   alone; a failing route a 500 with nothing in it, its cause in the log (as Ktor without StatusPages).
 
   Options (the router's `init/1`): `:token` and `:version` (each a function giving it: a function's value isn't in a
-  crash report), `:versions` (a function listing the Archipelago releases, newest first).
+  crash report), `:versions` (a function listing the Archipelago releases, newest first), `:generator` (the
+  `Randogeddon.Gateway.Generator`), `:seeds` (the `Randogeddon.Gateway.UploadedSeeds`), `:session_added` (a function
+  told the ID of a session that got its seed, as `Sessions.added` in InternalApi.kt: its game server is to wait for a
+  start; the switch's step gives it).
+
+  A body is read up to 128 MiB (an uploaded seed of 64 MB comes as base64): more is a 413 with nothing in it. One that
+  isn't the route's JSON is a 400 with why (Ktor's `receive` answered a 400 too).
   """
 
   # The options `init/1` got, for the plugs: in `conn.assigns.internal_api` (Plug.Builder's `copy_opts_to_assign`)
@@ -21,7 +27,23 @@ defmodule Randogeddon.Gateway.InternalApi do
   use Plug.ErrorHandler
 
   alias Randogeddon.Core.Models.ApiError
+  alias Randogeddon.Core.Models.GenerateRequest
+  alias Randogeddon.Core.Models.GenerateResult
+  alias Randogeddon.Core.Models.GenerationProgress
+  alias Randogeddon.Core.Models.LogLines
+  alias Randogeddon.Core.Models.SeedInfo
+  alias Randogeddon.Core.Models.SeedInstall
+  alias Randogeddon.Core.Models.SeedUpload
   alias Randogeddon.Core.Models.Versions
+  alias Randogeddon.Core.SessionIds
+  alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.Generator
+  alias Randogeddon.Gateway.UploadedSeeds
+
+  # The most of a body that is read
+  @max_body 128 * 1024 * 1024
+  # How much of it at once
+  @body_piece 1024 * 1024
 
   plug :authorize
   plug :match
@@ -37,11 +59,110 @@ defmodule Randogeddon.Gateway.InternalApi do
     send_json(conn, 200, Versions.to_json(conn.private.internal_api[:versions].()))
   end
 
+  # A seed generated elsewhere, uploaded for a new session: checked, then kept under a token until its session is made
+  # (POST /internal/sessions/:id/seed) or an hour has passed
+  post "/internal/seeds" do
+    with {:ok, upload, conn} <- read_json(conn, &SeedUpload.from_json/1) do
+      case UploadedSeeds.take(option(conn, :seeds), upload) do
+        {:ok, info} -> send_json(conn, 200, SeedInfo.to_json(info))
+        {:error, why} -> api_error(conn, 400, why)
+      end
+    end
+  end
+
+  delete "/internal/seeds/:token" do
+    send_resp(conn, if(UploadedSeeds.drop(option(conn, :seeds), token), do: 204, else: 404), "")
+  end
+
+  # Takes as long as Generate.py does (up to minutes); the new seed's game server waits for a start
+  post "/internal/sessions/:id/generate" do
+    with {:ok, id} <- session_id(conn, id),
+         {:ok, request, conn} <- read_json(conn, &GenerateRequest.from_json/1) do
+      generate(conn, id, request)
+    end
+  end
+
+  # An uploaded seed becomes its seed; its game server waits for a start, as after a generation
+  post "/internal/sessions/:id/seed" do
+    with {:ok, id} <- session_id(conn, id),
+         {:ok, install, conn} <- read_json(conn, &SeedInstall.from_json/1) do
+      case UploadedSeeds.install(option(conn, :seeds), id, install.token) do
+        {:ok, info} ->
+          added(conn, id)
+          send_json(conn, 200, SeedInfo.to_json(info))
+
+        nil ->
+          api_error(conn, 404, "No such uploaded seed (any more)")
+
+        {:error, {:conflict, why}} ->
+          api_error(conn, 409, why)
+      end
+    end
+  end
+
+  # How far its generation is, while it runs (no content: none runs)
+  get "/internal/sessions/:id/progress" do
+    with {:ok, id} <- session_id(conn, id) do
+      case Generator.progress(option(conn, :generator), id) do
+        nil -> send_resp(conn, 204, "")
+        progress -> send_json(conn, 200, GenerationProgress.to_json(progress))
+      end
+    end
+  end
+
+  # Its last generation's log: lines after ?since= (at most ?max=), or all of it as text
+  get "/internal/sessions/:id/generate/log" do
+    with {:ok, id} <- session_id(conn, id) do
+      conn = fetch_query_params(conn)
+      lines(conn, Generator.log(option(conn, :generator), id, since(conn), max_lines(conn)))
+    end
+  end
+
+  # Its spoiler log's background run: its lines after ?since=
+  get "/internal/sessions/:id/spoiler-run/log" do
+    with {:ok, id} <- session_id(conn, id) do
+      conn = fetch_query_params(conn)
+      lines(conn, Generator.spoiler_log(option(conn, :generator), id, since(conn), 1000))
+    end
+  end
+
+  # Its spoiler log stopped: tried again from there
+  post "/internal/sessions/:id/spoiler-run/retry" do
+    with {:ok, id} <- session_id(conn, id) do
+      send_resp(conn, if(Generator.retry_spoiler(option(conn, :generator), id), do: 204, else: 409), "")
+    end
+  end
+
+  get "/internal/sessions/:id/generate/log.txt" do
+    with {:ok, id} <- session_id(conn, id) do
+      case Generator.log_text(option(conn, :generator), id) do
+        nil -> send_resp(conn, 404, "")
+        text -> conn |> put_resp_content_type("text/plain") |> send_resp(200, text)
+      end
+    end
+  end
+
+  # Ends its generation, also one waiting for its turn (the request that started it answers then)
+  delete "/internal/sessions/:id/generate" do
+    with {:ok, id} <- session_id(conn, id) do
+      send_resp(conn, if(Generator.cancel(option(conn, :generator), id), do: 204, else: 404), "")
+    end
+  end
+
   # The later steps' routes go here, each under /internal as in InternalApi.kt: /archipelago, /apworlds,
-  # /trackerpacks, /gameicons, /seeds, /sessions/...
+  # /trackerpacks, /gameicons, /sessions (the list), /sessions/:id (its deletion, its server, its files)
 
   match "/internal/version", do: method_not_allowed(conn, "GET")
   match "/internal/versions", do: method_not_allowed(conn, "GET")
+  match "/internal/seeds", do: method_not_allowed(conn, "POST")
+  match "/internal/seeds/:_token", do: method_not_allowed(conn, "DELETE")
+  match "/internal/sessions/:_id/generate", do: method_not_allowed(conn, "POST, DELETE")
+  match "/internal/sessions/:_id/seed", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/progress", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/generate/log", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/generate/log.txt", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/spoiler-run/log", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/spoiler-run/retry", do: method_not_allowed(conn, "POST")
   match _, do: send_resp(conn, 404, "")
 
   @doc "Whether `header` (a call's `Authorization`) carries `token`: never without a configured token."
@@ -74,6 +195,91 @@ defmodule Randogeddon.Gateway.InternalApi do
   end
 
   defp method_not_allowed(conn, allowed), do: conn |> put_resp_header("allow", allowed) |> send_resp(405, "")
+
+  defp option(conn, key), do: conn.private.internal_api[key]
+
+  # A generation's answer: only an installed release (its name becomes a path), answered as the generation would; a
+  # session with a seed or a generation already is a conflict
+  defp generate(conn, id, request) do
+    installed = option(conn, :versions).()
+
+    if request.ap_version in installed do
+      generated(conn, id, Generator.generate(option(conn, :generator), id, request))
+    else
+      result = %GenerateResult{log: [Archipelago.not_installed(request.ap_version, installed)]}
+      send_json(conn, 200, GenerateResult.to_json(result))
+    end
+  end
+
+  defp generated(conn, id, {:ok, result}) do
+    _ = if result.seed_name != nil, do: added(conn, id)
+    send_json(conn, 200, GenerateResult.to_json(result))
+  end
+
+  defp generated(conn, _id, {:error, {:conflict, why}}), do: api_error(conn, 409, why)
+  defp generated(_conn, id, {:error, {:failed, why}}), do: raise("Generating #{id} failed: #{why}")
+
+  # Its game server is to wait for a start (the switch's step: the sessions)
+  defp added(conn, id) do
+    case option(conn, :session_added) do
+      nil -> :ok
+      added -> added.(id)
+    end
+  end
+
+  # The path's session ID, or the conn answered with a 400
+  defp session_id(conn, id) do
+    if SessionIds.valid?(id), do: {:ok, id}, else: api_error(conn, 400, "Not a session ID: #{id}")
+  end
+
+  # `?since=`: only the lines after this number (0, or none given: all)
+  defp since(conn) do
+    case Integer.parse(conn.query_params["since"] || "") do
+      {since, ""} when since >= 0 -> since
+      _ -> 0
+    end
+  end
+
+  # `?max=`: at most this many lines (1 to 5000; 1000 if none is given)
+  defp max_lines(conn) do
+    case Integer.parse(conn.query_params["max"] || "") do
+      {max, ""} -> max |> max(1) |> min(5000)
+      _ -> 1000
+    end
+  end
+
+  defp lines(conn, nil), do: send_resp(conn, 404, "")
+  defp lines(conn, lines), do: send_json(conn, 200, LogLines.to_json(lines))
+
+  # The body as the route's JSON: `{:ok, value, conn}`, or the conn answered (413 too large, 400 not that JSON)
+  defp read_json(conn, parse) do
+    case read_all(conn, [], 0) do
+      {:ok, body, conn} ->
+        case parse.(body) do
+          {:ok, value} -> {:ok, value, conn}
+          {:error, why} -> api_error(conn, 400, "The request doesn't read: #{why}")
+        end
+
+      {:too_large, conn} ->
+        send_resp(conn, 413, "")
+    end
+  end
+
+  defp read_all(conn, read, size) do
+    case read_body(conn, length: @body_piece, read_length: @body_piece) do
+      {:error, reason} ->
+        raise "The request's body can't be read: #{inspect(reason)}"
+
+      {_more, data, conn} when size + byte_size(data) > @max_body ->
+        {:too_large, conn}
+
+      {:ok, data, conn} ->
+        {:ok, IO.iodata_to_binary([read, data]), conn}
+
+      {:more, data, conn} ->
+        read_all(conn, [read, data], size + byte_size(data))
+    end
+  end
 
   # JSON as `ApiJson` writes it, as Ktor sends it (UTF-8)
   defp send_json(conn, status, json), do: conn |> put_resp_content_type("application/json") |> send_resp(status, json)
