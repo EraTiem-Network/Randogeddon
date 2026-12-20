@@ -3922,3 +3922,28 @@ minecraft image is: "adjust the name for minecraft-dig-<mc-version>-archipelago"
   database's 13 left out, `gateway` 209)
 - [ ] Not wired yet: nothing starts the generator or the uploaded seeds; the sessions list, a session's deletion,
   `/spoiler` and `/files` (with the sessions, at the switch); the APWorlds (next step)
+
+### 0.26.7 (built on 2026-12-20)
+The user, 2026-12-20: "start 0.26.7" (APWorlds, icons and packs, the step after generation). Built by two agents
+at once, each with its own files (the APWorlds and icons; the tracker packs, with a router of its own).
+- [x] Elixir: `Apworlds` (a GenServer, the `Generator.Apworlds` behaviour for real, holds in turn, released when a
+  holder ends) with `Apworlds.Library`, `Apworlds.Changes`, `ApworldZip`; `GameIcons`; `ImageHeaders`;
+  `TrackerPacks`, `PackReader` (with `Lua`, `Locations`, `Tabs`), `PackItemsReader` (with `Tree`), `PackSprites`,
+  `PackJson`, `PackZip`, `InternalApi.TrackerPacks`; the core's models of the library, the icons and the packs,
+  with samples in `contract/gateway/`
+- [x] Differences from Kotlin: the APWorlds' zips read through their directory (`:zip.list_dir` and bounded
+  reads); a pack's zip by a reader of its own, which counts every unpacked piece (Erlang's `:zip` gives whole
+  entries, so a bomb would be unpacked before it was refused); a pack's JSON by a lenient parser of its own
+  (comments, trailing commas: no Hex package); failures returned as `{:error, why}` where Kotlin threw;
+  exceptions named `...Error` as the project's are
+- [x] Found by the checks and fixed: a test string's `)` closing its sigil; a private function beside a public
+  one of the same name; sizes pinned in the pattern that binds them; Credo (a dozen functions too complex or
+  nested, a doc with too many quotes, an exception named `Problem`); Dialyzer (ignored deletes, as Kotlin ignores
+  them; specs narrower than what was returned; `Enum.sum` typed as a number); the test helper's zips two bytes
+  short in each directory record (the internal attributes); `assert/2` given `nil` as its message. The contract
+  tests' joined sample lists and the router's `forward` done by me
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 48 with PostgreSQL 18, `gateway` 298 (1 skipped: the real pack)
+- [ ] Tests: `docker compose build` of the three images from a clean clone with the release's version
+- [ ] Not wired yet: nothing starts the APWorlds, the icons or the packs (`application.ex`, at the switch); the
+  packs' copy for PopTracker (with PopTracker, next step but one)

@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.7
+**Hinter den Kulissen**
+- Das neue Gateway verwaltet jetzt APWorlds, Spiel-Icons und Tracker-Packs, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
+
 ## 0.26.6
 **Hinter den Kulissen**
 - Das neue Gateway kann jetzt den Seed einer Session generieren und hochgeladene Seeds übernehmen, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.

@@ -13,6 +13,28 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.7: The Elixir gateway's APWorlds, game icons and tracker packs
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts these parts.
+
+Added, in the Elixir gateway:
+- The APWorld library (`Apworlds.kt`): what each Archipelago release brings and what is added to it (uploaded,
+  placed by hand, bundled), an APWorld's manifest read from its zip within the same limits, uploading, trying and
+  removing with their checks and conflicts, the games and their locations through `list_games.py`; it is now the
+  generator's source of APWorlds (0.26.6's seam). Changes wait for the spoiler runs in the background to step aside.
+- The game icons (`GameIcons.kt`) and the image headers they and the packs are checked by (`ImageHeaders.kt`: PNG,
+  JPEG, GIF, WebP read from their bytes).
+- The tracker packs (`TrackerPacks.kt`, `PackReader.kt`, `PackItemsReader.kt`, `PackSprites.kt`): a pack's zip read
+  within its limits (unpacked a piece at a time and counted), its JSON with comments and trailing commas, its maps,
+  places, locations matched to the game's, its tabs and item grid, the item images baked into sheets by
+  `pack_sprites.py`, the packs kept and prepared again when the reader changed.
+- The internal API's `/archipelago`, `/apworlds`, `/gameicons` and `/trackerpacks`, with the same JSON (new samples in
+  `contract/gateway/`, checked against the Kotlin models too).
+
+Tests: the Elixir checks (`core` 48 with PostgreSQL 18, `gateway` 298: every case of `ApworldsTest.kt`,
+`ApworldManifestTest.kt`, `GameIconsTest.kt`, `TrackerPacksTest.kt`, `PackReaderTest.kt`, `PackItemsReaderTest.kt`
+and `PackSpritesTest.kt` that applies; a real pack's test when `REAL_PACK` names one), and all three images built as
+the release builds them.
+
 ### 0.26.6: The Elixir gateway's generation and seeds; the minecraft image's name
 No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts its generator.
 
