@@ -346,8 +346,32 @@ defmodule Randogeddon.Gateway.Processes do
 
   defp session_of(pid), do: stat_field(pid, 3)
 
+  @doc """
+  The CPU time process `pid` used so far, in its own and in the kernel's code: clock ticks (`USER_HZ`, 100 a second on
+  Linux); 0 where it is gone (or there is no `/proc`).
+  """
+  @spec cpu_ticks(pos_integer()) :: non_neg_integer()
+  def cpu_ticks(pid), do: (stat_field(pid, 11) || 0) + (stat_field(pid, 12) || 0)
+
+  @doc """
+  Sends process `os_pid` (alone) `SIGSTOP` (it holds) or `SIGCONT` (it goes on), by the shell's `kill` as Kotlin's
+  Generator does; `false`: it didn't get it (gone, or not to be signalled).
+  """
+  @spec signal(pos_integer(), String.t()) :: boolean()
+  def signal(os_pid, name) when name in ["STOP", "CONT"] do
+    script = ~s(kill -s "$1" -- "$2")
+
+    case System.cmd("sh", ["-c", script, "sh", name, Integer.to_string(os_pid)], stderr_to_stdout: true) do
+      {_output, 0} -> true
+      {_output, _status} -> false
+    end
+  rescue
+    ErlangError -> false
+  end
+
   # A number of /proc/<pid>/stat after the command's name in parentheses (which may hold any character): 0 its state,
-  # 1 its parent, 3 its session, 19 its start time (proc(5)'s fields 3, 4, 6 and 22)
+  # 1 its parent, 3 its session, 11 and 12 its CPU time (user, system), 19 its start time (proc(5)'s fields 3, 4, 6,
+  # 14, 15 and 22)
   defp stat_field(pid, index) do
     with {:ok, stat} <- File.read("/proc/#{pid}/stat"),
          field when is_binary(field) <- stat |> String.split(")") |> List.last() |> String.split() |> Enum.at(index),
