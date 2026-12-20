@@ -55,4 +55,29 @@ defmodule Randogeddon.Core.AddressRangeTest do
     assert AddressRange.trusted_proxies("172.16.0.0/12,traefik") ==
              {:error, "TRUSTED_PROXIES: traefik is neither an address nor a CIDR range"}
   end
+
+  test "the forwarded address is believed only from a trusted proxy" do
+    {:ok, traefik} = AddressRange.trusted_proxies("172.16.0.0/12")
+    # Through Traefik: the address it saw (the last; earlier ones the client wrote itself)
+    assert AddressRange.client_address("172.18.0.2", ["198.51.100.1, 203.0.113.7"], traefik) == "203.0.113.7"
+    assert AddressRange.client_address("172.18.0.2", ["198.51.100.1", " 203.0.113.7 "], traefik) == "203.0.113.7"
+    assert AddressRange.client_address("172.18.0.2", [], traefik) == "172.18.0.2"
+    # Past Traefik, straight to the port: whatever the header says, the peer counts
+    assert AddressRange.client_address("192.0.2.50", ["203.0.113.99"], traefik) == "192.0.2.50"
+    # Nothing set: every peer is believed, as before the setting
+    assert AddressRange.client_address("192.0.2.50", ["203.0.113.99"], []) == "203.0.113.99"
+    assert AddressRange.client_address("192.0.2.50", [" , "], []) == "192.0.2.50"
+  end
+
+  test "an IPv6 network counts as one address" do
+    assert AddressRange.address_key("2001:db8:1:2::1") == AddressRange.address_key("2001:db8:1:2:ffff:ffff:ffff:ffff")
+    assert AddressRange.address_key("2001:db8:1:2::1") == AddressRange.address_key("[2001:DB8:1:2:0:0:0:9]")
+    assert AddressRange.address_key("2001:db8:1:2::1") == "20010db800010002::/64"
+    refute AddressRange.address_key("2001:db8:1:2::1") == AddressRange.address_key("2001:db8:1:3::1")
+    assert AddressRange.address_key("203.0.113.7") == "203.0.113.7"
+    # An IPv4 address written as IPv6 is that address
+    assert AddressRange.address_key("::ffff:203.0.113.7") == "203.0.113.7"
+    # Not a literal: as it is, never looked up
+    assert AddressRange.address_key("some-proxy") == "some-proxy"
+  end
 end

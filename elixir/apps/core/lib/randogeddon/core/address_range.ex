@@ -81,6 +81,51 @@ defmodule Randogeddon.Core.AddressRange do
     end
   end
 
+  @doc """
+  The caller's address: the one the last proxy saw (the last of `forwarded_for`, the `X-Forwarded-For` headers' values,
+  each possibly a comma-separated list) when `peer`, who connected, is one of the `trusted` proxies (or none are set:
+  then every peer is believed), else `peer` itself: someone who reached the service past the proxy could write any
+  header (Addresses.kt's `clientAddress`).
+  """
+  @spec client_address(String.t(), [String.t()], [t()]) :: String.t()
+  def client_address(peer, forwarded_for, trusted) when is_binary(peer) and is_list(forwarded_for) do
+    believed = trusted == [] or Enum.any?(trusted, &member?(&1, peer))
+
+    forwarded =
+      forwarded_for
+      |> Enum.flat_map(&String.split(&1, ","))
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+      |> List.last()
+
+    if believed and forwarded != nil, do: forwarded, else: peer
+  end
+
+  @doc """
+  What counts as one address for a limit: an IPv4 address itself, an IPv6 address's /64 (a provider hands out at least
+  that much to one customer, who can pick any address in it); an IPv4 address written as IPv6 is that IPv4 address.
+  Anything else as it is, never looked up (Addresses.kt's `addressKey`).
+  """
+  @spec address_key(String.t()) :: String.t()
+  def address_key(address) when is_binary(address) do
+    host =
+      address
+      |> String.trim()
+      |> String.replace_prefix("[", "")
+      |> before("]")
+      |> before("%")
+
+    with true <- String.contains?(host, ":"),
+         bytes when is_binary(bytes) <- ipv6_bytes(host) do
+      key_of(bytes)
+    else
+      _ -> host
+    end
+  end
+
+  defp key_of(<<a, b, c, d>>), do: "#{a}.#{b}.#{c}.#{d}"
+  defp key_of(<<network::binary-size(8), _host::binary>>), do: Base.encode16(network, case: :lower) <> "::/64"
+
   defp before(text, separator), do: text |> String.split(separator, parts: 2) |> hd()
 
   defp bits([], network), do: byte_size(network) * 8
