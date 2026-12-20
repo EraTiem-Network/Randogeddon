@@ -3976,3 +3976,28 @@ logic, when live"). The PR without asking again once every check passed (the use
 - [ ] Not wired yet (the switch's): starting the logic zygotes under a supervisor and again after an APWorld
   change, the game servers' start and end telling the logic, the sweep every minute, the session list's logic
   progress, removing a session
+
+### 0.26.9 (built on 2026-12-20)
+The user, 2026-12-20: "start 0.26.9" (PopTracker, the step after the logic); "ok, go on" after hearing of the
+one deviation below.
+- [x] Elixir: `PopTrackers` (with `State` and `Output`), `PopTrackerEntry` (with `Endpoint` and `Connection`),
+  `PopTrackerReports`, `PackRunCopy`, `TrackerPacks.run_copy`; the route `/internal/sessions/:id/poptracker/:slot`;
+  the core's `PopTrackerReport` with samples in `contract/gateway/`; `priv/poptracker/randogeddon.lua`
+- [x] Differences from Kotlin: a PopTracker is ended with its process tree killed (SIGKILL; Kotlin sent SIGTERM):
+  the Elixir side has only that way to end a tree, and PopTracker writes nothing we keep when it ends; line lengths
+  counted in characters, not UTF-16 units; Bandit's ping and idle timeouts instead of Ktor's; the Lua file kept
+  twice until the Kotlin gateway goes, a test comparing them where both are (not in the image's test stage, which
+  has no `gateway/`: compared by hand for this version, the same)
+- [x] The gateway's `priv/` now exists, so Mix links the build's `priv/` to it and the shared folders' helper is
+  built there: ignored in `elixir/.gitignore` and `.dockerignore`
+- [x] Found by the checks and fixed by me: two functions nested too deep (Credo); the old copies' deletion left
+  unmatched (Dialyzer)
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 54 with PostgreSQL 18, `gateway` 367 (2 skipped: the real pack, the Lua
+  comparison without `gateway/`)
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.8` with
+  this version's files and the release's version (`0.26.9`): all three built (the Kotlin stage's tests with the new
+  contract samples among them); the stage `elixir-tests` (Credo no issues, Dialyzer 0 errors, `core` 41 and the
+  database's 13 left out, `gateway` 367, 2 skipped)
+- [ ] Not wired yet (the switch's): starting PopTrackers and the entry under the supervisor, their folders, a
+  game server's end stopping its session's PopTrackers, the reports' sessions

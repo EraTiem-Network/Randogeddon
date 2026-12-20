@@ -13,6 +13,26 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.9: The Elixir gateway's PopTracker
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts PopTracker there
+yet.
+
+Added, in the Elixir gateway:
+- The tracker packs' own logic from PopTracker (`PopTrackers.kt`): one PopTracker per slot looked at, run unchanged
+  as a program of its own, a limited number at once, a viewer's slot before the background's, failed runs waited on
+  longer each time (up to 30 minutes), a run that stops reporting ended, idle ones stopped, all of a session's with
+  its game server; its last lines in the log with the slot's secret masked.
+- Its forwarding entry (`PopTrackerEntry.kt`): on 127.0.0.1 alone, a PopTracker connects with its slot's secret and
+  is passed on to the slot's game server, its room told it needs no password.
+- A slot's report (`PopTrackerReports.kt`) and the internal API's `/sessions/{id}/poptracker/{slot}`, with the same
+  JSON (new samples in `contract/gateway/`, checked against the Kotlin models too).
+- The pack's copy PopTracker runs on (`TrackerPacks.runCopy`), with our `randogeddon.lua` written in; the Elixir side
+  keeps its own copy of that file, compared with the Kotlin gateway's by a test while both exist.
+
+Tests: the Elixir checks (`core` 54 with PostgreSQL 18, `gateway` 367: every case of `PopTrackersTest.kt`,
+`PopTrackerEntryTest.kt`, `PopTrackerReportsTest.kt` and the run copy's that applies, with a stand-in for PopTracker
+and for the game server), and all three images built as the release builds them.
+
 ### 0.26.8: The Elixir gateway's logic, forked from a zygote of its own
 No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts the logic yet.
 

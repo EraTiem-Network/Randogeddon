@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.9
+**Behind the scenes**
+- The new gateway can now run PopTracker for the tracker packs' own logic, as the current one does. It isn't in use yet, so nothing changes for you.
+
 ## 0.26.8
 **Behind the scenes**
 - The new gateway can now run each session's logic (the available checks, what blocks a check), loading Archipelago's worlds once instead of once per session. It isn't in use yet, so nothing changes for you.
