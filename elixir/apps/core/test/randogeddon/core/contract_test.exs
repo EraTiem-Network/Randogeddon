@@ -34,8 +34,8 @@ defmodule Randogeddon.Core.ContractTest do
     "seed_info.json" => {&SeedInfo.from_json/1, &SeedInfo.to_json/1}
   }
 
-  # The APWorld library's, the game icons' and the tracker packs' samples have tests of their own below
-  @own_tests ~w(apworld archipelago game_icon tracker_pack)
+  # The APWorld library's, the game icons', the tracker packs' and the logic's samples have tests of their own below
+  @own_tests ~w(apworld archipelago game_icon tracker_pack logic)
 
   test "every sample has its model and every model its sample" do
     files =
@@ -248,5 +248,57 @@ defmodule Randogeddon.Core.ContractTest do
 
     assert {:ok, %PreparedPack{size: 9_223_372_036_854_775_807}} =
              PreparedPack.from_json(~s({"id":"a","name":"b","size":9223372036854775807}))
+  end
+
+  # 0.26.8: the logic's samples (contract/gateway/logic_*), left out of "every sample has its model" above
+  alias Randogeddon.Core.Models.AvailableAnswer
+  alias Randogeddon.Core.Models.AvailableRequest
+  alias Randogeddon.Core.Models.BlockedCheck
+  alias Randogeddon.Core.Models.BlockedItemFound
+  alias Randogeddon.Core.Models.BlockedItemRequest
+  alias Randogeddon.Core.Models.BlockedRequest
+  alias Randogeddon.Core.Models.LogicProgress
+
+  @logic_round_trips %{
+    "logic_progress.json" => {&LogicProgress.from_json/1, &LogicProgress.to_json/1},
+    "logic_available_request.json" => {&AvailableRequest.from_json/1, &AvailableRequest.to_json/1},
+    "logic_available_answer.json" => {&AvailableAnswer.from_json/1, &AvailableAnswer.to_json/1},
+    "logic_blocked_request.json" => {&BlockedRequest.from_json/1, &BlockedRequest.to_json/1},
+    "logic_blocked_check.json" => {&BlockedCheck.from_json/1, &BlockedCheck.to_json/1},
+    "logic_blocked_item_request.json" => {&BlockedItemRequest.from_json/1, &BlockedItemRequest.to_json/1},
+    "logic_blocked_item_found.json" => {&BlockedItemFound.from_json/1, &BlockedItemFound.to_json/1}
+  }
+
+  test "the logic's samples each have their model" do
+    files = @contract |> Path.join("logic_*.json") |> Path.wildcard() |> Enum.map(&Path.basename/1)
+    assert MapSet.new(files) == @logic_round_trips |> Map.keys() |> MapSet.new()
+  end
+
+  test "the logic's samples read into their models and write back the same" do
+    for {name, {read, write}} <- @logic_round_trips do
+      text = File.read!(Path.join(@contract, name))
+      assert {:ok, value} = read.(text), name
+      written = write.(value)
+      assert JSON.decode!(written) == JSON.decode!(text), name
+      assert written == JSON.encode!(JSON.decode!(written)), name
+    end
+  end
+
+  test "the logic's answers by slot, its chain and its defaults as Kotlin's" do
+    {:ok, answer} = @contract |> Path.join("logic_available_answer.json") |> File.read!() |> AvailableAnswer.from_json()
+    assert answer.available == %{1 => 2, 2 => nil}
+    assert %{1 => %{regions: [%{name: "Menu", locations: []} | _], links: [[0, 1], [1, 2]]}} = answer.maps
+    assert answer.needs == %{1 => %{2 => [100, 101]}}
+
+    {:ok, check} = @contract |> Path.join("logic_blocked_check.json") |> File.read!() |> BlockedCheck.from_json()
+    assert %BlockedCheck{state: "BLOCKED", by: "ANY", ref: 1, needs: [%{copies: 3, at: [_, again, unknown]}]} = check
+    assert %BlockedCheck{again: true, ref: 1} = again
+    assert %BlockedCheck{state: "UNKNOWN", note: "DEPTH", ref: nil} = unknown
+
+    assert {:ok, %BlockedRequest{locks: nil, depth: 8, most: 6, full: false}} =
+             BlockedRequest.from_json(~s({"slots":[],"slot":1,"location":10}))
+
+    assert {:error, _} = BlockedCheck.from_json(~s({"slot":1,"location":10,"state":"LOST"}))
+    assert {:ok, %LogicProgress{status: :stopped, since: nil}} = LogicProgress.from_json(~s({"status":"stopped"}))
   end
 end
