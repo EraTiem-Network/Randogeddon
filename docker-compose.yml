@@ -210,8 +210,10 @@ services:
   minecraft:
     # The hosted Minecraft servers of Minecraft Dig slots: an image of their own (Java 17, Forge with the mod,
     # minecraft_host.py), tagged like the tracker's; they run on the gateway's orders. Nothing of it is published: the
-    # gateway passes the players' connections on to it
-    image: ${MINECRAFT_IMAGE:-randogeddon-minecraft}:${IMAGE_TAG:-latest}
+    # gateway passes the players' connections on to it. Named for what it is: Minecraft Dig's Forge server for one
+    # Minecraft version with the Archipelago mod (kotlin.Dockerfile's FORGE_VERSION, DIG_MOD); a new Minecraft version
+    # is a new name (scripts/deploy.sh takes a version's name from this line)
+    image: ${MINECRAFT_IMAGE:-randogeddon-minecraft-dig-1.19.4-archipelago}:${IMAGE_TAG:-latest}
     build:
       <<: *build
       target: minecraft
