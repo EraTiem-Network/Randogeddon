@@ -4001,3 +4001,25 @@ one deviation below.
   database's 13 left out, `gateway` 367, 2 skipped)
 - [ ] Not wired yet (the switch's): starting PopTrackers and the entry under the supervisor, their folders, a
   game server's end stopping its session's PopTrackers, the reports' sessions
+
+### 0.26.10 (built on 2026-12-20)
+The user, 2026-12-20: "start 0.26.10" (Minecraft, the step after PopTracker; the switch comes next).
+- [x] Elixir: `Minecraft` (with `DigSlots`, `HostApi`, `FinishedSessions`), `MinecraftTunnel` (with
+  `Connection`), the relay's `minecraft_tunnel` option for `.../minecraft/<slot>`; the routes
+  `/internal/sessions/:id/minecraft`, `/minecraft/log`, `/minecraft/:slot/start` and `/stop`,
+  `/slots/:slot/disconnect`, and the session's deletion removing its servers; the core's `MinecraftServers` and
+  `MinecraftLogs` with samples in `contract/gateway/`
+- [x] Differences from Kotlin: each call to the minecraft service waits 15 seconds at most for its whole answer
+  (Ktor CIO's default), answers capped at 32 MiB; a server's log that doesn't read gives no lines (Kotlin: a 500);
+  a slot number out of range skips only that slot (Kotlin lost all of that seed's); before the server takes over,
+  at most 64 KiB wait in the tunnel; the tunnel is pinged like the relay's clients
+- [x] Found by the checks and fixed by me: the HTTP client passed its answer's reference and the collected answer
+  the wrong way round, so it never saw an answer's end and every call waited out its deadline (5 tests); a clause
+  never used (compile warning); `session_of_key`'s spec (Dialyzer); two route tests expecting an error body
+  without its `args` (Kotlin writes it too)
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 57 with PostgreSQL 18, `gateway` 393 (2 skipped: the real pack, the Lua
+  comparison without `gateway/`)
+- [ ] Tests: `docker compose build` of the three images from a clean clone with the release's version
+- [ ] Not wired yet (the switch's): starting `Minecraft` with the config, the relay's tunnel option, a slot's
+  disconnect, the session's rules and passwords
