@@ -115,6 +115,9 @@ moving tag, Debian trixie), a Mix umbrella in `elixir/`:
   each game server from MultiServer and the worlds loaded once. Its Elixir tests run the real `zygote.py` with a
   stand-in for serve.py where `python3` is found (tag `python`); the Python tests (`archipelago/tests/test_zygote.py`)
   run in the image's `python-tests` stage
+- **The relay** (`Relay`, `WsClient`): its tests run a stand-in MultiServer (Bandit with WebSock,
+  `test/support/stand_in_multi_server.ex`) and a real WebSocket client (Mint, `test/support/test_client.ex`) on
+  free local ports; the shared-folder parts (`SlotPasswordCache`, `KeptRoom`) are tagged `linux` and `shared_folder`
 - No Ecto migrations: the tracker's Flyway migrations own the schema. The gateway's pool has 3 connections, its role
   allows 6 (`GatewayRole.kt`). Unlike the Kotlin gateway it doesn't drop the sessions' open counts at its start while
   the Kotlin gateway runs on the same database

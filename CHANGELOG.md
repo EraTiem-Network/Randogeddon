@@ -13,6 +13,30 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.5: The Elixir gateway's relay
+No schema change. No image changes what it runs: the Elixir gateway is still built and tested beside the Kotlin one,
+and nothing starts its relay yet.
+
+Added, in the Elixir gateway (the Kotlin gateway's port 38281, `Relay.kt` and what it uses):
+- The relay: the game clients' WebSockets (Bandit), one process per client, each passed on to its session's game
+  server over a connection of its own (Mint); a sleeping game server woken only once a client's `Connect` passed,
+  until then answered by the gateway from what it kept of it (`RoomInfo`, the data packages); pings, timeouts, both
+  sides closed together, the client's address from the last trusted proxy (`TRUSTED_PROXIES`).
+- `ConnectCheck`: every frame parsed whole; a `Connect` needs its slot's password (compared in constant time), which
+  is swapped for the room password; locked slots, unknown names and anything but `Connect` and `GetDataPackage`
+  before it refused as before. `ProtocolJson` writes a frame back with its keys' order and its numbers as they came.
+- `ConnectionLimits` (connections not in a slot yet: all of them, and per address, an IPv6 /64 as one),
+  `SlotPasswordCache` (the seed's passwords and locks, read at most every 10 s, locks failing closed), `RoomJson`,
+  `KeptRoom` (the same files as the Kotlin gateway's).
+- A client's message may be 1 MiB on the wire, as before; compression stays on. The user's choice: Bandit bounds a
+  compressed message only by 25 times its packed size, so one may unpack to about 25 MiB before it is closed (1009)
+  for being over 1 MiB, where Kotlin stopped unpacking at 1 MiB.
+- Hex packages: `websock_adapter` 0.7.2, `mint_web_socket` 1.0.6 (with `mint` 1.12.1).
+
+Tests: the Elixir checks (`core` 38 with PostgreSQL 18, `gateway` 165: the relay against a stand-in MultiServer with
+a real WebSocket client, every case of `RelayTest.kt`, `ConnectCheckTest.kt`, `ConnectionLimitsTest.kt`,
+`SlotPasswordCacheTest.kt` and `KeptRoomTest.kt` that applies), and all three images built as the release builds them.
+
 ### 0.26.4: Game servers forked from a zygote
 No schema change. No image changes what it runs: the Elixir gateway is still built and tested beside the Kotlin one;
 the Kotlin gateway still starts `serve.py` as before.
