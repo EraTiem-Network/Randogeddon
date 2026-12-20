@@ -34,9 +34,9 @@ defmodule Randogeddon.Core.ContractTest do
     "seed_info.json" => {&SeedInfo.from_json/1, &SeedInfo.to_json/1}
   }
 
-  # The APWorld library's, the game icons', the tracker packs', the logic's and PopTracker's samples have tests of their
-  # own below
-  @own_tests ~w(apworld archipelago game_icon tracker_pack logic poptracker)
+  # The APWorld library's, the game icons', the tracker packs', the logic's, PopTracker's and the Minecraft servers'
+  # samples have tests of their own below
+  @own_tests ~w(apworld archipelago game_icon tracker_pack logic poptracker minecraft)
 
   test "every sample has its model and every model its sample" do
     files =
@@ -348,5 +348,50 @@ defmodule Randogeddon.Core.ContractTest do
 
     assert JSON.decode!(PopTrackerReport.to_json(%PopTrackerReport{status: :no_pack})) ==
              %{"status" => "NO_PACK", "sections" => %{}, "tabs" => [], "items" => %{}}
+  end
+
+  # 0.26.10: the Minecraft Dig slots' servers and their logs (contract/gateway/minecraft_*), left out of "every
+  # sample has its model" above
+  alias Randogeddon.Core.Models.MinecraftLogs
+  alias Randogeddon.Core.Models.MinecraftServers
+
+  @minecraft_round_trips %{
+    "minecraft_servers.json" => {&MinecraftServers.from_json/1, &MinecraftServers.to_json/1},
+    "minecraft_logs.json" => {&MinecraftLogs.from_json/1, &MinecraftLogs.to_json/1}
+  }
+
+  test "the Minecraft samples each have their model" do
+    files = @contract |> Path.join("minecraft_*.json") |> Path.wildcard() |> Enum.map(&Path.basename/1)
+    assert MapSet.new(files) == @minecraft_round_trips |> Map.keys() |> MapSet.new()
+  end
+
+  test "the Minecraft samples read into their models and write back the same" do
+    for {name, {read, write}} <- @minecraft_round_trips do
+      text = File.read!(Path.join(@contract, name))
+      assert {:ok, value} = read.(text), name
+      written = write.(value)
+      assert JSON.decode!(written) == JSON.decode!(text), name
+      assert written == JSON.encode!(JSON.decode!(written)), name
+    end
+  end
+
+  test "the Minecraft servers and logs, with their defaults as Kotlin's" do
+    {:ok, servers} = @contract |> Path.join("minecraft_servers.json") |> File.read!() |> MinecraftServers.from_json()
+    assert %MinecraftServers{hosting: true, servers: [erin, bob]} = servers
+    erin_fields = [since: 1_766_217_600_000, players: ["Erin"], direct: true]
+    assert erin == MinecraftServers.view("Erin-Dig", :running, erin_fields)
+    assert %{slot: "Bob-Dig", status: :asleep, since: nil, direct: false} = bob
+
+    assert {:ok, %MinecraftServers{servers: [], hosting: false}} = MinecraftServers.from_json("{}")
+    assert {:error, _} = MinecraftServers.from_json(~s({"servers":[{"slot":"A","status":"stopped"}]}))
+
+    written = MinecraftServers.to_json(%MinecraftServers{servers: [MinecraftServers.view("A", :crashed)]})
+    crashed = %{"slot" => "A", "status" => "crashed", "players" => [], "direct" => false}
+    assert JSON.decode!(written) == %{"servers" => [crashed], "hosting" => false}
+
+    {:ok, logs} = @contract |> Path.join("minecraft_logs.json") |> File.read!() |> MinecraftLogs.from_json()
+    assert logs.logs["Bob-Dig"] == %{lines: [], last: 0}
+    assert %{lines: [%{n: 3}], last: 3} = logs.logs["Erin-Dig"]
+    assert JSON.decode!(MinecraftLogs.to_json(%MinecraftLogs{})) == %{"logs" => %{}}
   end
 end

@@ -13,6 +13,10 @@ defmodule Randogeddon.Gateway.Relay do
   later"). `session_id_of/3` is Application.kt's way from host and path to the session's ID. The gateway's sessions
   (a later step) give the route; the tests give stand-ins.
 
+  **Minecraft tunnels.** A WebSocket request on `…/minecraft/<slot>` (after the session's path, if it has one) is
+  Randogeddon Bridge's tunnel to a Minecraft Dig slot's server, not a game client: the option `minecraft_tunnel`
+  decides whether it is let in, and a `Randogeddon.Gateway.MinecraftTunnel.Connection` serves it.
+
   **What a client may send.** At most `Randogeddon.Gateway.ConnectionLimits.client_frame_limit/0` (1 MiB) on the
   wire (`client_wire_limit/0`: a frame, or a fragmented message's frames together), as Kotlin's gateway; and at most
   1 MiB unpacked, which the connection checks itself once Bandit has unpacked a message (closed with 1009, "Frame too
@@ -43,6 +47,7 @@ defmodule Randogeddon.Gateway.Relay do
   alias Randogeddon.Core.AddressRange
   alias Randogeddon.Core.SessionIds
   alias Randogeddon.Gateway.ConnectionLimits
+  alias Randogeddon.Gateway.MinecraftTunnel
   alias Randogeddon.Gateway.Relay.Endpoint
   alias Randogeddon.Gateway.Relay.Session
 
@@ -59,21 +64,31 @@ defmodule Randogeddon.Gateway.Relay do
   @type route :: (request() -> {:ok, Session.t()} | {:error, String.t()})
 
   @typedoc """
+  A Minecraft tunnel's request (`…/minecraft/<slot>`) to whether it is let in (`MinecraftTunnel.admit/2` with its
+  options, the switch's).
+  """
+  @type minecraft_tunnel ::
+          (MinecraftTunnel.request() -> {:ok, MinecraftTunnel.tunnel()} | {:refused, non_neg_integer(), String.t()})
+
+  @typedoc """
   The relay's options: `route` and `connections` (the gateway's `Randogeddon.Gateway.ConnectionLimits`) required,
-  `trusted_proxies` (`TRUSTED_PROXIES`, default none: every peer is believed), `ping_interval` (ms).
+  `trusted_proxies` (`TRUSTED_PROXIES`, default none: every peer is believed), `ping_interval` (ms), `minecraft_tunnel`
+  (default none: every tunnel is closed, 1013 "No Minecraft server here").
   """
   @type option ::
           {:route, route()}
           | {:connections, GenServer.server()}
           | {:trusted_proxies, [AddressRange.t()]}
           | {:ping_interval, pos_integer()}
+          | {:minecraft_tunnel, minecraft_tunnel() | nil}
 
   @typedoc "The options as the endpoint holds them."
   @type options :: %{
           route: route(),
           connections: GenServer.server(),
           trusted_proxies: [AddressRange.t()],
-          ping_interval: pos_integer()
+          ping_interval: pos_integer(),
+          minecraft_tunnel: minecraft_tunnel() | nil
         }
 
   @doc """
@@ -115,7 +130,8 @@ defmodule Randogeddon.Gateway.Relay do
       route: Keyword.fetch!(opts, :route),
       connections: Keyword.fetch!(opts, :connections),
       trusted_proxies: Keyword.get(opts, :trusted_proxies, []),
-      ping_interval: Keyword.get(opts, :ping_interval, @ping_interval)
+      ping_interval: Keyword.get(opts, :ping_interval, @ping_interval),
+      minecraft_tunnel: Keyword.get(opts, :minecraft_tunnel)
     }
   end
 

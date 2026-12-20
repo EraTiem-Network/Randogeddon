@@ -89,7 +89,8 @@ class GatewayContractTest {
     assertTrue(folder.isDirectory, "No folder ${folder.absolutePath}")
     val files = folder.listFiles { _, name -> name.endsWith(".json") }.orEmpty().map { it.name }.toSet()
     assertEquals(
-      samples.keys + apworldSamples.keys + trackerPackSamples.keys + logicSamples.keys + popTrackerSamples.keys,
+      samples.keys + apworldSamples.keys + trackerPackSamples.keys + logicSamples.keys + popTrackerSamples.keys +
+        minecraftSamples.keys,
       files,
     )
   }
@@ -380,5 +381,43 @@ class GatewayContractTest {
       .orEmpty().map { it.name }.toSet()
     assertEquals(popTrackerSamples.keys, files)
     for ((name, sample) in popTrackerSamples) compare(name, sample)
+  }
+
+  // 0.26.10: the Minecraft Dig slots' servers (GET /internal/sessions/{id}/minecraft) and their logs (its /log)
+  private val minecraftSamples: Map<String, Sample<*>> = mapOf(
+    "minecraft_servers.json" to Sample(
+      MinecraftServers.serializer(),
+      MinecraftServers(
+        listOf(
+          MinecraftServerView("Erin-Dig", MinecraftStatus.RUNNING, 1766217600000, listOf("Erin"), direct = true),
+          MinecraftServerView(
+            "Bob-Dig",
+            MinecraftStatus.ASLEEP,
+            problem = "Mojang's EULA isn't accepted (the operator's MINECRAFT_EULA)",
+          ),
+        ),
+        hosting = true,
+      ),
+    ),
+    "minecraft_logs.json" to Sample(
+      MinecraftLogs.serializer(),
+      MinecraftLogs(
+        mapOf(
+          "Erin-Dig" to LogLines(
+            listOf(LogLine(3, 1766217600000, "[Server thread/INFO] [minecraft/DedicatedServer]: Done (12.3s)!")),
+            3,
+          ),
+          "Bob-Dig" to LogLines(emptyList(), 0),
+        ),
+      ),
+    ),
+  )
+
+  @Test
+  fun `the Minecraft samples encode as their fixtures and decode back`() {
+    val files = folder.listFiles { _, name -> name.endsWith(".json") && name.startsWith("minecraft_") }
+      .orEmpty().map { it.name }.toSet()
+    assertEquals(minecraftSamples.keys, files)
+    for ((name, sample) in minecraftSamples) compare(name, sample)
   }
 }

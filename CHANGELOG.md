@@ -13,6 +13,24 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.10: The Elixir gateway's Minecraft
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts its Minecraft
+part yet. The minecraft service and `minecraft_host.py` are unchanged.
+
+Added, in the Elixir gateway:
+- The Minecraft Dig slots' servers (`Minecraft.kt`): which slots of a seed are Minecraft Dig (read from their patches
+  within the same limits), asking the minecraft service to start and stop a slot's server with its token (the EULA
+  asked first, Kotlin's refusals and their messages), their state and logs, a look every 3 seconds (a first player
+  connects the server to Archipelago, a finished session's are stopped, an empty one sleeps), a slot connected again.
+- The tunnel (`MinecraftTunnel.kt`): a player's Minecraft connects through the relay to the slot's server, which is
+  started and waited for (the player sees it coming), then every byte passes both ways.
+- The internal API's `/sessions/{id}/minecraft` (state, logs, start, stop) and a slot's `disconnect`, with the same
+  JSON (new samples in `contract/gateway/`, checked against the Kotlin models too).
+
+Tests: the Elixir checks (`core` 57 with PostgreSQL 18, `gateway` 393: every case of `MinecraftTest.kt` and
+`MinecraftTunnelTest.kt` that applies, against a stand-in of the minecraft service, a tunnel end to end through the
+relay), and all three images built as the release builds them.
+
 ### 0.26.9: The Elixir gateway's PopTracker
 No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts PopTracker there
 yet.
