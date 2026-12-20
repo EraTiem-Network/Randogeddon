@@ -6,6 +6,9 @@
 /apps/*/_build/
 /apps/*/deps/
 /apps/*/.elixir_ls/
+# The shared folders' helper, built into the gateway's priv/ in _build: with apps/gateway/priv/ there (PopTracker's
+# Lua file), Mix links _build's priv/ to it, so the helper lands beside that file
+/apps/gateway/priv/shared_folder
 # ExUnit's tmp_dir (the tests' own folders)
 /apps/*/tmp/
 *.plt

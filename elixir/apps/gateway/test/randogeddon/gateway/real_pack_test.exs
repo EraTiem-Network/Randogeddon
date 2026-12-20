@@ -6,8 +6,8 @@ defmodule Randogeddon.Gateway.RealPackTest do
   # output: per variant the maps (image, size, square size, places), the locations and sections read, the ID table,
   # what of it names no section and its keys' names without a number, the tabs with their maps, the item grid in counts
   # and the notes. The game's real locations aren't at hand here: a stand-in table of the pack's own ID table's IDs
-  # (`L<id>` each) tries the way by ID from end to end. Kotlin's REAL_PACK_RUN (the copy PopTracker runs on) belongs
-  # to the step that runs PopTracker
+  # (`L<id>` each) tries the way by ID from end to end. With REAL_PACK_RUN set to a folder, the copy PopTracker
+  # would run on (`PackRunCopy.write/6`) of the first variant is written there too, to try with PopTracker itself
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.PackItems
@@ -15,6 +15,7 @@ defmodule Randogeddon.Gateway.RealPackTest do
   alias Randogeddon.Gateway.PackItemsReader
   alias Randogeddon.Gateway.PackReader
   alias Randogeddon.Gateway.PackReader.Lua
+  alias Randogeddon.Gateway.PackRunCopy
 
   @path System.get_env("REAL_PACK", "")
 
@@ -28,7 +29,7 @@ defmodule Randogeddon.Gateway.RealPackTest do
       "Variants: " <> Enum.map_join(variants, ", ", &"'#{&1.key}'")
     ]
 
-    lines = head ++ Enum.flat_map(variants, &variant(pack, &1.key))
+    lines = head ++ Enum.flat_map(variants, &variant(pack, &1.key)) ++ run_copy(pack, hd(variants).key)
     IO.puts(Enum.join(lines, "\n"))
   end
 
@@ -57,6 +58,19 @@ defmodule Randogeddon.Gateway.RealPackTest do
       ] ++
       Enum.map(layout.tabs, &"  '#{&1.title}': #{Enum.map_join(&1.maps, ", ", fn m -> "'#{m}'" end)}") ++
       items(pack, key) ++ ["Notes:" | Enum.map(layout.notes, &"  #{&1}")]
+  end
+
+  # REAL_PACK_RUN: the copy PopTracker runs on, of the first variant, in that folder
+  defp run_copy(pack, key) do
+    case System.get_env("REAL_PACK_RUN", "") do
+      "" ->
+        []
+
+      run ->
+        sections = PackReader.layout(pack, key, nil).sections
+        :ok = PackRunCopy.write(pack.bytes, pack.root, key, sections, run, [])
+        ["Run copy: #{run}"]
+    end
   end
 
   defp map_line(map, i, images) do

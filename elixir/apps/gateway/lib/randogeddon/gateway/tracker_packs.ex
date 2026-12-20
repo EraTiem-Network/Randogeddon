@@ -19,7 +19,8 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   `sprites` (a `t:Randogeddon.Gateway.PackSprites.baker/0`; default `PackSprites.none/2`), `clock` (ms),
   `refresh_at_start` (`refresh/1` once started, in a task of its own: the gateway's start), `name`.
 
-  PopTrackers.kt's run copy (`runCopy`) isn't here: it belongs to the step that runs PopTracker.
+  The copy PopTracker runs a pack on (PopTrackers.kt's `runCopy`) is `run_copy/3`, written by
+  `Randogeddon.Gateway.PackRunCopy`.
   """
 
   use GenServer
@@ -38,7 +39,9 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   alias Randogeddon.Gateway.PackItemsReader
   alias Randogeddon.Gateway.PackReader
   alias Randogeddon.Gateway.PackReader.PackError
+  alias Randogeddon.Gateway.PackRunCopy
   alias Randogeddon.Gateway.PackSprites
+  alias Randogeddon.Gateway.ProcessUser
   alias Randogeddon.Gateway.SharedFolder
 
   # The largest `pack.json` read (the places of a big pack's maps with their checks: some MB)
@@ -203,6 +206,82 @@ defmodule Randogeddon.Gateway.TrackerPacks do
     end
   end
 
+  # ------------------------------------------------------------------------------------------------- the run copy
+
+  @doc """
+  The copy PopTracker runs `pack` on (`Randogeddon.Gateway.PackRunCopy`), in `copies`: one per pack, variant,
+  `PackReader.reader/0` and `PackRunCopy.revision/0`, written once and used again while the pack's preparation is the
+  same (its `stamp`), written anew once it was prepared again, or an earlier revision wrote it. The copies of the
+  pack's other variants, preparations and revisions go then. Readable by Archipelago's user (the application's
+  `:process_user`; `run_copy/4` names it), who runs it. One copy is written at a time, beside the changes (a lock of
+  its own, as Kotlin's second `Mutex`). `{:error, why}` where it can't be written.
+  """
+  @spec run_copy(GenServer.server(), pack_in_use(), Path.t()) :: {:ok, Path.t()} | {:error, String.t()}
+  def run_copy(server, pack, copies), do: run_copy(server, pack, copies, Application.get_env(:gateway, :process_user))
+
+  @doc "As `run_copy/3`, readable by `user` (`nil`: the gateway's own)."
+  @spec run_copy(GenServer.server(), pack_in_use(), Path.t(), ProcessUser.t() | nil) ::
+          {:ok, Path.t()} | {:error, String.t()}
+  def run_copy(server, pack, copies, user) do
+    dir = GenServer.call(server, :dir)
+    copies = Path.expand(copies)
+    lock = {{__MODULE__, :run_copy, copies}, self()}
+
+    case :global.trans(lock, fn -> copy(dir, pack, copies, user) end, [node()], :infinity) do
+      {:ok, path} -> {:ok, path}
+      {:error, why} -> {:error, why}
+      :aborted -> {:error, "the run copies' lock wasn't given"}
+    end
+  end
+
+  defp copy(dir, pack, copies, user) do
+    File.mkdir_p!(copies)
+    variant = Regex.replace(~r/[^A-Za-z0-9._-]+/, pack.variant, "_")
+    # `~` is in no pack's ID: the copies of one pack are known by their start
+    name = "#{pack.id}~#{variant}~r#{PackReader.reader()}~c#{PackRunCopy.revision()}"
+    dest = Path.join(copies, name)
+    stamp = Path.join(dest, ".randogeddon-stamp")
+
+    if File.regular?(stamp) and File.read(stamp) == {:ok, pack.stamp} do
+      {:ok, dest}
+    else
+      write_copy(dir, pack, dest)
+      File.write!(stamp, pack.stamp)
+      _ = if user, do: readable(user, dest)
+
+      # The copies of the pack's earlier preparations
+      _ =
+        for other <- File.ls!(copies), String.starts_with?(other, pack.id <> "~"), other != name do
+          _ = File.rm_rf(Path.join(copies, other))
+        end
+
+      variant_name = if pack.variant == "", do: "-", else: pack.variant
+      Logger.info("Tracker pack #{pack.id}: PopTracker's copy of variant #{variant_name} written")
+      {:ok, dest}
+    end
+  rescue
+    e -> {:error, Exception.message(e)}
+  end
+
+  defp write_copy(dir, pack, dest) do
+    bytes = read_zip(%{dir: dir}, pack.id)
+    contents = PackReader.read_pack!(bytes)
+
+    # The codes its item grid's cells name: PopTracker is asked how each looks
+    items =
+      case read(dir, pack.id) do
+        %PreparedPack{items: %PackItems{items: items}} -> Enum.map(items, & &1.code)
+        _other -> []
+      end
+
+    sections = PackReader.layout(contents, pack.variant, nil).sections
+    PackRunCopy.write(bytes, contents.root, pack.variant, sections, dest, items)
+  end
+
+  defp readable(user, dest) do
+    for path <- [dest | Path.wildcard(Path.join(dest, "**"), match_dot: true)], do: ProcessUser.readable(user, path)
+  end
+
   # ------------------------------------------------------------------------------------------------- the lock
 
   @spec init([option()]) :: {:ok, map(), {:continue, :refresh}} | {:ok, map()}
@@ -239,6 +318,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
 
   def handle_call(:lock, from, state), do: {:noreply, %{state | queue: :queue.in(from, state.queue)}}
   def handle_call(:uses, _from, state), do: {:reply, {state.config.dir, state.uses}, state}
+  def handle_call(:dir, _from, state), do: {:reply, state.config.dir, state}
 
   @spec handle_cast(term(), map()) :: {:noreply, map()}
   @impl true
