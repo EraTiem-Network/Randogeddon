@@ -4020,6 +4020,10 @@ The user, 2026-12-20: "start 0.26.10" (Minecraft, the step after PopTracker; the
 - [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
   issues), Dialyzer (0 errors), `core` 57 with PostgreSQL 18, `gateway` 393 (2 skipped: the real pack, the Lua
   comparison without `gateway/`)
-- [ ] Tests: `docker compose build` of the three images from a clean clone with the release's version
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.9` with
+  this version's files and the release's version (`0.26.10`): all three built (the Kotlin stage's tests with the
+  new contract samples among them; a first try was stopped while Windows was low on memory); the stage
+  `elixir-tests` (Credo no issues, Dialyzer 0 errors, `core` 44 and the database's 13 left out, `gateway` 393, 2
+  skipped)
 - [ ] Not wired yet (the switch's): starting `Minecraft` with the config, the relay's tunnel option, a slot's
   disconnect, the session's rules and passwords
