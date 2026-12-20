@@ -3944,6 +3944,9 @@ at once, each with its own files (the APWorlds and icons; the tracker packs, wit
   tests' joined sample lists and the router's `forward` done by me
 - [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
   issues), Dialyzer (0 errors), `core` 48 with PostgreSQL 18, `gateway` 298 (1 skipped: the real pack)
-- [ ] Tests: `docker compose build` of the three images from a clean clone with the release's version
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.6` with
+  this version's files and the release's version (`0.26.7`): all three built (the Kotlin stage's tests with the new
+  contract samples among them; a first try was stopped while Windows was low on memory); the stage `elixir-tests`
+  (Credo no issues, Dialyzer 0 errors, `core` 35 and the database's 13 left out, `gateway` 298, 1 skipped)
 - [ ] Not wired yet: nothing starts the APWorlds, the icons or the packs (`application.ex`, at the switch); the
   packs' copy for PopTracker (with PopTracker, next step but one)
