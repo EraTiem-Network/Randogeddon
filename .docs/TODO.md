@@ -77,6 +77,10 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       crash doesn't end every session), so an orphan's parent becomes PID 1; the Elixir gateway's image needs an init
       that reaps them (tini, or the gateway as a subreaper), or they stay as zombies. And the image copies
       `archipelago/zygote.py` beside `serve.py`
+      **The relay's frame limit (0.26.5)**: Bandit bounds a client's unpacked compressed message only by its wire
+      limit times its inflate ratio. Asked (64 KiB × 16, 256 KiB × 4, 1 MiB × 25, no compression), the user chose
+      "1 MiB × 25 (Bandit default)" (2026-12-20): Kotlin's 1 MiB for every client message on the wire, compression
+      kept; a compressed message may unpack to about 25 MiB before the 1 MiB check closes it (1009)
     - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
       elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
       "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the
