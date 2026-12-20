@@ -3866,3 +3866,30 @@ everything crashes?"): each fork holds its own connection to the gateway.
   tests among them). A first try was stopped while Windows was low on memory (the tracker's native compile)
 - [ ] Not wired yet: nothing calls `Launch.serve` (the session's options, ports, the relay, the kept room, PopTracker,
   the logic's zygote, the routes); the gateway's image doesn't copy `zygote.py` yet; an init for orphans (TODO)
+
+### 0.26.5 (built on 2026-12-20)
+The user, 2026-12-20: "start with 0.26.5" (the relay, the step after the game servers).
+- [x] `Relay` (Bandit with WebSock, one process per client: `Relay.Connection`; `Relay.Endpoint` routes by host and
+  path; `Relay.Session`, the seam the switch fills: the upstream URL with the wake, passwords, locks, room password,
+  kept room, joins; `Relay.SlotClients`), `WsClient` (Mint WebSocket), `ConnectCheck`, `ProtocolJson`,
+  `ConnectionLimits`, `SlotPasswordCache`, `RoomJson`, `KeptRoom`; `AddressRange.client_address/3` and
+  `address_key/1` in the core
+- [x] The frame limit, asked (64 KiB × 16, 256 KiB × 4, 1 MiB × 25, no compression): the user chose "1 MiB × 25
+  (Bandit default)" (TODO, Phase 26)
+- [x] Differences from Kotlin: a compressed message unpacks up to ~25 MiB before the 1 MiB check (the choice above);
+  frames sent while the game server wakes are held (at most the packet budget); `X-Forwarded-Host` believed only from
+  a trusted proxy; invalid UTF-8 in a client's text closed (1007); no compression and no pings toward MultiServer
+  (same host), its pings answered
+- [x] Found by the checks and fixed: a private `current/1` beside the public one; `validate_utf8` passed where Bandit
+  names it `validate_text_frames`, `max_inflate_ratio` in the upgrade's options where Bandit ignores it; Credo's
+  aliases; `1e3` written back as `1.0e3` (Erlang's `json` rewrites a float's text: the numbers are now taken from the
+  frame's text); Mint's bytes after the 101 (MultiServer's first `RoomInfo`) dropped; Dialyzer reading
+  `Mint.WebSocket.new/4` as never succeeding (also with literal values, so in mint_web_socket on OTP 29): called
+  through `apply/3`, and `Mint.WebSocket.recv/3`'s spec naming the wrong error (read on the socket as Mint does)
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 38 with PostgreSQL 18, `gateway` 165
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.4` with
+  this version's files and the release's version (`0.26.5`): all three built; the stage `elixir-tests` (Credo no
+  issues, Dialyzer 0 errors, `core` 25 and the database's 13 left out, `gateway` 165)
+- [ ] Not wired yet: nothing starts the relay (`application.ex`: the port, the route from a session's host or path,
+  the wake through `GameServer`, hosted slots, `SessionEvents`); the Minecraft tunnel's path and PopTracker's way in

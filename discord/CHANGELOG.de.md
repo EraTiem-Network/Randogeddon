@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.5
+**Hinter den Kulissen**
+- Das neue Gateway kann jetzt die Verbindung eures Spiel-Clients an den Spielserver eurer Session weitergeben, das Passwort eures Slots prüfen und eine schlafende Session wecken, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
+
 ## 0.26.4
 **Hinter den Kulissen**
 - Das neue Gateway startet Spielserver aus einem nur einmal geladenen Archipelago, damit Sessions schneller und mit weniger Speicher starten (gemessen vor der Umstellung). Eine abstürzende Session kann die anderen nicht mitreißen. Für euch ändert sich noch nichts.
