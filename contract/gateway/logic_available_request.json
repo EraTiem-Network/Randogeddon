@@ -1,0 +1,19 @@
+{
+  "slots": [
+    {
+      "slot": 1,
+      "items": [100, 101],
+      "checked": [10]
+    },
+    {
+      "slot": 2,
+      "items": [],
+      "checked": []
+    }
+  ],
+  "maps": [1],
+  "locks": {
+    "slot": 9,
+    "items": [77]
+  }
+}

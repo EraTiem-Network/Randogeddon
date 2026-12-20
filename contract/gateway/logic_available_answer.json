@@ -1,0 +1,45 @@
+{
+  "available": {
+    "1": 2,
+    "2": null
+  },
+  "locations": {
+    "1": [11, 12]
+  },
+  "maps": {
+    "1": {
+      "regions": [
+        {
+          "name": "Menu",
+          "locations": []
+        },
+        {
+          "name": "Forsaken City",
+          "locations": [10, 11]
+        },
+        {
+          "name": "Summit",
+          "locations": [12]
+        }
+      ],
+      "links": [
+        [0, 1],
+        [1, 2]
+      ]
+    }
+  },
+  "regions": {
+    "1": [0, 1]
+  },
+  "needs": {
+    "1": {
+      "2": [100, 101]
+    }
+  },
+  "mismatches": {
+    "2": "Chest B: not reachable in sphere 1"
+  },
+  "finishable": {
+    "1": false
+  }
+}

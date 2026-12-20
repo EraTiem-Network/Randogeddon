@@ -88,7 +88,7 @@ class GatewayContractTest {
   fun `every fixture has its sample and every sample its fixture`() {
     assertTrue(folder.isDirectory, "No folder ${folder.absolutePath}")
     val files = folder.listFiles { _, name -> name.endsWith(".json") }.orEmpty().map { it.name }.toSet()
-    assertEquals(samples.keys + apworldSamples.keys + trackerPackSamples.keys, files)
+    assertEquals(samples.keys + apworldSamples.keys + trackerPackSamples.keys + logicSamples.keys, files)
   }
 
   @Test
@@ -267,5 +267,81 @@ class GatewayContractTest {
       .orEmpty().map { it.name }.toSet()
     assertEquals(trackerPackSamples.keys, files)
     for ((name, sample) in trackerPackSamples) compare(name, sample)
+  }
+
+  // 0.26.8: the logic's questions and answers (POST /internal/sessions/{id}/logic/available, /blocked, /blocked-item)
+  // and its progress in the session listing
+  private val logicSlots = listOf(AvailableSlot(1, listOf(5L), emptyList()), AvailableSlot(2, emptyList(), listOf(21L)))
+
+  private val logicSamples: Map<String, Sample<*>> = mapOf(
+    "logic_progress.json" to Sample(
+      LogicProgress.serializer(),
+      LogicProgress(LogicStatus.FAILED, 1766217600000, "it wasn't built within 30 min"),
+    ),
+    "logic_available_request.json" to Sample(
+      AvailableRequest.serializer(),
+      AvailableRequest(
+        listOf(AvailableSlot(1, listOf(100L, 101L), listOf(10L)), AvailableSlot(2, emptyList(), emptyList())),
+        maps = listOf(1),
+        locks = LocksFound(9, listOf(77L)),
+      ),
+    ),
+    "logic_available_answer.json" to Sample(
+      AvailableAnswer.serializer(),
+      AvailableAnswer(
+        available = mapOf(1 to 2, 2 to null),
+        locations = mapOf(1 to listOf(11L, 12L)),
+        maps = mapOf(
+          1 to SlotMap(
+            listOf(MapRegion("Menu"), MapRegion("Forsaken City", listOf(10L, 11L)), MapRegion("Summit", listOf(12L))),
+            listOf(listOf(0, 1), listOf(1, 2)),
+          ),
+        ),
+        regions = mapOf(1 to listOf(0, 1)),
+        needs = mapOf(1 to mapOf(2 to listOf(100L, 101L))),
+        mismatches = mapOf(2 to "Chest B: not reachable in sphere 1"),
+        finishable = mapOf(1 to false),
+      ),
+    ),
+    "logic_blocked_request.json" to Sample(
+      BlockedRequest.serializer(),
+      BlockedRequest(logicSlots, 1, 10, LocksFound(9, listOf(77L)), depth = 3, most = 2, full = true),
+    ),
+    "logic_blocked_check.json" to Sample(
+      BlockedCheck.serializer(),
+      BlockedCheck(
+        1, 10, BlockedState.BLOCKED, BlockedBy.ANY,
+        needs = listOf(
+          BlockedItem(
+            100, 1,
+            at = listOf(
+              BlockedCheck(2, 20, BlockedState.REACHABLE, ref = 2),
+              BlockedCheck(1, 10, BlockedState.BLOCKED, ref = 1, again = true),
+              BlockedCheck(3, 30, BlockedState.UNKNOWN, note = BlockedNote.DEPTH),
+            ),
+            copies = 3,
+          ),
+        ),
+        more = 1,
+        enough = false,
+        ref = 1,
+      ),
+    ),
+    "logic_blocked_item_request.json" to Sample(
+      BlockedItemRequest.serializer(),
+      BlockedItemRequest(logicSlots.take(1), 1, 100),
+    ),
+    "logic_blocked_item_found.json" to Sample(
+      BlockedItemFound.serializer(),
+      BlockedItemFound(BlockedItem(100, 1, listOf(BlockedCheck(2, 20, BlockedState.REACHABLE)), 1), placed = 2),
+    ),
+  )
+
+  @Test
+  fun `the logic samples encode as their fixtures and decode back`() {
+    val files = folder.listFiles { _, name -> name.endsWith(".json") && name.startsWith("logic_") }
+      .orEmpty().map { it.name }.toSet()
+    assertEquals(logicSamples.keys, files)
+    for ((name, sample) in logicSamples) compare(name, sample)
   }
 }
