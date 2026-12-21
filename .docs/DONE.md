@@ -4166,3 +4166,29 @@ The user, 2026-12-21: "start 0.26.16" (the second half of accounts and login).
   (`apiCall`), some in Kotlin don't; request bodies read whatever their content type; Ktor's `$x-enc` in the
   session cookie's header and the rate limits' headers as read from Ktor, to be compared with the Kotlin tracker's
   answers at the switch
+
+### 0.26.17 (built on 2026-12-22)
+The user, 2026-12-21: "start 0.26.17" (admin and sessions: the part without live state first, TODO.md).
+- [x] Core stores: `session_roles.ex` (the last Session-Manager kept, under the session row's lock),
+  `share_links.ex`, `cheat_log.ex`, `session_snapshots.ex`, `session_rows.ex`; the setup, finish, time, events and
+  slot passwords' stores extended; the models read back from JSON (`SessionServers`, `SlotFiles`); database tests
+- [x] Tracker `sessions/`: `GameServerClient` (Req), `GameServerLimit`, `SessionLimit`, `SessionPeople`, `ShareLinks`,
+  `KnownSession` and `Directory` (the sessions as the login and the routes see them: from the database until the live
+  state); the login's session roles filled (`may_see`, `role_in`, what an account manages); `SessionRoleRoutes` and
+  the share link's routes in the router; 17 more problems' texts
+- [x] Contract samples (10 more in `contract/tracker/`) in both contract tests; the gateway's samples read back in
+  the core's
+- [x] Tests: the stores, the gateway's client against a fake gateway (the gateway's contract samples), the known
+  sessions' rules, ApiCallTest, the routes through the real endpoint (parts given, changed and taken, the refusals,
+  watchers, share links)
+- [x] Written by an agent (it ran `python3` once with no input, against the brief: nothing happened); it compiled at
+  once; my fixes: a test's expectation (a path ID that isn't an account's is `NO_ACCOUNT`, as Kotlin's `userId()`;
+  `NO_PART` for an account without a part, a case added), Credo's alias in a test, Dialyzer's three (the taken IDs
+  a list, the site's sessions by `case`, `Standing.left/1` guarded)
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 185, gateway 416 with 2 skipped)
+- [ ] Not ported yet (they need the live state or the session admin): Support's routes (with `Cheats`), the rest of
+  the new session's routes, watching and the share link's page, the slot passwords' routes; the sessions come from
+  the database (Kotlin's `LiveSessions` knows those the gateway has files for and the archived ones); people of an
+  archived session without a setup come with `Archives`
+- [ ] Deviations: an unreadable answer of the gateway is 502 (Kotlin 500); the gateway's versions cached 30 seconds;
+  Ktor's request timeout is Req's `receive_timeout`

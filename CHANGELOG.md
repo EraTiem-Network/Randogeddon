@@ -13,6 +13,19 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.17: The Elixir tracker's sessions and their people
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the part of the sessions that needs no live state; the session admin comes with it):
+- The session stores the core lacked (`SessionStores.kt`: session roles, share links, the cheat log, snapshots) and
+  what the tracker needs of the others (setup, finish, time, events, slot passwords).
+- The tracker's client for the gateway (`GameServerClient.kt`: every call, with its timeouts and refusals), the game
+  server limit and the session limit.
+- A session's people (`SessionPeople.kt`): Session-Managers, Support and Watchers given, changed and taken, the last
+  Session-Manager kept; the session roles in the login (who may see a session, someone's part in it, the sessions an
+  account manages); the share links; their routes (`SessionRoleRoutes.kt`) with the problems' texts.
+- Contract samples of the session people's and share links' bodies, checked by the Kotlin and the Elixir side.
+
 ### 0.26.16: The Elixir tracker's login and account routes
 No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
 

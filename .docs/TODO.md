@@ -141,6 +141,12 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       0.26.16 started on 2026-12-21 (the user: "start 0.26.16"): besides those, `PasswordResetRoutes.kt`, the bridge
       keys' routes of `BridgeRoutes.kt`, `Hardening.kt`, `CrossSite.kt`, `Proxies.kt`, `Refusals.kt`, the rate
       limits and the problems' texts; contract samples of the tracker's API in `contract/tracker/`
+      **Admin and sessions (0.26.17)** (the user, 2026-12-21: "start 0.26.17"): the part that needs no live state:
+      the gateway's client (`GameServerClient.kt`), the session stores the core lacks (`SessionStores.kt`: roles,
+      share links, cheat log, snapshots, slot passwords), the session roles in the login (`roleIn`, `maySee`, what an
+      account manages), `SessionPeople.kt`, `SessionRoleRoutes.kt`, the limits and share links; the session admin
+      that drives live sessions (`SessionAdmin.kt`, `SessionLifecycle.kt`, `AdminRoutes.kt`, the runs, cheats) with
+      the live state after it
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on
