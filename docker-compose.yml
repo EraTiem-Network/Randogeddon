@@ -64,8 +64,8 @@ x-logging: &logging
 
 services:
   postgres:
-    # By its moving label on purpose (the user, 2026-12-15): each build takes the newest 18.x. Pinned by its digest
-    # again if one ever breaks something
+    # By its moving label on purpose (the user, 2026-12-15): each build takes the newest 18.x. A fixed tag again
+    # only if one ever breaks something
     image: postgres:18-alpine
     restart: unless-stopped
     logging: *logging
