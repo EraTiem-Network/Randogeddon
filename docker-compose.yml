@@ -7,7 +7,7 @@
 # the gateway (admin panel). Both keep their data in PostgreSQL.
 name: randogeddon
 
-# Built from kotlin.Dockerfile: the native Kotlin apps (one Gradle build for both) and Archipelago for the gateway
+# Built from kotlin.Dockerfile: the native Kotlin tracker (Gradle), the Elixir gateway's release with Archipelago
 x-build: &build
   context: .
   dockerfile: kotlin.Dockerfile
@@ -139,10 +139,11 @@ services:
       target: gateway
     restart: unless-stopped
     logging: *logging
-    # Docker's init (tini) is process 1: it collects what Archipelago's processes leave (a world's patcher whose
-    # Python was ended) and passes docker stop's SIGTERM on to the gateway alone, which then has every MultiServer save
-    # (/exit) before it ends; its processes aren't signalled by anyone else
-    init: true
+    # The image's own tini is process 1 (since 0.26.11, the Elixir gateway): it collects what Archipelago's processes
+    # leave (a zygote's game servers when that zygote ended, a world's patcher whose Python was ended) and passes
+    # docker stop's SIGTERM on to the gateway alone, which then has every MultiServer save (/exit) before it ends; its
+    # processes aren't signalled by anyone else. So not Docker's init as well
+    init: false
     # MultiServer saves on /exit when the gateway stops; give it the time
     stop_grace_period: 30s
     depends_on:
