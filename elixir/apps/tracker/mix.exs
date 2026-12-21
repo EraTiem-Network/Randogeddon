@@ -27,12 +27,13 @@ defmodule Randogeddon.Tracker.MixProject do
   def application do
     [
       mod: {Randogeddon.Tracker.Application, []},
-      extra_applications: [:logger, :crypto]
+      extra_applications: [:logger, :crypto, :public_key, :ssl]
     ]
   end
 
   # Phoenix without LiveView, HTML views or assets (it brings phoenix_pubsub for the streams of a later step), on
-  # Bandit; the schema's migrations with Ecto's migrator (the core's Repo)
+  # Bandit; the schema's migrations with Ecto's migrator (the core's Repo). The accounts: Argon2id for the passwords
+  # (a C NIF), Req for the single sign-on provider, eqrcode for the QR code of two-factor login
   defp deps do
     [
       {:core, in_umbrella: true},
@@ -43,7 +44,10 @@ defmodule Randogeddon.Tracker.MixProject do
       {:ecto, "~> 3.13"},
       {:ecto_sql, "~> 3.15"},
       {:postgrex, "~> 0.23"},
-      {:db_connection, "~> 2.7"}
+      {:db_connection, "~> 2.7"},
+      {:argon2_elixir, "~> 4.1"},
+      {:req, "~> 0.5"},
+      {:eqrcode, "~> 0.2"}
     ]
   end
 end
