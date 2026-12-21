@@ -95,6 +95,13 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       Kotlin gateway of 0.26.10 and the Elixir gateway of 0.26.11 measured locally one after the other (never both at
       once), with `scripts/measure.sh` as for the baseline of 0.26.1: build time, the gateway's memory idle and with
       sessions, the API's answers, start time; the results shown to the user and saved in `.docs/MEASUREMENTS.md`
+      **The image's size (next version, 0.26.12)**: the Elixir gateway image is 1024 MB, 0.26.10's 781 MB; the gateway
+      itself got smaller (81 MB, the native one 97 MB), but on Debian 13 `libsdl2-2.0-0` (sdl2-compat over SDL3)
+      depends on `libgbm1`, which brings Mesa's drivers (`libllvm19` 127 MB, `mesa-libgallium` 42 MB, `libz3-4` 27
+      MB): the PopTracker's SDL layer is 232 MB (Debian 12: 25 MB), though it runs with `SDL_VIDEODRIVER=dummy`. The
+      user, 2026-12-21: "yes, add the libgbm1 placeholder as TODO for next version": an empty placeholder package
+      for `libgbm1` in the gateway image so Mesa and LLVM aren't installed (about 200 MB less); checked by the build's
+      `poptracker --version` and a PopTracker run against a real pack in the image
     - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
       elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
       "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the
