@@ -4097,3 +4097,26 @@ github is being updated)"); the push mirror synced it to GitHub.
   802 MB, tracker 348 MB); the demo: both sessions generated, simulated players playing, no error in the gateway's log
   (0.26.12's demo: three 28P01 errors); the wait's info line not seen there (the role had its password before the
   gateway's first connection this time), seen in the database test
+
+### 0.26.14 (built on 2026-12-21)
+The user, 2026-12-21: "start 0.26.14"; asked, the tracker's steps as proposed ("These steps") and the schema by Ecto
+migrations ("Ecto migrations"; TODO.md's Phase 26).
+- [x] The `tracker` app in the umbrella and its release: Phoenix 1.8 without LiveView on Bandit, JSON by Elixir's own
+  module; the start in Kotlin's order (the Repo, the login's wait, the migrations, the superuser warning, the
+  endpoint); `Config` with all 35 settings of `application.yaml` and their defaults (a test compares them with the
+  file when the checkout has it); the logs as the Kotlin tracker's
+- [x] Ecto migrations 1 to 31 (the SQL of each Flyway file); `Migrations.run/2` under an advisory lock: a new
+  database, the hand-over from Flyway, a database on Ecto; tests against PostgreSQL 18: the same catalog as the Flyway
+  files, the hand-over at 31, a failed Flyway row, a Flyway version past 31, two starts at once
+- [x] `/healthz`, the web app's files (`WebApp.kt`: `.br`/`.gz`, content types, the security headers and inline
+  scripts' hashes, the fallback page), with tests on a real Bandit
+- [x] Written by an agent; my fixes: `Config.Mail` in a file of its own (a struct of the same file as a default
+  doesn't compile), the migrations' redefined modules quiet in the tests; `mix.lock` with Phoenix 1.8.19,
+  phoenix_pubsub 2.4.1, phoenix_template 1.1.0
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 67, tracker 43, gateway 416 with 2 skipped); the three images
+  from a clean clone of v0.26.13 (the tracker's tests in the image: 37, its 6 database tests left out there); the demo:
+  both sessions generated, no error in the gateway's log
+- [ ] Not in this step (named in the tracker's start for later): the gateway's database role (`GatewayRole.kt`), the
+  request limits and guards of `Installs.kt`, the streams, the stores, the routes, the CLI, mail
+- [ ] Deviations to keep in mind: the Elixir tracker waits up to 120 s for the database's login (Kotlin's doesn't);
+  Bandit gzips bodies from 300 bytes on (Ktor all); a 500 has a JSON body; HEAD on the web app's paths is a 404

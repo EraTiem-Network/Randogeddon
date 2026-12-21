@@ -115,6 +115,22 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       Elixir** (Phoenix without LiveView, Ecto, a process per session, PubSub for the streams, supervisors). What
       it gives up and needs: static types (more tests and review), a C compiler in the image for Argon2, a remote
       shell into live that stays look-only
+      **The tracker's steps** (the user, 2026-12-21: "start 0.26.14"; asked, "These steps"): built beside the
+      Kotlin tracker (`server/`) as the gateway was, one version each (some may take two): the foundation (0.26.14:
+      Phoenix without LiveView as the umbrella's `tracker` app, every setting of `TrackerConfig.kt` with its
+      default, the database's start with its migrations, the health route, the web app's files); accounts and login
+      (passwords, two-factor, single sign-on, password resets, mail, limits); admin and sessions with the gateway's
+      client; the live state (`TrackerService.kt`, `SessionState.kt`, `LiveSessions.kt`, the streams); spoilers,
+      packs, logic, Blocked; the remaining routes and the CLI; the switch, measured against the Kotlin tracker. Live
+      keeps the Kotlin tracker until the switch
+      **The schema's migrations** (asked: the same Flyway SQL with Flyway's table, or Ecto migrations; the user chose
+      "Ecto migrations", 2026-12-21): the Elixir tracker owns the schema with Ecto migrations, numbered as Flyway's
+      (1 to 31 today), a new database made by them; a database Flyway made is handed over once (Flyway's history at
+      31 and no Ecto table: the Ecto migrations up to 31 marked as run). After the switch the Kotlin tracker can't
+      migrate the database any more (a rollback to it only while the schema is unchanged since). Until the switch the
+      Kotlin tracker's Flyway still owns live's schema: a schema change meanwhile is written both ways (a Flyway file
+      and its Ecto migration). `scripts/deploy.sh` reads the schema's version from `flyway_schema_history`: changed at
+      the switch
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on

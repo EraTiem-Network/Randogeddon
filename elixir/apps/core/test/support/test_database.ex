@@ -30,15 +30,8 @@ defmodule Randogeddon.Core.TestDatabase do
     password = 16 |> :crypto.strong_rand_bytes() |> Base.encode16(case: :lower)
     database = %__MODULE__{name: "rg_gateway_test_#{tag}", role: "rg_gateway_test_#{tag}", password: password}
     _ = admin(fn conn -> Postgrex.query!(conn, ~s(CREATE DATABASE "#{database.name}"), []) end)
-    {:ok, script} = SimpleConnection.start_link(Script, [], superuser_options(database.name))
-
-    try do
-      Enum.each(migrations(), fn file -> run!(script, File.read!(file)) end)
-      run!(script, Enum.join(gateway_role_statements(database.role, database.password), ";\n"))
-    after
-      GenServer.stop(script)
-    end
-
+    :ok = apply_migrations(database.name)
+    :ok = run_script(database.name, Enum.join(gateway_role_statements(database.role, database.password), ";\n"))
     database
   end
 
@@ -52,6 +45,49 @@ defmodule Randogeddon.Core.TestDatabase do
       end)
 
     :ok
+  end
+
+  @doc """
+  A new, empty database for this run (`rg_<prefix>_test_<tag>`, owned by the superuser), its name; nothing in it, for
+  a test that makes the schema itself (the tracker's migrations).
+  """
+  @spec create_empty(String.t()) :: String.t()
+  def create_empty(prefix) do
+    tag = 4 |> :crypto.strong_rand_bytes() |> Base.encode16(case: :lower)
+    name = "rg_#{prefix}_test_#{tag}"
+    _ = admin(fn conn -> Postgrex.query!(conn, ~s(CREATE DATABASE "#{name}"), []) end)
+    name
+  end
+
+  @doc "The database `name`, gone (made by `create_empty/1`)."
+  @spec drop_database(String.t()) :: :ok
+  def drop_database(name) do
+    _ = admin(fn conn -> Postgrex.query!(conn, "DROP DATABASE IF EXISTS \"#{name}\" WITH (FORCE)", []) end)
+    :ok
+  end
+
+  @doc """
+  The Flyway migrations' SQL files run on the database `name` as the Kotlin tracker's Flyway runs them: in the order of
+  index.txt, each file in one transaction of its own (without Flyway's own history table).
+  """
+  @spec apply_migrations(String.t()) :: :ok
+  def apply_migrations(name) do
+    with_script(name, fn script -> Enum.each(migrations(), fn file -> run!(script, File.read!(file)) end) end)
+  end
+
+  @doc "`sql` (several statements, DO blocks too) run on the database `name` as the superuser, in one transaction."
+  @spec run_script(String.t(), String.t()) :: :ok
+  def run_script(name, sql), do: with_script(name, fn script -> run!(script, sql) end)
+
+  defp with_script(name, fun) do
+    {:ok, script} = SimpleConnection.start_link(Script, [], superuser_options(name))
+
+    try do
+      _ = fun.(script)
+      :ok
+    after
+      GenServer.stop(script)
+    end
   end
 
   @doc "The superuser's connection options to `database` (the tables' owner, as the tracker is)."
