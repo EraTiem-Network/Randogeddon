@@ -13,6 +13,20 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.16: The Elixir tracker's login and account routes
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker:
+- The login and account routes as the Kotlin tracker has them (`LoginRoutes.kt`, `AccountRoutes.kt`,
+  `PasswordResetRoutes.kt`, the administrators' account routes, `/api/me`, the bridge keys' routes and the bridge's
+  downloads): the same paths, status codes, cookies and JSON.
+- The request guards: the client's address behind trusted proxies, the cross-site guard, the request size limits,
+  the login requirement and the session cookie, the administrators' routes, the rate limits, the refusals with the
+  problems' texts in English and German. Session roles are a seam until the sessions' step.
+- The expired logins and password resets cleared at the start and every 6 hours.
+- Contract samples of the tracker's API (`contract/tracker/`: the login, the account, two-factor, invitations,
+  refusals, bridge keys, an administrator's view of an account), checked by the Kotlin and the Elixir side.
+
 ### 0.26.15: The Elixir tracker's accounts
 No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one); the gateway and tests'
 build stages install `make` for the tracker's Argon2.

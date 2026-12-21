@@ -138,6 +138,9 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       Two versions (about 4,500 Kotlin lines): 0.26.15 the accounts' stores (`AccountStores.kt`) and services
       (`account/`), 0.26.16 the login and account routes with their guards (`LoginRoutes.kt`, `AccountRoutes.kt`,
       `LoginGuards.kt`, the request guards of `Installs.kt`)
+      0.26.16 started on 2026-12-21 (the user: "start 0.26.16"): besides those, `PasswordResetRoutes.kt`, the bridge
+      keys' routes of `BridgeRoutes.kt`, `Hardening.kt`, `CrossSite.kt`, `Proxies.kt`, `Refusals.kt`, the rate
+      limits and the problems' texts; contract samples of the tracker's API in `contract/tracker/`
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on
