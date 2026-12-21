@@ -1,0 +1,8 @@
+{
+  "secret": "JBSWY3DPEHPK3PXP",
+  "uri": "otpauth://totp/Randogeddon:Ada?secret=JBSWY3DPEHPK3PXP&issuer=Randogeddon&digits=6&period=30",
+  "svg": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 9 9\"><path d=\"M4,4h1v1h-1z\"/></svg>",
+  "rows": [
+    "1"
+  ]
+}
