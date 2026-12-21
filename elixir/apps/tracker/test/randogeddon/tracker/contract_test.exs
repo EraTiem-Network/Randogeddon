@@ -17,6 +17,10 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Accounts.Views.BridgeKeyView
   alias Randogeddon.Tracker.Accounts.Views.InvitationInfo
   alias Randogeddon.Tracker.Accounts.Views.TotpSetup
+  alias Randogeddon.Tracker.Sessions.Views.SessionPeople
+  alias Randogeddon.Tracker.Sessions.Views.SessionPerson
+  alias Randogeddon.Tracker.Sessions.Views.ShareLinkView
+  alias Randogeddon.Tracker.Sessions.Views.UserRef
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.MeRoute
   alias Randogeddon.Tracker.Web.Refusals
@@ -29,6 +33,12 @@ defmodule Randogeddon.Tracker.ContractTest do
   @password "a long and quiet harbour at dawn"
   @key "rgb_AbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9"
   @signup %{token: "iAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9", name: "Newbie", password: @password, auto_delete: "1y"}
+
+  @ada "0b3c7f8e-5a1d-4c2b-9e6f-1a2b3c4d5e6f"
+  @bob "7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6"
+  @cleo "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f"
+  @share_token "sAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9"
+  @share_link %ShareLinkView{on: true, created_by: "Ada", created_at: 1_766_217_600_000}
 
   @invitation %InvitationInfo{valid: true, email: "newbie@example.org", suggested_name: "Newbie"}
   @used_invitation %InvitationInfo{
@@ -50,7 +60,11 @@ defmodule Randogeddon.Tracker.ContractTest do
     %{
       "login_request.json" => {&Requests.login/1, %{username: "Ada", password: @password}},
       "code_request.json" => {&Requests.code/1, %{code: "123456", pending: @pending}},
-      "signup_request.json" => {&Requests.signup/1, @signup}
+      "signup_request.json" => {&Requests.signup/1, @signup},
+      "add_person_request.json" =>
+        {&Requests.add_person/1, %{role: "watcher", user_id: nil, email: "cleo@example.org", suggested_name: "Cleo"}},
+      "role_request.json" => {&Requests.role/1, %{role: "support"}},
+      "watcher_request.json" => {&Requests.watcher/1, %{user_id: @bob, email: nil, suggested_name: nil}}
     }
   end
 
@@ -71,7 +85,26 @@ defmodule Randogeddon.Tracker.ContractTest do
       "bridge_key.json" => ViewJson.bridge_key(%BridgeKey{key: @key, expires_at: 1_782_864_000_000}),
       "bridge_key_view.json" => ViewJson.bridge_key_view(@key_view),
       "bridge_downloads.json" => BridgeRoutes.downloads_json(downloads()),
-      "admin_user.json" => ViewJson.admin_user(admin_user())
+      "admin_user.json" => ViewJson.admin_user(admin_user()),
+      "session_people.json" => ViewJson.session_people(session_people()),
+      "session_person.json" => ViewJson.session_person(%SessionPerson{id: @cleo, name: "Cleo", role: "support"}),
+      "share_link_view.json" => ViewJson.share_link_view(@share_link),
+      "share_link_view_new.json" => ViewJson.share_link_view(%{@share_link | token: @share_token}),
+      "share_link_view_off.json" => ViewJson.share_link_view(%ShareLinkView{}),
+      "user_ref.json" => ViewJson.user_ref(%UserRef{id: @bob, name: "Bob"}),
+      "user_ref_invited.json" => ViewJson.user_ref(%UserRef{id: @cleo, email: "cleo@example.org"})
+    }
+  end
+
+  # A session's people as its Session-Manager Ada sees them: the roles in their order, each by name
+  defp session_people do
+    %SessionPeople{
+      people: [
+        %SessionPerson{id: @ada, name: "Ada", role: "manager", slots: ["Ada-HK"]},
+        %SessionPerson{id: @cleo, name: "Cleo", role: "watcher", deleted: true},
+        %SessionPerson{id: @bob, name: "Bob", role: "player", slots: ["Bob-SM64", "Couch-Coop"]}
+      ],
+      you: @ada
     }
   end
 
@@ -192,5 +225,9 @@ defmodule Randogeddon.Tracker.ContractTest do
     assert {:error, _too_large} = Requests.session_limit(%{"limit" => 2_147_483_648})
     assert {:ok, %{time_out: "1h", reason: nil}} = Requests.account_action(%{"timeOut" => "1h"})
     assert {:error, _time_out} = Requests.account_action(%{"timeOut" => "1y"})
+    # A role by its code, never by its Kotlin name; one is needed
+    assert {:error, _role} = Requests.role(%{"role" => "MANAGER"})
+    assert {:error, _missing_role} = Requests.add_person(%{"userId" => "x"})
+    assert {:ok, %{user_id: nil, email: nil}} = Requests.watcher(%{})
   end
 end
