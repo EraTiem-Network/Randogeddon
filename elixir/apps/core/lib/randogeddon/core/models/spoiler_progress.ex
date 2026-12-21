@@ -39,7 +39,13 @@ defmodule Randogeddon.Core.Models.SpoilerProgress do
   @doc "As `ApiJson` reads it."
   @spec from_json(String.t()) :: {:ok, t()} | {:error, String.t()}
   def from_json(text) do
-    with {:ok, object} <- ApiJson.decode_object(text),
+    with {:ok, object} <- ApiJson.decode_object(text), do: from_object(object)
+  end
+
+  @doc "From its JSON object, already read (one in the session listing that holds it)."
+  @spec from_object(term()) :: {:ok, t()} | {:error, String.t()}
+  def from_object(value) do
+    with {:ok, object} <- ApiJson.object(value),
          {:ok, level} <- ApiJson.integer(object, "level", :required),
          {:ok, running} <- ApiJson.optional_integer(object, "running"),
          {:ok, cpu} <- ApiJson.optional_integer(object, "cpu"),

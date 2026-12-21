@@ -10,6 +10,18 @@ defmodule Randogeddon.Core.Stores.SessionTime do
 
   alias Randogeddon.Core.Database
 
+  defmodule RunTime do
+    @moduledoc """
+    How long a seed's game server has run: `run_time_ms` up to `counted_until` (UTC), which is `nil` while it isn't
+    running (SessionStores.kt's `SessionTime`).
+    """
+
+    @enforce_keys [:run_time_ms, :counted_until]
+    defstruct [:run_time_ms, :counted_until]
+
+    @type t :: %__MODULE__{run_time_ms: integer(), counted_until: NaiveDateTime.t() | nil}
+  end
+
   @type time :: NaiveDateTime.t() | DateTime.t()
 
   @counted "SELECT run_time_ms, counted_until FROM sessions WHERE seed_name = $1 FOR UPDATE"
@@ -62,6 +74,29 @@ defmodule Randogeddon.Core.Stores.SessionTime do
     Database.transaction(fn ->
       _ = Database.rows("UPDATE sessions SET counted_until = NULL WHERE counted_until IS NOT NULL")
       :ok
+    end)
+  end
+
+  @doc "How long `seed_name`'s game server has run; `nil`: no such session (the tracker's)."
+  @spec of(String.t()) :: RunTime.t() | nil
+  def of(seed_name) do
+    Database.transaction(fn ->
+      case Database.rows("SELECT run_time_ms, counted_until FROM sessions WHERE seed_name = $1", [seed_name]) do
+        [[run_time_ms, counted_until]] -> %RunTime{run_time_ms: run_time_ms, counted_until: counted_until}
+        [] -> nil
+      end
+    end)
+  end
+
+  @doc "Every seed's time, by its name, in one read (the tracker's refresh of all sessions)."
+  @spec all() :: %{optional(String.t()) => RunTime.t()}
+  def all do
+    Database.transaction(fn ->
+      "SELECT seed_name, run_time_ms, counted_until FROM sessions"
+      |> Database.rows()
+      |> Map.new(fn [seed, run_time_ms, counted_until] ->
+        {seed, %RunTime{run_time_ms: run_time_ms, counted_until: counted_until}}
+      end)
     end)
   end
 
