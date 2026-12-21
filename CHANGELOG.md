@@ -13,6 +13,21 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.15: The Elixir tracker's accounts
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one); the gateway and tests'
+build stages install `make` for the tracker's Argon2.
+
+Added, in the Elixir tracker (no routes yet: they come in 0.26.16):
+- The accounts' stores (`AccountStores.kt`: accounts, invitations, email changes, login sessions and links, two-factor,
+  password resets) in the core.
+- The accounts' services of `account/`: passwords (Argon2id), the login and its rules (kept out, administrators'
+  logins), two-factor login (TOTP, recovery codes, the secrets encrypted as Kotlin does), invitations, sign-up,
+  account settings, password resets, mail (SMTP with STARTTLS, TLS or none), the limits, the account cleanup, unwanted
+  words, bridge keys, single sign-on (OpenID Connect: discovery, PKCE, ID and logout tokens checked) and the
+  two-factor setup's QR code. New packages: argon2_elixir, Req, eqrcode.
+- Password hashes work both ways: the Kotlin tracker's (m=19456, t=2) verify in Elixir, and the Elixir tracker's
+  (m=16384, t=3: argon2_elixir takes the memory as a power of two) in Kotlin; tested on both sides.
+
 ### 0.26.14: The Elixir tracker's foundation
 No schema change. Nothing changes in the images or on live: the tracker stays the Kotlin one until its switch. The
 Elixir tracker is built beside it, step by step, as the gateway was.

@@ -131,6 +131,13 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       Kotlin tracker's Flyway still owns live's schema: a schema change meanwhile is written both ways (a Flyway file
       and its Ecto migration). `scripts/deploy.sh` reads the schema's version from `flyway_schema_history`: changed at
       the switch
+      **Accounts and login (0.26.15)** (the user, 2026-12-21: "start 0.26.15"; asked which libraries, "Req +
+      eqrcode"): Argon2id by `argon2_elixir` (a C NIF: today's stored hashes verify), single sign-on's HTTP by Req,
+      the two-factor setup's QR code by `eqrcode` (SVG); the ID tokens' signatures and the mail's SMTP with Erlang's
+      own `:public_key` and `:ssl`, as Kotlin does them by hand
+      Two versions (about 4,500 Kotlin lines): 0.26.15 the accounts' stores (`AccountStores.kt`) and services
+      (`account/`), 0.26.16 the login and account routes with their guards (`LoginRoutes.kt`, `AccountRoutes.kt`,
+      `LoginGuards.kt`, the request guards of `Installs.kt`)
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on

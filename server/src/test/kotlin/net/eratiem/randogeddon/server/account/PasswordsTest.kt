@@ -34,6 +34,15 @@ class PasswordsTest {
   }
 
   @Test
+  fun `a hash the Elixir tracker wrote verifies`() {
+    // The Elixir tracker (argon2_elixir) writes m=16384,t=3: the memory as a power of two. Written there by its
+    // PasswordHasher, so a password set after the switch still works after a rollback to this tracker
+    val elixir = "\$argon2id\$v=19\$m=16384,t=3,p=1\$F+cw25IpKzb/4spQO2Kywg\$dmcpckpv6cxi9qOy4JACEeMYKVUbzN7GKm6L2rr+6K4"
+    assertTrue(PasswordHasher.verify("made-up test password", elixir))
+    assertFalse(PasswordHasher.verify("made-up test password!", elixir))
+  }
+
+  @Test
   fun `the parameters are read from the hash, other algorithms and broken hashes fail`() {
     // Made with other parameters than today's (as before raising them): verify reads them from the string
     val older = PasswordHasher.hash("pw", memoryKib = 8192, iterations = 1)

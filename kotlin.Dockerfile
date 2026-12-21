@@ -312,9 +312,10 @@ COPY elixir/ elixir/
 COPY archipelago/zygote.py archipelago/zygote.py
 WORKDIR /build/elixir
 # The slim image has no CA certificates: Hex fetches over HTTPS. gcc and libc6-dev build the shared folders' helper
-# (apps/gateway/c_src, its Mix compiler compile.shared_folder), whose tests run here too; python3 runs the zygote
+# (apps/gateway/c_src, its Mix compiler compile.shared_folder), whose tests run here too; with make, the tracker's
+# Argon2 (argon2_elixir, a C library built by elixir_make); python3 runs the zygote
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev python3 \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev make python3 \
  && rm -rf /var/lib/apt/lists/* \
  && mix local.hex --force && mix local.rebar --force \
  && mix deps.get --check-locked \
@@ -338,9 +339,10 @@ COPY elixir/ ./
 # As in the tests' stage: the slim image has no CA certificates (Hex fetches over HTTPS); gcc and libc6-dev build the
 # shared folders' helper (apps/gateway/c_src, the Mix compiler compile.shared_folder) into the gateway's priv/. That
 # compiler says nothing and goes on without a C compiler, so the release is checked for the helper (and our PopTracker
-# Lua, priv/poptracker) before it is taken: a gateway without it can't touch a session's folder
+# Lua, priv/poptracker) before it is taken: a gateway without it can't touch a session's folder. make: the umbrella's
+# dependencies are all compiled, the tracker's Argon2 (elixir_make) among them
 # hadolint ignore=DL3008
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev \
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev make \
  && rm -rf /var/lib/apt/lists/* \
  && mix local.hex --force && mix local.rebar --force \
  && mix deps.get --only prod --check-locked \
