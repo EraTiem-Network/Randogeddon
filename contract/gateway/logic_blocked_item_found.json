@@ -1,0 +1,19 @@
+{
+  "item": {
+    "item": 100,
+    "player": 1,
+    "at": [
+      {
+        "slot": 2,
+        "location": 20,
+        "state": "REACHABLE",
+        "needs": [],
+        "more": 0,
+        "enough": true,
+        "again": false
+      }
+    ],
+    "copies": 1
+  },
+  "placed": 2
+}

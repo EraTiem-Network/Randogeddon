@@ -833,5 +833,16 @@ class SayTest(unittest.TestCase):
         self.assertIn('[randogeddon-logic] {"ready": true, "slots": [], "mismatches": {"3": "x"}}', lines)
 
 
+class FreshTest(unittest.TestCase):
+    def test_a_run_starts_from_the_state_of_the_import(self):
+        # What a run before worked out in the same process (a zygote's, before its fork) is never taken
+        logic_run.MAP_REGIONS[3] = ["Menu"]
+        logic_run.OPENERS[3, (), ()] = {}
+        with redirect_stdout(io.StringIO()):
+            logic_run.once("said", "said once")
+        logic_run.fresh()
+        self.assertEqual(({}, {}, set()), (logic_run.MAP_REGIONS, logic_run.OPENERS, logic_run.SAID))
+
+
 if __name__ == "__main__":
     unittest.main()

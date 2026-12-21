@@ -15,7 +15,7 @@ import net.eratiem.randogeddon.shared.i18n.English
 import net.eratiem.randogeddon.shared.palettes
 
 /**
- * A slot's maps as the old web app draws them, what of it isn't drawing (copied from webApp/ in 0.25.6): the states'
+ * A slot's maps as the old web app drew them, what of it isn't drawing (copied from the old app in 0.25.6): the states'
  * colours and names, the line under the frame, what the browser keeps, when the pack's logic is asked for, where a
  * note goes, how the top strip fits, where the item grid goes with the large map and its line.
  */

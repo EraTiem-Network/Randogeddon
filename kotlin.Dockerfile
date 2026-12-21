@@ -1,8 +1,9 @@
 # syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
-# The images of this repository; the Kotlin apps are native executables (GraalVM Native Image, Linux x86_64):
+# The images of this repository; the tracker is a native executable (GraalVM Native Image, Linux x86_64), the gateway
+# an Elixir release (elixir/, since 0.26.11):
 #   target tracker   the dashboard server (:server) with the web app (web/, SvelteKit)
 #   target gateway   the game host: runs MultiServer (Archipelago, pinned release) and is the game clients' entry to it,
-#                    checking the slot passwords (:gateway); also generates seeds (`ap-generate`)
+#                    checking the slot passwords (the Elixir gateway, elixir/apps/gateway); also generates seeds
 #   target minecraft the hosted Minecraft servers of Minecraft Dig slots (Java 17, Forge with the mod, minecraft_host.py);
 #                    nothing of Archipelago
 # The Kotlin apps are built in one stage, so `docker compose build` runs Gradle once. Randogeddon Bridge (bridge/, Go)
@@ -16,7 +17,9 @@
 # Every image from outside (the `syntax` line above too) is pinned by its digest beside its tag, as is mailpit in the
 # compose files: a base changes only when its digest here is raised. ./scripts/base-images.sh shows which tags have
 # moved since. Two follow their moving labels on purpose (the user, 2026-12-15): eclipse-temurin:17-jre-alpine (the
-# forge stage below) and postgres:18-alpine in docker-compose.yml.
+# forge stage below) and postgres:18-alpine in docker-compose.yml. And by the user's rule for base images of
+# 2026-12-20 (a moving tag alone, no digest): elixir:slim (the Elixir stages) and python:3.12-slim (Archipelago's
+# and the gateway's stages, since 0.26.11).
 
 FROM ghcr.io/graalvm/native-image-community:25@sha256:0d936f32bb8acb5bc60c41b33e05f064d7a6aaf36b726538296c54949bd4a3c0 AS build
 # Node.js, which the Kotlin/JS build downloads for its tests and its tooling, needs libatomic; gradlew needs xargs
@@ -30,7 +33,7 @@ COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
 COPY gradle gradle
 # The npm locks: kotlin-npm-tooling/<hash>/yarn.lock is the lock of the Kotlin plugin's npm tooling (webpack, karma,
 # mocha and their tools, which it installs for the JavaScript builds and tests; <hash> names the tooling of one Kotlin
-# version); yarn.lock and wasm/yarn.lock are the project's own for JavaScript and Wasm (no npm dependencies of its own)
+# version); yarn.lock is the project's own for JavaScript (no npm dependencies of its own)
 COPY kotlin-js-store kotlin-js-store
 COPY shared shared
 # shared's JavaScript library for the web app (the node stage below), with its themes' CSS and fonts (shared-js/fonts)
@@ -40,6 +43,8 @@ COPY web/e2e/fixtures web/e2e/fixtures
 COPY database database
 COPY server server
 COPY gateway gateway
+# :shared's tests check the Kotlin models against the samples the Elixir gateway is tested with too
+COPY contract contract
 # :shared's tests check the fingerprint the web app shows against it
 COPY bridge/signing-key.pub bridge/signing-key.pub
 # CPU level of the native code: x86-64-v3 runs on the i7-8700 (and every AVX2 CPU); `native` only when building on it
@@ -64,6 +69,9 @@ ARG GRADLE_VERIFICATION=
 # (init scripts, gradle.properties) is removed first: nothing an earlier build left in the cache runs in this one.
 # The unit tests of every module (the integration tests need Docker: not here), shared's on the JVM and as the
 # JavaScript library the web app takes (:shared-js:assembleWeb: shared-js/build/web, for the node stage).
+# The Kotlin gateway (:gateway) is only tested here: since 0.26.11 its image runs the Elixir gateway (the
+# gateway-release stage), so its native executable isn't built any more; its source stays until the Elixir one has
+# run on live.
 # The npm tooling's locks: the plugin installs its tooling in <user home>/.kotlin/kotlin-npm-tooling/yarn/<hash>/ and,
 # when a yarn.lock is there already, installs from it and leaves it as it is. This stage runs as root (no USER), and
 # nothing moves .kotlin (no kotlin.user.home), so that is /root/.kotlin, which is no cache mount: each build starts
@@ -85,7 +93,7 @@ RUN --mount=type=secret,id=gradle_init,required=true,target=/run/secrets/init.gr
       ${GRADLE_VERIFICATION:+--write-verification-metadata "$GRADLE_VERIFICATION"} -PnativeMarch="$NATIVE_MARCH" \
       -PnativeMaxHeap="$NATIVE_MAX_HEAP" ${NATIVE_OPTIMIZATION:+-PnativeOptimization="$NATIVE_OPTIMIZATION"} \
       :shared:jvmTest :shared:jsTest :shared-js:jvmTest :shared-js:jsTest :database:test :server:test :gateway:test \
-      :server:nativeCompile :gateway:nativeCompile :shared-js:assembleWeb \
+      :server:nativeCompile :shared-js:assembleWeb \
  && for used in "$tooling"/*/; do \
       [ -d "$used" ] || continue; \
       hash="$(basename "$used")"; \
@@ -205,11 +213,13 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
   CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8000 && printf "GET /healthz HTTP/1.0\r\n\r\n" >&3 && grep -q "\"ok\":true" <&3'
 CMD ["/app/randogeddon"]
 
-# Archipelago from a pinned upstream release, for the game server and seed generation. Debian 12 (glibc 2.36), so the
-# native gateway runs on it too.
+# Archipelago from a pinned upstream release, for the game server and seed generation. Debian 13 (python:3.12-slim,
+# glibc 2.41) since 0.26.11, as the gateway's image is built on it: the Elixir gateway's release (its Erlang runtime,
+# the shared folders' helper) is built on elixir:slim, Debian 13, and a program built on a newer glibc doesn't
+# reliably run on an older one (the user chose the gateway on Debian 13, 2026-12-20). By its moving tag alone.
 # Archipelago installed with what its install needs (git, compilers for the speedups and the worlds' packages); the
 # stage below takes only the result, without them (they were 350 MB of the gateway image)
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS archipelago-build
+FROM python:3.12-slim AS archipelago-build
 ARG AP_VERSION=0.6.8
 # The commit the release's tag stands for: a tag can be moved, the commit can't (empty: not checked)
 ARG AP_COMMIT=54803be064fc7e80c4628777ed0b46a9390f255f
@@ -260,8 +270,9 @@ RUN newer="/tmp/requirements/requirements-${AP_VERSION}.newer.lock" \
  && if [ -f "$newer" ]; then pip install --no-cache-dir --require-hashes --no-deps -r "$newer"; fi \
  && rm -rf /tmp/requirements
 
-# Archipelago as it runs: the installed packages and its directory, and the one system library it needs (libtk8.6)
-FROM python:3.12-slim-bookworm@sha256:44cf1793efa7c7a476bb0f2cff81443f4a072c90c1cb127e2924933daa3e8c64 AS archipelago
+# Archipelago as it runs: the installed packages and its directory, and the one system library it needs (libtk8.6).
+# Debian 13, as the stage above (the Elixir release's glibc)
+FROM python:3.12-slim AS archipelago
 ARG AP_VERSION=0.6.8
 ENV PYTHONUNBUFFERED=1 \
     AP_HOME=/opt/archipelago/${AP_VERSION}
@@ -276,13 +287,70 @@ WORKDIR ${AP_HOME}
 # Never try to pip-install anything at runtime
 ENV SKIP_REQUIREMENTS_UPDATE=true
 
-# The Python tests (archipelago/tests: the wrappers, World Locks and minecraft_host.py, each with stand-ins for what
-# they use of Archipelago) on the gateway's Python; the gateway's image isn't built unless they pass
+# The Python tests (archipelago/tests: the wrappers, the zygote of both kinds, World Locks and minecraft_host.py, each
+# with stand-ins for what they use of Archipelago) on the gateway's Python; the gateway's image isn't built unless they
+# pass
 FROM archipelago AS python-tests
 WORKDIR /tests
 COPY archipelago/ archipelago/
 COPY apworlds/ apworlds/
 RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
+
+# The Elixir server's checks (elixir/: the gateway rewritten in Elixir, Phase 26, in its image since 0.26.11): only the
+# dependencies mix.lock pins (Hex checks each against its checksum there), compiled with warnings as errors, the
+# format, Credo, Dialyzer and the tests; those against PostgreSQL are left out (they need one: .docs/DEVELOPMENT.md).
+# They read the contract samples (contract/) and the migrations' list. The gateway's image isn't built unless they pass.
+# The PLTs (Dialyzer's analysis of OTP, Elixir and the dependencies, minutes to make) are kept in a build cache
+# elixir:slim (Docker's own image): the newest Elixir on the newest OTP, by its moving tag alone, without a digest
+# (the user's rule for base images, 2026-12-20)
+FROM elixir:slim AS elixir-tests
+ENV MIX_ENV=test LANG=C.UTF-8
+WORKDIR /build
+COPY database/src/main/resources/db/migration/ database/src/main/resources/db/migration/
+COPY contract/ contract/
+COPY elixir/ elixir/
+# The zygote (the game servers' and the logic's), which the tests of Randogeddon.Gateway.Zygote and .Logic run with
+# stand-ins for serve.py and logic_run.py
+COPY archipelago/zygote.py archipelago/zygote.py
+WORKDIR /build/elixir
+# The slim image has no CA certificates: Hex fetches over HTTPS. gcc and libc6-dev build the shared folders' helper
+# (apps/gateway/c_src, its Mix compiler compile.shared_folder), whose tests run here too; python3 runs the zygote
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev python3 \
+ && rm -rf /var/lib/apt/lists/* \
+ && mix local.hex --force && mix local.rebar --force \
+ && mix deps.get --check-locked \
+ && mix deps.compile
+RUN --mount=type=cache,id=randogeddon-elixir-plts,target=/build/elixir/priv/plts \
+    mix compile --warnings-as-errors \
+ && mix format --check-formatted \
+ && mix credo --strict \
+ && mix dialyzer \
+ && mix test --warnings-as-errors --exclude database \
+ && mkdir -p /tests && touch /tests/passed
+
+# The Elixir gateway's release (elixir/mix.exs, `releases: [gateway: ...]`): only the dependencies of prod that mix.lock
+# pins (Hex checks each against its checksum there), built for prod into _build/prod/rel/gateway with its own Erlang
+# runtime (ERTS), which the gateway stage below takes alone. elixir:slim (Debian 13, glibc 2.41), as the tests' stage:
+# the gateway's stages are Debian 13 too, so the runtime and the helper below run there.
+FROM elixir:slim AS gateway-release
+ENV MIX_ENV=prod LANG=C.UTF-8
+WORKDIR /build/elixir
+COPY elixir/ ./
+# As in the tests' stage: the slim image has no CA certificates (Hex fetches over HTTPS); gcc and libc6-dev build the
+# shared folders' helper (apps/gateway/c_src, the Mix compiler compile.shared_folder) into the gateway's priv/. That
+# compiler says nothing and goes on without a C compiler, so the release is checked for the helper (and our PopTracker
+# Lua, priv/poptracker) before it is taken: a gateway without it can't touch a session's folder
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev \
+ && rm -rf /var/lib/apt/lists/* \
+ && mix local.hex --force && mix local.rebar --force \
+ && mix deps.get --only prod --check-locked \
+ && mix deps.compile \
+ && mix release gateway \
+ && test -x _build/prod/rel/gateway/bin/gateway \
+ && set -- _build/prod/rel/gateway/lib/gateway-*/priv \
+ && test -x "$1/shared_folder" && test -f "$1/poptracker/randogeddon.lua"
 
 # PopTracker (https://github.com/black-sliver/PopTracker, GPL-3.0-only), pinned: its Linux release for the packs' own
 # logic (gateway/.../PopTrackers.kt) and its full source beside it, which the GPL asks to be offered with the program
@@ -290,8 +358,8 @@ RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
 # the internet for its pack list and each pack's updates at every start (not to be turned off), and asks on its console
 # where it finds one, without end. Its own certificate bundle is removed, but that alone doesn't stop it: it then takes
 # the system's. Its environment does (SSL_CERT_FILE and SSL_CERT_DIR naming nothing, set where the gateway starts it:
-# startPopTracker in PopTrackers.kt), so no list can be read. The release is built on Ubuntu 22.04 (glibc 2.35), so
-# Debian 12's glibc runs it.
+# Randogeddon.Gateway.PopTrackers, as startPopTracker in PopTrackers.kt did), so no list can be read. The release is
+# built on Ubuntu 22.04 (glibc 2.35), so Debian 13's glibc (2.41) runs it.
 FROM archipelago AS poptracker
 ADD --checksum=sha256:497c0e18211a5326f1dc82a1908865798e1271a6c0a654ba0337d1ddbf200954 \
     https://github.com/black-sliver/PopTracker/releases/download/v0.36.0/poptracker_0-36-0_ubuntu-22-04-x86_64.tar.xz /tmp/poptracker.tar.xz
@@ -350,30 +418,65 @@ RUN groupadd --gid 1100 archipelago \
  && echo 'import os, sys; sys.flags.safe_path and sys.path.append(os.getcwd())' \
       > /usr/local/lib/python3.12/site-packages/randogeddon.pth \
  && setpriv --version && choom --version && prlimit --version
-COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py archipelago/spoiler_run.py archipelago/logic_run.py \
-     archipelago/seed_info.py archipelago/pack_sprites.py ./
+# The scripts the gateway runs in Archipelago's directory, and the zygote (the game servers' and the logic's: one Python
+# that imported Archipelago once, forked for each game server or logic; Randogeddon.Gateway.Zygote starts it here)
+COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py archipelago/spoiler_run.py \
+     archipelago/logic_run.py archipelago/seed_info.py archipelago/pack_sprites.py archipelago/zygote.py ./
 # Our own apworlds (World Locks, Lockageddon), next to the bundled worlds
 COPY apworlds/ worlds/
 # Compiled now: Archipelago's user can't write __pycache__ here, so every listing of the games, generation and game
 # server start compiled all of Archipelago again (listing the games: 5 s, compiled 2 s; the image grows by about 40 MB).
-# The Python tests' result is mounted here only so that this image depends on them; nothing of it stays in the image
+# The Python tests' and the Elixir server's results are mounted here only so that this image depends on them; nothing
+# of them stays in the image
 RUN --mount=type=bind,from=python-tests,source=/tests/passed,target=/tmp/python-tests-passed \
+    --mount=type=bind,from=elixir-tests,source=/tests/passed,target=/tmp/elixir-tests-passed \
     python -m compileall -q -j 0 .
 # PopTracker with its source (the stage above) and the SDL libraries it needs; it runs without a screen (SDL's dummy
-# video driver), which its --version here tries
-# hadolint ignore=DL3008
+# video driver), which its --version here tries.
+# Debian 13's SDL2 links libgbm.so.1, and Debian's libgbm1 depends on Mesa's drivers (mesa-libgallium, which brings
+# LLVM and z3: about 200 MB) for its backend (gbm/dri_gbm.so), which only a screen would load. So libgbm1 is Debian's
+# own package taken apart and built again without that backend and that dependency (its version gets +randogeddon1);
+# libgbm.so.1 itself only needs libdrm, expat and libc. The check after it: none of Mesa's packages came in
+# hadolint ignore=DL3003,DL3008
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libsdl2-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 \
- && rm -rf /var/lib/apt/lists/*
+ && (cd /tmp && apt-get download libgbm1 && dpkg-deb -R libgbm1_*.deb libgbm1) \
+ && rm /tmp/libgbm1/usr/lib/x86_64-linux-gnu/gbm/dri_gbm.so \
+ && sed -i '/gbm\/dri_gbm\.so$/d' /tmp/libgbm1/DEBIAN/md5sums \
+ && sed -i -E -e 's/, mesa-libgallium \([^)]*\)//' -e 's/^(Version: .*)$/\1+randogeddon1/' /tmp/libgbm1/DEBIAN/control \
+ && dpkg-deb -b /tmp/libgbm1 /tmp/libgbm1-randogeddon.deb \
+ && apt-get install -y --no-install-recommends /tmp/libgbm1-randogeddon.deb \
+      libsdl2-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 \
+ && ! dpkg -l | grep -E '^ii +(mesa-|libllvm|libz3)' \
+ && rm -rf /tmp/libgbm1* /var/lib/apt/lists/*
 COPY --from=poptracker /opt/poptracker /opt/poptracker
 RUN SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy /opt/poptracker/poptracker --version
 ENV POPTRACKER=/opt/poptracker/poptracker
-COPY --from=build /src/gateway/build/native/nativeCompile/randogeddon-gateway /src/gateway/build/native/nativeCompile/*.so /app/
+# What the Elixir release needs of the system (it brings its own Erlang runtime): OpenSSL 3 (Erlang's crypto and ssl;
+# Debian 13's package of it is libssl3t64), ncurses' terminfo (libtinfo6) and the C++ library (the runtime's JIT).
+# And tini, process 1 (the ENTRYPOINT below): a zygote's game servers outlive a zygote that ends (on purpose: one crash
+# doesn't end every session) and, as every orphan, become process 1's, which must collect them when they end, or they
+# stay as zombies; the gateway itself is no init. tini passes docker stop's SIGTERM on to the gateway alone, which has
+# every MultiServer save (/exit) before it ends
+# hadolint ignore=DL3008
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends libssl3t64 libtinfo6 libstdc++6 tini \
+ && rm -rf /var/lib/apt/lists/* \
+ && tini --version
+# The Elixir gateway's release (the gateway-release stage), started by docker-entrypoint.sh with `bin/gateway start`.
+# Root's and only read: nothing in it is written at run time (RELEASE_TMP is under /tmp, rel/env.sh.eex). Its locale
+# UTF-8 (the Erlang runtime's file names and its console), as python's image sets it already
+COPY --from=gateway-release /build/elixir/_build/prod/rel/gateway /app/gateway
+ENV LANG=C.UTF-8
 COPY --chmod=0755 gateway/docker-entrypoint.sh /app/
+# Game clients (the relay); the internal API (8001, the tracker's) is reached in the compose network only
 EXPOSE 38281
-# As root, which the script gives up at once (docker-compose.yml gives it no capability but those three)
+# No HEALTHCHECK here: docker-compose.yml has one (a TCP connection to the relay's port); the internal API has no route
+# without the token to ask instead
+# As root, which the script gives up at once (docker-compose.yml gives it no capability but those three). tini as
+# process 1 (docker-compose.yml: init: false); -s makes it the collector of orphans also where it isn't process 1
+# (docker run --init, a compose file of before with init: true)
 # hadolint ignore=DL3002
-ENTRYPOINT ["/app/docker-entrypoint.sh"]
+ENTRYPOINT ["/usr/bin/tini", "-s", "--", "/app/docker-entrypoint.sh"]
 
 # The hosted Minecraft servers of Minecraft Dig slots (the minecraft service): Forge with the mod on Java 17, and the
 # program that runs them on the gateway's orders (minecraft_host.py: Python's standard library only). Nothing of

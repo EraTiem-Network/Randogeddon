@@ -15,7 +15,7 @@ docker compose build     # BuildKit (docker buildx); the native images need abou
   init script is passed into the build as a secret (`GRADLE_INIT_SCRIPT`, default `~/.gradle/init.gradle.kts`),
   never into an image; `BUILDX_BAKE_ENTITLEMENTS_FS=0` spares the build's question for it.
 - Too little memory on the server: build elsewhere, then
-  `docker save randogeddon-tracker:latest randogeddon-gateway:0.6.8 randogeddon-minecraft:latest | ssh you@server docker load`
+  `docker save randogeddon-tracker:latest randogeddon-gateway:0.6.8 randogeddon-minecraft-dig-1.19.4-archipelago:latest | ssh you@server docker load`
   (the gateway's tag is the Archipelago release).
 - Without a Maven mirror: `GRADLE_INIT_SCRIPT=/dev/null` (the file the setting names must exist).
 - Before the first start: `install -d -o 1000 -g 1000 data minecraft` (the gateway's and the minecraft service's

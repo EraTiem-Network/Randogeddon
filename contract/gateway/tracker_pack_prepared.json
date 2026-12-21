@@ -1,0 +1,174 @@
+{
+  "id": "celeste_tracker-1.2.0",
+  "name": "Celeste Tracker",
+  "gameName": "celeste",
+  "uid": "celeste_tracker",
+  "version": "1.2.0",
+  "variants": [
+    {
+      "key": "",
+      "name": "Map Tracker",
+      "flags": ["ap"],
+      "maps": 2
+    }
+  ],
+  "game": "Celeste",
+  "variant": "",
+  "inUse": true,
+  "matchedWith": "Celeste",
+  "maps": [
+    {
+      "name": "Forsaken City",
+      "image": "maps/0-0123456789abcdef.png",
+      "type": "image/png",
+      "hash": "0123456789abcdef",
+      "width": 1024,
+      "height": 768,
+      "size": 16,
+      "border": 1,
+      "places": [
+        {
+          "name": "Strawberry 1",
+          "area": "Forsaken City",
+          "x": 120,
+          "y": 80,
+          "size": 24,
+          "checks": ["Forsaken City - Strawberry 1"]
+        }
+      ]
+    },
+    {
+      "name": "Summit",
+      "size": 16,
+      "border": 0,
+      "places": []
+    }
+  ],
+  "locations": 120,
+  "placed": 95,
+  "unmatched": 3,
+  "notes": ["Map Summit: its image images/summit.webp can't be read"],
+  "size": 2048000,
+  "uploadedAt": 1766217600000,
+  "reader": 5,
+  "tabs": [
+    {
+      "title": "Forsaken City",
+      "maps": ["Forsaken City"]
+    }
+  ],
+  "checkSections": {
+    "Forsaken City - Strawberry 1": "@Forsaken City/Strawberry 1/"
+  },
+  "items": {
+    "all": {
+      "kind": "COLUMN",
+      "children": [
+        {
+          "kind": "GRID",
+          "children": [],
+          "rows": [[0, -1, 1]],
+          "item": -1,
+          "width": 32,
+          "height": 32,
+          "gapX": 5,
+          "gapY": 5,
+          "margin": [5, 5, 5, 5],
+          "align": 0,
+          "imageH": -1,
+          "imageV": -1
+        },
+        {
+          "kind": "ITEM",
+          "children": [],
+          "rows": [],
+          "item": 2,
+          "width": 48,
+          "height": 48,
+          "gapX": 5,
+          "gapY": 5,
+          "margin": [],
+          "align": 0,
+          "imageH": 1,
+          "imageV": 1
+        }
+      ],
+      "title": "Items",
+      "rows": [],
+      "item": -1,
+      "width": 32,
+      "height": 32,
+      "gapX": 5,
+      "gapY": 5,
+      "margin": [],
+      "align": 0,
+      "imageH": -1,
+      "imageV": -1
+    },
+    "items": [
+      {
+        "code": "dash",
+        "name": "Dash",
+        "type": "progressive",
+        "base": -1,
+        "stages": ["", "Two Dashes"],
+        "allowDisabled": true,
+        "max": -1,
+        "overlayAlign": 1,
+        "overlaySize": 11,
+        "overlayBackground": "",
+        "imageWidth": 32,
+        "imageHeight": 32
+      },
+      {
+        "code": "strawberry",
+        "name": "Strawberries",
+        "type": "consumable",
+        "base": -1,
+        "stages": [],
+        "allowDisabled": false,
+        "max": 175,
+        "overlayAlign": -1,
+        "overlaySize": 9,
+        "overlayBackground": "#000000",
+        "imageWidth": 0,
+        "imageHeight": 0
+      },
+      {
+        "code": "unknown",
+        "name": "",
+        "type": "",
+        "base": -1,
+        "stages": [],
+        "allowDisabled": true,
+        "max": -1,
+        "overlayAlign": 1,
+        "overlaySize": 11,
+        "overlayBackground": "",
+        "imageWidth": 0,
+        "imageHeight": 0
+      }
+    ],
+    "sheets": [
+      {
+        "file": "items/0-fedcba9876543210.png",
+        "type": "image/png",
+        "hash": "fedcba9876543210",
+        "width": 64,
+        "height": 32
+      }
+    ],
+    "sprites": {
+      "images/dash.png": {
+        "sheet": 0,
+        "x": 0,
+        "y": 0,
+        "width": 32,
+        "height": 32,
+        "fullWidth": 32,
+        "fullHeight": 32
+      }
+    },
+    "disabled": ["grey", "dim"]
+  }
+}

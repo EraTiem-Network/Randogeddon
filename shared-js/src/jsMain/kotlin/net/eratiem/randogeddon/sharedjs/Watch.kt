@@ -83,7 +83,7 @@ import net.eratiem.randogeddon.shared.web.retryDelay as retryDelayOf
 
 /*
  * The share link's page (`#/watch/<token>`): the session's summary and a slot's detail decoded here, by ApiJson as
- * the old web app does (its defaults where the JSON leaves a value out, unknown keys passed by), and what the page
+ * the old web app did (its defaults where the JSON leaves a value out, unknown keys passed by), and what the page
  * shows worked out here from them (shared's web/dashboard/), so the web app only draws it. Times are epoch
  * milliseconds as numbers; colours CSS values of themes.css' (`var(--c-ok)`), icons by their names in the web app's
  * icon set (`FLAG`).

@@ -20,8 +20,8 @@ import net.eratiem.randogeddon.shared.i18n.fileSize
  * games (bundled ones, the custom ones as their APWorld's chip), the upload in as few requests as the size allows (what
  * would replace something asked first), a try of another release's APWorld, the removal of uploaded ones; and what
  * the uploads of every card share (the pickers' limits, an upload's pills). Copied in 0.25.9 for the new web app from
- * the old web app's manage/AdminApworlds.kt and Fields.kt (and app/Platform.kt's PickLimits), which keep their own
- * copy until the old app goes. Colours are the palette's names.
+ * the old web app's manage/AdminApworlds.kt and Fields.kt (and app/Platform.kt's PickLimits), deleted with the old
+ * app in 0.26.1. Colours are the palette's names.
  */
 
 /** The releases and their libraries (`GET`), an upload (`POST`). */

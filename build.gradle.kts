@@ -6,8 +6,6 @@ plugins {
   alias(libs.plugins.kotlin.jvm) apply false
   alias(libs.plugins.kotlin.multiplatform) apply false
   alias(libs.plugins.kotlin.serialization) apply false
-  alias(libs.plugins.kotlin.compose) apply false
-  alias(libs.plugins.compose.multiplatform) apply false
   alias(libs.plugins.ktor) apply false
   alias(libs.plugins.koin) apply false
   alias(libs.plugins.graalvm.native) apply false
@@ -16,7 +14,7 @@ plugins {
 
 group = "net.eratiem.randogeddon"
 // 0.<phase>.<step>: a PR's work is <step>-SNAPSHOT, its last commit before the merge the release (see README, versions)
-version = "0.25.11"
+version = "0.26.12"
 
 // The Maven mirror if there is one, as in settings.gradle.kts
 val mirror = providers.gradleProperty("randogeddon.maven").orElse(providers.environmentVariable("RANDOGEDDON_MAVEN"))

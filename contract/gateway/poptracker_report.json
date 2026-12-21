@@ -1,0 +1,39 @@
+{
+  "status": "RUNNING",
+  "pack": "meadow_pack-1.2.0",
+  "sections": {
+    "@Old Well/Bucket": {
+      "level": 6,
+      "available": 1,
+      "visible": true
+    },
+    "@Kokiri Forest/Shop/": {
+      "level": 5,
+      "available": 0,
+      "visible": false
+    }
+  },
+  "tabs": ["Overworld", "Cave \"East\""],
+  "reportedAt": 1766217600000,
+  "items": {
+    "lamp": {
+      "icon": "images/lamp.png",
+      "type": "toggle",
+      "active": true,
+      "stage": 0,
+      "count": 0,
+      "badge": "",
+      "badgeColor": "#ff0"
+    },
+    "key \"small\"": {
+      "icon": "images/key.png:@disabled,grey",
+      "type": "consumable",
+      "active": false,
+      "stage": 0,
+      "count": 3,
+      "badge": "3",
+      "badgeColor": ""
+    }
+  },
+  "itemsAt": 1766217599000
+}

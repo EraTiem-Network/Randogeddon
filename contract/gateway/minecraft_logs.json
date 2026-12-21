@@ -1,0 +1,18 @@
+{
+  "logs": {
+    "Erin-Dig": {
+      "lines": [
+        {
+          "n": 3,
+          "ts": 1766217600000,
+          "text": "[Server thread/INFO] [minecraft/DedicatedServer]: Done (12.3s)!"
+        }
+      ],
+      "last": 3
+    },
+    "Bob-Dig": {
+      "lines": [],
+      "last": 0
+    }
+  }
+}

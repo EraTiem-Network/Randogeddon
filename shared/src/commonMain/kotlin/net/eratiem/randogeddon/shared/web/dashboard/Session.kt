@@ -17,8 +17,8 @@ import net.eratiem.randogeddon.shared.web.pathSegment
  * A session's dashboard for the logged-in user, around what the share link's page shows too (see Overview.kt): the
  * top card's summary, the notices under it, the finish banner, *Your connection* with Randogeddon Bridge, where the
  * feed stands, and the dashboard's layout by the page's width. Copied in 0.25.6 for the new web app from the old web
- * app's app/App.kt, dashboard/Header.kt, Connection.kt, Feed.kt, PastSessions.kt and Format.kt, which keep their own
- * copy until the old app goes. Widths in pixels (the old app's dp).
+ * app's app/App.kt, dashboard/Header.kt, Connection.kt, Feed.kt, PastSessions.kt and Format.kt, deleted with the old
+ * app in 0.26.1. Widths in pixels (the old app's dp).
  */
 
 // The layout

@@ -43,7 +43,6 @@ flowchart TB
 | `server/` | The tracker (Kotlin, Ktor, native image): logins, the API, the dashboard's live data, the host commands (`randogeddon …`) |
 | `gateway/` | The game host: generates seeds, runs one MultiServer per running session (asleep without players), relays each game client and checks its slot password |
 | `web/`, `shared-js/` | The dashboard (SvelteKit, TypeScript), installable as an app, and `shared/` as its JavaScript library with the themes' fonts |
-| `webApp/` | The dashboard until 0.25.10 (Compose Multiplatform, Kotlin/Wasm): kept as an archive, no part of the build |
 | `bridge/` | Randogeddon Bridge (Go): for game clients without TLS, and the tunnel to a hosted Minecraft server |
 | `database/`, `shared/` | The PostgreSQL schema (Flyway) and the API's types, shared by the others |
 | `archipelago/`, `apworlds/` | Archipelago's wrappers (hint switches, spoiler and logic runs, the Minecraft host) and our World Locks APWorld |

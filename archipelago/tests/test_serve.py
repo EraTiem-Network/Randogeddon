@@ -268,6 +268,30 @@ class SaveTest(unittest.TestCase):
         self.assertNotIn("AP_1.apsave.tmp", self.files())
 
 
+class SwitchesTest(unittest.TestCase):
+    """The hint switches are read again at main()'s start: a fork of zygote.py gets its environment after the import."""
+
+    def test_the_switches_follow_the_environment(self):
+        before = {name: os.environ.get(name) for name in ("AP_POINT_HINTS", "AP_AUTO_HINTS")}
+        kept = serve.POINT_HINTS, serve.AUTO_HINTS
+        try:
+            os.environ["AP_POINT_HINTS"] = "false"
+            os.environ.pop("AP_AUTO_HINTS", None)
+            serve.read_switches()
+            self.assertEqual((False, True), (serve.POINT_HINTS, serve.AUTO_HINTS))
+            os.environ["AP_POINT_HINTS"] = "true"
+            os.environ["AP_AUTO_HINTS"] = "off"
+            serve.read_switches()
+            self.assertEqual((True, False), (serve.POINT_HINTS, serve.AUTO_HINTS))
+        finally:
+            for name, value in before.items():
+                if value is None:
+                    os.environ.pop(name, None)
+                else:
+                    os.environ[name] = value
+            serve.POINT_HINTS, serve.AUTO_HINTS = kept
+
+
 class PasswordTest(unittest.TestCase):
     """A4: the room password never reaches a log; A20: the first line isn't waited for for ever."""
 

@@ -4,7 +4,7 @@
  * mode are `<html data-theme data-mode>` (theme-head.js).
  */
 
-/* The default theme's font: the face the old app draws with, Compose for Web's own (Skiko's built-in Roboto Regular
+/* The default theme's font: the face the old app drew with, Compose for Web's own (Skiko's built-in Roboto Regular
    2.137, Apache 2.0: fonts/licences/Roboto.txt). One weight, as there: bold and semibold are made from it. */
 @font-face {
   font-family: 'Roboto';

@@ -16,9 +16,9 @@ import net.eratiem.randogeddon.shared.i18n.decimal
 import net.eratiem.randogeddon.shared.i18n.text
 
 /*
- * The logged-in frame, the sessions' page and *Your account* as the web apps show them: moved here from the old web
+ * The logged-in frame, the sessions' page and *Your account* as the web app shows them: moved here from the old web
  * app (app/App.kt, dashboard/Header.kt, dashboard/PastSessions.kt, account/, api/TrackerRepository.kt) in 0.25.5 for
- * the new web app; the old app keeps its own copy until it goes. Dates come formatted by the caller ([date]: the
+ * the new web app (the old app is deleted since 0.26.1). Dates come formatted by the caller ([date]: the
  * browser's), colours by their names in ThemeColors.
  */
 

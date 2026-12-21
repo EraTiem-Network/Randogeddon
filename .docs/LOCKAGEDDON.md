@@ -45,7 +45,7 @@ What World Locks does today, and where Lockageddon goes into it:
 | `server/.../admin/Cheats.kt`, `SessionAdmin.kt` | *Unlock* sends the key to the lock slot (`/send`) | The same for a Lockageddon key; the handed-out location follows as for a found key |
 | `gateway/.../UploadedSeeds.kt` | An uploaded seed with a World Locks slot is refused | And with a Lockageddon slot |
 | `shared/` | `SessionOptions.earlyKeys`, `openSlots`; `WorldPlan.locked`, `random`; `GenerateRequest`; `EventType.UNLOCK`; texts | New fields for the form (see step 5); a new `EventType`; texts in both languages |
-| `webApp/.../manage/NewSession.kt` | The locks' drop-down and the mixed mode | The rework; its pure logic (the bar's range, the SyncLocks' numbering) in `shared`'s package `web` |
+| The old web app's `manage/NewSession.kt` (since 0.25.9 `web/src/lib/manage/new/`) | The locks' drop-down and the mixed mode | The rework; its pure logic (the bar's range, the SyncLocks' numbering) in `shared`'s package `web` |
 | `archipelago/logic_run.py`, `demo/simulate.py` | Know World Locks | Know Lockageddon |
 | `kotlin.Dockerfile` | Copies all of `apworlds/` into the release's `worlds/` | Brings `apworlds/lockageddon` with no change |
 
@@ -91,7 +91,7 @@ Archipelago is said, and is then the owner's (or the demo's) to try.
    sent again if the game server was down or restarted before the room showed it checked. The feed's line of its own kind. *Tested:* `:server:test`,
    `:gateway:test` (the command sent once, after a restart not again); in a running session by the demo.
 6. **Done (2026-12-01): the form's rework** (the form's entry in TODO.md): the API's new fields in `shared` (`SessionOptions`,
-   `WorldPlan`, the request), the form in `webApp`, the logic of the bar and the SyncLocks in `shared`'s package
+   `WorldPlan`, the request), the form in the old web app (now `web/`), the logic of the bar and the SyncLocks in `shared`'s package
    `web` with its tests. *Tested:* `:shared:jvmTest`, `:server:test`; the page itself in a browser (the web app's
    build isn't in the sandbox's cache: the owner's, or the demo's).
 7. **Done (2026-12-01): docs and the demo**: `FEATURES.md`, `OPERATIONS.md`, the demo's simulation with a Lockageddon slot. *Tested:*

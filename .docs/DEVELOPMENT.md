@@ -72,14 +72,14 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
 - **A Kotlin update** changes the plugin's npm tooling (webpack and the rest), and the image build stops naming its
   new hash: build `:shared-js:assembleWeb` once, copy `~/.kotlin/kotlin-npm-tooling/yarn/<hash>/yarn.lock` to
   `kotlin-js-store/kotlin-npm-tooling/<hash>/`, review it against the old one and delete the old folder. The
-  project has no npm dependencies of its own (`kotlin-js-store/wasm/yarn.lock` is empty); if it gets one, the
-  build stops until the changed lock is committed.
+  project has no npm dependencies of its own; if it gets one, the build stops until the changed lock
+  (`kotlin-js-store/yarn.lock`) is committed.
 - `./scripts/audit.sh [--images <tracker> <gateway> <minecraft>]` (without: the local build's images): the
   project's dependencies (Go, the JVM and Kotlin libraries, the new web app's npm packages by
-  `web/package-lock.json`, the gateway's Python) looked up in OSV (osv-scanner,
-  in Docker, pinned), the bridge's code and Go's standard library by govulncheck (in the bridge's build image),
-  and the four images' operating system packages (reported only). Exit 0: nothing in the project's dependencies;
-  1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
+  `web/package-lock.json`, the Elixir server's Hex packages by `elixir/mix.lock`, the gateway's Python) looked up in
+  OSV (osv-scanner, in Docker, pinned), the bridge's code and Go's standard library by govulncheck (in the bridge's
+  build image), and the four images' operating system packages (reported only). Exit 0: nothing in the project's
+  dependencies; 1: a finding there; 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. A release runs it
   (`deploy.sh`); by hand when a dependency changes. `GRADLE_DEPENDENCIES=<file>` where Gradle and Docker are apart.
 - `./scripts/base-images.sh`: each pinned image's digest beside its tag's current one (exit 1: one has moved);
   postgres and eclipse-temurin follow their labels on purpose and aren't listed.
@@ -92,13 +92,66 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
 - `./scripts/measure.sh [viewers] [seconds]` (WSL, the demo running): the page's sizes, the images, memory and CPU
   idle and with viewers, answer times, the first screen; `--build` times a build. Results: `MEASUREMENTS.md`.
 
+## The Elixir server (elixir/)
+
+The server rewritten in Elixir (Phase 26, `TODO.md`): first the gateway, built beside the Kotlin gateway (`gateway/`)
+over several versions with the same API and database; live keeps the Kotlin gateway until a last version switches the
+image. Then the tracker, as a second app of the same project. Python stays only where Archipelago's own code is needed
+(later the zygotes, and the scripts in `archipelago/`). Elixir 1.20 on Erlang/OTP 29 (the image `elixir:slim` by its
+moving tag, Debian trixie), a Mix umbrella in `elixir/`:
+
+- `apps/core`: what the gateway and the tracker share: numbers and addresses read as the Kotlin code reads them, the
+  database (`Repo`, the stores the gateway uses, each mirroring its Kotlin store in `database/`), the JSON rules of
+  shared's `ApiJson` and the models, the settings' cache (`Cached.kt`)
+- `apps/gateway`: the gateway: its settings (every one of `gateway/.../application.yaml`, the same environment
+  variables and checks), its start (waits up to 2 minutes for the database, as the Kotlin gateway), the internal API
+  (Bandit and Plug, `INTERNAL_PORT`, `/internal`), Archipelago's processes as its own user and the session folders.
+  Not in any image or compose file yet; a release `gateway` is set up (`mix release gateway`)
+- **The shared folders' helper** (`apps/gateway/c_src/shared_folder.c`): the session folders are written by
+  Archipelago's user too, so the gateway never follows a link there, which Erlang's file functions can't promise; a
+  small C program run as a Port does it (`SharedFolder`). `mix compile` builds it with `cc` (or `CC`) on Linux; on
+  Windows or without a compiler it is left out with a message, and its tests (tags `linux`, `shared_folder`) with it
+- **The game servers' zygote** (`archipelago/zygote.py`, `Zygote`, `GameServer`): one per Archipelago release, forking
+  each game server from MultiServer and the worlds loaded once. Its Elixir tests run the real `zygote.py` with a
+  stand-in for serve.py where `python3` is found (tag `python`); the Python tests (`archipelago/tests/test_zygote.py`)
+  run in the image's `python-tests` stage
+- **The relay** (`Relay`, `WsClient`): its tests run a stand-in MultiServer (Bandit with WebSock,
+  `test/support/stand_in_multi_server.ex`) and a real WebSocket client (Mint, `test/support/test_client.ex`) on
+  free local ports; the shared-folder parts (`SlotPasswordCache`, `KeptRoom`) are tagged `linux` and `shared_folder`
+- No Ecto migrations: the tracker's Flyway migrations own the schema. The gateway's pool has 3 connections, its role
+  allows 6 (`GatewayRole.kt`). Unlike the Kotlin gateway it doesn't drop the sessions' open counts at its start while
+  the Kotlin gateway runs on the same database
+
+```sh
+cd elixir
+mix deps.get                       # as elixir/mix.lock pins them (the image: mix deps.get --check-locked)
+mix compile --warnings-as-errors
+mix format --check-formatted
+mix credo --strict                 # a @spec on every public function, too
+mix dialyzer                       # the first run makes its PLTs in priv/plts (minutes)
+mix test                           # without TEST_DATABASE_URL the stores' tests are left out
+# The stores against a real PostgreSQL: a superuser's URL; each run makes a database of its own with the migrations
+# (in index.txt's order) and the gateway's role as GatewayRole.kt grants it, tests connected AS that role, drops both
+TEST_DATABASE_URL=postgresql://postgres:<password>@localhost:5432/postgres mix test
+```
+
+- The image build runs all of these but the stores' tests (stage `elixir-tests` in `kotlin.Dockerfile`); the
+  gateway's image isn't built unless they pass.
+- **The contract samples** (`contract/gateway/`): each file is one model of the gateway's API as shared's `ApiJson`
+  encodes it. The Elixir tests read each into its model and write it back (`contract_test.exs`); shared's
+  `GatewayContractTest.kt` encodes its sample objects and compares them with the same files. A model the gateway
+  sends or takes gets its sample, and its place in both tests.
+- **A changed dependency**: `mix deps.update <name>` changes `elixir/mix.lock`; review its diff (Hex checks every
+  package against its checksum there). `./scripts/audit.sh` looks the lock up in OSV.
+- The project's version is in `elixir/VERSION` as well (the image will set `RANDOGEDDON_VERSION`); Mix gets it in
+  SemVer (a fourth part as build metadata: `0.26.2.1` is `0.26.2+1`).
+
 ## The web app
 
 SvelteKit with TypeScript in `web/`, built as static files the tracker serves at `/` (from 0.25.10; built at `/next/`
 beside the old app from 0.25.3, the user's choice of 2026-12-15). Its texts, themes and layout logic come from
 `shared/` as a JavaScript library (`shared-js/`, the npm package `@randogeddon/shared`), which Gradle builds first;
-`web/package.json` takes it from there (`file:` link). The old app (Compose, Kotlin/Wasm) is kept in `webApp/` as an
-archive until it is deleted: nothing builds, tests or ships it.
+`web/package.json` takes it from there (`file:` link). The old app (Compose, Kotlin/Wasm) is deleted since 0.26.1.
 
 ```sh
 ./gradlew :shared-js:assembleWeb   # shared-js/build/web: lib/ (the package), themes.css, fonts/ (anew after shared)

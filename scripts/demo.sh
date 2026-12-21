@@ -55,7 +55,7 @@ if [[ -n "${DEMO_IMAGES:-}" ]]; then
   settings="${DEPLOY_SETTINGS:-$HOME/.config/randogeddon/deploy.env}"
   if [[ -z "${IMAGES:-}" && -f "$settings" ]]; then IMAGES="$(sed -n 's/^IMAGES=//p' "$settings" | tail -1 | tr -d "\"'")"; fi
   : "${IMAGES:?set IMAGES (the registry and path of the images) for DEMO_IMAGES}"
-  export TRACKER_IMAGE="$IMAGES/tracker" GATEWAY_IMAGE="$IMAGES/gateway" MINECRAFT_IMAGE="$IMAGES/minecraft"
+  export TRACKER_IMAGE="$IMAGES/tracker" GATEWAY_IMAGE="$IMAGES/gateway" MINECRAFT_IMAGE="$IMAGES/$(sed -nE 's/^ *image: \$\{MINECRAFT_IMAGE:-randogeddon-([a-z0-9._-]+)\}:.*/\1/p' docker-compose.yml | head -1)"
   export IMAGE_TAG="$DEMO_IMAGES" GATEWAY_TAG="$DEMO_IMAGES"
   # An edge build's gateway is tagged with the Archipelago release in front of the commit (scripts/deploy.sh)
   if [[ "$DEMO_IMAGES" =~ ^[0-9a-f]{12}$ ]]; then GATEWAY_TAG="$AP_VERSION-$DEMO_IMAGES"; fi
@@ -68,8 +68,8 @@ if [[ -n "${DEMO_IMAGES:-}" ]]; then
 else
   # The gateway image has Archipelago (and Python, for the simulated players and the admin calls)
   image="randogeddon-gateway:$AP_VERSION"
-  # The native tracker and gateway (minutes the first time, then cached), one after the other: each native-image
-  # compile takes several GB at its peak
+  # The native tracker and the gateway (Elixir since 0.26.11; minutes the first time, then cached), one after the
+  # other: the tracker's native-image compile takes several GB at its peak
   docker compose build tracker
   docker compose build gateway
   docker compose build minecraft

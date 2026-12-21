@@ -11,6 +11,63 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.12
+**Hinter den Kulissen**
+- Das Image des Gateways ist rund 220 MB kleiner: Es enthält keine Grafiktreiber mehr, die die Tracker ohne Bildschirm nie benutzen. Für euch ändert sich nichts.
+
+## 0.26.11
+**Hinter den Kulissen**
+- Das Gateway (das die Spielserver betreibt und euch mit ihnen verbindet) ist jetzt das neue, von Grund auf neu geschrieben. Alles sollte wie bisher funktionieren; falls nicht, sagt uns Bescheid.
+
+## 0.26.10
+**Hinter den Kulissen**
+- Das neue Gateway kann jetzt die Server der Minecraft-Dig-Slots betreiben, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
+
+## 0.26.9
+**Hinter den Kulissen**
+- Das neue Gateway kann jetzt PopTracker für die eigene Logik der Tracker-Packs betreiben, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
+
+## 0.26.8
+**Hinter den Kulissen**
+- Das neue Gateway kann jetzt die Logik jeder Session betreiben (die erreichbaren Checks, was einen Check blockiert) und lädt Archipelagos Welten dafür einmal statt einmal pro Session. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
+
+## 0.26.7
+**Hinter den Kulissen**
+- Das neue Gateway verwaltet jetzt APWorlds, Spiel-Icons und Tracker-Packs, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
+
+## 0.26.6
+**Hinter den Kulissen**
+- Das neue Gateway kann jetzt den Seed einer Session generieren und hochgeladene Seeds übernehmen, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
+- Das Image der Minecraft-Server heißt jetzt nach dem, was es ausführt: Minecraft Dig für Minecraft 1.19.4 mit dem Archipelago-Mod.
+
+## 0.26.5
+**Hinter den Kulissen**
+- Das neue Gateway kann jetzt die Verbindung eures Spiel-Clients an den Spielserver eurer Session weitergeben, das Passwort eures Slots prüfen und eine schlafende Session wecken, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.
+
+## 0.26.4
+**Hinter den Kulissen**
+- Das neue Gateway startet Spielserver aus einem nur einmal geladenen Archipelago, damit Sessions schneller und mit weniger Speicher starten (gemessen vor der Umstellung). Eine abstürzende Session kann die anderen nicht mitreißen. Für euch ändert sich noch nichts.
+
+## 0.26.3
+**Hinter den Kulissen**
+- Das neue Gateway lernt, die Dateien der Sessions und die Prozesse von Archipelago so sicher zu behandeln wie das jetzige. Für euch ändert sich noch nichts.
+
+## 0.26.2.2
+**Hinter den Kulissen**
+- Der Build des neuen Gateways nimmt die Versionsnummer eines Fixes. Für euch ändert sich nichts.
+
+## 0.26.2.1
+**Hinter den Kulissen**
+- Die Images des Servers bauen wieder mit den Testbeispielen des neuen Gateways. Für euch ändert sich nichts.
+
+## 0.26.2
+**Hinter den Kulissen**
+- Der erste Teil des neuen Gateways des Servers, in Elixir, neben dem jetzigen gebaut. Für euch ändert sich noch nichts.
+
+## 0.26.1
+**Entfernt**
+- Der Code der alten Website, die seit 0.25.10 durch die neue ersetzt ist. Für euch ändert sich nichts; der Server baut schneller.
+
 ## 0.25.11
 **Behoben**
 - Auf dem Handy steht das Feld für die ID einer neuen Session wieder neben seiner Beschriftung.

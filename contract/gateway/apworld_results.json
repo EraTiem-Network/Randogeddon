@@ -1,0 +1,31 @@
+{
+  "results": [
+    {
+      "file": "celeste.apworld",
+      "games": [
+        "Celeste"
+      ]
+    },
+    {
+      "file": "broken.apworld",
+      "games": [],
+      "error": "cannot import"
+    },
+    {
+      "file": "yacht_new.apworld",
+      "games": [],
+      "conflict": {
+        "sameFile": false,
+        "game": "Yacht Dice",
+        "otherFile": "yacht.apworld"
+      }
+    },
+    {
+      "file": "hk2.apworld",
+      "games": [],
+      "conflict": {
+        "sameFile": true
+      }
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "releases": [
+    {
+      "version": "0.6.8",
+      "games": [
+        {
+          "game": "Celeste",
+          "source": "uploaded",
+          "apworld": "celeste.apworld",
+          "module": "worlds.celeste"
+        },
+        {
+          "game": "Hollow Knight",
+          "source": "bundled",
+          "module": "worlds.hk"
+        },
+        {
+          "game": "Yacht Dice",
+          "source": "manual",
+          "apworld": "yacht.apworld"
+        }
+      ],
+      "failed": [
+        {
+          "name": "broken",
+          "reason": "cannot import"
+        }
+      ]
+    },
+    {
+      "version": "0.6.7",
+      "games": [],
+      "failed": [],
+      "error": "Listing the games failed: ModuleNotFoundError: No module named 'yaml'"
+    }
+  ],
+  "apworlds": [
+    {
+      "file": "celeste.apworld",
+      "release": "0.6.8",
+      "source": "uploaded",
+      "from": "0.6.7",
+      "size": 123456,
+      "game": "Celeste",
+      "version": "1.2.0",
+      "minimumAp": "0.6.7"
+    },
+    {
+      "file": "yacht.apworld",
+      "release": "0.6.8",
+      "source": "manual",
+      "size": 2048
+    }
+  ]
+}

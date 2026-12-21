@@ -9,6 +9,276 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), which goes into the
 Discord forum's two changelog posts when the live server is updated to it.
 
+## Phase 26: Rewrite the Server
+The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
+performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
+
+### 0.26.12: A smaller gateway image
+No schema change. The gateway image is about 220 MB smaller (802 MB, 0.26.11's 1024 MB); what it does stays the same.
+
+Changed:
+- The gateway image installs Debian's `libgbm1` without its Mesa backend: Debian 13's SDL2, which PopTracker needs,
+  links `libgbm.so.1`, and Debian's package of it brought Mesa's drivers with LLVM and z3 (about 200 MB), which a
+  PopTracker without a screen never loads. The package is Debian's own, built again in the image without
+  `gbm/dri_gbm.so` and without its dependency on `mesa-libgallium` (its version ends in `+randogeddon1`); the build
+  checks that none of Mesa's, LLVM's or z3's packages came in and that PopTracker starts.
+
+### 0.26.11: The switch: the gateway is the Elixir one
+No schema change. The gateway image runs the Elixir gateway instead of the Kotlin one; what it does, its API, its
+relay and its settings stay the same (the same environment variables, names and defaults). A rollback is a switch back
+to 0.26.10. The Kotlin gateway's code stays in the repository until the Elixir one has run on live.
+
+Changed:
+- The gateway image: the Elixir release (`/app/gateway`) instead of the Kotlin native binary, on Debian 13
+  (`python:3.12-slim`, a moving tag: the release's runtime needs Debian 13's C library), with `zygote.py` beside
+  Archipelago's scripts and tini as its first process (a zygote's game servers and logic runs outlive a zygote that
+  ends and are reaped by it). Erlang's crash dumps go to the gateway's home, never Archipelago's folder.
+- The Kotlin gateway's native image is no longer built (its tests still run in the build).
+- `scripts/audit.sh` audits the Elixir gateway's packages instead of the Kotlin gateway's.
+
+Added, in the Elixir gateway:
+- The sessions it hosts (`Sessions.kt`) and what it tells the tracker of them (`SessionEvents.kt`), the start of
+  everything in the Kotlin gateway's order under supervisors (`Application.kt`), two zygotes per Archipelago release
+  (game servers; the logic with `PYTHONHASHSEED=0`), started again after an APWorld change, and the stop.
+- The internal API's routes for a session's game server, log, commands, files, spoiler log and locks.
+
+Tests: the Elixir checks (`core` 61 with PostgreSQL 18, `gateway` 416: `SessionsTest.kt` and `SessionEventsTest.kt`,
+every setting of `application.yaml` with its default, and the whole gateway started against a database, its API and
+relay answering), all three images built as the release builds them, and the Kotlin gateway of 0.26.10 and the Elixir
+one measured locally one after the other (`.docs/MEASUREMENTS.md`).
+
+### 0.26.10: The Elixir gateway's Minecraft
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts its Minecraft
+part yet. The minecraft service and `minecraft_host.py` are unchanged.
+
+Added, in the Elixir gateway:
+- The Minecraft Dig slots' servers (`Minecraft.kt`): which slots of a seed are Minecraft Dig (read from their patches
+  within the same limits), asking the minecraft service to start and stop a slot's server with its token (the EULA
+  asked first, Kotlin's refusals and their messages), their state and logs, a look every 3 seconds (a first player
+  connects the server to Archipelago, a finished session's are stopped, an empty one sleeps), a slot connected again.
+- The tunnel (`MinecraftTunnel.kt`): a player's Minecraft connects through the relay to the slot's server, which is
+  started and waited for (the player sees it coming), then every byte passes both ways.
+- The internal API's `/sessions/{id}/minecraft` (state, logs, start, stop) and a slot's `disconnect`, with the same
+  JSON (new samples in `contract/gateway/`, checked against the Kotlin models too).
+
+Tests: the Elixir checks (`core` 57 with PostgreSQL 18, `gateway` 393: every case of `MinecraftTest.kt` and
+`MinecraftTunnelTest.kt` that applies, against a stand-in of the minecraft service, a tunnel end to end through the
+relay), and all three images built as the release builds them.
+
+### 0.26.9: The Elixir gateway's PopTracker
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts PopTracker there
+yet.
+
+Added, in the Elixir gateway:
+- The tracker packs' own logic from PopTracker (`PopTrackers.kt`): one PopTracker per slot looked at, run unchanged
+  as a program of its own, a limited number at once, a viewer's slot before the background's, failed runs waited on
+  longer each time (up to 30 minutes), a run that stops reporting ended, idle ones stopped, all of a session's with
+  its game server; its last lines in the log with the slot's secret masked.
+- Its forwarding entry (`PopTrackerEntry.kt`): on 127.0.0.1 alone, a PopTracker connects with its slot's secret and
+  is passed on to the slot's game server, its room told it needs no password.
+- A slot's report (`PopTrackerReports.kt`) and the internal API's `/sessions/{id}/poptracker/{slot}`, with the same
+  JSON (new samples in `contract/gateway/`, checked against the Kotlin models too).
+- The pack's copy PopTracker runs on (`TrackerPacks.runCopy`), with our `randogeddon.lua` written in; the Elixir side
+  keeps its own copy of that file, compared with the Kotlin gateway's by a test while both exist.
+
+Tests: the Elixir checks (`core` 54 with PostgreSQL 18, `gateway` 367: every case of `PopTrackersTest.kt`,
+`PopTrackerEntryTest.kt`, `PopTrackerReportsTest.kt` and the run copy's that applies, with a stand-in for PopTracker
+and for the game server), and all three images built as the release builds them.
+
+### 0.26.8: The Elixir gateway's logic, forked from a zygote of its own
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts the logic yet.
+
+Added, in the Elixir gateway:
+- Each session's logic (`Logic.kt`): its seed's worlds generated again up to the fill by `logic_run.py`, kept running
+  to answer the available checks, the map's regions, what blocks a check or an item and whether a slot can finish;
+  its build (30 minutes at most, a limited number at once, the APWorld library held meanwhile), its ready line with
+  the slots that don't fit the seed, its log (5 000 lines), and how long it stays after its game server ended. Only
+  for seeds generated here since 0.19.3, as before.
+- The logic runs come from a second zygote per Archipelago release, started with the generation's `PYTHONHASHSEED=0`
+  (a fork keeps its zygote's hash seed, which the rebuild needs): Archipelago and its worlds are imported once per
+  release instead of once per session. A run talks over a Unix socket of its own and outlives a zygote that ends.
+- The internal API's `/sessions/{id}/logic/available`, `/blocked`, `/blocked-item`, `/rebuild`, `/log` and the
+  session's `DELETE`, with the same JSON (new samples in `contract/gateway/`, checked against the Kotlin models too).
+
+Changed:
+- `zygote.py` serves either kind (`--what logic` with `--hash-seed 0`; it refuses to start when its hash seed isn't
+  the one asked for), and `logic_run.py` runs from a fork as from the command line, with nothing left of a run before.
+
+Tests: the Python tests (155, the zygote's logic kind with the real `logic_run.py` among them), the Elixir checks
+(`core` 51 with PostgreSQL 18, `gateway` 316: every case of `LogicTest.kt` that applies, the routes, a fork from a
+real logic zygote), and all three images built as the release builds them.
+
+### 0.26.7: The Elixir gateway's APWorlds, game icons and tracker packs
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts these parts.
+
+Added, in the Elixir gateway:
+- The APWorld library (`Apworlds.kt`): what each Archipelago release brings and what is added to it (uploaded,
+  placed by hand, bundled), an APWorld's manifest read from its zip within the same limits, uploading, trying and
+  removing with their checks and conflicts, the games and their locations through `list_games.py`; it is now the
+  generator's source of APWorlds (0.26.6's seam). Changes wait for the spoiler runs in the background to step aside.
+- The game icons (`GameIcons.kt`) and the image headers they and the packs are checked by (`ImageHeaders.kt`: PNG,
+  JPEG, GIF, WebP read from their bytes).
+- The tracker packs (`TrackerPacks.kt`, `PackReader.kt`, `PackItemsReader.kt`, `PackSprites.kt`): a pack's zip read
+  within its limits (unpacked a piece at a time and counted), its JSON with comments and trailing commas, its maps,
+  places, locations matched to the game's, its tabs and item grid, the item images baked into sheets by
+  `pack_sprites.py`, the packs kept and prepared again when the reader changed.
+- The internal API's `/archipelago`, `/apworlds`, `/gameicons` and `/trackerpacks`, with the same JSON (new samples in
+  `contract/gateway/`, checked against the Kotlin models too).
+
+Tests: the Elixir checks (`core` 48 with PostgreSQL 18, `gateway` 298: every case of `ApworldsTest.kt`,
+`ApworldManifestTest.kt`, `GameIconsTest.kt`, `TrackerPacksTest.kt`, `PackReaderTest.kt`, `PackItemsReaderTest.kt`
+and `PackSpritesTest.kt` that applies; a real pack's test when `REAL_PACK` names one), and all three images built as
+the release builds them.
+
+### 0.26.6: The Elixir gateway's generation and seeds; the minecraft image's name
+No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts its generator.
+
+Changed:
+- The minecraft image is named for what it is: `minecraft-dig-1.19.4-archipelago` in the registry
+  (`randogeddon-minecraft-dig-1.19.4-archipelago` built locally): Minecraft Dig's Forge server for Minecraft 1.19.4
+  with the Archipelago mod. The compose service is still `minecraft`. `scripts/deploy.sh` takes each version's name
+  from its own compose file, so a switch or rollback to a version before 0.26.6 still pulls `minecraft`;
+  `audit.sh`, `measure.sh` and `demo.sh` read it there too.
+
+Added, in the Elixir gateway (`Archipelago.kt`'s `Generator`, `UploadedSeeds.kt`, `SpoilerStages.kt`):
+- The generator: `Generate.py` as Archipelago's user without secrets, one generation a session, at most
+  `GENERATIONS_AT_ONCE` together and the rest waiting in turn (Kotlin's waited in no set order), the same arguments,
+  time limits and Lockageddon YAML, the generation's log (20 000 lines, kept an hour), the seed checked and
+  installed, the spoiler log completed in the background in stages, paused while a generation runs.
+- Uploaded seeds: the zip checked and written anew (sizes, names, entries, CRC), `seed_info.py` with its limits,
+  tokens kept an hour, at most 8 waiting.
+- The internal API's `/generate`, `/seed`, `/seeds` and `/seeds/{token}`, with the same JSON (new samples in
+  `contract/gateway/`, checked against the Kotlin models too). The APWorlds come in through a seam until the next
+  step (`Apworlds.kt`).
+
+Tests: the Elixir checks (`core` 40 with PostgreSQL 18, `gateway` 209: Generate.py and the Python helpers stood in
+by shell scripts, every case of `GeneratorTest.kt`, `GeneratorSettingsTest.kt`, `GenerationsAtOnceTest.kt`,
+`UploadedSeedsTest.kt`, `SpoilerStagesTest.kt` and `SpoilerRetryTest.kt` that applies), and all three images built
+as the release builds them.
+
+### 0.26.5: The Elixir gateway's relay
+No schema change. No image changes what it runs: the Elixir gateway is still built and tested beside the Kotlin one,
+and nothing starts its relay yet.
+
+Added, in the Elixir gateway (the Kotlin gateway's port 38281, `Relay.kt` and what it uses):
+- The relay: the game clients' WebSockets (Bandit), one process per client, each passed on to its session's game
+  server over a connection of its own (Mint); a sleeping game server woken only once a client's `Connect` passed,
+  until then answered by the gateway from what it kept of it (`RoomInfo`, the data packages); pings, timeouts, both
+  sides closed together, the client's address from the last trusted proxy (`TRUSTED_PROXIES`).
+- `ConnectCheck`: every frame parsed whole; a `Connect` needs its slot's password (compared in constant time), which
+  is swapped for the room password; locked slots, unknown names and anything but `Connect` and `GetDataPackage`
+  before it refused as before. `ProtocolJson` writes a frame back with its keys' order and its numbers as they came.
+- `ConnectionLimits` (connections not in a slot yet: all of them, and per address, an IPv6 /64 as one),
+  `SlotPasswordCache` (the seed's passwords and locks, read at most every 10 s, locks failing closed), `RoomJson`,
+  `KeptRoom` (the same files as the Kotlin gateway's).
+- A client's message may be 1 MiB on the wire, as before; compression stays on. The user's choice: Bandit bounds a
+  compressed message only by 25 times its packed size, so one may unpack to about 25 MiB before it is closed (1009)
+  for being over 1 MiB, where Kotlin stopped unpacking at 1 MiB.
+- Hex packages: `websock_adapter` 0.7.2, `mint_web_socket` 1.0.6 (with `mint` 1.12.1).
+
+Tests: the Elixir checks (`core` 38 with PostgreSQL 18, `gateway` 165: the relay against a stand-in MultiServer with
+a real WebSocket client, every case of `RelayTest.kt`, `ConnectCheckTest.kt`, `ConnectionLimitsTest.kt`,
+`SlotPasswordCacheTest.kt` and `KeptRoomTest.kt` that applies), and all three images built as the release builds them.
+
+### 0.26.4: Game servers forked from a zygote
+No schema change. No image changes what it runs: the Elixir gateway is still built and tested beside the Kotlin one;
+the Kotlin gateway still starts `serve.py` as before.
+
+Added:
+- `archipelago/zygote.py`: one process per Archipelago release, started as Archipelago's user without secrets, that
+  loads MultiServer and the worlds once, freezes them (`gc.freeze()`) and forks each game server from that, instead of
+  each start loading them anew. A fork gets a session of its own, its out-of-memory score, exactly the environment the
+  gateway gives, and its own connection to the gateway (a Unix socket that only Archipelago's user and the gateway can
+  reach, the peer's pid checked): a zygote that crashes leaves its game servers running, and is started again.
+- The Elixir gateway's game server per session (`GameServer.kt`): started only when idle, stopped, put to sleep and
+  started again, the console (a room or server password and the item cheat refused, as before), its last 10 000 log
+  lines with the room password masked, a save that can't be read kept and not started over, a crash started again
+  after the same waits.
+- `serve.py` can be run by the zygote as well as on its own (the hint switches read at each run).
+- The image's Elixir stage installs Python for the zygote's tests.
+
+Tests: the Python tests (151, the zygote's among them: its forks, their environment, a killed zygote leaving its
+child running) and the Elixir checks (`core` 36 with PostgreSQL 18, `gateway` 101: the game server with stand-ins,
+the zygote with the real `zygote.py`), and all three images built as the release builds them.
+
+### 0.26.3: The Elixir gateway's files and processes
+No schema change. No image changes what it runs: the Elixir gateway is still built and tested beside the Kotlin one.
+
+Added:
+- The session folders, which Archipelago's user writes into too, handled through a small C program of the gateway's
+  (`elixir/apps/gateway/c_src/shared_folder.c`, run as a Port): no symbolic link is ever followed (`openat` with
+  `O_NOFOLLOW`, only regular files read, files written new with `O_EXCL` and renamed into place, trees deleted without
+  entering a link, owners and modes set on what was opened), as the Kotlin gateway's `SharedFolder`; large files in
+  pieces of 256 KiB. Erlang's own file functions can't avoid following a link.
+- Archipelago's processes started as its own user (`setpriv`, `prlimit`, `choom`, as `ProcessUser.kt`): without the
+  gateway's secrets in their environment, their input closed unless asked for, their output's lines cut as they are
+  read, and ended with everything they started, also when the part of the gateway that started one ends.
+- The session folders and seed files (`SeedFiles.kt`): the newest seed, the spoiler log, the slots' files (also from a
+  seed zip, read in pieces by a zip reader through the C program: Erlang's own opens the zip by its path and gives an
+  entry whole), the save files kept after a crash.
+- The image's Elixir stage installs a C compiler for it.
+
+Tests: the Elixir checks (formatting, warnings as errors, Credo strict, Dialyzer, the tests: `core` 36 with
+PostgreSQL 18, `gateway` 66, among them links swapped in, FIFOs, a process tree ended, an owner's end leaving no
+orphan) and all three images built as the release builds them.
+
+### 0.26.2.2: The Elixir stage takes a fix's version
+No schema change. 0.26.2 in images: the release of 0.26.2.1 stopped in the build too, so nothing of 0.26.2 or
+0.26.2.1 was published.
+
+Fixed:
+- The Elixir gateway's build takes a version with a fourth part (a fix of a release, as 0.26.2.1): Mix takes SemVer
+  only and stopped at `0.26.2.1`; it gets the fourth part as build metadata (`0.26.2+1`), and the gateway still gives
+  `elixir/VERSION` as it is written.
+
+Tests: the Elixir checks and all three images built as the release builds them (`docker compose build`, from a clean
+copy with the release's version).
+
+### 0.26.2.1: The images build again
+No schema change. 0.26.2 in images: its release stopped in the build, so nothing of 0.26.2 was published.
+
+Fixed:
+- The images' build copies `contract/` for `shared`'s tests: `:shared:jvmTest` reads the contract samples since
+  0.26.2, and Gradle stopped at the missing folder. The checks before 0.26.2's release ran the Kotlin tests outside
+  the image and built only its Elixir stage.
+
+Tests: the release's own build (every Kotlin test, the native images, the Elixir stage).
+
+### 0.26.2: The Elixir gateway's foundation
+No schema change. No image changes what it runs: the new gateway is built and tested beside the Kotlin one, which
+live keeps until a later version switches to it.
+
+Added:
+- `elixir/`, the server in Elixir (one project, the apps `core` and `gateway`; the tracker joins later): its
+  configuration from the Kotlin gateway's environment variables and defaults (`DB_URL` in its JDBC form too; the
+  secrets never in a log), the database with every store the gateway uses (connected as the gateway's own role, with
+  the Kotlin gateway's waits and retries), the internal API's frame with its token check and the routes `version` and
+  `versions`.
+- JSON samples both sides test against (`contract/gateway/`): `shared`'s Kotlin models and the Elixir gateway's, so
+  the tracker keeps understanding the gateway it talks to.
+- The image build checks `elixir/` (a stage of its own on `elixir:slim`: formatting, warnings, Credo, Dialyzer, the
+  tests); the audit reads its lock.
+
+Fixed:
+- `scripts/measure.sh` ran no more since 0.25.10: an apostrophe in a message (`PLAYWRIGHT_IMAGE's`) inside
+  `${...:?...}` broke bash 5.2's parsing of the whole script; the Playwright image's digest had two characters too
+  many.
+
+Tests: the Elixir checks (formatting, warnings as errors, Credo strict, Dialyzer, the tests: `core` 36 with
+PostgreSQL 18, `gateway` 25) and the image's stage `elixir-tests`; `shared`'s contract and tunnel key tests.
+
+### 0.26.1: The old web app deleted
+No schema change and no server change. The tracker's image changes (built without the old app's parts).
+
+Removed:
+- The old web app (`webApp/`, Compose Multiplatform on Kotlin/Wasm), the dashboard until 0.25.10 and an archive
+  outside the build since: its folder, `shared/`'s Wasm target, the Compose libraries and plugins in the version
+  catalogue, their 113 entries in the dependency verification (Compose, AndroidX, Skiko, the Wasm builds of the
+  Kotlin libraries, Binaryen) and the Wasm lock in `kotlin-js-store/`. Comments and docs speak of it as history;
+  `MEASUREMENTS.md` keeps its page files' numbers (0.18.4) as the old app's.
+
+Tests: `shared` (JVM and Node), `shared-js`, the tracker and the gateway; the web app's check, unit tests and build.
+
 ## Phase 25: The New Web App
 The web app made new: SvelteKit with TypeScript in place of Compose Multiplatform on a canvas (Kotlin/Wasm), looking
 as Randogeddon looked, its texts, themes and layout logic still from `shared/` (as the JavaScript library

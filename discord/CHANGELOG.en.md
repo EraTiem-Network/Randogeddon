@@ -10,6 +10,63 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.12
+**Behind the scenes**
+- The gateway's image is about 220 MB smaller: it no longer carries graphics drivers that the trackers, which run without a screen, never use. Nothing changes for you.
+
+## 0.26.11
+**Behind the scenes**
+- The gateway (what hosts the game servers and connects you to them) is now the new one, rewritten from the ground up. Everything should work as before; if something doesn't, tell us.
+
+## 0.26.10
+**Behind the scenes**
+- The new gateway can now host the Minecraft Dig slots' servers, as the current one does. It isn't in use yet, so nothing changes for you.
+
+## 0.26.9
+**Behind the scenes**
+- The new gateway can now run PopTracker for the tracker packs' own logic, as the current one does. It isn't in use yet, so nothing changes for you.
+
+## 0.26.8
+**Behind the scenes**
+- The new gateway can now run each session's logic (the available checks, what blocks a check), loading Archipelago's worlds once instead of once per session. It isn't in use yet, so nothing changes for you.
+
+## 0.26.7
+**Behind the scenes**
+- The new gateway now handles APWorlds, game icons and tracker packs, as the current one does. It isn't in use yet, so nothing changes for you.
+
+## 0.26.6
+**Behind the scenes**
+- The new gateway can now generate a session's seed and take uploaded seeds, as the current one does. It isn't in use yet, so nothing changes for you.
+- The Minecraft server image is now named after what it runs: Minecraft Dig for Minecraft 1.19.4 with the Archipelago mod.
+
+## 0.26.5
+**Behind the scenes**
+- The new gateway can now pass your game client's connection on to your session's game server, check your slot's password and wake a sleeping session, as the current one does. It isn't in use yet, so nothing changes for you.
+
+## 0.26.4
+**Behind the scenes**
+- The new gateway starts game servers from a copy of Archipelago that is loaded only once, meant to start sessions faster with less memory (measured before the switch). One crashing session can't take the others with it. Nothing changes for you yet.
+
+## 0.26.3
+**Behind the scenes**
+- The new gateway learns to handle the sessions' files and Archipelago's processes as safely as the current one. Nothing changes for you yet.
+
+## 0.26.2.2
+**Behind the scenes**
+- The new gateway's build takes a fix's version number. Nothing changes for you.
+
+## 0.26.2.1
+**Behind the scenes**
+- The server's images build again with the new gateway's test samples. Nothing changes for you.
+
+## 0.26.2
+**Behind the scenes**
+- The first part of the server's new gateway, in Elixir, built beside the current one. Nothing changes for you yet.
+
+## 0.26.1
+**Removed**
+- The old website's code, replaced by the new one since 0.25.10. Nothing changes for you; the server builds faster.
+
 ## 0.25.11
 **Fixed**
 - On a phone, a new session's ID field stays beside its label again.

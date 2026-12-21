@@ -13,10 +13,12 @@ are in Git's history (`.docs/MEASUREMENTS.md` before Phase 22) and the CHANGELOG
 | after a comment only | 63 s |
 | nothing changed | 3 s |
 
-The image build keeps Gradle's task results, the native images and Binaryen's optimisation in its cache mount.
+The image build keeps Gradle's task results, the native images and Binaryen's optimisation (the old app's wasm) in its
+cache mount.
 
-## The page's files
+## The old app's page files (0.18.4)
 
+The old web app's (Compose on Kotlin/Wasm, the dashboard until 0.25.10, deleted since 0.26.1), kept as history.
 Compressed once in the image's build (`.br` and `.gz` beside each); the tracker sends them as they are (about 10 ms of
 its time per page load).
 
@@ -27,8 +29,8 @@ its time per page load).
 | the app's wasm | 4,236 KB | 1,328 KB | 986 KB |
 | **all** (with `index.html`, `page.js`, `theme.js`) | **12,221 KB** | **4,408 KB** | **3,422 KB** |
 
-Browsers take Brotli over HTTPS. The fonts load only when chosen. The first screen (headless Chromium, local, until
-the session's state shows): 1.2–1.7 s, mostly the wasm compiling; on a real connection the 3.4 MB decide it.
+Browsers take Brotli over HTTPS. The fonts loaded only when chosen. The first screen (headless Chromium, local, until
+the session's state showed): 1.2–1.7 s, mostly the wasm compiling; on a real connection the 3.4 MB decided it.
 
 ## Images
 
@@ -55,3 +57,36 @@ The `minecraft` image (0.21.6) isn't measured yet: Java 17, Forge and the mod.
 **Looked into and left as they are:** the gateway's memory is mostly its running MultiServers (~330 MB each, the native
 gateway ~90 MB); the tracker's heap grows before the native image's collector collects (up to a share of its 2 GB),
 nothing kept; the bridge's builds in the tracker image (downloads; packing them would save 20 MB).
+
+## The switch (0.26.11): the Kotlin gateway and the Elixir one
+
+The user, 2026-12-20: "compare the 2 builds locally one by one and present/save results". Measured on 2026-12-21 in
+WSL, one after the other, never both at once: the Kotlin gateway of `v0.26.10` (its Kotlin unchanged since 0.26.1),
+then the Elixir gateway of 0.26.11 (`v0.26.10` with this version's files). Each from a clean clone, `./scripts/demo.sh`
+(both demo sessions with their simulated players), 60 s, then `./scripts/measure.sh --build`. Only the gateway
+differs; the tracker, the web app and Minecraft are the same code.
+
+| What | Kotlin (0.26.10) | Elixir (0.26.11) |
+|---|---|---|
+| build from nothing (no cache) / nothing changed | 730 s / 4 s | 556 s / 3 s |
+| gateway image | 781 MB (native gateway 93 MB) | 1024 MB (the release 78 MB) |
+| gateway, idle: CPU, memory | 1.07 %, 823 MiB | 0.66 %, 651 MiB |
+| gateway, 20 viewers: CPU (most), memory (most) | 6.1 %, 824 MiB | 2.3 %, 652 MiB |
+| tracker, idle / 20 viewers | 110 MiB / 8.9 %, 108 MiB | 104 MiB / 10.9 %, 118 MiB |
+| `GET /api/me`, median | 2.7 ms | 1.6 ms |
+| `GET /api/admin/sessions`, median | 6.1 ms | 2.9 ms |
+| a session's state (57 KB), median | 2.0-2.8 ms | 1.6 ms |
+| a stream to its first event | 4.9-9.1 ms | 3.8-4.7 ms |
+| 20 viewers for 60 s: updates (none without) | 694 (0) | 877 (0) |
+| first screen: dashboard drawn, median | 331 ms | 323 ms |
+
+- The build is shorter because the Kotlin gateway's native image is no longer built (its tests still run).
+- The gateway's memory is mostly its two running game servers and the zygotes; the Elixir gateway with its two
+  zygotes per release holds 170 MiB less.
+- The API's answers come from the tracker, which asks the gateway little; the differences there are mostly the
+  machine's load at the time, not the gateway.
+- The image is 243 MB larger: its base is Debian 13 (`python:3.12-slim`) instead of Debian 12, with the runtime's
+  libraries. Looked into in 0.26.12: Debian 13's SDL2 brought Mesa's drivers through `libgbm1` (LLVM, z3), and
+  without them (`libgbm1` built again without its backend) the gateway image is 802 MB, 21 MB above 0.26.10's.
+- The first Elixir try showed a bug: without the `temp_parent` option the APWorlds' list failed, and with it every
+  generation (502); fixed in 0.26.11 before these numbers.

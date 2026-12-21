@@ -41,8 +41,8 @@ import net.eratiem.randogeddon.shared.web.statusColor
  * run, the logic, the Minecraft servers, the seed's files, the logs (newest on top, searched), support's card, the
  * finished sessions and their overview. Copied in 0.25.7 for the new web app from the old web app's manage/
  * (Admin.kt, SessionSwitch.kt, RunningSession.kt, People.kt, SlotsSection.kt, SpoilerRunSection.kt, LogicSection.kt,
- * MinecraftSection.kt, PanelLogs.kt, PastSessionsAdmin.kt), ui/LogView.kt and api/AdminRepository.kt, which keep their
- * own copy until the old app goes. Its actions: Actions.kt (0.25.8). Colours by their names in ThemeColors.
+ * MinecraftSection.kt, PanelLogs.kt, PastSessionsAdmin.kt), ui/LogView.kt and api/AdminRepository.kt, deleted with the
+ * old app in 0.26.1. Its actions: Actions.kt (0.25.8). Colours by their names in ThemeColors.
  */
 
 /** How often the panel asks for its sessions (the game servers' states move on by themselves). */

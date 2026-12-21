@@ -1,8 +1,10 @@
 #!/usr/bin/env bash
 # Looks what the project ships up in the OSV database of known vulnerabilities (osv-scanner, pinned, in Docker):
 #   - the bridge's Go modules (bridge/go.mod), and with govulncheck (pinned) its code with them and Go's standard library,
-#   - the JVM and Kotlin/JS libraries of the tracker, the gateway and shared's library in the web app (Gradle's lists),
+#   - the JVM and Kotlin/JS libraries of the tracker and shared's library in the web app (Gradle's lists; the Kotlin
+#     gateway's are left out since 0.26.11: its image runs the Elixir gateway),
 #   - the web app's npm packages (web/package-lock.json: SvelteKit, Vite and the rest, the build's tools as well),
+#   - the Elixir server's Hex packages (elixir/mix.lock: the gateway's release, the checks' tools as well),
 #   - Archipelago's Python packages in the gateway image (pip freeze),
 #   - the three images and the database image docker-compose.yml names, each as a whole: its operating system packages
 #     and what else osv-scanner recognizes in it (Forge's and Minecraft's libraries, the Go runtimes, …). Reported only:
@@ -12,10 +14,10 @@
 #   ./scripts/audit.sh                                            the local build's (the names docker compose build gives)
 #   ./scripts/audit.sh --images <tracker> <gateway> <minecraft>   exactly these (scripts/deploy.sh: the ones just built)
 # Exit 0: nothing known in the project's own dependencies (the Go modules and code, the JVM and Kotlin/JS libraries,
-# the npm packages, the Python packages); 1: something found there; 2: a part couldn't be looked up, an image's scan
-# too (the result is incomplete; an empty list is that as well, never "nothing known"). A finding that can't be fixed
-# yet is passed in osv-scanner.toml at the repository's root ([[IgnoredVulns]] with its id, reason and expiry), which
-# every osv-scanner run here reads when the file is there.
+# the npm packages, the Hex packages, the Python packages); 1: something found there; 2: a part couldn't be looked
+# up, an image's scan too (the result is incomplete; an empty list is that as well, never "nothing known"). A finding
+# that can't be fixed yet is passed in osv-scanner.toml at the repository's root ([[IgnoredVulns]] with its id, reason
+# and expiry), which every osv-scanner run here reads when the file is there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 SCANNER=ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
@@ -34,7 +36,7 @@ elif [[ $# -eq 0 ]]; then
   ap_default="$(sed -n 's/^ *AP_VERSION: \${AP_VERSION:-\([^}]*\)}$/\1/p' docker-compose.yml)"
   ap_version="${AP_VERSION:-$ap_default}"
   [[ -n "$ap_version" ]] || { echo "docker-compose.yml names no AP_VERSION" >&2; exit 2; }
-  tracker=randogeddon-tracker:latest gateway="randogeddon-gateway:$ap_version" minecraft=randogeddon-minecraft:latest
+  tracker=randogeddon-tracker:latest gateway="randogeddon-gateway:$ap_version" minecraft="$(sed -nE 's/^ *image: \$\{MINECRAFT_IMAGE:-([a-z0-9._-]+)\}:.*/\1/p' docker-compose.yml | head -1):latest"
   echo "The local build's images (others: --images <tracker> <gateway> <minecraft>): $tracker $gateway $minecraft"
 else
   usage
@@ -112,12 +114,12 @@ fi
 
 # JVM and Kotlin/JS: every library on the runtime classpaths, as a plain list osv-scanner reads (a pom.xml)
 # (GRADLE_DEPENDENCIES: Gradle's output from elsewhere, where Gradle runs but Docker doesn't)
-echo "== Tracker, gateway and shared's library of the web app (JVM and Kotlin/JS libraries)"
+echo "== Tracker and shared's library of the web app (JVM and Kotlin/JS libraries)"
 listed=""
 if [[ -n "${GRADLE_DEPENDENCIES:-}" ]]; then
   cp "$GRADLE_DEPENDENCIES" "$work/gradle.txt" && listed=1
 elif ./gradlew -q --console=plain :server:dependencies --configuration runtimeClasspath \
-    :gateway:dependencies --configuration runtimeClasspath :shared-js:dependencies --configuration jsRuntimeClasspath \
+    :shared-js:dependencies --configuration jsRuntimeClasspath \
     > "$work/gradle.txt" 2> "$work/gradle.err"; then
   listed=1
 else
@@ -152,6 +154,18 @@ if [[ -f web/package-lock.json ]]; then
   osv "The web app's npm packages" source --lockfile=/scan/web/package-lock.json
 else
   echo "   web/package-lock.json isn't there"; failed=1
+fi
+
+# Hex: the Elixir server's packages as its lockfile pins them, every one `mix deps.get --check-locked` fetches (the
+# image build's elixir-tests stage; the gateway-release stage takes those of prod into the gateway's image), the
+# checks' tools (Credo, Dialyxir) among them. A missing lock: incomplete
+echo "== The Elixir server (Hex packages, elixir/mix.lock)"
+if [[ -f elixir/mix.lock ]]; then
+  mkdir -p "$work/elixir"
+  cp elixir/mix.lock "$work/elixir/"
+  osv "The Elixir server's Hex packages" source --lockfile=/scan/elixir/mix.lock
+else
+  echo "   elixir/mix.lock isn't there"; failed=1
 fi
 
 # Python: what is installed in the gateway image, by version (a package installed from a URL has none to look up)

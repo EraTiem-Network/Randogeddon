@@ -24,9 +24,9 @@ AP_VERSION="${AP_VERSION:-$ap_default}"
 gateway_image="randogeddon-gateway:$AP_VERSION"
 BASE=http://localhost:8000
 # By its digest (scripts/base-images.sh finds it here); the Python package is the release of the image's tag
-PLAYWRIGHT="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright/python:v1.49.1-noble@sha256:42e251ec3238672c931be6c3565ff279690ae072c3e22058128d0412494f686627}"
+PLAYWRIGHT="${PLAYWRIGHT_IMAGE:-mcr.microsoft.com/playwright/python:v1.49.1-noble@sha256:42e251ec3238672c931be6c3565ff279690ae072c3e22058128d0412494f6866}"
 PLAYWRIGHT_VERSION="${PLAYWRIGHT_VERSION:-$(sed -nE 's/^[^@]*:v([0-9]+(\.[0-9]+)*)-[^@]*(@.*)?$/\1/p' <<<"$PLAYWRIGHT")}"
-: "${PLAYWRIGHT_VERSION:?PLAYWRIGHT_IMAGE's tag names no Playwright release (v<version>-<os>): set PLAYWRIGHT_VERSION}"
+: "${PLAYWRIGHT_VERSION:?the tag of PLAYWRIGHT_IMAGE names no Playwright release (v<version>-<os>): set PLAYWRIGHT_VERSION}"
 [[ -r output/demo/admin.password ]] || { echo "No demo: ./scripts/demo.sh first"; exit 1; }
 curl -sf "$BASE/healthz" >/dev/null || { echo "The tracker isn't up at $BASE: ./scripts/demo.sh first"; exit 1; }
 
@@ -34,7 +34,7 @@ echo "# Randogeddon $(sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts) ($(g
 
 if [[ -n "$build" ]]; then
   echo; echo "## Build"; echo; echo "| What | Time |"; echo "|---|---|"
-  # The three images one after the other (each native-image compile takes several GB at its peak); the database
+  # The three images one after the other (the tracker's native-image compile takes several GB at its peak); the database
   # password and the token come from the lines above (or .env), as for the demo
   build_images() {
     local service
@@ -73,7 +73,8 @@ mb() { awk -v b="$1" 'BEGIN { printf "%.0f MB", b / 1048576 }'; }
 inside() { docker run --rm --entrypoint sh "$1" -c "du -sm $2 2>/dev/null" | awk '{printf "%s %s MB, ", $2, $1}' | sed 's/, $//'; }
 echo "| tracker | $(mb "$(docker image inspect -f '{{.Size}}' randogeddon-tracker:latest)") | $(inside randogeddon-tracker:latest '/app/*') |"
 echo "| gateway | $(mb "$(docker image inspect -f '{{.Size}}' "$gateway_image")") | $(inside "$gateway_image" '/app/* /opt/archipelago /usr/local/lib/python3*/site-packages') |"
-echo "| minecraft | $(mb "$(docker image inspect -f '{{.Size}}' randogeddon-minecraft:latest)") | $(inside randogeddon-minecraft:latest '/app/* /opt/forge /opt/java') |"
+minecraft_image="$(sed -nE 's/^ *image: \$\{MINECRAFT_IMAGE:-([a-z0-9._-]+)\}:.*/\1/p' docker-compose.yml | head -1):latest"
+echo "| minecraft | $(mb "$(docker image inspect -f '{{.Size}}' "$minecraft_image")") | $(inside "$minecraft_image" '/app/* /opt/forge /opt/java') |"
 
 stats() { docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' | grep '^randogeddon-' | grep -v demo-sim; }
 echo; echo "## Containers"; echo; echo "| Container | Idle: CPU, memory | With $viewers viewers: CPU (most), memory (most) |"; echo "|---|---|---|"

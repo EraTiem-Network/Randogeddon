@@ -3085,7 +3085,8 @@ TODO.md. The look list under Phase 25 in [TODO.md](TODO.md) points at them.*
 from what Phase 24 left, before the user's decision of 2026-12-15 ("Let's move all points for 25 open to 26 and
 start on this change beginning with 0.25.3"): from 0.25.3 on Phase 25 is the new web app. Closed on 2026-12-18 with
 0.25.11 (the user, 2026-12-17: "0.25.11 fix, then close"); the old app's deletion and the releases through Jenkins
-went to Phase 26 in [TODO.md](TODO.md).*
+went to Phase 27 in [TODO.md](TODO.md) (Phase 26 until the user swapped it with the server's rewrite on
+2026-12-18).*
 
 - [x] The new web app in SvelteKit with TypeScript (the user's choice of 2026-12-15), static files the tracker serves,
   normal web page elements instead of Compose Multiplatform's canvas, styled as Randogeddon looked: built page by page
@@ -3736,3 +3737,339 @@ The user's choice after 0.25.10 went live: "0.25.11 fix, then close" (Phase 25).
   starts at the old app's 425 px again (it was 24 px lower)
 - [x] Tests: Playwright `new-session.test.ts` at 390 px (the field's middle at the label's, to its right, inside the
   page; 139 in all), svelte-check without warnings, 159 unit tests, the build
+
+## Phase 26: Rewrite the Server (in progress)
+
+*Started on 2026-12-18 (the user put it before what Phase 24 left, "because of build times and resources needed to
+build the app"). Its decisions and open points are in [TODO.md](TODO.md).*
+
+### 0.26.1 (built on 2026-12-18)
+The user, 2026-12-18: "webApp can now be dropped", then "delete the old webApp".
+- [x] `webApp/` deleted (86 files), with `shared/`'s `wasmJs` target, the root's Compose plugins, the version
+  catalogue's Compose entries and `kotlinx-browser`, `kotlin-js-store/wasm/`, and 113 of the 500 components in
+  `gradle/verification-metadata.xml` (`androidx.*` 46, `org.jetbrains.androidx.*` 16, `org.jetbrains.compose*` 36,
+  Skiko 2, the Compose compiler and the Wasm standard libraries 5, the kotlinx Wasm builds and `kotlinx-browser` 7,
+  Binaryen 1). Comments and docs name the old app as history; `MEASUREMENTS.md` keeps its numbers as the old app's
+- [x] Tests: `:shared:jvmTest`, `:shared:jsTest`, `:shared-js` (JVM, JS, `assembleWeb`), `:server:test`,
+  `:gateway:test` without a failure (Gradle sees the five modules, no `:webApp`); the web app's svelte-check without
+  warnings, 159 unit tests, the build
+- [ ] Not tried: whether Gradle still needs `-Xmx3g` and the Kotlin daemon `-Xmx4g` (sized with the Wasm compile);
+  to see with `scripts/measure.sh --build`
+
+### 0.26.2 (built on 2026-12-19)
+The user, 2026-12-19: "yes, close it and start the Elixir foundation" (after the Python foundation, PR #85, was
+closed unmerged: the gateway's main part goes Elixir).
+- [x] `elixir/` (an umbrella: `core`, `gateway`; Elixir 1.20.5 on OTP 29.2; Bandit, Plug, Ecto SQL, Postgrex, the
+  built-in `JSON`; Credo strict, Dialyzer, specs on public functions): the configuration (`application.yaml`'s
+  variables, `DB_URL` as JDBC or `postgresql://`), the database (a pool of 3, the wait of 2 minutes in a starter
+  process, three tries per transaction, every store the Kotlin gateway uses in plain SQL, the tunnel key's HMAC), the
+  30 s settings cache, the internal API (the token in constant time before every path of the internal port, `version`,
+  `versions`), the `ApiJson` rules, stdout logs as logback's; the version from `elixir/VERSION`
+- [x] Differences from the Kotlin gateway, on purpose: a wrong token answers 401 on every path of the internal port;
+  `MINECRAFT_TOKEN` equal to `INTERNAL_TOKEN` is ignored with a warning; the open counts are not dropped at start while
+  the Kotlin gateway runs live on the same database
+- [x] The contract samples moved to `contract/gateway/` (LF), read by `GatewayContractTest.kt` and the Elixir tests;
+  `TunnelKeysTest.kt` got the HMAC's two vectors
+- [x] `kotlin.Dockerfile`: the stage `elixir-tests`, which the gateway image's build waits for; `.dockerignore`,
+  `.gitattributes`, `scripts/audit.sh` (osv-scanner reads `mix.lock`), DEVELOPMENT.md's section
+- [x] `scripts/measure.sh`: the message that broke bash 5.2's parsing reworded; every project script passes `bash -n`
+- [x] Checked after PR #86 (merged before its checks; the rest in PR #87, a draft until done): a SQL string with
+  `(FORCE)` out of `~s(...)` (it broke the parse), `reraise` with the stacktrace and two functions less nested
+  (Credo), `mix.lock`; the stage on `elixir:slim` by its moving tag alone (the user, 2026-12-20), with CA
+  certificates for Hex; `copy_opts_to_assign` for the deprecated `builder_opts()`; `Database.rows/2`'s spec with nil;
+  a `null` message is missing (`explicitNulls = false`); a broken `%` in the database's name refused (`URI.decode/1`
+  no longer raises); ExUnit's `tmp/` ignored
+- [x] The Repo's pool: Ecto puts its defaults (`pool_size: 10`) into the config before `init/2`, and they won over
+  the stored options; the gateway would have opened 10 connections, its role allows 6. The stored options win now; a
+  test's second pool gives its own login as `connect:`
+- [x] Tests: `mix compile --warnings-as-errors`, `mix format --check-formatted`, `mix credo --strict`, `mix dialyzer`
+  (0 errors), `mix test --warnings-as-errors` (`core` 36 with PostgreSQL 18, no connection refused; `gateway` 25),
+  the stage `elixir-tests` built; `GatewayContractTest` and `TunnelKeysTest` pass
+- [x] `scripts/measure.sh`: the Playwright digest without the two characters too many; the baseline of v0.26.1
+  measured (build 563 s, tracker 131 MiB idle, gateway 834 MiB with two sessions, API medians 1.8 to 5.8 ms, first
+  screen 575 ms) for the rewrite to be compared with
+- [ ] Not tried: the Elixir gateway started as a program against a database (only its parts in the tests);
+  `scripts/audit.sh` with `mix.lock` (at the publish)
+
+### 0.26.2.1 (built on 2026-12-19)
+The user, 2026-12-19: "merged" (#87); 0.26.2's publish stopped in the image build, before anything was published.
+- [x] `kotlin.Dockerfile`: the build stage copies `contract/` (`:shared:jvmTest`'s input `gatewayContract` since
+  0.26.2; Gradle: "Input file does not exist"). The checks of 0.26.2 ran the Kotlin tests by Gradle outside the
+  image and built only the stage `elixir-tests`; the tag `v0.26.2` stays (a pushed tag isn't moved)
+- [x] Tests: the image's stage `build` from an LF clone of the branch (every Kotlin test, `:shared:jvmTest` with the
+  samples, both native images, the web files): built in 3 min 49 s
+- [ ] Not tried: the whole publish (at the release)
+
+### 0.26.2.2 (built on 2026-12-19)
+The user, 2026-12-19: "merged" (#88); 0.26.2.1's publish stopped in the stage `elixir-tests`: Mix: "Expected
+:version to be a valid Version, got: "0.26.2.1"". Nothing was published; the tags `v0.26.2` and `v0.26.2.1` stay.
+- [x] `elixir/mix.exs` and the apps' own: `VERSION` in SemVer for Mix, a fourth part as build metadata (`0.26.2+1`,
+  with `-SNAPSHOT` before it); `Randogeddon.Gateway.version/0` gives `VERSION` as it is written; tests for both
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.2.1` with
+  this change and the release's version (`0.26.2.2`), as `deploy.sh` builds them: all three built; the stage
+  `elixir-tests` ran anew (Credo no issues, Dialyzer 0 errors, `core` 23 passed and the database's 13 left out,
+  `gateway` 26 passed); the Kotlin build in 4 min 44 s. 0.26.2.1's check had built the Kotlin stage alone
+- [ ] Not tried: the whole publish (at the release)
+
+### 0.26.3 (built on 2026-12-19)
+The user, 2026-12-19: "start with 0.26.3" (the step after the foundation: files and processes); asked how to keep
+the shared folders safe without `O_NOFOLLOW` in Erlang: "Small C helper".
+- [x] `c_src/shared_folder.c` (C17, libc only, `-Wall -Wextra -Werror`, hardening flags), a Port with `{:packet, 4}`
+  frames: stat, list, open/read/pread/close, open/write/commit (`O_EXCL`, then `renameat`), mkdir (`mkdirat` level by
+  level), move, delete (a tree, the depth limit, no link entered), give (`fchown`/`fchmod` on what was opened); 128
+  handles at most, a handle of an earlier helper refused. Built by a Mix compiler of the gateway's own into `_build`;
+  skipped with a message where there is no Linux or no compiler. `SharedFolder` (a GenServer owning the Port, a
+  request's 60 s, the helper started again after its end; callers get `{:error, ...}`, never a crash)
+- [x] `ProcessUser`, `Processes` (`KEPT`, the Python variables, `MAX_LOG_LINE`, `WORLDS_HASH_SEED`, the oom scores),
+  `LineReader`: input closed by `sh -c 'exec "$@" </dev/null'`; no `setsid`: Erlang starts every Port program in a
+  session of its own already (`erl_child_setup`), where `setsid` forked and lost the process; a tree ended by its
+  pid, its group and its descendants in `/proc`; a watcher ends the tree when the owner ends (the start time compared
+  first, so a reused pid is never signalled)
+- [x] `SeedFiles`, `SessionDirs`, `SessionFile`, `SeedZip` (stored, deflate, Zip64 through the helper's `pread`; an
+  entry that doesn't inflate to its listed size is refused), `SessionIds` in `core`
+- [x] Found by the checks and fixed: pins in bitstring sizes (Elixir 1.20); the compiler's target from the umbrella
+  (`build_path`, not `app_path`); three specs (Dialyzer); `setsid` forking (exit status 0, no tree, an orphan); the
+  zip reader taking `safeInflate`'s `{:finished, _}` for the stream's end (entries cut after 256 KiB of input)
+- [x] Tests: compile with warnings as errors, format, Credo strict (no issues), Dialyzer (0 errors), `core` 36 with
+  PostgreSQL 18, `gateway` 66 (none left out), in `elixir:slim` with gcc
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.2.2` with
+  this version's files and the release's version (`0.26.3`): all three built; the stage `elixir-tests` with gcc
+  (Credo no issues, Dialyzer 0 errors, `core` 23 and the database's 13 left out, `gateway` 66). A first try was
+  stopped while Windows was low on memory (the tracker's native compile, 6 GB)
+- [ ] Not ported yet: the link test of `room_info.py` (needs the launcher, a later step), `endAfter`, the `killed()`
+  part of `eachLine`, `processTempDir`; nothing starts `SharedFolder` in the application yet
+
+### 0.26.4 (built on 2026-12-19)
+The user, 2026-12-19: "start with 0.26.4" (the step after files and processes: game servers with the zygotes). A
+zygote's crash must not end its game servers (the user, 2026-12-18: "can we catch crashes of sessions, so not
+everything crashes?"): each fork holds its own connection to the gateway.
+- [x] `archipelago/zygote.py`: one JSON object per line on stdin and stdout (`ready`, `spawn`, `spawned`, `refused`,
+  `exit`); imports serve.py and the preloads, `gc.collect()` and `gc.freeze()`; a fork: `setsid`, its oom score,
+  exactly the given environment, `chdir`, the Unix socket on 0, 1 and 2, serve.py's main, `os._exit`; children
+  reaped and reported, none ended with the zygote (no `PR_SET_PDEATHSIG`); stdin's end ends the zygote alone
+- [x] `serve.py`: `read_switches()` (the hint switches at each run, also in a fork); as a script unchanged
+- [x] Elixir: `Zygote` (a GenServer per release; started again after a crash with waits of 1 to 30 s, its forks left
+  running: `keep_sessions`), `GameServer` (`GameServer.kt`: states, start only when idle, stop, sleep, restart,
+  console, `LogBuffer` of 10 000 lines, the room password masked, `SAVE_REFUSED`, the supervision), `Launch`,
+  `LogSecrets`; the console socket in a directory of its own (0700, or 0710 with the socket 0660 for the process
+  user's group), the peer's pid checked (`SO_PEERCRED`), removed once connected; a guard ends a game server's tree
+  when its owner ends. On Linux the environment's names are compared as written (`Home` isn't `HOME`)
+- [x] Found by the checks and fixed: `finish_run` too complex (Credo); `LogBuffer.t` opaque (Dialyzer); tests with a
+  race (two seeds 20 ms apart), a `kill` program the image doesn't have, a `setsid` forking away, a process holding
+  the port's pipe (no exit status reported)
+- [x] Tests: the image's `python-tests` stage (151 passed); in `elixir:slim` with gcc and python3: compile with
+  warnings as errors, format, Credo strict (no issues), Dialyzer (0 errors), `core` 36 with PostgreSQL 18, `gateway`
+  101 (the zygote with the real `zygote.py`)
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.3` with
+  this version's files and the release's version (`0.26.4`): all three built; the stage `elixir-tests` with gcc and
+  python3 (Credo no issues, Dialyzer 0 errors, `core` 23 and the database's 13 left out, `gateway` 101, the zygote's
+  tests among them). A first try was stopped while Windows was low on memory (the tracker's native compile)
+- [ ] Not wired yet: nothing calls `Launch.serve` (the session's options, ports, the relay, the kept room, PopTracker,
+  the logic's zygote, the routes); the gateway's image doesn't copy `zygote.py` yet; an init for orphans (TODO)
+
+### 0.26.5 (built on 2026-12-20)
+The user, 2026-12-20: "start with 0.26.5" (the relay, the step after the game servers).
+- [x] `Relay` (Bandit with WebSock, one process per client: `Relay.Connection`; `Relay.Endpoint` routes by host and
+  path; `Relay.Session`, the seam the switch fills: the upstream URL with the wake, passwords, locks, room password,
+  kept room, joins; `Relay.SlotClients`), `WsClient` (Mint WebSocket), `ConnectCheck`, `ProtocolJson`,
+  `ConnectionLimits`, `SlotPasswordCache`, `RoomJson`, `KeptRoom`; `AddressRange.client_address/3` and
+  `address_key/1` in the core
+- [x] The frame limit, asked (64 KiB × 16, 256 KiB × 4, 1 MiB × 25, no compression): the user chose "1 MiB × 25
+  (Bandit default)" (TODO, Phase 26)
+- [x] Differences from Kotlin: a compressed message unpacks up to ~25 MiB before the 1 MiB check (the choice above);
+  frames sent while the game server wakes are held (at most the packet budget); `X-Forwarded-Host` believed only from
+  a trusted proxy; invalid UTF-8 in a client's text closed (1007); no compression and no pings toward MultiServer
+  (same host), its pings answered
+- [x] Found by the checks and fixed: a private `current/1` beside the public one; `validate_utf8` passed where Bandit
+  names it `validate_text_frames`, `max_inflate_ratio` in the upgrade's options where Bandit ignores it; Credo's
+  aliases; `1e3` written back as `1.0e3` (Erlang's `json` rewrites a float's text: the numbers are now taken from the
+  frame's text); Mint's bytes after the 101 (MultiServer's first `RoomInfo`) dropped; Dialyzer reading
+  `Mint.WebSocket.new/4` as never succeeding (also with literal values, so in mint_web_socket on OTP 29): called
+  through `apply/3`, and `Mint.WebSocket.recv/3`'s spec naming the wrong error (read on the socket as Mint does)
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 38 with PostgreSQL 18, `gateway` 165
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.4` with
+  this version's files and the release's version (`0.26.5`): all three built; the stage `elixir-tests` (Credo no
+  issues, Dialyzer 0 errors, `core` 25 and the database's 13 left out, `gateway` 165)
+- [ ] Not wired yet: nothing starts the relay (`application.ex`: the port, the route from a session's host or path,
+  the wake through `GameServer`, hosted slots, `SessionEvents`); the Minecraft tunnel's path and PopTracker's way in
+
+### 0.26.6 (built on 2026-12-20)
+The user, 2026-12-20: "go on" (generation and seeds, the step after the relay); and, after asking what the
+minecraft image is: "adjust the name for minecraft-dig-<mc-version>-archipelago".
+- [x] The minecraft image `minecraft-dig-1.19.4-archipelago` (`docker-compose.yml`); `deploy.sh` reads a version's
+  name from its compose file (`minecraft` before 0.26.6: tried on v0.26.5's file), in the switch, the rollback and
+  the build; `audit.sh`, `measure.sh`, `demo.sh`, OPERATIONS.md
+- [x] Elixir: `Generator` (a GenServer: places, a queue in turn, logs, the background spoiler runs, pause and
+  resume by STOP and CONT, the CPU share) with `Generator.Run`, `Generation`, `GenerationLog`, `SpoilerStages`,
+  `UploadedZip`, `UploadedSeeds`, `RoomInfo`, `ProcessRun`, `ProcessTemp`, `WorldHashes`; the core's models
+  `GenerateRequest`, `GenerateResult`, `GenerationProgress`, `SpoilerProgress`, `LogLines`, `SeedUpload`,
+  `SeedInstall`, `SeedInfo` with samples in `contract/gateway/` (Kotlin's `GatewayContractTest` reads them too);
+  the internal API's routes; `Generator.Apworlds`, the seam for the next step
+- [x] Differences from Kotlin: waiting generations in turn; the background runs on the generator's own timer;
+  `stages.json` read at each look; an uploaded zip's entries copied as they were checked, not packed again;
+  Lockageddon's `keys_per_slot` sorted by name
+- [x] Found by the checks and fixed: Credo (three functions too complex or nested); Dialyzer (a helper giving back
+  `:ok` or a value, a pattern that couldn't match, `fail/1` without `no_return`, a zip offset typed as a number); a
+  second `/generate` for a session with a seed wiping the first one's log (the generator now answers 409 before
+  making a log); three tests building a request without `yamls` (required, as in Kotlin). The last two Dialyzer
+  findings fixed by me
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 40 with PostgreSQL 18, `gateway` 209
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.5` with
+  this version's files and the release's version (`0.26.6`): all three built (the Kotlin stage's tests with the new
+  contract samples among them); the stage `elixir-tests` (Credo no issues, Dialyzer 0 errors, `core` 27 and the
+  database's 13 left out, `gateway` 209)
+- [ ] Not wired yet: nothing starts the generator or the uploaded seeds; the sessions list, a session's deletion,
+  `/spoiler` and `/files` (with the sessions, at the switch); the APWorlds (next step)
+
+### 0.26.7 (built on 2026-12-20)
+The user, 2026-12-20: "start 0.26.7" (APWorlds, icons and packs, the step after generation). Built by two agents
+at once, each with its own files (the APWorlds and icons; the tracker packs, with a router of its own).
+- [x] Elixir: `Apworlds` (a GenServer, the `Generator.Apworlds` behaviour for real, holds in turn, released when a
+  holder ends) with `Apworlds.Library`, `Apworlds.Changes`, `ApworldZip`; `GameIcons`; `ImageHeaders`;
+  `TrackerPacks`, `PackReader` (with `Lua`, `Locations`, `Tabs`), `PackItemsReader` (with `Tree`), `PackSprites`,
+  `PackJson`, `PackZip`, `InternalApi.TrackerPacks`; the core's models of the library, the icons and the packs,
+  with samples in `contract/gateway/`
+- [x] Differences from Kotlin: the APWorlds' zips read through their directory (`:zip.list_dir` and bounded
+  reads); a pack's zip by a reader of its own, which counts every unpacked piece (Erlang's `:zip` gives whole
+  entries, so a bomb would be unpacked before it was refused); a pack's JSON by a lenient parser of its own
+  (comments, trailing commas: no Hex package); failures returned as `{:error, why}` where Kotlin threw;
+  exceptions named `...Error` as the project's are
+- [x] Found by the checks and fixed: a test string's `)` closing its sigil; a private function beside a public
+  one of the same name; sizes pinned in the pattern that binds them; Credo (a dozen functions too complex or
+  nested, a doc with too many quotes, an exception named `Problem`); Dialyzer (ignored deletes, as Kotlin ignores
+  them; specs narrower than what was returned; `Enum.sum` typed as a number); the test helper's zips two bytes
+  short in each directory record (the internal attributes); `assert/2` given `nil` as its message. The contract
+  tests' joined sample lists and the router's `forward` done by me
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 48 with PostgreSQL 18, `gateway` 298 (1 skipped: the real pack)
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.6` with
+  this version's files and the release's version (`0.26.7`): all three built (the Kotlin stage's tests with the new
+  contract samples among them; a first try was stopped while Windows was low on memory); the stage `elixir-tests`
+  (Credo no issues, Dialyzer 0 errors, `core` 35 and the database's 13 left out, `gateway` 298, 1 skipped)
+- [ ] Not wired yet: nothing starts the APWorlds, the icons or the packs (`application.ex`, at the switch); the
+  packs' copy for PopTracker (with PopTracker, next step but one)
+
+### 0.26.8 (built on 2026-12-20)
+The user, 2026-12-20: "start 0.26.8" (the logic, the step after the APWorlds, icons and packs); the logic forked
+from a zygote of its own as the user decided on 2026-12-18 ("game servers and logic, because all sessions run the
+logic, when live"). The PR without asking again once every check passed (the user, 2026-12-20).
+- [x] Python: `zygote.py` serves the game servers or the logic (`--what`), started with `--hash-seed` and refusing
+  another; `logic_run.py`'s `fresh()` at the start of `main()`, so a fork starts from the module as imported
+- [x] Elixir: `Logic` (the runs, their progress and logs, the build places, lingering, rebuild, forget, the
+  questions), `Logic.Run` (one process per session's run: build, ready line, questions one at a time, answers by
+  number), `Logic.Questions`, `ForkConsole` (a fork's Unix socket); `Zygote`'s `:kind`; the core's models of the
+  questions and answers, with samples in `contract/gateway/`
+- [x] Differences from Kotlin: a question goes straight to its session's run, so a long one holds up no other
+  session; a run is killed rather than cancelled, which frees its build place, its hold on the library and its
+  folders at once
+- [x] Found by the checks and fixed by me: a test read the 404's message from `error` (the field is `message`);
+  `Questions.line/2`'s spec named `iodata()` where it returns a list (Dialyzer)
+- [x] Tests: the image's `python-tests` stage (155); in `elixir:slim` with gcc and python3: compile with warnings
+  as errors, format, Credo strict (no issues), Dialyzer (0 errors), `core` 51 with PostgreSQL 18, `gateway` 316
+  (1 skipped: the real pack)
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.7` with
+  this version's files and the release's version (`0.26.8`): all three built (the Kotlin stage's tests with the new
+  contract samples among them, the `python-tests` stage); the stage `elixir-tests` (Credo no issues, Dialyzer 0
+  errors, `core` 38 and the database's 13 left out, `gateway` 316, 1 skipped)
+- [ ] Not wired yet (the switch's): starting the logic zygotes under a supervisor and again after an APWorld
+  change, the game servers' start and end telling the logic, the sweep every minute, the session list's logic
+  progress, removing a session
+
+### 0.26.9 (built on 2026-12-20)
+The user, 2026-12-20: "start 0.26.9" (PopTracker, the step after the logic); "ok, go on" after hearing of the
+one deviation below.
+- [x] Elixir: `PopTrackers` (with `State` and `Output`), `PopTrackerEntry` (with `Endpoint` and `Connection`),
+  `PopTrackerReports`, `PackRunCopy`, `TrackerPacks.run_copy`; the route `/internal/sessions/:id/poptracker/:slot`;
+  the core's `PopTrackerReport` with samples in `contract/gateway/`; `priv/poptracker/randogeddon.lua`
+- [x] Differences from Kotlin: a PopTracker is ended with its process tree killed (SIGKILL; Kotlin sent SIGTERM):
+  the Elixir side has only that way to end a tree, and PopTracker writes nothing we keep when it ends; line lengths
+  counted in characters, not UTF-16 units; Bandit's ping and idle timeouts instead of Ktor's; the Lua file kept
+  twice until the Kotlin gateway goes, a test comparing them where both are (not in the image's test stage, which
+  has no `gateway/`: compared by hand for this version, the same)
+- [x] The gateway's `priv/` now exists, so Mix links the build's `priv/` to it and the shared folders' helper is
+  built there: ignored in `elixir/.gitignore` and `.dockerignore`
+- [x] Found by the checks and fixed by me: two functions nested too deep (Credo); the old copies' deletion left
+  unmatched (Dialyzer)
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 54 with PostgreSQL 18, `gateway` 367 (2 skipped: the real pack, the Lua
+  comparison without `gateway/`)
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.8` with
+  this version's files and the release's version (`0.26.9`): all three built (the Kotlin stage's tests with the new
+  contract samples among them); the stage `elixir-tests` (Credo no issues, Dialyzer 0 errors, `core` 41 and the
+  database's 13 left out, `gateway` 367, 2 skipped)
+- [ ] Not wired yet (the switch's): starting PopTrackers and the entry under the supervisor, their folders, a
+  game server's end stopping its session's PopTrackers, the reports' sessions
+
+### 0.26.10 (built on 2026-12-20)
+The user, 2026-12-20: "start 0.26.10" (Minecraft, the step after PopTracker; the switch comes next).
+- [x] Elixir: `Minecraft` (with `DigSlots`, `HostApi`, `FinishedSessions`), `MinecraftTunnel` (with
+  `Connection`), the relay's `minecraft_tunnel` option for `.../minecraft/<slot>`; the routes
+  `/internal/sessions/:id/minecraft`, `/minecraft/log`, `/minecraft/:slot/start` and `/stop`,
+  `/slots/:slot/disconnect`, and the session's deletion removing its servers; the core's `MinecraftServers` and
+  `MinecraftLogs` with samples in `contract/gateway/`
+- [x] Differences from Kotlin: each call to the minecraft service waits 15 seconds at most for its whole answer
+  (Ktor CIO's default), answers capped at 32 MiB; a server's log that doesn't read gives no lines (Kotlin: a 500);
+  a slot number out of range skips only that slot (Kotlin lost all of that seed's); before the server takes over,
+  at most 64 KiB wait in the tunnel; the tunnel is pinged like the relay's clients
+- [x] Found by the checks and fixed by me: the HTTP client passed its answer's reference and the collected answer
+  the wrong way round, so it never saw an answer's end and every call waited out its deadline (5 tests); a clause
+  never used (compile warning); `session_of_key`'s spec (Dialyzer); two route tests expecting an error body
+  without its `args` (Kotlin writes it too)
+- [x] Tests: in `elixir:slim` with gcc and python3: compile with warnings as errors, format, Credo strict (no
+  issues), Dialyzer (0 errors), `core` 57 with PostgreSQL 18, `gateway` 393 (2 skipped: the real pack, the Lua
+  comparison without `gateway/`)
+- [x] Tests: `docker compose build` of the tracker, the gateway and minecraft from a clean clone of `v0.26.9` with
+  this version's files and the release's version (`0.26.10`): all three built (the Kotlin stage's tests with the
+  new contract samples among them; a first try was stopped while Windows was low on memory); the stage
+  `elixir-tests` (Credo no issues, Dialyzer 0 errors, `core` 44 and the database's 13 left out, `gateway` 393, 2
+  skipped)
+- [ ] Not wired yet (the switch's): starting `Minecraft` with the config, the relay's tunnel option, a slot's
+  disconnect, the session's rules and passwords
+
+### 0.26.11 (built on 2026-12-21)
+The user, 2026-12-20: "start 0.26.11" (the switch); asked how, the user chose the switch at once, compared with the
+Kotlin gateway image of 0.26.10, and the gateway on Debian 13.
+- [x] Elixir: `Sessions` (`Sessions.kt`) and `SessionEvents` (`SessionEvents.kt`), `Launcher`, `Zygotes` (two per
+  release: game servers; the logic with `PYTHONHASHSEED=0`, started again after an APWorld change), `Running` (the
+  whole gateway under supervisors, `rest_for_one`, in `Application.kt`'s order; `Running.Ticker`,
+  `Running.Stopper`), `Starter` starting it with the config, `Config.defaults/0`; the core's `SessionServers`,
+  `SlotFiles` and `CommandRequest`; the internal API's routes for a session's game server, log, commands, files,
+  spoiler log and locks
+- [x] The release: `mix release gateway` (`core` and `gateway` permanent, `rel/env.sh.eex` without distribution);
+  the gateway image runs it (`/app/gateway`) on `python:3.12-slim` (Debian 13) with `zygote.py` and tini as its
+  first process (`-s`); `docker-compose.yml`'s gateway `init: false`; the Kotlin gateway's native image no longer
+  built; `scripts/audit.sh` audits the Elixir gateway's packages
+- [x] Found by the checks and fixed by me: a test reading the setup's `database` key that the module's tag
+  overrode; `Running`'s aliases' order (Credo); `idle_rules`' and `kept_form`'s specs (Dialyzer)
+- [x] Found by the comparison and fixed by me: `Apworlds` took `temp_parent` without a default, and `Running` passes
+  none, so `ProcessTemp.make/2` expanded `nil`: the APWorlds' list failed and every generation answered 502 (the
+  tests always passed the option). `Apworlds` defaults to `ProcessTemp.default_parent/0`, and `ProcessTemp` takes a
+  `nil` parent as its default (a test for it)
+- [x] Tests: in `elixir:slim`: compile with warnings as errors, format, Credo strict (no issues), Dialyzer (0
+  errors), `core` 61 with PostgreSQL 18, `gateway` 416 (2 skipped)
+- [x] Tests: the comparison (`.docs/MEASUREMENTS.md`): the Kotlin gateway of `v0.26.10` and the Elixir one of
+  0.26.11 each from a clean clone, the demo with its simulated players, `scripts/measure.sh --build`: all three
+  images built from nothing with the release's version (`0.26.11`), the stage `elixir-tests` among them; both
+  demo sessions generated, played and watched through the Elixir gateway
+- [ ] Seen once at the start: the gateway's first three database connections refused (`randogeddon_gateway`'s
+  password, 28P01), the next ones fine; probably the start racing the roles' setup. To look into
+- [ ] The gateway image is 243 MB larger than 0.26.10's (Debian 13's base); to look into
+- [ ] Not done: contract samples for `SessionServers`, `SlotFiles` and `CommandRequest`
+- [ ] Live only on the user's word; a rollback is a switch back to 0.26.10
+
+### 0.26.12 (built on 2026-12-21)
+The user, 2026-12-21: "start 0.26.12" (the gateway image's size, the TODO of 0.26.11: "yes, add the libgbm1
+placeholder as TODO for next version").
+- [x] The gateway image installs Debian's `libgbm1` built again without its backend (`gbm/dri_gbm.so`) and without its
+  dependency on `mesa-libgallium` (`+randogeddon1`), instead of an empty placeholder: Debian 13's SDL2 (2.32) links
+  `libgbm.so.1` itself, so PopTracker didn't start without the file (tried first). The build checks that no Mesa,
+  LLVM or z3 package came in; PopTracker's `--version` after it as before
+- [x] The gateway image 802 MB (0.26.11: 1024 MB, 0.26.10: 781 MB); `/usr/lib/x86_64-linux-gnu` 70 MB with SDL
+- [x] Checked: the three images built from a clean clone of v0.26.11 (Credo, Dialyzer 0, core 48, gateway 415 with 2
+  skipped); PopTracker 0.36.0 (SDL 2.32.4) in the image with a real pack (the ALttP AP pack v0.5.1 from GitHub, the
+  user: "Download one yourself"), without network: its logic over 148 sections (32 reachable without items, 138 with
+  all); the demo with the Elixir gateway: both sessions generated, the simulated players playing
+- [ ] Still open: the gateway's first three database connections refused with 28P01 at start (seen again in the
+  demo; the later ones connect); contract samples for `SessionServers`, `SlotFiles` and `CommandRequest`

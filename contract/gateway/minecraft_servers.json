@@ -1,0 +1,19 @@
+{
+  "servers": [
+    {
+      "slot": "Erin-Dig",
+      "status": "running",
+      "since": 1766217600000,
+      "players": ["Erin"],
+      "direct": true
+    },
+    {
+      "slot": "Bob-Dig",
+      "status": "asleep",
+      "players": [],
+      "problem": "Mojang's EULA isn't accepted (the operator's MINECRAFT_EULA)",
+      "direct": false
+    }
+  ],
+  "hosting": true
+}

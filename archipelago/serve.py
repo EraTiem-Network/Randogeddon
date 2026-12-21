@@ -34,7 +34,8 @@ second where a game has many thousands of them, and the console runs the lines w
 without letting the server do anything else in between: hundreds of them in a row held the server for minutes, and
 every client's connection timed out. By IDs and in one go, the server is held for a moment.
 
-Everything else is plain MultiServer: the arguments are passed through unchanged.
+Everything else is plain MultiServer: the arguments are passed through unchanged. It runs as a script (`python
+serve.py <arguments>`) or forked from a zygote that imported it once (zygote.py, which calls main()).
 """
 import asyncio
 import contextvars
@@ -69,6 +70,14 @@ def flag(name: str) -> bool:
 
 POINT_HINTS = flag("AP_POINT_HINTS")
 AUTO_HINTS = flag("AP_AUTO_HINTS")
+
+
+def read_switches() -> None:
+    """The hint switches from the environment again: a game server forked from a zygote (zygote.py) gets its own
+    environment after this module was imported."""
+    global POINT_HINTS, AUTO_HINTS
+    POINT_HINTS = flag("AP_POINT_HINTS")
+    AUTO_HINTS = flag("AP_AUTO_HINTS")
 
 # This start's room password (main() reads it)
 ROOM_PASSWORD = ""
@@ -444,7 +453,10 @@ def install() -> None:
 
 
 def main() -> None:
+    """MultiServer with the arguments in sys.argv: run as a script, or in a fork of zygote.py (which sets sys.argv,
+    the environment and the standard streams first)."""
     global ROOM_PASSWORD
+    read_switches()
     # Read before MultiServer's console reads the rest of standard input (the same stream: what follows stays for it).
     # Depends on (Archipelago 0.6.8): MultiServer's console reading sys.stdin
     ROOM_PASSWORD = room_password(sys.stdin)

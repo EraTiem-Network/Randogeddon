@@ -19,19 +19,125 @@ phases (1 to 24) are in [DONE.md](DONE.md).
       files: printable ASCII, no spaces, quotes or backslashes. Some games only offer an in-game text field without
       copy and paste.
 
-## Phase 26: What Phase 24 Left (planned)
+## Phase 26: Rewrite the Server (planned)
+
+*The user, 2026-12-18: "Phase 27: Rewrite Server -> Simmilar or better performance than Kotlin Native" (the phase
+that was 27 is 28 now), then "it makes more sense to switch 26 and 27, because of build times and resources needed to
+build the app": first, before what Phase 24 left (Phase 27 now). Done points move to [DONE.md](DONE.md).*
+
+- [ ] **The server rewritten**, with similar or better performance than today's Kotlin native images (GraalVM): to
+  plan with the user first: which parts (the tracker, the gateway, both), in what language and framework, how the
+  performance is measured against today's (`scripts/measure.sh`, `.docs/MEASUREMENTS.md`: memory, CPU, answer
+  times, start), and what becomes of `shared/`'s Kotlin, which the web app takes through `shared-js`. Phase 25's
+  decision "the tracker and the gateway stay Kotlin, as GraalVM native images" (the user's point 2 of 2026-12-15:
+  "If these native images build way easier we keep them for now") held until this phase
+
+  - [ ] **The gateway first** (the user's choice of 2026-12-18, "Gateway first"): the new gateway runs beside the
+    Kotlin one with the same API and database and replaces it only after measuring at least as well; then the
+    tracker. Before it, 0.25.11 measured again (`MEASUREMENTS.md`'s numbers are from 0.18.4)
+  - [ ] The language and its tools, narrowed to Go, Elixir and Python (the user, 2026-12-18: "let's reduce it to Go,
+    Elixir and Python"; C# with Native AOT, TypeScript, Rust, Zig and C++ dropped), then decided after their pros
+    and cons (the user: "So this drops it down to python for archipelago and a wrapper for is to use it directly"):
+    - the gateway in Python, a wrapper that uses Archipelago's own code directly; the sessions' servers rather in
+      one process than one each, if one session's crash can be kept from the others (the user: "2 would be nice,
+      but can we catch crashes of sessions, so not everything crashes?")
+      Decided on 2026-12-18 (the user: "The Python os.fork sounds very good idea"): the gateway loads Archipelago
+      and its worlds once and forks a process per session (`os.fork`, `gc.freeze()` first), so the worlds are
+      shared in memory and a crash, a freeze or running out of memory stays in its session; the saving against
+      today's ~330 MB per session to be measured
+      The gateway's plan (2026-12-19, after a survey of the Kotlin gateway): a coordinator (asyncio, today's gateway
+      user, holding the secrets, the database, the relay on 38281 and the internal API on 8001, and everything shared
+      between sessions) and a zygote per Archipelago release (started fresh as `archipelago` without secrets,
+      Archipelago and its worlds imported once, the forks made from it). Decided by the user: the tools "aiohttp set"
+      (aiohttp, asyncpg, pydantic, uv with hashed locks, pytest, mypy --strict, an environment of its own apart from
+      Archipelago's); "Beside, in steps": built in `gateway-py/` over several versions, each part with its tests
+      (foundation; files and processes; game servers; the relay; generation and seeds; apworlds, icons and packs;
+      logic; PopTracker; Minecraft), live keeping the Kotlin gateway until a last version switches the image after
+      measuring and a test on live. What the zygotes fork (the user, after what a zygote is was explained: "game
+      servers and logic, because all sessions run the logic, when live"): the game servers (one zygote per release)
+      and the logic processes (a second zygote per release, with the generation's `PYTHONHASHSEED=0`); generation,
+      spoiler runs and the helper scripts start as today
+      **Changed on 2026-12-19** (the user, asked why the gateway was being rewritten in Python: "Python wrapper, rest
+      Elixir", "the wrapper was in my thinking ... meant for accessing internal functions in archipelago ... Only
+      when and if needed, but we can have a prepared wrapper if not already needed"): the gateway's main part (the
+      coordinator: the relay on 38281, the internal API, the database, supervising the zygotes and processes,
+      generation, packs, PopTracker, Minecraft) in **Elixir**, like the tracker; Python only where Archipelago's own
+      code is needed: the zygotes (game servers, logic) and the existing scripts (`serve.py`, `logic_run.py`,
+      generation, `list_games.py`, `pack_sprites.py`), a new entry point only when the gateway needs more of
+      Archipelago's internals. The Python foundation (PR #85, closed unmerged; branch
+      `phase/twentysix-0.26.2-python` kept for reference) is dropped but for its contract samples; 0.26.2 starts
+      again as the Elixir gateway's foundation (the user: "yes, close it and start the Elixir foundation"). The
+      steps stay: foundation (0.26.2); files and processes; game servers with the zygotes; the relay; generation
+      and seeds; apworlds, icons and packs; logic; PopTracker; Minecraft; the switch
+      **The shared folders (0.26.3)**: Erlang's file API can't open a file without following a symbolic link (no
+      `openat`, no `O_NOFOLLOW`), which the Kotlin gateway's `SharedFolder` does in the folders Archipelago's user
+      writes into. Asked how (acting as that user, a small C helper, check-then-open, a NIF), the user chose "Small C
+      helper" (2026-12-19): a C program run as a Port, with the same system calls as today
+      **Before the switch (found in 0.26.4)**: a zygote's game servers outlive a zygote that ends (on purpose: one
+      crash doesn't end every session), so an orphan's parent becomes PID 1; the Elixir gateway's image needs an init
+      that reaps them (tini, or the gateway as a subreaper), or they stay as zombies. And the image copies
+      `archipelago/zygote.py` beside `serve.py`
+      **The relay's frame limit (0.26.5)**: Bandit bounds a client's unpacked compressed message only by its wire
+      limit times its inflate ratio. Asked (64 KiB × 16, 256 KiB × 4, 1 MiB × 25, no compression), the user chose
+      "1 MiB × 25 (Bandit default)" (2026-12-20): Kotlin's 1 MiB for every client message on the wire, compression
+      kept; a compressed message may unpack to about 25 MiB before the 1 MiB check closes it (1009)
+      **The switch (0.26.11)**: asked how the image changes (two steps with both images side by side, the switch at
+      once, or one image carrying both), the user chose the switch at once (2026-12-20: "2 and compare to a previous
+      image with kotlin, because we did not change anything there for multiple versions now"): 0.26.11 wires the
+      Elixir gateway (`Sessions.kt`, `SessionEvents.kt`, the start in `Application.kt`) and the gateway image becomes
+      the Elixir one; measured against the Kotlin gateway image of 0.26.10 (its Kotlin unchanged since 0.26.1); live
+      only on the user's word, rollback by switching back to 0.26.10
+      The gateway's base (0.26.11): the Elixir release is built on `elixir:slim` (Debian 13, glibc 2.41), the gateway
+      ran on `python:3.12-slim-bookworm` (Debian 12, glibc 2.36); asked (the gateway on Debian 13, Erlang built on
+      Debian 12, a release without its runtime), the user chose "Gateway on Debian 13" (2026-12-20): the archipelago
+      and gateway stages on `python:3.12-slim`, a moving tag
+      The comparison (the user, 2026-12-20: "compare the 2 builds locally one by one and present/save results"): the
+      Kotlin gateway of 0.26.10 and the Elixir gateway of 0.26.11 measured locally one after the other (never both at
+      once), with `scripts/measure.sh` as for the baseline of 0.26.1: build time, the gateway's memory idle and with
+      sessions, the API's answers, start time; the results shown to the user and saved in `.docs/MEASUREMENTS.md`
+      **The image's size (next version, 0.26.12)**: the Elixir gateway image is 1024 MB, 0.26.10's 781 MB; the gateway
+      itself got smaller (81 MB, the native one 97 MB), but on Debian 13 `libsdl2-2.0-0` (sdl2-compat over SDL3)
+      depends on `libgbm1`, which brings Mesa's drivers (`libllvm19` 127 MB, `mesa-libgallium` 42 MB, `libz3-4` 27
+      MB): the PopTracker's SDL layer is 232 MB (Debian 12: 25 MB), though it runs with `SDL_VIDEODRIVER=dummy`. The
+      user, 2026-12-21: "yes, add the libgbm1 placeholder as TODO for next version": an empty placeholder package
+      for `libgbm1` in the gateway image so Mesa and LLVM aren't installed (about 200 MB less); checked by the build's
+      `poptracker --version` and a PopTracker run against a real pack in the image
+      Started on 2026-12-21 (the user: "start 0.26.12"). An empty placeholder isn't enough: Debian 13's SDL2
+      (2.32, not sdl2-compat) links `libgbm.so.1` itself, so PopTracker doesn't start without it. Instead Debian's
+      own `libgbm1` is taken apart and built again in the image without its backend (`gbm/dri_gbm.so`, which only a
+      screen would load) and without its dependency on `mesa-libgallium` (version `+randogeddon1`); `libgbm.so.1`
+      itself only needs libdrm, expat and libc. The build checks that no Mesa, LLVM or z3 package came in
+    - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
+      elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
+      "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the
+      shootout before the gateway (the user's choice, "Shootout first")
+      Decided on 2026-12-18 after the written comparison (the user: "Let's go Elixir"): **the tracker in
+      Elixir** (Phoenix without LiveView, Ecto, a process per session, PubSub for the streams, supervisors). What
+      it gives up and needs: static types (more tests and review), a C compiler in the image for Argon2, a remote
+      shell into live that stays look-only
+  - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
+    :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
+    `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on
+    (`elixir:slim`); the other lines (GraalVM, Go, Node, Debian, Python, Temurin) and `scripts/base-images.sh`, which
+    keeps their digests, in a version of their own
+  - [ ] **The minecraft image named for what it is** (the user, 2026-12-20, after asking what it is: "adjust the name
+    for minecraft-dig-<mc-version>-archipelago"): `minecraft-dig-1.19.4-archipelago` in the registry
+    (`randogeddon-minecraft-dig-1.19.4-archipelago` built locally), in 0.26.6; the compose service stays `minecraft`.
+    `scripts/deploy.sh` takes each version's name from its compose file, so a switch or rollback to a version
+    before 0.26.6 still finds its image as `minecraft`; a new Minecraft version is a new name
+  - [ ] What becomes of `shared/`: decided later (the user, 2026-12-18). The new web app still takes its texts, API
+    models and layouts from it through `shared-js` (#lib/shared.ts), also once `webApp/` is gone
+## Phase 27: What Phase 24 Left (planned)
 
 *The user, 2026-12-15: the open points of Phase 25 moved here, unchanged ("Let's move all points for 25 open to
 26"). They were gathered in Phase 25 from what Phase 24 left (the user, 2026-12-14: "let's close Phase 24 and start
-with Phase 25"). Done points move to [DONE.md](DONE.md).*
+with Phase 25"). Phase 27 since 2026-12-18 (the user swapped it with the server's rewrite, now Phase 26). Done points
+move to [DONE.md](DONE.md).*
 
 *Phase 25 (the new web app) closed on 2026-12-18 with 0.25.11 (the user's choice of 2026-12-17, "0.25.11 fix, then
-close"); its two open points are the first two here.*
+close"); of its two open points the releases through Jenkins is the first here, the old app's deletion went on to
+Phase 26 (the user, 2026-12-18).*
 
-- [ ] `webApp/` and `:shared`'s `wasmJs` target deleted, once the new app has run on live for a while (moved from
-  Phase 25 on 2026-12-17; live has run the new app at `/` since 0.25.10, 2026-12-17): with them the Wasm and Compose
-  entries in `gradle/libs.versions.toml`, the root `build.gradle.kts`'s Compose plugins, `kotlin-js-store/wasm/`
-  and the Wasm entries in `gradle/verification-metadata.xml`
 - [ ] Releases through Jenkins, not Forgejo Actions (the user's point 3 of 2026-12-15, moved from Phase 25 on
   2026-12-17): to plan
 - [ ] orjson's ignore entries in `osv-scanner.toml` (0.25.1) end on 2027-01-31: by then look whether orjson has
@@ -408,10 +514,43 @@ close"); its two open points are the first two here.*
 - [ ] **A session dropdown on the dashboard** (the user, 2026-12-17: "Admins/Users should have a dropdown on
   dashboard if there is more than one session THEY can at least see"): an Administrator or a user who may see more
   than one session (watching counts) picks the dashboard's session from a dropdown; with only one, nothing changes
+- [ ] **A date line in the live feed** (the user, 2026-12-19: "Live feed seperator line for date"): where the date
+  changes between two events, the feed shows a separator line with the new day's date
+- [ ] **A page of the games' links and a wiki per APWorld** (the user, 2026-12-20: "After the Admin-Panel rework: A
+  page to save links to games like APWorld (if present) to Pagelink. This should also include a small wiki per
+  APWorld for generating games + and general instructions for this apworld version (starting with only one version,
+  because this needs rework on the server, see point after this)"): after the Management Panel's rework (*Tabs in
+  the Management Panel* above), a page that keeps each game's links (its APWorld, if there is one, and its page),
+  and a small wiki per APWorld: how to generate with it (its YAML's options) and general instructions for that
+  APWorld's version. At first one version per APWorld; several only with the multi-version support below
+- [ ] **Several versions at once** (the user, 2026-12-20: "MultiVersion Support: Archipelago it-self; APWorlds (one
+  version per session otherwise they clash)"):
+  - Archipelago itself: more than one release installed and chosen per session (the gateway already lists its
+    releases and runs a session on the one it was generated with: to look at what's missing, after Phase 26's
+    gateway)
+  - APWorlds: several versions of an APWorld kept, one version per session (two versions in one session clash)
+- [ ] **Last activity as time ago** (the user, 2026-12-20: "slot: last check <time ago> + last connection <time ago>;
+  player: last connection <time ago>"): a slot shows when its last check was made and when it was last connected,
+  each as a time ago (e.g. "5 min ago"); a player shows when they last connected, as a time ago
+- [ ] **"Complete" only with the goal** (the user, 2026-12-20: "games are showing completed even tho they did not
+  send their finish yet. just all checks are done"; "add that as TODO for PH27"): a slot with every check done but
+  no goal sent shows as complete. Looked at that day: the tracker's `statusOf` (`SessionState.kt`) puts `COMPLETE`
+  (every location checked, `Player.complete`) before `GOAL`, and `PlayerStatus.done` counts it as done, so the
+  dashboard's goals count (`goals`, `Overview.kt`) and "finishable" (`Sessions.kt`) take it as finished; the
+  session's own end (`isDone`) already waits for the goal or a release. To decide: what such a slot shows instead
+  (still online or idle with "all checks done", or a status of its own) and whether it counts as done anywhere
+- [ ] **Minecraft Dig shown as released without a release** (the user, 2026-12-20: "also minecraft dig shows released
+  even tho it was not released"). Looked at that day: a slot is `RELEASED` when the tracker saw a `Release` print for
+  it (`SessionState.kt`, the `"Release"` case, or a release in the kept feed) unless it came within 5 s after its
+  goal (the automatic release, `AUTO_RELEASE_MS`); so either MultiServer printed a release for that slot (its
+  client, the hosted server or something of ours asking for one), or its goal wasn't seen and the automatic release
+  at the goal counted as a release of its own. To find: the session's feed and the game server's log around that
+  release (who released, whether a goal came)
 
-## Phase 27: Adjustments for New Sessions (planned)
+## Phase 28: Adjustments for New Sessions (planned)
 
-*The user, 2026-12-17: "TODO: Phase 27 - adjustments for new sessions". Done points move to [DONE.md](DONE.md).*
+*The user, 2026-12-17: "TODO: Phase 27 - adjustments for new sessions"; Phase 28 since 2026-12-18 (the user: "Phase
+27 -> 28"). Done points move to [DONE.md](DONE.md).*
 
 - [ ] **A player's own hints** (the user, 2026-12-17: "Additional Hint system: Player can hint by themselves up
   to 2 items they need --> only the slot never the location (this can do only supporter and up)"): a player asks

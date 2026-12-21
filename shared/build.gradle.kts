@@ -1,5 +1,3 @@
-import org.jetbrains.kotlin.gradle.ExperimentalWasmDsl
-
 plugins {
   alias(libs.plugins.kotlin.multiplatform)
   alias(libs.plugins.kotlin.serialization)
@@ -40,11 +38,6 @@ kotlin {
   jvmToolchain(25)
 
   jvm()
-  @OptIn(ExperimentalWasmDsl::class)
-  wasmJs {
-    // Its tests would need a browser; the code they test is the common code, which the JVM and Node run already
-    browser { testTask { enabled = false } }
-  }
   js(IR) {
     // The tests in Node (no browser needed); the browser is where the library runs
     browser { testTask { enabled = false } }
@@ -64,4 +57,11 @@ kotlin {
       implementation(kotlin("test"))
     }
   }
+}
+
+// GatewayContractTest reads the JSON samples the Elixir gateway's tests read too (contract/gateway/): a changed sample
+// runs it again
+tasks.named<Test>("jvmTest") {
+  inputs.dir(rootProject.layout.projectDirectory.dir("contract/gateway"))
+    .withPropertyName("gatewayContract").withPathSensitivity(PathSensitivity.RELATIVE)
 }
