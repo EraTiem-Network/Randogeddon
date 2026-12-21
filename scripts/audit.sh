@@ -9,7 +9,7 @@
 #   - the three images and the database image docker-compose.yml names, each as a whole: its operating system packages
 #     and what else osv-scanner recognizes in it (Forge's and Minecraft's libraries, the Go runtimes, …). Reported only:
 #     one summary line per image here, the whole of each in a folder named at the end. Their findings are the base
-#     images' (scripts/base-images.sh shows when newer ones exist) and never change the exit.
+#     images' (a moving tag: the next build takes the newer one) and never change the exit.
 # Which images:
 #   ./scripts/audit.sh                                            the local build's (the names docker compose build gives)
 #   ./scripts/audit.sh --images <tracker> <gateway> <minecraft>   exactly these (scripts/deploy.sh: the ones just built)
@@ -20,7 +20,7 @@
 # and expiry), which every osv-scanner run here reads when the file is there.
 set -euo pipefail
 cd "$(dirname "$0")/.."
-SCANNER=ghcr.io/google/osv-scanner:v2.7.1@sha256:a70ffffc2bfd33482953e5d6b64c6fcdb30239717a07b0f0d3ab2859ce3e4cde
+SCANNER=ghcr.io/google/osv-scanner:latest
 # A release tag of golang.org/x/vuln (v1.x.y); go run checks its module against Go's checksum database
 GOVULNCHECK_VERSION=v1.10.0
 
@@ -205,7 +205,7 @@ done
 echo
 echo "The images' scans in full: $reports"
 if [[ ${#images_found[@]} -gt 0 ]]; then
-  echo "Found in the images (the base images' packages; not counted: scripts/base-images.sh shows when newer ones exist): ${images_found[*]}"
+  echo "Found in the images (the base images' packages; not counted: the next build takes newer ones): ${images_found[*]}"
 fi
 if [[ ${#found_in[@]} -gt 0 ]]; then
   echo "Found in the project's own dependencies: $(IFS=';'; echo "${found_in[*]}" | sed 's/;/; /g')"
