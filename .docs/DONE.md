@@ -4120,3 +4120,25 @@ migrations ("Ecto migrations"; TODO.md's Phase 26).
   request limits and guards of `Installs.kt`, the streams, the stores, the routes, the CLI, mail
 - [ ] Deviations to keep in mind: the Elixir tracker waits up to 120 s for the database's login (Kotlin's doesn't);
   Bandit gzips bodies from 300 bytes on (Ktor all); a 500 has a JSON body; HEAD on the web app's paths is a 404
+
+### 0.26.15 (built on 2026-12-21)
+The user, 2026-12-21: "start 0.26.15"; asked which libraries, "Req + eqrcode" (TODO.md); the step's first half (the
+routes in 0.26.16).
+- [x] Core: the accounts' stores (`users.ex`, `two_factor.ex`, `invitations.ex`, `email_changes.ex`,
+  `login_sessions.ex`, `login_links.ex`, `password_resets.ex`, `account_rows.ex`) with their database tests
+- [x] Tracker: the services of `account/` (`accounts/`: about 40 modules), every Kotlin test of them ported
+  (AccountCleanup, AccountRules, AddressHints, KeptOut, Limits, Mail with a fake SMTP server, Oidc, Passwords,
+  SingleSignOn, TimeFor, Totp, UnwantedWords); the word list in the tracker's `priv/`
+- [x] Written by an agent; my fixes: a private function clashing with a public one (`Users.to_account`), the pins in
+  bitstring sizes, a dead `||`; then the agent fixed Credo's 23 and Dialyzer's 9 findings from my run (the
+  exceptions now end in `Error`); `make` in the Dockerfile's Elixir stages (argon2_elixir builds with elixir_make)
+- [x] Password hashes both ways, tested: one with Kotlin's parameters (m=19456, written by argon2-cffi) verifies in
+  Elixir, one the Elixir tracker wrote (m=16384, t=3) in Kotlin's `PasswordsTest`
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 87, tracker 109, gateway 416 with 2 skipped); the three
+  images from a clean clone of v0.26.14; the demo
+- [ ] Not ported yet (they need the live state): `SlotPasswords`, `RoomFiles`, `WriteLocks`, `LoginService`'s
+  `maySee`/`roleIn`; the problems' texts and the views' JSON come with 0.26.16's routes; nothing of it is started
+  (the account cleanup waits for the live sessions)
+- [ ] Deviations: new hashes m=16384, t=3 (Kotlin m=19456, t=2); time zones read from the system's tzdata by a reader
+  of the tracker's own (`TimeZones`, tzdata is in both base images); the QR code by eqrcode (level M; its modules
+  may differ from nayuki's, both scan the same)
