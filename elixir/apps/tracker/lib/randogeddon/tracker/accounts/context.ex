@@ -8,6 +8,7 @@ defmodule Randogeddon.Tracker.Accounts.Context do
   - `sessions_of`: the sessions each account is in, by its ID (`AccountService.sessionsOf`)
   - `renew_only_theirs`: the slots only this account plays get new passwords (`SlotRenewal`)
   - `running_created`, `running_created_by`: the running sessions each account created (`SessionSetupStore`)
+  - `managed_by`: the sessions an account is a Session-Manager of, by their IDs (`/api/me`'s `manages`)
   """
 
   alias Randogeddon.Tracker.Accounts.BridgeKeys
@@ -37,7 +38,8 @@ defmodule Randogeddon.Tracker.Accounts.Context do
     sessions_of: &__MODULE__.no_sessions/0,
     renew_only_theirs: &__MODULE__.no_renewal/1,
     running_created: &__MODULE__.none_created/0,
-    running_created_by: &__MODULE__.none_created_by/1
+    running_created_by: &__MODULE__.none_created_by/1,
+    managed_by: &__MODULE__.none_managed/1
   ]
 
   @type t :: %__MODULE__{
@@ -55,7 +57,8 @@ defmodule Randogeddon.Tracker.Accounts.Context do
           sessions_of: (-> %{optional(String.t()) => [String.t()]}),
           renew_only_theirs: (String.t() -> any()),
           running_created: (-> %{optional(String.t()) => non_neg_integer()}),
-          running_created_by: (String.t() -> non_neg_integer())
+          running_created_by: (String.t() -> non_neg_integer()),
+          managed_by: (String.t() -> [String.t()])
         }
 
   @doc """
@@ -90,4 +93,8 @@ defmodule Randogeddon.Tracker.Accounts.Context do
   @doc false
   @spec none_created_by(String.t()) :: 0
   def none_created_by(_account), do: 0
+
+  @doc false
+  @spec none_managed(String.t()) :: []
+  def none_managed(_account), do: []
 end

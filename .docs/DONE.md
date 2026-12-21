@@ -4142,3 +4142,27 @@ routes in 0.26.16).
 - [ ] Deviations: new hashes m=16384, t=3 (Kotlin m=19456, t=2); time zones read from the system's tzdata by a reader
   of the tracker's own (`TimeZones`, tzdata is in both base images); the QR code by eqrcode (level M; its modules
   may differ from nayuki's, both scan the same)
+
+### 0.26.16 (built on 2026-12-21)
+The user, 2026-12-21: "start 0.26.16" (the second half of accounts and login).
+- [x] Routes (`web/`): login, account, administrators' account routes, password resets, `/api/me` and `/bridge/me`,
+  the bridge keys and the bridge's downloads; guards as plugs (`site.ex`, `login_check.ex`, `login_guards.ex`,
+  `cross_site.ex`, `request_limits.ex`, `client_addresses.ex`, `rate_limits.ex`), `refusals.ex`, `problem_texts.ex`
+  (checked against `ProblemTexts.kt`), `cookies.ex` (Ktor's cookie format), the JSON as `ApiJson` writes and reads;
+  `ExpiredLogins` (expired logins and resets at the start and every 6 hours)
+- [x] Contract samples in `contract/tracker/` (18) with `contract_test.exs` and `TrackerContractTest.kt`
+- [x] Tests: the ports of CrossSite, Hardening, RequireLogin, LoginProblem, LoginReturn, Refusals, Bridge, the rate
+  limits; route tests through the real endpoint (password and two-factor login, logout, the account and a setting,
+  an invitation's sign-up, a password reset, a bridge key, a refused cross-site change, a rate-limited login)
+- [x] Written by an agent; it compiled at once; my fixes: the route tests' requests without a content type, Credo's
+  aliases and a sigil, a Dialyzer range (`Refusals.language/1` as a `with`),
+  an unused default in a test (a warning the image's test stage stops on)
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 87, tracker 160, gateway 416 with 2 skipped); the three
+  images from a clean clone of v0.26.15 (Kotlin's tests with `TrackerContractTest`); the demo
+- [ ] Not ported yet: `/bridge/info`, `/bridge/sessions` and a session's connection for the bridge (they need the live
+  sessions), the forwarded scheme and host (nothing reads them yet); session roles give nothing until the sessions'
+  step (only Administrators pass a session's guard); the account cleanup not started
+- [ ] Deviations: JSON keys in another order (compared by key); every route goes through the error mapping
+  (`apiCall`), some in Kotlin don't; request bodies read whatever their content type; Ktor's `$x-enc` in the
+  session cookie's header and the rate limits' headers as read from Ktor, to be compared with the Kotlin tracker's
+  answers at the switch

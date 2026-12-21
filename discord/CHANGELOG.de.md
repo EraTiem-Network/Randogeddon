@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.16
+**Hinter den Kulissen**
+- Der neue Tracker kann euch jetzt anmelden und euer Konto zeigen, wie der bisherige. Er ist noch nicht im Einsatz, für euch ändert sich also nichts.
+
 ## 0.26.15
 **Hinter den Kulissen**
 - Der neue Tracker kann jetzt mit Konten umgehen (Anmeldung, Zwei-Faktor-Anmeldung, Passwort zurücksetzen, Single Sign-on). Er ist noch nicht im Einsatz, für euch ändert sich also nichts.

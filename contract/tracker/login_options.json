@@ -1,0 +1,4 @@
+{
+  "singleSignOn": "Authentik",
+  "passwordReset": true
+}

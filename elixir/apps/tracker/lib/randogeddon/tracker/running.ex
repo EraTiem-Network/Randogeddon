@@ -2,22 +2,40 @@ defmodule Randogeddon.Tracker.Running do
   @moduledoc """
   Everything the tracker runs once its database answers and its schema is migrated (Installs.kt after the database,
   then Routings.kt and the server's start), under one supervisor (rest for one: a part that fails is started again
-  with everything after it), in Kotlin's order. So far only its last part:
+  with everything after it), in Kotlin's order:
 
-    * the HTTP endpoint (`Randogeddon.Tracker.Endpoint`, Bandit at `PORT`): the health route and the web app's files,
-      every answer with the security headers.
+    * the accounts' memory (`Randogeddon.Tracker.Accounts.Context`'s processes): the wrong login attempts, the mails
+      per user, the pending two-factor logins, the password resets' counts, the bridge keys' last use, the provider
+      logins under way, and the provider's client (only with single sign-on);
+    * the rate limits per client address (`Randogeddon.Tracker.Web.RateLimits`);
+    * the expired logins' and password reset links' clean-up every 6 hours
+      (`Randogeddon.Tracker.Accounts.ExpiredLogins`);
+    * the HTTP endpoint (`Randogeddon.Tracker.Endpoint`, Bandit at `PORT`): the health route, the login, the accounts,
+      the bridge's keys and downloads, the web app's files.
 
-  Kotlin's parts before it, which come with the later steps (each before the endpoint, in this order): the stores;
-  the live sessions followed (LiveSessions.watch, the live state, with the PubSub of their streams); the slot
-  passwords watched, the logins' and the password resets' clean-ups, the accounts' clean-up (accounts and login); the
-  sessions' lifecycle and the past sessions' clean-up (admin and sessions); at a stop the live sessions closed before
-  the pool.
+  Kotlin's parts before the endpoint which come with the later steps (each in this order): the stores; the live
+  sessions followed (LiveSessions.watch, the live state, with the PubSub of their streams); the slot passwords
+  watched; the accounts' clean-up (`AccountCleanup`: it refreshes the live sessions first, so it starts with them);
+  the sessions' lifecycle and the past sessions' clean-up (admin and sessions); at a stop the live sessions closed
+  before the pool.
   """
 
   use Supervisor
 
+  alias Randogeddon.Tracker.Accounts.BridgeKeys
+  alias Randogeddon.Tracker.Accounts.Context
+  alias Randogeddon.Tracker.Accounts.ExpiredLogins
+  alias Randogeddon.Tracker.Accounts.LoginAttempts
+  alias Randogeddon.Tracker.Accounts.LoginService
+  alias Randogeddon.Tracker.Accounts.MailLimits
+  alias Randogeddon.Tracker.Accounts.OidcClient
+  alias Randogeddon.Tracker.Accounts.PasswordResets
+  alias Randogeddon.Tracker.Accounts.PendingLogins
+  alias Randogeddon.Tracker.Accounts.SingleSignOn
   alias Randogeddon.Tracker.Config
   alias Randogeddon.Tracker.Endpoint
+  alias Randogeddon.Tracker.Web.RateLimits
+  alias Randogeddon.Tracker.Web.Site
 
   @doc "Everything, for `config`."
   @spec start_link(Config.t()) :: Supervisor.on_start()
@@ -26,20 +44,22 @@ defmodule Randogeddon.Tracker.Running do
   @doc """
   The endpoint's configuration at the start, for `config`: Bandit at `PORT` on every address (as Ktor's Netty), its
   answers gzipped where a client takes it (Installs.kt's Compression: gzip only), the server started; the web app's
-  folder and whether the login cookie is secure (HTTPS only), for its plugs.
+  folder and whether the login cookie is secure (HTTPS only), for its plugs; the site (`Randogeddon.Tracker.Web.Site`)
+  with `context`, the accounts' (`nil`: none, the routes that need it aren't asked; a test).
   """
-  @spec endpoint_options(Config.t()) :: keyword()
-  def endpoint_options(%Config{} = config) do
+  @spec endpoint_options(Config.t(), Context.t() | nil) :: keyword()
+  def endpoint_options(%Config{} = config, context \\ nil) do
     [
       http: [port: config.port, http_options: [response_encodings: ["gzip"]]],
       server: true,
       web_dir: config.web_dir,
-      cookie_secure: config.cookie_secure
+      cookie_secure: config.cookie_secure,
+      site: Site.new(config, context)
     ]
   end
 
   @doc """
-  Puts `options` (`endpoint_options/1`, or a test's) into the endpoint's configuration, over what config/config.exs
+  Puts `options` (`endpoint_options/2`, or a test's) into the endpoint's configuration, over what config/config.exs
   says (its adapter, its error pages): Phoenix reads it when the endpoint starts.
   """
   @spec configure_endpoint(keyword()) :: :ok
@@ -48,10 +68,24 @@ defmodule Randogeddon.Tracker.Running do
     Application.put_env(:tracker, Endpoint, Keyword.merge(base, options))
   end
 
+  @doc "The accounts' processes for `config`, in their order (the provider's client only with single sign-on)."
+  @spec accounts_children(Config.t()) :: [Supervisor.child_spec() | module() | {module(), keyword()}]
+  def accounts_children(%Config{} = config) do
+    oidc =
+      if config.oidc,
+        do: [{OidcClient, config: config.oidc, redirect_uri: SingleSignOn.callback_url(config)}],
+        else: []
+
+    [LoginAttempts, MailLimits, PendingLogins, PasswordResets, BridgeKeys, SingleSignOn] ++ oidc
+  end
+
   @impl Supervisor
   @spec init(Config.t()) :: {:ok, {Supervisor.sup_flags(), [Supervisor.child_spec()]}}
   def init(config) do
-    :ok = configure_endpoint(endpoint_options(config))
-    Supervisor.init([Endpoint], strategy: :rest_for_one, max_restarts: 3, max_seconds: 10)
+    :ok = LoginService.log_settings(config)
+    context = Context.new(config)
+    :ok = configure_endpoint(endpoint_options(config, context))
+    children = accounts_children(config) ++ [RateLimits, ExpiredLogins, Endpoint]
+    Supervisor.init(children, strategy: :rest_for_one, max_restarts: 3, max_seconds: 10)
   end
 end

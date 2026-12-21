@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.AccountCleanup do
   @moduledoc """
   The automatic deletion of accounts (AccountCleanup.kt): when an account is due (`deletes_at/2`), what to do with it
-  now (`cleanup_step/2`), and a process that warns and deletes the accounts whose time has come every 6 hours (with the
-  expired logins and password reset links: Kotlin's `cleanUp` loops of `LoginService` and `PasswordResets`).
+  now (`cleanup_step/2`), and a process that warns and deletes the accounts whose time has come every 6 hours (the
+  expired logins and password reset links go by `ExpiredLogins`, started with the tracker).
 
   The process is not started by the tracker in this step: it refreshes the live sessions first (`Context`'s
   `refresh_sessions`), which come with a later step; `run_once/2` is what it does.
@@ -18,7 +18,6 @@ defmodule Randogeddon.Tracker.Accounts.AccountCleanup do
   alias Randogeddon.Tracker.Accounts.Context
   alias Randogeddon.Tracker.Accounts.LoginService
   alias Randogeddon.Tracker.Accounts.Mails
-  alias Randogeddon.Tracker.Accounts.PasswordResets
   alias Randogeddon.Tracker.Accounts.Preferences
   alias Randogeddon.Tracker.Accounts.TimeZones
 
@@ -153,8 +152,7 @@ defmodule Randogeddon.Tracker.Accounts.AccountCleanup do
   end
 
   @doc """
-  Starts the schedule: every 6 hours (the first time at once) the expired logins and password reset links go, and
-  `run_once/2`. Options: `context:` (required), `name:`.
+  Starts the schedule: every 6 hours (the first time at once) `run_once/2`. Options: `context:` (required), `name:`.
   """
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(options) do
@@ -169,8 +167,6 @@ defmodule Randogeddon.Tracker.Accounts.AccountCleanup do
 
   @impl GenServer
   def handle_info(:run, context) do
-    _ = attempt("remove the expired logins", &LoginService.clean_up/0)
-    _ = attempt("remove the password reset links that ran out", &PasswordResets.clean_up/0)
     _ = attempt("clean up the accounts", fn -> run_once(context) end)
     _ = Process.send_after(self(), :run, @every_ms)
     {:noreply, context}
