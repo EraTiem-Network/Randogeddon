@@ -4058,3 +4058,18 @@ Kotlin gateway image of 0.26.10, and the gateway on Debian 13.
 - [ ] The gateway image is 243 MB larger than 0.26.10's (Debian 13's base); to look into
 - [ ] Not done: contract samples for `SessionServers`, `SlotFiles` and `CommandRequest`
 - [ ] Live only on the user's word; a rollback is a switch back to 0.26.10
+
+### 0.26.12 (built on 2026-12-21)
+The user, 2026-12-21: "start 0.26.12" (the gateway image's size, the TODO of 0.26.11: "yes, add the libgbm1
+placeholder as TODO for next version").
+- [x] The gateway image installs Debian's `libgbm1` built again without its backend (`gbm/dri_gbm.so`) and without its
+  dependency on `mesa-libgallium` (`+randogeddon1`), instead of an empty placeholder: Debian 13's SDL2 (2.32) links
+  `libgbm.so.1` itself, so PopTracker didn't start without the file (tried first). The build checks that no Mesa,
+  LLVM or z3 package came in; PopTracker's `--version` after it as before
+- [x] The gateway image 802 MB (0.26.11: 1024 MB, 0.26.10: 781 MB); `/usr/lib/x86_64-linux-gnu` 70 MB with SDL
+- [x] Checked: the three images built from a clean clone of v0.26.11 (Credo, Dialyzer 0, core 48, gateway 415 with 2
+  skipped); PopTracker 0.36.0 (SDL 2.32.4) in the image with a real pack (the ALttP AP pack v0.5.1 from GitHub, the
+  user: "Download one yourself"), without network: its logic over 148 sections (32 reachable without items, 138 with
+  all); the demo with the Elixir gateway: both sessions generated, the simulated players playing
+- [ ] Still open: the gateway's first three database connections refused with 28P01 at start (seen again in the
+  demo; the later ones connect); contract samples for `SessionServers`, `SlotFiles` and `CommandRequest`

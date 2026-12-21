@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.12
+**Hinter den Kulissen**
+- Das Image des Gateways ist rund 220 MB kleiner: Es enthält keine Grafiktreiber mehr, die die Tracker ohne Bildschirm nie benutzen. Für euch ändert sich nichts.
+
 ## 0.26.11
 **Hinter den Kulissen**
 - Das Gateway (das die Spielserver betreibt und euch mit ihnen verbindet) ist jetzt das neue, von Grund auf neu geschrieben. Alles sollte wie bisher funktionieren; falls nicht, sagt uns Bescheid.

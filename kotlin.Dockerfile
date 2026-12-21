@@ -432,11 +432,22 @@ RUN --mount=type=bind,from=python-tests,source=/tests/passed,target=/tmp/python-
     --mount=type=bind,from=elixir-tests,source=/tests/passed,target=/tmp/elixir-tests-passed \
     python -m compileall -q -j 0 .
 # PopTracker with its source (the stage above) and the SDL libraries it needs; it runs without a screen (SDL's dummy
-# video driver), which its --version here tries
-# hadolint ignore=DL3008
+# video driver), which its --version here tries.
+# Debian 13's SDL2 links libgbm.so.1, and Debian's libgbm1 depends on Mesa's drivers (mesa-libgallium, which brings
+# LLVM and z3: about 200 MB) for its backend (gbm/dri_gbm.so), which only a screen would load. So libgbm1 is Debian's
+# own package taken apart and built again without that backend and that dependency (its version gets +randogeddon1);
+# libgbm.so.1 itself only needs libdrm, expat and libc. The check after it: none of Mesa's packages came in
+# hadolint ignore=DL3003,DL3008
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libsdl2-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 \
- && rm -rf /var/lib/apt/lists/*
+ && (cd /tmp && apt-get download libgbm1 && dpkg-deb -R libgbm1_*.deb libgbm1) \
+ && rm /tmp/libgbm1/usr/lib/x86_64-linux-gnu/gbm/dri_gbm.so \
+ && sed -i '/gbm\/dri_gbm\.so$/d' /tmp/libgbm1/DEBIAN/md5sums \
+ && sed -i -E -e 's/, mesa-libgallium \([^)]*\)//' -e 's/^(Version: .*)$/\1+randogeddon1/' /tmp/libgbm1/DEBIAN/control \
+ && dpkg-deb -b /tmp/libgbm1 /tmp/libgbm1-randogeddon.deb \
+ && apt-get install -y --no-install-recommends /tmp/libgbm1-randogeddon.deb \
+      libsdl2-2.0-0 libsdl2-image-2.0-0 libsdl2-ttf-2.0-0 \
+ && ! dpkg -l | grep -E '^ii +(mesa-|libllvm|libz3)' \
+ && rm -rf /tmp/libgbm1* /var/lib/apt/lists/*
 COPY --from=poptracker /opt/poptracker /opt/poptracker
 RUN SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy /opt/poptracker/poptracker --version
 ENV POPTRACKER=/opt/poptracker/poptracker
