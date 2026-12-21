@@ -17,6 +17,8 @@ defmodule Randogeddon.Tracker.Web.Site do
   alias Randogeddon.Tracker.Accounts.Context
   alias Randogeddon.Tracker.Accounts.LoginService
   alias Randogeddon.Tracker.Config
+  alias Randogeddon.Tracker.Sessions.Directory
+  alias Randogeddon.Tracker.Sessions.GameServerClient
   alias Randogeddon.Tracker.Web.LoginCheck
   alias Randogeddon.Tracker.Web.RateLimits
 
@@ -27,7 +29,9 @@ defmodule Randogeddon.Tracker.Web.Site do
     context: nil,
     bridge_user_of: &__MODULE__.nobody/1,
     end_login: &LoginService.logout_cookie/1,
-    rate_limits: RateLimits
+    rate_limits: RateLimits,
+    sessions: nil,
+    game_server: nil
   ]
 
   @type t :: %__MODULE__{
@@ -36,13 +40,25 @@ defmodule Randogeddon.Tracker.Web.Site do
           context: Context.t() | nil,
           bridge_user_of: (String.t() -> User.t() | nil),
           end_login: (String.t() -> any()),
-          rate_limits: GenServer.server()
+          rate_limits: GenServer.server(),
+          sessions: Directory.t() | nil,
+          game_server: GameServerClient.t() | nil
         }
 
-  @doc "The site of `config` with the accounts' `context` (`nil`: no route that needs it is asked; a test)."
-  @spec new(Config.t(), Context.t() | nil) :: t()
-  def new(%Config{} = config, context \\ nil) do
-    site = %__MODULE__{config: config, logins: LoginCheck.of(config), context: context}
+  @doc """
+  The site of `config` with the accounts' `context` (`nil`: no route that needs it is asked; a test) and the sessions
+  of `sessions` (the database's by default: `Directory.stored/0`); the gateway's client of `config`.
+  """
+  @spec new(Config.t(), Context.t() | nil, Directory.t()) :: t()
+  def new(%Config{} = config, context \\ nil, sessions \\ Directory.stored()) do
+    site = %__MODULE__{
+      config: config,
+      logins: LoginCheck.of(config, sessions),
+      context: context,
+      sessions: sessions,
+      game_server: GameServerClient.of(config)
+    }
+
     if context, do: %{site | bridge_user_of: &BridgeKeys.user_of(context, &1)}, else: site
   end
 
@@ -53,6 +69,15 @@ defmodule Randogeddon.Tracker.Web.Site do
   @doc "The request's site (put there by this plug, or by a test)."
   @spec of(Plug.Conn.t()) :: t()
   def of(%Plug.Conn{private: %{tracker_site: %__MODULE__{} = site}}), do: site
+
+  @doc "The sessions of the request's site (the database's, `Directory.stored/0`, where it names none: a test's)."
+  @spec sessions(Plug.Conn.t()) :: Directory.t()
+  def sessions(conn) do
+    case of(conn).sessions do
+      %Directory{} = directory -> directory
+      nil -> Directory.stored()
+    end
+  end
 
   @doc "The accounts' context of the request's site."
   @spec context(Plug.Conn.t()) :: Context.t()

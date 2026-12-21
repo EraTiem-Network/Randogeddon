@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Web.ViewJson do
   @moduledoc """
-  The answers of the login, account, bridge key and admin user routes as `ApiJson` writes shared's models (Login.kt,
-  Accounts.kt, Users.kt, Bridge.kt, Api.kt): the Kotlin properties' names, a `nil` left out (`explicitNulls = false`),
-  every default written (`encodeDefaults = true`), enums by their names (`2w`, `de`, `code`). Each gives the object as
-  a map for `Randogeddon.Tracker.Web.Answers.json/3`.
+  The answers of the login, account, bridge key, admin user and session people routes as `ApiJson` writes shared's
+  models (Login.kt, Accounts.kt, Users.kt, Bridge.kt, Api.kt, SessionPeople.kt): the Kotlin properties' names, a `nil`
+  left out (`explicitNulls = false`), every default written (`encodeDefaults = true`), enums by their names (`2w`,
+  `de`, `code`). Each gives the object as a map for `Randogeddon.Tracker.Web.Answers.json/3`.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -15,6 +15,10 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
   alias Randogeddon.Tracker.Accounts.Views.InvitationInfo
   alias Randogeddon.Tracker.Accounts.Views.ResetView
   alias Randogeddon.Tracker.Accounts.Views.TotpSetup
+  alias Randogeddon.Tracker.Sessions.Views.SessionPeople
+  alias Randogeddon.Tracker.Sessions.Views.SessionPerson
+  alias Randogeddon.Tracker.Sessions.Views.ShareLinkView
+  alias Randogeddon.Tracker.Sessions.Views.UserRef
 
   @type object :: ApiJson.object()
 
@@ -152,6 +156,43 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
       "fontScope" => fields.font_scope,
       "createsSessions" => fields.creates_sessions,
       "timeZone" => fields.time_zone
+    })
+  end
+
+  @doc "One person of a session (shared `SessionPerson`)."
+  @spec session_person(SessionPerson.t()) :: object()
+  def session_person(%SessionPerson{} = person) do
+    %{
+      "id" => person.id,
+      "name" => person.name,
+      "role" => person.role,
+      "slots" => person.slots,
+      "deleted" => person.deleted
+    }
+  end
+
+  @doc "`GET /api/sessions/{id}/people` and `.../watchers` (shared `SessionPeople`)."
+  @spec session_people(SessionPeople.t()) :: object()
+  def session_people(%SessionPeople{} = people) do
+    ApiJson.compact(%{
+      "people" => Enum.map(people.people, &session_person/1),
+      "you" => people.you,
+      "mayLeave" => people.may_leave
+    })
+  end
+
+  @doc "An account to pick, or the one just invited (shared `UserRef`)."
+  @spec user_ref(UserRef.t()) :: object()
+  def user_ref(%UserRef{} = ref), do: ApiJson.compact(%{"id" => ref.id, "name" => ref.name, "email" => ref.email})
+
+  @doc "`GET/POST /api/sessions/{id}/share` (shared `ShareLinkView`)."
+  @spec share_link_view(ShareLinkView.t()) :: object()
+  def share_link_view(%ShareLinkView{} = view) do
+    ApiJson.compact(%{
+      "on" => view.on,
+      "createdBy" => view.created_by,
+      "createdAt" => view.created_at,
+      "token" => view.token
     })
   end
 end

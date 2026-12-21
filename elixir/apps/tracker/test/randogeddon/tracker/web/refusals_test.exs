@@ -58,7 +58,8 @@ defmodule Randogeddon.Tracker.Web.RefusalsTest do
     assert ProblemTexts.text("de", Refusal.of(:only_roles, roles: "watcher")) == "Das können nur Zuschauer der Session"
     # A value that is missing is empty; a problem of a later step is its code
     assert ProblemTexts.text("en", Refusal.of(:name_taken)) == "The name  is taken"
-    assert ProblemTexts.text("en", Refusal.of(:no_session)) == "NO_SESSION"
+    assert ProblemTexts.text("en", Refusal.of(:reopen_to_start)) == "REOPEN_TO_START"
+    assert ProblemTexts.text("de", Refusal.of(:no_session, id: "brave-otter")) == "Keine Session brave-otter"
   end
 
   test "wrong codes and wrong passwords count per account, and a blocked account is refused before it is checked" do

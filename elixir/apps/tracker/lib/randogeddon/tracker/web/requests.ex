@@ -1,15 +1,17 @@
 defmodule Randogeddon.Tracker.Web.Requests do
   @moduledoc """
-  The bodies the login, account, password reset and admin user routes take, read as `ApiJson` reads shared's models
-  (Login.kt, Accounts.kt, Users.kt): unknown keys ignored, a nullable property missing or `null` is `nil`, one with a
-  default takes it when missing, and the types strictly (no `null` for what isn't nullable, an enum only by one of its
-  names). Each gives a map with the properties by their names here (`auto_delete` for `autoDelete`).
+  The bodies the login, account, password reset, admin user and session people routes take, read as `ApiJson` reads
+  shared's models (Login.kt, Accounts.kt, Users.kt, SessionPeople.kt): unknown keys ignored, a nullable property
+  missing or `null` is `nil`, one with a default takes it when missing, and the types strictly (no `null` for what
+  isn't nullable, an enum only by one of its names). Each gives a map with the properties by their names here
+  (`auto_delete` for `autoDelete`).
   """
 
   alias Randogeddon.Core.ApiJson
   alias Randogeddon.Tracker.Accounts.AccountService
   alias Randogeddon.Tracker.Accounts.AutoDelete
   alias Randogeddon.Tracker.Accounts.Preferences
+  alias Randogeddon.Tracker.Sessions.SessionPeople
 
   @type object :: ApiJson.object()
   @type result :: {:ok, %{optional(atom()) => term()}} | {:error, String.t()}
@@ -118,6 +120,31 @@ defmodule Randogeddon.Tracker.Web.Requests do
     fields(object,
       time_out: {"timeOut", {:optional_enum, AccountService.time_out_codes()}},
       reason: {"reason", :optional_string}
+    )
+  end
+
+  @doc "`POST /api/sessions/{id}/people` (shared `AddPersonRequest`): a role by its code, an account or an address."
+  @spec add_person(object()) :: result()
+  def add_person(object) do
+    fields(object,
+      role: {"role", {:enum, SessionPeople.roles(), :required}},
+      user_id: {"userId", :optional_string},
+      email: {"email", :optional_string},
+      suggested_name: {"suggestedName", :optional_string}
+    )
+  end
+
+  @doc "`PUT /api/sessions/{id}/people/{user}` (shared `RoleRequest`)."
+  @spec role(object()) :: result()
+  def role(object), do: fields(object, role: {"role", {:enum, SessionPeople.roles(), :required}})
+
+  @doc "`POST /api/sessions/{id}/watchers` (shared `WatcherRequest`): an account or an address."
+  @spec watcher(object()) :: result()
+  def watcher(object) do
+    fields(object,
+      user_id: {"userId", :optional_string},
+      email: {"email", :optional_string},
+      suggested_name: {"suggestedName", :optional_string}
     )
   end
 
