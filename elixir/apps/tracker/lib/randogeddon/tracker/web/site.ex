@@ -1,0 +1,77 @@
+defmodule Randogeddon.Tracker.Web.Site do
+  @moduledoc """
+  What the tracker's plugs and routes work with, in place of what Ktor's plugins and Koin give the Kotlin routes: the
+  settings, the accounts' context (`Randogeddon.Tracker.Accounts.Context`: the services' processes, the mails), how a
+  login is checked (`Randogeddon.Tracker.Web.LoginCheck`), whose a bridge key is (`BridgeKeys.user_of/3`), how the
+  login of a cookie of before ends (CrossSite.kt's `endLogin`) and the rate limits' process.
+
+  As a plug, the first of the endpoint's, it puts the site of the endpoint's configuration (`:site`,
+  `Randogeddon.Tracker.Running`) into the request (`conn.private[:tracker_site]`), where the others take it
+  (`of/1`). Tests put their own there.
+  """
+
+  @behaviour Plug
+
+  alias Randogeddon.Core.Stores.Users.User
+  alias Randogeddon.Tracker.Accounts.BridgeKeys
+  alias Randogeddon.Tracker.Accounts.Context
+  alias Randogeddon.Tracker.Accounts.LoginService
+  alias Randogeddon.Tracker.Config
+  alias Randogeddon.Tracker.Web.LoginCheck
+  alias Randogeddon.Tracker.Web.RateLimits
+
+  @enforce_keys [:config, :logins]
+  defstruct [
+    :config,
+    :logins,
+    context: nil,
+    bridge_user_of: &__MODULE__.nobody/1,
+    end_login: &LoginService.logout_cookie/1,
+    rate_limits: RateLimits
+  ]
+
+  @type t :: %__MODULE__{
+          config: Config.t(),
+          logins: LoginCheck.t(),
+          context: Context.t() | nil,
+          bridge_user_of: (String.t() -> User.t() | nil),
+          end_login: (String.t() -> any()),
+          rate_limits: GenServer.server()
+        }
+
+  @doc "The site of `config` with the accounts' `context` (`nil`: no route that needs it is asked; a test)."
+  @spec new(Config.t(), Context.t() | nil) :: t()
+  def new(%Config{} = config, context \\ nil) do
+    site = %__MODULE__{config: config, logins: LoginCheck.of(config), context: context}
+    if context, do: %{site | bridge_user_of: &BridgeKeys.user_of(context, &1)}, else: site
+  end
+
+  @doc false
+  @spec nobody(String.t()) :: nil
+  def nobody(_key), do: nil
+
+  @doc "The request's site (put there by this plug, or by a test)."
+  @spec of(Plug.Conn.t()) :: t()
+  def of(%Plug.Conn{private: %{tracker_site: %__MODULE__{} = site}}), do: site
+
+  @doc "The accounts' context of the request's site."
+  @spec context(Plug.Conn.t()) :: Context.t()
+  def context(conn) do
+    case of(conn) do
+      %__MODULE__{context: %Context{} = context} -> context
+    end
+  end
+
+  @impl Plug
+  @spec init(term()) :: term()
+  def init(options), do: options
+
+  @impl Plug
+  @spec call(Plug.Conn.t(), term()) :: Plug.Conn.t()
+  def call(%Plug.Conn{private: %{tracker_site: %__MODULE__{}}} = conn, _options), do: conn
+
+  def call(conn, _options) do
+    endpoint = conn.private[:phoenix_endpoint] || Randogeddon.Tracker.Endpoint
+    Plug.Conn.put_private(conn, :tracker_site, endpoint.config(:site))
+  end
+end

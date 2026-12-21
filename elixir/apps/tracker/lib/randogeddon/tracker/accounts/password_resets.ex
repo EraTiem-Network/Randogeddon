@@ -314,7 +314,7 @@ defmodule Randogeddon.Tracker.Accounts.PasswordResets do
   @spec gone!() :: no_return()
   defp gone!, do: AccountProblemError.raise!(404, :link_gone)
 
-  @doc "Removes the links that ran out (`AccountCleanup`'s schedule runs it every few hours)."
+  @doc "Removes the links that ran out (`ExpiredLogins` runs it every 6 hours)."
   @spec clean_up() :: :ok
   def clean_up do
     removed = ResetStore.delete_expired()

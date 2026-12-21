@@ -15,6 +15,22 @@ defmodule Randogeddon.Tracker.Accounts.Preferences do
   @font_scopes ["auto", "all", "headings"]
   @original_font "original"
 
+  @doc "The languages spoken here, by their codes."
+  @spec languages() :: [String.t()]
+  def languages, do: @languages
+
+  @doc "Every theme's code, in their order."
+  @spec themes() :: [String.t()]
+  def themes, do: @themes
+
+  @doc "The theme modes' codes."
+  @spec theme_modes() :: [String.t()]
+  def theme_modes, do: @theme_modes
+
+  @doc "Where a font shows, by the codes."
+  @spec font_scopes() :: [String.t()]
+  def font_scopes, do: @font_scopes
+
   @doc "The language of `code` (or of a browser's tag like `de-AT`: its first part); `nil` for none or another."
   @spec language(String.t() | nil) :: String.t() | nil
   def language(nil), do: nil

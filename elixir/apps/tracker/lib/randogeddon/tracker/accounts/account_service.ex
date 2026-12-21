@@ -78,6 +78,10 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
   @spec max_sessions_per_user() :: pos_integer()
   def max_sessions_per_user, do: @max_sessions_per_user
 
+  @doc "The time-outs' codes (`1h` … `30d`)."
+  @spec time_out_codes() :: [String.t()]
+  def time_out_codes, do: Map.keys(@time_outs)
+
   @doc "How many hours the time-out `code` (`1h` … `30d`) lasts; `nil` for none of them."
   @spec time_out_hours(String.t() | nil) :: pos_integer() | nil
   def time_out_hours(code), do: Map.get(@time_outs, code)

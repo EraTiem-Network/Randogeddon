@@ -241,7 +241,7 @@ defmodule Randogeddon.Tracker.Accounts.LoginService do
     end
   end
 
-  @doc "Removes the expired logins (`AccountCleanup`'s schedule runs it every few hours)."
+  @doc "Removes the expired logins (`ExpiredLogins` runs it every 6 hours)."
   @spec clean_up() :: :ok
   def clean_up do
     removed = LoginSessions.delete_expired()
