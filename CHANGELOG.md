@@ -13,6 +13,30 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.11: The switch: the gateway is the Elixir one
+No schema change. The gateway image runs the Elixir gateway instead of the Kotlin one; what it does, its API, its
+relay and its settings stay the same (the same environment variables, names and defaults). A rollback is a switch back
+to 0.26.10. The Kotlin gateway's code stays in the repository until the Elixir one has run on live.
+
+Changed:
+- The gateway image: the Elixir release (`/app/gateway`) instead of the Kotlin native binary, on Debian 13
+  (`python:3.12-slim`, a moving tag: the release's runtime needs Debian 13's C library), with `zygote.py` beside
+  Archipelago's scripts and tini as its first process (a zygote's game servers and logic runs outlive a zygote that
+  ends and are reaped by it). Erlang's crash dumps go to the gateway's home, never Archipelago's folder.
+- The Kotlin gateway's native image is no longer built (its tests still run in the build).
+- `scripts/audit.sh` audits the Elixir gateway's packages instead of the Kotlin gateway's.
+
+Added, in the Elixir gateway:
+- The sessions it hosts (`Sessions.kt`) and what it tells the tracker of them (`SessionEvents.kt`), the start of
+  everything in the Kotlin gateway's order under supervisors (`Application.kt`), two zygotes per Archipelago release
+  (game servers; the logic with `PYTHONHASHSEED=0`), started again after an APWorld change, and the stop.
+- The internal API's routes for a session's game server, log, commands, files, spoiler log and locks.
+
+Tests: the Elixir checks (`core` 61 with PostgreSQL 18, `gateway` 416: `SessionsTest.kt` and `SessionEventsTest.kt`,
+every setting of `application.yaml` with its default, and the whole gateway started against a database, its API and
+relay answering), all three images built as the release builds them, and the Kotlin gateway of 0.26.10 and the Elixir
+one measured locally one after the other (`.docs/MEASUREMENTS.md`).
+
 ### 0.26.10: The Elixir gateway's Minecraft
 No schema change. The Elixir gateway is still built and tested beside the Kotlin one; nothing starts its Minecraft
 part yet. The minecraft service and `minecraft_host.py` are unchanged.

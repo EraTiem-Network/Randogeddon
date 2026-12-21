@@ -4027,3 +4027,34 @@ The user, 2026-12-20: "start 0.26.10" (Minecraft, the step after PopTracker; the
   skipped)
 - [ ] Not wired yet (the switch's): starting `Minecraft` with the config, the relay's tunnel option, a slot's
   disconnect, the session's rules and passwords
+
+### 0.26.11 (built on 2026-12-21)
+The user, 2026-12-20: "start 0.26.11" (the switch); asked how, the user chose the switch at once, compared with the
+Kotlin gateway image of 0.26.10, and the gateway on Debian 13.
+- [x] Elixir: `Sessions` (`Sessions.kt`) and `SessionEvents` (`SessionEvents.kt`), `Launcher`, `Zygotes` (two per
+  release: game servers; the logic with `PYTHONHASHSEED=0`, started again after an APWorld change), `Running` (the
+  whole gateway under supervisors, `rest_for_one`, in `Application.kt`'s order; `Running.Ticker`,
+  `Running.Stopper`), `Starter` starting it with the config, `Config.defaults/0`; the core's `SessionServers`,
+  `SlotFiles` and `CommandRequest`; the internal API's routes for a session's game server, log, commands, files,
+  spoiler log and locks
+- [x] The release: `mix release gateway` (`core` and `gateway` permanent, `rel/env.sh.eex` without distribution);
+  the gateway image runs it (`/app/gateway`) on `python:3.12-slim` (Debian 13) with `zygote.py` and tini as its
+  first process (`-s`); `docker-compose.yml`'s gateway `init: false`; the Kotlin gateway's native image no longer
+  built; `scripts/audit.sh` audits the Elixir gateway's packages
+- [x] Found by the checks and fixed by me: a test reading the setup's `database` key that the module's tag
+  overrode; `Running`'s aliases' order (Credo); `idle_rules`' and `kept_form`'s specs (Dialyzer)
+- [x] Found by the comparison and fixed by me: `Apworlds` took `temp_parent` without a default, and `Running` passes
+  none, so `ProcessTemp.make/2` expanded `nil`: the APWorlds' list failed and every generation answered 502 (the
+  tests always passed the option). `Apworlds` defaults to `ProcessTemp.default_parent/0`, and `ProcessTemp` takes a
+  `nil` parent as its default (a test for it)
+- [x] Tests: in `elixir:slim`: compile with warnings as errors, format, Credo strict (no issues), Dialyzer (0
+  errors), `core` 61 with PostgreSQL 18, `gateway` 416 (2 skipped)
+- [x] Tests: the comparison (`.docs/MEASUREMENTS.md`): the Kotlin gateway of `v0.26.10` and the Elixir one of
+  0.26.11 each from a clean clone, the demo with its simulated players, `scripts/measure.sh --build`: all three
+  images built from nothing with the release's version (`0.26.11`), the stage `elixir-tests` among them; both
+  demo sessions generated, played and watched through the Elixir gateway
+- [ ] Seen once at the start: the gateway's first three database connections refused (`randogeddon_gateway`'s
+  password, 28P01), the next ones fine; probably the start racing the roles' setup. To look into
+- [ ] The gateway image is 243 MB larger than 0.26.10's (Debian 13's base); to look into
+- [ ] Not done: contract samples for `SessionServers`, `SlotFiles` and `CommandRequest`
+- [ ] Live only on the user's word; a rollback is a switch back to 0.26.10
