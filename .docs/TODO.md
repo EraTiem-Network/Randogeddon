@@ -81,6 +81,27 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       limit times its inflate ratio. Asked (64 KiB × 16, 256 KiB × 4, 1 MiB × 25, no compression), the user chose
       "1 MiB × 25 (Bandit default)" (2026-12-20): Kotlin's 1 MiB for every client message on the wire, compression
       kept; a compressed message may unpack to about 25 MiB before the 1 MiB check closes it (1009)
+      **The switch (0.26.11)**: asked how the image changes (two steps with both images side by side, the switch at
+      once, or one image carrying both), the user chose the switch at once (2026-12-20: "2 and compare to a previous
+      image with kotlin, because we did not change anything there for multiple versions now"): 0.26.11 wires the
+      Elixir gateway (`Sessions.kt`, `SessionEvents.kt`, the start in `Application.kt`) and the gateway image becomes
+      the Elixir one; measured against the Kotlin gateway image of 0.26.10 (its Kotlin unchanged since 0.26.1); live
+      only on the user's word, rollback by switching back to 0.26.10
+      The gateway's base (0.26.11): the Elixir release is built on `elixir:slim` (Debian 13, glibc 2.41), the gateway
+      ran on `python:3.12-slim-bookworm` (Debian 12, glibc 2.36); asked (the gateway on Debian 13, Erlang built on
+      Debian 12, a release without its runtime), the user chose "Gateway on Debian 13" (2026-12-20): the archipelago
+      and gateway stages on `python:3.12-slim`, a moving tag
+      The comparison (the user, 2026-12-20: "compare the 2 builds locally one by one and present/save results"): the
+      Kotlin gateway of 0.26.10 and the Elixir gateway of 0.26.11 measured locally one after the other (never both at
+      once), with `scripts/measure.sh` as for the baseline of 0.26.1: build time, the gateway's memory idle and with
+      sessions, the API's answers, start time; the results shown to the user and saved in `.docs/MEASUREMENTS.md`
+      **The image's size (next version, 0.26.12)**: the Elixir gateway image is 1024 MB, 0.26.10's 781 MB; the gateway
+      itself got smaller (81 MB, the native one 97 MB), but on Debian 13 `libsdl2-2.0-0` (sdl2-compat over SDL3)
+      depends on `libgbm1`, which brings Mesa's drivers (`libllvm19` 127 MB, `mesa-libgallium` 42 MB, `libz3-4` 27
+      MB): the PopTracker's SDL layer is 232 MB (Debian 12: 25 MB), though it runs with `SDL_VIDEODRIVER=dummy`. The
+      user, 2026-12-21: "yes, add the libgbm1 placeholder as TODO for next version": an empty placeholder package
+      for `libgbm1` in the gateway image so Mesa and LLVM aren't installed (about 200 MB less); checked by the build's
+      `poptracker --version` and a PopTracker run against a real pack in the image
     - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
       elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
       "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the
@@ -506,6 +527,20 @@ Phase 26 (the user, 2026-12-18).*
 - [ ] **Last activity as time ago** (the user, 2026-12-20: "slot: last check <time ago> + last connection <time ago>;
   player: last connection <time ago>"): a slot shows when its last check was made and when it was last connected,
   each as a time ago (e.g. "5 min ago"); a player shows when they last connected, as a time ago
+- [ ] **"Complete" only with the goal** (the user, 2026-12-20: "games are showing completed even tho they did not
+  send their finish yet. just all checks are done"; "add that as TODO for PH27"): a slot with every check done but
+  no goal sent shows as complete. Looked at that day: the tracker's `statusOf` (`SessionState.kt`) puts `COMPLETE`
+  (every location checked, `Player.complete`) before `GOAL`, and `PlayerStatus.done` counts it as done, so the
+  dashboard's goals count (`goals`, `Overview.kt`) and "finishable" (`Sessions.kt`) take it as finished; the
+  session's own end (`isDone`) already waits for the goal or a release. To decide: what such a slot shows instead
+  (still online or idle with "all checks done", or a status of its own) and whether it counts as done anywhere
+- [ ] **Minecraft Dig shown as released without a release** (the user, 2026-12-20: "also minecraft dig shows released
+  even tho it was not released"). Looked at that day: a slot is `RELEASED` when the tracker saw a `Release` print for
+  it (`SessionState.kt`, the `"Release"` case, or a release in the kept feed) unless it came within 5 s after its
+  goal (the automatic release, `AUTO_RELEASE_MS`); so either MultiServer printed a release for that slot (its
+  client, the hosted server or something of ours asking for one), or its goal wasn't seen and the automatic release
+  at the goal counted as a release of its own. To find: the session's feed and the game server's log around that
+  release (who released, whether a goal came)
 
 ## Phase 28: Adjustments for New Sessions (planned)
 

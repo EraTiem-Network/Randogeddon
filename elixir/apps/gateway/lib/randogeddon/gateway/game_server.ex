@@ -70,8 +70,12 @@ defmodule Randogeddon.Gateway.GameServer do
   @stays_stopped "it stays stopped until it is started again"
   @own_cheats "the panel has its own cheats"
 
-  @typedoc "How a game server is started: forked by a release's zygote, or a command (`prefix ++ argv`) as a port."
-  @type spawner :: {:zygote, GenServer.server()} | {:command, [String.t(), ...]}
+  @typedoc """
+  How a game server is started: forked by a release's zygote (the zygote itself, or a function of the launch giving
+  the one of its release, `Launch`'s `release`: `nil` where there is none), or a command (`prefix ++ argv`) as a port.
+  """
+  @type spawner ::
+          {:zygote, GenServer.server() | (Launch.t() -> GenServer.server() | nil)} | {:command, [String.t(), ...]}
 
   @typedoc """
   `start_link/1`'s options (GameServerConfig's): `data_dir` (the session's directory, required), `launch` (a seed's
@@ -557,7 +561,17 @@ defmodule Randogeddon.Gateway.GameServer do
 
     case gs.config.spawner do
       {:command, prefix} -> start_command(gs, prefix, launch)
+      {:zygote, zygote_of} when is_function(zygote_of, 1) -> start_forked_of(gs, zygote_of, launch)
       {:zygote, zygote} -> start_forked(gs, zygote, launch)
+    end
+  end
+
+  # The zygote of the launch's release; none (no such release, or none started for it) counts as a crash
+  defp start_forked_of(gs, zygote_of, launch) do
+    case attempt(fn -> zygote_of.(launch) end) do
+      {:ok, nil} -> cant_start(gs, "no zygote for Archipelago #{launch.release || "(no release)"}")
+      {:ok, zygote} -> start_forked(gs, zygote, launch)
+      {:error, why} -> cant_start(gs, why)
     end
   end
 

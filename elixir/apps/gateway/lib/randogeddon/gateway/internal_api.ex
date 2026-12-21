@@ -25,7 +25,10 @@ defmodule Randogeddon.Gateway.InternalApi do
   `:minecraft` (the `Randogeddon.Gateway.Minecraft`; without it no Minecraft is hosted: no servers, a start refused,
   a stop a 404, no logs), `:slot_disconnect` (a function given a session's ID and a slot whose password is new, which
   reads the session's passwords again and closes the slot's connections, the switch's: how many it closed, `nil`
-  where there is no such session; without it every such call is a 404).
+  where there is no such session; without it every such call is a 404), `:sessions` (the name of the
+  `Randogeddon.Gateway.Sessions`: the game servers' list, state, control, log and console, the locks read again;
+  without it no session is known), `:dirs` (the `Randogeddon.Gateway.SessionDirs`: a session's spoiler log and its
+  slots' files).
 
   A body is read up to 128 MiB (an uploaded seed of 64 MB comes as base64): more is a 413 with nothing in it. One that
   isn't the route's JSON is a 400 with why (Ktor's `receive` answered a 400 too).
@@ -49,6 +52,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Core.Models.BlockedItemFound
   alias Randogeddon.Core.Models.BlockedItemRequest
   alias Randogeddon.Core.Models.BlockedRequest
+  alias Randogeddon.Core.Models.CommandRequest
   alias Randogeddon.Core.Models.GameIconIndex
   alias Randogeddon.Core.Models.GameIconRemoval
   alias Randogeddon.Core.Models.GameIconResult
@@ -63,16 +67,22 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Core.Models.SeedInfo
   alias Randogeddon.Core.Models.SeedInstall
   alias Randogeddon.Core.Models.SeedUpload
+  alias Randogeddon.Core.Models.SessionServers
+  alias Randogeddon.Core.Models.SlotFiles
   alias Randogeddon.Core.Models.Versions
   alias Randogeddon.Core.SessionIds
   alias Randogeddon.Gateway.Apworlds
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.ConnectionLimits
   alias Randogeddon.Gateway.GameIcons
+  alias Randogeddon.Gateway.GameServer
   alias Randogeddon.Gateway.Generator
   alias Randogeddon.Gateway.Logic
   alias Randogeddon.Gateway.Minecraft
   alias Randogeddon.Gateway.PopTrackerReports
+  alias Randogeddon.Gateway.SessionDirs
+  alias Randogeddon.Gateway.SessionFile
+  alias Randogeddon.Gateway.Sessions
   alias Randogeddon.Gateway.UploadedSeeds
 
   # The most of a body that is read
@@ -363,8 +373,106 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
-  # The later steps' routes go here, each under /internal as in InternalApi.kt: /sessions (the list), /sessions/:id
-  # (its server, its files); the tracker packs' (/trackerpacks) are a router of their own
+  # Every session's game server, with its spoiler log's background run and its logic
+  get "/internal/sessions" do
+    generator = option(conn, :generator)
+    logic = option(conn, :logic)
+
+    servers =
+      for server <- sessions_list(option(conn, :sessions)) do
+        %{
+          server
+          | spoiler: generator && Generator.spoiler(generator, server.id),
+            logic: logic && Logic.progress(logic, server.id)
+        }
+      end
+
+    send_json(conn, 200, SessionServers.to_json(servers))
+  end
+
+  # The tracker wrote its locked slots anew (a key was found): read at the next Connect, not up to 10 s later. Nobody
+  # is disconnected; until then, and if this call never comes, the locks are read as always
+  post "/internal/sessions/:id/slots/locks" do
+    with {:ok, id} <- session_id(conn, id) do
+      sessions = option(conn, :sessions)
+      changed = sessions != nil and Sessions.locks_changed(sessions, id)
+      send_resp(conn, if(changed, do: 204, else: 404), "")
+    end
+  end
+
+  # Handed out in pieces as they are read: a large one is never whole in the gateway's memory
+  get "/internal/sessions/:id/spoiler" do
+    with {:ok, id} <- session_id(conn, id) do
+      case SessionDirs.spoiler_log(option(conn, :dirs), id) do
+        {:ok, file} -> stream(conn, "text/plain", file)
+        :none -> api_error(conn, 404, "No spoiler log for this session")
+        {:error, reason} -> raise "#{id}'s spoiler log can't be read: #{inspect(reason)}"
+      end
+    end
+  end
+
+  # The seed's files of the slots (patches, mods), for the players to download through the tracker
+  get "/internal/sessions/:id/files" do
+    with {:ok, id} <- session_id(conn, id) do
+      case SessionDirs.slot_files(option(conn, :dirs), id) do
+        {:ok, files} -> send_json(conn, 200, SlotFiles.to_json(files))
+        {:error, reason} -> raise "#{id}'s files can't be listed: #{inspect(reason)}"
+      end
+    end
+  end
+
+  get "/internal/sessions/:id/files/:name" do
+    with {:ok, id} <- session_id(conn, id) do
+      case SessionDirs.slot_file(option(conn, :dirs), id, name) do
+        {:ok, file} -> stream(conn, "application/octet-stream", file)
+        :none -> api_error(conn, 404, "No such file")
+        {:error, reason} -> raise "#{id}'s file can't be read: #{inspect(reason)}"
+      end
+    end
+  end
+
+  # Its game server: its state; started, stopped, started again (each answers with the new state: 404 for an unknown
+  # session, 409 when as many run as are allowed); its log after ?since=; a line for its console
+  get "/internal/sessions/:id/server" do
+    with {:ok, session} <- game_server(conn, id) do
+      send_json(conn, 200, SessionServers.state_to_json(Sessions.state(session)))
+    end
+  end
+
+  post "/internal/sessions/:id/server/start" do
+    with {:ok, id} <- session_id(conn, id), do: control(conn, id, &Sessions.start(&1, id))
+  end
+
+  post "/internal/sessions/:id/server/stop" do
+    with {:ok, id} <- session_id(conn, id), do: control(conn, id, &Sessions.stop(&1, id))
+  end
+
+  post "/internal/sessions/:id/server/restart" do
+    with {:ok, id} <- session_id(conn, id), do: control(conn, id, &Sessions.restart(&1, id))
+  end
+
+  get "/internal/sessions/:id/server/log" do
+    with {:ok, session} <- game_server(conn, id) do
+      conn = fetch_query_params(conn)
+      send_json(conn, 200, LogLines.to_json(GameServer.log(session.server, since(conn))))
+    end
+  end
+
+  post "/internal/sessions/:id/server/command" do
+    with {:ok, session} <- game_server(conn, id),
+         {:ok, request, conn} <- read_json(conn, &CommandRequest.from_json/1) do
+      line = String.trim(request.line)
+
+      cond do
+        line == "" -> send_resp(conn, 400, "")
+        GameServer.command(session.server, line) -> send_resp(conn, 204, "")
+        # No server running to take it
+        true -> send_resp(conn, 409, "")
+      end
+    end
+  end
+
+  # The tracker packs' routes (/trackerpacks) are a router of their own
 
   match "/internal/version", do: method_not_allowed(conn, "GET")
   match "/internal/versions", do: method_not_allowed(conn, "GET")
@@ -394,6 +502,17 @@ defmodule Randogeddon.Gateway.InternalApi do
   match "/internal/sessions/:_id/minecraft/log", do: method_not_allowed(conn, "GET")
   match "/internal/sessions/:_id/minecraft/:_slot/start", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id/minecraft/:_slot/stop", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/slots/locks", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/spoiler", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/files", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/files/:_name", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/server", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/server/start", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/server/stop", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/server/restart", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/server/log", do: method_not_allowed(conn, "GET")
+  match "/internal/sessions/:_id/server/command", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id", do: method_not_allowed(conn, "DELETE")
   # The tracker packs' routes, a router of their own (its options: `:tracker_packs`)
   forward "/internal/trackerpacks", to: Randogeddon.Gateway.InternalApi.TrackerPacks
@@ -523,6 +642,56 @@ defmodule Randogeddon.Gateway.InternalApi do
       end
 
     send_resp(conn, if(removed, do: 204, else: 404), "")
+  end
+
+  # Every session's game server (none without the sessions)
+  defp sessions_list(nil), do: []
+  defp sessions_list(sessions), do: Sessions.list(sessions)
+
+  # The session's game server, or the conn answered (400 not a session ID, 404 none)
+  defp game_server(conn, id) do
+    with {:ok, id} <- session_id(conn, id) do
+      sessions = option(conn, :sessions)
+
+      case sessions && Sessions.get(sessions, id) do
+        nil -> api_error(conn, 404, "No session #{id}")
+        session -> {:ok, session}
+      end
+    end
+  end
+
+  # A start, stop or restart: the new state; 404 for an unknown session, 409 when as many run as are allowed
+  defp control(conn, id, action) do
+    case option(conn, :sessions) do
+      nil -> api_error(conn, 404, "No session #{id}")
+      sessions -> controlled(conn, id, action.(sessions))
+    end
+  end
+
+  defp controlled(conn, _id, {:ok, state}), do: send_json(conn, 200, SessionServers.state_to_json(state))
+  defp controlled(conn, id, {:error, :not_found}), do: api_error(conn, 404, "No session #{id}")
+  defp controlled(conn, _id, {:error, {:busy, why}}), do: api_error(conn, 409, why)
+  defp controlled(_conn, id, {:error, {:failed, why}}), do: raise("#{id}'s game server didn't start: #{why}")
+
+  # A file handed out in pieces as it is read; one that fails on the way ends where it is (its status is sent)
+  defp stream(conn, type, file) do
+    conn = conn |> put_resp_content_type(type) |> send_chunked(200)
+
+    case SessionFile.reduce(file, conn, &piece/2) do
+      {:ok, conn} ->
+        conn
+
+      {:error, reason} ->
+        Logger.warning("A file stopped on its way to the tracker: #{inspect(reason)}")
+        conn
+    end
+  end
+
+  defp piece(data, conn) do
+    case chunk(conn, data) do
+      {:ok, conn} -> conn
+      {:error, _closed} -> conn
+    end
   end
 
   # Its game server is to wait for a start (the switch's step: the sessions)

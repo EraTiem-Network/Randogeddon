@@ -8,8 +8,8 @@ defmodule Randogeddon.Gateway.ProcessTemp do
   into. A directory is removed by its caller after its process (`remove/1`), without following a link that user put
   there (`SharedFolder.delete_tree/1`).
 
-  Options (`option/0`): `parent` (`default_parent/0`), `user` (Archipelago's; default the application's
-  `:process_user`: `nil`, the gateway's own, makes no change of group).
+  Options (`option/0`): `parent` (`default_parent/0`, also where it is `nil`), `user` (Archipelago's; default the
+  application's `:process_user`: `nil`, the gateway's own, makes no change of group).
   """
 
   require Logger
@@ -17,7 +17,7 @@ defmodule Randogeddon.Gateway.ProcessTemp do
   alias Randogeddon.Gateway.ProcessUser
   alias Randogeddon.Gateway.SharedFolder
 
-  @type option :: {:parent, Path.t()} | {:user, ProcessUser.t() | nil}
+  @type option :: {:parent, Path.t() | nil} | {:user, ProcessUser.t() | nil}
 
   @doc "Where the processes' temporary directories are made."
   @spec default_parent() :: Path.t()
@@ -29,7 +29,7 @@ defmodule Randogeddon.Gateway.ProcessTemp do
   """
   @spec make(String.t(), [option()]) :: {:ok, Path.t()} | {:error, String.t()}
   def make(prefix, opts \\ []) do
-    parent = opts |> Keyword.get_lazy(:parent, &default_parent/0) |> Path.expand()
+    parent = Path.expand(Keyword.get(opts, :parent) || default_parent())
     user = Keyword.get_lazy(opts, :user, fn -> Application.get_env(:gateway, :process_user) end)
 
     with :ok <- mkdir_p(parent),

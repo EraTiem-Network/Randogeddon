@@ -6,16 +6,19 @@ defmodule Randogeddon.Gateway.GameServer.Launch do
   console lines it gets right after the start, not shown in the log (what must not stand on the command line, which
   every process of the container can read), and `room_password`: this start's (the first of `first_lines`, which
   serve.py reads as it), what the relay, the gateway's listener and the tracker give in their `Connect`; `nil`: none.
+  `release`: the Archipelago release it runs on (the gateway's `Randogeddon.Gateway.Launcher` sets it), which picks
+  the zygote that forks it (`GameServer`'s spawner `{:zygote, zygote_of}`); `nil`: not said.
   """
 
-  defstruct argv: [], env: %{}, cwd: nil, first_lines: [], room_password: nil
+  defstruct argv: [], env: %{}, cwd: nil, first_lines: [], room_password: nil, release: nil
 
   @type t :: %__MODULE__{
           argv: [String.t()],
           env: %{optional(String.t()) => String.t()},
           cwd: Path.t() | nil,
           first_lines: [String.t()],
-          room_password: String.t() | nil
+          room_password: String.t() | nil,
+          release: String.t() | nil
         }
 
   @typedoc "A session's options for its game server (shared's `SessionOptions`, the part MultiServer is started with)."

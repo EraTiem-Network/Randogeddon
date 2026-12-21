@@ -479,7 +479,8 @@ if [[ "$moving" == latest ]]; then
     exit 1
   fi
 fi
-# One after the other: each native-image compile takes several GB at its peak
+# One after the other: the tracker's native-image compile takes several GB at its peak (the gateway is an Elixir
+# release since 0.26.11)
 compose_build --build-arg BRIDGE_SIGNING_KEY_ID="$signing_key_id" tracker
 compose_build gateway
 compose_build minecraft

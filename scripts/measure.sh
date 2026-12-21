@@ -34,7 +34,7 @@ echo "# Randogeddon $(sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts) ($(g
 
 if [[ -n "$build" ]]; then
   echo; echo "## Build"; echo; echo "| What | Time |"; echo "|---|---|"
-  # The three images one after the other (each native-image compile takes several GB at its peak); the database
+  # The three images one after the other (the tracker's native-image compile takes several GB at its peak); the database
   # password and the token come from the lines above (or .env), as for the demo
   build_images() {
     local service

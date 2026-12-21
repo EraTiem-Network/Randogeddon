@@ -68,8 +68,8 @@ if [[ -n "${DEMO_IMAGES:-}" ]]; then
 else
   # The gateway image has Archipelago (and Python, for the simulated players and the admin calls)
   image="randogeddon-gateway:$AP_VERSION"
-  # The native tracker and gateway (minutes the first time, then cached), one after the other: each native-image
-  # compile takes several GB at its peak
+  # The native tracker and the gateway (Elixir since 0.26.11; minutes the first time, then cached), one after the
+  # other: the tracker's native-image compile takes several GB at its peak
   docker compose build tracker
   docker compose build gateway
   docker compose build minecraft

@@ -119,6 +119,10 @@ defmodule Randogeddon.Gateway.Config do
           notes: [note()]
         }
 
+  @doc "Every environment variable read, with application.yaml's default (for the test that none is forgotten)."
+  @spec defaults() :: %{optional(String.t()) => String.t()}
+  def defaults, do: @defaults
+
   @doc """
   The settings from `env` (the process's environment), as `GatewayConfig.from` reads application.yaml, with `cores`
   for how many generations run at once. Why the start stops else: a number that isn't one where Kotlin's `toInt()`

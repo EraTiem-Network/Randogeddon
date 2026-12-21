@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.11
+**Hinter den Kulissen**
+- Das Gateway (das die Spielserver betreibt und euch mit ihnen verbindet) ist jetzt das neue, von Grund auf neu geschrieben. Alles sollte wie bisher funktionieren; falls nicht, sagt uns Bescheid.
+
 ## 0.26.10
 **Hinter den Kulissen**
 - Das neue Gateway kann jetzt die Server der Minecraft-Dig-Slots betreiben, wie das jetzige. Es ist noch nicht in Betrieb, für euch ändert sich nichts.

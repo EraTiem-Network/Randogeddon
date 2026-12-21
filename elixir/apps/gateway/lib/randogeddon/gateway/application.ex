@@ -2,8 +2,9 @@ defmodule Randogeddon.Gateway.Application do
   @moduledoc """
   The gateway's application: its settings read and checked (a setting that can't be used stops it, named in the log),
   what the start notices about them logged, then a supervisor of the database's pool and the start
-  (`Randogeddon.Gateway.Starter`), which waits for the database and starts the rest beside itself. A stop (SIGTERM)
-  ends the internal API within 5 s and the pool after it: well within the compose file's 30 s.
+  (`Randogeddon.Gateway.Starter`), which waits for the database and starts the rest beside itself
+  (`Randogeddon.Gateway.Running`). A stop (SIGTERM) first saves and stops every game server (all at once), writes the
+  last events and counts, then ends the ports (5 s each at most) and the pool: within the compose file's 30 s.
 
   In the tests (config `:gateway, :start` false) nothing of it starts: they start their parts themselves.
   """
@@ -17,6 +18,7 @@ defmodule Randogeddon.Gateway.Application do
   alias Randogeddon.Core.Repo
   alias Randogeddon.Gateway.Config
   alias Randogeddon.Gateway.Logs
+  alias Randogeddon.Gateway.ProcessUser
   alias Randogeddon.Gateway.Starter
 
   # The gateway's pool: 3 connections, as the Kotlin gateway's (its role allows 6: room for a restart's, GatewayRole.kt)
@@ -45,6 +47,8 @@ defmodule Randogeddon.Gateway.Application do
     case Config.from_env(env) do
       {:ok, config} ->
         Enum.each(Config.start_notes(config, env), fn {level, message} -> Logger.log(level, message) end)
+        # Archipelago's Python (APWorld code, third-party) as a user of its own, in the image
+        :ok = Application.put_env(:gateway, :process_user, ProcessUser.from(config.game_server.run_as))
         {:ok, connect} = DatabaseConfig.connect(config.database)
         Repo.put_connect_options(Database.repo_options(connect, @pool_size))
         children = [Repo, {Starter, config}]
