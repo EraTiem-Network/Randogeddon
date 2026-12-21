@@ -1,9 +1,10 @@
 #!/usr/bin/env bash
 # Looks what the project ships up in the OSV database of known vulnerabilities (osv-scanner, pinned, in Docker):
 #   - the bridge's Go modules (bridge/go.mod), and with govulncheck (pinned) its code with them and Go's standard library,
-#   - the JVM and Kotlin/JS libraries of the tracker, the gateway and shared's library in the web app (Gradle's lists),
+#   - the JVM and Kotlin/JS libraries of the tracker and shared's library in the web app (Gradle's lists; the Kotlin
+#     gateway's are left out since 0.26.11: its image runs the Elixir gateway),
 #   - the web app's npm packages (web/package-lock.json: SvelteKit, Vite and the rest, the build's tools as well),
-#   - the Elixir server's Hex packages (elixir/mix.lock: the gateway being rewritten, the checks' tools as well),
+#   - the Elixir server's Hex packages (elixir/mix.lock: the gateway's release, the checks' tools as well),
 #   - Archipelago's Python packages in the gateway image (pip freeze),
 #   - the three images and the database image docker-compose.yml names, each as a whole: its operating system packages
 #     and what else osv-scanner recognizes in it (Forge's and Minecraft's libraries, the Go runtimes, …). Reported only:
@@ -113,12 +114,12 @@ fi
 
 # JVM and Kotlin/JS: every library on the runtime classpaths, as a plain list osv-scanner reads (a pom.xml)
 # (GRADLE_DEPENDENCIES: Gradle's output from elsewhere, where Gradle runs but Docker doesn't)
-echo "== Tracker, gateway and shared's library of the web app (JVM and Kotlin/JS libraries)"
+echo "== Tracker and shared's library of the web app (JVM and Kotlin/JS libraries)"
 listed=""
 if [[ -n "${GRADLE_DEPENDENCIES:-}" ]]; then
   cp "$GRADLE_DEPENDENCIES" "$work/gradle.txt" && listed=1
 elif ./gradlew -q --console=plain :server:dependencies --configuration runtimeClasspath \
-    :gateway:dependencies --configuration runtimeClasspath :shared-js:dependencies --configuration jsRuntimeClasspath \
+    :shared-js:dependencies --configuration jsRuntimeClasspath \
     > "$work/gradle.txt" 2> "$work/gradle.err"; then
   listed=1
 else
@@ -156,7 +157,8 @@ else
 fi
 
 # Hex: the Elixir server's packages as its lockfile pins them, every one `mix deps.get --check-locked` fetches (the
-# image build's elixir-tests stage), the checks' tools (Credo, Dialyxir) among them. A missing lock: incomplete
+# image build's elixir-tests stage; the gateway-release stage takes those of prod into the gateway's image), the
+# checks' tools (Credo, Dialyxir) among them. A missing lock: incomplete
 echo "== The Elixir server (Hex packages, elixir/mix.lock)"
 if [[ -f elixir/mix.lock ]]; then
   mkdir -p "$work/elixir"
