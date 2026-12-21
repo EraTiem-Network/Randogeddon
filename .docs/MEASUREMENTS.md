@@ -86,6 +86,7 @@ differs; the tracker, the web app and Minecraft are the same code.
 - The API's answers come from the tracker, which asks the gateway little; the differences there are mostly the
   machine's load at the time, not the gateway.
 - The image is 243 MB larger: its base is Debian 13 (`python:3.12-slim`) instead of Debian 12, with the runtime's
-  libraries. Not looked into yet.
+  libraries. Looked into in 0.26.12: Debian 13's SDL2 brought Mesa's drivers through `libgbm1` (LLVM, z3), and
+  without them (`libgbm1` built again without its backend) the gateway image is 802 MB, 21 MB above 0.26.10's.
 - The first Elixir try showed a bug: without the `temp_parent` option the APWorlds' list failed, and with it every
   generation (502); fixed in 0.26.11 before these numbers.

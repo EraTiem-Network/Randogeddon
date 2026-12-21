@@ -102,6 +102,11 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       user, 2026-12-21: "yes, add the libgbm1 placeholder as TODO for next version": an empty placeholder package
       for `libgbm1` in the gateway image so Mesa and LLVM aren't installed (about 200 MB less); checked by the build's
       `poptracker --version` and a PopTracker run against a real pack in the image
+      Started on 2026-12-21 (the user: "start 0.26.12"). An empty placeholder isn't enough: Debian 13's SDL2
+      (2.32, not sdl2-compat) links `libgbm.so.1` itself, so PopTracker doesn't start without it. Instead Debian's
+      own `libgbm1` is taken apart and built again in the image without its backend (`gbm/dri_gbm.so`, which only a
+      screen would load) and without its dependency on `mesa-libgallium` (version `+randogeddon1`); `libgbm.so.1`
+      itself only needs libdrm, expat and libc. The build checks that no Mesa, LLVM or z3 package came in
     - the rest (the tracker) in Go or Elixir, decided by a shootout of both (the user: "a shoot off for go and
       elixir, because it's rly hard for me to decide"): nothing built, a written why and why not of each (the user:
       "nothing to build I want a why use or not to use, because I kind of lean to elixir, but not sure yet"); the

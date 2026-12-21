@@ -13,6 +13,16 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.12: A smaller gateway image
+No schema change. The gateway image is about 220 MB smaller (802 MB, 0.26.11's 1024 MB); what it does stays the same.
+
+Changed:
+- The gateway image installs Debian's `libgbm1` without its Mesa backend: Debian 13's SDL2, which PopTracker needs,
+  links `libgbm.so.1`, and Debian's package of it brought Mesa's drivers with LLVM and z3 (about 200 MB), which a
+  PopTracker without a screen never loads. The package is Debian's own, built again in the image without
+  `gbm/dri_gbm.so` and without its dependency on `mesa-libgallium` (its version ends in `+randogeddon1`); the build
+  checks that none of Mesa's, LLVM's or z3's packages came in and that PopTracker starts.
+
 ### 0.26.11: The switch: the gateway is the Elixir one
 No schema change. The gateway image runs the Elixir gateway instead of the Kotlin one; what it does, its API, its
 relay and its settings stay the same (the same environment variables, names and defaults). A rollback is a switch back
