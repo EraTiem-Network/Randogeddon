@@ -106,6 +106,18 @@ defmodule Randogeddon.Core.TestDatabase do
     %DatabaseConfig{url: url, user: database.role, password: database.password}
   end
 
+  @doc """
+  The tables' owner's login to the database `name` (the superuser's, as the tracker owns them: the accounts' stores
+  are the tracker's alone), as DB_URL, DB_USER and DB_PASSWORD give it.
+  """
+  @spec owner_config(String.t()) :: DatabaseConfig.t()
+  def owner_config(name) do
+    uri = URI.parse(url())
+    options = superuser_options(name)
+    url = "postgresql://#{host(uri.host)}:#{uri.port || 5432}/#{name}"
+    %DatabaseConfig{url: url, user: options[:username], password: options[:password]}
+  end
+
   @doc "The migrations in the order of index.txt (MigrationIndex.kt: one file name per line, `#` a comment)."
   @spec migrations() :: [Path.t()]
   def migrations do
