@@ -30,12 +30,16 @@ defmodule Randogeddon.Umbrella.MixProject do
     ]
   end
 
-  # The gateway as a release of its own (not in an image yet); the tracker will be a second one
+  # The gateway as a release of its own (`MIX_ENV=prod mix release gateway`: _build/prod/rel/gateway, which the image
+  # copies to /app/gateway and starts as `bin/gateway start`); the tracker will be a second one. Its environment
+  # (rel/env.sh.eex): no distribution, its temp under /tmp. The shared folders' helper and randogeddon.lua are in its
+  # gateway app's priv/ (the compiler step writes the helper there)
   defp releases do
     [
       gateway: [
-        applications: [gateway: :permanent],
-        include_executables_for: [:unix]
+        applications: [core: :permanent, gateway: :permanent],
+        include_executables_for: [:unix],
+        strip_beams: true
       ]
     ]
   end
