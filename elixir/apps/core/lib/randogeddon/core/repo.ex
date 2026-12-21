@@ -1,8 +1,10 @@
 defmodule Randogeddon.Core.Repo do
   @moduledoc """
   The database's connection pool (Database.kt's `RandogeddonDatabase`). Its connection (with the password) is given at
-  the start by `put_connect_options/1`, not in the Repo's start arguments, which a crash report would print. No Ecto
-  migrations: the tracker's Flyway migrations own the schema. Queries go through `Randogeddon.Core.Database`.
+  the start by `put_connect_options/1`, not in the Repo's start arguments, which a crash report would print. The
+  schema's migrations are the tracker's (its `priv/repo/migrations`, run by `Randogeddon.Tracker.Migrations` on a pool
+  of their own; until the switch the Kotlin tracker's Flyway migrations own live's schema). Queries go through
+  `Randogeddon.Core.Database`.
   """
 
   use Ecto.Repo, otp_app: :core, adapter: Ecto.Adapters.Postgres

@@ -103,13 +103,31 @@ defmodule Randogeddon.Core.Database do
   def await_ready(wait_ms) do
     :ok = DatabaseWait.quiet()
 
-    with {:ok, announced} <- retried_until(wait_ms, "log in", fn -> Repo.query!("SELECT 1") end, false),
+    with {:ok, announced} <- retried_until(wait_ms, "log in", &log_in/0, false),
          {:ok, _announced} <- retried_until(wait_ms, "read its tables", &read_tables/0, announced) do
       :ok
     end
   after
     DatabaseWait.loud()
   end
+
+  @doc """
+  As `await_ready/1`, for the login alone: for the tracker, which makes the tables itself (its migrations) once it
+  is logged in. Up to `wait_ms`, tried every second, quiet as `await_ready/1` is; then why it isn't ready.
+  """
+  @spec await_login(non_neg_integer()) :: :ok | {:error, String.t()}
+  def await_login(wait_ms) do
+    :ok = DatabaseWait.quiet()
+
+    case retried_until(wait_ms, "log in", &log_in/0, false) do
+      {:ok, _announced} -> :ok
+      error -> error
+    end
+  after
+    DatabaseWait.loud()
+  end
+
+  defp log_in, do: Repo.query!("SELECT 1")
 
   defp read_tables, do: transaction(fn -> Enum.each(@tables, &Repo.query!/1) end)
 
