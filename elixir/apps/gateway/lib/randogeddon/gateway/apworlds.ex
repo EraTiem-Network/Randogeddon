@@ -21,8 +21,10 @@ defmodule Randogeddon.Gateway.Apworlds do
   Options (`start_link/1`): `ap_root`, `library` (required), `manual` (`CUSTOM_WORLDS`; `nil`: none), `python`
   (`python`), `user` (Archipelago's; default the application's `:process_user`), `temp_parent` (`ProcessTemp`'s),
   `list_time` (ms a listing may take: 3 minutes), `before_change` (called before the library changes: the
-  generator's `yield_background`, so a long background run makes way), `name`. Nothing starts it yet: the switch's
-  step wires it (with `sync_all/1` at the start, as Application.kt).
+  generator's `yield_background`, so a long background run makes way), `after_change` (called with the release
+  whose library changed, once its `custom_worlds/` is as the change left it: the gateway starts that release's zygotes
+  again, which hold the worlds as they were when they started), `name`. The gateway's start
+  (`Randogeddon.Gateway.Running`) wires it, with `sync_all/1` at the start, as Application.kt.
   """
 
   use GenServer
@@ -42,6 +44,7 @@ defmodule Randogeddon.Gateway.Apworlds do
   alias Randogeddon.Gateway.Apworlds.Library
   alias Randogeddon.Gateway.ApworldZip
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.ProcessTemp
   alias Randogeddon.Gateway.WorldHashes
 
   # How long list_games.py may take (it loads every world of a release)
@@ -67,6 +70,7 @@ defmodule Randogeddon.Gateway.Apworlds do
           | {:temp_parent, Path.t()}
           | {:list_time, pos_integer()}
           | {:before_change, (-> any())}
+          | {:after_change, (String.t() -> any())}
           | {:name, GenServer.name()}
 
   @doc "The library's process."
@@ -341,9 +345,10 @@ defmodule Randogeddon.Gateway.Apworlds do
       manual: Keyword.get(opts, :manual),
       python: Keyword.get(opts, :python, "python"),
       user: Keyword.get_lazy(opts, :user, fn -> Application.get_env(:gateway, :process_user) end),
-      temp_parent: Keyword.get(opts, :temp_parent),
+      temp_parent: Keyword.get_lazy(opts, :temp_parent, &ProcessTemp.default_parent/0),
       list_time: Keyword.get(opts, :list_time, @list_time),
-      before_change: Keyword.get(opts, :before_change, fn -> :ok end)
+      before_change: Keyword.get(opts, :before_change, fn -> :ok end),
+      after_change: Keyword.get(opts, :after_change, fn _release -> :ok end)
     }
 
     state = %{

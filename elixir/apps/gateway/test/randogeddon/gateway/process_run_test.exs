@@ -52,4 +52,11 @@ defmodule Randogeddon.Gateway.ProcessRunTest do
     assert ProcessTemp.remove(dir) == :ok
     refute File.exists?(dir)
   end
+
+  @tag :shared_folder
+  test "a parent given as nil is the default one (the gateway's start passes none to Apworlds)" do
+    assert {:ok, dir} = ProcessTemp.make("generate", parent: nil, user: nil)
+    assert Path.dirname(dir) == Path.expand(ProcessTemp.default_parent())
+    assert ProcessTemp.remove(dir) == :ok
+  end
 end

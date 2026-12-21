@@ -236,6 +236,7 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
          {:ok, names} <- names(removal.files),
          :ok <- all_there(dir, names, removal.release) do
       _ = Apworlds.alone(server, fn -> take_out(server, config, removal.release, names) end)
+      _ = changed(config, removal.release)
 
       Logger.info("Removed #{Enum.join(names, ", ")} from the library of Archipelago #{removal.release}")
     end
@@ -271,8 +272,23 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
     end
   end
 
-  # Stores the changes and lists the release's games once; one answer per change, in their order
+  # Stores the changes and lists the release's games once; one answer per change, in their order. Then the release's
+  # library changed (the gateway starts its zygotes again)
   defp change(server, config, release, changes) do
+    results = changed_alone(server, config, release, changes)
+    _ = changed(config, release)
+    results
+  end
+
+  # Told after a change, whatever came of it: what it calls failing is logged, the change stays
+  defp changed(config, release) do
+    config.after_change.(release)
+  rescue
+    error -> Logger.warning("After the library of Archipelago #{release} changed: #{Exception.message(error)}")
+  end
+
+  # The changes, made while holding the library alone
+  defp changed_alone(server, config, release, changes) do
     Apworlds.alone(server, fn ->
       dir = Path.join(config.library, release)
       File.mkdir_p!(dir)
