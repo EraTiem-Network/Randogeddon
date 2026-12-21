@@ -5,9 +5,12 @@ defmodule Randogeddon.Core.Database do
   start's wait for a database the tracker is still making.
   """
 
+  require Logger
+
   alias DBConnection.ConnectionError
   alias Randogeddon.Core.DatabaseConfig
   alias Randogeddon.Core.DatabaseError
+  alias Randogeddon.Core.DatabaseWait
   alias Randogeddon.Core.Repo
 
   # How long one statement may take, how long it waits for a lock, and how long a transaction may stay open without a
@@ -91,12 +94,21 @@ defmodule Randogeddon.Core.Database do
   Waits up to `wait_ms` for the login to work, and as long again for the tables to be readable (Database.kt: Hikari's
   initializationFailTimeout, then `awaitTables`): on a new database the tracker migrates and makes the gateway's role
   a moment after both started. Tried every second; then why it isn't ready.
+
+  While it waits, the pool's failed connections for a database not ready yet aren't logged as errors
+  (`Randogeddon.Core.DatabaseWait`, from here or from an earlier `DatabaseWait.quiet/0` before the pool started, to the
+  end of the wait): the wait says once, at info level, what it waits for and why.
   """
   @spec await_ready(non_neg_integer()) :: :ok | {:error, String.t()}
   def await_ready(wait_ms) do
-    with :ok <- retried_until(wait_ms, "log in", fn -> Repo.query!("SELECT 1") end) do
-      retried_until(wait_ms, "read its tables", &read_tables/0)
+    :ok = DatabaseWait.quiet()
+
+    with {:ok, announced} <- retried_until(wait_ms, "log in", fn -> Repo.query!("SELECT 1") end, false),
+         {:ok, _announced} <- retried_until(wait_ms, "read its tables", &read_tables/0, announced) do
+      :ok
     end
+  after
+    DatabaseWait.loud()
   end
 
   defp read_tables, do: transaction(fn -> Enum.each(@tables, &Repo.query!/1) end)
@@ -109,30 +121,45 @@ defmodule Randogeddon.Core.Database do
       if attempt >= @attempts, do: reraise(DatabaseError.from(error), __STACKTRACE__), else: attempt(fun, attempt + 1)
   end
 
-  defp retried_until(wait_ms, what, check) do
-    retried_until(System.monotonic_time(:millisecond) + wait_ms, wait_ms, what, check)
+  # `check` tried every second for `wait_ms`; whether the wait has said what it waits for, after it
+  defp retried_until(wait_ms, what, check, announced) do
+    wait = %{deadline: System.monotonic_time(:millisecond) + wait_ms, wait_ms: wait_ms, what: what, check: check}
+    retried(wait, announced)
   end
 
-  defp retried_until(deadline, wait_ms, what, check) do
-    case checked(check) do
-      :ok ->
-        :ok
-
-      {:error, reason} ->
-        if System.monotonic_time(:millisecond) >= deadline do
-          {:error, "The database isn't ready after #{div(wait_ms, 1000)} s (could not #{what}): #{reason}"}
-        else
-          Process.sleep(1000)
-          retried_until(deadline, wait_ms, what, check)
-        end
+  defp retried(wait, announced) do
+    case checked(wait.check) do
+      :ok -> {:ok, announced}
+      {:error, reason} -> not_yet(wait, announced, reason)
     end
   end
+
+  defp not_yet(wait, announced, reason) do
+    if System.monotonic_time(:millisecond) >= wait.deadline do
+      {:error, "The database isn't ready after #{seconds(wait)} s (could not #{wait.what}): #{reason}"}
+    else
+      _ = if not announced, do: announce(wait, reason)
+      Process.sleep(1000)
+      retried(wait, true)
+    end
+  end
+
+  # Once per wait, at its first failure (the Kotlin gateway's Hikari waits without a line above debug)
+  defp announce(wait, reason) do
+    Logger.info("Waiting up to #{seconds(wait)} s for the database (could not #{wait.what} yet): #{reason}")
+  end
+
+  defp seconds(wait), do: div(wait.wait_ms, 1000)
 
   defp checked(check) do
     _ = check.()
     :ok
   rescue
-    error in [Postgrex.Error, ConnectionError, DatabaseError] ->
-      {:error, DatabaseError.from(error).message}
+    error in [Postgrex.Error, ConnectionError, DatabaseError] -> {:error, reason(error)}
   end
+
+  # The pool's own error ("connection not available") says only that it had no connection to give: why is what its
+  # connections were refused for, which the wait keeps instead of DBConnection's error in the log
+  defp reason(%ConnectionError{} = error), do: DatabaseWait.refusal() || DatabaseError.from(error).message
+  defp reason(error), do: DatabaseError.from(error).message
 end

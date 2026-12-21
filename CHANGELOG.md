@@ -13,6 +13,24 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.13: Moving base images, a quiet database wait
+No schema change.
+
+Changed:
+- Every base image is taken by a moving tag alone, without a digest: the Dockerfile's frontend
+  (`docker/dockerfile:1`), GraalVM (`native-image-community:25`, the Kotlin toolchain's JDK), Go (`golang:latest`),
+  Node (`node:lts-slim`), the tracker's and the web stage's Debian (`debian:stable-slim`, now Debian 13), mailpit and
+  the audit's osv-scanner (`latest`). The measurement's Playwright image keeps its release tag (its Python package
+  must be the same release), without the digest. `scripts/base-images.sh` is gone: there is no pin left to compare.
+- The gateway's start waits for the database without errors in its log: until the tracker has given the gateway's
+  role its password, the pool's connections are refused (28P01), which DBConnection logged as an error each time.
+  Now the wait says once, at info level, what it waits for; if it runs out, its error names the reason (before, only
+  the pool's "connection not available"); after the wait, a refused connection is an error again.
+
+Added:
+- Contract samples for the sessions' game servers (`SessionServers`, `GameServerState`), a session's slot files
+  (`SlotFiles`) and a command to a game server (`CommandRequest`), checked by the Kotlin and the Elixir side.
+
 ### 0.26.12: A smaller gateway image
 No schema change. The gateway image is about 220 MB smaller (802 MB, 0.26.11's 1024 MB); what it does stays the same.
 

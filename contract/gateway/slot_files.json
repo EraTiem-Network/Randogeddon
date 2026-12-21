@@ -1,0 +1,14 @@
+{
+  "files": [
+    {
+      "name": "AP_12345_P1_Alice.apz",
+      "slot": 1,
+      "size": 1234
+    },
+    {
+      "name": "AP_12345_P2_Bob.aplttp",
+      "slot": 2,
+      "size": 0
+    }
+  ]
+}

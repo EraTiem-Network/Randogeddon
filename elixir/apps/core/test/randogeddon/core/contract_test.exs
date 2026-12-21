@@ -34,9 +34,10 @@ defmodule Randogeddon.Core.ContractTest do
     "seed_info.json" => {&SeedInfo.from_json/1, &SeedInfo.to_json/1}
   }
 
-  # The APWorld library's, the game icons', the tracker packs', the logic's, PopTracker's and the Minecraft servers'
-  # samples have tests of their own below
-  @own_tests ~w(apworld archipelago game_icon tracker_pack logic poptracker minecraft)
+  # The APWorld library's, the game icons', the tracker packs', the logic's, PopTracker's, the Minecraft servers' and
+  # the sessions' samples have tests of their own below
+  @own_tests ~w(apworld archipelago game_icon tracker_pack logic poptracker minecraft session_server slot_files
+                command_request)
 
   test "every sample has its model and every model its sample" do
     files =
@@ -393,5 +394,72 @@ defmodule Randogeddon.Core.ContractTest do
     assert logs.logs["Bob-Dig"] == %{lines: [], last: 0}
     assert %{lines: [%{n: 3}], last: 3} = logs.logs["Erin-Dig"]
     assert JSON.decode!(MinecraftLogs.to_json(%MinecraftLogs{})) == %{"logs" => %{}}
+  end
+
+  # 0.26.13: the sessions' game servers (GET /internal/sessions, a state alone: its /server), their slots' files (its
+  # /files) and a console line (its /server/command): contract/gateway/session_server*, slot_files*, command_request*,
+  # left out of "every sample has its model" above. The gateway only writes the game servers and the files (the
+  # tracker reads them): their samples are compared with what it writes; the console line it reads and writes back
+  alias Randogeddon.Core.Models.CommandRequest
+  alias Randogeddon.Core.Models.SessionServers
+  alias Randogeddon.Core.Models.SlotFiles
+
+  @session_samples ~w(session_servers.json session_server_state.json slot_files.json command_request.json)
+
+  defp written_as_sample(name, written) do
+    text = File.read!(Path.join(@contract, name))
+    assert JSON.decode!(written) == JSON.decode!(text), name
+    assert written == JSON.encode!(JSON.decode!(written)), name
+  end
+
+  test "the sessions' samples each have their model" do
+    files =
+      @contract
+      |> Path.join("{session_server,slot_files,command_request}*.json")
+      |> Path.wildcard()
+      |> Enum.map(&Path.basename/1)
+
+    assert MapSet.new(files) == MapSet.new(@session_samples)
+  end
+
+  test "the game servers' listing and a state alone are written as their samples" do
+    running = %{status: :running, seed: "AP_12345.zip", since: 1_766_217_600_000, last_exit_code: 1, restarts: 2}
+
+    servers = [
+      %{
+        id: "brave-otter",
+        state: running,
+        port: 40_001,
+        spoiler: %SpoilerProgress{level: 2, running: 3, cpu: 98},
+        logic: %LogicProgress{status: :running, since: 1_766_217_600_000},
+        room_password: "0123456789abcdef"
+      },
+      %{
+        id: "quiet-fox",
+        state: %{status: :idle, seed: nil, since: nil, last_exit_code: nil, restarts: 0},
+        port: nil,
+        spoiler: nil,
+        logic: nil,
+        room_password: nil
+      }
+    ]
+
+    written_as_sample("session_servers.json", SessionServers.to_json(servers))
+
+    failed = %{status: :failed, seed: "AP_12345.zip", since: nil, last_exit_code: 3, restarts: 0}
+    written_as_sample("session_server_state.json", SessionServers.state_to_json(failed))
+  end
+
+  test "the slots' files are written as their sample, a console line read and written back" do
+    files = [
+      %{name: "AP_12345_P1_Alice.apz", slot: 1, size: 1234},
+      %{name: "AP_12345_P2_Bob.aplttp", slot: 2, size: 0}
+    ]
+
+    written_as_sample("slot_files.json", SlotFiles.to_json(files))
+
+    text = File.read!(Path.join(@contract, "command_request.json"))
+    assert {:ok, %CommandRequest{line: "/players"} = request} = CommandRequest.from_json(text)
+    written_as_sample("command_request.json", CommandRequest.to_json(request))
   end
 end

@@ -1,4 +1,4 @@
-# syntax=docker/dockerfile:1.29.0@sha256:572cebbc2b15e6f84c077742952674889cb63cd5e9b80abdffcbe587b6f19183
+# syntax=docker/dockerfile:1
 # The images of this repository; the tracker is a native executable (GraalVM Native Image, Linux x86_64), the gateway
 # an Elixir release (elixir/, since 0.26.11):
 #   target tracker   the dashboard server (:server) with the web app (web/, SvelteKit)
@@ -14,14 +14,12 @@
 # plugin portal and Google); its login comes from your Gradle init script as a BuildKit secret (see docker-compose.yml),
 # only mounted while Gradle runs and never in an image layer.
 #
-# Every image from outside (the `syntax` line above too) is pinned by its digest beside its tag, as is mailpit in the
-# compose files: a base changes only when its digest here is raised. ./scripts/base-images.sh shows which tags have
-# moved since. Two follow their moving labels on purpose (the user, 2026-12-15): eclipse-temurin:17-jre-alpine (the
-# forge stage below) and postgres:18-alpine in docker-compose.yml. And by the user's rule for base images of
-# 2026-12-20 (a moving tag alone, no digest): elixir:slim (the Elixir stages) and python:3.12-slim (Archipelago's
-# and the gateway's stages, since 0.26.11).
+# Every image from outside (the `syntax` line above too) is taken by a moving tag alone, without a digest (the user's
+# rule for base images, 2026-12-20; all of them since 0.26.13): a build takes what the tag points at then. A tag keeps
+# a version only where the build needs that line: GraalVM 25 (the Kotlin toolchain's JDK, jvmToolchain(25)), Python
+# 3.12 (Archipelago's), eclipse-temurin 17 (Forge's) and PostgreSQL 18 (the database's files).
 
-FROM ghcr.io/graalvm/native-image-community:25@sha256:0d936f32bb8acb5bc60c41b33e05f064d7a6aaf36b726538296c54949bd4a3c0 AS build
+FROM ghcr.io/graalvm/native-image-community:25 AS build
 # Node.js, which the Kotlin/JS build downloads for its tests and its tooling, needs libatomic; gradlew needs xargs
 # (findutils); the npm lock's check needs diff (diffutils)
 RUN microdnf install -y libatomic findutils diffutils && microdnf clean all
@@ -122,7 +120,7 @@ COPY --from=build /src/gradle/verification-metadata.xml /
 # the rest) turns winres/randogeddon.ico into a resource object for each Windows architecture, written into the main
 # package as rsrc_windows_<arch>.syso, which Go links into that architecture's build by its name (and every other
 # build ignores). Made here, after the tests, never committed.
-FROM golang:1.27.5-bookworm@sha256:d4287285014a0f2664e06158c254c19ac707abbdc2120e66cf6a5b6b6d29ed8f AS bridge
+FROM golang:latest AS bridge
 WORKDIR /src
 COPY bridge/go.mod bridge/go.sum ./
 RUN --mount=type=cache,target=/go/pkg/mod go mod download
@@ -164,7 +162,7 @@ RUN --mount=type=secret,id=bridge_signing_key,required=false \
 # (static files in web/build), which must have the page, the service worker and the manifest at its root: an installed
 # app (the old one's too) finds them there. Its browser tests (Playwright) need the running stack: not here. Node is
 # the current LTS line.
-FROM node:26-bookworm-slim@sha256:4a5807762790d6e489c993634938788d597859e636be4c5219f4f3690119ba2f AS node
+FROM node:lts-slim AS node
 ENV CI=true \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
@@ -178,15 +176,15 @@ RUN npm run check && npm test && npm run build \
  && test -f build/index.html && test -f build/sw.js && test -f build/manifest.webmanifest
 
 # The executables link only glibc (--static-nolibc). The build stage (Oracle Linux 9, glibc 2.34) is older than
-# Debian 12 (glibc 2.36), and glibc is backwards compatible.
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS runtime
+# Debian's stable release (Debian 13: glibc 2.41), and glibc is backwards compatible.
+FROM debian:stable-slim AS runtime
 RUN useradd --uid 1000 --home /app --no-create-home randogeddon && mkdir -p /app && chown randogeddon /app
 WORKDIR /app
 
 # The web app's files compressed once, at their best (Brotli 11, gzip 9), next to each file as .br and .gz: the
 # tracker sends those as they are (WebApp.kt, preCompressed) instead of compressing every request. Only what is worth
 # it: text and fonts of 1 KB and more; images and woff2 are compressed already.
-FROM debian:bookworm-slim@sha256:e67eeead736ff7bbe258ef088bff683635c561b1fcfefad0806c1df4ab49ce0e AS web
+FROM debian:stable-slim AS web
 RUN apt-get update && apt-get install -y --no-install-recommends brotli && rm -rf /var/lib/apt/lists/*
 COPY --from=node /src/web/build /web
 RUN find /web -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.html' \
@@ -376,7 +374,7 @@ RUN python -c "import tarfile; tarfile.open('/tmp/poptracker.tar.xz').extractall
 # Forge's server for Minecraft Dig, with the APWorld's mod: each download checked against its checksum. The installer
 # fetches the libraries (Minecraft's server among them) and checks them itself.
 # Java by its moving label on purpose (the user, 2026-12-15): each build takes the newest 17.x on the label's current
-# Alpine. Pinned by its digest again if one ever breaks something
+# Alpine. A fixed tag again only if one ever breaks something
 FROM eclipse-temurin:17-jre-alpine AS forge
 ARG FORGE_VERSION=1.19.4-45.3.15
 ARG DIG_MOD=aprandomizer-MC1.19.4-0.0.11.jar

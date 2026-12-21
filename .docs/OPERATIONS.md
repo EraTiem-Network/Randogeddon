@@ -20,17 +20,17 @@ docker compose build     # BuildKit (docker buildx); the native images need abou
 - Without a Maven mirror: `GRADLE_INIT_SCRIPT=/dev/null` (the file the setting names must exist).
 - Before the first start: `install -d -o 1000 -g 1000 data minecraft` (the gateway's and the minecraft service's
   folders, both uid 1000's; Docker would make them root's).
-- **What a build takes is pinned by content:** the base images, the Dockerfile's frontend, mailpit and the audit's
-  scanner by digest (`name:tag@sha256:…` where they are written), but for two that follow their moving labels on
-  purpose (the user, 2026-12-15: `postgres:18-alpine`, `eclipse-temurin:17-jre-alpine`; pinned again if one ever
-  breaks something); Archipelago's Python packages by
+- **What a build takes is pinned by content**, but for the images: the base images, the Dockerfile's frontend,
+  mailpit and the audit's scanner come by moving tags alone, without digests (the user's rule, 2026-12-20; all of
+  them since 0.26.13; a tag keeps a version only where the build needs that line, as `postgres:18-alpine`); the
+  measurement's Playwright image by its release tag (its Python package must be the same release); Archipelago's
+  Python packages by
   `archipelago/requirements-<AP_VERSION>.lock` (hashes; `.git.txt`: the two packages that only come from a git
   repository, by commit; `.newer.lock`: what is kept newer than Archipelago's own pin, the CA bundle); Gradle's
   libraries and plugins by `gradle/verification-metadata.xml`, its wrapper by `distributionSha256Sum`; the web
   build's npm tooling by `kotlin-js-store/`; the new web app's npm packages by `web/package-lock.json` (each with its
   hash; `npm ci`). A build stops when one of them doesn't fit.
-  `./scripts/base-images.sh` says which pinned image has a newer digest under its tag (exit 1); to raise one,
-  change its digest where it is written, build, run the audit and the demo.
+  The base images come by moving tags alone (since 0.26.13): each build takes what its tag points at then.
 - **The tracker's image serves the web app** (SvelteKit, `/app/web`, `WEB_DIR`) at `/` (from 0.25.10; before, the
   old Compose app had `/` and the new one was built at `/next/`, which now leads to `/`). Its content policy allows
   its start script by hash (see DEVELOPMENT.md); its `_app/immutable/` files are kept a year, the rest is
@@ -294,7 +294,7 @@ unchecked:
   Kotlin, Python) stops the release before anything is pushed, as does an audit that couldn't run. A finding that
   is known and accepted goes into `osv-scanner.toml` with its reason and a date; `SKIP_AUDIT=1` passes one release.
   The images' operating system packages are reported (a line each, the full lists in the folder the audit names)
-  and stop nothing: they are the base images', and `scripts/base-images.sh` says when newer ones exist.
+  and stop nothing: they are the base images', and the next build takes newer ones.
 - **The switch on the server**, in this order: the images pulled; the tracker and the gateway stopped; the
   database dumped; the version's compose files and `.env` put in place; started; checked (the tracker's `/healthz`,
   the gateway's and the minecraft service's ports, neither starting again within 15 seconds). The dashboard and

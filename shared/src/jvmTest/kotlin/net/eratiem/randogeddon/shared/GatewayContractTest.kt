@@ -90,7 +90,7 @@ class GatewayContractTest {
     val files = folder.listFiles { _, name -> name.endsWith(".json") }.orEmpty().map { it.name }.toSet()
     assertEquals(
       samples.keys + apworldSamples.keys + trackerPackSamples.keys + logicSamples.keys + popTrackerSamples.keys +
-        minecraftSamples.keys,
+        minecraftSamples.keys + sessionSamples.keys,
       files,
     )
   }
@@ -419,5 +419,44 @@ class GatewayContractTest {
       .orEmpty().map { it.name }.toSet()
     assertEquals(minecraftSamples.keys, files)
     for ((name, sample) in minecraftSamples) compare(name, sample)
+  }
+
+  // 0.26.13: the sessions' game servers (GET /internal/sessions, a state alone: GET /internal/sessions/{id}/server),
+  // their slots' files (its /files) and a console line (POST /internal/sessions/{id}/server/command)
+  private val sessionSamples: Map<String, Sample<*>> = mapOf(
+    "session_servers.json" to Sample(
+      SessionServers.serializer(),
+      SessionServers(
+        listOf(
+          SessionServer(
+            "brave-otter",
+            GameServerState(GameServerStatus.RUNNING, "AP_12345.zip", 1766217600000, 1, 2),
+            40001,
+            SpoilerProgress(2, running = 3, cpu = 98),
+            LogicProgress(LogicStatus.RUNNING, 1766217600000),
+            "0123456789abcdef",
+          ),
+          SessionServer("quiet-fox", GameServerState(GameServerStatus.IDLE)),
+        ),
+      ),
+    ),
+    "session_server_state.json" to Sample(
+      GameServerState.serializer(),
+      GameServerState(GameServerStatus.FAILED, "AP_12345.zip", lastExitCode = SAVE_UNREADABLE_EXIT),
+    ),
+    "slot_files.json" to Sample(
+      SlotFiles.serializer(),
+      SlotFiles(listOf(SlotFile("AP_12345_P1_Alice.apz", 1, 1234), SlotFile("AP_12345_P2_Bob.aplttp", 2))),
+    ),
+    "command_request.json" to Sample(CommandRequest.serializer(), CommandRequest("/players")),
+  )
+
+  @Test
+  fun `the session samples encode as their fixtures and decode back`() {
+    val prefixes = listOf("session_server", "slot_files", "command_request")
+    val files = folder.listFiles { _, name -> name.endsWith(".json") && prefixes.any { name.startsWith(it) } }
+      .orEmpty().map { it.name }.toSet()
+    assertEquals(sessionSamples.keys, files)
+    for ((name, sample) in sessionSamples) compare(name, sample)
   }
 }
