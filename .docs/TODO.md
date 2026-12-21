@@ -120,6 +120,12 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on
     (`elixir:slim`); the other lines (GraalVM, Go, Node, Debian, Python, Temurin) and `scripts/base-images.sh`, which
     keeps their digests, in a version of their own
+    **0.26.13** (the user, 2026-12-21, asked what comes next: "Small points first"): the other base images on
+    moving tags and `scripts/base-images.sh`, the gateway's first database connections refused with 28P01 at start
+    (seen in 0.26.11 and 0.26.12), and the contract samples for `SessionServers`, `SlotFiles` and `CommandRequest`;
+    the Elixir tracker's foundation after it, in 0.26.14. Before it, Phase 26 so far merged into `main` without a
+    version of its own (the user: "let's also do a small merge on main for this (so github is being updated)"),
+    PR #100; `phase/twentysix` goes on
   - [ ] **The minecraft image named for what it is** (the user, 2026-12-20, after asking what it is: "adjust the name
     for minecraft-dig-<mc-version>-archipelago"): `minecraft-dig-1.19.4-archipelago` in the registry
     (`randogeddon-minecraft-dig-1.19.4-archipelago` built locally), in 0.26.6; the compose service stays `minecraft`.
@@ -491,11 +497,12 @@ Phase 26 (the user, 2026-12-18).*
 - [ ] The registry (not this repository's): its hourly warning that deleted image manifests can't be removed for
       good: whether it still comes (`BLOB_GC_ENABLED` is in its compose file where that is kept since
       2026-11-28, as on its server since 2026-11-22)
-- [ ] Standing chores since 0.23.7: `scripts/base-images.sh` and the audit before a phase's release;
+- [ ] Standing chores since 0.23.7: the audit before a phase's release (`scripts/base-images.sh` is gone since
+      0.26.13: every base image comes by a moving tag);
       `gradle/verification-metadata.xml` at each dependency change; the tooling lock at a Kotlin update; the
       Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23 (orjson's on
-      2027-01-31). Since 0.25.2 postgres and eclipse-temurin follow their moving labels (the user, 2026-12-15), so
-      `base-images.sh` doesn't list them; pinned by digest again if one ever breaks something
+      2027-01-31). Since 0.25.2 postgres and eclipse-temurin follow their moving labels (the user, 2026-12-15), since
+      0.26.13 every other base image too; a tag is fixed again only if one ever breaks something
 - [ ] The project's home is its own forge, no longer GitHub (the user on 2026-11-28: "only forge from now and
       yes everything needs to be migrated to forge especially releases"). Branches, pull requests and tags go
       there since 0.23.11. Still to do:

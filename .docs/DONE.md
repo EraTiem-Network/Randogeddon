@@ -4073,3 +4073,27 @@ placeholder as TODO for next version").
   all); the demo with the Elixir gateway: both sessions generated, the simulated players playing
 - [ ] Still open: the gateway's first three database connections refused with 28P01 at start (seen again in the
   demo; the later ones connect); contract samples for `SessionServers`, `SlotFiles` and `CommandRequest`
+
+### 0.26.13 (built on 2026-12-21)
+The user, 2026-12-21, asked what 0.26.13 is: "Small points first" (the Elixir tracker's foundation in 0.26.14).
+Before it, Phase 26 so far merged into `main` (PR #100, the user: "let's also do a small merge on main for this (so
+github is being updated)"); the push mirror synced it to GitHub.
+- [x] Every base image by a moving tag alone: `docker/dockerfile:1`, `native-image-community:25`, `golang:latest`,
+  `node:lts-slim`, `debian:stable-slim` (Debian 13 for the tracker and the web stage), `axllent/mailpit:latest`,
+  `osv-scanner:latest`; the Playwright image of `measure.sh` by its release tag without the digest (its Python
+  package is read from the tag); `scripts/base-images.sh` deleted, its mentions in the docs and scripts changed
+- [x] The database wait at the gateway's start without errors in the log (`Randogeddon.Core.DatabaseWait`: a primary
+  filter of the logger from before the pool starts to the end of `Database.await_ready/1`, dropping DBConnection's
+  reports for 28P01, 28000, 57P03, 3D000 and no connection, keeping the last reason for the wait's error); the wait
+  says once at info level what it waits for (the Kotlin gateway said nothing). Written by an agent; I fixed its
+  database test's timing (the pool's queue interval: the first failure came after the 2 s wait) and marked
+  `crash_reason` in its test as DBConnection's own metadata for Credo
+- [x] Contract samples `session_servers.json`, `session_server_state.json`, `slot_files.json`,
+  `command_request.json` with their cases in `contract_test.exs` and `GatewayContractTest.kt` (written by the agent);
+  the Elixir side only writes `SessionServers` and `SlotFiles` (the tracker's `from_json` comes with the Elixir
+  tracker)
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 67 with PostgreSQL 18, gateway 416 with 2 skipped); the three
+  images from a clean clone of v0.26.12 on the moving tags (Kotlin's tests with the new samples passed; gateway image
+  802 MB, tracker 348 MB); the demo: both sessions generated, simulated players playing, no error in the gateway's log
+  (0.26.12's demo: three 28P01 errors); the wait's info line not seen there (the role had its password before the
+  gateway's first connection this time), seen in the database test

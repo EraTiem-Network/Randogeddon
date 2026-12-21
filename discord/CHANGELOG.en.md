@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.13
+**Behind the scenes**
+- Maintenance: the server's building blocks now always come in their newest versions, and its log no longer shows false alarms while it starts. Nothing changes for you.
+
 ## 0.26.12
 **Behind the scenes**
 - The gateway's image is about 220 MB smaller: it no longer carries graphics drivers that the trackers, which run without a screen, never use. Nothing changes for you.
