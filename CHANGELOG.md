@@ -13,6 +13,23 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.14: The Elixir tracker's foundation
+No schema change. Nothing changes in the images or on live: the tracker stays the Kotlin one until its switch. The
+Elixir tracker is built beside it, step by step, as the gateway was.
+
+Added, in the Elixir tracker (`elixir/apps/tracker`, a release of its own beside the gateway's):
+- Its start (Phoenix without LiveView, on Bandit) and every setting of `TrackerConfig.kt` with its default.
+- The schema by Ecto migrations, numbered as Flyway's (1 to 31): a new database gets them all; a database Flyway made
+  is handed over once (Ecto's migrations up to Flyway's version marked as run, nothing executed; Flyway's table left
+  as it is); a failed Flyway migration or a version past the tracker's own stops the start. Tested: the Ecto
+  migrations give the same schema as the Flyway files.
+- `/healthz` and the web app's files as `WebApp.kt` serves them (pre-compressed files, the security headers, the
+  app's fallback page).
+
+Changed:
+- The core waits for a database's login on its own (`Database.await_login/1`): the tracker migrates before any table
+  is there.
+
 ### 0.26.13: Moving base images, a quiet database wait
 No schema change.
 

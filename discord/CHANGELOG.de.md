@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.14
+**Hinter den Kulissen**
+- Der Tracker (der die Webseite betreibt und eure Spiele verfolgt) wird jetzt neu geschrieben, neben dem bisherigen. Für euch ändert sich noch nichts.
+
 ## 0.26.13
 **Hinter den Kulissen**
 - Wartung: Die Bausteine des Servers kommen jetzt immer in ihrer neuesten Version, und sein Log zeigt beim Start keine falschen Alarme mehr. Für euch ändert sich nichts.
