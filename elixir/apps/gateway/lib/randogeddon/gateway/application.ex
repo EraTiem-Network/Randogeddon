@@ -15,6 +15,7 @@ defmodule Randogeddon.Gateway.Application do
 
   alias Randogeddon.Core.Database
   alias Randogeddon.Core.DatabaseConfig
+  alias Randogeddon.Core.DatabaseWait
   alias Randogeddon.Core.Repo
   alias Randogeddon.Gateway.Config
   alias Randogeddon.Gateway.Logs
@@ -51,6 +52,9 @@ defmodule Randogeddon.Gateway.Application do
         :ok = Application.put_env(:gateway, :process_user, ProcessUser.from(config.game_server.run_as))
         {:ok, connect} = DatabaseConfig.connect(config.database)
         Repo.put_connect_options(Database.repo_options(connect, @pool_size))
+        # The pool's first connections fail as expected until the tracker has given the role its password: not logged
+        # as errors from its start on, until the start's wait is over (Database.await_ready/1)
+        :ok = DatabaseWait.quiet()
         children = [Repo, {Starter, config}]
         Supervisor.start_link(children, strategy: :rest_for_one, name: Randogeddon.Gateway.Supervisor)
 
