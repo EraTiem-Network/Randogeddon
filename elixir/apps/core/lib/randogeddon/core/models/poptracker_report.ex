@@ -71,8 +71,12 @@ defmodule Randogeddon.Core.Models.PopTrackerReport do
 
   @doc "As `ApiJson` writes it: `nil` left out, the defaults written."
   @spec to_json(t()) :: String.t()
-  def to_json(%__MODULE__{} = report) do
-    ApiJson.encode_object(%{
+  def to_json(%__MODULE__{} = report), do: report |> fields() |> ApiJson.encode_object()
+
+  @doc "Its fields as an object, for a model that holds it (the tracker's kept state)."
+  @spec fields(t()) :: ApiJson.object()
+  def fields(%__MODULE__{} = report) do
+    ApiJson.compact(%{
       "status" => Map.fetch!(@statuses, report.status),
       "pack" => report.pack,
       "sections" => Map.new(report.sections, fn {code, section} -> {code, section_fields(section)} end),
@@ -102,7 +106,13 @@ defmodule Randogeddon.Core.Models.PopTrackerReport do
   @doc "As `ApiJson` reads it: only a status there is."
   @spec from_json(String.t()) :: {:ok, t()} | {:error, String.t()}
   def from_json(text) do
-    with {:ok, object} <- ApiJson.decode_object(text),
+    with {:ok, object} <- ApiJson.decode_object(text), do: from_object(object)
+  end
+
+  @doc "From its JSON object, already read (one in a model that holds it)."
+  @spec from_object(term()) :: {:ok, t()} | {:error, String.t()}
+  def from_object(value) do
+    with {:ok, object} <- ApiJson.object(value),
          {:ok, name} <- ApiJson.string(object, "status", :required),
          {:ok, status} <- status_of(name),
          {:ok, pack} <- ApiJson.optional_string(object, "pack"),
