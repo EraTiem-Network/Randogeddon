@@ -2,12 +2,14 @@ defmodule Randogeddon.Tracker.ContractTest do
   # The contract with shared's Kotlin models for the tracker's API: each file in contract/tracker/ (at the repository's
   # root) is a sample of one model as `ApiJson` encodes it. Here a request's sample is read as its route reads it
   # (`Randogeddon.Tracker.Web.Requests`), an answer's written from its value as its route writes it
-  # (`Randogeddon.Tracker.Web.ViewJson`, `Refusals`) and compared with the file; shared's TrackerContractTest.kt
-  # encodes its sample objects, compares them with the same files and reads them back. A later step adds its models'
-  # samples to both
+  # (`Randogeddon.Tracker.Web.ViewJson`, `Refusals`; the session state's views by
+  # `Randogeddon.Tracker.State.ViewJson`) and compared with the file; shared's TrackerContractTest.kt encodes its
+  # sample objects, compares them with the same files and reads them back. A later step adds its models' samples to
+  # both
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.ApiError
+  alias Randogeddon.Core.Models.LogicProgress
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Tracker.Accounts.Refusal
   alias Randogeddon.Tracker.Accounts.Views.AccountBlock
@@ -21,6 +23,22 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Sessions.Views.SessionPerson
   alias Randogeddon.Tracker.Sessions.Views.ShareLinkView
   alias Randogeddon.Tracker.Sessions.Views.UserRef
+  alias Randogeddon.Tracker.State.ViewJson, as: StateJson
+  alias Randogeddon.Tracker.State.Views.ConnectionSession
+  alias Randogeddon.Tracker.State.Views.FeedEvent
+  alias Randogeddon.Tracker.State.Views.HintSettings
+  alias Randogeddon.Tracker.State.Views.HintView
+  alias Randogeddon.Tracker.State.Views.LockInfo
+  alias Randogeddon.Tracker.State.Views.MapNeedView
+  alias Randogeddon.Tracker.State.Views.MapRegionView
+  alias Randogeddon.Tracker.State.Views.MapView
+  alias Randogeddon.Tracker.State.Views.PersonSummary
+  alias Randogeddon.Tracker.State.Views.PlayerDetail
+  alias Randogeddon.Tracker.State.Views.PlayerSummary
+  alias Randogeddon.Tracker.State.Views.ReceivedItemView
+  alias Randogeddon.Tracker.State.Views.SentItemView
+  alias Randogeddon.Tracker.State.Views.Summary
+  alias Randogeddon.Tracker.State.Views.Totals
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.MeRoute
   alias Randogeddon.Tracker.Web.Refusals
@@ -92,7 +110,200 @@ defmodule Randogeddon.Tracker.ContractTest do
       "share_link_view_new.json" => ViewJson.share_link_view(%{@share_link | token: @share_token}),
       "share_link_view_off.json" => ViewJson.share_link_view(%ShareLinkView{}),
       "user_ref.json" => ViewJson.user_ref(%UserRef{id: @bob, name: "Bob"}),
-      "user_ref_invited.json" => ViewJson.user_ref(%UserRef{id: @cleo, email: "cleo@example.org"})
+      "user_ref_invited.json" => ViewJson.user_ref(%UserRef{id: @cleo, email: "cleo@example.org"}),
+      "summary.json" => StateJson.summary(summary()),
+      "player_detail.json" => StateJson.player_detail(player_detail())
+    }
+  end
+
+  # The dashboard's summary: Ada's world online, Bob's locked (its key hinted in Ada's), an item and a cheat in the
+  # feed, one hint
+  defp summary do
+    %Summary{
+      title: "Friday Chaos",
+      session_id: "brave-otter",
+      connected: true,
+      logic: %LogicProgress{status: :running, since: 1_766_217_600_000},
+      seed_name: "12345678901234567890",
+      server_version: "0.6.8",
+      generator_version: "0.6.8",
+      hint_cost: 10,
+      hint_settings: %HintSettings{cost_percent: 10},
+      started_at: 1_766_217_600_000,
+      session_time_ms: 3_600_000,
+      session_running_since: 1_766_221_200_000,
+      created_at: 1_766_131_200_000,
+      release_mode: "auto",
+      version: 42,
+      totals: %Totals{
+        checked: 1,
+        total: 4,
+        percent: 25.0,
+        players: 2,
+        goals: 0,
+        online: 1,
+        locked: 1,
+        lockable: 1,
+        items_sent: 1,
+        progression_sent: 1
+      },
+      people: [
+        %PersonSummary{
+          name: "Ada",
+          slots: [1],
+          checked: 1,
+          total: 3,
+          percent: 33.3,
+          goals: 0,
+          online: true,
+          last_activity: 1_766_221_260_000,
+          user_id: @ada
+        }
+      ],
+      players: [ada_world(), bob_world()],
+      events: summary_events(),
+      hints: [
+        %HintView{
+          receiving_player: 2,
+          finding_player: 1,
+          location: 1001,
+          item: 101,
+          found: false,
+          item_flags: 1,
+          finder_name: "Ada-HK",
+          receiver_name: "Bob-SM64",
+          item_name: "Bob-SM64 Key",
+          location_name: "Crossroads"
+        }
+      ]
+    }
+  end
+
+  defp ada_world do
+    %PlayerSummary{
+      slot: 1,
+      name: "Ada-HK",
+      game: "Hollow Knight",
+      checked: 1,
+      total: 3,
+      percent: 33.3,
+      status: :online,
+      online: true,
+      connections: 1,
+      last_activity: 1_766_221_260_000,
+      items_received: 0,
+      items_sent: 1,
+      progression_received: 0,
+      progression_checks: 1,
+      progression_checked: 1,
+      sent: 1,
+      available: 2,
+      available_pack: true,
+      finishable: false,
+      hint_points: 10,
+      hint_cost: 1,
+      person: "Ada",
+      online_since: 1_766_221_200_000,
+      first_check_at: 1_766_221_260_000,
+      last_check_at: 1_766_221_260_000
+    }
+  end
+
+  defp bob_world do
+    lock = %LockInfo{
+      key: "Bob-SM64 Key",
+      unlocked: false,
+      hinted_at: "Crossroads (in Ada-HK)",
+      hint_location: "Crossroads",
+      hint_slot: "Ada-HK"
+    }
+
+    %PlayerSummary{
+      slot: 2,
+      name: "Bob-SM64",
+      game: "Super Mario 64",
+      checked: 0,
+      total: 1,
+      percent: 0.0,
+      status: :locked,
+      online: false,
+      items_received: 1,
+      progression_received: 1,
+      lock: lock
+    }
+  end
+
+  defp summary_events do
+    [
+      %FeedEvent{
+        id: 7,
+        ts: 1_766_221_260_000,
+        type: :item,
+        sender: 1,
+        receiver: 2,
+        item: 100,
+        location: 1000,
+        flags: 1,
+        sender_name: "Ada-HK",
+        receiver_name: "Bob-SM64",
+        item_name: "Power Star",
+        location_name: "King's Pass"
+      },
+      %FeedEvent{
+        id: 8,
+        ts: 1_766_221_320_000,
+        type: :cheat,
+        cheat: true,
+        message: "Ada gave Bob-SM64 a Power Star",
+        cheat_action: :item,
+        cheat_by: "Ada",
+        cheat_role: "manager",
+        cheat_slot: "Bob-SM64",
+        cheat_value: "Power Star"
+      }
+    ]
+  end
+
+  # A slot's details: what it received (from a world, from the server), what is left, its two logics' counts (the
+  # pack's chosen), its connections (one cut), what it sent, its map with a blocked region
+  defp player_detail do
+    %PlayerDetail{
+      slot: 1,
+      name: "Ada-HK",
+      game: "Hollow Knight",
+      items: [
+        %ReceivedItemView{item: "Mothwing Cloak", from: "Bob-SM64", location: "Bob-omb Battlefield", flags: 1},
+        %ReceivedItemView{item: "Geo", from: "Server", location: "", flags: 0}
+      ],
+      missing: ["Crossroads", "Greenpath"],
+      checked: 1,
+      total: 3,
+      progression_received: 1,
+      progression_checks: 1,
+      progression_checked: 1,
+      sent: 1,
+      available: 2,
+      available_locations: ["Crossroads", "Greenpath"],
+      available_pack: true,
+      pack_available_locations: ["Crossroads"],
+      available_by: :pack,
+      available_by_changeable: true,
+      finishable: false,
+      sessions: [
+        %ConnectionSession{start: 1_766_221_200_000, stop: 1_766_224_800_000, cut: true},
+        %ConnectionSession{start: 1_766_228_400_000}
+      ],
+      hint_points: 10,
+      sent_items: [%SentItemView{item: "Power Star", to: "Bob-SM64", location: "King's Pass", flags: 1}],
+      map: %MapView{
+        regions: [
+          %MapRegionView{name: "Menu"},
+          %MapRegionView{name: "Crossroads", locations: ["Crossroads", "Greenpath"]}
+        ],
+        links: [[0, 1]],
+        blocked: [1],
+        needs: [%MapNeedView{region: 1, item: "Mothwing Cloak"}]
+      }
     }
   end
 
