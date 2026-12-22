@@ -4201,3 +4201,26 @@ The user chose "0.26.17.1 with the fix" (v0.26.17 stays a tag without images).
   doesn't pin it)
 - [x] Pillow's advisory in `osv-scanner.toml` until 2027-02-22: nothing in the gateway's image calls ImageMath
   (looked for in 0.26.16's image outside Pillow itself, and in the repository)
+
+### 0.26.18 (built on 2026-12-22)
+The user, 2026-12-22: "start work on 0.26.18"; the live state in three versions (TODO.md), this the first.
+- [x] Tracker `state/`: the model and the state as plain functions (`session_state.ex`, `feed.ex`, `lines.ex`,
+  `queries.ex`, `output.ex`, `logic.ex`, `kept.ex`, `room.ex`, `pack_count.ex`, `blocked_questions.ex`, `rounds.ex`,
+  views and their JSON); `SessionStateTest.kt` (in four files) and `BlockedStepTest.kt` ported in full
+- [x] Tracker `live/`: `TrackerService` (a GenServer per session: room info, the saved state, the events followed and
+  kept, one connection per slot with its retries), `Connection`, `WsClient` (the gateway's, copied: an app can't
+  use another's), `Trackers` (a registry and a supervisor, started empty); tests against a stand-in Archipelago
+  server (Bandit and WebSock), the events and replay with the database
+- [x] Contract samples `summary.json` and `player_detail.json` in both contract tests
+- [x] Written by an agent; it compiled at once apart from one sigil (a `)` in its text); my fixes: a test helper that
+  handed the state to a function expecting the tracker (2 failures), Credo's nesting and complexity (helpers
+  split out), its struct field count (disabled per struct: the fields mirror Kotlin's and the shared model's),
+  Dialyzer's three (`string!`/`int!` by `case`, `no_return` specs), two test warnings (an unused default, a struct
+  update's type)
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 267 three more times, gateway 416 with 2
+  skipped, no warnings)
+- [ ] Not wired yet: nothing starts a tracker (0.26.19's live sessions will); the pack logic's rounds exist
+  (`Rounds`) but nothing calls them on a timer; the summary's fields the live sessions fill (session ID, logic,
+  asleep, times) are left to them
+- [ ] Deviations: a packet that fails to read is skipped and logged (Kotlin's connection ended); a change that raises
+  leaves the state as it was; sets as maps or sorted lists; the lock slot's data read in its key order

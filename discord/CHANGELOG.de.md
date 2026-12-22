@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.18
+**Hinter den Kulissen**
+- Der neue Tracker kann jetzt eine Session verfolgen: Er verbindet sich mit dem Spieleserver und führt ihren Stand wie der bisherige. Er ist noch nicht im Einsatz, für euch ändert sich also nichts.
+
 ## 0.26.17.1
 **Hinter den Kulissen**
 - Eine Bibliothek im Image der Spieleserver wegen zweier Sicherheitshinweise aktualisiert (0.26.17 selbst wurde nie veröffentlicht).

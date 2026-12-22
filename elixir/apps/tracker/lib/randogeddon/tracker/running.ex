@@ -10,6 +10,8 @@ defmodule Randogeddon.Tracker.Running do
     * the rate limits per client address (`Randogeddon.Tracker.Web.RateLimits`);
     * the expired logins' and password reset links' clean-up every 6 hours
       (`Randogeddon.Tracker.Accounts.ExpiredLogins`);
+    * the sessions' trackers (`Randogeddon.Tracker.Live.Trackers`): each session's connection to its game server and
+      its state, one process each; none at the start (the live sessions, a later step, start them);
     * the HTTP endpoint (`Randogeddon.Tracker.Endpoint`, Bandit at `PORT`): the health route, the login, the accounts,
       the bridge's keys and downloads, a session's people, watchers and share link, the web app's files.
 
@@ -17,9 +19,9 @@ defmodule Randogeddon.Tracker.Running do
   accounts' context asks them what it needs (`sessions_context/1`).
 
   Kotlin's parts before the endpoint which come with the later steps (each in this order): the live sessions followed
-  (LiveSessions.watch, the live state, with the PubSub of their streams); the slot passwords watched; the accounts'
-  clean-up (`AccountCleanup`: it refreshes the live sessions first, so it starts with them); the sessions' lifecycle
-  and the past sessions' clean-up (admin and sessions); at a stop the live sessions closed before the pool.
+  (LiveSessions.watch, starting their trackers, with the PubSub of their streams); the slot passwords watched; the
+  accounts' clean-up (`AccountCleanup`: it refreshes the live sessions first, so it starts with them); the sessions'
+  lifecycle and the past sessions' clean-up (admin and sessions); at a stop the live sessions closed before the pool.
   """
 
   use Supervisor
@@ -37,6 +39,7 @@ defmodule Randogeddon.Tracker.Running do
   alias Randogeddon.Tracker.Accounts.SingleSignOn
   alias Randogeddon.Tracker.Config
   alias Randogeddon.Tracker.Endpoint
+  alias Randogeddon.Tracker.Live.Trackers
   alias Randogeddon.Tracker.Sessions.Directory
   alias Randogeddon.Tracker.Web.RateLimits
   alias Randogeddon.Tracker.Web.Site
@@ -106,7 +109,7 @@ defmodule Randogeddon.Tracker.Running do
     :ok = LoginService.log_settings(config)
     context = Context.new(config, sessions_context(Directory.stored()))
     :ok = configure_endpoint(endpoint_options(config, context))
-    children = accounts_children(config) ++ [RateLimits, ExpiredLogins, Endpoint]
+    children = accounts_children(config) ++ [RateLimits, ExpiredLogins, Trackers, Endpoint]
     Supervisor.init(children, strategy: :rest_for_one, max_restarts: 3, max_seconds: 10)
   end
 end

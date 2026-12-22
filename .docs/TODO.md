@@ -149,6 +149,11 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       the live state after it
       **0.26.17.1** (the user, 2026-12-22, after 0.26.17's publish stopped at the audit: "0.26.17.1 with the fix"):
       docutils 0.23.1, Pillow's ImageMath advisory ignored until a fix; v0.26.17 stays a tag without images
+      **The live state** (the user, 2026-12-22: "start work on 0.26.18"): in three versions, each needing the one
+      before: 0.26.18 a session's state and its tracker connection (`state/Model.kt`, `state/SessionState.kt`,
+      `ap/TrackerService.kt`: the Archipelago websocket client, the events and snapshots kept), 0.26.19 the live
+      sessions (`LiveSessions.kt` in place of 0.26.17's `Directory`, the streams, the watch routes), 0.26.20 the
+      session admin (`SessionAdmin.kt`, `SessionLifecycle.kt`, `AdminRoutes.kt`' session routes, the runs, cheats)
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on

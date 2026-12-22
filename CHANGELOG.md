@@ -13,6 +13,19 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.18: The Elixir tracker's session state and connection
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the first of three steps of the live state; nothing starts it yet):
+- A session's state (`Model.kt`, `SessionState.kt`): slots, checks, items, hints, the feed, the locks and handouts of
+  Lockageddon, the Blocked step's questions, the dashboard's summary and a player's detail, as plain functions over
+  Archipelago's packets; Kotlin's `SessionStateTest` and `BlockedStepTest` ported in full.
+- The tracker's own connection to a session's game server (`TrackerService.kt`): one process per session, its
+  Archipelago client (room info, connect, the data package, scouts and notifications, one connection per slot), its
+  reconnects, the session's events followed and kept, the saved state read back at its start; tested against a
+  stand-in Archipelago server.
+- Contract samples of the dashboard's summary and a player's detail, checked by the Kotlin and the Elixir side.
+
 ### 0.26.17.1: docutils 0.23.1
 No schema change. 0.26.17 was tagged but not published: the release's audit found three new advisories in
 Archipelago's Python packages in the gateway's image.

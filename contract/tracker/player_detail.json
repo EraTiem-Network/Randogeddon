@@ -1,0 +1,95 @@
+{
+  "slot": 1,
+  "name": "Ada-HK",
+  "game": "Hollow Knight",
+  "items": [
+    {
+      "item": "Mothwing Cloak",
+      "from": "Bob-SM64",
+      "location": "Bob-omb Battlefield",
+      "flags": 1
+    },
+    {
+      "item": "Geo",
+      "from": "Server",
+      "location": "",
+      "flags": 0
+    }
+  ],
+  "missing": [
+    "Crossroads",
+    "Greenpath"
+  ],
+  "checked": 1,
+  "total": 3,
+  "progressionReceived": 1,
+  "progressionChecks": 1,
+  "progressionChecked": 1,
+  "sent": 1,
+  "available": 2,
+  "availableLocations": [
+    "Crossroads",
+    "Greenpath"
+  ],
+  "availablePack": true,
+  "packAvailableLocations": [
+    "Crossroads"
+  ],
+  "availableBy": "PACK",
+  "availableByChangeable": true,
+  "finishable": false,
+  "deaths": 0,
+  "trapLinks": 0,
+  "sessions": [
+    {
+      "start": 1766221200000,
+      "end": 1766224800000,
+      "implicit": false,
+      "cut": true
+    },
+    {
+      "start": 1766228400000,
+      "implicit": false,
+      "cut": false
+    }
+  ],
+  "hintPoints": 10,
+  "sentItems": [
+    {
+      "item": "Power Star",
+      "to": "Bob-SM64",
+      "location": "King's Pass",
+      "flags": 1
+    }
+  ],
+  "map": {
+    "regions": [
+      {
+        "name": "Menu",
+        "locations": []
+      },
+      {
+        "name": "Crossroads",
+        "locations": [
+          "Crossroads",
+          "Greenpath"
+        ]
+      }
+    ],
+    "links": [
+      [
+        0,
+        1
+      ]
+    ],
+    "blocked": [
+      1
+    ],
+    "needs": [
+      {
+        "region": 1,
+        "item": "Mothwing Cloak"
+      }
+    ]
+  }
+}

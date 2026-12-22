@@ -151,6 +151,84 @@ class TrackerContractTest {
       ShareLinkView(true, "Ada", 1766217600000, "sAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9"),
     ),
     "share_link_view_off.json" to Sample(ShareLinkView.serializer(), ShareLinkView()),
+    // The dashboard: GET /api/sessions/{id}/state (and its stream), a slot's details: GET .../player/{slot}
+    "summary.json" to Sample(Summary.serializer(), summary()),
+    "player_detail.json" to Sample(PlayerDetail.serializer(), playerDetail()),
+  )
+
+  /** Ada's world online, Bob's locked (its key hinted in Ada's), an item and a cheat in the feed, one hint. */
+  private fun summary() = Summary(
+    title = "Friday Chaos", sessionId = "brave-otter", connected = true,
+    logic = LogicProgress(LogicStatus.RUNNING, since = 1766217600000), seedName = "12345678901234567890",
+    serverVersion = "0.6.8", generatorVersion = "0.6.8", hintCost = 10, hintSettings = HintSettings(costPercent = 10),
+    startedAt = 1766217600000, sessionTimeMs = 3600000, sessionRunningSince = 1766221200000,
+    createdAt = 1766131200000, releaseMode = "auto", version = 42,
+    totals = Totals(
+      checked = 1, total = 4, percent = 25.0, players = 2, goals = 0, online = 1, locked = 1, lockable = 1,
+      itemsSent = 1, progressionSent = 1,
+    ),
+    people = listOf(
+      PersonSummary(
+        "Ada", listOf(1), checked = 1, total = 3, percent = 33.3, goals = 0, online = true,
+        lastActivity = 1766221260000, userId = ada,
+      ),
+    ),
+    players = listOf(
+      PlayerSummary(
+        slot = 1, name = "Ada-HK", game = "Hollow Knight", checked = 1, total = 3, percent = 33.3,
+        status = PlayerStatus.ONLINE, online = true, connections = 1, lastActivity = 1766221260000, itemsReceived = 0,
+        itemsSent = 1, progressionReceived = 0, progressionChecks = 1, progressionChecked = 1, sent = 1, available = 2,
+        availablePack = true, finishable = false, hintPoints = 10, hintCost = 1, person = "Ada",
+        onlineSince = 1766221200000, firstCheckAt = 1766221260000, lastCheckAt = 1766221260000,
+      ),
+      PlayerSummary(
+        slot = 2, name = "Bob-SM64", game = "Super Mario 64", checked = 0, total = 1, percent = 0.0,
+        status = PlayerStatus.LOCKED, online = false, itemsReceived = 1, progressionReceived = 1,
+        lock = LockInfo(
+          "Bob-SM64 Key", false, hintedAt = "Crossroads (in Ada-HK)", hintLocation = "Crossroads", hintSlot = "Ada-HK",
+        ),
+      ),
+    ),
+    events = listOf(
+      FeedEvent(
+        7, 1766221260000, EventType.ITEM, sender = 1, receiver = 2, item = 100, location = 1000, flags = 1,
+        senderName = "Ada-HK", receiverName = "Bob-SM64", itemName = "Power Star", locationName = "King's Pass",
+      ),
+      FeedEvent(
+        8, 1766221320000, EventType.CHEAT, cheat = true, message = "Ada gave Bob-SM64 a Power Star",
+        cheatAction = CheatAction.ITEM, cheatBy = "Ada", cheatRole = "manager", cheatSlot = "Bob-SM64",
+        cheatValue = "Power Star",
+      ),
+    ),
+    hints = listOf(
+      HintView(
+        receivingPlayer = 2, findingPlayer = 1, location = 1001, item = 101, found = false, itemFlags = 1,
+        finderName = "Ada-HK", receiverName = "Bob-SM64", itemName = "Bob-SM64 Key", locationName = "Crossroads",
+      ),
+    ),
+  )
+
+  /**
+   * A slot's details: what it received (from a world, from the server), what is left, its two logics' counts (the
+   * pack's chosen), its connections (one cut), what it sent, its map with a blocked region.
+   */
+  private fun playerDetail() = PlayerDetail(
+    slot = 1, name = "Ada-HK", game = "Hollow Knight",
+    items = listOf(
+      ReceivedItemView("Mothwing Cloak", "Bob-SM64", "Bob-omb Battlefield", 1),
+      ReceivedItemView("Geo", "Server", "", 0),
+    ),
+    missing = listOf("Crossroads", "Greenpath"), checked = 1, total = 3, progressionReceived = 1,
+    progressionChecks = 1, progressionChecked = 1, sent = 1, available = 2,
+    availableLocations = listOf("Crossroads", "Greenpath"), availablePack = true,
+    packAvailableLocations = listOf("Crossroads"), availableBy = AvailableBy.PACK, availableByChangeable = true,
+    finishable = false,
+    sessions = listOf(ConnectionSession(1766221200000, 1766224800000, cut = true), ConnectionSession(1766228400000)),
+    hintPoints = 10, sentItems = listOf(SentItemView("Power Star", "Bob-SM64", "King's Pass", 1)),
+    map = MapView(
+      regions = listOf(MapRegionView("Menu"), MapRegionView("Crossroads", listOf("Crossroads", "Greenpath"))),
+      links = listOf(listOf(0, 1)), blocked = listOf(1), needs = listOf(MapNeedView(1, "Mothwing Cloak")),
+    ),
   )
 
   @Test

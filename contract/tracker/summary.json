@@ -1,0 +1,169 @@
+{
+  "title": "Friday Chaos",
+  "sessionId": "brave-otter",
+  "connected": true,
+  "errorRefused": false,
+  "serverAsleep": false,
+  "spoilerCompleting": false,
+  "spoilerReady": true,
+  "logic": {
+    "status": "running",
+    "since": 1766217600000
+  },
+  "seedName": "12345678901234567890",
+  "serverVersion": "0.6.8",
+  "generatorVersion": "0.6.8",
+  "hintCost": 10,
+  "hintSettings": {
+    "pointHints": true,
+    "autoHints": true,
+    "costPercent": 10,
+    "checkPoints": 1
+  },
+  "startedAt": 1766217600000,
+  "sessionTimeMs": 3600000,
+  "sessionRunningSince": 1766221200000,
+  "managerUnavailable": false,
+  "createdAt": 1766131200000,
+  "releaseMode": "auto",
+  "version": 42,
+  "totals": {
+    "checked": 1,
+    "total": 4,
+    "percent": 25.0,
+    "players": 2,
+    "goals": 0,
+    "online": 1,
+    "locked": 1,
+    "lockable": 1,
+    "itemsSent": 1,
+    "progressionSent": 1,
+    "trapsSent": 0,
+    "deaths": 0,
+    "trapLinks": 0
+  },
+  "people": [
+    {
+      "name": "Ada",
+      "slots": [
+        1
+      ],
+      "checked": 1,
+      "total": 3,
+      "percent": 33.3,
+      "goals": 0,
+      "online": true,
+      "lastActivity": 1766221260000,
+      "playTimeMs": 0,
+      "userId": "0b3c7f8e-5a1d-4c2b-9e6f-1a2b3c4d5e6f",
+      "deleted": false
+    }
+  ],
+  "players": [
+    {
+      "slot": 1,
+      "name": "Ada-HK",
+      "game": "Hollow Knight",
+      "checked": 1,
+      "total": 3,
+      "percent": 33.3,
+      "status": "online",
+      "online": true,
+      "connections": 1,
+      "lastActivity": 1766221260000,
+      "itemsReceived": 0,
+      "itemsSent": 1,
+      "progressionReceived": 0,
+      "progressionChecks": 1,
+      "progressionChecked": 1,
+      "sent": 1,
+      "available": 2,
+      "availablePack": true,
+      "finishable": false,
+      "deaths": 0,
+      "trapLinks": 0,
+      "hintPoints": 10,
+      "hintCost": 1,
+      "person": "Ada",
+      "playTimeMs": 0,
+      "onlineSince": 1766221200000,
+      "firstCheckAt": 1766221260000,
+      "lastCheckAt": 1766221260000
+    },
+    {
+      "slot": 2,
+      "name": "Bob-SM64",
+      "game": "Super Mario 64",
+      "checked": 0,
+      "total": 1,
+      "percent": 0.0,
+      "status": "locked",
+      "online": false,
+      "connections": 0,
+      "itemsReceived": 1,
+      "itemsSent": 0,
+      "progressionReceived": 1,
+      "progressionChecked": 0,
+      "deaths": 0,
+      "trapLinks": 0,
+      "playTimeMs": 0,
+      "lock": {
+        "key": "Bob-SM64 Key",
+        "unlocked": false,
+        "hintedAt": "Crossroads (in Ada-HK)",
+        "hintLocation": "Crossroads",
+        "hintSlot": "Ada-HK",
+        "byServer": false
+      }
+    }
+  ],
+  "events": [
+    {
+      "id": 7,
+      "ts": 1766221260000,
+      "type": "item",
+      "sender": 1,
+      "receiver": 2,
+      "item": 100,
+      "location": 1000,
+      "flags": 1,
+      "found": false,
+      "cheat": false,
+      "senderName": "Ada-HK",
+      "receiverName": "Bob-SM64",
+      "itemName": "Power Star",
+      "locationName": "King's Pass"
+    },
+    {
+      "id": 8,
+      "ts": 1766221320000,
+      "type": "cheat",
+      "flags": 0,
+      "found": false,
+      "cheat": true,
+      "message": "Ada gave Bob-SM64 a Power Star",
+      "cheatAction": "item",
+      "cheatBy": "Ada",
+      "cheatRole": "manager",
+      "cheatSlot": "Bob-SM64",
+      "cheatValue": "Power Star"
+    }
+  ],
+  "hints": [
+    {
+      "receivingPlayer": 2,
+      "findingPlayer": 1,
+      "location": 1001,
+      "item": 101,
+      "found": false,
+      "entrance": "",
+      "itemFlags": 1,
+      "status": 0,
+      "finderName": "Ada-HK",
+      "receiverName": "Bob-SM64",
+      "itemName": "Bob-SM64 Key",
+      "locationName": "Crossroads",
+      "slotOnly": false
+    }
+  ]
+}
