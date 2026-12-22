@@ -147,6 +147,8 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       account manages), `SessionPeople.kt`, `SessionRoleRoutes.kt`, the limits and share links; the session admin
       that drives live sessions (`SessionAdmin.kt`, `SessionLifecycle.kt`, `AdminRoutes.kt`, the runs, cheats) with
       the live state after it
+      **0.26.17.1** (the user, 2026-12-22, after 0.26.17's publish stopped at the audit: "0.26.17.1 with the fix"):
+      docutils 0.23.1, Pillow's ImageMath advisory ignored until a fix; v0.26.17 stays a tag without images
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on

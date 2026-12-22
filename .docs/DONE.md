@@ -4192,3 +4192,12 @@ The user, 2026-12-21: "start 0.26.17" (admin and sessions: the part without live
   archived session without a setup come with `Archives`
 - [ ] Deviations: an unreadable answer of the gateway is 502 (Kotlin 500); the gateway's versions cached 30 seconds;
   Ktor's request timeout is Req's `receive_timeout`
+
+### 0.26.17.1 (built on 2026-12-22)
+0.26.17's publish stopped at the audit (2026-12-22): docutils 0.23.0 (GHSA-c3cf-rq9c-2hg9, GHSA-v94f-35v7-v735,
+fixed in 0.23.1) and Pillow 13.0.0 (GHSA-rr9w-vmjp-9cg9, no fix) in the gateway's Python packages; nothing pushed.
+The user chose "0.26.17.1 with the fix" (v0.26.17 stays a tag without images).
+- [x] docutils 0.23.1 in `archipelago/requirements-0.6.8.lock` (its two files' hashes from PyPI; Archipelago 0.6.8
+  doesn't pin it)
+- [x] Pillow's advisory in `osv-scanner.toml` until 2027-02-22: nothing in the gateway's image calls ImageMath
+  (looked for in 0.26.16's image outside Pillow itself, and in the repository)
