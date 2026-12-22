@@ -13,6 +13,18 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.17.1: docutils 0.23.1
+No schema change. 0.26.17 was tagged but not published: the release's audit found three new advisories in
+Archipelago's Python packages in the gateway's image.
+
+Fixed:
+- docutils 0.23.1 in the gateway's image (two advisories of 0.23.0: TeX injection in its LaTeX writer, unescaped alt
+  text in its HTML writers).
+
+Changed:
+- Pillow 13.0.0's advisory (ImageMath's integer division can stop the process) is ignored until Pillow has a fix:
+  nothing in the image calls ImageMath (`osv-scanner.toml`, until 2027-02-22).
+
 ### 0.26.17: The Elixir tracker's sessions and their people
 No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
 
