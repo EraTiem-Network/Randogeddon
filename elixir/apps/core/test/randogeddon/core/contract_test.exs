@@ -462,4 +462,32 @@ defmodule Randogeddon.Core.ContractTest do
     assert {:ok, %CommandRequest{line: "/players"} = request} = CommandRequest.from_json(text)
     written_as_sample("command_request.json", CommandRequest.to_json(request))
   end
+
+  # 0.26.17: the tracker's client reads them (GameServerClient.kt's `sessions`, `state`, `slotFiles`)
+  test "the game servers' listing, a state alone and the slots' files are read back as the tracker reads them" do
+    read = fn name -> File.read!(Path.join(@contract, name)) end
+    {:ok, [brave, quiet]} = SessionServers.from_json(read.("session_servers.json"))
+    assert %{id: "brave-otter", port: 40_001, room_password: "0123456789abcdef"} = brave
+    running = %{status: :running, seed: "AP_12345.zip", since: 1_766_217_600_000, last_exit_code: 1, restarts: 2}
+    assert brave.state == running
+    assert brave.spoiler == %SpoilerProgress{level: 2, running: 3, cpu: 98}
+    assert brave.logic == %LogicProgress{status: :running, since: 1_766_217_600_000}
+    assert %{id: "quiet-fox", port: nil, spoiler: nil, logic: nil, room_password: nil} = quiet
+    assert quiet.state == %{status: :idle, seed: nil, since: nil, last_exit_code: nil, restarts: 0}
+    written_as_sample("session_servers.json", SessionServers.to_json([brave, quiet]))
+
+    {:ok, failed} = SessionServers.state_from_json(read.("session_server_state.json"))
+    assert failed == %{status: :failed, seed: "AP_12345.zip", since: nil, last_exit_code: 3, restarts: 0}
+    assert {:ok, []} = SessionServers.from_json("{}")
+    assert {:error, _status} = SessionServers.state_from_json(~s({"status":"sleeping"}))
+
+    {:ok, files} = SlotFiles.from_json(read.("slot_files.json"))
+
+    assert files == [
+             %{name: "AP_12345_P1_Alice.apz", slot: 1, size: 1234},
+             %{name: "AP_12345_P2_Bob.aplttp", slot: 2, size: 0}
+           ]
+
+    assert {:ok, [%{size: 0}]} = SlotFiles.from_json(~s({"files":[{"name":"a","slot":1}]}))
+  end
 end

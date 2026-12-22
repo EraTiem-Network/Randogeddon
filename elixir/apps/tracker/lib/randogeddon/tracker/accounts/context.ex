@@ -2,7 +2,8 @@ defmodule Randogeddon.Tracker.Accounts.Context do
   @moduledoc """
   What the accounts' services work with, in place of the Kotlin tracker's injected classes: the settings, the box of
   the TOTP secrets (`SecretBox`), how mails go out, the names of the processes that count in memory, and what the
-  sessions' side does for them (the live sessions come with a later step; until then each does nothing):
+  sessions' side does for them (the tracker's from the database's sessions, `Running.sessions_context/1`; a context
+  built without them, a test's, does nothing):
 
   - `refresh_sessions`: the live sessions read their setup again (a name or a part changed; `LiveSessions.refresh`)
   - `sessions_of`: the sessions each account is in, by its ID (`AccountService.sessionsOf`)

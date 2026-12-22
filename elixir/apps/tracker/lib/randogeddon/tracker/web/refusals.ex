@@ -2,18 +2,23 @@ defmodule Randogeddon.Tracker.Web.Refusals do
   @moduledoc """
   The refusals as the API answers them (Refusals.kt): an `ApiError` worded in the request's language (the web app's
   `ap-language` cookie, else the browser's `Accept-Language`, else English), with its code and values for the web app
-  to word it itself; and `api_call/2`, which answers an account's refused step (`AccountProblemError`) with its
-  status and refusal instead of failing the request.
+  to word it itself; and `api_call/2`, which answers a refused step (an account's, a session's, the gateway away)
+  with its status and refusal instead of failing the request.
   """
 
   import Plug.Conn, only: [get_req_header: 2, halt: 1]
+
+  require Logger
 
   alias Randogeddon.Core.Models.ApiError
   alias Randogeddon.Tracker.Accounts.AccountProblemError
   alias Randogeddon.Tracker.Accounts.Preferences
   alias Randogeddon.Tracker.Accounts.Refusal
+  alias Randogeddon.Tracker.Sessions.GameServerUnavailableError
+  alias Randogeddon.Tracker.Sessions.SessionProblemError
   alias Randogeddon.Tracker.Web.Answers
   alias Randogeddon.Tracker.Web.Cookies
+  alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.ProblemTexts
 
   @doc "The language `conn` is answered in: the app's cookie, else the browser's `Accept-Language`, else English."
@@ -85,13 +90,35 @@ defmodule Randogeddon.Tracker.Web.Refusals do
   def refuse(conn, status, problem, args) when is_atom(problem), do: refuse(conn, status, Refusal.of(problem, args))
 
   @doc """
-  Runs `answer` (which answers `conn`), answering an account's refused step (`AccountProblemError`, raised by the
-  services) with its status and refusal instead of failing the request (Refusals.kt's `apiCall`).
+  Runs `answer` (which answers `conn`), answering a refused step instead of failing the request (Refusals.kt's
+  `apiCall`): an account's (`AccountProblemError`) or a session's (`SessionProblemError`, raised by the services)
+  with its status and refusal; the gateway away (`GameServerUnavailableError`) with its status and
+  `GATEWAY_UNREACHABLE`, what its client said (it names internal hosts and ports) only for those who run the session
+  (`sees_gateway_detail?/1`), logged for everyone.
   """
   @spec api_call(Plug.Conn.t(), (-> Plug.Conn.t())) :: Plug.Conn.t()
   def api_call(conn, answer) do
     answer.()
   rescue
     problem in AccountProblemError -> refuse(conn, problem.status, problem.refusal)
+    problem in SessionProblemError -> refuse(conn, problem.status, problem.refusal)
+    problem in GameServerUnavailableError -> refuse(conn, problem.status, gateway_refusal(conn, problem))
+  end
+
+  @doc "The gateway away, as `conn`'s caller is told: what its client said only if they see it."
+  @spec gateway_refusal(Plug.Conn.t(), GameServerUnavailableError.t()) :: Refusal.t()
+  def gateway_refusal(conn, %GameServerUnavailableError{message: message}) do
+    Logger.warning("Game server control failed: #{message}")
+    Refusal.of(:gateway_unreachable, [], if(sees_gateway_detail?(conn), do: message))
+  end
+
+  @doc """
+  Whether the caller sees what the gateway's client said (LoginGuards.kt's `seesGatewayDetail`): someone logged in who
+  acts as an Administrator, or the path's session's Session-Manager (as a session's guard found it).
+  """
+  @spec sees_gateway_detail?(Plug.Conn.t()) :: boolean()
+  def sees_gateway_detail?(conn) do
+    LoginGuards.logged_in?(conn) and
+      (LoginGuards.actor(conn).administrator or LoginGuards.session_role(conn) == "manager")
   end
 end

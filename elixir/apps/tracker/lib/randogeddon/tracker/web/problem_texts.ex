@@ -4,8 +4,9 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
   password reset and bridge key routes and the accounts' services answer with, word for word as Kotlin's, its values
   (`Refusal`'s `args`) put in by name (`{name}`; a value that is missing is empty, so a text never fails over it).
 
-  The problems of the later steps (the sessions, their YAMLs, cheats, packs) come with their routes; until then such a
-  problem is worded by its code (`NO_SESSION`).
+  The sessions' people, share links and the gateway's answers are worded too (0.26.17); the problems of the later
+  steps (the sessions' lifecycle, their YAMLs, cheats, packs) come with their routes; until then such a problem is
+  worded by its code (`REOPEN_TO_START`).
   """
 
   alias Randogeddon.Tracker.Accounts.Refusal
@@ -94,7 +95,25 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     too_many_mails: "Too many mails in a short time: try again later",
     too_many_attempts: "Too many wrong attempts for this account: wait a few minutes",
     request_too_large: "The request is too large (at most {max})",
-    too_many_keys: "At most {max} bridge keys at once: end one you no longer use (Your account)"
+    too_many_keys: "At most {max} bridge keys at once: end one you no longer use (Your account)",
+    # The sessions' people, share links, game servers and gateway (0.26.17)
+    no_session: "No session {id}",
+    servers_in_use: "All {capacity} game servers are in use; finish or stop a session first",
+    players_with_slots: "Players are set through the slots",
+    administrator_everywhere: "{name} is an Administrator and reaches every session",
+    whom: "Pick an account or enter an e-mail address",
+    has_part: "{name} already has a role in {id}",
+    no_part: "They have no role to remove",
+    keep_manager: "A session keeps at least one Session-Manager: make someone else Session-Manager first",
+    own_manager: "You can't remove your own Session-Manager role: another Session-Manager or an Administrator can",
+    not_watching: "They aren't watching",
+    not_a_watcher: "{name} isn't a watcher",
+    gateway_answered: "The gateway answered {status}",
+    gateway_refused: "The gateway refused it",
+    gateway_unreachable: "The gateway can't be reached",
+    command_control: "A command is one line, without control characters",
+    share_link_gone: "This link no longer works",
+    too_fast: "Too many requests in a short time: wait a moment"
   }
 
   @german %{
@@ -177,7 +196,27 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     too_many_mails: "Zu viele Mails in kurzer Zeit: Versuch es später noch einmal",
     too_many_attempts: "Zu viele falsche Versuche für dieses Konto: Warte ein paar Minuten",
     request_too_large: "Die Anfrage ist zu groß (höchstens {max})",
-    too_many_keys: "Höchstens {max} Bridge-Schlüssel gleichzeitig: Beende einen, den du nicht mehr nutzt (Dein Konto)"
+    too_many_keys: "Höchstens {max} Bridge-Schlüssel gleichzeitig: Beende einen, den du nicht mehr nutzt (Dein Konto)",
+    no_session: "Keine Session {id}",
+    servers_in_use: "Alle {capacity} Spielserver sind belegt; beende oder stoppe zuerst eine Session",
+    players_with_slots: "Spieler werden über die Slots festgelegt",
+    administrator_everywhere: "{name} ist Administrator und erreicht jede Session",
+    whom: "Wähle ein Konto oder gib eine E-Mail-Adresse ein",
+    has_part: "{name} hat in {id} schon eine Rolle",
+    no_part: "Da gibt es keine Rolle zu entziehen",
+    keep_manager:
+      "Eine Session behält mindestens einen Session-Manager: Mach zuerst jemand anderen zum Session-Manager",
+    own_manager:
+      "Deine eigene Session-Manager-Rolle kannst du nicht abgeben; das kann ein anderer Session-Manager oder ein " <>
+        "Administrator",
+    not_watching: "Die Person schaut nicht zu",
+    not_a_watcher: "{name} ist kein Zuschauer",
+    gateway_answered: "Das Gateway antwortete {status}",
+    gateway_refused: "Das Gateway hat es abgelehnt",
+    gateway_unreachable: "Das Gateway ist nicht erreichbar",
+    command_control: "Ein Befehl ist eine Zeile, ohne Steuerzeichen",
+    share_link_gone: "Dieser Link funktioniert nicht mehr",
+    too_fast: "Zu viele Anfragen in kurzer Zeit: Warte einen Moment"
   }
 
   # A session's parts by their codes (shared PeopleTexts' `role`), for ONLY_ROLES

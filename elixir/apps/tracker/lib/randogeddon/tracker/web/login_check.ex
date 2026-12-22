@@ -4,15 +4,16 @@ defmodule Randogeddon.Tracker.Web.LoginCheck do
   can't act as an Administrator, whether they see a session and their part in it. Functions, so a test gives its own
   (as Kotlin's tests give an object of their own).
 
-  Seams of a later step: which sessions a user sees and their part in each come with the live sessions
-  (`LoginService`'s `maySee`/`roleIn`). Until then an Administrator whose login may act as one sees every session and
-  nobody has a part in one.
+  Which sessions a user sees and their part in each are the sessions' (`Randogeddon.Tracker.Sessions.Directory`,
+  `LoginService`'s `maySee`/`roleIn`): the database's until the live sessions come. A check built by hand without them
+  (a test's) has an Administrator see every session and nobody a part in one.
   """
 
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Tracker.Accounts.LoginService
   alias Randogeddon.Tracker.Accounts.Refusal
   alias Randogeddon.Tracker.Config
+  alias Randogeddon.Tracker.Sessions.Directory
 
   @enforce_keys [:user_of, :administrator_problem]
   defstruct [
@@ -31,16 +32,19 @@ defmodule Randogeddon.Tracker.Web.LoginCheck do
 
   @doc """
   The tracker's own: the logins of the database (`LoginService.user_of/1`), the Administrators' rule of `config`
-  (single sign-on, else `ADMIN_PASSWORD_LOGIN` with two-factor login, else none).
+  (single sign-on, else `ADMIN_PASSWORD_LOGIN` with two-factor login, else none), the parts in the sessions of
+  `sessions`.
   """
-  @spec of(Config.t()) :: t()
-  def of(%Config{} = config) do
+  @spec of(Config.t(), Directory.t()) :: t()
+  def of(%Config{} = config, sessions \\ Directory.stored()) do
     provider = config.oidc && config.oidc.name
     password_login = config.admin_password_login
 
     %__MODULE__{
       user_of: &LoginService.user_of/1,
-      administrator_problem: &LoginService.admin_login_problem(&1, provider, password_login)
+      administrator_problem: &LoginService.admin_login_problem(&1, provider, password_login),
+      may_see: &Directory.may_see?(sessions, &1, &2),
+      role_in: &Directory.role_in(sessions, &1, &2)
     }
   end
 

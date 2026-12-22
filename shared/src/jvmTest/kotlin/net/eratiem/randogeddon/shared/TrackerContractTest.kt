@@ -23,6 +23,9 @@ class TrackerContractTest {
 
   private val pending = "pAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9"
   private val password = "a long and quiet harbour at dawn"
+  private val ada = "0b3c7f8e-5a1d-4c2b-9e6f-1a2b3c4d5e6f"
+  private val bob = "7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6"
+  private val cleo = "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f"
 
   private val samples: Map<String, Sample<*>> = mapOf(
     // The login: POST /api/login, its next step, POST /api/login/code, GET /api/login/options
@@ -119,6 +122,35 @@ class TrackerContractTest {
         singleSignOn = false, twoFactor = true, language = "en",
       ),
     ),
+    // A session's people: GET /api/sessions/{id}/people (and .../watchers), one person, the requests that give,
+    // change and add a part, the accounts to pick and someone invited
+    "session_people.json" to Sample(
+      SessionPeople.serializer(),
+      SessionPeople(
+        listOf(
+          SessionPerson(ada, "Ada", SessionRole.MANAGER, listOf("Ada-HK")),
+          SessionPerson(cleo, "Cleo", SessionRole.WATCHER, deleted = true),
+          SessionPerson(bob, "Bob", SessionRole.PLAYER, listOf("Bob-SM64", "Couch-Coop")),
+        ),
+        you = ada,
+      ),
+    ),
+    "session_person.json" to Sample(SessionPerson.serializer(), SessionPerson(cleo, "Cleo", SessionRole.SUPPORT)),
+    "add_person_request.json" to Sample(
+      AddPersonRequest.serializer(),
+      AddPersonRequest(SessionRole.WATCHER, email = "cleo@example.org", suggestedName = "Cleo"),
+    ),
+    "role_request.json" to Sample(RoleRequest.serializer(), RoleRequest(SessionRole.SUPPORT)),
+    "watcher_request.json" to Sample(WatcherRequest.serializer(), WatcherRequest(userId = bob)),
+    "user_ref.json" to Sample(UserRef.serializer(), UserRef(bob, "Bob")),
+    "user_ref_invited.json" to Sample(UserRef.serializer(), UserRef(cleo, email = "cleo@example.org")),
+    // A session's share link: on, just made (with its token, shown once), off
+    "share_link_view.json" to Sample(ShareLinkView.serializer(), ShareLinkView(true, "Ada", 1766217600000)),
+    "share_link_view_new.json" to Sample(
+      ShareLinkView.serializer(),
+      ShareLinkView(true, "Ada", 1766217600000, "sAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9"),
+    ),
+    "share_link_view_off.json" to Sample(ShareLinkView.serializer(), ShareLinkView()),
   )
 
   @Test

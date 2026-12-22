@@ -1,5 +1,8 @@
 defmodule Randogeddon.Core.Stores.Sessions do
-  @moduledoc "The sessions by their IDs (SessionStores.kt's `SessionStore`: `all`, `idOf`; and `legacySessionId`)."
+  @moduledoc """
+  The sessions by their IDs (SessionStores.kt's `SessionStore`: `all`, `byId`, `idOf`; and `legacySessionId`). The
+  gateway's role reads `all` and `id_of`; `by_id` is the tracker's.
+  """
 
   alias Randogeddon.Core.Database
 
@@ -21,21 +24,24 @@ defmodule Randogeddon.Core.Stores.Sessions do
           }
   end
 
+  @columns "SELECT public_id, seed_name, created_at, ap_version, finished_at FROM sessions"
+
   @doc "Every session, the newest first (not the options, the widest text)."
   @spec all() :: [SessionRecord.t()]
   def all do
     Database.transaction(fn ->
-      "SELECT public_id, seed_name, created_at, ap_version, finished_at FROM sessions ORDER BY created_at DESC"
-      |> Database.rows()
-      |> Enum.map(fn [id, seed_name, created_at, ap_version, finished_at] ->
-        %SessionRecord{
-          id: id,
-          seed_name: seed_name,
-          created_at: created_at,
-          ap_version: ap_version,
-          finished_at: finished_at
-        }
-      end)
+      "#{@columns} ORDER BY created_at DESC" |> Database.rows() |> Enum.map(&record/1)
+    end)
+  end
+
+  @doc "The session `id` (its public ID); `nil`: there is none."
+  @spec by_id(String.t()) :: SessionRecord.t() | nil
+  def by_id(id) do
+    Database.transaction(fn ->
+      case Database.rows("#{@columns} WHERE public_id = $1", [id]) do
+        [row] -> record(row)
+        [] -> nil
+      end
     end)
   end
 
@@ -58,5 +64,15 @@ defmodule Randogeddon.Core.Stores.Sessions do
   def legacy_session_id(seed_name) do
     words = seed_name |> String.downcase() |> String.replace(~r/[^a-z0-9]+/, "-") |> String.trim("-")
     "s-" <> String.slice(words, 0, 38)
+  end
+
+  defp record([id, seed_name, created_at, ap_version, finished_at]) do
+    %SessionRecord{
+      id: id,
+      seed_name: seed_name,
+      created_at: created_at,
+      ap_version: ap_version,
+      finished_at: finished_at
+    }
   end
 end

@@ -11,17 +11,20 @@ defmodule Randogeddon.Tracker.Running do
     * the expired logins' and password reset links' clean-up every 6 hours
       (`Randogeddon.Tracker.Accounts.ExpiredLogins`);
     * the HTTP endpoint (`Randogeddon.Tracker.Endpoint`, Bandit at `PORT`): the health route, the login, the accounts,
-      the bridge's keys and downloads, the web app's files.
+      the bridge's keys and downloads, a session's people, watchers and share link, the web app's files.
 
-  Kotlin's parts before the endpoint which come with the later steps (each in this order): the stores; the live
-  sessions followed (LiveSessions.watch, the live state, with the PubSub of their streams); the slot passwords
-  watched; the accounts' clean-up (`AccountCleanup`: it refreshes the live sessions first, so it starts with them);
-  the sessions' lifecycle and the past sessions' clean-up (admin and sessions); at a stop the live sessions closed
-  before the pool.
+  The sessions are the database's (`Randogeddon.Tracker.Sessions.Directory.stored/0`), read at every question; the
+  accounts' context asks them what it needs (`sessions_context/1`).
+
+  Kotlin's parts before the endpoint which come with the later steps (each in this order): the live sessions followed
+  (LiveSessions.watch, the live state, with the PubSub of their streams); the slot passwords watched; the accounts'
+  clean-up (`AccountCleanup`: it refreshes the live sessions first, so it starts with them); the sessions' lifecycle
+  and the past sessions' clean-up (admin and sessions); at a stop the live sessions closed before the pool.
   """
 
   use Supervisor
 
+  alias Randogeddon.Core.Stores.SessionSetup
   alias Randogeddon.Tracker.Accounts.BridgeKeys
   alias Randogeddon.Tracker.Accounts.Context
   alias Randogeddon.Tracker.Accounts.ExpiredLogins
@@ -34,6 +37,7 @@ defmodule Randogeddon.Tracker.Running do
   alias Randogeddon.Tracker.Accounts.SingleSignOn
   alias Randogeddon.Tracker.Config
   alias Randogeddon.Tracker.Endpoint
+  alias Randogeddon.Tracker.Sessions.Directory
   alias Randogeddon.Tracker.Web.RateLimits
   alias Randogeddon.Tracker.Web.Site
 
@@ -79,11 +83,28 @@ defmodule Randogeddon.Tracker.Running do
     [LoginAttempts, MailLimits, PendingLogins, PasswordResets, BridgeKeys, SingleSignOn] ++ oidc
   end
 
+  @doc """
+  What the accounts' context asks of the sessions (`Randogeddon.Tracker.Accounts.Context`'s seams), from `sessions`:
+  they are read again (nothing to do for the database's), the sessions each account plays in, the running sessions
+  each account created, the sessions an account manages. Which slots only one account plays (`renew_only_theirs`) comes
+  with the slot renewals, a later step.
+  """
+  @spec sessions_context(Directory.t()) :: keyword()
+  def sessions_context(%Directory{} = sessions) do
+    [
+      refresh_sessions: fn -> Directory.refresh(sessions) end,
+      sessions_of: fn -> Directory.sessions_of(sessions) end,
+      running_created: &SessionSetup.running_created/0,
+      running_created_by: &SessionSetup.running_created_by/1,
+      managed_by: &Directory.managed_by(sessions, &1)
+    ]
+  end
+
   @impl Supervisor
   @spec init(Config.t()) :: {:ok, {Supervisor.sup_flags(), [Supervisor.child_spec()]}}
   def init(config) do
     :ok = LoginService.log_settings(config)
-    context = Context.new(config)
+    context = Context.new(config, sessions_context(Directory.stored()))
     :ok = configure_endpoint(endpoint_options(config, context))
     children = accounts_children(config) ++ [RateLimits, ExpiredLogins, Endpoint]
     Supervisor.init(children, strategy: :rest_for_one, max_restarts: 3, max_seconds: 10)
