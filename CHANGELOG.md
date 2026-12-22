@@ -13,6 +13,17 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.18.1: Plug 1.21.0
+No schema change. 0.26.18 was tagged but not published: the release's audit found a new advisory in the Elixir
+server's Hex packages.
+
+Fixed:
+- Plug 1.21.0 in the gateway's and the tracker's Elixir apps (EEF-CVE-2026-155471, low: `Plug.Upload` wrote uploaded
+  files readable by the machine's other users while the request ran).
+
+Changed:
+- WSL's Gradle home for the release builds is the Windows one (`~/.gradle` links to the Windows `GRADLE_USER_HOME`).
+
 ### 0.26.18: The Elixir tracker's session state and connection
 No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
 
