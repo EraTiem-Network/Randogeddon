@@ -4224,3 +4224,15 @@ The user, 2026-12-22: "start work on 0.26.18"; the live state in three versions 
   asleep, times) are left to them
 - [ ] Deviations: a packet that fails to read is skipped and logged (Kotlin's connection ended); a change that raises
   leaves the state as it was; sets as maps or sorted lists; the lock slot's data read in its key order
+
+### 0.26.18.1 (built on 2026-12-22)
+0.26.18's publish stopped twice (2026-12-22): first before building, WSL's `~/.gradle` gone (asked: the user, "use
+windows gradle cache from wsl", the Windows Gradle daemons stopped at their OK, `~/.gradle` now a link to
+`D:\ProgramData\gradle`); then at the audit: Plug 1.20.6 (EEF-CVE-2026-155471, CVSS 2.0, fixed in 1.21.0).
+Nothing pushed; done as 0.26.17.1 was (the user's choice then: a fix version, the tag without images).
+- [x] Plug 1.21.0 in `elixir/mix.lock` (`mix deps.update plug`: nothing else changed)
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 267, gateway 416 with 2 skipped); the images
+  and the release's audit from a clean clone of v0.26.18
+- [x] The audit's Gradle in WSL on the Windows Gradle home failed (`Input/output error`) while a Windows Gradle
+  daemon ran (IntelliJ had started one again): Windows locks the files. Stopped at the user's OK, it ran; the check
+  stops WSL's own daemon after the audit, so the lock doesn't hit Windows' Gradle either
