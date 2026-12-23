@@ -4260,3 +4260,17 @@ The user, 2026-12-23: "and next version please"; the live state's second version
   0.19.10) isn't ported
 - [ ] Deviations: a stream of an unknown session or a link that is off answers 404 (Kotlin an empty stream; the web
   app handles both); archives are served as they were written, defaults not filled in
+
+### 0.26.19.1 (built on 2026-12-23)
+A player's screenshot (the user, 2026-12-23): "Warning: your client does not support compressed websocket
+connections!" at joining. The user: "yes, build the fix as 0.26.19.1".
+- [x] Cause: MultiServer looks at its own connection, the gateway's. Kotlin's gateway compressed there
+  (`WebSocketDeflateExtension`), the Elixir one didn't ("no compression [...] toward MultiServer", noted in 0.26.5 as
+  a difference without seeing that players are told)
+- [x] `WsClient.connect/2` with `compress: true` (the relay's only): permessage-deflate, the window as MultiServer
+  chooses it (11 bits), zlib level 1; `hand_over/2` gives the zlib streams to the new owner with the socket
+- [x] The relay's test against a stand-in that compresses: a long first frame, 20 frames after each other both ways
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 278, gateway 417 with 2 skipped); the three
+  images from a clean clone; the demo, where a slot joined on the real MultiServer got its joining text and no warning;
+  the audit without findings (its Gradle part failed once with no Windows daemon seen, cause unknown; run again, it
+  listed all 152 libraries)

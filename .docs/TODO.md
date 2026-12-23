@@ -159,6 +159,8 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       **0.26.19** (the user, 2026-12-23: "and next version please"): the live sessions (`LiveSessions.kt` in place of
       0.26.17's `Directory`, a tracker per running session, sleep and snapshots), `Archives.kt`, the streams
       (`Streams.kt`) and the watch routes (`WatchRoutes.kt`)
+      **0.26.19.1** (a player's screenshot; the user, 2026-12-23: "yes, build the fix as 0.26.19.1"): the relay
+      compresses toward MultiServer again, before the session admin (0.26.20)
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on

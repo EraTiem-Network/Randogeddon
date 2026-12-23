@@ -13,6 +13,14 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.19.1: Compressed toward the game server again
+No schema change.
+
+Fixed:
+- Players were told at every join that their client doesn't support compressed connections. Archipelago's server meant
+  the gateway's own connection to it, which the Elixir gateway (since 0.26.12 on live) no longer compressed; it does
+  again, at zlib's quickest level.
+
 ### 0.26.19: The Elixir tracker's live sessions
 No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
 
