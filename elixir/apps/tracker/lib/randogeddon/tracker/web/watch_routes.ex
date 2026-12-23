@@ -6,8 +6,8 @@ defmodule Randogeddon.Tracker.Web.WatchRoutes do
   the only time it is shown) and turning it off (204) (`/share`). As `Randogeddon.Tracker.Web.SessionRoleRoutes`, a
   path's `{id}` of no session is `NO_SESSION` (404), a `{user}` that isn't an account's ID `NO_ACCOUNT` (404).
 
-  Not here yet: a session's support routes (`supportRoutes`: the cheats' help, a later step) and the pages a share
-  link opens (`publicWatchRoutes`: the live state, a later step).
+  Not here: a session's support routes (`supportRoutes`: the cheats' help, a later step); the pages a share link
+  opens (`publicWatchRoutes`) are `Randogeddon.Tracker.Web.LiveRoutes`'.
   """
 
   @behaviour Plug

@@ -1,0 +1,36 @@
+defmodule Randogeddon.Tracker.Web.StreamsTest do
+  @moduledoc "A session's live stream without a session: when it ends, and how many are open at once."
+  use ExUnit.Case, async: false
+
+  import Plug.Test, only: [conn: 2]
+
+  alias Randogeddon.Tracker.Web.Streams
+
+  setup do
+    start_supervised!({Phoenix.PubSub, name: Streams.pubsub()})
+    start_supervised!(Streams)
+    :ok
+  end
+
+  test "a stream sends the summary at once and ends when its session is gone" do
+    shown = start_supervised!({Agent, fn -> {1, ~s({"a":1})} end})
+    version = fn -> Agent.get(shown, &elem(&1, 0)) end
+    json = fn -> Agent.get(shown, &elem(&1, 1)) end
+
+    stream = Task.async(fn -> Streams.follow(conn(:get, "/stream"), "otter", version, json, fn -> true end) end)
+    # It goes on while its session is there, and nothing changes
+    assert Task.yield(stream, 200) == nil
+    :ok = Agent.update(shown, fn _shown -> {:gone, nil} end)
+
+    answer = Task.await(stream)
+    assert {answer.status, answer.resp_body} == {200, ~s(data: {"a":1}\nevent: state\n\n)}
+  end
+
+  test "only so many streams of one key are open at once" do
+    inner = fn -> Streams.counted("mara", 1, fn -> :second end) end
+    assert Streams.counted("mara", 1, fn -> {inner.(), Streams.open("mara")} end) == {nil, 1}
+    # 0: as many as they like; none is counted once it ended
+    assert Streams.counted("mara", 0, fn -> Streams.counted("mara", 0, fn -> :second end) end) == :second
+    assert Streams.open("mara") == 0
+  end
+end

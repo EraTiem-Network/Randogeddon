@@ -11,22 +11,29 @@ defmodule Randogeddon.Tracker.Running do
     * the expired logins' and password reset links' clean-up every 6 hours
       (`Randogeddon.Tracker.Accounts.ExpiredLogins`);
     * the sessions' trackers (`Randogeddon.Tracker.Live.Trackers`): each session's connection to its game server and
-      its state, one process each; none at the start (the live sessions, a later step, start them);
+      its state, one process each; the live sessions start and stop them;
+    * the live sessions followed (LiveSessions.watch), with the PubSub of their streams: the PubSub
+      (`Randogeddon.Tracker.PubSub`), the streams' pollers and counts (`Randogeddon.Tracker.Web.Streams`), the
+      finished sessions' archives (`Randogeddon.Tracker.Sessions.Archives`, read at their start) and the live sessions
+      (`Randogeddon.Tracker.Sessions.LiveSessions`: at their start they list the gateway and start the trackers of the
+      running sessions; every 10 s again, with their background rounds; at a stop every dashboard kept first);
     * the HTTP endpoint (`Randogeddon.Tracker.Endpoint`, Bandit at `PORT`): the health route, the login, the accounts,
-      the bridge's keys and downloads, a session's people, watchers and share link, the web app's files.
+      the bridge's keys and downloads, a session's people, watchers and share link, its live state and streams, the
+      web app's files.
 
-  The sessions are the database's (`Randogeddon.Tracker.Sessions.Directory.stored/0`), read at every question; the
-  accounts' context asks them what it needs (`sessions_context/1`).
+  The sessions the login and the routes ask are the live sessions' (`LiveSessions.directory/1`); the accounts'
+  context asks them what it needs (`sessions_context/1`).
 
-  Kotlin's parts before the endpoint which come with the later steps (each in this order): the live sessions followed
-  (LiveSessions.watch, starting their trackers, with the PubSub of their streams); the slot passwords watched; the
-  accounts' clean-up (`AccountCleanup`: it refreshes the live sessions first, so it starts with them); the sessions'
-  lifecycle and the past sessions' clean-up (admin and sessions); at a stop the live sessions closed before the pool.
+  Kotlin's parts before the endpoint which come with the later steps (each in this order, after the live sessions):
+  the slot passwords watched; the accounts' clean-up (`AccountCleanup`: it refreshes the live sessions first); the
+  sessions' lifecycle and the past sessions' clean-up (admin and sessions).
   """
 
   use Supervisor
 
+  alias Randogeddon.Core.Stores.SessionEvents
   alias Randogeddon.Core.Stores.SessionSetup
+  alias Randogeddon.Core.Stores.SessionSnapshots
   alias Randogeddon.Tracker.Accounts.BridgeKeys
   alias Randogeddon.Tracker.Accounts.Context
   alias Randogeddon.Tracker.Accounts.ExpiredLogins
@@ -40,9 +47,12 @@ defmodule Randogeddon.Tracker.Running do
   alias Randogeddon.Tracker.Config
   alias Randogeddon.Tracker.Endpoint
   alias Randogeddon.Tracker.Live.Trackers
+  alias Randogeddon.Tracker.Sessions.Archives
   alias Randogeddon.Tracker.Sessions.Directory
+  alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Web.RateLimits
   alias Randogeddon.Tracker.Web.Site
+  alias Randogeddon.Tracker.Web.Streams
 
   @doc "Everything, for `config`."
   @spec start_link(Config.t()) :: Supervisor.on_start()
@@ -54,14 +64,31 @@ defmodule Randogeddon.Tracker.Running do
   folder and whether the login cookie is secure (HTTPS only), for its plugs; the site (`Randogeddon.Tracker.Web.Site`)
   with `context`, the accounts' (`nil`: none, the routes that need it aren't asked; a test).
   """
-  @spec endpoint_options(Config.t(), Context.t() | nil) :: keyword()
-  def endpoint_options(%Config{} = config, context \\ nil) do
+  @spec endpoint_options(Config.t(), Context.t() | nil, Directory.t()) :: keyword()
+  def endpoint_options(%Config{} = config, context \\ nil, sessions \\ Directory.stored()) do
     [
       http: [port: config.port, http_options: [response_encodings: ["gzip"]]],
       server: true,
       web_dir: config.web_dir,
       cookie_secure: config.cookie_secure,
-      site: Site.new(config, context)
+      site: Site.new(config, context, sessions)
+    ]
+  end
+
+  @doc """
+  The live sessions' processes for `config`, in Kotlin's order: the streams' PubSub and pollers, the archives, the
+  live sessions themselves (with the database's stores, the session events and snapshots for their trackers).
+  """
+  @spec live_children(Config.t()) :: [Supervisor.child_spec() | {module(), keyword()}]
+  def live_children(%Config{} = config) do
+    [
+      {Phoenix.PubSub, name: Streams.pubsub()},
+      Streams,
+      {Archives, state_dir: config.state_dir, snapshots: SessionSnapshots},
+      {LiveSessions,
+       config: config,
+       snapshots: SessionSnapshots,
+       tracker_options: [events: SessionEvents, snapshots: SessionSnapshots]}
     ]
   end
 
@@ -107,9 +134,10 @@ defmodule Randogeddon.Tracker.Running do
   @spec init(Config.t()) :: {:ok, {Supervisor.sup_flags(), [Supervisor.child_spec()]}}
   def init(config) do
     :ok = LoginService.log_settings(config)
-    context = Context.new(config, sessions_context(Directory.stored()))
-    :ok = configure_endpoint(endpoint_options(config, context))
-    children = accounts_children(config) ++ [RateLimits, ExpiredLogins, Trackers, Endpoint]
+    sessions = LiveSessions.directory()
+    context = Context.new(config, sessions_context(sessions))
+    :ok = configure_endpoint(endpoint_options(config, context, sessions))
+    children = accounts_children(config) ++ [RateLimits, ExpiredLogins, Trackers] ++ live_children(config) ++ [Endpoint]
     Supervisor.init(children, strategy: :rest_for_one, max_restarts: 3, max_seconds: 10)
   end
 end

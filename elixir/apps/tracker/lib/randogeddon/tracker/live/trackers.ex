@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Live.Trackers do
   @moduledoc """
   The sessions' trackers (`Randogeddon.Tracker.Live.TrackerService`), one per session, found by its ID: a registry
-  and a dynamic supervisor under one supervisor. None at the start: whoever follows the live sessions (LiveSessions.kt,
-  a later step) starts and stops them (`start_tracker/1`, `stop_tracker/1`).
+  and a dynamic supervisor under one supervisor. None at the start: the live sessions
+  (`Randogeddon.Tracker.Sessions.LiveSessions`) start and stop them (`start_tracker/1`, `stop_tracker/1`).
   """
 
   use Supervisor

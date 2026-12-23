@@ -113,7 +113,9 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     gateway_unreachable: "The gateway can't be reached",
     command_control: "A command is one line, without control characters",
     share_link_gone: "This link no longer works",
-    too_fast: "Too many requests in a short time: wait a moment"
+    too_fast: "Too many requests in a short time: wait a moment",
+    # A finished session's archive (0.26.19)
+    not_finished: "{id} isn't finished"
   }
 
   @german %{
@@ -216,7 +218,8 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     gateway_unreachable: "Das Gateway ist nicht erreichbar",
     command_control: "Ein Befehl ist eine Zeile, ohne Steuerzeichen",
     share_link_gone: "Dieser Link funktioniert nicht mehr",
-    too_fast: "Zu viele Anfragen in kurzer Zeit: Warte einen Moment"
+    too_fast: "Zu viele Anfragen in kurzer Zeit: Warte einen Moment",
+    not_finished: "{id} ist nicht beendet"
   }
 
   # A session's parts by their codes (shared PeopleTexts' `role`), for ONLY_ROLES

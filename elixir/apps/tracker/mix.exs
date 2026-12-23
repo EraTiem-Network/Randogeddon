@@ -35,7 +35,7 @@ defmodule Randogeddon.Tracker.MixProject do
   defp elixirc_paths(:test), do: ["lib", "test/support"]
   defp elixirc_paths(_), do: ["lib"]
 
-  # Phoenix without LiveView, HTML views or assets (it brings phoenix_pubsub for the streams of a later step), on
+  # Phoenix without LiveView, HTML views or assets (it brings phoenix_pubsub, the live sessions' streams'), on
   # Bandit; the schema's migrations with Ecto's migrator (the core's Repo). The accounts: Argon2id for the passwords
   # (a C NIF), Req for the single sign-on provider, eqrcode for the QR code of two-factor login. The tracker's own
   # connection to a game server: a WebSocket client (Mint, as the gateway's); its tests' stand-in MultiServer on
@@ -44,6 +44,7 @@ defmodule Randogeddon.Tracker.MixProject do
     [
       {:core, in_umbrella: true},
       {:phoenix, "~> 1.8"},
+      {:phoenix_pubsub, "~> 2.1"},
       {:bandit, "~> 1.16"},
       {:plug, "~> 1.20"},
       {:mime, "~> 2.0"},
