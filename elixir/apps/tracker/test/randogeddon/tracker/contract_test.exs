@@ -19,6 +19,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Accounts.Views.BridgeKeyView
   alias Randogeddon.Tracker.Accounts.Views.InvitationInfo
   alias Randogeddon.Tracker.Accounts.Views.TotpSetup
+  alias Randogeddon.Tracker.Sessions.SummaryJson
   alias Randogeddon.Tracker.Sessions.Views.SessionPeople
   alias Randogeddon.Tracker.Sessions.Views.SessionPerson
   alias Randogeddon.Tracker.Sessions.Views.ShareLinkView
@@ -112,7 +113,9 @@ defmodule Randogeddon.Tracker.ContractTest do
       "user_ref.json" => ViewJson.user_ref(%UserRef{id: @bob, name: "Bob"}),
       "user_ref_invited.json" => ViewJson.user_ref(%UserRef{id: @cleo, email: "cleo@example.org"}),
       "summary.json" => StateJson.summary(summary()),
-      "player_detail.json" => StateJson.player_detail(player_detail())
+      "player_detail.json" => StateJson.player_detail(player_detail()),
+      "archived_session.json" =>
+        SummaryJson.archived(StateJson.summary(summary()), [StateJson.player_detail(player_detail())], "Ada")
     }
   end
 

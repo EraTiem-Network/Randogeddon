@@ -154,6 +154,12 @@ class TrackerContractTest {
     // The dashboard: GET /api/sessions/{id}/state (and its stream), a slot's details: GET .../player/{slot}
     "summary.json" to Sample(Summary.serializer(), summary()),
     "player_detail.json" to Sample(PlayerDetail.serializer(), playerDetail()),
+    // A finished session as it was when it finished: GET /api/sessions/{id}/archive (its slots' pack items never go
+    // with it)
+    "archived_session.json" to Sample(
+      ArchivedSession.serializer(),
+      ArchivedSession(summary(), listOf(playerDetail()), finishedBy = "Ada"),
+    ),
   )
 
   /** Ada's world online, Bob's locked (its key hinted in Ada's), an item and a cheat in the feed, one hint. */
