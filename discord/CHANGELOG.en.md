@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.19.1
+**Fixed**
+- When joining, your game client no longer shows "your client does not support compressed websocket connections". Your client was never the problem, and nothing was wrong with your game.
+
 ## 0.26.19
 **Behind the scenes**
 - The new tracker can now show a running session live, to its players and through a share link, and finished ones from their archive. It isn't in use yet, so nothing changes for you.

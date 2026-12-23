@@ -13,6 +13,9 @@ defmodule Randogeddon.Gateway.Test.StandInMultiServer do
     * `answers: :refuse` - `[{"cmd":"ConnectionRefused","errors":["InvalidSlot"]}]` to a frame that has `"Connect"`
       in it
 
+  With `compress: true` it compresses where the client offers to, as MultiServer does, and tells the test what was
+  offered (`{:multi_server, :offered, extensions}`, the request's header).
+
   With `close_after_connect: true` it closes the connection (1000, "Bye") right after its answer to a `Connect`.
   """
 
@@ -39,7 +42,14 @@ defmodule Randogeddon.Gateway.Test.StandInMultiServer do
   @impl Plug
   @spec call(Plug.Conn.t(), keyword()) :: Plug.Conn.t()
   def call(conn, opts) do
-    conn |> WebSockAdapter.upgrade(__MODULE__.Socket, opts, max_frame_size: 0) |> Plug.Conn.halt()
+    compress = Keyword.get(opts, :compress, false)
+
+    if compress,
+      do: send(opts[:test], {:multi_server, :offered, Plug.Conn.get_req_header(conn, "sec-websocket-extensions")})
+
+    conn
+    |> WebSockAdapter.upgrade(__MODULE__.Socket, opts, max_frame_size: 0, compress: compress)
+    |> Plug.Conn.halt()
   end
 
   @doc "MultiServer's answer to a `GetDataPackage` for `games`, from `packages`: the ones it has, the others left out."

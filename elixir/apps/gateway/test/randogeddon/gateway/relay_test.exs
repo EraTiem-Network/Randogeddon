@@ -26,7 +26,9 @@ defmodule Randogeddon.Gateway.RelayTest do
   # `wake` runs before MultiServer's address is known (a sleeping game server starts); `clients`, `joined` and
   # `room_password` as the gateway gives them
   defp gateway(opts \\ []) do
-    multi_server = start_supervised!(StandInMultiServer.child_spec(test: self()))
+    multi_server =
+      start_supervised!(StandInMultiServer.child_spec([test: self()] ++ Keyword.get(opts, :multi_server, [])))
+
     upstream = "ws://127.0.0.1:#{StandInMultiServer.port(multi_server)}"
     connections = start_supervised!({ConnectionLimits, limits: Keyword.get(opts, :limits, %Limits{})})
     wake = Keyword.get(opts, :wake, fn -> :ok end)
@@ -142,6 +144,26 @@ defmodule Randogeddon.Gateway.RelayTest do
     :ok = Client.send_text(client, "[" <> String.duplicate(" ", 16 * ConnectionLimits.client_frame_limit()) <> "]")
     assert code(client) == 1009
     seen(0)
+  end
+
+  test "the relay compresses toward MultiServer, which warns its players otherwise" do
+    # Long enough that a frame spans many of zlib's windows, in both directions, and one after the other: each is
+    # unpacked with what came before it
+    long = String.duplicate(~s({"cmd":"PrintJSON","text":"Größe"},), 20_000)
+    room_info = "[" <> long <> ~s({"cmd":"RoomInfo"}])
+    url = gateway(multi_server: [compress: true, room_info: room_info])
+    client = Client.open(url)
+    # As every RoomInfo, it says a password is needed
+    assert Client.next(client) == "[" <> long <> ~s({"cmd":"RoomInfo","password":true}])
+    :ok = Client.send_text(client, connect("Alice-HK", "s3cr3t!"))
+    assert Client.next(client) == @connected
+    assert_receive {:multi_server, :offered, ["permessage-deflate" <> _]}
+
+    says = for n <- 1..20, do: ~s([{"cmd":"Say","text":"#{n} #{String.duplicate("héllo #{n} ", 1_000)}"}])
+    for say <- says, do: :ok = Client.send_text(client, say)
+    assert seen(21) == [connect("Alice-HK", "s3cr3t!") | says]
+    :ok = Client.send_text(client, connect("Alice-HK", "s3cr3t!"))
+    assert Client.next(client) == @connected
   end
 
   test "a connection without a Connect doesn't stay" do

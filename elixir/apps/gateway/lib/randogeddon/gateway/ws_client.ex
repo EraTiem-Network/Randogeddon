@@ -7,7 +7,11 @@ defmodule Randogeddon.Gateway.WsClient do
   It connects and upgrades in passive mode (`connect/2`), so a task can do it and hand the connection to the process
   that uses it (`hand_over/2`), which then gets the socket's messages (`activate/1`, `stream/2`); or that process reads
   itself (`recv/2`). Frames come whole (Mint joins a fragmented message), with no limit on their size: the data package
-  is several MB. No compression: MultiServer runs on the gateway's own host.
+  is several MB.
+
+  Compressed only where asked for (`compress: true`, the relay's: MultiServer warns each player whose connection to it
+  isn't, and it sees the relay's), and little: both run on one host, so it saves nothing. The gateway's own
+  connections go without.
 
   A ping of MultiServer's is answered by whoever reads the frames (`pong/2`): Mint doesn't answer it by itself.
   """
@@ -15,6 +19,11 @@ defmodule Randogeddon.Gateway.WsClient do
   alias Mint.HTTP
   alias Mint.Types
   alias Mint.WebSocket
+  alias Mint.WebSocket.PerMessageDeflate
+
+  # permessage-deflate as `compress: true` offers it: the server may choose the window (MultiServer: 11 bits, 2 KiB),
+  # zlib at its quickest and with little memory
+  @deflate {PerMessageDeflate, [client_max_window_bits: true], [zlib_level: 1, zlib_memory_level: 4]}
 
   @enforce_keys [:conn, :ref, :websocket]
   defstruct [:conn, :ref, :websocket]
@@ -24,8 +33,12 @@ defmodule Randogeddon.Gateway.WsClient do
   @typedoc "A frame as Mint gives and takes it."
   @type frame :: WebSocket.frame() | WebSocket.shorthand_frame()
 
-  @typedoc "`connect/2`'s options: `timeout` (ms, for the connection and the upgrade), `headers`, `extensions`."
-  @type option :: {:timeout, timeout()} | {:headers, Types.headers()} | {:extensions, list()}
+  @typedoc """
+  `connect/2`'s options: `timeout` (ms, for the connection and the upgrade), `headers`, `compress` (offer to compress),
+  `extensions` (Mint's, in place of `compress`).
+  """
+  @type option ::
+          {:timeout, timeout()} | {:headers, Types.headers()} | {:compress, boolean()} | {:extensions, list()}
 
   @doc """
   A WebSocket to `url` (`ws://` or `wss://`), in passive mode; with the frames that came with the upgrade's answer
@@ -59,7 +72,7 @@ defmodule Randogeddon.Gateway.WsClient do
 
   defp upgrade(conn, ws, path, deadline, opts) do
     headers = Keyword.get(opts, :headers, [])
-    extensions = Keyword.get(opts, :extensions, [])
+    extensions = Keyword.get(opts, :extensions, if(Keyword.get(opts, :compress, false), do: [@deflate], else: []))
 
     # Mint's mode for the WebSocket stays :active (its default): `stream/2` re-arms the socket in active mode only
     # then, and `recv/2` doesn't look at it
@@ -125,9 +138,17 @@ defmodule Randogeddon.Gateway.WsClient do
   defp status_of({:status, ref, status}, ref), do: status
   defp status_of(_response, _ref), do: nil
 
-  @doc "Hands the connection to `pid` (called by its owner): it gets the socket's messages once `activate/1`d."
+  @doc """
+  Hands the connection to `pid` (called by its owner): it gets the socket's messages once `activate/1`d, and the
+  compression's zlib streams, which only their owner may use.
+  """
   @spec hand_over(t(), pid()) :: {:ok, t()} | {:error, term()}
-  def hand_over(%__MODULE__{conn: conn} = client, pid) do
+  def hand_over(%__MODULE__{conn: conn, websocket: websocket} = client, pid) do
+    for %{state: %PerMessageDeflate{inflate: inflate, deflate: deflate}} <- websocket.extensions do
+      :ok = :zlib.set_controlling_process(inflate, pid)
+      :ok = :zlib.set_controlling_process(deflate, pid)
+    end
+
     case HTTP.controlling_process(conn, pid) do
       {:ok, conn} -> {:ok, %{client | conn: conn}}
       {:error, reason} -> {:error, reason}
