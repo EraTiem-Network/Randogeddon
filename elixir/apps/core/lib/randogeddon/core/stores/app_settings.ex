@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Stores.AppSettings do
   @moduledoc """
-  What Administrators set for everyone, by key: only read here (AppSettingsStore.kt, `get`, `gameServers` and
-  `idleMinutes`).
+  What Administrators set for everyone, by key: only read here (AppSettingsStore.kt, `get`, `gameServers`,
+  `idleMinutes` and `watchStreams`).
   """
 
   alias Randogeddon.Core.Database
@@ -14,6 +14,9 @@ defmodule Randogeddon.Core.Stores.AppSettings do
   @idle_minutes "idle_minutes"
   @default_idle_minutes 30
   @max_idle_minutes 24 * 60
+  @watch_streams "watch_streams"
+  @default_watch_streams 20
+  @max_watch_streams 1000
 
   @doc "The key of how many game servers may run at once."
   @spec game_servers_key() :: String.t()
@@ -49,6 +52,13 @@ defmodule Randogeddon.Core.Stores.AppSettings do
   @doc "How many minutes a game server runs without a player before it sleeps; 0: never. Else as `game_servers/0`."
   @spec idle_minutes() :: non_neg_integer()
   def idle_minutes, do: in_range(get(@idle_minutes), @max_idle_minutes, @default_idle_minutes)
+
+  @doc """
+  How many live streams of share links one address may have open at once (the tracker's watch pages); 0: no limit.
+  Else as `game_servers/0` (AppSettingsStore.kt's `watchStreams`, at most 1000, 20 without a setting).
+  """
+  @spec watch_streams() :: non_neg_integer()
+  def watch_streams, do: in_range(get(@watch_streams), @max_watch_streams, @default_watch_streams)
 
   defp in_range(value, highest, default) do
     case Parsing.int_or_nil(value) do
