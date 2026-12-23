@@ -293,7 +293,7 @@ defmodule Randogeddon.Gateway.Relay.Connection do
 
   defp open_upstream(upstream, parent) do
     case upstream.() do
-      {:ok, url} -> handed_over(WsClient.connect(url), parent)
+      {:ok, url} -> handed_over(WsClient.connect(url, compress: true), parent)
       {:error, reason} -> {:no_server, reason}
     end
   rescue
