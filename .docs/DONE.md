@@ -4236,3 +4236,27 @@ Nothing pushed; done as 0.26.17.1 was (the user's choice then: a fix version, th
 - [x] The audit's Gradle in WSL on the Windows Gradle home failed (`Input/output error`) while a Windows Gradle
   daemon ran (IntelliJ had started one again): Windows locks the files. Stopped at the user's OK, it ran; the check
   stops WSL's own daemon after the audit, so the lock doesn't hit Windows' Gradle either
+
+### 0.26.19 (built on 2026-12-23)
+The user, 2026-12-23: "and next version please"; the live state's second version (TODO.md).
+- [x] Tracker `sessions/`: `LiveSessions` (a process and a public table: the gateway's sessions and the archived ones
+  every 10 s, a tracker for each running one, the logic's, the packs' and the kept dashboards' rounds each in a
+  process of its own), `LiveSession`, `LiveViews` (the summary built once per change), `LiveRounds`, `PackFiles`,
+  `Archives` (with the import of the old files), `SummaryJson`, `SessionStatus`; `Directory` stays as the login's and
+  the routes' view, backed by the live sessions
+- [x] Tracker `web/`: `Streams` (one poller per session watched, told through Phoenix.PubSub, a chunked answer) and
+  `LiveRoutes` (`/api/sessions/{id}/state|player/{slot}|stream|archive`, `/api/watch/{token}/state|player/{slot}|stream`)
+- [x] `LiveSessionsTest.kt` and `SessionIdsTest.kt` ported (without `suggestId`'s part), the routes and a stream
+  through the real endpoint with the database; the contract sample `archived_session.json`
+- [x] Written by an agent; it compiled and passed at once; my fixes: Credo's nesting (3) and alias order (2), a
+  stream whose session is gone ends (it sent an empty object), a test of that and of the streams' count
+- [x] The gateway's test "a database that doesn't answer isn't asked at every Connect" failed once in three runs: on
+  a busy machine its 100 looks took longer than the 200 ms wait its cache was given; it has a minute now
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 278, gateway 416 with 2 skipped); the three
+  images from a clean clone and the demo; the audit without its Gradle part (a Windows Gradle daemon ran), the rest
+  without findings; the publish runs it whole
+- [ ] Left for later steps: `suggestId`, the long lists by ranges, which logic counts a slot's available checks, the
+  sessions' list, the full Blocked lookup's holding of the logic's round; `Archives.migrate` (installs older than
+  0.19.10) isn't ported
+- [ ] Deviations: a stream of an unknown session or a link that is off answers 404 (Kotlin an empty stream; the web
+  app handles both); archives are served as they were written, defaults not filled in

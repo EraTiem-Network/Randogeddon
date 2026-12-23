@@ -4,10 +4,11 @@ defmodule Randogeddon.Tracker.Router do
   and the password reset without a login (each behind its rate limit); under `/api` with a login
   (`LoginGuards`' `:require_login`) who is logged in, the own account and the admin panel's accounts (for
   Administrators whose login may act as one); a session's people (its Session-Managers), its watchers and share link
-  (its players, support and Session-Managers), and someone invited for a new session; Randogeddon Bridge's downloads
-  and its routes with a key; and the web app at `/` (with `/next`, its address before 0.25.10, leading there): every
-  path no other route answers. The rest of the sessions' routes, the watch pages and the rest of the admin panel come
-  with the later steps, before the web app.
+  (its players, support and Session-Managers), and someone invited for a new session; a session's live state for its
+  members (`LoginGuards`' `:session_member`) and by its share link (behind the watch rate limit); Randogeddon Bridge's
+  downloads and its routes with a key; and the web app at `/` (with `/next`, its address before 0.25.10, leading
+  there): every path no other route answers. The rest of the sessions' routes and of the admin panel come with the
+  later steps, before the web app.
   """
 
   use Phoenix.Router, helpers: false
@@ -16,6 +17,7 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.AccountRoutes
   alias Randogeddon.Tracker.Web.AdminUserRoutes
   alias Randogeddon.Tracker.Web.BridgeRoutes
+  alias Randogeddon.Tracker.Web.LiveRoutes
   alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.LoginRoutes
   alias Randogeddon.Tracker.Web.MeRoute
@@ -31,6 +33,10 @@ defmodule Randogeddon.Tracker.Router do
 
   pipeline :login_limit do
     plug RateLimit, :login
+  end
+
+  pipeline :watch_limit do
+    plug RateLimit, :watch
   end
 
   pipeline :login do
@@ -53,6 +59,11 @@ defmodule Randogeddon.Tracker.Router do
 
   pipeline :session_players do
     plug LoginGuards, {:session_role, ["player", "support", "manager"]}
+  end
+
+  # A session's live state: its players and those who see it (and Administrators)
+  pipeline :session_member do
+    plug LoginGuards, :session_member
   end
 
   get "/healthz", Health, :show
@@ -163,6 +174,25 @@ defmodule Randogeddon.Tracker.Router do
     get "/share", WatchRoutes, :share
     post "/share", WatchRoutes, :make_share
     delete "/share", WatchRoutes, :end_share
+  end
+
+  # A session's live state, for its members: its summary (once and as a stream), a slot's details, its archive
+  scope "/api/sessions/:id" do
+    pipe_through [:login, :session_member]
+
+    get "/state", LiveRoutes, :state
+    get "/player/:slot", LiveRoutes, :player
+    get "/stream", LiveRoutes, :stream
+    get "/archive", LiveRoutes, :archive
+  end
+
+  # A session by its share link, without a login: rate-limited
+  scope "/api/watch/:token" do
+    pipe_through :watch_limit
+
+    get "/state", LiveRoutes, :watch_state
+    get "/player/:slot", LiveRoutes, :watch_player
+    get "/stream", LiveRoutes, :watch_stream
   end
 
   # Randogeddon Bridge, outside /api (whose cookie login doesn't take a key)

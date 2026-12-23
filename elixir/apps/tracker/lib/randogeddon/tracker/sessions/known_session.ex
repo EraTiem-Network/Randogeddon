@@ -5,8 +5,9 @@ defmodule Randogeddon.Tracker.Sessions.KnownSession do
   from before Phase 4 without one). Who plays it (`people/1`), someone's part in it (`role_of/2`, `person_of/2`) and
   its Session-Managers (`managers/1`), as Kotlin works them out.
 
-  The seam of a later step: a session whose setup names no slots (a seed from before, or an archived one) has its
-  people in its archive's summary (`Archives`), which comes with the live state; until then it has none.
+  A session whose setup names no slots (a seed from before, or an archived one) has its people in its archive's
+  summary (`archived_people`, which the live sessions take from `Randogeddon.Tracker.Sessions.Archives`); one the
+  database alone knows (`Directory.stored/0`) has none.
   """
 
   alias Randogeddon.Core.Stores.Sessions.SessionRecord
@@ -16,9 +17,14 @@ defmodule Randogeddon.Tracker.Sessions.KnownSession do
   alias Randogeddon.Tracker.Accounts.UserNames
 
   @enforce_keys [:id, :record]
-  defstruct [:id, :record, setup: nil]
+  defstruct [:id, :record, setup: nil, archived_people: []]
 
-  @type t :: %__MODULE__{id: String.t(), record: SessionRecord.t(), setup: Setup.t() | nil}
+  @type t :: %__MODULE__{
+          id: String.t(),
+          record: SessionRecord.t(),
+          setup: Setup.t() | nil,
+          archived_people: people()
+        }
 
   @typedoc "Its people in their order: each person's name in it with the slots they play (by name)."
   @type people :: [{String.t(), [String.t()]}]
@@ -33,14 +39,28 @@ defmodule Randogeddon.Tracker.Sessions.KnownSession do
   @doc """
   Who plays which of its slots (LiveSessions.kt's `people`): the people by name, each one's slots by name, not the
   hosted ones; then the slots everyone plays together (`Everyone`) and the hosted ones (`Hosted`), each as if one
-  person played them (no account can be called so). Empty without slots in its setup (the archive's seam).
+  person played them (no account can be called so). Without slots in its setup (or without a setup): the people its
+  archive names (`archived_people`).
   """
   @spec people(t()) :: people()
-  def people(%__MODULE__{setup: %Setup{} = setup}) do
-    if setup.worlds == %{} and MapSet.size(setup.hosted) == 0, do: [], else: people_of(setup)
+  def people(%__MODULE__{setup: %Setup{} = setup} = session) do
+    if setup.worlds == %{} and MapSet.size(setup.hosted) == 0, do: session.archived_people, else: people_of(setup)
   end
 
-  def people(%__MODULE__{}), do: []
+  def people(%__MODULE__{archived_people: people}), do: people
+
+  @doc """
+  The people an archive's summary (a JSON object) names, each with their slots by name (LiveSessions.kt's `people`
+  of a seed from before without a setup).
+  """
+  @spec people_of_archive(map()) :: people()
+  def people_of_archive(summary) do
+    names = Map.new(summary["players"] || [], &{&1["slot"], &1["name"]})
+
+    for %{"name" => name} = person <- summary["people"] || [] do
+      {name, for(slot <- person["slots"] || [], Map.has_key?(names, slot), do: names[slot])}
+    end
+  end
 
   defp people_of(setup) do
     hosted = setup.hosted

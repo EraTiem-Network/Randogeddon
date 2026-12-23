@@ -33,7 +33,7 @@ defmodule Randogeddon.Gateway.SlotPasswordCacheTest do
   defp set(store, key, value), do: Agent.update(store, &Map.put(&1, key, value))
   defp reads(store), do: Agent.get(store, & &1.reads)
 
-  defp cache(store, room) do
+  defp cache(store, room, retry \\ 200) do
     read_passwords = fn _seed ->
       store
       |> Agent.get_and_update(&{&1, %{&1 | reads: &1.reads + 1}})
@@ -50,7 +50,7 @@ defmodule Randogeddon.Gateway.SlotPasswordCacheTest do
       end
     end
 
-    options = [room: room, read_passwords: read_passwords, read_locked: read_locked, retry: 200]
+    options = [room: room, read_passwords: read_passwords, read_locked: read_locked, retry: retry]
     start_supervised!({SlotPasswordCache, options})
   end
 
@@ -101,7 +101,8 @@ defmodule Randogeddon.Gateway.SlotPasswordCacheTest do
   test "a database that doesn't answer isn't asked at every Connect", %{tmp_dir: dir} do
     store = store(@passwords)
     set(store, :passwords_fail, true)
-    cache = cache(store, room(dir, "333"))
+    # A long wait: on a busy machine 100 looks take longer than the other tests' 200 ms
+    cache = cache(store, room(dir, "333"), 60_000)
     for _ <- 1..100, do: assert(SlotPasswordCache.current(cache) == %{})
     assert reads(store) == 1
   end

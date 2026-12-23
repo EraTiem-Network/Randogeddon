@@ -3,7 +3,10 @@ defmodule Randogeddon.Tracker.Web.Site do
   What the tracker's plugs and routes work with, in place of what Ktor's plugins and Koin give the Kotlin routes: the
   settings, the accounts' context (`Randogeddon.Tracker.Accounts.Context`: the services' processes, the mails), how a
   login is checked (`Randogeddon.Tracker.Web.LoginCheck`), whose a bridge key is (`BridgeKeys.user_of/3`), how the
-  login of a cookie of before ends (CrossSite.kt's `endLogin`) and the rate limits' process.
+  login of a cookie of before ends (CrossSite.kt's `endLogin`) and the rate limits' process; the sessions (a
+  `Directory`: the live sessions' in the running tracker, `Randogeddon.Tracker.Sessions.LiveSessions.directory/1`),
+  the live sessions' process (their summaries and streams) and how many share link streams an address may have open
+  (the Administrators' setting).
 
   As a plug, the first of the endpoint's, it puts the site of the endpoint's configuration (`:site`,
   `Randogeddon.Tracker.Running`) into the request (`conn.private[:tracker_site]`), where the others take it
@@ -12,6 +15,7 @@ defmodule Randogeddon.Tracker.Web.Site do
 
   @behaviour Plug
 
+  alias Randogeddon.Core.Stores.AppSettings
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Tracker.Accounts.BridgeKeys
   alias Randogeddon.Tracker.Accounts.Context
@@ -19,6 +23,7 @@ defmodule Randogeddon.Tracker.Web.Site do
   alias Randogeddon.Tracker.Config
   alias Randogeddon.Tracker.Sessions.Directory
   alias Randogeddon.Tracker.Sessions.GameServerClient
+  alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Web.LoginCheck
   alias Randogeddon.Tracker.Web.RateLimits
 
@@ -31,7 +36,9 @@ defmodule Randogeddon.Tracker.Web.Site do
     end_login: &LoginService.logout_cookie/1,
     rate_limits: RateLimits,
     sessions: nil,
-    game_server: nil
+    game_server: nil,
+    live_sessions: LiveSessions,
+    watch_streams: &AppSettings.watch_streams/0
   ]
 
   @type t :: %__MODULE__{
@@ -42,7 +49,9 @@ defmodule Randogeddon.Tracker.Web.Site do
           end_login: (String.t() -> any()),
           rate_limits: GenServer.server(),
           sessions: Directory.t() | nil,
-          game_server: GameServerClient.t() | nil
+          game_server: GameServerClient.t() | nil,
+          live_sessions: atom(),
+          watch_streams: (-> non_neg_integer())
         }
 
   @doc """

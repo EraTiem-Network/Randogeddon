@@ -5,7 +5,7 @@ defmodule Randogeddon.Tracker.Web.LoginCheck do
   (as Kotlin's tests give an object of their own).
 
   Which sessions a user sees and their part in each are the sessions' (`Randogeddon.Tracker.Sessions.Directory`,
-  `LoginService`'s `maySee`/`roleIn`): the database's until the live sessions come. A check built by hand without them
+  `LoginService`'s `maySee`/`roleIn`): the live sessions' in the running tracker. A check built by hand without them
   (a test's) has an Administrator see every session and nobody a part in one.
   """
 

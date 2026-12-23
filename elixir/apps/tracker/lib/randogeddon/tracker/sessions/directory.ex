@@ -1,14 +1,14 @@
 defmodule Randogeddon.Tracker.Sessions.Directory do
   @moduledoc """
-  The sessions the tracker knows (`KnownSession`), in place of LiveSessions.kt's `LiveSessions` until the live state
-  comes: one session (`get/2`), all of them, the newest first (`all/1`), and reading them again after a change
-  (`refresh/1`); what the login guards and the services ask of them (PastSessions.kt's `canSee`, `roleIn`,
+  The sessions the tracker knows (`KnownSession`), as the login and the people's routes ask LiveSessions.kt's
+  `LiveSessions`: one session (`get/2`), all of them, the newest first (`all/1`), and reading them again after a
+  change (`refresh/1`); what the login guards and the services ask of them (PastSessions.kt's `canSee`, `roleIn`,
   `managedBy`; AccountService.kt's `sessionsOf`).
 
-  Functions, so a test gives its own and the live sessions take their place later. The tracker's own
-  (`stored/0`) reads the database at every question: nothing to refresh. It knows every session row, where Kotlin's
-  knows only those the gateway has the files of and the finished ones with their archive (the gateway's listing
-  comes with the live state): the seam of a later step.
+  Functions, so a test gives its own. The running tracker's are the live sessions'
+  (`Randogeddon.Tracker.Sessions.LiveSessions.directory/1`: those the gateway has the files of and the finished ones
+  with their archive); `stored/0` reads the database at every question (every session row; nothing to refresh), for
+  the tests that have no live sessions.
   """
 
   alias Randogeddon.Core.SessionIds
