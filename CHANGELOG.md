@@ -13,6 +13,22 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.19: The Elixir tracker's live sessions
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the second of three steps of the live state):
+- The live sessions (`LiveSessions.kt`): the gateway's sessions and the finished ones with an archive, read every
+  10 s; each running one gets its tracker, a finished one's stops. With them the game servers' sleep, the logic's and
+  the tracker packs' rounds, the handouts of Lockageddon, and each dashboard kept for the next start.
+- The archives of finished sessions (`Archives.kt`), and with them the people of an archived session.
+- A session's dashboard for its members (its summary, a slot's details, the archive) and by its share link, both also
+  as a live stream (`Streams.kt`): one look per session however many watch, 20 streams at once per account, for a share
+  link as many per address as the Administrators set.
+- A contract sample of an archived session, checked by the Kotlin and the Elixir side.
+
+Fixed:
+- A gateway test that failed now and then on a busy machine.
+
 ### 0.26.18.1: Plug 1.21.0
 No schema change. 0.26.18 was tagged but not published: the release's audit found a new advisory in the Elixir
 server's Hex packages.
