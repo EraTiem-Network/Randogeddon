@@ -7,8 +7,8 @@ defmodule Randogeddon.Tracker.Web.SessionRoleRoutes do
   has no account). A path's `{id}` that can't be a session's, or of none, is `NO_SESSION` (404); a `{user}` that
   isn't an account's ID `NO_ACCOUNT` (404). A plug per action, as `Randogeddon.Tracker.Health`.
 
-  The rest of `newSessionRoutes` (what a new session can use, its creation) comes with the sessions' administration,
-  a later step.
+  The rest of `newSessionRoutes` (what a new session can use, its creation) is
+  `Randogeddon.Tracker.Web.NewSessionRoutes`.
   """
 
   @behaviour Plug

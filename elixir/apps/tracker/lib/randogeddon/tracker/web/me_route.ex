@@ -55,6 +55,10 @@ defmodule Randogeddon.Tracker.Web.MeRoute do
   defp creates_sessions?(%User{session_limit: limit}) when is_integer(limit), do: limit > 0
   defp creates_sessions?(_account), do: default_limit() > 0
 
+  @doc "The key of the setting `default_limit/0` reads (AdminRoutes.kt's `SESSIONS_PER_USER`)."
+  @spec sessions_per_user_key() :: String.t()
+  def sessions_per_user_key, do: @sessions_per_user
+
   @doc "The default limit of running sessions for accounts without their own (the setting; 1 without it)."
   @spec default_limit() :: integer()
   def default_limit do

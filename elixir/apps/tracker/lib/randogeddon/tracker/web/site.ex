@@ -5,8 +5,9 @@ defmodule Randogeddon.Tracker.Web.Site do
   login is checked (`Randogeddon.Tracker.Web.LoginCheck`), whose a bridge key is (`BridgeKeys.user_of/3`), how the
   login of a cookie of before ends (CrossSite.kt's `endLogin`) and the rate limits' process; the sessions (a
   `Directory`: the live sessions' in the running tracker, `Randogeddon.Tracker.Sessions.LiveSessions.directory/1`),
-  the live sessions' process (their summaries and streams) and how many share link streams an address may have open
-  (the Administrators' setting).
+  the live sessions' process (their summaries and streams), those of the new sessions' creations, of finishing and
+  reopening them, and of the new session form's pace; and how many share link streams an address may have open (the
+  Administrators' setting).
 
   As a plug, the first of the endpoint's, it puts the site of the endpoint's configuration (`:site`,
   `Randogeddon.Tracker.Running`) into the request (`conn.private[:tracker_site]`), where the others take it
@@ -21,10 +22,14 @@ defmodule Randogeddon.Tracker.Web.Site do
   alias Randogeddon.Tracker.Accounts.Context
   alias Randogeddon.Tracker.Accounts.LoginService
   alias Randogeddon.Tracker.Config
+  alias Randogeddon.Tracker.Sessions.Creations
   alias Randogeddon.Tracker.Sessions.Directory
   alias Randogeddon.Tracker.Sessions.GameServerClient
   alias Randogeddon.Tracker.Sessions.LiveSessions
+  alias Randogeddon.Tracker.Sessions.SessionAdmin
+  alias Randogeddon.Tracker.Sessions.SessionLifecycle
   alias Randogeddon.Tracker.Web.LoginCheck
+  alias Randogeddon.Tracker.Web.Pace
   alias Randogeddon.Tracker.Web.RateLimits
 
   @enforce_keys [:config, :logins]
@@ -38,6 +43,9 @@ defmodule Randogeddon.Tracker.Web.Site do
     sessions: nil,
     game_server: nil,
     live_sessions: LiveSessions,
+    creations: Creations,
+    lifecycle: SessionLifecycle,
+    pace: Pace,
     watch_streams: &AppSettings.watch_streams/0
   ]
 
@@ -51,6 +59,9 @@ defmodule Randogeddon.Tracker.Web.Site do
           sessions: Directory.t() | nil,
           game_server: GameServerClient.t() | nil,
           live_sessions: atom(),
+          creations: GenServer.server(),
+          lifecycle: GenServer.server(),
+          pace: GenServer.server(),
           watch_streams: (-> non_neg_integer())
         }
 
@@ -93,6 +104,15 @@ defmodule Randogeddon.Tracker.Web.Site do
   def context(conn) do
     case of(conn) do
       %__MODULE__{context: %Context{} = context} -> context
+    end
+  end
+
+  @doc "What the sessions' administration of the request's site works with (`SessionAdmin`)."
+  @spec admin(Plug.Conn.t()) :: SessionAdmin.t()
+  def admin(conn) do
+    case of(conn) do
+      %__MODULE__{game_server: %GameServerClient{} = client} = site ->
+        %SessionAdmin{config: site.config, client: client, sessions: site.live_sessions, creations: site.creations}
     end
   end
 
