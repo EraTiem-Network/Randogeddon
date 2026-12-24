@@ -37,14 +37,14 @@ defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
   alias Randogeddon.Tracker.Sessions.SessionProblemError
   alias Randogeddon.Tracker.Sessions.Views.UserRef
   alias Randogeddon.Tracker.Sessions.WorldPlan
+  alias Randogeddon.Tracker.Spoiler.Logs
 
   @enforce_keys [:config, :client]
-  defstruct [:config, :client, sessions: LiveSessions, creations: Creations, forget_spoiler: &__MODULE__.no_spoiler/1]
+  defstruct [:config, :client, sessions: LiveSessions, creations: Creations, forget_spoiler: &Logs.forget/1]
 
   @typedoc """
   What the administration works with: the settings, the gateway's client, the live sessions' and the creations' names;
-  `forget_spoiler`: a deleted session's spoiler log is forgotten (Kotlin's `Spoilers.forget`; nothing to do until the
-  spoiler log's reader comes, a later step).
+  `forget_spoiler`: a deleted session's spoiler log is forgotten (`Randogeddon.Tracker.Spoiler.Logs.forget/2`).
   """
   @type t :: %__MODULE__{
           config: Config.t(),
@@ -99,10 +99,6 @@ defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
 
   @typedoc "A session's page (shared's `AdminSessionView`)."
   @type view :: %{session: info(), ap_versions: [String.t()], users: [String.t()], people: [UserRef.t()]}
-
-  @doc false
-  @spec no_spoiler(String.t()) :: :ok
-  def no_spoiler(_id), do: :ok
 
   # ------------------------------------------------------------------------------------------------------ showing
 

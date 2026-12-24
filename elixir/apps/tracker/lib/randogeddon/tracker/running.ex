@@ -19,7 +19,7 @@ defmodule Randogeddon.Tracker.Running do
       running sessions; every 10 s again, with their background rounds; at a stop every dashboard kept first);
     * the sessions' administration (`admin_children/2`): the slots' passwords and locks watched, the accounts' clean-up
       every 6 hours, the sessions' lifecycle (their countdown), the new sessions' creations (at a stop they end), the
-      past sessions' clean-up every hour, and the new session form's pace;
+      past sessions' clean-up every hour, the new session form's pace, and the spoiler logs with their searches' pace;
     * the HTTP endpoint (`Randogeddon.Tracker.Endpoint`, Bandit at `PORT`): the health route, the login, the accounts,
       the bridge's keys and downloads, the admin panel, the sessions: new ones, their management, people, watchers and
       share link, their live state and streams; the web app's files.
@@ -57,6 +57,8 @@ defmodule Randogeddon.Tracker.Running do
   alias Randogeddon.Tracker.Sessions.SessionLifecycle
   alias Randogeddon.Tracker.Sessions.SlotPasswordsWatch
   alias Randogeddon.Tracker.Sessions.SlotRenewals
+  alias Randogeddon.Tracker.Spoiler.Logs
+  alias Randogeddon.Tracker.Spoiler.Searches
   alias Randogeddon.Tracker.Web.Pace
   alias Randogeddon.Tracker.Web.RateLimits
   alias Randogeddon.Tracker.Web.Site
@@ -103,7 +105,8 @@ defmodule Randogeddon.Tracker.Running do
   @doc """
   The sessions' administration for `config`, with the accounts' `context`: what looks after the sessions in Kotlin's
   order (the slots' passwords, the accounts' clean-up, the sessions' lifecycle, the past sessions' clean-up), and what
-  the routes ask: the creations of new sessions, whose IDs the clean-up's deletions look at too, and the form's pace.
+  the routes ask: the creations of new sessions, whose IDs the clean-up's deletions look at too, the spoiler logs
+  (forgotten at a deletion) and their searches' pace, and the form's pace.
   """
   @spec admin_children(Config.t(), Context.t()) :: [module() | {module(), keyword()}]
   def admin_children(%Config{} = config, %Context{} = context) do
@@ -115,6 +118,8 @@ defmodule Randogeddon.Tracker.Running do
       {AccountCleanup, context: context},
       {SessionLifecycle, of_sessions},
       {Creations, of_sessions},
+      Logs,
+      Searches,
       {PastCleanUp, admin: %SessionAdmin{config: config, client: client}},
       Pace
     ]

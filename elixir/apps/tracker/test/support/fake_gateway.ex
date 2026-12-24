@@ -8,6 +8,7 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   tells the `test` process (`{:generating, id}`) and waits until `release/2`, or until it is cancelled as the tracker
   cancels it; `deaf: true`: the gateway doesn't know it yet, so a cancel finds nothing there (404). An uploaded seed is
   `seed_token/0`'s with one slot (Ann-HK); it becomes a session's as a generation ends, held in the same way.
+  A session has a spoiler log once `spoiler/3` gives it one.
   """
 
   use Agent
@@ -38,7 +39,8 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   @spec start_link(keyword()) :: Agent.on_start()
   def start_link(opts) do
     test = Keyword.fetch!(opts, :test)
-    Agent.start_link(fn -> %{test: test, sessions: %{}, results: %{}, held: %{}, waiting: %{}, calls: []} end)
+    state = %{test: test, sessions: %{}, spoilers: %{}, levels: %{}, results: %{}, held: %{}, waiting: %{}, calls: []}
+    Agent.start_link(fn -> state end)
   end
 
   @doc "A client of it, at an address of its own (the client keeps an address's releases for a while)."
@@ -51,6 +53,14 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   @doc "It has the files of session `id`, whose game server is `status` (it sleeps by default)."
   @spec add(pid(), String.t(), String.t()) :: :ok
   def add(gateway, id, status \\ "idle"), do: Agent.update(gateway, &put_in(&1.sessions[id], status))
+
+  @doc "Session `id`'s spoiler log: its text, or the status it answers with instead."
+  @spec spoiler(pid(), String.t(), String.t() | pos_integer()) :: :ok
+  def spoiler(gateway, id, log), do: Agent.update(gateway, &put_in(&1.spoilers[id], log))
+
+  @doc "How far it is with session `id`'s spoiler log, which it completes after the seed (`nil`: complete)."
+  @spec completing(pid(), String.t(), 1..3 | nil) :: :ok
+  def completing(gateway, id, level), do: Agent.update(gateway, &put_in(&1.levels[id], level))
 
   @doc "The token it keeps an uploaded seed under."
   @spec seed_token() :: String.t()
@@ -105,8 +115,8 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   end
 
   defp answered("GET", ["sessions"], gateway, _query) do
-    sessions = Agent.get(gateway, & &1.sessions)
-    %{"sessions" => for({id, status} <- sessions, do: %{"id" => id, "state" => state(status)})}
+    %{sessions: sessions, levels: levels} = Agent.get(gateway, & &1)
+    %{"sessions" => for({id, status} <- sessions, do: listed(id, status, levels[id]))}
   end
 
   defp answered("GET", ["versions"], _gateway, _query), do: ["0.6.8"]
@@ -131,6 +141,9 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
       status -> state(status)
     end
   end
+
+  defp answered("GET", ["sessions", id, "spoiler"], gateway, _query),
+    do: Agent.get(gateway, &Map.get(&1.spoilers, id, 404))
 
   defp answered("GET", ["sessions", _id, "server", "log"], _gateway, query), do: lines(query, "Hosting game")
 
@@ -161,6 +174,8 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
     }
   end
 
+  defp listed(id, status, nil), do: %{"id" => id, "state" => state(status)}
+  defp listed(id, status, level), do: Map.put(listed(id, status, nil), "spoiler", %{"level" => level})
   defp state(status), do: %{"status" => status, "restarts" => 0}
 
   # One line, for who hasn't read it yet (`?since=0`)

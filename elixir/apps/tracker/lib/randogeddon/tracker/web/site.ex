@@ -6,8 +6,8 @@ defmodule Randogeddon.Tracker.Web.Site do
   login of a cookie of before ends (CrossSite.kt's `endLogin`) and the rate limits' process; the sessions (a
   `Directory`: the live sessions' in the running tracker, `Randogeddon.Tracker.Sessions.LiveSessions.directory/1`),
   the live sessions' process (their summaries and streams), those of the new sessions' creations, of finishing and
-  reopening them, and of the new session form's pace; and how many share link streams an address may have open (the
-  Administrators' setting).
+  reopening them, of the new session form's pace, of the spoiler logs and of their searches' pace; and how many
+  share link streams an address may have open (the Administrators' setting).
 
   As a plug, the first of the endpoint's, it puts the site of the endpoint's configuration (`:site`,
   `Randogeddon.Tracker.Running`) into the request (`conn.private[:tracker_site]`), where the others take it
@@ -28,6 +28,8 @@ defmodule Randogeddon.Tracker.Web.Site do
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Sessions.SessionAdmin
   alias Randogeddon.Tracker.Sessions.SessionLifecycle
+  alias Randogeddon.Tracker.Spoiler.Logs
+  alias Randogeddon.Tracker.Spoiler.Searches
   alias Randogeddon.Tracker.Web.LoginCheck
   alias Randogeddon.Tracker.Web.Pace
   alias Randogeddon.Tracker.Web.RateLimits
@@ -46,6 +48,8 @@ defmodule Randogeddon.Tracker.Web.Site do
     creations: Creations,
     lifecycle: SessionLifecycle,
     pace: Pace,
+    spoilers: Logs,
+    searches: Searches,
     watch_streams: &AppSettings.watch_streams/0
   ]
 
@@ -62,6 +66,8 @@ defmodule Randogeddon.Tracker.Web.Site do
           creations: GenServer.server(),
           lifecycle: GenServer.server(),
           pace: GenServer.server(),
+          spoilers: atom(),
+          searches: GenServer.server(),
           watch_streams: (-> non_neg_integer())
         }
 
@@ -112,7 +118,13 @@ defmodule Randogeddon.Tracker.Web.Site do
   def admin(conn) do
     case of(conn) do
       %__MODULE__{game_server: %GameServerClient{} = client} = site ->
-        %SessionAdmin{config: site.config, client: client, sessions: site.live_sessions, creations: site.creations}
+        %SessionAdmin{
+          config: site.config,
+          client: client,
+          sessions: site.live_sessions,
+          creations: site.creations,
+          forget_spoiler: &Logs.forget(site.spoilers, &1)
+        }
     end
   end
 
