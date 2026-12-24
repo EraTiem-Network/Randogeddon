@@ -5,9 +5,9 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
   (`Refusal`'s `args`) put in by name (`{name}`; a value that is missing is empty, so a text never fails over it).
 
   The sessions' people, share links and the gateway's answers are worded too (0.26.17), and the session admin's (new
-  sessions, their YAMLs, finishing and reopening, 0.26.20); the problems of the later steps (the cheats, the spoiler
-  log, the games' icons, Blocked) come with their routes; until then such a problem is worded by its code
-  (`NO_CHEAT_HINTS`).
+  sessions, their YAMLs, finishing and reopening, 0.26.20), the cheats' and the spoiler log's (0.26.21); the problems
+  of the later steps (the games' icons, Blocked) come with their routes; until then such a problem is worded by its
+  code (`LOGIC_NO_ANSWER`).
   """
 
   alias Randogeddon.Core.SessionIds
@@ -204,7 +204,26 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
         "in the others, so the slot would no longer be found by its name. Write the name out in full without them",
     yaml_locks_slot:
       "{file}: the name {name} is the locks' slot's: a session with locks has a Lockageddon " <>
-        "slot (World Locks' was Locks), and Archipelago takes each name once (whatever its case). Rename the slot"
+        "slot (World Locks' was Locks), and Archipelago takes each name once (whatever its case). Rename the slot",
+    session_finished: "The session is finished",
+    no_cheat_hints: "This session doesn't allow cheat hints",
+    no_slot: "No slot {slot}",
+    slot_all_checked: "{slot} has checked every location already",
+    not_an_item: "{value} isn't one of {slot}'s items",
+    not_a_location: "{value} isn't one of {slot}'s open locations",
+    no_unhinted_copy: "Every {value} of {slot} is checked or hinted already",
+    already_hinted: "{value} in {slot} is hinted already",
+    cheat_picks_action: "Several at once only for items and locations, not: {action}",
+    too_many_picks: "At most {max} items or locations in one cheat",
+    cheat_copies: "{value}: between 1 and {max} copies at once",
+    support_cant: "Support can give items, check locations and give hints, but not: {action}",
+    playthrough_not_yet:
+      "The spoiler log's playthrough is still being worked out: a hint can name the next copy " <>
+        "in it once it is done",
+    spoiler_later: "The spoiler log is shown once the session is finished",
+    no_spoiler: "No spoiler log for {id}",
+    too_many_searches: "Searching too fast: wait a moment",
+    query_length: "Search for {min} to {max} characters"
   }
 
   @german %{
@@ -396,13 +415,58 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     yaml_locks_slot:
       "{file}: Der Name {name} ist der des Locks-Slots: Eine Session mit Sperren hat " <>
         "einen Lockageddon-Slot (der von World Locks hieß Locks), und Archipelago nimmt jeden Namen nur einmal " <>
-        "(egal in welcher Schreibweise). Benenne den Slot um"
+        "(egal in welcher Schreibweise). Benenne den Slot um",
+    session_finished: "Die Session ist beendet",
+    no_cheat_hints: "Diese Session erlaubt keine Cheat-Hinweise",
+    no_slot: "Kein Slot {slot}",
+    slot_all_checked: "{slot} hat schon jeden Ort gecheckt",
+    not_an_item: "{value} ist keins der Items von {slot}",
+    not_a_location: "{value} ist keiner der offenen Orte von {slot}",
+    no_unhinted_copy: "Jedes {value} von {slot} ist schon gecheckt oder als Hinweis bekannt",
+    already_hinted: "Zu {value} in {slot} gibt es schon einen Hinweis",
+    cheat_picks_action: "Mehrere auf einmal nur für Items und Orte, nicht: {action}",
+    too_many_picks: "Höchstens {max} Items oder Orte in einem Cheat",
+    cheat_copies: "{value}: zwischen 1 und {max} Stück auf einmal",
+    support_cant: "Support kann Items geben, Orte checken und Hinweise geben, aber nicht: {action}",
+    playthrough_not_yet:
+      "Der Lösungsweg des Spoiler-Logs wird noch berechnet: Ein Hinweis kann die nächste Kopie " <>
+        "darin nennen, sobald er fertig ist",
+    spoiler_later: "Das Spoiler-Log wird gezeigt, sobald die Session beendet ist",
+    no_spoiler: "Kein Spoiler-Log für {id}",
+    too_many_searches: "Zu schnell gesucht: Warte einen Moment",
+    query_length: "Suche nach {min} bis {max} Zeichen"
   }
 
   # A session's parts by their codes (shared PeopleTexts' `role`), for ONLY_ROLES
   @roles %{
     "en" => %{"player" => "Player", "manager" => "Session-Manager", "support" => "Support", "watcher" => "Watcher"},
     "de" => %{"player" => "Spieler", "manager" => "Session-Manager", "support" => "Support", "watcher" => "Zuschauer"}
+  }
+
+  # What a cheat does, by its enum's name, for the refusals that name one
+  @cheats %{
+    "en" => %{
+      "ITEM" => "Give an item",
+      "LOCATION" => "Check a location",
+      "RELEASE" => "Release",
+      "COLLECT" => "Collect",
+      "HINT" => "Hint an item",
+      "HINT_LOCATION" => "Hint a location",
+      "KEY_LOCATION" => "Check its key's location",
+      "KEY_HINT" => "Hint its key",
+      "UNLOCK" => "Unlock"
+    },
+    "de" => %{
+      "ITEM" => "Item geben",
+      "LOCATION" => "Ort checken",
+      "RELEASE" => "Freigeben",
+      "COLLECT" => "Einsammeln",
+      "HINT" => "Hinweis auf ein Item",
+      "HINT_LOCATION" => "Hinweis auf einen Ort",
+      "KEY_LOCATION" => "Ort seines Schlüssels checken",
+      "KEY_HINT" => "Hinweis auf seinen Schlüssel",
+      "UNLOCK" => "Entsperren"
+    }
   }
 
   @doc "The problems worded here (in both languages)."
@@ -445,6 +509,12 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
   defp worded(language, :yaml_name_placeholder, args) do
     texts = if language == :de, do: @german, else: @english
     fill(texts.yaml_name_placeholder, Map.merge(args, %{"player" => "{player}", "number" => "{number}"}))
+  end
+
+  # The cheat it names in words (an unknown one as it is)
+  defp worded(language, problem, args) when problem in [:cheat_picks_action, :support_cant] do
+    {texts, cheats} = if language == :de, do: {@german, @cheats["de"]}, else: {@english, @cheats["en"]}
+    fill(Map.fetch!(texts, problem), Map.new(args, fn {name, value} -> {name, Map.get(cheats, value, value)} end))
   end
 
   defp worded(language, problem, args) do
