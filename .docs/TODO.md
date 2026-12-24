@@ -166,6 +166,9 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       `AdminRoutes.kt` and the new session's routes, the clean-ups that wait for the live sessions. The cheats and
       support (`Cheats.kt`, `Support.kt`) read the spoiler log, so they come after it: **0.26.21** the spoiler log's
       reader (`Spoilers.kt`) with the cheats and support
+      **0.26.21** (the user, 2026-12-24: "start 0.26.21"): `Spoilers.kt` with the spoiler routes of `PastRoutes.kt`,
+      `Cheats.kt` and `Support.kt` with their routes. After it, first the full demo with the Elixir tracker, so what
+      only stand-ins have answered so far is seen before the switch
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on

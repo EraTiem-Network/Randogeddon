@@ -13,6 +13,19 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.21: The Elixir tracker's spoiler log, cheats and support
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the last step of the live state):
+- The spoiler log (`Spoilers.kt`): the playthrough with its checked steps, the seed's settings, its placements and
+  paths filtered and paged, the log by pages and searched. Before a session is finished only Administrators, its
+  Session-Managers and its support read it. A log is kept once and shared, not copied, however long it is.
+- The cheats (`Cheats.kt`): items, locations, hints, release and collect, the locked slots' keys, several items or
+  locations at once, each in the cheat log and the live feed; what a slot can be given, and what is available now.
+- The support's help (`Support.kt`): the same without release and collect, hints always, and how the spoiler log is
+  completed.
+- 11 contract samples of the cheats and the spoiler log, checked by the Kotlin and the Elixir side.
+
 ### 0.26.20: The Elixir tracker's session admin
 No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
 

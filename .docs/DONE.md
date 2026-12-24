@@ -4302,3 +4302,29 @@ which read the spoiler log (0.26.21).
   can't be made is listed with empty numbers
 - [ ] Not tried: starting and stopping the hosted Minecraft servers, a countdown that finishes by itself with a
   connected game server, the server stream's `unreachable`; the switch's own check covers them
+
+### 0.26.21 (built on 2026-12-24)
+The user, 2026-12-24: "start 0.26.21"; the live state's last version (TODO.md): the spoiler log's reader with the
+cheats and the support.
+- [x] Tracker `spoiler/`: `Lines` (the text and its lines' places in two binaries, shared between processes, not
+  copied), `Playthrough`, `Settings`, `SeedSlots`, `Placements`, `Paths`, `Log`; `Logs` (a log fetched once for all
+  who ask, each part worked out once in a process of its own, forgotten at a session's deletion), `Searches`
+- [x] Tracker `cheats/`: `Commands`, `KnownNames`, `Hints`, `Picks`, `Texts` (pure), `Offers`, `Cheating`,
+  `LockCheats`, `Carrying`, `Support`; the order kept: a location's checks before the command, the log and the feed
+  only once the game server took it
+- [x] Tracker `web/`: `SpoilerRoutes`, `CheatRoutes` (the management's and the support's); 17 more problems worded,
+  compared with the shared texts in both languages
+- [x] `SpoilerTest.kt` and `CheatsTest.kt` ported; who may do what before and after the finish through the real
+  endpoint; names made to break out of the console's word; a log of 300,000 lines, each step under 5 s; 11 contract
+  samples
+- [x] Written by an agent; my fixes: a test helper's missing argument, a test that could take the turn it looked
+  for, Credo's nesting (2)
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 434, gateway 417 with 2 skipped); the three
+  images from a clean clone with the shared contract test; the demo; the audit without findings (0.26.20's Gradle
+  list, no dependency has changed)
+- [ ] Left for later steps: Blocked, the games' icons, a slot's downloads and connection, the packs' maps, the long
+  lists by ranges, which logic counts a slot's available checks, the CLI
+- [ ] As in Kotlin: without placements in the spoiler log an item hint is Archipelago's `/hint`, which names every
+  copy with its location, also where only the slot was asked for (a key hint is refused then)
+- [ ] Not tried: a cheat on a real game server and a real big seed's log through the Elixir tracker; the full demo
+  with it, next, covers them
