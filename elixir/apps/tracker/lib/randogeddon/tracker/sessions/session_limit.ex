@@ -3,8 +3,8 @@ defmodule Randogeddon.Tracker.Sessions.SessionLimit do
   How many running sessions of their own a user may have at once (SessionLimit.kt): the account's own number if an
   Administrator gave it one, else the default (the setting, `Randogeddon.Tracker.Web.MeRoute.default_limit/0`). It
   counts the sessions someone created, while they run; whose Session-Manager they are doesn't matter. Asked when a
-  session is created, and when one is reopened (for its creator: a later step). Administrators have no limit, and what
-  they do isn't held against anyone's.
+  session is created, and when one is reopened (for its creator). Administrators have no limit, and what they do isn't
+  held against anyone's.
   """
 
   alias Randogeddon.Core.Stores.SessionSetup

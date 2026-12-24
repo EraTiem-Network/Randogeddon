@@ -4,8 +4,8 @@ defmodule Randogeddon.Tracker.Accounts.AccountCleanup do
   now (`cleanup_step/2`), and a process that warns and deletes the accounts whose time has come every 6 hours (the
   expired logins and password reset links go by `ExpiredLogins`, started with the tracker).
 
-  The process is not started by the tracker in this step: it refreshes the live sessions first (`Context`'s
-  `refresh_sessions`), which come with a later step; `run_once/2` is what it does.
+  The process (`run_once/2` is what it does) refreshes the live sessions first (`Context`'s `refresh_sessions`), so
+  the tracker starts it after them (`Randogeddon.Tracker.Running`).
   """
 
   use GenServer
@@ -176,5 +176,8 @@ defmodule Randogeddon.Tracker.Accounts.AccountCleanup do
     work.()
   rescue
     error -> Logger.warning("Could not #{what}: #{Exception.message(error)}")
+  catch
+    # The live sessions' process a moment away (it starts again, and this one after it)
+    :exit, _gone -> Logger.warning("Could not #{what}: the sessions don't answer")
   end
 end

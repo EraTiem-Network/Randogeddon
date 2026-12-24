@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.GameServerLimit do
   @moduledoc """
   How many game servers may run at once, of every session (GameServerLimit.kt): the Administrators' setting
-  (`game_servers`; 0: no limit). Asked before a session is created, before a game server starts from the panel, and
-  when a session is reopened (those come with a later step); the gateway keeps to it too (for a start that doesn't
-  come through here, and at its own start).
+  (`game_servers`; 0: no limit). Asked before a session is created (`NewSession`), before a game server starts from the
+  panel (`Randogeddon.Tracker.Web.ManageRoutes`), and when a session is reopened (`SessionLifecycle`); the gateway
+  keeps to it too (for a start that doesn't come through here, and at its own start).
   """
 
   alias Randogeddon.Core.Stores.AppSettings

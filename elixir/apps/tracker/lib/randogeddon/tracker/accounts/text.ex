@@ -25,4 +25,8 @@ defmodule Randogeddon.Tracker.Accounts.Text do
     end)
     |> elem(0)
   end
+
+  @doc "`text`, someone's own (an uploaded file's name), for a log line: one line, at most 200 characters."
+  @spec logged(String.t()) :: String.t()
+  def logged(text), do: ~r/[[:cntrl:]]+/u |> Regex.replace(text, " ") |> take(200)
 end

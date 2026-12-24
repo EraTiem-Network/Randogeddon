@@ -29,6 +29,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
 
   require Logger
 
+  alias Randogeddon.Core.SessionIds
   alias Randogeddon.Core.Stores.SessionFinish
   alias Randogeddon.Core.Stores.Sessions
   alias Randogeddon.Core.Stores.SessionSetup
@@ -43,9 +44,11 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   alias Randogeddon.Tracker.Sessions.LiveRounds
   alias Randogeddon.Tracker.Sessions.LiveSession
   alias Randogeddon.Tracker.Sessions.LiveViews
+  alias Randogeddon.Tracker.Sessions.SessionProblemError
   alias Randogeddon.Tracker.Sessions.SummaryJson
 
   @config_key :"$config"
+  @on_gateway_key :"$on_gateway"
 
   @typedoc "What the shown parts ask of the live sessions (kept in their table)."
   @type settings :: %{
@@ -83,6 +86,32 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   rescue
     ArgumentError -> []
   end
+
+  @doc "Session `id`; a `SessionProblemError` (404, `NO_SESSION`) if there is none (Kotlin's `require`)."
+  @spec require!(atom(), String.t() | nil) :: LiveSession.t()
+  def require!(sessions \\ __MODULE__, id) do
+    case is_binary(id) and SessionIds.valid?(id) and get(sessions, id) do
+      %LiveSession{} = live -> live
+      _none -> SessionProblemError.no_session!(id)
+    end
+  end
+
+  @doc """
+  The IDs of the sessions the gateway had files of the last time it answered (also those this tracker doesn't follow).
+  """
+  @spec on_gateway(atom()) :: [String.t()]
+  def on_gateway(sessions \\ __MODULE__) do
+    case :ets.lookup(sessions, @on_gateway_key) do
+      [{_key, ids}] -> ids
+      [] -> []
+    end
+  rescue
+    ArgumentError -> []
+  end
+
+  @doc "Where the gateway writes session `id`'s room.json, in the data directory of `config`."
+  @spec room_json(Config.t(), String.t()) :: Path.t()
+  def room_json(%Config{data_dir: data_dir}, id), do: Path.join([data_dir, "sessions", id, "room.json"])
 
   @doc "What the shown parts ask of them (the title, the trackers, the archives, the gateway's host)."
   @spec settings(atom()) :: settings()
@@ -313,6 +342,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   defp refresh_now(state) do
     records = state.stores.records.()
     servers = listing(state.game_server)
+    _ = if servers, do: :ets.insert(state.table, {@on_gateway_key, Enum.map(servers, & &1.id)})
     ids = MapSet.new(for record <- records, followed?(state, record.id, servers), do: record.id)
     :ok = drop_gone(state, ids)
     reads = %{times: read_all(state, :times), setups: read_all(state, :setups), finishes: read_all(state, :finishes)}
@@ -390,7 +420,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
 
     [
       session_id: id,
-      room_json: Path.join([state.config.data_dir, "sessions", id, "room.json"]),
+      room_json: room_json(state.config, id),
       history: Archives.history(state.config.state_dir, id),
       server_url: fn -> server_url(name, id) end,
       room_password: fn -> room_password(name, id) end
