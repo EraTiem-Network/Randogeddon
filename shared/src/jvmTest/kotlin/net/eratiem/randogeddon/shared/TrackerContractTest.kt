@@ -160,6 +160,143 @@ class TrackerContractTest {
       ArchivedSession.serializer(),
       ArchivedSession(summary(), listOf(playerDetail()), finishedBy = "Ada"),
     ),
+    // A new session: what it can use, its YAMLs looked at, what the form sends (with a seed made elsewhere too)
+    "new_session_view.json" to Sample(
+      NewSessionView.serializer(),
+      NewSessionView(
+        listOf("0.6.8"), "brave-otter", listOf(UserRef(bob, "Bob")), left = 1, capacity = 8, running = 2,
+        taken = listOf("calm-fox"),
+      ),
+    ),
+    "inspect_request.json" to Sample(
+      InspectRequest.serializer(),
+      InspectRequest(listOf(yaml()), apVersion = "0.6.8", locks = true),
+    ),
+    "inspect_result.json" to Sample(InspectResult.serializer(), inspected()),
+    "create_session_request.json" to Sample(CreateSessionRequest.serializer(), newSession()),
+    "create_session_request_seed.json" to Sample(
+      CreateSessionRequest.serializer(),
+      CreateSessionRequest(
+        "brave-otter", emptyList(), listOf(WorldPlan("Ada-Dig", hosted = true, direct = true, open = true)),
+        seed = "0123456789abcdef0123456789abcdef",
+      ),
+    ),
+    // Its creation in the background: under way, done, failed
+    "creation.json" to Sample(
+      Creation.serializer(),
+      creation(CreationState.RUNNING).copy(progress = GenerationProgress(GenerationStage.FILLING, 38, 97)),
+    ),
+    "creation_done.json" to Sample(
+      Creation.serializer(),
+      creation(CreationState.DONE)
+        .copy(created = CreateSessionResult("brave-otter", "12345678901234567890", listOf("Bob-SM64"))),
+    ),
+    "creation_failed.json" to Sample(
+      Creation.serializer(),
+      creation(CreationState.FAILED).copy(
+        error = ApiError(
+          "Generation failed: no world would start open. At least one world has to start open, " +
+            "where the first keys can be found. Generate.py said:",
+          Problem.GENERATION_ALL_LOCKED,
+          detail = "Traceback (most recent call last):\nOptionError: no world would start open",
+        ),
+      ),
+    ),
+    // The lists of sessions: GET /api/sessions, /api/manage and /api/admin/sessions
+    "session_entry.json" to Sample(
+      SessionEntry.serializer(),
+      SessionEntry(
+        "brave-otter", "12345678901234567890", spoilerReady = false, title = "Friday Chaos",
+        createdAt = 1766131200000, players = listOf("Ada", "Bob"), mySlots = listOf("Ada-HK"),
+        myRole = SessionRole.MANAGER, slots = 2, percent = 25.0, checked = 1, total = 4, online = 1,
+        server = GameServerState(
+          GameServerStatus.RUNNING, "AP_12345678901234567890.archipelago", since = 1766217600000,
+        ),
+      ),
+    ),
+    "session_entry_finished.json" to Sample(SessionEntry.serializer(), finishedEntry()),
+    "admin_overview.json" to Sample(
+      AdminOverview.serializer(),
+      AdminOverview(
+        listOf(finishedEntry()), listOf("0.6.8"), listOf("Ada", "Bob"),
+        listOf(UserRef(bob, "Bob"), UserRef(cleo, email = "cleo@example.org")), capacity = 8,
+        suggestedId = "brave-otter", taken = listOf("calm-fox"), inUse = 1,
+      ),
+    ),
+    // One session's management: GET /api/sessions/{id}/manage, its slots' players, its switches, its runs
+    "admin_session_view.json" to Sample(AdminSessionView.serializer(), sessionView()),
+    "slot_players_request.json" to Sample(
+      SlotPlayersRequest.serializer(),
+      SlotPlayersRequest(listOf(bob), hosted = true),
+    ),
+    "keep_request.json" to Sample(KeepRequest.serializer(), KeepRequest(true)),
+    "keep_running_request.json" to Sample(KeepRunningRequest.serializer(), KeepRunningRequest(true)),
+    "minecraft_direct_request.json" to Sample(MinecraftDirectRequest.serializer(), MinecraftDirectRequest(false)),
+    "logic_view.json" to Sample(
+      LogicView.serializer(),
+      LogicView(LogicProgress(LogicStatus.FAILED, 1766217600000, "KeyError: 'Mothwing Cloak'")),
+    ),
+    "spoiler_run_view.json" to Sample(
+      SpoilerRunView.serializer(),
+      SpoilerRunView(SpoilerProgress(2, running = 3, cpu = 97)),
+    ),
+    "spoiler_run_view_complete.json" to Sample(SpoilerRunView.serializer(), SpoilerRunView()),
+    // The admin panel: what runs, what applies to everyone
+    "versions.json" to Sample(Versions.serializer(), Versions("0.26.20", "0.26.20", listOf("0.6.8", "0.6.2"))),
+    "app_settings.json" to Sample(AppSettings.serializer(), AppSettings(sessionsPerUser = 2)),
+  )
+
+  private fun yaml() = UploadedYaml("ada-hk.yaml", "name: Ada-HK\ngame: Hollow Knight\n")
+
+  /** Two slots found, a game the release lacks, a file that is no player YAML. */
+  private fun inspected() = InspectResult(
+    listOf(
+      YamlWorld("ada-hk.yaml", "Ada-HK", "Hollow Knight"), YamlWorld("bob.yaml", "Bob-SM64", "Super Mario 64"),
+    ),
+    listOf(
+      ApiError("notes.yaml: not a player YAML", Problem.YAML_NOT_PLAYER, mapOf("file" to "notes.yaml")),
+      ApiError(
+        "No APWorld for Super Mario 64 in Archipelago 0.6.8: upload it under APWorlds", Problem.NO_APWORLD,
+        mapOf("game" to "Super Mario 64", "version" to "0.6.8"),
+      ),
+    ),
+    listOf("notes.yaml"),
+  )
+
+  /** Ada's world left to chance, Bob's in a SyncLock with keys of its own. */
+  private fun newSession() = CreateSessionRequest(
+    "brave-otter", listOf(yaml()),
+    listOf(
+      WorldPlan("Ada-HK", userIds = listOf(ada), random = true),
+      WorldPlan("Bob-SM64", userIds = listOf(bob), locked = true, syncLock = 1, keys = KeyRange(1, 3)),
+    ),
+    SessionOptions(
+      autoHints = false, hintCost = 5, earlyKeys = true, openSlots = 1, locksAccessibility = "minimal", keysMax = 2,
+      plando = setOf(PlandoModule.BOSSES, PlandoModule.ITEMS),
+    ),
+    apVersion = "0.6.8",
+  )
+
+  private fun creation(state: CreationState) =
+    Creation("brave-otter", state, creator = "Ada", startedAt = 1766217600000)
+
+  private fun finishedEntry() = SessionEntry(
+    "calm-fox", "98765432109876543210", title = "Friday Chaos", status = SessionStatus.PAUSED,
+    createdAt = 1766131200000, finishedAt = 1766304000000, finishedBy = "Ada", players = listOf("Bob"), slots = 1,
+    percent = 50.0, checked = 2, total = 4, reopenUntil = 1767513600000, deletesAt = 1774080000000,
+  )
+
+  /** Every slot is done: it finishes soon; one slot is hosted here, open to all. */
+  private fun sessionView() = AdminSessionView(
+    SessionInfo(
+      "brave-otter", "12345678901234567890", "0.6.8", createdAt = 1766131200000, options = SessionOptions(),
+      worlds = listOf(
+        WorldPlan("Ada-HK", listOf("Ada"), listOf(ada)),
+        WorldPlan("Dig", hosted = true, direct = true, open = true),
+      ),
+      finishesAt = 1766221320000, keepRunning = true, percent = 25.0, checked = 1, total = 4,
+    ),
+    listOf("0.6.8"), listOf("Ada", "Bob"), listOf(UserRef(bob, "Bob")),
   )
 
   /** Ada's world online, Bob's locked (its key hinted in Ada's), an item and a cheat in the feed, one hint. */

@@ -1,0 +1,12 @@
+{
+  "id": "brave-otter",
+  "state": "failed",
+  "error": {
+    "message": "Generation failed: no world would start open. At least one world has to start open, where the first keys can be found. Generate.py said:",
+    "code": "GENERATION_ALL_LOCKED",
+    "args": {},
+    "detail": "Traceback (most recent call last):\nOptionError: no world would start open"
+  },
+  "creator": "Ada",
+  "startedAt": 1766217600000
+}

@@ -1,0 +1,65 @@
+{
+  "id": "brave-otter",
+  "yamls": [
+    {
+      "fileName": "ada-hk.yaml",
+      "content": "name: Ada-HK\ngame: Hollow Knight\n"
+    }
+  ],
+  "worlds": [
+    {
+      "name": "Ada-HK",
+      "users": [],
+      "userIds": [
+        "0b3c7f8e-5a1d-4c2b-9e6f-1a2b3c4d5e6f"
+      ],
+      "locked": false,
+      "random": true,
+      "hosted": false,
+      "direct": false,
+      "open": false
+    },
+    {
+      "name": "Bob-SM64",
+      "users": [],
+      "userIds": [
+        "7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6"
+      ],
+      "locked": true,
+      "random": false,
+      "syncLock": 1,
+      "keys": {
+        "min": 1,
+        "max": 3
+      },
+      "hosted": false,
+      "direct": false,
+      "open": false
+    }
+  ],
+  "options": {
+    "pointHints": true,
+    "autoHints": false,
+    "hintCost": 5,
+    "locationCheckPoints": 1,
+    "releaseMode": "auto",
+    "collectMode": "auto",
+    "remainingMode": "goal",
+    "countdownMode": "auto",
+    "earlyKeys": true,
+    "openSlots": 1,
+    "openByChance": false,
+    "locksProgressionBalancing": 50,
+    "locksAccessibility": "minimal",
+    "keysMin": 1,
+    "keysMax": 2,
+    "cheatHints": false,
+    "plando": [
+      "bosses",
+      "items"
+    ],
+    "skipBalancing": false,
+    "race": false
+  },
+  "apVersion": "0.6.8"
+}
