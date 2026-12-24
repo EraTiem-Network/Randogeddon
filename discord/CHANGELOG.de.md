@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.20
+**Hinter den Kulissen**
+- Der neue Tracker kann jetzt Sessions erstellen, verwalten, beenden und löschen und hat die Einstellungen der Administration. Als Nächstes kommen Cheats, Support und das Spoiler-Log. Er ist noch nicht im Einsatz, für euch ändert sich also nichts.
+
 ## 0.26.19.1
 **Behoben**
 - Beim Verbinden zeigt euer Spiel-Client nicht mehr „your client does not support compressed websocket connections“ an. An eurem Client lag es nie, und mit eurem Spiel war alles in Ordnung.

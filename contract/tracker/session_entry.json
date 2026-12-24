@@ -1,0 +1,29 @@
+{
+  "id": "brave-otter",
+  "seedName": "12345678901234567890",
+  "spoilerReady": false,
+  "title": "Friday Chaos",
+  "status": "live",
+  "createdAt": 1766131200000,
+  "players": [
+    "Ada",
+    "Bob"
+  ],
+  "mySlots": [
+    "Ada-HK"
+  ],
+  "myRole": "manager",
+  "slots": 2,
+  "percent": 25.0,
+  "checked": 1,
+  "total": 4,
+  "goals": 0,
+  "online": 1,
+  "keep": false,
+  "server": {
+    "status": "running",
+    "seed": "AP_12345678901234567890.archipelago",
+    "since": 1766217600000,
+    "restarts": 0
+  }
+}

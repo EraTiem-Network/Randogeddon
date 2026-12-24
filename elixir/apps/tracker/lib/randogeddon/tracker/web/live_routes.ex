@@ -1,7 +1,9 @@
 defmodule Randogeddon.Tracker.Web.LiveRoutes do
   @moduledoc """
-  A session's live state, for its members and for its share link:
+  The sessions' list, and a session's live state, for its members and for its share link:
 
+    * `/api/sessions` (PastRoutes.kt's, for everyone logged in): the sessions they have a part in (an Administrator:
+      every one).
     * `/api/sessions/{id}` (PastRoutes.kt's `sessionRoutes`, for its players and those who see it, and
       Administrators: `LoginGuards`' `:session_member`): its summary (`/state`, with why a slot's logic doesn't fit
       only for its Session-Managers, its support and Administrators), one slot's details (`/player/{slot}`: 400 for a
@@ -17,7 +19,7 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
 
   Not here yet: the long lists by ranges (RangeRoutes.kt: the feed's events, a slot's checks and items), which logic
   counts a slot's available checks (AvailableByRoutes.kt), the packs' maps, the connection and the slots' passwords,
-  the seed's files, the spoiler log, the sessions' list (each a later step).
+  the seed's files, the spoiler log (each a later step).
   """
 
   @behaviour Plug
@@ -30,9 +32,11 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
   alias Randogeddon.Tracker.Sessions.LiveSession
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Sessions.LiveViews
+  alias Randogeddon.Tracker.Sessions.PastSessions
   alias Randogeddon.Tracker.Sessions.SessionProblemError
   alias Randogeddon.Tracker.Sessions.ShareLinks
   alias Randogeddon.Tracker.Sessions.SummaryJson
+  alias Randogeddon.Tracker.Web.AdminJson
   alias Randogeddon.Tracker.Web.Answers
   alias Randogeddon.Tracker.Web.ClientAddresses
   alias Randogeddon.Tracker.Web.CrossSite
@@ -41,6 +45,7 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
   alias Randogeddon.Tracker.Web.Refusals
   alias Randogeddon.Tracker.Web.Site
   alias Randogeddon.Tracker.Web.Streams
+  alias Randogeddon.Tracker.Web.StreamSender
 
   @impl Plug
   @spec init(atom()) :: atom()
@@ -55,6 +60,11 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
   end
 
   # ------------------------------------------------------------------------------------------------- the members
+
+  defp answer(:list, conn, sessions) do
+    days = Site.of(conn).config.session_retention_days
+    Answers.json(conn, Enum.map(PastSessions.visible_to(sessions, LoginGuards.actor(conn), days), &AdminJson.entry/1))
+  end
 
   defp answer(:state, conn, sessions) do
     live = session!(sessions, conn)
@@ -167,7 +177,7 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
     still_allowed = fn -> still_member?(logins, token, id) end
     json = fn -> json_of(sessions, id, &LiveViews.json(sessions, &1, LiveSession.reads_logic_reasons?(&1, actor))) end
     follow = fn -> Streams.follow(conn, id, version(sessions, id), json, still_allowed) end
-    Streams.counted(LoginGuards.logged_in(conn).user.id, Streams.max_streams(), follow) || Streams.refused(conn)
+    Streams.counted(LoginGuards.logged_in(conn).user.id, Streams.max_streams(), follow) || StreamSender.refused(conn)
   end
 
   defp still_member?(_logins, nil, _id), do: false
@@ -187,7 +197,7 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
     json = fn -> json_of(sessions, id, &LiveViews.public_json(sessions, &1)) end
     follow = fn -> Streams.follow(conn, id, version(sessions, id), json, still_allowed) end
     key = "watch:" <> ClientAddresses.key(conn)
-    Streams.counted(key, site.watch_streams.(), follow) || Streams.refused(conn)
+    Streams.counted(key, site.watch_streams.(), follow) || StreamSender.refused(conn)
   end
 
   defp version(sessions, id) do

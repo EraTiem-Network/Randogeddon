@@ -1,15 +1,17 @@
 defmodule Randogeddon.Tracker.ContractTest do
   # The contract with shared's Kotlin models for the tracker's API: each file in contract/tracker/ (at the repository's
   # root) is a sample of one model as `ApiJson` encodes it. Here a request's sample is read as its route reads it
-  # (`Randogeddon.Tracker.Web.Requests`), an answer's written from its value as its route writes it
-  # (`Randogeddon.Tracker.Web.ViewJson`, `Refusals`; the session state's views by
-  # `Randogeddon.Tracker.State.ViewJson`) and compared with the file; shared's TrackerContractTest.kt encodes its
-  # sample objects, compares them with the same files and reads them back. A later step adds its models' samples to
-  # both
+  # (`Randogeddon.Tracker.Web.Requests`, the session admin's by `Randogeddon.Tracker.Sessions.SessionRequests`), an
+  # answer's written from its value as its route writes it (`Randogeddon.Tracker.Web.ViewJson`, `AdminJson`,
+  # `Refusals`; the session state's views by `Randogeddon.Tracker.State.ViewJson`) and compared with the file;
+  # shared's TrackerContractTest.kt encodes its sample objects, compares them with the same files and reads them back.
+  # A later step adds its models' samples to both
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.ApiError
+  alias Randogeddon.Core.Models.GenerationProgress
   alias Randogeddon.Core.Models.LogicProgress
+  alias Randogeddon.Core.Models.SpoilerProgress
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Tracker.Accounts.Refusal
   alias Randogeddon.Tracker.Accounts.Views.AccountBlock
@@ -19,11 +21,14 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Accounts.Views.BridgeKeyView
   alias Randogeddon.Tracker.Accounts.Views.InvitationInfo
   alias Randogeddon.Tracker.Accounts.Views.TotpSetup
+  alias Randogeddon.Tracker.Sessions.SessionOptions
+  alias Randogeddon.Tracker.Sessions.SessionRequests
   alias Randogeddon.Tracker.Sessions.SummaryJson
   alias Randogeddon.Tracker.Sessions.Views.SessionPeople
   alias Randogeddon.Tracker.Sessions.Views.SessionPerson
   alias Randogeddon.Tracker.Sessions.Views.ShareLinkView
   alias Randogeddon.Tracker.Sessions.Views.UserRef
+  alias Randogeddon.Tracker.Sessions.WorldPlan
   alias Randogeddon.Tracker.State.ViewJson, as: StateJson
   alias Randogeddon.Tracker.State.Views.ConnectionSession
   alias Randogeddon.Tracker.State.Views.FeedEvent
@@ -40,6 +45,8 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.State.Views.SentItemView
   alias Randogeddon.Tracker.State.Views.Summary
   alias Randogeddon.Tracker.State.Views.Totals
+  alias Randogeddon.Tracker.Web.AdminJson
+  alias Randogeddon.Tracker.Web.AdminRoutes
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.MeRoute
   alias Randogeddon.Tracker.Web.Refusals
@@ -72,6 +79,42 @@ defmodule Randogeddon.Tracker.ContractTest do
     last_used_at: 1_766_304_000_000
   }
 
+  # The session admin's: a YAML uploaded, what applies to everyone, a creation while it runs, a finished session listed
+  @yaml %{file_name: "ada-hk.yaml", content: "name: Ada-HK\ngame: Hollow Knight\n"}
+  @settings %{sessions_per_user: 2, game_servers: 8, idle_minutes: 30, watch_streams: 20}
+  @creation %{
+    id: "brave-otter",
+    state: :running,
+    progress: %GenerationProgress{stage: "FILLING", percent: 38, cpu: 97},
+    created: nil,
+    error: nil,
+    creator: "Ada",
+    started_at: 1_766_217_600_000
+  }
+  @finished_entry %{
+    id: "calm-fox",
+    seed_name: "98765432109876543210",
+    spoiler_ready: true,
+    title: "Friday Chaos",
+    status: :paused,
+    created_at: 1_766_131_200_000,
+    finished_at: 1_766_304_000_000,
+    finished_by: "Ada",
+    players: ["Bob"],
+    my_slots: [],
+    my_role: nil,
+    slots: 1,
+    percent: 50.0,
+    checked: 2,
+    total: 4,
+    goals: 0,
+    online: 0,
+    reopen_until: 1_767_513_600_000,
+    keep: false,
+    deletes_at: 1_774_080_000_000,
+    server: nil
+  }
+
   defp sample(name), do: @contract |> Path.join(name) |> File.read!() |> JSON.decode!()
 
   # What each request's sample reads as
@@ -83,7 +126,49 @@ defmodule Randogeddon.Tracker.ContractTest do
       "add_person_request.json" =>
         {&Requests.add_person/1, %{role: "watcher", user_id: nil, email: "cleo@example.org", suggested_name: "Cleo"}},
       "role_request.json" => {&Requests.role/1, %{role: "support"}},
-      "watcher_request.json" => {&Requests.watcher/1, %{user_id: @bob, email: nil, suggested_name: nil}}
+      "watcher_request.json" => {&Requests.watcher/1, %{user_id: @bob, email: nil, suggested_name: nil}},
+      "inspect_request.json" => {&SessionRequests.to_inspect/1, %{yamls: [@yaml], ap_version: "0.6.8", locks: true}},
+      "create_session_request.json" => {&SessionRequests.create/1, new_session()},
+      "create_session_request_seed.json" => {&SessionRequests.create/1, new_session_of_a_seed()},
+      "slot_players_request.json" => {&SessionRequests.slot_players/1, %{user_ids: [@bob], open: false, hosted: true}},
+      "keep_request.json" => {&SessionRequests.switch(&1, "keep"), true},
+      "keep_running_request.json" => {&SessionRequests.switch(&1, "keepRunning"), true},
+      "minecraft_direct_request.json" => {&SessionRequests.switch(&1, "direct"), false},
+      "app_settings.json" => {&AdminRoutes.settings/1, @settings}
+    }
+  end
+
+  # Ada's world left to chance, Bob's in a SyncLock with keys of its own
+  defp new_session do
+    %{
+      id: "brave-otter",
+      yamls: [@yaml],
+      worlds: [
+        %WorldPlan{name: "Ada-HK", user_ids: [@ada], random: true},
+        %WorldPlan{name: "Bob-SM64", user_ids: [@bob], locked: true, sync_lock: 1, keys: %{min: 1, max: 3}}
+      ],
+      options: %SessionOptions{
+        auto_hints: false,
+        hint_cost: 5,
+        early_keys: true,
+        open_slots: 1,
+        locks_accessibility: "minimal",
+        keys_max: 2,
+        plando: ["bosses", "items"]
+      },
+      ap_version: "0.6.8",
+      seed: nil
+    }
+  end
+
+  defp new_session_of_a_seed do
+    %{
+      id: "brave-otter",
+      yamls: [],
+      worlds: [%WorldPlan{name: "Ada-Dig", hosted: true, direct: true, open: true}],
+      options: %SessionOptions{},
+      ap_version: nil,
+      seed: "0123456789abcdef0123456789abcdef"
     }
   end
 
@@ -115,8 +200,132 @@ defmodule Randogeddon.Tracker.ContractTest do
       "summary.json" => StateJson.summary(summary()),
       "player_detail.json" => StateJson.player_detail(player_detail()),
       "archived_session.json" =>
-        SummaryJson.archived(StateJson.summary(summary()), [StateJson.player_detail(player_detail())], "Ada")
+        SummaryJson.archived(StateJson.summary(summary()), [StateJson.player_detail(player_detail())], "Ada"),
+      "inspect_result.json" => AdminJson.inspected(inspected()),
+      "session_entry.json" => AdminJson.entry(running_entry()),
+      "session_entry_finished.json" => AdminJson.entry(@finished_entry),
+      "admin_overview.json" => AdminJson.overview(overview()),
+      "new_session_view.json" => AdminJson.new_session(new_session_view()),
+      "admin_session_view.json" => AdminJson.session_view(session_view()),
+      "creation.json" => AdminJson.creation(@creation),
+      "creation_done.json" => AdminJson.creation(creation_done()),
+      "creation_failed.json" => AdminJson.creation(creation_failed()),
+      "versions.json" => AdminJson.versions("0.26.20", "0.26.20", ["0.6.8", "0.6.2"]),
+      "app_settings.json" => AdminJson.settings(@settings),
+      "logic_view.json" => AdminJson.logic(failed_logic()),
+      "spoiler_run_view.json" => AdminJson.spoiler_run(%SpoilerProgress{level: 2, running: 3, cpu: 97}),
+      "spoiler_run_view_complete.json" => AdminJson.spoiler_run(nil)
     }
+  end
+
+  defp failed_logic,
+    do: %LogicProgress{status: :failed, since: 1_766_217_600_000, problem: "KeyError: 'Mothwing Cloak'"}
+
+  # Two slots found, a game the release lacks, a file that is no player YAML
+  defp inspected do
+    %{
+      worlds: [
+        %{file_name: "ada-hk.yaml", name: "Ada-HK", game: "Hollow Knight"},
+        %{file_name: "bob.yaml", name: "Bob-SM64", game: "Super Mario 64"}
+      ],
+      problems: [
+        Refusal.of(:yaml_not_player, file: "notes.yaml"),
+        Refusal.of(:no_apworld, game: "Super Mario 64", version: "0.6.8")
+      ],
+      invalid: ["notes.yaml"]
+    }
+  end
+
+  # A running session as its Session-Manager Ada, who plays it too, has it listed
+  defp running_entry do
+    Map.merge(@finished_entry, %{
+      id: "brave-otter",
+      seed_name: "12345678901234567890",
+      spoiler_ready: false,
+      status: :live,
+      finished_at: nil,
+      finished_by: nil,
+      players: ["Ada", "Bob"],
+      my_slots: ["Ada-HK"],
+      my_role: "manager",
+      slots: 2,
+      percent: 25.0,
+      checked: 1,
+      online: 1,
+      reopen_until: nil,
+      deletes_at: nil,
+      server: %{
+        status: :running,
+        seed: "AP_12345678901234567890.archipelago",
+        since: 1_766_217_600_000,
+        last_exit_code: nil,
+        restarts: 0
+      }
+    })
+  end
+
+  # An Administrator's: no limit of their own, an invited account by its address
+  defp overview do
+    %{
+      sessions: [@finished_entry],
+      ap_versions: ["0.6.8"],
+      users: ["Ada", "Bob"],
+      people: [%UserRef{id: @bob, name: "Bob"}, %UserRef{id: @cleo, email: "cleo@example.org"}],
+      capacity: 8,
+      suggested_id: "brave-otter",
+      taken: ["calm-fox"],
+      in_use: 1,
+      left: nil
+    }
+  end
+
+  defp new_session_view do
+    %{
+      ap_versions: ["0.6.8"],
+      suggested_id: "brave-otter",
+      people: [%UserRef{id: @bob, name: "Bob"}],
+      left: 1,
+      capacity: 8,
+      running: 2,
+      taken: ["calm-fox"]
+    }
+  end
+
+  # Every slot is done: it finishes soon; one slot is hosted here, open to all
+  defp session_view do
+    session = %{
+      id: "brave-otter",
+      seed_name: "12345678901234567890",
+      ap_version: "0.6.8",
+      created_at: 1_766_131_200_000,
+      options: %SessionOptions{},
+      worlds: [
+        %WorldPlan{name: "Ada-HK", users: ["Ada"], user_ids: [@ada]},
+        %WorldPlan{name: "Dig", hosted: true, direct: true, open: true}
+      ],
+      finishes_at: 1_766_221_320_000,
+      finished_at: nil,
+      reopen_until: nil,
+      keep: false,
+      keep_running: true,
+      deletes_at: nil,
+      percent: 25.0,
+      checked: 1,
+      total: 4
+    }
+
+    people = [%UserRef{id: @bob, name: "Bob"}]
+    %{session: session, ap_versions: ["0.6.8"], users: ["Ada", "Bob"], people: people}
+  end
+
+  defp creation_done do
+    created = %{id: "brave-otter", seed_name: "12345678901234567890", locked: ["Bob-SM64"]}
+    %{@creation | state: :done, progress: nil, created: created}
+  end
+
+  defp creation_failed do
+    output = "Traceback (most recent call last):\nOptionError: no world would start open"
+    %{@creation | state: :failed, progress: nil, error: Refusal.of(:generation_all_locked, [], output)}
   end
 
   # The dashboard's summary: Ada's world online, Bob's locked (its key hinted in Ada's), an item and a cheat in the
@@ -443,5 +652,26 @@ defmodule Randogeddon.Tracker.ContractTest do
     assert {:error, _role} = Requests.role(%{"role" => "MANAGER"})
     assert {:error, _missing_role} = Requests.add_person(%{"userId" => "x"})
     assert {:ok, %{user_id: nil, email: nil}} = Requests.watcher(%{})
+  end
+
+  test "the session admin's requests too" do
+    assert SessionRequests.to_inspect(%{"yamls" => []}) == {:ok, %{yamls: [], ap_version: nil, locks: false}}
+    assert {:error, _missing} = SessionRequests.to_inspect(%{})
+    assert {:error, _content} = SessionRequests.to_inspect(%{"yamls" => [%{"fileName" => "a.yaml"}]})
+
+    form = %{"id" => "brave-otter", "yamls" => [], "worlds" => [%{"name" => "Ada-HK", "keys" => %{"min" => 2}}]}
+    assert {:ok, %{options: %SessionOptions{}, worlds: [plan]}} = SessionRequests.create(form)
+    # The most keys are the least ones without a number of their own
+    assert plan == %WorldPlan{name: "Ada-HK", keys: %{min: 2, max: 2}}
+    assert {:error, _options} = SessionRequests.create(Map.put(form, "options", nil))
+    assert {:error, _module} = SessionRequests.create(Map.put(form, "options", %{"plando" => ["everything"]}))
+    assert {:error, _no_id} = SessionRequests.create(Map.delete(form, "id"))
+
+    assert SessionRequests.slot_players(%{}) == {:ok, %{user_ids: [], open: false, hosted: nil}}
+    assert {:error, _hosted} = SessionRequests.slot_players(%{"hosted" => "yes"})
+    assert {:error, _keep} = SessionRequests.switch(%{}, "keep")
+    # The settings' defaults where one is missing
+    defaults = %{sessions_per_user: 1, game_servers: 8, idle_minutes: 30, watch_streams: 20}
+    assert AdminRoutes.settings(%{}) == {:ok, defaults}
   end
 end

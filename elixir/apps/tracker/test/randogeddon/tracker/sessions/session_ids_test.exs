@@ -1,11 +1,13 @@
 defmodule Randogeddon.Tracker.Sessions.SessionIdsTest do
   # SessionIdsTest.kt: what a session ID is, what is typed into its field, what is wrong with one; where a session is
-  # (live, finishing, paused, ended). Its suggested IDs (suggestId) come with the new session's routes
+  # (live, finishing, paused, ended); the IDs suggested for a new one
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.SessionIds
   alias Randogeddon.Core.Stores.SessionFinish.FinishState
   alias Randogeddon.Core.Stores.Sessions
+  alias Randogeddon.Tracker.Accounts.UnwantedWords
+  alias Randogeddon.Tracker.Sessions.IdSuggestions
   alias Randogeddon.Tracker.Sessions.SessionStatus
 
   test "a session ID is a DNS label that starts with a letter" do
@@ -40,6 +42,21 @@ defmodule Randogeddon.Tracker.Sessions.SessionIdsTest do
     assert SessionIds.typed("friday ") == "friday-"
     assert SessionIds.typed(SessionIds.typed("friday ") <> "c") == "friday-c"
     assert String.length(SessionIds.typed(String.duplicate("x", 60))) == SessionIds.max_length()
+  end
+
+  test "a suggested ID is free, valid and has no unwanted word" do
+    taken =
+      Enum.reduce(1..100, [], fn _time, taken ->
+        id = IdSuggestions.suggest(&(&1 in taken))
+        assert SessionIds.valid?(id), id
+        refute UnwantedWords.hit?(id), id
+        refute id in taken
+        [id | taken]
+      end)
+
+    assert length(taken) == 100
+    # With every pair taken: numbered
+    assert IdSuggestions.suggest(&(not String.starts_with?(&1, "session-"))) == "session-2"
   end
 
   test "a session is live, finishing, paused or ended" do

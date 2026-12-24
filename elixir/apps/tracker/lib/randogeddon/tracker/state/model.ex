@@ -41,9 +41,13 @@ defmodule Randogeddon.Tracker.State.Model do
   @spec lockageddon_game() :: String.t()
   def lockageddon_game, do: "Lockageddon"
 
-  @doc "Whether `game` is one whose slot holds keys (World Locks before Lockageddon, Lockageddon since)."
+  @doc "The games whose slot holds keys (World Locks before Lockageddon, Lockageddon since)."
+  @spec lock_games() :: [String.t()]
+  def lock_games, do: ["World Locks", "Lockageddon"]
+
+  @doc "Whether `game` is one whose slot holds keys (`lock_games/0`)."
   @spec lock_game?(String.t() | nil) :: boolean()
-  def lock_game?(game), do: game in ["World Locks", "Lockageddon"]
+  def lock_game?(game), do: game in lock_games()
 
   @doc "The most connection sessions a slot keeps."
   @spec max_sessions() :: 200

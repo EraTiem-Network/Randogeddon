@@ -1,0 +1,23 @@
+{
+  "id": "calm-fox",
+  "seedName": "98765432109876543210",
+  "spoilerReady": true,
+  "title": "Friday Chaos",
+  "status": "paused",
+  "createdAt": 1766131200000,
+  "finishedAt": 1766304000000,
+  "finishedBy": "Ada",
+  "players": [
+    "Bob"
+  ],
+  "mySlots": [],
+  "slots": 1,
+  "percent": 50.0,
+  "checked": 2,
+  "total": 4,
+  "goals": 0,
+  "online": 0,
+  "reopenUntil": 1767513600000,
+  "keep": false,
+  "deletesAt": 1774080000000
+}

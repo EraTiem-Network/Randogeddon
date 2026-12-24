@@ -13,6 +13,23 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.20: The Elixir tracker's session admin
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the third step of the live state, without the cheats and the support):
+- A new session (`SessionAdmin.kt`, `PlayerYamls.kt`): its ID and its YAMLs checked, an Administrator's seed generated
+  elsewhere, its creation in the background with its progress, its log and its cancelling, then its slots, passwords
+  and game server.
+- A session's management: its page, finishing it by hand or 2 minutes after every slot is done, reopening, keeping and
+  deleting it, a slot given to others (with a new password for whoever lost it), the spoiler log's and the logic's
+  runs, the hosted Minecraft servers, the game server with its console and its live stream.
+- The admin panel's sessions, versions, settings, apworlds and tracker packs; the list of one's own sessions.
+- What waited for the live sessions: the accounts' clean-up every 6 hours, the finished sessions' every hour, the slot
+  passwords and locks kept in step with the gateway, new passwords for the slots of an account that is kept out.
+- A reader for the players' YAMLs of our own (Elixir has none that fits): what it doesn't know it refuses, never
+  guesses. It reads all of Archipelago 0.6.8's option templates and the demo's YAMLs as Archipelago's own reader does.
+- 21 contract samples of the administration, checked by the Kotlin and the Elixir side.
+
 ### 0.26.19.1: Compressed toward the game server again
 No schema change.
 

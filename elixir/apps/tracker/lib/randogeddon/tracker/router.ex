@@ -3,24 +3,28 @@ defmodule Randogeddon.Tracker.Router do
   The tracker's routes (Routings.kt): the health route, open for the container's healthcheck; the login, the sign-up
   and the password reset without a login (each behind its rate limit); under `/api` with a login
   (`LoginGuards`' `:require_login`) who is logged in, the own account and the admin panel's accounts (for
-  Administrators whose login may act as one); a session's people (its Session-Managers), its watchers and share link
-  (its players, support and Session-Managers), and someone invited for a new session; a session's live state for its
-  members (`LoginGuards`' `:session_member`) and by its share link (behind the watch rate limit); Randogeddon Bridge's
+  Administrators whose login may act as one), with the panel's sessions, settings, apworlds and tracker packs; the
+  sessions' list and a new session (its creator); a session's management and its people (its Session-Managers), its
+  watchers and share link (its players, support and Session-Managers); a session's live state for its members
+  (`LoginGuards`' `:session_member`) and by its share link (behind the watch rate limit); Randogeddon Bridge's
   downloads and its routes with a key; and the web app at `/` (with `/next`, its address before 0.25.10, leading
-  there): every path no other route answers. The rest of the sessions' routes and of the admin panel come with the
-  later steps, before the web app.
+  there): every path no other route answers. The rest of the sessions' routes (the cheats, the support, the packs)
+  come with the later steps, before the web app.
   """
 
   use Phoenix.Router, helpers: false
 
   alias Randogeddon.Tracker.Health
   alias Randogeddon.Tracker.Web.AccountRoutes
+  alias Randogeddon.Tracker.Web.AdminRoutes
   alias Randogeddon.Tracker.Web.AdminUserRoutes
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.LiveRoutes
   alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.LoginRoutes
+  alias Randogeddon.Tracker.Web.ManageRoutes
   alias Randogeddon.Tracker.Web.MeRoute
+  alias Randogeddon.Tracker.Web.NewSessionRoutes
   alias Randogeddon.Tracker.Web.PasswordResetRoutes
   alias Randogeddon.Tracker.Web.RateLimit
   alias Randogeddon.Tracker.Web.SessionRoleRoutes
@@ -123,8 +127,25 @@ defmodule Randogeddon.Tracker.Router do
     put "/account/font", AccountRoutes, :font
     put "/account/auto-delete", AccountRoutes, :auto_delete
 
-    # Someone without an account, to play in a new session: an invitation
+    # The sessions one manages, and all one has a part in
+    get "/manage", NewSessionRoutes, :manage
+    get "/sessions", LiveRoutes, :list
+
+    # A new session; someone without an account, to play in it: an invitation
+    get "/sessions/new", NewSessionRoutes, :new
+    get "/sessions/new/id", NewSessionRoutes, :id
+    post "/sessions/new/inspect", NewSessionRoutes, :inspect
+    post "/sessions/new/seed", NewSessionRoutes, :seed
+    delete "/sessions/new/seed/:token", NewSessionRoutes, :drop_seed
     post "/sessions/new/invite", SessionRoleRoutes, :invite
+    post "/sessions", NewSessionRoutes, :create
+
+    # Its creation: how far, cancelled (or forgotten), its log
+    get "/sessions/new/creation", NewSessionRoutes, :own_creation
+    get "/sessions/new/creation/:id", NewSessionRoutes, :creation
+    delete "/sessions/new/creation/:id", NewSessionRoutes, :cancel
+    get "/sessions/new/creation/:id/log", NewSessionRoutes, :log
+    get "/sessions/new/creation/:id/log.txt", NewSessionRoutes, :log_text
   end
 
   # Two-factor login in the account: rate-limited, since each takes a code
@@ -149,6 +170,60 @@ defmodule Randogeddon.Tracker.Router do
     post "/:user/block", AdminUserRoutes, :block
     delete "/:user/block", AdminUserRoutes, :unblock
     post "/:user/delete", AdminUserRoutes, :delete
+  end
+
+  # The rest of the admin panel: the sessions, what runs, the settings, the apworlds and the tracker packs
+  scope "/api/admin" do
+    pipe_through [:login, :administrator]
+
+    get "/sessions", AdminRoutes, :sessions
+    get "/versions", AdminRoutes, :versions
+    put "/sessions/:id/keep-running", AdminRoutes, :keep_running
+    get "/settings", AdminRoutes, :settings
+    put "/settings", AdminRoutes, :set_settings
+
+    get "/apworlds", AdminRoutes, :apworlds
+    post "/apworlds", AdminRoutes, :upload_apworlds
+    post "/apworlds/try", AdminRoutes, :try_apworld
+    post "/apworlds/remove", AdminRoutes, :remove_apworlds
+
+    get "/trackerpacks", AdminRoutes, :packs
+    post "/trackerpacks", AdminRoutes, :upload_pack
+    put "/trackerpacks/:pack", AdminRoutes, :set_pack
+    delete "/trackerpacks/:pack", AdminRoutes, :delete_pack
+  end
+
+  # A session's management, for its Session-Managers
+  scope "/api/sessions/:id/manage" do
+    pipe_through [:login, :session_managers]
+
+    get "/", ManageRoutes, :view
+    delete "/", ManageRoutes, :delete
+    post "/finish", ManageRoutes, :finish
+    post "/finish/cancel", ManageRoutes, :cancel_finish
+    post "/reopen", ManageRoutes, :reopen
+    post "/keep", ManageRoutes, :keep
+
+    get "/spoiler-run", ManageRoutes, :spoiler_run
+    post "/spoiler-run/retry", ManageRoutes, :retry_spoiler_run
+    get "/spoiler-run/log", ManageRoutes, :spoiler_run_log
+    get "/logic", ManageRoutes, :logic
+    post "/logic/rebuild", ManageRoutes, :rebuild_logic
+    get "/logic/log", ManageRoutes, :logic_log
+
+    post "/slots/:slot", ManageRoutes, :slot
+    post "/invite", ManageRoutes, :invite
+
+    get "/minecraft", ManageRoutes, :minecraft
+    get "/minecraft/log", ManageRoutes, :minecraft_log
+    post "/minecraft/:slot/start", ManageRoutes, :start_minecraft
+    post "/minecraft/:slot/stop", ManageRoutes, :stop_minecraft
+    post "/minecraft/:slot/direct", ManageRoutes, :direct_minecraft
+
+    get "/server", ManageRoutes, :server
+    post "/server/:action", ManageRoutes, :control
+    post "/command", ManageRoutes, :command
+    get "/stream", ManageRoutes, :stream
   end
 
   # A session's people, for its Session-Managers

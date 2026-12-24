@@ -14,6 +14,9 @@ defmodule Randogeddon.Tracker.Web.Answers do
   @typedoc "How a request's body is read into its model."
   @type decoder :: (map() -> {:ok, term()} | {:error, String.t()})
 
+  @typedoc "How a core model reads its JSON's text (`from_json/1`)."
+  @type reader :: (String.t() -> {:ok, struct()} | {:error, String.t()})
+
   @doc "`value` as JSON, `200` (`json/3`)."
   @spec json(Plug.Conn.t(), term()) :: Plug.Conn.t()
   def json(conn, value), do: json(conn, 200, value)
@@ -63,6 +66,17 @@ defmodule Randogeddon.Tracker.Web.Answers do
          {:ok, object} <- ApiJson.decode_object(body),
          {:ok, request} <- decoder.(object) do
       answer.(conn, request)
+    else
+      _unreadable -> bad_request(conn)
+    end
+  end
+
+  @doc "As `with_body/3`, for a model the gateway takes too, which reads its JSON's text itself (`from_json/1`)."
+  @spec with_model(Plug.Conn.t(), reader(), (Plug.Conn.t(), struct() -> Plug.Conn.t())) :: Plug.Conn.t()
+  def with_model(conn, from_json, answer) do
+    with {:ok, body, conn} <- read_all(conn, ""),
+         {:ok, model} <- from_json.(body) do
+      answer.(conn, model)
     else
       _unreadable -> bad_request(conn)
     end

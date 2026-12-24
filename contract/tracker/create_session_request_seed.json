@@ -1,0 +1,41 @@
+{
+  "id": "brave-otter",
+  "yamls": [],
+  "worlds": [
+    {
+      "name": "Ada-Dig",
+      "users": [],
+      "userIds": [],
+      "locked": false,
+      "random": false,
+      "hosted": true,
+      "direct": true,
+      "open": true
+    }
+  ],
+  "options": {
+    "pointHints": true,
+    "autoHints": true,
+    "hintCost": 10,
+    "locationCheckPoints": 1,
+    "releaseMode": "auto",
+    "collectMode": "auto",
+    "remainingMode": "goal",
+    "countdownMode": "auto",
+    "earlyKeys": false,
+    "openByChance": false,
+    "locksProgressionBalancing": 50,
+    "locksAccessibility": "full",
+    "keysMin": 1,
+    "keysMax": 1,
+    "cheatHints": false,
+    "plando": [
+      "bosses",
+      "connections",
+      "texts"
+    ],
+    "skipBalancing": false,
+    "race": false
+  },
+  "seed": "0123456789abcdef0123456789abcdef"
+}

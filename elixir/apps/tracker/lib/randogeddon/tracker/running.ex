@@ -17,16 +17,15 @@ defmodule Randogeddon.Tracker.Running do
       finished sessions' archives (`Randogeddon.Tracker.Sessions.Archives`, read at their start) and the live sessions
       (`Randogeddon.Tracker.Sessions.LiveSessions`: at their start they list the gateway and start the trackers of the
       running sessions; every 10 s again, with their background rounds; at a stop every dashboard kept first);
+    * the sessions' administration (`admin_children/2`): the slots' passwords and locks watched, the accounts' clean-up
+      every 6 hours, the sessions' lifecycle (their countdown), the new sessions' creations (at a stop they end), the
+      past sessions' clean-up every hour, and the new session form's pace;
     * the HTTP endpoint (`Randogeddon.Tracker.Endpoint`, Bandit at `PORT`): the health route, the login, the accounts,
-      the bridge's keys and downloads, a session's people, watchers and share link, its live state and streams, the
-      web app's files.
+      the bridge's keys and downloads, the admin panel, the sessions: new ones, their management, people, watchers and
+      share link, their live state and streams; the web app's files.
 
   The sessions the login and the routes ask are the live sessions' (`LiveSessions.directory/1`); the accounts'
-  context asks them what it needs (`sessions_context/1`).
-
-  Kotlin's parts before the endpoint which come with the later steps (each in this order, after the live sessions):
-  the slot passwords watched; the accounts' clean-up (`AccountCleanup`: it refreshes the live sessions first); the
-  sessions' lifecycle and the past sessions' clean-up (admin and sessions).
+  context asks them what it needs (`sessions_context/2`).
   """
 
   use Supervisor
@@ -34,6 +33,7 @@ defmodule Randogeddon.Tracker.Running do
   alias Randogeddon.Core.Stores.SessionEvents
   alias Randogeddon.Core.Stores.SessionSetup
   alias Randogeddon.Core.Stores.SessionSnapshots
+  alias Randogeddon.Tracker.Accounts.AccountCleanup
   alias Randogeddon.Tracker.Accounts.BridgeKeys
   alias Randogeddon.Tracker.Accounts.Context
   alias Randogeddon.Tracker.Accounts.ExpiredLogins
@@ -48,8 +48,16 @@ defmodule Randogeddon.Tracker.Running do
   alias Randogeddon.Tracker.Endpoint
   alias Randogeddon.Tracker.Live.Trackers
   alias Randogeddon.Tracker.Sessions.Archives
+  alias Randogeddon.Tracker.Sessions.Creations
   alias Randogeddon.Tracker.Sessions.Directory
+  alias Randogeddon.Tracker.Sessions.GameServerClient
   alias Randogeddon.Tracker.Sessions.LiveSessions
+  alias Randogeddon.Tracker.Sessions.PastCleanUp
+  alias Randogeddon.Tracker.Sessions.SessionAdmin
+  alias Randogeddon.Tracker.Sessions.SessionLifecycle
+  alias Randogeddon.Tracker.Sessions.SlotPasswordsWatch
+  alias Randogeddon.Tracker.Sessions.SlotRenewals
+  alias Randogeddon.Tracker.Web.Pace
   alias Randogeddon.Tracker.Web.RateLimits
   alias Randogeddon.Tracker.Web.Site
   alias Randogeddon.Tracker.Web.Streams
@@ -93,6 +101,26 @@ defmodule Randogeddon.Tracker.Running do
   end
 
   @doc """
+  The sessions' administration for `config`, with the accounts' `context`: what looks after the sessions in Kotlin's
+  order (the slots' passwords, the accounts' clean-up, the sessions' lifecycle, the past sessions' clean-up), and what
+  the routes ask: the creations of new sessions, whose IDs the clean-up's deletions look at too, and the form's pace.
+  """
+  @spec admin_children(Config.t(), Context.t()) :: [module() | {module(), keyword()}]
+  def admin_children(%Config{} = config, %Context{} = context) do
+    client = GameServerClient.of(config)
+    of_sessions = [config: config, game_server: client]
+
+    [
+      {SlotPasswordsWatch, of_sessions},
+      {AccountCleanup, context: context},
+      {SessionLifecycle, of_sessions},
+      {Creations, of_sessions},
+      {PastCleanUp, admin: %SessionAdmin{config: config, client: client}},
+      Pace
+    ]
+  end
+
+  @doc """
   Puts `options` (`endpoint_options/2`, or a test's) into the endpoint's configuration, over what config/config.exs
   says (its adapter, its error pages): Phoenix reads it when the endpoint starts.
   """
@@ -116,12 +144,13 @@ defmodule Randogeddon.Tracker.Running do
   @doc """
   What the accounts' context asks of the sessions (`Randogeddon.Tracker.Accounts.Context`'s seams), from `sessions`:
   they are read again (nothing to do for the database's), the sessions each account plays in, the running sessions
-  each account created, the sessions an account manages. Which slots only one account plays (`renew_only_theirs`) comes
-  with the slot renewals, a later step.
+  each account created, the sessions an account manages; and an account that ends has the slots only it played get new
+  passwords (`SlotRenewals.renew_only_theirs/3`, the live sessions' slots, told to the gateway of `client`).
   """
-  @spec sessions_context(Directory.t()) :: keyword()
-  def sessions_context(%Directory{} = sessions) do
+  @spec sessions_context(Directory.t(), GameServerClient.t()) :: keyword()
+  def sessions_context(%Directory{} = sessions, %GameServerClient{} = client) do
     [
+      renew_only_theirs: &SlotRenewals.renew_only_theirs(LiveSessions, client, &1),
       refresh_sessions: fn -> Directory.refresh(sessions) end,
       sessions_of: fn -> Directory.sessions_of(sessions) end,
       running_created: &SessionSetup.running_created/0,
@@ -135,9 +164,10 @@ defmodule Randogeddon.Tracker.Running do
   def init(config) do
     :ok = LoginService.log_settings(config)
     sessions = LiveSessions.directory()
-    context = Context.new(config, sessions_context(sessions))
+    context = Context.new(config, sessions_context(sessions, GameServerClient.of(config)))
     :ok = configure_endpoint(endpoint_options(config, context, sessions))
-    children = accounts_children(config) ++ [RateLimits, ExpiredLogins, Trackers] ++ live_children(config) ++ [Endpoint]
-    Supervisor.init(children, strategy: :rest_for_one, max_restarts: 3, max_seconds: 10)
+    accounts = accounts_children(config) ++ [RateLimits, ExpiredLogins]
+    sessions = [Trackers | live_children(config)] ++ admin_children(config, context)
+    Supervisor.init(accounts ++ sessions ++ [Endpoint], strategy: :rest_for_one, max_restarts: 3, max_seconds: 10)
   end
 end

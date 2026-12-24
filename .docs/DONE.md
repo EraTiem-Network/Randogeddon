@@ -4274,3 +4274,31 @@ connections!" at joining. The user: "yes, build the fix as 0.26.19.1".
   images from a clean clone; the demo, where a slot joined on the real MultiServer got its joining text and no warning;
   the audit without findings (its Gradle part failed once with no Windows daemon seen, cause unknown; run again, it
   listed all 152 libraries)
+
+### 0.26.20 (built on 2026-12-24)
+The user, 2026-12-24: "start 0.26.20"; the live state's third version (TODO.md), without the cheats and the support,
+which read the spoiler log (0.26.21).
+- [x] Tracker `sessions/`: `SessionAdmin`, `NewSession` and `Creations` (each creation a supervised process; at a stop
+  its generation ends at the gateway too), `SessionLifecycle` (the 2 minutes' countdown, finish, reopen) with
+  `FinalArchive`, `SlotChanges`, `SlotRenewals`, `SlotPasswordsWatch`, `PastSessions`, `PastCleanUp`, `SessionRuns`,
+  `LockPlans`, `PlayerYamls`; the accounts' clean-up is started now
+- [x] Tracker `web/`: `AdminRoutes`, `ManageRoutes`, `NewSessionRoutes`, `ServerStream`, `Pace`, `AdminJson`;
+  `GET /api/sessions`; guards compared with Kotlin's route by route
+- [x] `YamlText`, a YAML reader of our own (no package for it here; `yamerl` was the other choice): what it doesn't
+  know it refuses. Compared with PyYAML, which Generate.py uses: Archipelago 0.6.8's option templates and the demo's
+  YAMLs (161 files) read the same; of 9000 randomly damaged texts 3 read otherwise, none of them a
+  player's slot, and 75 it takes PyYAML refuses (Generate.py says so then). Found so: in `{?triggers: ...}` PyYAML
+  reads the key `triggers`, ours read `?triggers`, a way past the refusal of the lock game; refused now
+- [x] Written by an agent; it compiled and passed at once; my fixes: the reader's `?` and its line breaks at a text's
+  end, a creation's hold stays its own once it is started, Credo (1 too complex function, 2 specs), Dialyzer (5
+  specs); a test of an uploaded seed up to its session and of a cancel that comes too late
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 350 and the new seed test run on its own,
+  gateway 417 with 2 skipped); the three images from a clean clone with the shared contract test; the demo without an
+  error in the gateway's log; the audit without findings (its Gradle list made by Windows' Gradle, whose daemons ran)
+- [ ] Left for later steps: the spoiler log, cheats and support (0.26.21); Blocked, the games' icons, a slot's
+  downloads and connection, the packs' maps, the long lists by ranges, the CLI
+- [ ] Deviations: the reader is stricter than kaml in rare forms (`? key`, a `%YAML` line, merge keys), such a file is
+  refused as no player YAML; one old session that can't be deleted doesn't keep the others; a session whose summary
+  can't be made is listed with empty numbers
+- [ ] Not tried: starting and stopping the hosted Minecraft servers, a countdown that finishes by itself with a
+  connected game server, the server stream's `unreachable`; the switch's own check covers them

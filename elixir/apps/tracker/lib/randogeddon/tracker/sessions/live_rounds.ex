@@ -268,8 +268,9 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
     end
   end
 
-  # Every slot's details, as the tracker knows them (the lock slot isn't one)
-  defp details(s) do
+  @doc "Every slot's details, as the tracker knows them (LiveSession's `details`; the lock slot isn't one)."
+  @spec details(SessionState.t()) :: [SummaryJson.object()]
+  def details(s) do
     Enum.flat_map(SessionState.players(s), fn player ->
       case not Model.lock_game?(player.game) and Output.player_detail(s, player.slot) do
         false -> []

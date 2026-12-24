@@ -2,7 +2,7 @@ defmodule Randogeddon.Tracker.Web.Streams do
   @moduledoc """
   A session's live stream (Streams.kt): server-sent events of its summary, one (`event: state`) whenever it changes,
   a keepalive comment while nothing does (every 15 s: an idle proxy would cut it), until the client goes or its login
-  (or share link) no longer holds, looked at every 30 s. As a chunked response (`text/event-stream`).
+  (or share link) no longer holds, looked at every 30 s (`Randogeddon.Tracker.Web.StreamSender`).
 
   Whether a session changed is one poller's per session (`Randogeddon.Tracker.Web.Streams.Poller`, Kotlin's
   `changes`): it looks at its version every 750 ms while someone follows it (and 5 s after the last one went, so a
@@ -18,9 +18,8 @@ defmodule Randogeddon.Tracker.Web.Streams do
 
   use Supervisor
 
-  import Plug.Conn
-
   alias Randogeddon.Tracker.Web.Streams.Poller
+  alias Randogeddon.Tracker.Web.StreamSender
 
   @pubsub Randogeddon.Tracker.PubSub
   @pollers __MODULE__.Pollers
@@ -29,8 +28,6 @@ defmodule Randogeddon.Tracker.Web.Streams do
 
   @max 20
   @tick_ms 5_000
-  @keepalive_ms 15_000
-  @login_check_ms 30_000
 
   @doc "The streams' PubSub (started with the tracker, before the live sessions' streams)."
   @spec pubsub() :: atom()
@@ -93,7 +90,8 @@ defmodule Randogeddon.Tracker.Web.Streams do
   @doc """
   Answers `conn` with session `id`'s stream: its summary (`json`, asked anew for each event) at once and whenever
   its version (`version`, asked by its poller) changes, until the client goes or `still_allowed` (asked every 30 s)
-  says no more, or `json` has none any more (`nil`: the session went). The answer's connection is the caller's process until then.
+  says no more, or `json` has none any more (`nil`: the session went). The answer's connection is the caller's process
+  until then.
   """
   @spec follow(Plug.Conn.t(), String.t(), (-> term()), (-> String.t() | nil), (-> boolean())) :: Plug.Conn.t()
   def follow(conn, id, version, json, still_allowed) do
@@ -102,48 +100,22 @@ defmodule Randogeddon.Tracker.Web.Streams do
     :ok = watch(topic, version, self(), 3)
 
     try do
-      conn = conn |> put_resp_content_type("text/event-stream", nil) |> send_chunked(200)
-      now = now()
-      stream = %{conn: conn, topic: topic, json: json, allowed: still_allowed, sent_at: now, checked_at: now}
-
-      stream |> send_state() |> next_loop()
+      conn |> StreamSender.open(still_allowed) |> send_state(json) |> loop(topic, json)
     after
       :ok = Phoenix.PubSub.unsubscribe(@pubsub, topic)
     end
   end
 
-  @doc "A stream that isn't let open (too many at once): an empty one."
-  @spec refused(Plug.Conn.t()) :: Plug.Conn.t()
-  def refused(conn), do: conn |> put_resp_content_type("text/event-stream", nil) |> send_chunked(200)
+  defp loop({:closed, stream}, _topic, _json), do: stream.conn
 
-  defp loop(%{topic: topic} = stream) do
+  defp loop(stream, topic, json) do
     receive do
       {:live_changed, ^topic} ->
         :ok = drain(topic)
-        stream |> send_state() |> next()
+        stream |> send_state(json) |> StreamSender.looked() |> loop(topic, json)
     after
-      @tick_ms -> next({:ok, stream})
+      @tick_ms -> stream |> StreamSender.looked() |> loop(topic, json)
     end
-  end
-
-  # The stream goes on: its login looked at when that is due, a keepalive when nothing was sent for a while
-  defp next({:closed, stream}), do: stream.conn
-
-  defp next({:ok, stream}) do
-    now = now()
-
-    cond do
-      now - stream.checked_at >= @login_check_ms and not stream.allowed.() -> stream.conn
-      now - stream.sent_at >= @keepalive_ms -> stream |> checked(now) |> send_event(": keepalive\n\n") |> next_loop()
-      true -> loop(checked(stream, now))
-    end
-  end
-
-  defp next_loop({:ok, stream}), do: loop(stream)
-  defp next_loop({:closed, stream}), do: stream.conn
-
-  defp checked(stream, now) do
-    if now - stream.checked_at >= @login_check_ms, do: %{stream | checked_at: now}, else: stream
   end
 
   # Changes heard meanwhile are one update
@@ -156,21 +128,12 @@ defmodule Randogeddon.Tracker.Web.Streams do
   end
 
   # Its summary now; none any more (the session went): the stream ends
-  defp send_state(stream) do
-    case stream.json.() do
-      nil -> {:closed, stream}
-      json -> send_event(stream, "data: " <> json <> "\nevent: state\n\n")
+  defp send_state(stream, json) do
+    case json.() do
+      nil -> StreamSender.close(stream)
+      text -> StreamSender.event(stream, "state", text)
     end
   end
-
-  defp send_event(stream, text) do
-    case chunk(stream.conn, text) do
-      {:ok, conn} -> {:ok, %{stream | conn: conn, sent_at: now()}}
-      {:error, _closed} -> {:closed, stream}
-    end
-  end
-
-  defp now, do: System.monotonic_time(:millisecond)
 
   # The session's poller (started where none runs) is told of this stream; a poller just stopping is started again
   defp watch(topic, version, pid, tries) do

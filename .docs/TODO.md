@@ -161,6 +161,11 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       (`Streams.kt`) and the watch routes (`WatchRoutes.kt`)
       **0.26.19.1** (a player's screenshot; the user, 2026-12-23: "yes, build the fix as 0.26.19.1"): the relay
       compresses toward MultiServer again, before the session admin (0.26.20)
+      **0.26.20** (the user, 2026-12-24: "start 0.26.20"): the session admin without the cheats: `SessionAdmin.kt`,
+      `SessionLifecycle.kt`, the new session (`PlayerYamls.kt`), `SessionList`, `SlotRenewals.kt`, the runs,
+      `AdminRoutes.kt` and the new session's routes, the clean-ups that wait for the live sessions. The cheats and
+      support (`Cheats.kt`, `Support.kt`) read the spoiler log, so they come after it: **0.26.21** the spoiler log's
+      reader (`Spoilers.kt`) with the cheats and support
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on

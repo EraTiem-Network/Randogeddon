@@ -1,0 +1,50 @@
+{
+  "sessions": [
+    {
+      "id": "calm-fox",
+      "seedName": "98765432109876543210",
+      "spoilerReady": true,
+      "title": "Friday Chaos",
+      "status": "paused",
+      "createdAt": 1766131200000,
+      "finishedAt": 1766304000000,
+      "finishedBy": "Ada",
+      "players": [
+        "Bob"
+      ],
+      "mySlots": [],
+      "slots": 1,
+      "percent": 50.0,
+      "checked": 2,
+      "total": 4,
+      "goals": 0,
+      "online": 0,
+      "reopenUntil": 1767513600000,
+      "keep": false,
+      "deletesAt": 1774080000000
+    }
+  ],
+  "apVersions": [
+    "0.6.8"
+  ],
+  "users": [
+    "Ada",
+    "Bob"
+  ],
+  "people": [
+    {
+      "id": "7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6",
+      "name": "Bob"
+    },
+    {
+      "id": "3c4d5e6f-7a8b-4c9d-8e0f-1a2b3c4d5e6f",
+      "email": "cleo@example.org"
+    }
+  ],
+  "capacity": 8,
+  "suggestedId": "brave-otter",
+  "taken": [
+    "calm-fox"
+  ],
+  "inUse": 1
+}

@@ -4,11 +4,13 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
   password reset and bridge key routes and the accounts' services answer with, word for word as Kotlin's, its values
   (`Refusal`'s `args`) put in by name (`{name}`; a value that is missing is empty, so a text never fails over it).
 
-  The sessions' people, share links and the gateway's answers are worded too (0.26.17); the problems of the later
-  steps (the sessions' lifecycle, their YAMLs, cheats, packs) come with their routes; until then such a problem is
-  worded by its code (`REOPEN_TO_START`).
+  The sessions' people, share links and the gateway's answers are worded too (0.26.17), and the session admin's (new
+  sessions, their YAMLs, finishing and reopening, 0.26.20); the problems of the later steps (the cheats, the spoiler
+  log, the games' icons, Blocked) come with their routes; until then such a problem is worded by its code
+  (`NO_CHEAT_HINTS`).
   """
 
+  alias Randogeddon.Core.SessionIds
   alias Randogeddon.Tracker.Accounts.Refusal
 
   # shared UserNames and PasswordRules
@@ -16,6 +18,9 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
   @name_max 32
   @password_min 12
   @password_max 256
+  # The core's SessionIds
+  @id_min SessionIds.min_length()
+  @id_max SessionIds.max_length()
 
   @english %{
     not_possible: "Not possible",
@@ -115,7 +120,91 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     share_link_gone: "This link no longer works",
     too_fast: "Too many requests in a short time: wait a moment",
     # A finished session's archive (0.26.19)
-    not_finished: "{id} isn't finished"
+    not_finished: "{id} isn't finished",
+    # The session admin (0.26.20): the IDs, the limits, a new session and its generation, finishing and reopening,
+    # the settings, the APWorlds and tracker packs, the console, the player YAMLs
+    id_too_short: "The session ID needs at least #{@id_min} characters",
+    id_too_long: "The session ID can have at most #{@id_max} characters",
+    id_letter_first: "The session ID must start with a letter (a–z)",
+    id_characters: "The session ID may only contain a–z, 0–9 and -",
+    id_trailing_dash: "The session ID must not end with -",
+    id_double_dash: "The session ID must not contain --",
+    id_reserved: "{id} is reserved",
+    id_unwanted: "That session ID isn't allowed here: pick another one",
+    id_taken: "There is a session {id} already",
+    only_administrators_create: "Only Administrators create sessions here",
+    only_administrators_reopen: "Only Administrators reopen sessions here",
+    creator_at_limit:
+      "{name} created this session and already has {running} running (limit {limit}); an Administrator can reopen it",
+    session_limit: "You already have {running} running sessions of your own (limit {limit}): finish one first",
+    no_slots: "No slots: upload the player YAMLs",
+    not_in_yamls: "Not in the YAMLs: {names}",
+    no_such_users: "No such users: {ids}",
+    no_release: "The gateway has no Archipelago release",
+    release_unsupported: "Archipelago {version} isn't supported here ({versions})",
+    one_open: "At least one slot has to start open",
+    random_two_slots: "Random locks need at least 2 slots",
+    random_max_open: "With {slots} slots, at most {max} can start open for random locks",
+    mixed_range:
+      "With {sure} slots open for sure and {chance} left to chance, between {least} and {most} can start open",
+    sync_lock_alone: "SyncLock {n} has only one slot: a SyncLock needs at least two, or none",
+    keys_range: "{least} to {most} keys isn't possible: between 1 and {max}, the least not above the most",
+    generation_failed:
+      "Generation failed. Perhaps a game isn't supported by this Archipelago release, or a YAML has an " <>
+        "option it doesn't know. Generate.py said:",
+    generation_suspects: "Generation failed, possibly because of:\n{suspects}\n\nGenerate.py said:",
+    generation_lock_fillers:
+      "Generation failed: the other worlds have too few filler items for the keys. Each " <>
+        "locked world's key takes the place of one filler item of another world. Lock fewer worlds, or add worlds " <>
+        "with more filler items. Generate.py said:",
+    generation_all_locked:
+      "Generation failed: no world would start open. At least one world has to start open, " <>
+        "where the first keys can be found. Generate.py said:",
+    generation_too_long:
+      "Generating took longer than {minutes} minutes and was stopped (a big multiworld fills " <>
+        "on one core): try again with fewer slots, or ask an Administrator for more time (GENERATION_MINUTES).",
+    server_not_running: "The game server isn't running",
+    already_finished: "{id} is finished already",
+    completed_no_reopen: "{id} was completed (100 %); a completed session can't be reopened",
+    too_old_to_reopen: "{id} finished more than {days} days ago",
+    slot_without_player: "Every slot needs a player or must be hosted: {slots}",
+    game_servers: "Game servers at once: none (no limit) or 1 to {max}",
+    idle_minutes: "Sleep after: 0 (never) to {max} minutes",
+    watch_streams: "Share-link streams per address: none (no limit) or 1 to {max}",
+    cancel_too_late: "Too late to cancel: the seed is there and the session is being set up",
+    only_administrators_seed: "Only Administrators make a session from a seed generated elsewhere",
+    seed_too_large: "Larger than 64 MB",
+    seed_gone: "The uploaded seed isn't kept any more: choose its file again",
+    seed_in_use: "This seed has a session already",
+    apworld_too_large: "Larger than 64 MB",
+    tracker_pack_too_large: "Larger than 64 MB",
+    no_tracker_pack: "No tracker pack for this",
+    creating_already: "You are creating a session already: wait until it is generated, or cancel it",
+    too_many_yamls: "At most {max} YAML files for one session",
+    too_many_slots: "At most {max} slots in one session",
+    reopen_to_start: "The session is finished; reopen it to start the game server",
+    empty_command: "Empty command",
+    yaml_file: "{file}: not a .yaml or .yml file",
+    yaml_empty: "{file}: empty",
+    yaml_not_player: "{file}: not a player YAML",
+    yaml_no_name: "{file}: no name",
+    yaml_name_characters: "{file}: a slot's name can't be . or .., nor have line breaks or control characters",
+    yaml_no_game: "{file}: no game for {name}",
+    yaml_world_locks:
+      "{file}: {name} is or could become a World Locks or Lockageddon slot (its game, or a " <>
+        "trigger of it, names one of them); tick \"starts locked\" instead",
+    yaml_duplicate: "{n} slots are called {name} ({files}); names must be unique",
+    no_apworld: "No APWorld for {game} in Archipelago {version}: upload it under APWorlds",
+    yaml_name_too_long:
+      "{file}: the name {name} is longer than {max} characters; Archipelago " <>
+        "would cut it, and the slot would no longer be found by its name. Shorten it",
+    yaml_name_placeholder:
+      "{file}: the name {name} has a brace, %%, %player% or %number%; " <>
+        "Archipelago reads braces as placeholders (such as {player} or {number}) and fails on a lone one, and fills " <>
+        "in the others, so the slot would no longer be found by its name. Write the name out in full without them",
+    yaml_locks_slot:
+      "{file}: the name {name} is the locks' slot's: a session with locks has a Lockageddon " <>
+        "slot (World Locks' was Locks), and Archipelago takes each name once (whatever its case). Rename the slot"
   }
 
   @german %{
@@ -219,7 +308,95 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     command_control: "Ein Befehl ist eine Zeile, ohne Steuerzeichen",
     share_link_gone: "Dieser Link funktioniert nicht mehr",
     too_fast: "Zu viele Anfragen in kurzer Zeit: Warte einen Moment",
-    not_finished: "{id} ist nicht beendet"
+    not_finished: "{id} ist nicht beendet",
+    id_too_short: "Die Session-ID braucht mindestens #{@id_min} Zeichen",
+    id_too_long: "Die Session-ID darf höchstens #{@id_max} Zeichen haben",
+    id_letter_first: "Die Session-ID muss mit einem Buchstaben (a–z) beginnen",
+    id_characters: "Die Session-ID darf nur a–z, 0–9 und - enthalten",
+    id_trailing_dash: "Die Session-ID darf nicht mit - enden",
+    id_double_dash: "Die Session-ID darf kein -- enthalten",
+    id_reserved: "{id} ist reserviert",
+    id_unwanted: "Diese Session-ID ist hier nicht erlaubt: Wähle eine andere",
+    id_taken: "Es gibt schon eine Session {id}",
+    only_administrators_create: "Hier erstellen nur Administratoren Sessions",
+    only_administrators_reopen: "Hier öffnen nur Administratoren Sessions wieder",
+    creator_at_limit:
+      "{name} hat diese Session erstellt und hat schon {running} laufende (Limit {limit}); ein Administrator " <>
+        "kann sie wieder öffnen",
+    session_limit: "Du hast schon {running} eigene laufende Sessions (Limit {limit}): Beende zuerst eine",
+    no_slots: "Keine Slots: Lade die YAMLs der Spieler hoch",
+    not_in_yamls: "Nicht in den YAMLs: {names}",
+    no_such_users: "Diese Benutzer gibt es nicht: {ids}",
+    no_release: "Das Gateway hat kein Archipelago-Release",
+    release_unsupported: "Archipelago {version} wird hier nicht unterstützt ({versions})",
+    one_open: "Mindestens ein Slot muss offen starten",
+    random_two_slots: "Zufällige Sperren brauchen mindestens 2 Slots",
+    random_max_open: "Bei {slots} Slots können mit zufälligen Sperren höchstens {max} offen starten",
+    mixed_range:
+      "Mit {sure} sicher offenen Slots und {chance} dem Zufall überlassenen können zwischen " <>
+        "{least} und {most} offen starten",
+    sync_lock_alone: "SyncLock {n} hat nur einen Slot: Eine SyncLock braucht mindestens zwei oder keinen",
+    keys_range: "{least} bis {most} Schlüssel gehen nicht: zwischen 1 und {max}, der kleinste nicht über dem größten",
+    generation_failed:
+      "Das Generieren ist fehlgeschlagen. Vielleicht unterstützt dieses Archipelago-Release ein Spiel " <>
+        "nicht, oder eine YAML hat eine Option, die es nicht kennt. Generate.py sagte:",
+    generation_suspects: "Das Generieren ist fehlgeschlagen, möglicherweise wegen:\n{suspects}\n\nGenerate.py sagte:",
+    generation_lock_fillers:
+      "Das Generieren ist fehlgeschlagen: Die anderen Welten haben zu wenige Füll-Items für " <>
+        "die Schlüssel. Der Schlüssel jeder gesperrten Welt nimmt den Platz eines Füll-Items einer anderen Welt " <>
+        "ein. Sperre weniger Welten oder nimm Welten mit mehr Füll-Items dazu. Generate.py sagte:",
+    generation_all_locked:
+      "Das Generieren ist fehlgeschlagen: Keine Welt würde offen starten. Mindestens eine " <>
+        "Welt muss offen starten, damit die ersten Schlüssel gefunden werden können. Generate.py sagte:",
+    generation_too_long:
+      "Das Generieren hat länger als {minutes} Minuten gedauert und wurde abgebrochen (eine große " <>
+        "Multiworld wird auf einem Kern gefüllt): Versuche es mit weniger Slots, oder bitte einen Administrator um " <>
+        "mehr Zeit (GENERATION_MINUTES).",
+    server_not_running: "Der Spielserver läuft nicht",
+    already_finished: "{id} ist schon beendet",
+    completed_no_reopen: "{id} war komplett (100 %); eine komplette Session kann nicht wieder geöffnet werden",
+    too_old_to_reopen: "{id} ist vor mehr als {days} Tagen beendet worden",
+    slot_without_player: "Jeder Slot braucht einen Spieler oder muss gehostet sein: {slots}",
+    game_servers: "Spielserver gleichzeitig: keine Angabe (ohne Grenze) oder 1 bis {max}",
+    idle_minutes: "Schlafen nach: 0 (nie) bis {max} Minuten",
+    watch_streams: "Streams per Freigabe-Link je Adresse: keine Angabe (ohne Grenze) oder 1 bis {max}",
+    cancel_too_late: "Zu spät zum Abbrechen: Der Seed ist da und die Session wird eingerichtet",
+    only_administrators_seed: "Nur Administratoren erstellen eine Session aus einem woanders generierten Seed",
+    seed_too_large: "Größer als 64 MB",
+    seed_gone: "Der hochgeladene Seed liegt nicht mehr vor: wähle seine Datei erneut",
+    seed_in_use: "Zu diesem Seed gibt es schon eine Session",
+    apworld_too_large: "Größer als 64 MB",
+    tracker_pack_too_large: "Größer als 64 MB",
+    no_tracker_pack: "Kein Tracker-Pack dafür",
+    creating_already: "Du erstellst gerade schon eine Session: Warte, bis sie generiert ist, oder brich sie ab",
+    too_many_yamls: "Höchstens {max} YAML-Dateien für eine Session",
+    too_many_slots: "Höchstens {max} Slots in einer Session",
+    reopen_to_start: "Die Session ist beendet; öffne sie wieder, um den Spielserver zu starten",
+    empty_command: "Leerer Befehl",
+    yaml_file: "{file}: keine .yaml- oder .yml-Datei",
+    yaml_empty: "{file}: leer",
+    yaml_not_player: "{file}: keine Spieler-YAML",
+    yaml_no_name: "{file}: kein Name",
+    yaml_name_characters:
+      "{file}: Der Name eines Slots kann nicht . oder .. sein und keine Zeilenumbrüche oder Steuerzeichen enthalten",
+    yaml_no_game: "{file}: kein Spiel für {name}",
+    yaml_world_locks:
+      "{file}: {name} ist ein World-Locks- oder Lockageddon-Slot oder könnte einer werden " <>
+        "(sein Spiel oder einer seiner Trigger nennt eines von beiden); hake stattdessen \"startet gesperrt\" an",
+    yaml_duplicate: "{n} Slots heißen {name} ({files}); Namen müssen eindeutig sein",
+    no_apworld: "Keine APWorld für {game} in Archipelago {version}: Lade sie unter APWorlds hoch",
+    yaml_name_too_long:
+      "{file}: Der Name {name} ist länger als {max} Zeichen; Archipelago würde " <>
+        "ihn kürzen, und der Slot wäre unter seinem Namen nicht mehr zu finden. Kürze ihn",
+    yaml_name_placeholder:
+      "{file}: Der Name {name} enthält eine geschweifte Klammer, %%, %player% " <>
+        "oder %number%; Archipelago liest Klammern als Platzhalter (wie {player} oder {number}) und scheitert an " <>
+        "einer einzelnen, und es füllt die anderen aus, sodass der Slot unter seinem Namen nicht mehr zu finden " <>
+        "wäre. Schreib den Namen ohne sie voll aus",
+    yaml_locks_slot:
+      "{file}: Der Name {name} ist der des Locks-Slots: Eine Session mit Sperren hat " <>
+        "einen Lockageddon-Slot (der von World Locks hieß Locks), und Archipelago nimmt jeden Namen nur einmal " <>
+        "(egal in welcher Schreibweise). Benenne den Slot um"
   }
 
   # A session's parts by their codes (shared PeopleTexts' `role`), for ONLY_ROLES
@@ -263,6 +440,12 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
 
   defp worded(:de, :account_suspended, args),
     do: "Ein Administrator hat dein Konto gesperrt." <> reason(" Grund: ", args)
+
+  # Its text names two of Archipelago's placeholders, which are no values
+  defp worded(language, :yaml_name_placeholder, args) do
+    texts = if language == :de, do: @german, else: @english
+    fill(texts.yaml_name_placeholder, Map.merge(args, %{"player" => "{player}", "number" => "{number}"}))
+  end
 
   defp worded(language, problem, args) do
     texts = if language == :de, do: @german, else: @english
