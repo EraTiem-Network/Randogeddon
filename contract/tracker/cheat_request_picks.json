@@ -1,0 +1,23 @@
+{
+  "action": "location",
+  "slot": "Ada-HK",
+  "pick": "random",
+  "detail": "slot",
+  "picks": [
+    {
+      "value": "Crossroads",
+      "count": 1
+    },
+    {
+      "value": "Star 1",
+      "from": "Bob-SM64",
+      "count": 1
+    },
+    {
+      "value": "Star 2",
+      "count": 3,
+      "slot": "Bobby",
+      "number": 2
+    }
+  ]
+}

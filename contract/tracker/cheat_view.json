@@ -1,0 +1,43 @@
+{
+  "slots": [
+    "Ada-HK",
+    "Bob-SM64"
+  ],
+  "done": false,
+  "cheatHints": true,
+  "available": true,
+  "log": [
+    {
+      "ts": 1766221320000,
+      "admin": "Ada (Session-Manager)",
+      "action": "location",
+      "slot": "Ada-HK, Bob-SM64",
+      "value": "Ada-HK · Crossroads, Bob-SM64 · Star 1",
+      "count": 2,
+      "values": [
+        "Ada-HK · Crossroads",
+        "Bob-SM64 · Star 1"
+      ]
+    },
+    {
+      "ts": 1766221260000,
+      "admin": "Cleo",
+      "action": "release",
+      "slot": "Bob-SM64",
+      "count": 1,
+      "values": []
+    }
+  ],
+  "locked": [
+    {
+      "slot": "Bob-SM64",
+      "key": "Lockageddon Key 1",
+      "keyLocation": "Crossroads",
+      "keyWorld": "Ada-HK"
+    },
+    {
+      "slot": "Dig",
+      "key": "Lockageddon Key 2"
+    }
+  ]
+}

@@ -244,6 +244,100 @@ class TrackerContractTest {
     // The admin panel: what runs, what applies to everyone
     "versions.json" to Sample(Versions.serializer(), Versions("0.26.20", "0.26.20", listOf("0.6.8", "0.6.2"))),
     "app_settings.json" to Sample(AppSettings.serializer(), AppSettings(sessionsPerUser = 2)),
+    // The cheats: what there is to cheat for, what a slot can be given (or why the logic can't say what is available),
+    // a hint by the slot's number, several locations at once
+    "cheat_view.json" to Sample(CheatView.serializer(), cheatView()),
+    "cheat_names.json" to Sample(
+      CheatNames.serializer(),
+      CheatNames(
+        items = listOf("Geo", "Mothwing Cloak"), locations = listOf("Crossroads", "Greenpath"),
+        incoming = listOf(IncomingCheck("Star 1", "Bob-SM64", "Mothwing Cloak")), placementsKnown = true,
+        hintLocations = listOf("Greenpath"), hintItems = listOf("Geo", "Mothwing Cloak"),
+        slotHintItems = listOf("Geo"), itemCopies = mapOf("Geo" to 12, "Mothwing Cloak" to 1),
+        availableLocations = listOf("Crossroads"),
+      ),
+    ),
+    "cheat_names_unknown.json" to Sample(
+      CheatNames.serializer(),
+      CheatNames(
+        items = listOf("Geo"), locations = listOf("Crossroads"), hintLocations = listOf("Crossroads"),
+        hintItems = listOf("Geo"), availableUnknown = AvailableUnknown.LOGIC_STARTING,
+      ),
+    ),
+    "cheat_request.json" to Sample(
+      CheatRequest.serializer(),
+      CheatRequest(
+        CheatAction.HINT, "Bobby", "Power Star", pick = HintPick.NEXT, detail = HintDetail.LOCATION, number = 2,
+      ),
+    ),
+    "cheat_request_picks.json" to Sample(
+      CheatRequest.serializer(),
+      CheatRequest(
+        CheatAction.LOCATION, "Ada-HK",
+        picks = listOf(
+          CheatPick("Crossroads"), CheatPick("Star 1", from = "Bob-SM64"),
+          CheatPick("Star 2", count = 3, slot = "Bobby", number = 2),
+        ),
+      ),
+    ),
+    // The spoiler log: its playthrough, settings, a page of its placements, paths and lines, a search
+    "spoiler.json" to Sample(
+      Spoiler.serializer(),
+      Spoiler(
+        "12345678901234567890",
+        listOf(
+          Sphere(0, listOf("Lantern (Ada-HK)"), listOf(false)),
+          Sphere(1, listOf("King's Pass (Ada-HK): Power Star (Bob-SM64)"), listOf(true)),
+        ),
+        lines = 4321, unreduced = true, pathsFrom = 4000, slots = listOf("Ada-HK", "Bob-SM64"), placements = 728,
+      ),
+    ),
+    "spoiler_settings.json" to Sample(
+      SpoilerSettings.serializer(),
+      SpoilerSettings(
+        listOf(SpoilerOption("Filling Algorithm", "balanced")),
+        listOf(
+          SpoilerSlot(1, "Ada-HK", "Hollow Knight", listOf(SpoilerOption("Death Link", "No"))),
+          SpoilerSlot(2, "Bob-SM64"),
+        ),
+        listOf(SpoilerSection("Shop Prices", listOf("Sly_1 (Ada-HK): Geo (Ada-HK) costing 3 Geo"), more = true)),
+      ),
+    ),
+    "spoiler_placements.json" to Sample(
+      SpoilerPlacements.serializer(),
+      SpoilerPlacements(
+        728, 200,
+        listOf(
+          SpoilerPlacement("King's Pass", "Ada-HK", "Power Star", "Bob-SM64", checked = true),
+          SpoilerPlacement("Star 1", "Bob-SM64", "Mothwing Cloak", "Ada-HK"),
+        ),
+      ),
+    ),
+    "spoiler_paths.json" to Sample(
+      SpoilerPaths.serializer(),
+      SpoilerPaths(1, 0, listOf(SpoilerPath("Star 1", "Bob-SM64", listOf("Menu", "Bob-omb Battlefield")))),
+    ),
+    "spoiler_lines.json" to Sample(
+      SpoilerLines.serializer(),
+      SpoilerLines(300, 4321, listOf("Locations:", "", "King's Pass (Ada-HK): Power Star (Bob-SM64)")),
+    ),
+    "spoiler_findings.json" to Sample(SpoilerFindings.serializer(), SpoilerFindings(listOf(302, 1200), more = true)),
+  )
+
+  /** Two cheats, one for two locations and one without a value; two locked slots, one whose key's place isn't known. */
+  private fun cheatView() = CheatView(
+    slots = listOf("Ada-HK", "Bob-SM64"), cheatHints = true, available = true,
+    log = listOf(
+      CheatLogEntry(
+        1766221320000, "Ada (Session-Manager)", CheatAction.LOCATION, "Ada-HK, Bob-SM64",
+        "Ada-HK · Crossroads, Bob-SM64 · Star 1", 2, listOf("Ada-HK · Crossroads", "Bob-SM64 · Star 1"),
+      ),
+      CheatLogEntry(1766221260000, "Cleo", CheatAction.RELEASE, "Bob-SM64"),
+    ),
+    locked = listOf(
+      LockedSlot("Bob-SM64", "Lockageddon Key 1", "Crossroads", "Ada-HK"),
+      LockedSlot("Dig", "Lockageddon Key 2"),
+    ),
   )
 
   private fun yaml() = UploadedYaml("ada-hk.yaml", "name: Ada-HK\ngame: Hollow Knight\n")
