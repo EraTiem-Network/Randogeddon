@@ -610,14 +610,42 @@ defmodule Randogeddon.Tracker.State.Views do
 
   defmodule CheatNames do
     @moduledoc """
-    For the cheats (`CheatNames`, the part the state gives): every item of the slot's game and its locations not
-    checked yet, sorted. The rest of shared's model (the placements, the hints, what is available) comes with the
-    cheats' step.
+    For the cheats (shared's `CheatNames`): every item of the slot's game and its locations not checked yet, sorted
+    (the state's part: `Randogeddon.Tracker.State.Queries.cheat_names/2`); the rest is the cheats'
+    (`Randogeddon.Tracker.Cheats.Offers`): `incoming`, the open locations of other worlds that hold an item for the
+    slot (`placements_known`: whether the spoiler log places anything), what a hint can name still, how many copies
+    of each item the seed places for the slot, and its locations available now, or why the logic can't say.
     """
 
-    defstruct items: [], locations: []
+    defstruct items: [],
+              locations: [],
+              incoming: [],
+              placements_known: false,
+              hint_locations: [],
+              hint_items: [],
+              slot_hint_items: [],
+              item_copies: %{},
+              available_locations: nil,
+              available_unknown: nil
 
-    @type t :: %__MODULE__{items: [String.t()], locations: [String.t()]}
+    @typedoc "A location of `world`, not checked yet, that holds `item` for the slot (`IncomingCheck`)."
+    @type incoming :: %{location: String.t(), world: String.t(), item: String.t()}
+
+    @typedoc "Why the logic can't say which locations are available now (`AvailableUnknown`)."
+    @type unknown :: :not_running | :no_logic | :logic_starting | :logic_stopped | :logic_failed | :not_yet
+
+    @type t :: %__MODULE__{
+            items: [String.t()],
+            locations: [String.t()],
+            incoming: [incoming()],
+            placements_known: boolean(),
+            hint_locations: [String.t()],
+            hint_items: [String.t()],
+            slot_hint_items: [String.t()],
+            item_copies: %{optional(String.t()) => pos_integer()},
+            available_locations: [String.t()] | nil,
+            available_unknown: unknown() | nil
+          }
   end
 
   defmodule AvailableNow do

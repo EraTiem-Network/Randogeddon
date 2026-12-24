@@ -6,10 +6,10 @@ defmodule Randogeddon.Tracker.Router do
   Administrators whose login may act as one), with the panel's sessions, settings, apworlds and tracker packs; the
   sessions' list and a new session (its creator); a session's management and its people (its Session-Managers), its
   watchers and share link (its players, support and Session-Managers); a session's live state for its members
-  (`LoginGuards`' `:session_member`) and by its share link (behind the watch rate limit); Randogeddon Bridge's
-  downloads and its routes with a key; and the web app at `/` (with `/next`, its address before 0.25.10, leading
-  there): every path no other route answers. The rest of the sessions' routes (the cheats, the support, the packs)
-  come with the later steps, before the web app.
+  (`LoginGuards`' `:session_member`), with its spoiler log, and by its share link (behind the watch rate limit); its
+  support's help (its support); Randogeddon Bridge's downloads and its routes with a key; and the web app at `/` (with
+  `/next`, its address before 0.25.10, leading there): every path no other route answers. The rest of the sessions'
+  routes (the packs, the slots' files and passwords) come with the later steps, before the web app.
   """
 
   use Phoenix.Router, helpers: false
@@ -19,6 +19,7 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.AdminRoutes
   alias Randogeddon.Tracker.Web.AdminUserRoutes
   alias Randogeddon.Tracker.Web.BridgeRoutes
+  alias Randogeddon.Tracker.Web.CheatRoutes
   alias Randogeddon.Tracker.Web.LiveRoutes
   alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.LoginRoutes
@@ -28,6 +29,7 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.PasswordResetRoutes
   alias Randogeddon.Tracker.Web.RateLimit
   alias Randogeddon.Tracker.Web.SessionRoleRoutes
+  alias Randogeddon.Tracker.Web.SpoilerRoutes
   alias Randogeddon.Tracker.Web.WatchRoutes
   alias Randogeddon.Tracker.WebApp
 
@@ -63,6 +65,11 @@ defmodule Randogeddon.Tracker.Router do
 
   pipeline :session_players do
     plug LoginGuards, {:session_role, ["player", "support", "manager"]}
+  end
+
+  # A session's help: its support (and Administrators)
+  pipeline :session_support do
+    plug LoginGuards, {:session_role, ["support"]}
   end
 
   # A session's live state: its players and those who see it (and Administrators)
@@ -220,10 +227,26 @@ defmodule Randogeddon.Tracker.Router do
     post "/minecraft/:slot/stop", ManageRoutes, :stop_minecraft
     post "/minecraft/:slot/direct", ManageRoutes, :direct_minecraft
 
+    # Cheats: logged with the admin's name, shown in the live feed
+    get "/cheat", CheatRoutes, :cheats
+    get "/cheat/names", CheatRoutes, :cheat_names
+    post "/cheat", CheatRoutes, :cheat
+
     get "/server", ManageRoutes, :server
     post "/server/:action", ManageRoutes, :control
     post "/command", ManageRoutes, :command
     get "/stream", ManageRoutes, :stream
+  end
+
+  # A session's help: the cheats but for release and collect, and how its spoiler log is completed
+  scope "/api/sessions/:id/support" do
+    pipe_through [:login, :session_support]
+
+    get "/", CheatRoutes, :help
+    get "/names", CheatRoutes, :help_names
+    post "/", CheatRoutes, :help_with
+    get "/spoiler-run", CheatRoutes, :spoiler_run
+    get "/spoiler-run/log", CheatRoutes, :spoiler_run_log
   end
 
   # A session's people, for its Session-Managers
@@ -251,7 +274,8 @@ defmodule Randogeddon.Tracker.Router do
     delete "/share", WatchRoutes, :end_share
   end
 
-  # A session's live state, for its members: its summary (once and as a stream), a slot's details, its archive
+  # A session's live state, for its members: its summary (once and as a stream), a slot's details, its archive;
+  # its spoiler log (before the finish only for who runs it)
   scope "/api/sessions/:id" do
     pipe_through [:login, :session_member]
 
@@ -259,6 +283,13 @@ defmodule Randogeddon.Tracker.Router do
     get "/player/:slot", LiveRoutes, :player
     get "/stream", LiveRoutes, :stream
     get "/archive", LiveRoutes, :archive
+
+    get "/spoiler", SpoilerRoutes, :playthrough
+    get "/spoiler/settings", SpoilerRoutes, :settings
+    get "/spoiler/placements", SpoilerRoutes, :placements
+    get "/spoiler/paths", SpoilerRoutes, :paths
+    get "/spoiler/log", SpoilerRoutes, :log
+    get "/spoiler/search", SpoilerRoutes, :search
   end
 
   # A session by its share link, without a login: rate-limited

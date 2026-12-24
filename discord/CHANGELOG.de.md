@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.21
+**Hinter den Kulissen**
+- Der neue Tracker hat jetzt das Spoiler-Log, die Cheats und die Hilfe vom Support. Als Nächstes läuft er durch eine komplette Test-Session. Er ist noch nicht im Einsatz, für euch ändert sich also nichts.
+
 ## 0.26.20
 **Hinter den Kulissen**
 - Der neue Tracker kann jetzt Sessions erstellen, verwalten, beenden und löschen und hat die Einstellungen der Administration. Als Nächstes kommen Cheats, Support und das Spoiler-Log. Er ist noch nicht im Einsatz, für euch ändert sich also nichts.

@@ -19,7 +19,7 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
 
   Not here yet: the long lists by ranges (RangeRoutes.kt: the feed's events, a slot's checks and items), which logic
   counts a slot's available checks (AvailableByRoutes.kt), the packs' maps, the connection and the slots' passwords,
-  the seed's files, the spoiler log (each a later step).
+  the seed's files (each a later step). Its spoiler log: `Randogeddon.Tracker.Web.SpoilerRoutes`.
   """
 
   @behaviour Plug

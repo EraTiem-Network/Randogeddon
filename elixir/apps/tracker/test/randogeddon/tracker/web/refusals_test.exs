@@ -58,7 +58,15 @@ defmodule Randogeddon.Tracker.Web.RefusalsTest do
     assert ProblemTexts.text("de", Refusal.of(:only_roles, roles: "watcher")) == "Das können nur Zuschauer der Session"
     # A value that is missing is empty; a problem of a later step is its code
     assert ProblemTexts.text("en", Refusal.of(:name_taken)) == "The name  is taken"
-    assert ProblemTexts.text("en", Refusal.of(:no_cheat_hints)) == "NO_CHEAT_HINTS"
+    assert ProblemTexts.text("en", Refusal.of(:logic_no_answer)) == "LOGIC_NO_ANSWER"
+
+    # The cheat a refusal names, in words
+    assert ProblemTexts.text("en", Refusal.of(:support_cant, action: "RELEASE")) ==
+             "Support can give items, check locations and give hints, but not: Release"
+
+    assert ProblemTexts.text("de", Refusal.of(:cheat_picks_action, action: "KEY_HINT")) ==
+             "Mehrere auf einmal nur für Items und Orte, nicht: Hinweis auf seinen Schlüssel"
+
     assert ProblemTexts.text("de", Refusal.of(:no_session, id: "brave-otter")) == "Keine Session brave-otter"
     # A value is taken as it is, and the placeholders the text itself names stay
     placeholder = Refusal.of(:yaml_name_placeholder, file: "a.yaml", name: "P{file}")

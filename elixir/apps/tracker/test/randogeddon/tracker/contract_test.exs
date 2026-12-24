@@ -3,8 +3,9 @@ defmodule Randogeddon.Tracker.ContractTest do
   # root) is a sample of one model as `ApiJson` encodes it. Here a request's sample is read as its route reads it
   # (`Randogeddon.Tracker.Web.Requests`, the session admin's by `Randogeddon.Tracker.Sessions.SessionRequests`), an
   # answer's written from its value as its route writes it (`Randogeddon.Tracker.Web.ViewJson`, `AdminJson`,
-  # `Refusals`; the session state's views by `Randogeddon.Tracker.State.ViewJson`) and compared with the file;
-  # shared's TrackerContractTest.kt encodes its sample objects, compares them with the same files and reads them back.
+  # `CheatJson`, `SpoilerJson`, `Refusals`; the session state's views by `Randogeddon.Tracker.State.ViewJson`) and
+  # compared with the file; shared's TrackerContractTest.kt encodes its sample objects, compares them with the same
+  # files and reads them back.
   # A later step adds its models' samples to both
   use ExUnit.Case, async: true
 
@@ -21,6 +22,8 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Accounts.Views.BridgeKeyView
   alias Randogeddon.Tracker.Accounts.Views.InvitationInfo
   alias Randogeddon.Tracker.Accounts.Views.TotpSetup
+  alias Randogeddon.Tracker.Cheats.CheatPick
+  alias Randogeddon.Tracker.Cheats.CheatRequest
   alias Randogeddon.Tracker.Sessions.SessionOptions
   alias Randogeddon.Tracker.Sessions.SessionRequests
   alias Randogeddon.Tracker.Sessions.SummaryJson
@@ -29,7 +32,13 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Sessions.Views.ShareLinkView
   alias Randogeddon.Tracker.Sessions.Views.UserRef
   alias Randogeddon.Tracker.Sessions.WorldPlan
+  alias Randogeddon.Tracker.Spoiler.Paths.PathEntry
+  alias Randogeddon.Tracker.Spoiler.Placements.Placement
+  alias Randogeddon.Tracker.Spoiler.Playthrough
+  alias Randogeddon.Tracker.Spoiler.Playthrough.Sphere
+  alias Randogeddon.Tracker.Spoiler.Settings
   alias Randogeddon.Tracker.State.ViewJson, as: StateJson
+  alias Randogeddon.Tracker.State.Views.CheatNames
   alias Randogeddon.Tracker.State.Views.ConnectionSession
   alias Randogeddon.Tracker.State.Views.FeedEvent
   alias Randogeddon.Tracker.State.Views.HintSettings
@@ -48,9 +57,11 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Web.AdminJson
   alias Randogeddon.Tracker.Web.AdminRoutes
   alias Randogeddon.Tracker.Web.BridgeRoutes
+  alias Randogeddon.Tracker.Web.CheatJson
   alias Randogeddon.Tracker.Web.MeRoute
   alias Randogeddon.Tracker.Web.Refusals
   alias Randogeddon.Tracker.Web.Requests
+  alias Randogeddon.Tracker.Web.SpoilerJson
   alias Randogeddon.Tracker.Web.ViewJson
 
   @contract Path.expand("../../../../../../contract/tracker", __DIR__)
@@ -134,7 +145,9 @@ defmodule Randogeddon.Tracker.ContractTest do
       "keep_request.json" => {&SessionRequests.switch(&1, "keep"), true},
       "keep_running_request.json" => {&SessionRequests.switch(&1, "keepRunning"), true},
       "minecraft_direct_request.json" => {&SessionRequests.switch(&1, "direct"), false},
-      "app_settings.json" => {&AdminRoutes.settings/1, @settings}
+      "app_settings.json" => {&AdminRoutes.settings/1, @settings},
+      "cheat_request.json" => {&CheatRequest.from_object/1, hint_asked()},
+      "cheat_request_picks.json" => {&CheatRequest.from_object/1, cheat_for_several()}
     }
   end
 
@@ -214,8 +227,132 @@ defmodule Randogeddon.Tracker.ContractTest do
       "app_settings.json" => AdminJson.settings(@settings),
       "logic_view.json" => AdminJson.logic(failed_logic()),
       "spoiler_run_view.json" => AdminJson.spoiler_run(%SpoilerProgress{level: 2, running: 3, cpu: 97}),
-      "spoiler_run_view_complete.json" => AdminJson.spoiler_run(nil)
+      "spoiler_run_view_complete.json" => AdminJson.spoiler_run(nil),
+      "cheat_view.json" => CheatJson.view(cheat_view()),
+      "cheat_names.json" => CheatJson.names(cheat_names()),
+      "cheat_names_unknown.json" => CheatJson.names(unknown_names()),
+      "spoiler.json" => spoiler(),
+      "spoiler_settings.json" => SpoilerJson.settings(spoiler_settings()),
+      "spoiler_placements.json" => spoiler_placements(),
+      "spoiler_paths.json" => spoiler_paths(),
+      "spoiler_lines.json" => spoiler_lines(),
+      "spoiler_findings.json" => SpoilerJson.findings(%{lines: [302, 1200], more: true})
     }
+  end
+
+  # Two cheats, one for two locations and one without a value; two locked slots, one whose key's place isn't known
+  defp cheat_view do
+    places = ["Ada-HK · Crossroads", "Bob-SM64 · Star 1"]
+
+    %{
+      slots: ["Ada-HK", "Bob-SM64"],
+      done: false,
+      cheat_hints: true,
+      available: true,
+      log: [
+        %{
+          ts: 1_766_221_320_000,
+          admin: "Ada (Session-Manager)",
+          action: "location",
+          slot: "Ada-HK, Bob-SM64",
+          value: Enum.join(places, ", "),
+          count: 2,
+          values: places
+        },
+        %{
+          ts: 1_766_221_260_000,
+          admin: "Cleo",
+          action: "release",
+          slot: "Bob-SM64",
+          value: nil,
+          count: 1,
+          values: []
+        }
+      ],
+      locked: [
+        %{slot: "Bob-SM64", key: "Lockageddon Key 1", key_location: "Crossroads", key_world: "Ada-HK"},
+        %{slot: "Dig", key: "Lockageddon Key 2", key_location: nil, key_world: nil}
+      ]
+    }
+  end
+
+  defp cheat_names do
+    %CheatNames{
+      items: ["Geo", "Mothwing Cloak"],
+      locations: ["Crossroads", "Greenpath"],
+      incoming: [%{location: "Star 1", world: "Bob-SM64", item: "Mothwing Cloak"}],
+      placements_known: true,
+      hint_locations: ["Greenpath"],
+      hint_items: ["Geo", "Mothwing Cloak"],
+      slot_hint_items: ["Geo"],
+      item_copies: %{"Geo" => 12, "Mothwing Cloak" => 1},
+      available_locations: ["Crossroads"]
+    }
+  end
+
+  # A hint for a slot named by its number (Bobby is its alias), with its location, the copy needed next
+  defp hint_asked do
+    asked = %CheatRequest{action: :hint, slot: "Bobby", value: "Power Star", number: 2}
+    %{asked | pick: :next, detail: :location}
+  end
+
+  # Several locations at once: one of the request's slot, one checked to it, one of a slot named by its number
+  defp cheat_for_several do
+    picks = [
+      %CheatPick{value: "Crossroads"},
+      %CheatPick{value: "Star 1", from: "Bob-SM64"},
+      %CheatPick{value: "Star 2", count: 3, slot: "Bobby", number: 2}
+    ]
+
+    %CheatRequest{action: :location, slot: "Ada-HK", picks: picks}
+  end
+
+  defp spoiler do
+    spheres = [
+      %Sphere{number: 0, entries: ["Lantern (Ada-HK)"], checked: [false]},
+      %Sphere{number: 1, entries: ["King's Pass (Ada-HK): Power Star (Bob-SM64)"], checked: [true]}
+    ]
+
+    seed = "12345678901234567890"
+    playthrough = %Playthrough{seed: seed, spheres: spheres, lines: 4321, unreduced: true, paths_from: 4000}
+    SpoilerJson.playthrough(playthrough, ["Ada-HK", "Bob-SM64"], 728)
+  end
+
+  defp spoiler_settings do
+    lines = ["Sly_1 (Ada-HK): Geo (Ada-HK) costing 3 Geo"]
+
+    %Settings{
+      general: [{"Filling Algorithm", "balanced"}],
+      slots: [
+        %{number: 1, name: "Ada-HK", game: "Hollow Knight", options: [{"Death Link", "No"}]},
+        %{number: 2, name: "Bob-SM64", game: nil, options: []}
+      ],
+      sections: [%{title: "Shop Prices", lines: lines, more: true}]
+    }
+  end
+
+  defp spoiler_placements do
+    star = %Placement{location: "King's Pass", finder: "Ada-HK", item: "Power Star", receiver: "Bob-SM64"}
+    cloak = %Placement{location: "Star 1", finder: "Bob-SM64", item: "Mothwing Cloak", receiver: "Ada-HK"}
+    SpoilerJson.placements({728, 200, [star, cloak]}, &(&1 == star))
+  end
+
+  defp spoiler_paths do
+    path = %PathEntry{location: "Star 1", slot: "Bob-SM64", regions: ["Menu", "Bob-omb Battlefield"]}
+    SpoilerJson.paths({1, 0, [path]})
+  end
+
+  defp spoiler_lines do
+    lines = ["Locations:", "", "King's Pass (Ada-HK): Power Star (Bob-SM64)"]
+    SpoilerJson.lines(%{from: 300, total: 4321, lines: lines})
+  end
+
+  # Before the logic has counted anything, without the spoiler log's placements
+  defp unknown_names do
+    places = ["Crossroads"]
+    unknown = :logic_starting
+    items = ["Geo"]
+    %CheatNames{locations: places, hint_locations: places, items: items, hint_items: items, available_unknown: unknown}
   end
 
   defp failed_logic,
@@ -673,5 +810,24 @@ defmodule Randogeddon.Tracker.ContractTest do
     # The settings' defaults where one is missing
     defaults = %{sessions_per_user: 1, game_servers: 8, idle_minutes: 30, watch_streams: 20}
     assert AdminRoutes.settings(%{}) == {:ok, defaults}
+  end
+
+  test "a cheat asked for: its defaults, its enums by their serial names only" do
+    geo = %{"action" => "item", "slot" => "Ada-HK", "value" => "Geo"}
+    assert {:ok, %CheatRequest{pick: :random, detail: :slot, number: nil, picks: []}} = CheatRequest.from_object(geo)
+    assert {:ok, %{value: nil}} = CheatRequest.from_object(%{geo | "value" => nil})
+    assert {:error, _no_slot} = CheatRequest.from_object(%{"action" => "item"})
+
+    for wrong <- [
+          %{"action" => "ITEM"},
+          %{"value" => 5},
+          %{"pick" => "first"},
+          %{"detail" => "LOCATION"},
+          %{"number" => "2"},
+          %{"picks" => [%{"count" => 2}]},
+          %{"picks" => [%{"value" => "Geo", "count" => "2"}]}
+        ] do
+      assert {:error, _why} = CheatRequest.from_object(Map.merge(geo, wrong)), inspect(wrong)
+    end
   end
 end

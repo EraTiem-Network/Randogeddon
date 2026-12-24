@@ -2,8 +2,8 @@ defmodule Randogeddon.Tracker.Test.SessionHarness do
   @moduledoc """
   What the session admin's tests run on: a database of their own (`start_database/1`, in `setup_all`; nothing without
   TEST_DATABASE_URL, whose tests are left out then), and in each test the live sessions with a fake gateway
-  (`Randogeddon.Tracker.Test.FakeGateway`), the lifecycle and the creations under their own names, no rounds of their
-  own running (`start_sessions/1`). The tests aren't async: the names are the application's.
+  (`Randogeddon.Tracker.Test.FakeGateway`), the lifecycle, the creations and the spoiler logs under their own names, no
+  rounds of their own running (`start_sessions/1`). The tests aren't async: the names are the application's.
   """
 
   import ExUnit.Callbacks, only: [on_exit: 1, start_supervised!: 1]
@@ -27,6 +27,8 @@ defmodule Randogeddon.Tracker.Test.SessionHarness do
   alias Randogeddon.Tracker.Sessions.SessionAdmin
   alias Randogeddon.Tracker.Sessions.SessionLifecycle
   alias Randogeddon.Tracker.Sessions.SessionProblemError
+  alias Randogeddon.Tracker.Spoiler.Logs
+  alias Randogeddon.Tracker.Spoiler.Searches
   alias Randogeddon.Tracker.Test.FakeGateway
   alias Randogeddon.Tracker.Web.Streams
 
@@ -89,7 +91,9 @@ defmodule Randogeddon.Tracker.Test.SessionHarness do
         {Archives, state_dir: config.state_dir},
         {LiveSessions, of_sessions ++ [refresh_ms: 0, logic_ms: 0, pack_ms: 0, keep_ms: 0]},
         {SessionLifecycle, of_sessions ++ [every_ms: 0]},
-        {Creations, of_sessions ++ [tell_again_ms: 10]}
+        {Creations, of_sessions ++ [tell_again_ms: 10]},
+        Logs,
+        {Searches, spacing_ms: 0}
       ],
       &start_supervised!/1
     )
