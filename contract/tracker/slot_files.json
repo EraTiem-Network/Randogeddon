@@ -1,0 +1,16 @@
+{
+  "files": [
+    {
+      "name": "AP_7213_P2_Bob-SM64.apsm64ex",
+      "slot": 2,
+      "size": 48213,
+      "slotName": "Bob-SM64",
+      "game": "Super Mario 64"
+    },
+    {
+      "name": "AP_7213_P9_Ghost.apbp",
+      "slot": 9,
+      "size": 0
+    }
+  ]
+}

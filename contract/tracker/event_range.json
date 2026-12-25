@@ -1,0 +1,36 @@
+{
+  "total": 450,
+  "from": 200,
+  "events": [
+    {
+      "id": 8,
+      "ts": 1766221320000,
+      "type": "cheat",
+      "flags": 0,
+      "found": false,
+      "cheat": true,
+      "message": "Ada gave Bob-SM64 a Power Star",
+      "cheatAction": "item",
+      "cheatBy": "Ada",
+      "cheatRole": "manager",
+      "cheatSlot": "Bob-SM64",
+      "cheatValue": "Power Star"
+    },
+    {
+      "id": 7,
+      "ts": 1766221260000,
+      "type": "item",
+      "sender": 1,
+      "receiver": 2,
+      "item": 100,
+      "location": 1000,
+      "flags": 1,
+      "found": false,
+      "cheat": false,
+      "senderName": "Ada-HK",
+      "receiverName": "Bob-SM64",
+      "itemName": "Power Star",
+      "locationName": "King's Pass"
+    }
+  ]
+}

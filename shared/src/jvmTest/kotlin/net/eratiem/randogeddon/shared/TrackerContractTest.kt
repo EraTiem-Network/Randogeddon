@@ -322,6 +322,40 @@ class TrackerContractTest {
       SpoilerLines(300, 4321, listOf("Locations:", "", "King's Pass (Ada-HK): Power Star (Bob-SM64)")),
     ),
     "spoiler_findings.json" to Sample(SpoilerFindings.serializer(), SpoilerFindings(listOf(302, 1200), more = true)),
+    // The long lists by ranges: the feed's events (newest first), a slot's checks, what it sent and received
+    "event_range.json" to Sample(EventRange.serializer(), EventRange(450, 200, summary().events.reversed())),
+    "check_range.json" to Sample(CheckRange.serializer(), CheckRange(297, 290, listOf("Crossroads", "Greenpath"))),
+    "sent_item_range.json" to Sample(
+      SentItemRange.serializer(),
+      SentItemRange(1, 0, playerDetail().sentItems),
+    ),
+    "received_item_range.json" to Sample(
+      ReceivedItemRange.serializer(),
+      ReceivedItemRange(2, 0, playerDetail().items.reversed()),
+    ),
+    // Which logic counts a slot's available checks: PUT .../player/{slot}/available-by
+    "available_by_choice.json" to Sample(AvailableByChoice.serializer(), AvailableByChoice(AvailableBy.OURS)),
+    // Where someone connects, with their slots (one still locked, a Minecraft server run here), and the slots' files
+    "connection.json" to Sample(
+      Connection.serializer(),
+      Connection(
+        "brave-otter.tracker.example:443",
+        listOf(
+          MySlot("Ada-HK", "Hollow Knight", "slot-password-of-ada"),
+          MySlot("Bob-SM64", "Super Mario 64", "", locked = true),
+          MySlot("Dig", "Minecraft Dig", "", hosted = true, tunnel = "tunnel-key-of-dig"),
+        ),
+      ),
+    ),
+    "slot_files.json" to Sample(
+      SlotFiles.serializer(),
+      SlotFiles(
+        listOf(
+          SlotFile("AP_7213_P2_Bob-SM64.apsm64ex", 2, 48213, "Bob-SM64", "Super Mario 64"),
+          SlotFile("AP_7213_P9_Ghost.apbp", 9),
+        ),
+      ),
+    ),
   )
 
   /** Two cheats, one for two locations and one without a value; two locked slots, one whose key's place isn't known. */
