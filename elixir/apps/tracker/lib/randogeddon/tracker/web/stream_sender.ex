@@ -44,8 +44,12 @@ defmodule Randogeddon.Tracker.Web.StreamSender do
   @doc "Sends the event `name` with `data` (each of its lines a `data:` line, as Ktor writes them)."
   @spec event(step(), String.t(), String.t()) :: step()
   def event(step, name, data) do
-    lines = data |> String.split(["\r\n", "\n", "\r"]) |> Enum.map_join(&"data: #{&1}\n")
-    write(step, "#{lines}event: #{name}\n\n")
+    lines = for line <- :binary.split(data, ["\r\n", "\n", "\r"], [:global]), do: ["data: ", line, "\n"]
+    step = write(step, [lines, "event: ", name, "\n\n"])
+    # Until the next event it only waits, for minutes perhaps: what sending this one left behind (several MB, a
+    # stream) goes now, not at a collection that never comes
+    true = :erlang.garbage_collect()
+    step
   end
 
   @doc "The stream goes on: its login looked at when that is due, a keepalive when nothing was sent for a while."

@@ -110,7 +110,8 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts) do
     {name, opts} = Keyword.pop(opts, :name)
-    GenServer.start_link(__MODULE__, opts, if(name, do: [name: name], else: []))
+    # While nothing happens in the session it gives back the memory its last packets took
+    GenServer.start_link(__MODULE__, opts, [hibernate_after: 5_000] ++ if(name, do: [name: name], else: []))
   end
 
   @doc "What `fun` makes of the state."

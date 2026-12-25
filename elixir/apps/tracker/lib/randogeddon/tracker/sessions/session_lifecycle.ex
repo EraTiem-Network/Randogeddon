@@ -49,7 +49,11 @@ defmodule Randogeddon.Tracker.Sessions.SessionLifecycle do
 
   @doc "Starts it (see the options above)."
   @spec start_link(keyword()) :: GenServer.on_start()
-  def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: Keyword.get(opts, :name, __MODULE__))
+  def start_link(opts) do
+    # Between its rounds it gives back the memory a round took
+    options = [name: Keyword.get(opts, :name, __MODULE__), hibernate_after: 1_000]
+    GenServer.start_link(__MODULE__, opts, options)
+  end
 
   @doc "Finishes session `id` now (`admin` did); 409 if it is finished already."
   @spec finish_now(GenServer.server(), String.t(), String.t()) :: :ok

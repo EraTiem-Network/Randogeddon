@@ -63,7 +63,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   @spec start_link(keyword()) :: GenServer.on_start()
   def start_link(opts) do
     name = Keyword.get(opts, :name, __MODULE__)
-    GenServer.start_link(__MODULE__, Keyword.put(opts, :name, name), name: name)
+    # Between its rounds it gives back the memory a round took
+    GenServer.start_link(__MODULE__, Keyword.put(opts, :name, name), name: name, hibernate_after: 1_000)
   end
 
   @doc "Session `id`; `nil`: none."
