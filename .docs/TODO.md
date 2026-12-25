@@ -169,6 +169,12 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       **0.26.21** (the user, 2026-12-24: "start 0.26.21"): `Spoilers.kt` with the spoiler routes of `PastRoutes.kt`,
       `Cheats.kt` and `Support.kt` with their routes. After it, first the full demo with the Elixir tracker, so what
       only stand-ins have answered so far is seen before the switch
+      **0.26.22** (the user, 2026-12-25: "back go on now"): that full demo with the Elixir tracker, in a test image
+      built from the released one, and the fixes it brings
+      In it too, as the demo showed the dashboard incomplete without them: the long lists by ranges
+      (`RangeRoutes.kt`), which logic counts a slot's available checks (`AvailableByRoutes.kt`), the connection with
+      its slots' passwords, a slot's files (`SlotDownloads.kt`). Left after it: Blocked, the packs' maps and logic
+      views, the games' icons, the bridge's other routes; then the CLI and the gateway's database role; the switch
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on

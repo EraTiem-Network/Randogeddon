@@ -7,10 +7,12 @@ defmodule Randogeddon.Tracker.Test.PlayedSession do
   Chest.
   """
 
+  alias Randogeddon.Core.Models.AvailableAnswer
   alias Randogeddon.Core.Stores.CheatLog
   alias Randogeddon.Core.Stores.CheatLog.CheatEntry
   alias Randogeddon.Tracker.Live.Trackers
   alias Randogeddon.Tracker.Live.TrackerService
+  alias Randogeddon.Tracker.State.Logic
   alias Randogeddon.Tracker.State.SessionState
   alias Randogeddon.Tracker.State.Views.FeedEvent
   alias Randogeddon.Tracker.StateFixtures
@@ -31,7 +33,7 @@ defmodule Randogeddon.Tracker.Test.PlayedSession do
 
   @doc "Session `id`'s tracker knows its slots, their locations and items, and its lock."
   @spec play(String.t()) :: :ok
-  def play(id), do: id |> tracker() |> TrackerService.update(&played/1)
+  def play(id), do: change(id, &played/1)
 
   defp played(s) do
     s
@@ -70,6 +72,25 @@ defmodule Randogeddon.Tracker.Test.PlayedSession do
   @doc "What the session's tracker says of its state."
   @spec state(String.t(), (SessionState.t() -> result)) :: result when result: term()
   def state(id, fun), do: id |> tracker() |> TrackerService.read(fun)
+
+  @doc "Session `id`'s state changed by `fun`."
+  @spec change(String.t(), (SessionState.t() -> SessionState.t())) :: :ok
+  def change(id, fun), do: id |> tracker() |> TrackerService.update(fun)
+
+  @doc """
+  Both logics count Piet-HK's available checks: the session's reaches Lake and Chest, the pack's (its count) Lake
+  alone; whoever may chooses between them.
+  """
+  @spec counted_twice(String.t()) :: :ok
+  def counted_twice(id) do
+    answer = %AvailableAnswer{available: %{1 => 2}, locations: %{1 => [11, 12]}}
+    judged = {:live, %{judged: ["Lake", "Chest"], reachable: ["Lake"]}}
+
+    change(id, fn s ->
+      asked = Enum.filter(Logic.logic_slots(s), &(&1.slot == 1))
+      s |> Logic.on_available(asked, answer) |> Logic.on_pack_count(1, judged)
+    end)
+  end
 
   defp tracker(id) do
     case Trackers.whereis(id) do

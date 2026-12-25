@@ -1,0 +1,29 @@
+{
+  "server": "brave-otter.tracker.example:443",
+  "slots": [
+    {
+      "name": "Ada-HK",
+      "game": "Hollow Knight",
+      "password": "slot-password-of-ada",
+      "hosted": false,
+      "locked": false,
+      "tunnel": ""
+    },
+    {
+      "name": "Bob-SM64",
+      "game": "Super Mario 64",
+      "password": "",
+      "hosted": false,
+      "locked": true,
+      "tunnel": ""
+    },
+    {
+      "name": "Dig",
+      "game": "Minecraft Dig",
+      "password": "",
+      "hosted": true,
+      "locked": false,
+      "tunnel": "tunnel-key-of-dig"
+    }
+  ]
+}

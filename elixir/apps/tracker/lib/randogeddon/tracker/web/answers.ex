@@ -11,6 +11,12 @@ defmodule Randogeddon.Tracker.Web.Answers do
 
   alias Randogeddon.Core.ApiJson
 
+  # What a header's value can't have outside quotes, and how it is written inside them (as Ktor's
+  # HeaderValueWithParameters)
+  @separators ["(", ")", "<", ">", "@", ",", ";", ":", "\\", "\"", "/", "[", "]", "?", "=", "{", "}"] ++
+                [" ", "\t", "\n", "\r"]
+  @escapes %{"\\" => "\\\\", "\"" => "\\\"", "\n" => "\\n", "\r" => "\\r", "\t" => "\\t"}
+
   @typedoc "How a request's body is read into its model."
   @type decoder :: (map() -> {:ok, term()} | {:error, String.t()})
 
@@ -47,9 +53,20 @@ defmodule Randogeddon.Tracker.Web.Answers do
   @spec text(Plug.Conn.t(), String.t()) :: Plug.Conn.t()
   def text(conn, text), do: conn |> put_resp_content_type("text/plain", "UTF-8") |> send_resp(200, text)
 
-  @doc "The answer is a download, saved as `name` (Routings.kt's `attachment`)."
+  @doc """
+  The answer is a download, saved as `name` (Routings.kt's `attachment`): the name as Ktor writes a header's value, in
+  quotes where one of its characters would end it (a space, a bracket, a quote, a line break), those escaped.
+  """
   @spec attachment(Plug.Conn.t(), String.t()) :: Plug.Conn.t()
-  def attachment(conn, name), do: put_resp_header(conn, "content-disposition", "attachment; filename=#{name}")
+  def attachment(conn, name) do
+    put_resp_header(conn, "content-disposition", "attachment; filename=" <> header_value(name))
+  end
+
+  defp header_value(name) do
+    if name == "" or String.contains?(name, @separators),
+      do: "\"" <> String.replace(name, Map.keys(@escapes), &Map.fetch!(@escapes, &1)) <> "\"",
+      else: name
+  end
 
   @doc "`400 Bad Request` without a body: the request's body isn't what its route takes."
   @spec bad_request(Plug.Conn.t()) :: Plug.Conn.t()

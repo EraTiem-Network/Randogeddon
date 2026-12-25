@@ -41,7 +41,10 @@ defmodule Randogeddon.Tracker.Live.Connection do
 
   @doc "Starts a connection for `opts`; it connects after its start."
   @spec start_link([option()]) :: GenServer.on_start()
-  def start_link(opts), do: GenServer.start_link(__MODULE__, opts)
+  def start_link(opts) do
+    # After its big packets (the data packages, the slots) little comes: it gives back the memory they took
+    GenServer.start_link(__MODULE__, opts, hibernate_after: 5_000)
+  end
 
   @doc "Sends `packets` in one frame."
   @spec send_packets(pid(), [packet()]) :: :ok

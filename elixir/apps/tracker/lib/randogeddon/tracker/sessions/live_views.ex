@@ -1,9 +1,10 @@
 defmodule Randogeddon.Tracker.Sessions.LiveViews do
   @moduledoc """
   What a live session shows (LiveSessions.kt's `LiveSession`: `build`, `summary`, `json`, `publicJson`, `version`;
-  RangeRoutes.kt's `detailOf`): its summary, built at most once per change and kept in the live sessions' summaries
-  table with its three JSON texts (with the logic's reasons, without them, a share link's), frozen at its finish
-  (its archive); a slot's details; whether a viewer may choose which logic counts a slot's available checks.
+  RangeRoutes.kt's `detailOf` and `feedEvents`): its summary, built at most once per change and kept in the live
+  sessions' summaries table with its three JSON texts (with the logic's reasons, without them, a share link's), frozen
+  at its finish (its archive); a slot's details; its feed's events; its locked slots; whether a viewer may choose which
+  logic counts a slot's available checks.
 
   A running session's summary is its tracker's state (`Randogeddon.Tracker.State.Output`) with the session's own
   fields (its ID, the logic, the game server's sleep, the spoiler log, the times, the release mode); while its tracker
@@ -215,6 +216,26 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
       nil -> nil
       detail -> ViewJson.player_detail(detail)
     end
+  end
+
+  @doc """
+  Every event its feed keeps as JSON, oldest first (RangeRoutes.kt's `feedEvents`): a finished session's from its
+  archive, a running one's from the dashboard kept while its tracker hasn't been connected since its start, else its
+  tracker's.
+  """
+  @spec events(atom(), LiveSession.t()) :: [SummaryJson.object()]
+  def events(sessions, %LiveSession{} = live) do
+    case archive(sessions, live) || shown_kept_archive(sessions, live) do
+      %{"summary" => summary} -> Map.get(summary, "events", [])
+      nil -> sessions |> read(live.id, &Output.feed_events/1) |> Enum.map(&ViewJson.feed_event/1)
+    end
+  end
+
+  @doc "Its slots still locked (their key isn't found yet), by name, as its summary has them."
+  @spec locked_slots(atom(), LiveSession.t()) :: [String.t()]
+  def locked_slots(sessions, %LiveSession{} = live) do
+    players = Map.get(shown(sessions, live).summary, "players", [])
+    for %{"lock" => %{"unlocked" => false}, "name" => name} <- players, do: name
   end
 
   @doc "The dashboard kept of it while its tracker hasn't been connected since its start; `nil`: the live state."

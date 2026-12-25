@@ -2,8 +2,8 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
   @moduledoc """
   The sessions' list, and a session's live state, for its members and for its share link:
 
-    * `/api/sessions` (PastRoutes.kt's, for everyone logged in): the sessions they have a part in (an Administrator:
-      every one).
+    * `/api/sessions` (PastRoutes.kt's, for everyone logged in) and `/bridge/sessions` (BridgeRoutes.kt's, with a key,
+      which never acts as an Administrator): the sessions they have a part in (an Administrator: every one).
     * `/api/sessions/{id}` (PastRoutes.kt's `sessionRoutes`, for its players and those who see it, and
       Administrators: `LoginGuards`' `:session_member`): its summary (`/state`, with why a slot's logic doesn't fit
       only for its Session-Managers, its support and Administrators), one slot's details (`/player/{slot}`: 400 for a
@@ -17,9 +17,11 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
       ends once the link is switched off or replaced; as many at once per address as the Administrators set). A link
       that is off (or replaced) answers 404 `SHARE_LINK_GONE`.
 
-  Not here yet: the long lists by ranges (RangeRoutes.kt: the feed's events, a slot's checks and items), which logic
-  counts a slot's available checks (AvailableByRoutes.kt), the packs' maps, the connection and the slots' passwords,
-  the seed's files (each a later step). Its spoiler log: `Randogeddon.Tracker.Web.SpoilerRoutes`.
+  Beside them: the long lists by ranges (the feed's events, a slot's checks and items) are
+  `Randogeddon.Tracker.Web.RangeRoutes`', which logic counts a slot's available checks
+  `Randogeddon.Tracker.Web.AvailableByRoute`'s, the connection with the slots' passwords and the seed's files
+  `Randogeddon.Tracker.Web.ConnectionRoutes`', the spoiler log `Randogeddon.Tracker.Web.SpoilerRoutes`'. Not here yet:
+  the packs' maps and the Blocked check (each a later step).
   """
 
   @behaviour Plug
@@ -135,7 +137,9 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
     end
   end
 
-  defp shared(conn, sessions) do
+  @doc "The session of the path's share link `{token}`, of the live sessions `sessions`; `nil`: the link is off."
+  @spec shared(Plug.Conn.t(), atom()) :: LiveSession.t() | nil
+  def shared(conn, sessions) do
     case ShareLinks.session_of(Site.sessions(conn), conn.path_params["token"] || "") do
       nil -> nil
       known -> LiveSessions.get(sessions, known.id)

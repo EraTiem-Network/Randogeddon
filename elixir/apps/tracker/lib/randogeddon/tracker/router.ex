@@ -6,10 +6,11 @@ defmodule Randogeddon.Tracker.Router do
   Administrators whose login may act as one), with the panel's sessions, settings, apworlds and tracker packs; the
   sessions' list and a new session (its creator); a session's management and its people (its Session-Managers), its
   watchers and share link (its players, support and Session-Managers); a session's live state for its members
-  (`LoginGuards`' `:session_member`), with its spoiler log, and by its share link (behind the watch rate limit); its
-  support's help (its support); Randogeddon Bridge's downloads and its routes with a key; and the web app at `/` (with
-  `/next`, its address before 0.25.10, leading there): every path no other route answers. The rest of the sessions'
-  routes (the packs, the slots' files and passwords) come with the later steps, before the web app.
+  (`LoginGuards`' `:session_member`), with its long lists by ranges, the connection with the slots' passwords, the
+  slots' files and its spoiler log, and by its share link (behind the watch rate limit); its support's help (its
+  support); Randogeddon Bridge's downloads and its routes with a key; and the web app at `/` (with `/next`, its address
+  before 0.25.10, leading there): every path no other route answers. The rest of the sessions' routes (the packs, the
+  Blocked check) come with the later steps, before the web app.
   """
 
   use Phoenix.Router, helpers: false
@@ -18,8 +19,10 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.AccountRoutes
   alias Randogeddon.Tracker.Web.AdminRoutes
   alias Randogeddon.Tracker.Web.AdminUserRoutes
+  alias Randogeddon.Tracker.Web.AvailableByRoute
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.CheatRoutes
+  alias Randogeddon.Tracker.Web.ConnectionRoutes
   alias Randogeddon.Tracker.Web.LiveRoutes
   alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.LoginRoutes
@@ -27,6 +30,7 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.MeRoute
   alias Randogeddon.Tracker.Web.NewSessionRoutes
   alias Randogeddon.Tracker.Web.PasswordResetRoutes
+  alias Randogeddon.Tracker.Web.RangeRoutes
   alias Randogeddon.Tracker.Web.RateLimit
   alias Randogeddon.Tracker.Web.SessionRoleRoutes
   alias Randogeddon.Tracker.Web.SpoilerRoutes
@@ -284,6 +288,17 @@ defmodule Randogeddon.Tracker.Router do
     get "/stream", LiveRoutes, :stream
     get "/archive", LiveRoutes, :archive
 
+    # The long lists by ranges; which logic counts a slot's available checks
+    get "/events", RangeRoutes, :events
+    get "/player/:slot/checks", RangeRoutes, :checks
+    get "/player/:slot/items", RangeRoutes, :items
+    put "/player/:slot/available-by", AvailableByRoute, :choose
+
+    # Where and with which passwords they connect, and the seed's files of their slots
+    get "/connection", ConnectionRoutes, :connection
+    get "/files", ConnectionRoutes, :files
+    get "/files/:name", ConnectionRoutes, :file
+
     get "/spoiler", SpoilerRoutes, :playthrough
     get "/spoiler/settings", SpoilerRoutes, :settings
     get "/spoiler/placements", SpoilerRoutes, :placements
@@ -299,6 +314,10 @@ defmodule Randogeddon.Tracker.Router do
     get "/state", LiveRoutes, :watch_state
     get "/player/:slot", LiveRoutes, :watch_player
     get "/stream", LiveRoutes, :watch_stream
+
+    get "/events", RangeRoutes, :watch_events
+    get "/player/:slot/checks", RangeRoutes, :watch_checks
+    get "/player/:slot/items", RangeRoutes, :watch_items
   end
 
   # Randogeddon Bridge, outside /api (whose cookie login doesn't take a key)
@@ -310,7 +329,15 @@ defmodule Randogeddon.Tracker.Router do
     pipe_through :bridge_key
 
     get "/me", MeRoute, :bridge_me
+    # A key never acts as an Administrator: the sessions its user has a part in
+    get "/sessions", LiveRoutes, :list
     delete "/key", BridgeRoutes, :logout_key
+  end
+
+  scope "/bridge/sessions/:id" do
+    pipe_through [:bridge_key, :session_member]
+
+    get "/connection", ConnectionRoutes, :connection
   end
 
   get "/next", WebApp, :old_next

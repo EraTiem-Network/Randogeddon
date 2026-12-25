@@ -26,6 +26,25 @@ defmodule Randogeddon.Tracker.Web.StreamsTest do
     assert {answer.status, answer.resp_body} == {200, ~s(data: {"a":1}\nevent: state\n\n)}
   end
 
+  test "a stream that waits holds nothing of what sending took" do
+    shown = start_supervised!({Agent, fn -> {1, "a\r\nb"} end})
+    version = fn -> Agent.get(shown, &elem(&1, 0)) end
+
+    # As the login's look and a summary built here do: several MB for a moment
+    json = fn ->
+      numbers = Enum.to_list(1..500_000)
+      if Enum.sum(numbers) > 0, do: Agent.get(shown, &elem(&1, 1))
+    end
+
+    stream = Task.async(fn -> Streams.follow(conn(:get, "/stream"), "otter", version, json, fn -> true end) end)
+    assert Task.yield(stream, 300) == nil
+    {:memory, bytes} = Process.info(stream.pid, :memory)
+    assert bytes < 500_000
+
+    :ok = Agent.update(shown, fn _shown -> {2, nil} end)
+    assert Task.await(stream).resp_body == "data: a\ndata: b\nevent: state\n\n"
+  end
+
   test "only so many streams of one key are open at once" do
     inner = fn -> Streams.counted("mara", 1, fn -> :second end) end
     assert Streams.counted("mara", 1, fn -> {inner.(), Streams.open("mara")} end) == {nil, 1}

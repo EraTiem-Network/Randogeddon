@@ -13,6 +13,22 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.22: The Elixir tracker's first full demo, and what the dashboard missed in it
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the demo's dashboard was incomplete without them):
+- The long lists by ranges (`RangeRoutes.kt`): the live feed's events with their filters, a slot's checks and items,
+  for a session's members and its share link.
+- The connection with the slots' passwords (`SlotPasswords.of`), also for the bridge, and the bridge's sessions; the
+  seed's files of the slots (`SlotDownloads.kt`).
+- Which logic counts a slot's available checks (`AvailableByRoutes.kt`).
+- 7 contract samples of these answers, checked by the Kotlin and the Elixir side.
+
+Changed, in the Elixir tracker:
+- Less memory: an open live stream gives back what sending an update took (about 5.5 MB for each viewer), and the
+  connections and watching processes do so between their rounds. With 30 viewers on 4 cores 199 MB instead of 264 MB
+  (Kotlin: 132 MB).
+
 ### 0.26.21: The Elixir tracker's spoiler log, cheats and support
 No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
 

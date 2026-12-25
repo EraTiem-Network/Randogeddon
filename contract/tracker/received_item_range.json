@@ -1,0 +1,18 @@
+{
+  "total": 2,
+  "from": 0,
+  "items": [
+    {
+      "item": "Geo",
+      "from": "Server",
+      "location": "",
+      "flags": 0
+    },
+    {
+      "item": "Mothwing Cloak",
+      "from": "Bob-SM64",
+      "location": "Bob-omb Battlefield",
+      "flags": 1
+    }
+  ]
+}

@@ -60,10 +60,13 @@ defmodule Randogeddon.Tracker.Test.EndpointHarness do
 
   defp administrator_problem(user), do: if(user.administrator, do: nil, else: Refusal.of(:only_administrators))
 
-  @doc "The answer to a request; `json:` its body, `as:` who is logged in (their login cookie's token)."
+  @doc """
+  The answer to a request; `json:` its body, `as:` who is logged in (their login cookie's token), `key:` a bridge key.
+  """
   @spec request(atom(), String.t(), keyword()) :: Conn.t()
   def request(method, path, options \\ []) do
     headers = if options[:as], do: [{"cookie", "randogeddon_session=#{options[:as]}"}], else: []
+    headers = if options[:key], do: [{"authorization", "Bearer #{options[:key]}"} | headers], else: headers
     headers = if Keyword.has_key?(options, :json), do: [{"content-type", "application/json"} | headers], else: headers
     conn = Enum.reduce(headers, build_conn(), fn {name, value}, conn -> Conn.put_req_header(conn, name, value) end)
     body = if Keyword.has_key?(options, :json), do: JSON.encode!(options[:json])

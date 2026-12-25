@@ -10,8 +10,8 @@ defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
       creation stay; its lock slot is locked from the first look on and stays so. Once written, the gateway is told to
       read them at once (`write_locks/3`).
 
-  Who is given which password (`SlotPasswords.of`, a player's connection) comes with the connection's route, a later
-  step. No password is ever logged.
+  Who is given which password (`SlotPasswords.of`, a player's connection): `Randogeddon.Tracker.Sessions.Connections`.
+  No password is ever logged.
 
   Options: `sessions` (the live sessions' name), `config`, `game_server` (the gateway's client, `config`'s by default),
   `name`, `every_ms` (1000; 0: only when told, `look/1`: a test's).
@@ -39,7 +39,11 @@ defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
 
   @doc "Starts the watching (see the options above)."
   @spec start_link(keyword()) :: GenServer.on_start()
-  def start_link(opts), do: GenServer.start_link(__MODULE__, opts, name: Keyword.get(opts, :name, __MODULE__))
+  def start_link(opts) do
+    # Between its rounds it gives back the memory a round took
+    options = [name: Keyword.get(opts, :name, __MODULE__), hibernate_after: 1_000]
+    GenServer.start_link(__MODULE__, opts, options)
+  end
 
   @doc "Looks at every session now (a test's); the passwords too."
   @spec look(GenServer.server()) :: :ok
@@ -53,6 +57,13 @@ defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
   @spec lock_slots_of(Room.t() | nil) :: [String.t()]
   def lock_slots_of(nil), do: []
   def lock_slots_of(%Room{} = room), do: for(p <- Room.players(room), Model.lock_game?(p.game), do: p.name)
+
+  @doc "Slot name => password of `room`'s seed (its lock slots' too), the missing ones made; none without a seed."
+  @spec passwords(Room.t()) :: %{optional(String.t()) => String.t()}
+  def passwords(%Room{seed_name: nil}), do: %{}
+
+  def passwords(%Room{seed_name: seed} = room),
+    do: SlotPasswords.ensure(seed, Enum.map(Room.players(room), & &1.name), &PasswordGenerator.generate/0)
 
   @doc "`passwords` without `room`'s lock slots: no one is handed the password of a slot nobody plays."
   @spec without_lock_slots(%{optional(String.t()) => String.t()}, Room.t()) :: %{optional(String.t()) => String.t()}
@@ -158,10 +169,6 @@ defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
         state
     end
   end
-
-  # The room's passwords, the missing ones made
-  defp passwords(%Room{seed_name: seed} = room),
-    do: SlotPasswords.ensure(seed, Enum.map(Room.players(room), & &1.name), &PasswordGenerator.generate/0)
 
   defp make(state, live, room) do
     made = passwords(room)

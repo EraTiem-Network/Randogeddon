@@ -8,7 +8,7 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   tells the `test` process (`{:generating, id}`) and waits until `release/2`, or until it is cancelled as the tracker
   cancels it; `deaf: true`: the gateway doesn't know it yet, so a cancel finds nothing there (404). An uploaded seed is
   `seed_token/0`'s with one slot (Ann-HK); it becomes a session's as a generation ends, held in the same way.
-  A session has a spoiler log once `spoiler/3` gives it one.
+  A session has a spoiler log once `spoiler/3` gives it one, and its slots files once `files/3` does.
   """
 
   use Agent
@@ -39,8 +39,8 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   @spec start_link(keyword()) :: Agent.on_start()
   def start_link(opts) do
     test = Keyword.fetch!(opts, :test)
-    state = %{test: test, sessions: %{}, spoilers: %{}, levels: %{}, results: %{}, held: %{}, waiting: %{}, calls: []}
-    Agent.start_link(fn -> state end)
+    of_sessions = %{sessions: %{}, spoilers: %{}, levels: %{}, files: %{}, results: %{}, held: %{}, waiting: %{}}
+    Agent.start_link(fn -> Map.merge(of_sessions, %{test: test, calls: []}) end)
   end
 
   @doc "A client of it, at an address of its own (the client keeps an address's releases for a while)."
@@ -57,6 +57,10 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   @doc "Session `id`'s spoiler log: its text, or the status it answers with instead."
   @spec spoiler(pid(), String.t(), String.t() | pos_integer()) :: :ok
   def spoiler(gateway, id, log), do: Agent.update(gateway, &put_in(&1.spoilers[id], log))
+
+  @doc "The files of session `id`'s slots: `{name, slot, bytes}` each; or the status it answers with instead."
+  @spec files(pid(), String.t(), [{String.t(), integer(), String.t()}] | pos_integer()) :: :ok
+  def files(gateway, id, files), do: Agent.update(gateway, &put_in(&1.files[id], files))
 
   @doc "How far it is with session `id`'s spoiler log, which it completes after the seed (`nil`: complete)."
   @spec completing(pid(), String.t(), 1..3 | nil) :: :ok
@@ -145,6 +149,22 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   defp answered("GET", ["sessions", id, "spoiler"], gateway, _query),
     do: Agent.get(gateway, &Map.get(&1.spoilers, id, 404))
 
+  defp answered("GET", ["sessions", id, "files"], gateway, _query) do
+    with files when is_list(files) <- files_of(gateway, id) do
+      listed = for {name, slot, bytes} <- files, do: %{"name" => name, "slot" => slot, "size" => byte_size(bytes)}
+      %{"files" => listed}
+    end
+  end
+
+  defp answered("GET", ["sessions", id, "files", name], gateway, _query) do
+    with files when is_list(files) <- files_of(gateway, id) do
+      case List.keyfind(files, URI.decode(name), 0) do
+        {_name, _slot, bytes} -> bytes
+        nil -> 404
+      end
+    end
+  end
+
   defp answered("GET", ["sessions", _id, "server", "log"], _gateway, query), do: lines(query, "Hosting game")
 
   defp answered("POST", ["sessions", id, "server", "command"], gateway, _query),
@@ -163,6 +183,8 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
     do: if(Agent.get_and_update(gateway, &pop_in(&1.sessions[id])), do: 204, else: 404)
 
   defp answered(_method, _parts, _gateway, _query), do: 404
+
+  defp files_of(gateway, id), do: Agent.get(gateway, &Map.get(&1.files, id, []))
 
   defp seed(name) do
     %{
