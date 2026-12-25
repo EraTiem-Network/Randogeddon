@@ -4328,3 +4328,31 @@ cheats and the support.
   copy with its location, also where only the slot was asked for (a key hint is refused then)
 - [ ] Not tried: a cheat on a real game server and a real big seed's log through the Elixir tracker; the full demo
   with it, next, covers them
+
+### 0.26.22 (built on 2026-12-25)
+The user, 2026-12-25: "back go on now"; the full demo with the Elixir tracker (TODO.md), in a test image built from the
+released one, and what it brought.
+- [x] The demo on the Elixir tracker with the real gateway and game servers: a database made by Kotlin's tracker taken
+  over (and given back: Kotlin ran on it again, logins held each time); both sessions generated, connected, played;
+  the locked slots' keys handed out, cheats, hints and the unlock on the game server, in the cheat log and the feed;
+  both finished by themselves 2 minutes after the last slot was done, their archives read by both trackers
+- [x] Compared with Kotlin on the same database while nothing changed: 64 answers of the routes there were (only
+  clocks, suggested IDs, the order of equal hints and event times a few ms apart differ), 206 of the new routes and 221
+  after the finish without any difference
+- [x] What the dashboard missed: `Sessions.Ranges`, `Connections`, `SlotDownloads`; `Web.RangeRoutes`,
+  `ConnectionRoutes`, `AvailableByRoute`; `/bridge/sessions` and its connection; tests of who gets what; 7 contract
+  samples. Written by an agent; reviewed against Kotlin, no fix needed but a line's length
+- [x] Memory: each open live stream kept about 5.5 MB of what it had sent; it is collected after each update now, and
+  the connections, the tracker of a session and the watching processes hibernate between their rounds. At rest and with
+  30 viewers on 4 schedulers: 189 and 264 MB before, 178 and 199 MB now (Kotlin 104 and 132 MB)
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 471, gateway 417 with 2 skipped)
+- [ ] Still to run (stopped on 2026-12-25 for low memory): the three images from a clean clone with the shared contract
+  test, the audit, the demo on them
+- [ ] Left for later steps: Blocked, the packs' maps and logic views, the games' icons, `/bridge/info`, the CLI, the
+  gateway's database role
+- [ ] For the switch's image: Erlang writes a warning about a missing `libsctp` at its start (harmless; the test image
+  only so far)
+- [ ] Deviations: where a slot's locks can't be read the connection and the files are refused (Kotlin then counts no
+  slot as locked)
+- [ ] Not tried: the choice of the available checks' logic with a real pack (it needs both counts); a restarted demo
+  player doesn't hear of keys found before, so the demo's last five worlds were finished by a script
