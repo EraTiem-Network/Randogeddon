@@ -1,7 +1,8 @@
 defmodule Randogeddon.Tracker.Web.Requests do
   @moduledoc """
-  The bodies the login, account, password reset, admin user and session people routes take, read as `ApiJson` reads
-  shared's models (Login.kt, Accounts.kt, Users.kt, SessionPeople.kt): unknown keys ignored, a nullable property
+  The bodies the login, account, password reset, admin user and session people routes take, and the choice of a slot's
+  logic, read as `ApiJson` reads shared's models (Login.kt, Accounts.kt, Users.kt, SessionPeople.kt, Summary.kt's
+  `AvailableByChoice`): unknown keys ignored, a nullable property
   missing or `null` is `nil`, one with a default takes it when missing, and the types strictly (no `null` for what
   isn't nullable, an enum only by one of its names). Each gives a map with the properties by their names here
   (`auto_delete` for `autoDelete`).
@@ -147,6 +148,10 @@ defmodule Randogeddon.Tracker.Web.Requests do
       suggested_name: {"suggestedName", :optional_string}
     )
   end
+
+  @doc "`PUT /api/sessions/{id}/player/{slot}/available-by` (shared `AvailableByChoice`): `PACK` or `OURS`."
+  @spec available_by(object()) :: result()
+  def available_by(object), do: fields(object, by: {"by", {:enum, ["PACK", "OURS"], :required}})
 
   @doc "The properties `spec` names (name here => {its JSON name, how it is read}) of `object`."
   @spec fields(object(), keyword({String.t(), kind()})) :: result()

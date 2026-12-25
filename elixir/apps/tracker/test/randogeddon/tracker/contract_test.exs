@@ -3,9 +3,9 @@ defmodule Randogeddon.Tracker.ContractTest do
   # root) is a sample of one model as `ApiJson` encodes it. Here a request's sample is read as its route reads it
   # (`Randogeddon.Tracker.Web.Requests`, the session admin's by `Randogeddon.Tracker.Sessions.SessionRequests`), an
   # answer's written from its value as its route writes it (`Randogeddon.Tracker.Web.ViewJson`, `AdminJson`,
-  # `CheatJson`, `SpoilerJson`, `Refusals`; the session state's views by `Randogeddon.Tracker.State.ViewJson`) and
-  # compared with the file; shared's TrackerContractTest.kt encodes its sample objects, compares them with the same
-  # files and reads them back.
+  # `CheatJson`, `SpoilerJson`, `RangeRoutes`, `ConnectionRoutes`, `Refusals`; the session state's views by
+  # `Randogeddon.Tracker.State.ViewJson`) and compared with the file; shared's TrackerContractTest.kt encodes
+  # its sample objects, compares them with the same files and reads them back.
   # A later step adds its models' samples to both
   use ExUnit.Case, async: true
 
@@ -24,6 +24,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Accounts.Views.TotpSetup
   alias Randogeddon.Tracker.Cheats.CheatPick
   alias Randogeddon.Tracker.Cheats.CheatRequest
+  alias Randogeddon.Tracker.Sessions.Ranges
   alias Randogeddon.Tracker.Sessions.SessionOptions
   alias Randogeddon.Tracker.Sessions.SessionRequests
   alias Randogeddon.Tracker.Sessions.SummaryJson
@@ -58,7 +59,9 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Web.AdminRoutes
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.CheatJson
+  alias Randogeddon.Tracker.Web.ConnectionRoutes
   alias Randogeddon.Tracker.Web.MeRoute
+  alias Randogeddon.Tracker.Web.RangeRoutes
   alias Randogeddon.Tracker.Web.Refusals
   alias Randogeddon.Tracker.Web.Requests
   alias Randogeddon.Tracker.Web.SpoilerJson
@@ -147,7 +150,8 @@ defmodule Randogeddon.Tracker.ContractTest do
       "minecraft_direct_request.json" => {&SessionRequests.switch(&1, "direct"), false},
       "app_settings.json" => {&AdminRoutes.settings/1, @settings},
       "cheat_request.json" => {&CheatRequest.from_object/1, hint_asked()},
-      "cheat_request_picks.json" => {&CheatRequest.from_object/1, cheat_for_several()}
+      "cheat_request_picks.json" => {&CheatRequest.from_object/1, cheat_for_several()},
+      "available_by_choice.json" => {&Requests.available_by/1, %{by: "OURS"}}
     }
   end
 
@@ -236,8 +240,33 @@ defmodule Randogeddon.Tracker.ContractTest do
       "spoiler_placements.json" => spoiler_placements(),
       "spoiler_paths.json" => spoiler_paths(),
       "spoiler_lines.json" => spoiler_lines(),
-      "spoiler_findings.json" => SpoilerJson.findings(%{lines: [302, 1200], more: true})
+      "spoiler_findings.json" => SpoilerJson.findings(%{lines: [302, 1200], more: true}),
+      "event_range.json" => RangeRoutes.page("events", 450, 200, newest_events()),
+      "check_range.json" => RangeRoutes.page("checks", 297, 290, ["Crossroads", "Greenpath"]),
+      "sent_item_range.json" => RangeRoutes.page("items", 1, 0, Ranges.sent_items(slot_detail(), "")),
+      "received_item_range.json" => RangeRoutes.page("items", 2, 0, Ranges.received_items(slot_detail(), "")),
+      "connection.json" => ConnectionRoutes.connection("brave-otter.tracker.example:443", my_slots()),
+      "slot_files.json" => ConnectionRoutes.slot_files(slot_files())
     }
+  end
+
+  defp newest_events, do: summary() |> StateJson.summary() |> Map.fetch!("events") |> Ranges.feed(nil, "all", "")
+  defp slot_detail, do: StateJson.player_detail(player_detail())
+
+  # Ada's own slot, one still locked, a hosted one whose Minecraft server runs here
+  defp my_slots do
+    own = %{name: "Ada-HK", game: "Hollow Knight", password: "slot-password-of-ada"}
+    own = Map.merge(own, %{hosted: false, locked: false, tunnel: ""})
+    locked = %{own | name: "Bob-SM64", game: "Super Mario 64", password: "", locked: true}
+    dig = %{own | name: "Dig", game: "Minecraft Dig", password: "", hosted: true, tunnel: "tunnel-key-of-dig"}
+    [own, locked, dig]
+  end
+
+  # One of a slot nobody knows the name of too
+  defp slot_files do
+    patch = %{name: "AP_7213_P2_Bob-SM64.apsm64ex", slot: 2, size: 48_213}
+    ghost = %{name: "AP_7213_P9_Ghost.apbp", slot: 9, size: 0, slot_name: nil, game: nil}
+    [Map.merge(patch, %{slot_name: "Bob-SM64", game: "Super Mario 64"}), ghost]
   end
 
   # Two cheats, one for two locations and one without a value; two locked slots, one whose key's place isn't known
@@ -789,6 +818,10 @@ defmodule Randogeddon.Tracker.ContractTest do
     assert {:error, _role} = Requests.role(%{"role" => "MANAGER"})
     assert {:error, _missing_role} = Requests.add_person(%{"userId" => "x"})
     assert {:ok, %{user_id: nil, email: nil}} = Requests.watcher(%{})
+    # A slot's logic by its name, one of the two; one is needed
+    assert {:ok, %{by: "PACK"}} = Requests.available_by(%{"by" => "PACK"})
+    assert {:error, _logic} = Requests.available_by(%{"by" => "THEIRS"})
+    assert {:error, _none} = Requests.available_by(%{})
   end
 
   test "the session admin's requests too" do

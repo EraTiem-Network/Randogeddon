@@ -1,14 +1,15 @@
 defmodule Randogeddon.Tracker.Web.BridgeRoutes do
   @moduledoc """
-  Randogeddon Bridge's routes of this step (BridgeRoutes.kt), outside `/api` (whose cookie login doesn't take a key):
+  Randogeddon Bridge's routes (BridgeRoutes.kt), outside `/api` (whose cookie login doesn't take a key):
 
     * `GET /downloads/bridge` (the builds in `BRIDGE_DIR` and their version, no login), `.../SHA256SUMS` (to check a
       download against) and `.../{file}` (a build, or the checksums' signature and its key);
-    * with a key (`LoginGuards`' `:bridge_key`): `GET /bridge/me` (`Randogeddon.Tracker.Web.MeRoute`) and
-      `DELETE /bridge/key` (the app's logout).
+    * with a key (`LoginGuards`' `:bridge_key`): `GET /bridge/me` (`Randogeddon.Tracker.Web.MeRoute`),
+      `GET /bridge/sessions` (`Randogeddon.Tracker.Web.LiveRoutes`), `GET /bridge/sessions/{id}/connection`
+      (`Randogeddon.Tracker.Web.ConnectionRoutes`) and `DELETE /bridge/key` (the app's logout).
 
-  `GET /bridge/info` (the user's theme's palettes and font), `/bridge/sessions` and `.../{id}/connection` come with the
-  themes' palettes and the live sessions. The builds don't change while the tracker runs: listed and hashed once,
+  Not here yet: `GET /bridge/info` (the user's theme's palettes and font), which comes with the themes' palettes. The
+  builds don't change while the tracker runs: listed and hashed once,
   when first asked for (kept by the folder in `:persistent_term`). A plug per action, as `Randogeddon.Tracker.Health`.
   """
 
