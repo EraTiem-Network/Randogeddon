@@ -154,6 +154,10 @@ defmodule Randogeddon.Tracker.Sessions.LiveSession do
 
   def hosted_for(%__MODULE__{}, _person), do: []
 
+  @doc "Whether `user` runs it: an Administrator (as their login acts) or one of its Session-Managers."
+  @spec managed_by?(t(), User.t()) :: boolean()
+  def managed_by?(%__MODULE__{} = live, %User{} = user), do: user.administrator or role_of(live, user) == "manager"
+
   @doc """
   Whether `user` reads why a slot's logic doesn't fit (LogicReasons.kt's `readsLogicReasons`): an Administrator (as
   their login acts), its Session-Managers and its support.
