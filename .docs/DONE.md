@@ -4346,8 +4346,8 @@ released one, and what it brought.
   the connections, the tracker of a session and the watching processes hibernate between their rounds. At rest and with
   30 viewers on 4 schedulers: 189 and 264 MB before, 178 and 199 MB now (Kotlin 104 and 132 MB)
 - [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 471, gateway 417 with 2 skipped)
-- [ ] Still to run (stopped on 2026-12-25 for low memory): the three images from a clean clone with the shared contract
-  test, the audit, the demo on them
+- [x] The three images from a clean clone with the shared contract test, the audit without findings, the demo on them
+  (a first run was stopped for low memory)
 - [ ] Left for later steps: Blocked, the packs' maps and logic views, the games' icons, `/bridge/info`, the CLI, the
   gateway's database role
 - [ ] For the switch's image: Erlang writes a warning about a missing `libsctp` at its start (harmless; the test image
