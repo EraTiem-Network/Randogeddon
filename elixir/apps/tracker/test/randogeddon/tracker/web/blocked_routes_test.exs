@@ -26,10 +26,11 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutesTest do
   @moduletag :tmp_dir
 
   @only_roles {403, "ONLY_ROLES"}
+  @not_part {403, "NOT_PART"}
   @not_logged_in {401, "NOT_LOGGED_IN"}
 
   # Ada, Mara and Stu; Piet, Paul, Wim and Olga not; nobody
-  @roles [{200, nil}, {200, nil}, {200, nil}, @only_roles, @only_roles, @only_roles, @only_roles, @not_logged_in]
+  @roles [{200, nil}, {200, nil}, {200, nil}, @only_roles, @only_roles, @only_roles, @not_part, @not_logged_in]
 
   setup_all do: SessionHarness.start_database("tracker_blocked")
 

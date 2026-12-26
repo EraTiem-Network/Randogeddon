@@ -120,9 +120,16 @@ defmodule Randogeddon.Tracker.Web.LoginGuards do
 
   defp inside(conn, {:session_role, roles}, logins) do
     user = logged_in(conn).user
-    role = logins.role_in.(user, conn.path_params["id"] || "")
+    id = conn.path_params["id"] || ""
+    role = logins.role_in.(user, id)
     conn = with_role(conn, role)
-    if role in roles, do: conn, else: role_refusal(conn, logins.administrator_problem.(user), user, roles)
+
+    cond do
+      role in roles -> conn
+      logins.administrator_problem.(user) == nil -> conn
+      user.administrator or role == nil -> Refusals.refuse(conn, 403, not_member(logins, user, actor(conn), id))
+      true -> Refusals.refuse(conn, 403, :only_roles, roles: Enum.join(roles, ","))
+    end
   end
 
   # An Administrator whose login may not act as one is told why, like on the admin routes; everyone else that they
@@ -130,12 +137,6 @@ defmodule Randogeddon.Tracker.Web.LoginGuards do
   defp not_member(logins, account, me, id) do
     (account.administrator && logins.administrator_problem.(account)) || Refusal.of(:not_part, name: me.name, id: id)
   end
-
-  defp role_refusal(conn, nil, _user, _roles), do: conn
-  defp role_refusal(conn, problem, %User{administrator: true}, _roles), do: Refusals.refuse(conn, 403, problem)
-
-  defp role_refusal(conn, _problem, _user, roles),
-    do: Refusals.refuse(conn, 403, :only_roles, roles: Enum.join(roles, ","))
 
   defp with_role(conn, nil), do: conn
   defp with_role(conn, role), do: Conn.put_private(conn, :session_role, role)
