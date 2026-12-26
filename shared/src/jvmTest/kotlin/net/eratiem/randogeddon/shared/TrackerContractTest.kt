@@ -1,6 +1,7 @@
 package net.eratiem.randogeddon.shared
 
 import kotlinx.serialization.KSerializer
+import kotlinx.serialization.builtins.ListSerializer
 import net.eratiem.randogeddon.shared.i18n.Language
 import java.io.File
 import kotlin.test.Test
@@ -356,7 +357,104 @@ class TrackerContractTest {
         ),
       ),
     ),
+    // What blocks a check, where an item lies, the items' names, a full lookup still worked out:
+    // GET .../manage/blocked, .../blocked/item, .../blocked/items
+    "blocked_step.json" to Sample(BlockedStep.serializer(), blockedStep()),
+    "blocked_item_step.json" to Sample(
+      BlockedItemStep.serializer(),
+      BlockedItemStep(
+        1, "Ada-HK", "Hollow Knight",
+        BlockedNeed(
+          "Mothwing Cloak", 1, "Ada-HK",
+          listOf(BlockedStep(2, "Bob-SM64", "Super Mario 64", "Star 1", BlockedState.REACHABLE)), copies = 1,
+        ),
+        placed = 2,
+      ),
+    ),
+    "blocked_item_names.json" to Sample(
+      BlockedItemNames.serializer(),
+      BlockedItemNames(listOf("Geo", "Mothwing Cloak")),
+    ),
+    "blocked_working.json" to Sample(BlockedWorking.serializer(), BlockedWorking(75, 300)),
+    // A slot's map from its game's tracker pack, and the pack's own logic (PopTracker running; none, the last known
+    // items): GET .../player/{slot}/pack, .../pack/logic
+    "slot_pack_map.json" to Sample(SlotPackMap.serializer(), slotPackMap()),
+    "pack_logic.json" to Sample(
+      PackLogic.serializer(),
+      PackLogic(
+        PackLogicStatus.RUNNING,
+        mapOf("Crossroads" to PackLevel.REACHABLE, "Greenpath" to PackLevel.SEQUENCE_BREAK), listOf("Greenpath"),
+        "Cave", 1766221260000, packItemStates(), 1766221200000,
+      ),
+    ),
+    "pack_logic_stopped.json" to Sample(
+      PackLogic.serializer(),
+      PackLogic(PackLogicStatus.SERVER_NOT_RUNNING, items = packItemStates(), itemsAt = 1766221200000),
+    ),
+    // The games' icons: GET /api/gameicons, and the Administrators' list without the gateway
+    "game_icon_refs.json" to Sample(
+      ListSerializer(GameIconRef.serializer()),
+      listOf(GameIconRef("Hollow Knight", "api/gameicons/0123456789abcdef0123456789abcdef")),
+    ),
+    "game_icon_admin_list.json" to Sample(
+      GameIconAdminList.serializer(),
+      GameIconAdminList(
+        listOf(
+          GameIcon(
+            "Hollow Knight", "0123456789abcdef0123456789abcdef.png", "image/png", 16, 16, 512,
+            "0123456789abcdef0123456789abcdef", 1766217600000,
+          ),
+        ),
+        listOf("Super Mario 64"), "The gateway can't be reached",
+      ),
+    ),
   )
+
+  /**
+   * Ada's Greenpath waits for her cloak: one copy at a check of Bob's not followed further, one at a check followed on
+   * elsewhere in the answer; without the checks' names.
+   */
+  private fun blockedStep() = BlockedStep(
+    1, "Ada-HK", "Hollow Knight", "Greenpath", BlockedState.BLOCKED, BlockedBy.ANY,
+    listOf(
+      BlockedNeed(
+        "Mothwing Cloak", 1, "Ada-HK",
+        listOf(
+          BlockedStep(
+            2, "Bob-SM64", "Super Mario 64", state = BlockedState.UNKNOWN, note = BlockedNote.DEPTH, ref = 2,
+          ),
+          BlockedStep(1, "Ada-HK", "Hollow Knight", state = BlockedState.REACHABLE, ref = 3, again = true),
+        ),
+        copies = 3,
+      ),
+    ),
+    more = 1, enough = false, ref = 1,
+  )
+
+  /** A slot with two checks, one on the map; its second map has no image, its grid one item and a blank cell. */
+  private fun slotPackMap() = SlotPackMap(
+    "Hallownest Map Pack", "1.2.0",
+    listOf(
+      PackMapView(
+        "Overworld", "api/sessions/brave-otter/player/1/pack/maps/0", 64, 48, 20, 2,
+        listOf(PackPlace("Old Well", "Overworld", 10, 20, 20, listOf("Crossroads"))),
+      ),
+      PackMapView("Cave", null, null, null, 16, 0, emptyList()),
+    ),
+    unplaced = listOf("Greenpath"),
+    items = PackItems(
+      compact = PackItemNode(PackNodeKind.GRID, rows = listOf(listOf(0, -1))),
+      items = listOf(PackItem("cloak", "Mothwing Cloak", "toggle")),
+      sheets = listOf(
+        PackSheet(
+          "api/sessions/brave-otter/player/1/pack/items/0", hash = "fedcba9876543210", width = 32, height = 32,
+        ),
+      ),
+      sprites = mapOf("images/cloak.png" to PackSprite(0, 0, 0, 32, 32, 64, 64)),
+    ),
+  )
+
+  private fun packItemStates() = mapOf("cloak" to PackItemState("images/cloak.png", "toggle", active = true))
 
   /** Two cheats, one for two locations and one without a value; two locked slots, one whose key's place isn't known. */
   private fun cheatView() = CheatView(
