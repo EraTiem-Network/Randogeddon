@@ -33,6 +33,7 @@ defmodule Randogeddon.Umbrella.MixProject do
   # The gateway as a release of its own (`MIX_ENV=prod mix release gateway`: _build/prod/rel/gateway, which the image
   # copies to /app/gateway and starts as `bin/gateway start`), the tracker as a second one (`mix release tracker`,
   # _build/prod/rel/tracker; no image runs it yet: the tracker's image stays the Kotlin one until the switch). Their
+  # bin/randogeddon (rel/tracker) runs the host's commands beside it, as the Kotlin program did. Their
   # environment (rel/env.sh.eex): no distribution, their temp under /tmp. The shared folders' helper and
   # randogeddon.lua are in the gateway app's priv/ (the compiler step writes the helper there), the schema's migrations
   # in the tracker app's (priv/repo/migrations, compiled when the tracker runs them)
@@ -46,6 +47,7 @@ defmodule Randogeddon.Umbrella.MixProject do
       tracker: [
         applications: [core: :permanent, tracker: :permanent],
         include_executables_for: [:unix],
+        overlays: ["rel/tracker"],
         strip_beams: true
       ]
     ]
