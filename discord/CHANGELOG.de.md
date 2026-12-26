@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.24
+**Hinter den Kulissen**
+- Der neue Tracker kann jetzt alles, was der bisherige kann, auch das, was die Randogeddon Bridge von ihm braucht. Als Nächstes wird die Umstellung mit einer Kopie der echten Daten geprobt. Er ist noch nicht im Einsatz, für euch ändert sich also nichts.
+
 ## 0.26.23
 **Behoben**
 - Administratoren können Spiel-Icons jetzt wirklich bis 4 MB hochladen, wie es die Verwaltung sagt. Bisher wurde alles über etwa 190 KB abgelehnt.

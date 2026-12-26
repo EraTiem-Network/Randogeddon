@@ -68,6 +68,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Web.AdminJson
   alias Randogeddon.Tracker.Web.AdminRoutes
   alias Randogeddon.Tracker.Web.BlockedRoutes
+  alias Randogeddon.Tracker.Web.BridgeInfo
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.CheatJson
   alias Randogeddon.Tracker.Web.ConnectionRoutes
@@ -231,6 +232,7 @@ defmodule Randogeddon.Tracker.ContractTest do
       "bridge_key.json" => ViewJson.bridge_key(%BridgeKey{key: @key, expires_at: 1_782_864_000_000}),
       "bridge_key_view.json" => ViewJson.bridge_key_view(@key_view),
       "bridge_downloads.json" => BridgeRoutes.downloads_json(downloads()),
+      "bridge_info.json" => bridge_info(),
       "admin_user.json" => ViewJson.admin_user(admin_user()),
       "session_people.json" => ViewJson.session_people(session_people()),
       "session_person.json" => ViewJson.session_person(%SessionPerson{id: @cleo, name: "Cleo", role: "support"}),
@@ -851,6 +853,16 @@ defmodule Randogeddon.Tracker.ContractTest do
       ],
       signed: true
     }
+  end
+
+  # The palettes with the colours of the sample alone
+  defp bridge_info do
+    user = %User{id: @ada, name: "Ada", password_hash: "", theme: "nes", theme_mode: "dark", language: "de"}
+    offered = BridgeRoutes.downloads_json(%{downloads() | downloads: Enum.take(downloads().downloads, 1)})
+    info = BridgeInfo.json(user, offered)
+    default = BridgeInfo.json(%{user | theme: nil}, offered)
+    colors = ["background", "shadow"]
+    %{info | "light" => Map.take(default["light"], colors), "dark" => Map.take(default["dark"], colors)}
   end
 
   defp admin_user do

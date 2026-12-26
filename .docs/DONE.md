@@ -4381,3 +4381,24 @@ The user, 2026-12-26: "start 0.26.23"; the last big routes of the Elixir tracker
 - [ ] Deviations: above 4000 items of a pack the first by their code are kept; a lookup that was cancelled asks nothing
   after it
 - [ ] Not tried: a real, big pack through the Elixir tracker (the demo's are made up)
+
+### 0.26.24 (built on 2026-12-26)
+The user, 2026-12-26: "yes, start 0.26.24"; what the Elixir tracker still lacked (TODO.md).
+- [x] `/bridge/info`: `Web.BridgeInfo` with the themes' looks as data (`priv/bridge-looks.json`), held to shared's
+  palettes and fonts by the Kotlin server's `BridgeTest`; a contract sample
+- [x] The host's commands: `Cli`, started by the release's `bin/randogeddon` (`elixir/rel/tracker`)
+- [x] The gateway's database role: `GatewayRole`, by the `Starter` after the migrations; `GatewayRoleTest.kt` and
+  `IntegrityTest.kt`'s cases ported, logged in as the role on a real PostgreSQL
+- [x] Found on the way: `contract/tracker/` wasn't among the inputs of shared's `jvmTest`, so a changed sample alone
+  could be answered from Gradle's cache; it is now
+- [x] The demo without the Kotlin tracker at all (a new database, its schema, the gateway's role and the logins made by
+  the Elixir one), and on a database made by Kotlin's, taken over and given back
+- [x] Found in it: people looked up by ID in place of their name (by the tests); every command ended with an `EXIT`
+  line on stderr; without `libsctp1` Erlang's warning goes to stdout and breaks `slots --json`
+- [x] Compared with Kotlin on the same database: `/bridge/info` with all 26 themes and different fonts (81 answers) the
+  same; 26 commands with their texts and codes the same, but for the order of two JSON fields. A command takes about
+  0.6 s
+- [x] Checks: Elixir (Credo, Dialyzer, core 108, tracker 565, gateway 417 tests, 2 skipped), Kotlin's tests, the three
+  images built from a clean clone, the audit, the demo started on them
+- [ ] For the switch's image: `libsctp1` (52 KB) has to be in it, and `randogeddon` on its PATH has to be
+  `/app/tracker/bin/randogeddon`

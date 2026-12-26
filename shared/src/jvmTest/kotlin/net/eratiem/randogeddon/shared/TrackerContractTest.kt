@@ -112,6 +112,17 @@ class TrackerContractTest {
         signed = true,
       ),
     ),
+    // GET /bridge/info: a font for the headings, without a bold of its own
+    "bridge_info.json" to Sample(
+      BridgeInfo.serializer(),
+      BridgeInfo(
+        "0.26.16", listOf(BridgeDownload("linux", "amd64", "randogeddon-bridge-0.26.16-linux-amd64", 9437184)),
+        light = mapOf("background" to "#f5f4fa", "shadow" to "#2b22601a"),
+        dark = mapOf("background" to "#07070c", "shadow" to "#00000066"),
+        mode = ThemeMode.DARK, language = "de",
+        font = BridgeFont("fonts/nes-regular.ttf", null, headingsOnly = true, scale = 0.75f), name = "Ada",
+      ),
+    ),
     // GET /api/admin/users: one account
     "admin_user.json" to Sample(
       AdminUser.serializer(),

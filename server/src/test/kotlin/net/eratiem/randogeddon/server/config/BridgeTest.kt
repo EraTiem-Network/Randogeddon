@@ -12,6 +12,10 @@ import io.ktor.server.routing.get
 import io.ktor.server.routing.route
 import io.ktor.server.routing.routing
 import io.ktor.server.testing.testApplication
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 import net.eratiem.randogeddon.database.User
 import net.eratiem.randogeddon.server.account.LoginCheck
 import net.eratiem.randogeddon.server.account.LoginMethods
@@ -20,8 +24,11 @@ import net.eratiem.randogeddon.shared.BridgeDownload
 import net.eratiem.randogeddon.shared.BridgeDownloads
 import net.eratiem.randogeddon.shared.SessionRole
 import net.eratiem.randogeddon.shared.Theme
+import net.eratiem.randogeddon.shared.fontOf
 import net.eratiem.randogeddon.shared.palettes
 import java.nio.file.Files
+import java.nio.file.Path
+import kotlin.io.path.readText
 import kotlin.io.path.writeText
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -137,5 +144,25 @@ class BridgeTest {
     assertTrue(css.values.all { Regex("#[0-9a-f]{6}([0-9a-f]{2})?").matches(it) }, css.toString())
     assertEquals(7, css.getValue("text").length)
     assertTrue(dark.css().getValue("background") != css.getValue("background"))
+  }
+
+  /** The Elixir tracker answers `GET /bridge/info` from this file: shared's palettes and fonts, theme by theme. */
+  @Test
+  fun `the Elixir tracker's looks for the bridge are shared's`() {
+    val file = Path.of("../elixir/apps/tracker/priv/bridge-looks.json")
+    val expected = buildJsonObject {
+      for (theme in Theme.entries) putJsonObject(theme.code) {
+        val (light, dark) = palettes(theme)
+        putJsonObject("light") { light.css().forEach { (name, color) -> put(name, color) } }
+        putJsonObject("dark") { dark.css().forEach { (name, color) -> put(name, color) } }
+        val font = fontOf(theme)
+        if (font == null) put("font", JsonNull) else putJsonObject("font") {
+          put("display", font.display)
+          put("bold", font.boldFile != null)
+          put("scale", font.scale)
+        }
+      }
+    }
+    assertEquals(expected, ApiJson.parseToJsonElement(file.readText()))
   }
 }

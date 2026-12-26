@@ -1,0 +1,10 @@
+{
+  "version": "0.26.16",
+  "downloads": [{"os": "linux", "arch": "amd64", "file": "randogeddon-bridge-0.26.16-linux-amd64", "bytes": 9437184}],
+  "light": {"background": "#f5f4fa", "shadow": "#2b22601a"},
+  "dark": {"background": "#07070c", "shadow": "#00000066"},
+  "mode": "dark",
+  "language": "de",
+  "font": {"regular": "fonts/nes-regular.ttf", "headingsOnly": true, "scale": 0.75},
+  "name": "Ada"
+}

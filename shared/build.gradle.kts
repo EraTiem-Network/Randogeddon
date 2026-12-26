@@ -59,9 +59,11 @@ kotlin {
   }
 }
 
-// GatewayContractTest reads the JSON samples the Elixir gateway's tests read too (contract/gateway/): a changed sample
-// runs it again
+// GatewayContractTest and TrackerContractTest read the JSON samples the Elixir tests read too (contract/gateway/,
+// contract/tracker/): a changed sample runs them again
 tasks.named<Test>("jvmTest") {
   inputs.dir(rootProject.layout.projectDirectory.dir("contract/gateway"))
     .withPropertyName("gatewayContract").withPathSensitivity(PathSensitivity.RELATIVE)
+  inputs.dir(rootProject.layout.projectDirectory.dir("contract/tracker"))
+    .withPropertyName("trackerContract").withPathSensitivity(PathSensitivity.RELATIVE)
 }

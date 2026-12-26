@@ -39,6 +39,12 @@ configurations[integrationTest.runtimeOnlyConfigurationName].extendsFrom(configu
 dependencies {
   "integrationTestImplementation"(libs.testcontainers.postgresql)
 }
+// BridgeTest holds the Elixir tracker's looks for the bridge to shared's palettes: a changed file runs it again
+tasks.named<Test>("test") {
+  inputs.file(rootProject.layout.projectDirectory.file("elixir/apps/tracker/priv/bridge-looks.json"))
+    .withPropertyName("bridgeLooks").withPathSensitivity(PathSensitivity.RELATIVE)
+}
+
 tasks.register<Test>("integrationTest") {
   description = "Runs the tracker's tests against PostgreSQL in a container."
   group = "verification"

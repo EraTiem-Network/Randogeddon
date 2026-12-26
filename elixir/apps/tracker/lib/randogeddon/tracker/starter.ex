@@ -9,8 +9,9 @@ defmodule Randogeddon.Tracker.Starter do
   The Kotlin tracker doesn't wait for the login (its Flyway fails at once when the database isn't there yet): here it
   waits as the gateway does (`Randogeddon.Core.Database.await_login/1`), quietly.
 
-  Not yet here (a later step): the gateway's own database role made or retired after the migrations (GatewayRole.kt,
-  with GATEWAY_DB_USER and GATEWAY_DB_PASSWORD); until then the Kotlin tracker gives the gateway its role.
+  After the migrations (the tables are there) the gateway's own database role is made or brought back to its rights
+  (`Randogeddon.Tracker.GatewayRole`, with GATEWAY_DB_USER and GATEWAY_DB_PASSWORD); one that can't be ends the tracker
+  too. Without a password for it (outside compose, which always sets one) a role made before can't log in any more.
 
   It waits in its own process, not in the application's start: a stop (SIGTERM) while it waits ends it at once.
   """
@@ -22,6 +23,7 @@ defmodule Randogeddon.Tracker.Starter do
   alias Randogeddon.Core.Database
   alias Randogeddon.Core.DatabaseConfig
   alias Randogeddon.Tracker.Config
+  alias Randogeddon.Tracker.GatewayRole
   alias Randogeddon.Tracker.Migrations
   alias Randogeddon.Tracker.Running
 
@@ -43,7 +45,7 @@ defmodule Randogeddon.Tracker.Starter do
          {:ok, schema} <- migrate(config) do
       :ok = Migrations.log(schema)
       _ = warn_if_superuser(config)
-      start_running(config)
+      :ok = running(config, gateway_role(config))
     else
       {:error, reason} ->
         Logger.error("Not started: #{reason}")
@@ -56,6 +58,41 @@ defmodule Randogeddon.Tracker.Starter do
   defp migrate(config) do
     {:ok, connect} = DatabaseConfig.connect(config.database)
     Migrations.run(Migrations.connect_options(connect))
+  end
+
+  defp running(config, :ok), do: start_running(config)
+
+  defp running(_config, {:error, reason}) do
+    Logger.error("Not started: #{reason}")
+    System.stop(1)
+  end
+
+  @doc "The gateway's database role as the settings have it: made with its rights, or taken back; why it can't be made."
+  @spec gateway_role(Config.t()) :: :ok | {:error, String.t()}
+  def gateway_role(%Config{gateway_db_user: role, gateway_db_password: password}) do
+    if String.trim(password) == "", do: without_role(role), else: with_role(role, password)
+  end
+
+  defp with_role(role, password) do
+    with :ok <- GatewayRole.ensure(role, password),
+         do: Logger.info("The gateway's database role #{role} has its rights")
+  end
+
+  defp without_role(role) do
+    case GatewayRole.retire(role) do
+      {:ok, true} ->
+        Logger.warning("No GATEWAY_DB_PASSWORD: the gateway's database role #{role} can't log in any more")
+
+      {:ok, false} ->
+        :ok
+
+      {:error, reason} ->
+        Logger.warning("Could not take the rights of the gateway's database role #{role} away: #{reason}")
+    end
+
+    Logger.warning(
+      "No GATEWAY_DB_PASSWORD: the tracker makes no database role for the gateway (it logs in as DB_USER says)"
+    )
   end
 
   # Everything else, beside this process (a start that fails ends the tracker: the container is started again)
