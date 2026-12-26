@@ -11,6 +11,12 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.23
+**Behoben**
+- Administratoren können Spiel-Icons jetzt wirklich bis 4 MB hochladen, wie es die Verwaltung sagt. Bisher wurde alles über etwa 190 KB abgelehnt.
+**Hinter den Kulissen**
+- Der neue Tracker hat jetzt den Blockierten Check, die Karten der Tracker-Packs und die Spiel-Icons. Damit ist das Dashboard vollständig. Er ist noch nicht im Einsatz.
+
 ## 0.26.22
 **Hinter den Kulissen**
 - Der neue Tracker hat seine erste komplette Test-Session mit echten Spielservern hinter sich, vom Erstellen bis zum automatischen Ende. Was auf dem Dashboard noch fehlte, ist jetzt da: die Liste im Live-Feed, eure Verbindungsdaten und die Dateien eurer Slots. Er ist noch nicht im Einsatz, für euch ändert sich also nichts.

@@ -10,6 +10,12 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.23
+**Fixed**
+- Administrators can now upload game icons up to 4 MB, as the panel says. Until now anything above about 190 KB was refused.
+**Behind the scenes**
+- The new tracker now has the Blocked check, the tracker packs' maps and the game icons. That completes the dashboard. It isn't in use yet.
+
 ## 0.26.22
 **Behind the scenes**
 - The new tracker went through its first complete test session with real game servers, from creating it to its automatic finish. What was still missing on the dashboard is in now: the live feed's list, your connection details and your slots' files. It isn't in use yet, so nothing changes for you.

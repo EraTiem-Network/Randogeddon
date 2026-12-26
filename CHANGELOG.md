@@ -13,6 +13,22 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.23: The Elixir tracker's Blocked check, tracker packs and game icons
+No schema change. On live only the fix below changes something (the tracker stays the Kotlin one).
+
+Fixed, in both trackers:
+- A game's icon above about 190 KB was refused as too large although the panel takes up to 4 MB: the upload had no
+  limit of its own, so the one for small requests (256 KB) counted.
+
+Added, in the Elixir tracker (the last big routes a dashboard and the panel ask for):
+- The Blocked check (`BlockedRoutes.kt`, `FullBlocked.kt`): what blocks a check, where an item still lies, and either
+  resolved fully in the background, one at a time per session, its answer kept 2 minutes.
+- The tracker packs (`TrackerPackRoutes.kt`, `PackLogics.kt`): a slot's maps, item grids and images, and the pack's own
+  logic from the gateway's PopTracker, asked once however many look at the slot.
+- The games' icons (`GameIconRoutes.kt`): shown, uploaded and removed; without the gateway the panel says why.
+- The packs' files, images and icons are kept once in memory for everyone and go after 10 minutes unused.
+- 9 contract samples of these answers, checked by the Kotlin and the Elixir side.
+
 ### 0.26.22: The Elixir tracker's first full demo, and what the dashboard missed in it
 No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
 

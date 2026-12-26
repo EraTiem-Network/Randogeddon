@@ -175,6 +175,10 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       (`RangeRoutes.kt`), which logic counts a slot's available checks (`AvailableByRoutes.kt`), the connection with
       its slots' passwords, a slot's files (`SlotDownloads.kt`). Left after it: Blocked, the packs' maps and logic
       views, the games' icons, the bridge's other routes; then the CLI and the gateway's database role; the switch
+      **0.26.23** (the user, 2026-12-26: "start 0.26.23"): the Blocked check (`BlockedRoutes.kt`, `FullBlocked.kt`),
+      the packs' maps, items and logic views (`TrackerPackRoutes.kt`, `PackLogics.kt`, `TrackerPacks.kt`), the games'
+      icons (`GameIconRoutes.kt`, `GameIcons.kt`), and a demo with the Elixir tracker compared with Kotlin again
+      Left after it: `/bridge/info`, the CLI and the gateway's database role; then the switch
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on
