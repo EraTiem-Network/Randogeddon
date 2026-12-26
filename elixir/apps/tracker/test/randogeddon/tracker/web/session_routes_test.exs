@@ -195,9 +195,10 @@ defmodule Randogeddon.Tracker.Web.SessionRoutesTest do
     path = fn part -> "/api/sessions/#{s.id}/#{part}" end
     [piet, sue, wim, nia] = Enum.map([s.piet, s.sue, s.wim, s.nia], &log_in/1)
 
-    for who <- [piet, sue, wim, nia] do
+    # Someone with no part in it is told so, everyone else who may
+    for {who, why} <- [{piet, "ONLY_ROLES"}, {sue, "ONLY_ROLES"}, {wim, "ONLY_ROLES"}, {nia, "NOT_PART"}] do
       refused = request(:get, path.("people"), as: who)
-      assert {refused.status, code(refused)} == {403, "ONLY_ROLES"}
+      assert {refused.status, code(refused)} == {403, why}
     end
 
     for who <- [piet, sue] do

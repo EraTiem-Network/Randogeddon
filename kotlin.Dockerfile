@@ -1,12 +1,13 @@
 # syntax=docker/dockerfile:1
-# The images of this repository; the tracker is a native executable (GraalVM Native Image, Linux x86_64), the gateway
-# an Elixir release (elixir/, since 0.26.11):
-#   target tracker   the dashboard server (:server) with the web app (web/, SvelteKit)
+# The images of this repository; the tracker (since 0.26.25) and the gateway (since 0.26.11) are Elixir releases
+# (elixir/), each with its own Erlang runtime:
+#   target tracker   the dashboard server (elixir/apps/tracker) with the web app (web/, SvelteKit)
 #   target gateway   the game host: runs MultiServer (Archipelago, pinned release) and is the game clients' entry to it,
 #                    checking the slot passwords (the Elixir gateway, elixir/apps/gateway); also generates seeds
 #   target minecraft the hosted Minecraft servers of Minecraft Dig slots (Java 17, Forge with the mod, minecraft_host.py);
 #                    nothing of Archipelago
-# The Kotlin apps are built in one stage, so `docker compose build` runs Gradle once. Randogeddon Bridge (bridge/, Go)
+# Gradle runs in one stage: the Kotlin modules' tests and shared's JavaScript library for the web app (no native
+# executable since 0.26.25). Randogeddon Bridge (bridge/, Go)
 # is built in its own stage for every system the dashboard offers it for; the tracker serves the builds. The web app
 # is built with Node in a stage of its own, from shared's JavaScript library (shared-js) the Gradle stage makes.
 #
@@ -47,31 +48,24 @@ COPY contract contract
 COPY bridge/signing-key.pub bridge/signing-key.pub
 # :server's tests hold the Elixir tracker's looks for the bridge (GET /bridge/info) to shared's palettes and fonts
 COPY elixir/apps/tracker/priv/bridge-looks.json elixir/apps/tracker/priv/bridge-looks.json
-# CPU level of the native code: x86-64-v3 runs on the i7-8700 (and every AVX2 CPU); `native` only when building on it
-ARG NATIVE_MARCH=x86-64-v3
-# native-image's heap while it builds (it takes most of the machine's memory otherwise), and its optimisation: `quick`
-# (-Ob) or `release` (-O3); empty: by the version (quick for a -SNAPSHOT)
-ARG NATIVE_MAX_HEAP=6g
-ARG NATIVE_OPTIMIZATION=
 ARG RANDOGEDDON_MAVEN=
 ARG RANDOGEDDON_MAVEN_NAME=
 # Gradle's home is a cache mount kept between builds. GRADLE_CACHE_ID gives a build a cache of its own (for a release:
 # one no other build has written to); GRADLE_NO_BUILD_CACHE (any value) takes no task's result from the build cache,
-# so the executables are made from this build's sources. The defaults: the one shared cache, with the build cache.
+# so what is taken is made from this build's sources. The defaults: the one shared cache, with the build cache.
 # GRADLE_VERIFICATION=sha256 writes gradle/verification-metadata.xml anew from what this build downloads (the target
 # verification-metadata hands it out); empty: every download is checked against the committed file.
 ARG GRADLE_CACHE_ID=/gradle-home
 ARG GRADLE_NO_BUILD_CACHE=
 ARG GRADLE_VERIFICATION=
 # Mounted with a .kts name: Gradle picks the script language from the file extension. --build-cache: the tasks' results
-# are kept in the cache mount (Gradle's home), so a change to one app doesn't compile, test and natively build the
-# other again (the build directories start empty in every image build). What Gradle would apply from its home by itself
+# are kept in the cache mount (Gradle's home), so a change to one app doesn't compile and test the other again (the build directories start empty in every image build). What Gradle would apply from its home by itself
 # (init scripts, gradle.properties) is removed first: nothing an earlier build left in the cache runs in this one.
 # The unit tests of every module (the integration tests need Docker: not here), shared's on the JVM and as the
 # JavaScript library the web app takes (:shared-js:assembleWeb: shared-js/build/web, for the node stage).
-# The Kotlin gateway (:gateway) is only tested here: since 0.26.11 its image runs the Elixir gateway (the
-# gateway-release stage), so its native executable isn't built any more; its source stays until the Elixir one has
-# run on live.
+# The Kotlin tracker (:server) and the Kotlin gateway (:gateway) are only tested here: the images run the Elixir ones
+# (the releases stage), so no native executable is built any more; their source stays until the Elixir tracker has run
+# on live.
 # The npm tooling's locks: the plugin installs its tooling in <user home>/.kotlin/kotlin-npm-tooling/yarn/<hash>/ and,
 # when a yarn.lock is there already, installs from it and leaves it as it is. This stage runs as root (no USER), and
 # nothing moves .kotlin (no kotlin.user.home), so that is /root/.kotlin, which is no cache mount: each build starts
@@ -90,10 +84,9 @@ RUN --mount=type=secret,id=gradle_init,required=true,target=/run/secrets/init.gr
     done \
  && RANDOGEDDON_MAVEN="$RANDOGEDDON_MAVEN" RANDOGEDDON_MAVEN_NAME="$RANDOGEDDON_MAVEN_NAME" ./gradlew --no-daemon \
       --${GRADLE_NO_BUILD_CACHE:+no-}build-cache --console=plain --init-script /run/secrets/init.gradle.kts \
-      ${GRADLE_VERIFICATION:+--write-verification-metadata "$GRADLE_VERIFICATION"} -PnativeMarch="$NATIVE_MARCH" \
-      -PnativeMaxHeap="$NATIVE_MAX_HEAP" ${NATIVE_OPTIMIZATION:+-PnativeOptimization="$NATIVE_OPTIMIZATION"} \
+      ${GRADLE_VERIFICATION:+--write-verification-metadata "$GRADLE_VERIFICATION"} \
       :shared:jvmTest :shared:jsTest :shared-js:jvmTest :shared-js:jsTest :database:test :server:test :gateway:test \
-      :server:nativeCompile :shared-js:assembleWeb \
+      :shared-js:assembleWeb \
  && for used in "$tooling"/*/; do \
       [ -d "$used" ] || continue; \
       hash="$(basename "$used")"; \
@@ -177,14 +170,8 @@ COPY web/ ./
 RUN npm run check && npm test && npm run build \
  && test -f build/index.html && test -f build/sw.js && test -f build/manifest.webmanifest
 
-# The executables link only glibc (--static-nolibc). The build stage (Oracle Linux 9, glibc 2.34) is older than
-# Debian's stable release (Debian 13: glibc 2.41), and glibc is backwards compatible.
-FROM debian:stable-slim AS runtime
-RUN useradd --uid 1000 --home /app --no-create-home randogeddon && mkdir -p /app && chown randogeddon /app
-WORKDIR /app
-
 # The web app's files compressed once, at their best (Brotli 11, gzip 9), next to each file as .br and .gz: the
-# tracker sends those as they are (WebApp.kt, preCompressed) instead of compressing every request. Only what is worth
+# tracker sends those as they are (Randogeddon.Tracker.Web's static files) instead of compressing every request. Only what is worth
 # it: text and fonts of 1 KB and more; images and woff2 are compressed already.
 FROM debian:stable-slim AS web
 RUN apt-get update && apt-get install -y --no-install-recommends brotli && rm -rf /var/lib/apt/lists/*
@@ -192,26 +179,6 @@ COPY --from=node /src/web/build /web
 RUN find /web -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.html' \
       -o -name '*.css' -o -name '*.json' -o -name '*.webmanifest' -o -name '*.svg' -o -name '*.map' -o -name '*.ttf' \
       -o -name '*.otf' -o -name '*.txt' \) -exec brotli -q 11 -k {} \; -exec gzip -9 -k -n {} \;
-
-FROM runtime AS tracker
-# The named volume behind /state takes this directory's owner, so the tracker can write its history there
-RUN mkdir -p /state && chown randogeddon /state
-COPY --from=build /src/server/build/native/nativeCompile/randogeddon /src/server/build/native/nativeCompile/*.so /app/
-COPY --from=web /web /app/web
-# Randogeddon Bridge's builds, offered under Your connection (/downloads/bridge/<file>)
-COPY --from=bridge /out /app/bridge
-# `docker compose exec tracker randogeddon admins` finds the binary on the PATH
-RUN ln -s /app/randogeddon /usr/local/bin/randogeddon
-ENV WEB_DIR=/app/web \
-    BRIDGE_DIR=/app/bridge \
-    STATE_DIR=/state \
-    DATA_DIR=/data
-USER randogeddon
-EXPOSE 8000
-# No curl in the image: a plain HTTP request through bash
-HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
-  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8000 && printf "GET /healthz HTTP/1.0\r\n\r\n" >&3 && grep -q "\"ok\":true" <&3'
-CMD ["/app/randogeddon"]
 
 # Archipelago from a pinned upstream release, for the game server and seed generation. Debian 13 (python:3.12-slim,
 # glibc 2.41) since 0.26.11, as the gateway's image is built on it: the Elixir gateway's release (its Erlang runtime,
@@ -330,19 +297,19 @@ RUN --mount=type=cache,id=randogeddon-elixir-plts,target=/build/elixir/priv/plts
  && mix test --warnings-as-errors --exclude database \
  && mkdir -p /tests && touch /tests/passed
 
-# The Elixir gateway's release (elixir/mix.exs, `releases: [gateway: ...]`): only the dependencies of prod that mix.lock
-# pins (Hex checks each against its checksum there), built for prod into _build/prod/rel/gateway with its own Erlang
-# runtime (ERTS), which the gateway stage below takes alone. elixir:slim (Debian 13, glibc 2.41), as the tests' stage:
-# the gateway's stages are Debian 13 too, so the runtime and the helper below run there.
-FROM elixir:slim AS gateway-release
+# The Elixir server's two releases (elixir/mix.exs, `releases`): only the dependencies of prod that mix.lock pins (Hex
+# checks each against its checksum there), built for prod into _build/prod/rel/gateway and .../tracker, each with its
+# own Erlang runtime (ERTS); the tracker's and the gateway's stages below take one alone. elixir:slim (Debian 13, glibc
+# 2.41), as the tests' stage: the stages that run them are Debian 13 too, so the runtime and the C parts run there.
+FROM elixir:slim AS releases
 ENV MIX_ENV=prod LANG=C.UTF-8
 WORKDIR /build/elixir
 COPY elixir/ ./
 # As in the tests' stage: the slim image has no CA certificates (Hex fetches over HTTPS); gcc and libc6-dev build the
 # shared folders' helper (apps/gateway/c_src, the Mix compiler compile.shared_folder) into the gateway's priv/. That
 # compiler says nothing and goes on without a C compiler, so the release is checked for the helper (and our PopTracker
-# Lua, priv/poptracker) before it is taken: a gateway without it can't touch a session's folder. make: the umbrella's
-# dependencies are all compiled, the tracker's Argon2 (elixir_make) among them
+# Lua, priv/poptracker) before it is taken: a gateway without it can't touch a session's folder. make: the tracker's
+# Argon2 (elixir_make). The tracker's is checked for that library, the host's commands and the schema's migrations
 # hadolint ignore=DL3008
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates gcc libc6-dev make \
  && rm -rf /var/lib/apt/lists/* \
@@ -350,9 +317,48 @@ RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates
  && mix deps.get --only prod --check-locked \
  && mix deps.compile \
  && mix release gateway \
+ && mix release tracker \
  && test -x _build/prod/rel/gateway/bin/gateway \
  && set -- _build/prod/rel/gateway/lib/gateway-*/priv \
- && test -x "$1/shared_folder" && test -f "$1/poptracker/randogeddon.lua"
+ && test -x "$1/shared_folder" && test -f "$1/poptracker/randogeddon.lua" \
+ && test -x _build/prod/rel/tracker/bin/tracker && test -x _build/prod/rel/tracker/bin/randogeddon \
+ && set -- _build/prod/rel/tracker/lib/argon2_elixir-*/priv && test -f "$1/argon2_nif.so" \
+ && set -- _build/prod/rel/tracker/lib/tracker-*/priv && test -d "$1/repo/migrations"
+
+# The tracker: its release on Debian 13 (glibc 2.41, as it was built on)
+FROM debian:stable-slim AS tracker
+# What the release needs of the system (it brings its own Erlang runtime): OpenSSL 3 (Erlang's crypto and ssl; Debian
+# 13's package of it is libssl3t64), ncurses' terminfo (libtinfo6), the C++ library (the runtime's JIT), the CA
+# certificates (Authentik, the mail server) and libsctp1: without it the runtime writes a warning to stdout at every
+# start, the host's commands' too (`randogeddon slots --json` would be no JSON).
+# The named volume behind /state takes this directory's owner, so the tracker can write there. The Elixir server's test
+# results are mounted here only so that this image depends on them
+# hadolint ignore=DL3008
+RUN --mount=type=bind,from=elixir-tests,source=/tests/passed,target=/tmp/elixir-tests-passed \
+    apt-get update \
+ && apt-get install -y --no-install-recommends ca-certificates libsctp1 libssl3t64 libstdc++6 libtinfo6 \
+ && rm -rf /var/lib/apt/lists/* \
+ && useradd --uid 1000 --home /app --no-create-home randogeddon \
+ && mkdir -p /app /state && chown randogeddon /state
+WORKDIR /app
+# Root's and only read: nothing in it is written at run time (RELEASE_TMP is under /tmp, rel/env.sh.eex)
+COPY --from=releases /build/elixir/_build/prod/rel/tracker /app/tracker
+COPY --from=web /web /app/web
+# Randogeddon Bridge's builds, offered under Your connection (/downloads/bridge/<file>)
+COPY --from=bridge /out /app/bridge
+# `docker compose exec tracker randogeddon admins` finds the program on the PATH; without a command it is the tracker
+RUN ln -s /app/tracker/bin/randogeddon /usr/local/bin/randogeddon && ! randogeddon help | grep -i warning
+ENV LANG=C.UTF-8 \
+    WEB_DIR=/app/web \
+    BRIDGE_DIR=/app/bridge \
+    STATE_DIR=/state \
+    DATA_DIR=/data
+USER randogeddon
+EXPOSE 8000
+# No curl in the image: a plain HTTP request through bash
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
+  CMD bash -c 'exec 3<>/dev/tcp/127.0.0.1/8000 && printf "GET /healthz HTTP/1.0\r\n\r\n" >&3 && grep -q "\"ok\":true" <&3'
+CMD ["randogeddon"]
 
 # PopTracker (https://github.com/black-sliver/PopTracker, GPL-3.0-only), pinned: its Linux release for the packs' own
 # logic (gateway/.../PopTrackers.kt) and its full source beside it, which the GPL asks to be offered with the program
@@ -454,20 +460,21 @@ COPY --from=poptracker /opt/poptracker /opt/poptracker
 RUN SDL_VIDEODRIVER=dummy SDL_AUDIODRIVER=dummy /opt/poptracker/poptracker --version
 ENV POPTRACKER=/opt/poptracker/poptracker
 # What the Elixir release needs of the system (it brings its own Erlang runtime): OpenSSL 3 (Erlang's crypto and ssl;
-# Debian 13's package of it is libssl3t64), ncurses' terminfo (libtinfo6) and the C++ library (the runtime's JIT).
+# Debian 13's package of it is libssl3t64), ncurses' terminfo (libtinfo6), the C++ library (the runtime's JIT) and
+# libsctp1 (without it the runtime writes a warning at its start).
 # And tini, process 1 (the ENTRYPOINT below): a zygote's game servers outlive a zygote that ends (on purpose: one crash
 # doesn't end every session) and, as every orphan, become process 1's, which must collect them when they end, or they
 # stay as zombies; the gateway itself is no init. tini passes docker stop's SIGTERM on to the gateway alone, which has
 # every MultiServer save (/exit) before it ends
 # hadolint ignore=DL3008
 RUN apt-get update \
- && apt-get install -y --no-install-recommends libssl3t64 libtinfo6 libstdc++6 tini \
+ && apt-get install -y --no-install-recommends libsctp1 libssl3t64 libtinfo6 libstdc++6 tini \
  && rm -rf /var/lib/apt/lists/* \
  && tini --version
-# The Elixir gateway's release (the gateway-release stage), started by docker-entrypoint.sh with `bin/gateway start`.
+# The Elixir gateway's release (the releases stage), started by docker-entrypoint.sh with `bin/gateway start`.
 # Root's and only read: nothing in it is written at run time (RELEASE_TMP is under /tmp, rel/env.sh.eex). Its locale
 # UTF-8 (the Erlang runtime's file names and its console), as python's image sets it already
-COPY --from=gateway-release /build/elixir/_build/prod/rel/gateway /app/gateway
+COPY --from=releases /build/elixir/_build/prod/rel/gateway /app/gateway
 ENV LANG=C.UTF-8
 COPY --chmod=0755 gateway/docker-entrypoint.sh /app/
 # Game clients (the relay); the internal API (8001, the tracker's) is reached in the compose network only

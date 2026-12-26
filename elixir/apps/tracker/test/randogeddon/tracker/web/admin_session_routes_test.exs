@@ -137,8 +137,7 @@ defmodule Randogeddon.Tracker.Web.AdminSessionRoutesTest do
   end
 
   test "a session's management is for its Session-Managers and Administrators", s do
-    no = {403, "ONLY_ROLES"}
-    managers = [{200, nil}, {200, nil}, no, no, {401, "NOT_LOGGED_IN"}]
+    managers = [{200, nil}, {200, nil}, {403, "NOT_PART"}, {403, "ONLY_ROLES"}, {401, "NOT_LOGGED_IN"}]
 
     for rest <- ["", "/server", "/spoiler-run", "/logic"],
         do: assert(each(s, :get, "/api/sessions/#{s.id}/manage#{rest}") == managers)
@@ -280,7 +279,7 @@ defmodule Randogeddon.Tracker.Web.AdminSessionRoutesTest do
     assert told(request(:post, command, as: s.mara, json: %{"line" => "/players\n/exit"})) == {400, "COMMAND_CONTROL"}
     assert told(request(:post, command, as: s.mara, json: %{"line" => "  "})) == {400, "EMPTY_COMMAND"}
     assert told(request(:post, command, as: s.mara, json: %{"line" => "/players"})) == {409, "SERVER_NOT_RUNNING"}
-    assert told(request(:post, command, as: s.olga, json: %{"line" => "/players"})) == {403, "ONLY_ROLES"}
+    assert told(request(:post, command, as: s.olga, json: %{"line" => "/players"})) == {403, "NOT_PART"}
 
     :ok = FakeGateway.add(s.gateway, s.id, "running")
     assert request(:post, command, as: s.mara, json: %{"line" => " /players "}).status == 204

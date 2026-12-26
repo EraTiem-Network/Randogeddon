@@ -4402,3 +4402,26 @@ The user, 2026-12-26: "yes, start 0.26.24"; what the Elixir tracker still lacked
   images built from a clean clone, the audit, the demo started on them
 - [ ] For the switch's image: `libsctp1` (52 KB) has to be in it, and `randogeddon` on its PATH has to be
   `/app/tracker/bin/randogeddon`
+
+### 0.26.25 (built on 2026-12-26)
+The user, 2026-12-26: "yes go for it", asked whether to start it and to copy live's database and session data to this
+PC for the rehearsal (read-only on live, the copy deleted afterwards).
+- [x] The tracker's image with the Elixir release: `debian:stable-slim` with `libsctp1`, `randogeddon` on the PATH,
+  Docker's init as process 1; no native image is compiled in any image any more (the `NATIVE_*` settings are gone)
+- [x] `scripts/deploy.sh` reads the schema's version from Ecto's table, or from Flyway's where there is only that one
+- [x] The rehearsal on a copy of live's data, both trackers on the same database: Kotlin's logins, a new login with a
+  password and two-factor login made by Kotlin; 716 answers as an Administrator and as eight users the same but for
+  versions and times; 546 refusals of 26 routes the same; cookies, other sites' requests and the login's rate limit
+  the same; both game servers started, 28 slots with eight of live's real tracker packs running, the same answers;
+  a session finished on Elixir and its archive read on Kotlin, and the other way round, the same; back to Kotlin and
+  forth again on the same database
+- [x] Found in it: whole sessions copied out of the sessions' table at every question (950 MB and more); they are
+  read without a copy now (`Dashboards`). Someone with no part in a session got `ONLY_ROLES` from the routes of a role,
+  Kotlin says `NOT_PART` (its own tests install these routes without the guard above them)
+- [x] Measured (MEASUREMENTS.md): as fast as Kotlin, about 350 MiB instead of about 150
+- [x] The copy of live's data deleted
+- [ ] Deviations: JSON fields in another order; a login request without a body gets 400 with an empty text
+- [ ] Not tried: single sign-on against a real provider (live's settings aren't in the copy), a real player connected
+- [x] Checks: Elixir (Credo, Dialyzer, core 108, tracker 569, gateway 417 tests, 2 skipped), Kotlin's tests, the three
+  images built from a clean clone, the audit, the demo started on them. A tracker test that waited only 2 s for a
+  connection failed once while Gradle compiled beside it: 10 s now

@@ -169,19 +169,21 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
         "serverAsleep" => asleep and not connected
       })
 
+    kept = LiveSessions.kept(sessions, live.id)
+
     shown =
       summary
       |> ViewJson.summary()
-      |> shown_kept(live, status, presence)
-      |> SummaryJson.with_kept_available(live.kept)
+      |> shown_kept(kept, status, presence)
+      |> SummaryJson.with_kept_available(kept)
 
     Enum.reduce(own, shown, fn {key, value}, acc -> SummaryJson.put(acc, key, value) end)
   end
 
-  defp shown_kept(summary, %LiveSession{kept: %{"summary" => kept}}, %{connected_once: false}, presence),
+  defp shown_kept(summary, %{"summary" => kept}, %{connected_once: false}, presence),
     do: SummaryJson.with_presence(kept, summary, presence)
 
-  defp shown_kept(summary, _live, _status, _presence), do: summary
+  defp shown_kept(summary, _kept, _status, _presence), do: summary
 
   defp presence(s) do
     Map.new(SessionState.players(s), fn player ->
@@ -240,7 +242,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
 
   @doc "The dashboard kept of it while its tracker hasn't been connected since its start; `nil`: the live state."
   @spec shown_kept_archive(atom(), LiveSession.t()) :: SummaryJson.object() | nil
-  def shown_kept_archive(sessions, %LiveSession{kept: kept} = live) do
+  def shown_kept_archive(sessions, %LiveSession{} = live) do
+    kept = LiveSessions.kept(sessions, live.id)
     if kept != nil and not status(sessions, live.id).connected_once, do: kept
   end
 

@@ -53,21 +53,23 @@ defmodule Randogeddon.Tracker.Web.CheatRoutesTest do
 
   test "the cheats are for the session's Session-Managers and Administrators, the help for its support", s do
     no = {403, "ONLY_ROLES"}
+    # Olga has no part in the session
+    none = {403, "NOT_PART"}
     out = {401, "NOT_LOGGED_IN"}
 
     for rest <- ["", "/names?slot=Couch"] do
       yes = {200, nil}
-      assert each(s, :get, s.cheat <> rest) == [yes, yes, no, no, no, out]
-      assert each(s, :get, s.support <> rest) == [yes, no, yes, no, no, out]
+      assert each(s, :get, s.cheat <> rest) == [yes, yes, no, no, none, out]
+      assert each(s, :get, s.support <> rest) == [yes, no, yes, no, none, out]
     end
 
     for rest <- ["/spoiler-run", "/spoiler-run/log"] do
-      assert each(s, :get, s.support <> rest) == [{200, nil}, no, {200, nil}, no, no, out]
+      assert each(s, :get, s.support <> rest) == [{200, nil}, no, {200, nil}, no, none, out]
     end
 
     done = {204, nil}
-    assert each(s, :post, s.cheat, json: @geo) == [done, done, no, no, no, out]
-    assert each(s, :post, s.support, json: @geo) == [done, no, done, no, no, out]
+    assert each(s, :post, s.cheat, json: @geo) == [done, done, no, no, none, out]
+    assert each(s, :post, s.support, json: @geo) == [done, no, done, no, none, out]
     assert console(s) == List.duplicate(~S(/send "Piet-HK" "Geo"), 4)
     # Its spoiler log isn't started again by support
     assert request(:post, "#{s.support}/spoiler-run/retry", as: s.stu).status in [404, 405]

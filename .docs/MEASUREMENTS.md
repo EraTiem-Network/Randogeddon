@@ -90,3 +90,29 @@ differs; the tracker, the web app and Minecraft are the same code.
   without them (`libgbm1` built again without its backend) the gateway image is 802 MB, 21 MB above 0.26.10's.
 - The first Elixir try showed a bug: without the `temp_parent` option the APWorlds' list failed, and with it every
   generation (502); fixed in 0.26.11 before these numbers.
+
+## The tracker's switch (0.26.25): the Kotlin tracker and the Elixir one on live's data
+
+Measured on 2026-12-26 in WSL on a copy of live's database and data folder (2 sessions with 28 and 1 slots, about
+48,000 events), the same gateway for both, one tracker after the other.
+
+| What | Kotlin (0.26.24) | Elixir (0.26.25) |
+|---|---|---|
+| tracker image | 348 MB | 324 MB |
+| start to its first answer | 0.4-0.6 s | 0.9 s |
+| memory after 716 different questions, game servers asleep | 264 MiB | 318 MiB |
+| memory with both game servers and 8 PopTrackers running | 130-148 MiB | 345-376 MiB |
+| CPU then | 0.3 % | 2-9 % |
+| `GET /api/me`, median | 1.2 ms | 1.3 ms |
+| `GET /api/sessions`, median | 1.2 ms | 2.1 ms |
+| a session's state, median | 1.4 ms | 1.7 ms |
+| a slot's details, median | 6.9 ms | 6.1 ms |
+| 100 events of the feed, median | 1.8 ms | 2.0 ms |
+| `GET /api/admin/users`, median | 2.9 ms | 4.3 ms |
+| `GET /api/admin/trackerpacks`, median | 518 ms | 468 ms |
+
+- The first try on this data needed 950 MB to 1.27 GiB and up to 25 % CPU at rest, `/api/me` 33 ms: every login's check
+  and every watcher copied whole sessions with their kept dashboard out of the sessions' table. The demo's small
+  sessions hadn't shown it.
+- The Elixir tracker takes more memory than the native one: Erlang's own code and system take about 140 MB of it. Its
+  limit is 2 GB.

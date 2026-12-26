@@ -40,11 +40,12 @@ flowchart TB
 
 | Part | What it is |
 |---|---|
-| `server/` | The tracker (Kotlin, Ktor, native image): logins, the API, the dashboard's live data, the host commands (`randogeddon …`) |
-| `gateway/` | The game host: generates seeds, runs one MultiServer per running session (asleep without players), relays each game client and checks its slot password |
+| `elixir/` (`apps/tracker`) | The tracker (Elixir, Phoenix): logins, the API, the dashboard's live data, the host commands (`randogeddon …`) |
+| `elixir/` (`apps/gateway`) | The game host (Elixir): generates seeds, runs one MultiServer per running session (asleep without players), relays each game client and checks its slot password |
 | `web/`, `shared-js/` | The dashboard (SvelteKit, TypeScript), installable as an app, and `shared/` as its JavaScript library with the themes' fonts |
 | `bridge/` | Randogeddon Bridge (Go): for game clients without TLS, and the tunnel to a hosted Minecraft server |
 | `database/`, `shared/` | The PostgreSQL schema (Flyway) and the API's types, shared by the others |
+| `server/`, `gateway/` | The Kotlin tracker and gateway the Elixir ones replaced: only tested, they go once live has run well without them |
 | `archipelago/`, `apworlds/` | Archipelago's wrappers (hint switches, spoiler and logic runs, the Minecraft host) and our World Locks APWorld |
 | `demo/`, `scripts/` | Example sessions with simulated players; deploying, the demo, measuring, the audit |
 
@@ -76,7 +77,7 @@ spoiler log, the available checks and the cheats are in the panel. All of it: [w
 ```sh
 git clone <this repo> /srv/randogeddon && cd /srv/randogeddon
 cp .env.example .env     # the passwords, the domain, Traefik's names; see the comments in it
-docker compose build     # needs BuildKit and about 8 GB of RAM for the native images
+docker compose build     # needs BuildKit
 docker compose up -d
 docker compose exec tracker randogeddon admins --create <person>   # without single sign-on: the first Administrator
 ```
@@ -130,10 +131,10 @@ The command line, the Minecraft tunnel and how it stays safe: [the bridge](.docs
 cd bridge && go test -race ./...                     # the bridge
 ```
 
-Gradle 9.8.2, Kotlin 2.4, JDK 25; the native images (GraalVM 25) build on Linux, on Windows in WSL. A version is
+Gradle 9.8.2, Kotlin 2.4, JDK 25; the images build on Linux, on Windows in WSL. A version is
 `0.<phase>.<step>`: a PR's branch builds `-SNAPSHOT`, its merge is the release and gets the tag `v<version>`. Every text
 is typed Kotlin in English and German (`shared/…/i18n/`). A new migration goes into `index.txt` beside it. Local
-testing, the native build, measuring, the audit and the API: [development](.docs/DEVELOPMENT.md).
+testing, measuring, the audit and the API: [development](.docs/DEVELOPMENT.md).
 
 ## Built with
 
@@ -142,7 +143,8 @@ Randogeddon stands on these, each under its own license:
 | Where | What |
 |---|---|
 | Games | [Archipelago](https://github.com/ArchipelagoMW/Archipelago) (`MultiServer`, `Generate.py`, its worlds); for Minecraft Dig [Minecraft Forge](https://minecraftforge.net) and the [Minecraft AP Randomizer](https://github.com/jacobmix/Minecraft_AP_Randomizer) mod, on [Eclipse Temurin](https://adoptium.net) 17 |
-| Tracker and gateway | [Kotlin](https://kotlinlang.org), [Ktor](https://ktor.io), [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization), [kaml](https://github.com/charleskorn/kaml), [Koin](https://insert-koin.io), [Exposed](https://github.com/JetBrains/Exposed), [Flyway](https://github.com/flyway/flyway), [HikariCP](https://github.com/brettwooldridge/HikariCP), the [PostgreSQL JDBC driver](https://jdbc.postgresql.org), [Bouncy Castle](https://www.bouncycastle.org) (Argon2id), [QR Code generator](https://github.com/nayuki/QR-Code-generator) (the two-factor setup), [SLF4J](https://www.slf4j.org) and [Logback](https://logback.qos.ch); native images with [GraalVM](https://www.graalvm.org) Community |
+| Tracker and gateway | [Elixir](https://elixir-lang.org) on [Erlang/OTP](https://www.erlang.org), [Phoenix](https://www.phoenixframework.org), [Bandit](https://github.com/mtrudel/bandit), [Ecto](https://github.com/elixir-ecto/ecto) with [Postgrex](https://github.com/elixir-ecto/postgrex), [Req](https://github.com/wojtekmach/req), [Mint](https://github.com/elixir-mint/mint), [argon2_elixir](https://github.com/riverrun/argon2_elixir) |
+| The Kotlin ones (going) and the shared model | [Kotlin](https://kotlinlang.org), [Ktor](https://ktor.io), [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization), [kaml](https://github.com/charleskorn/kaml), [Koin](https://insert-koin.io), [Exposed](https://github.com/JetBrains/Exposed), [Flyway](https://github.com/flyway/flyway), [HikariCP](https://github.com/brettwooldridge/HikariCP), the [PostgreSQL JDBC driver](https://jdbc.postgresql.org), [Bouncy Castle](https://www.bouncycastle.org) (Argon2id), [QR Code generator](https://github.com/nayuki/QR-Code-generator) (the two-factor setup), [SLF4J](https://www.slf4j.org) and [Logback](https://logback.qos.ch); native images with [GraalVM](https://www.graalvm.org) Community |
 | Dashboard | [SvelteKit](https://svelte.dev/docs/kit) and [Svelte](https://svelte.dev), [TypeScript](https://www.typescriptlang.org), [Vite](https://vite.dev), [Vitest](https://vitest.dev), on [Node.js](https://nodejs.org) to build; `shared/` through [Kotlin/JS](https://kotlinlang.org/docs/js-overview.html); its fonts from [Google Fonts](https://fonts.google.com) and others (SIL OFL 1.1, Roboto and Roboto Slab Apache 2.0; each licence in `shared-js/fonts/licences/` and `web/static/fonts/licences/`) |
 | Randogeddon Bridge | [Go](https://go.dev), [coder/websocket](https://github.com/coder/websocket), [x/term](https://pkg.go.dev/golang.org/x/term) |
 | Running | [Docker](https://www.docker.com) and Compose, [PostgreSQL](https://www.postgresql.org), [Python](https://www.python.org), [Traefik](https://traefik.io) in front, optionally [Authentik](https://goauthentik.io) for the Administrators' single sign-on; Artifact Keeper as the registry |

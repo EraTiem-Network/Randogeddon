@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Updates the live server from this working tree, run in WSL from the repository:
-#   ./scripts/deploy.sh             build the native images, push them to the registry tagged with the version (the
+#   ./scripts/deploy.sh             build the images, push them to the registry tagged with the version (the
 #                                   commit tagged v<version>), or else with the commit; dump the database, switch the
 #                                   server to the new (fixed) tag, check that it runs; only then the moving tag
 #                                   (`latest`, or `edge`) and a release's bridge and GitHub release
@@ -366,7 +366,14 @@ for service in gateway minecraft; do
   [[ "$now" == running/* && "$now" == "${seen[$service]}" ]] \
     || { compose logs --tail 30 "$service"; fail "The $service started again or stopped within 15 seconds (status/restarts: ${seen[$service]}, then $now; its log above)"; }
 done
-schema="$(compose exec -T postgres psql -U randogeddon -d randogeddon -tAc 'select max(version::int) from flyway_schema_history' || true)"
+# Ecto's table since the Elixir tracker (0.26.25); a database only the Kotlin tracker has had (a rollback of a first
+# switch keeps both) has Flyway's alone
+sql() { compose exec -T postgres psql -X -U randogeddon -d randogeddon -tAc "$1" || true; }
+if [[ -n "$(sql "select to_regclass('public.schema_migrations')")" ]]; then
+  schema="$(sql 'select max(version) from schema_migrations')"
+else
+  schema="$(sql 'select max(version::int) from flyway_schema_history')"
+fi
 echo "Running: tracker and minecraft $tag, gateway $gateway_tag; schema version ${schema:-unknown}"
 
 # Passed: the last good version now; the good one before it is kept for a rollback (after a rollback to that one,
@@ -442,16 +449,7 @@ if [[ -n "$build" ]]; then
 echo "== Building $tag"
 # What is built is this checkout with the compose file's defaults: the checkout's .env isn't read (--env-file
 # /dev/null), the image names and tags are set here (the images are built under the registry's names, so nothing older
-# can be tagged and pushed in their place), and the Archipelago version is the compose file's. A release is built for
-# every CPU the server may have and fully optimised
-for name in NATIVE_MARCH NATIVE_OPTIMIZATION; do
-  if [[ -n "${!name:-}" && "$moving" == latest ]]; then
-    echo "$name is set (${!name}): a release is built with the compose file's default; not building v$version"
-    exit 1
-  elif [[ -n "${!name:-}" ]]; then
-    echo "$name=${!name} for this build"
-  fi
-done
+# can be tagged and pushed in their place), and the Archipelago version is the compose file's
 export COMPOSE_FILE=docker-compose.yml BUILDX_BAKE_ENTITLEMENTS_FS=0 BRIDGE_VERSION="$version"
 # A release from a Gradle cache only releases write, and without Gradle's build cache: from its own sources
 release_args=()
@@ -479,8 +477,6 @@ if [[ "$moving" == latest ]]; then
     exit 1
   fi
 fi
-# One after the other: the tracker's native-image compile takes several GB at its peak (the gateway is an Elixir
-# release since 0.26.11)
 compose_build --build-arg BRIDGE_SIGNING_KEY_ID="$signing_key_id" tracker
 compose_build gateway
 compose_build minecraft
