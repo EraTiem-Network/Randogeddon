@@ -7,7 +7,7 @@
 # the gateway (admin panel). Both keep their data in PostgreSQL.
 name: randogeddon
 
-# Built from kotlin.Dockerfile: the native Kotlin tracker (Gradle), the Elixir gateway's release with Archipelago
+# Built from kotlin.Dockerfile: the Elixir server's releases (the tracker; the gateway with Archipelago)
 x-build: &build
   context: .
   dockerfile: kotlin.Dockerfile
@@ -17,10 +17,6 @@ x-build: &build
   provenance: false
   sbom: false
   args:
-    NATIVE_MARCH: ${NATIVE_MARCH:-x86-64-v3}
-    # native-image's heap while it builds, and its optimisation (empty: by the version; the demo builds `quick`)
-    NATIVE_MAX_HEAP: ${NATIVE_MAX_HEAP:-6g}
-    NATIVE_OPTIMIZATION: ${NATIVE_OPTIMIZATION:-}
     AP_VERSION: ${AP_VERSION:-0.6.8}
     # The commit of that release's tag (git ls-remote https://github.com/ArchipelagoMW/Archipelago refs/tags/<version>):
     # the build stops if the tag has moved
@@ -265,12 +261,15 @@ services:
       target: tracker
     restart: unless-stopped
     logging: *logging
+    # Docker's init (tini) is process 1: it collects what the host's commands (docker compose exec tracker randogeddon
+    # …) leave behind when they end, and passes docker stop's SIGTERM on to the tracker
+    init: true
     mem_limit: ${TRACKER_MEMORY:-2g}
     pids_limit: 1024
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-    # It writes only its state volume (and reads the data folder): the image itself stays as built. /tmp for whatever
-    # the native image or its libraries put there (Docker's defaults: no executables, no set-user-ID)
+    # It writes only its state volume (and reads the data folder): the image itself stays as built. /tmp for the
+    # release's temp (Docker's defaults: no executables, no set-user-ID)
     read_only: true
     tmpfs:
       - /tmp:size=64m
