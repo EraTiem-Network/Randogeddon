@@ -7,14 +7,16 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
     * The logic (`logic_round/4`): each running session's logic is asked about the slots whose items or checks
       changed (every slot when another key was found), with the keys found, while it runs and the tracker is
       connected; after each build every slot anew. Then the Lockageddon keys due are handed out (`/send_location`).
-    * The pack's own logic (`pack_round/1`): each slot whose game has a tracker pack in use and that has checks left,
+    * The pack's own logic (`pack_round/4`): each slot whose game has a tracker pack in use and that has checks left,
       one after another, while the session isn't finished, its tracker is connected and its game server awake; its
       last known items where a running PopTracker reported some. A gateway without a PopTracker: every pack count is
       dropped, and nothing more is asked for a minute.
     * The dashboards (`keep_round/3`): one is kept when its tracker's connection ended, or at most every 5 min while
       it is connected and something changed; only once the tracker has been connected, never over an archive.
 
-  Not here: a full Blocked check's lookup holding the logic's round back (the Blocked check's routes, a later step).
+  While a full Blocked check's lookup of a session is worked out (`Randogeddon.Tracker.Sessions.FullBlocked`) its logic
+  isn't asked: it answers one question at a time, so this one would only wait for it. What was held back is asked right
+  after it (`ask_held_back/3`).
   """
 
   require Logger
@@ -22,12 +24,15 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
   alias Randogeddon.Core.ApiJson
   alias Randogeddon.Core.Models.AvailableRequest
   alias Randogeddon.Core.Models.PopTrackerReport
+  alias Randogeddon.Core.Models.PreparedPack
   alias Randogeddon.Tracker.Live.TrackerService
+  alias Randogeddon.Tracker.Sessions.FullBlocked
   alias Randogeddon.Tracker.Sessions.GameServerClient
   alias Randogeddon.Tracker.Sessions.LiveSession
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Sessions.LiveViews
   alias Randogeddon.Tracker.Sessions.PackFiles
+  alias Randogeddon.Tracker.Sessions.PackLogics
   alias Randogeddon.Tracker.Sessions.SummaryJson
   alias Randogeddon.Tracker.State.Kept
   alias Randogeddon.Tracker.State.Logic
@@ -68,7 +73,24 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
     pid = tracker(sessions, id)
     logic = LiveSession.logic(live)
 
-    if askable?(pid, logic, live), do: ask(pid, id, client, logic.since, since), else: since
+    if askable?(pid, logic, live) and not FullBlocked.running?(id),
+      do: ask(pid, id, client, logic.since, since),
+      else: since
+  end
+
+  @doc """
+  Asks session `id`'s logic what a full lookup held back, once it is done, without waiting for the next round (a build
+  of the logic since the last one is the round's to notice).
+  """
+  @spec ask_held_back(atom(), String.t(), GameServerClient.t()) :: :ok
+  def ask_held_back(sessions, id, client) do
+    with %LiveSession{} = live <- LiveSessions.get(sessions, id),
+         %{since: since} <- LiveSession.logic(live) do
+      _since = ask_logic(sessions, live, client, %{id => since})
+      :ok
+    else
+      _none -> :ok
+    end
   end
 
   # Its logic runs, it isn't finished, and its tracker is connected (only then does it know what they received)
@@ -118,21 +140,32 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
   # ---------------------------------------------------------------------------------------------- the pack's logic
 
   @doc """
-  One round of the pack's own logic for every session (`{sessions, lives, client, packs' root, files read}`): the
-  files read now, and whether the gateway said it has no PopTracker.
+  One round of the pack's own logic for every session, asked through `logics` (`PackLogics`), with the packs in use of
+  `packs`; `true`: the gateway said it has no PopTracker.
   """
-  @spec pack_round({atom(), [LiveSession.t()], GameServerClient.t(), Path.t(), PackFiles.read()}) ::
-          {PackFiles.read(), boolean()}
-  def pack_round({sessions, lives, client, root, files}) do
-    {packs, files} = PackFiles.in_use(root, files)
+  @spec pack_round(atom(), [LiveSession.t()], atom(), PackFiles.t()) :: boolean()
+  def pack_round(sessions, lives, logics, packs) do
+    in_use = PackFiles.in_use(packs)
 
     answered =
       Enum.all?(lives, fn live ->
-        guarded("ask #{live.id}'s pack logic", true, fn -> ask_pack_logic(sessions, live, client, packs) end)
+        guarded("ask #{live.id}'s pack logic", true, fn -> ask_pack_logic(sessions, live, logics, in_use) end)
       end)
 
     :ok = if answered, do: :ok, else: drop_every_pack(sessions, lives)
-    {files, not answered}
+    not answered
+  end
+
+  @doc """
+  What `PackLogics` heard of session `id`'s slot `slot` from the gateway, for a viewer or the background: a running
+  PopTracker's items are the slot's last known ones from now on (its `on_report`).
+  """
+  @spec keep_items(atom(), String.t(), integer(), PopTrackerReport.t()) :: :ok
+  def keep_items(sessions, id, slot, report) do
+    case tracker(sessions, id) do
+      nil -> :ok
+      pid -> TrackerService.update(pid, &Logic.on_pack_items(&1, slot, report))
+    end
   end
 
   defp drop_every_pack(sessions, lives) do
@@ -149,15 +182,15 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
   that has checks left (`Rounds.pack_asks/5`); a slot whose game has no pack in use any more loses its pack count and
   its last known items. `false`: the gateway has no PopTracker (every pack count of it is dropped).
   """
-  @spec ask_pack_logic(atom(), LiveSession.t(), GameServerClient.t(), %{optional(String.t()) => map()}) :: boolean()
-  def ask_pack_logic(sessions, %LiveSession{id: id} = live, client, packs) do
+  @spec ask_pack_logic(atom(), LiveSession.t(), atom(), %{optional(String.t()) => PreparedPack.t()}) :: boolean()
+  def ask_pack_logic(sessions, %LiveSession{id: id} = live, logics, packs) do
     case tracker(sessions, id) do
       nil -> true
-      pid -> ask_packs(pid, live, client, packs)
+      pid -> ask_packs(pid, live, logics, packs)
     end
   end
 
-  defp ask_packs(pid, live, client, packs) do
+  defp ask_packs(pid, live, logics, packs) do
     games = Map.keys(packs)
     ids = Map.new(packs, fn {game, pack} -> {game, pack.id} end)
     :ok = TrackerService.update(pid, &dropped(&1, games, ids))
@@ -169,7 +202,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
       true
     else
       Enum.all?(asks, fn {slot, {game, checks}} ->
-        ask_slot(pid, live.id, client, slot, {Map.fetch!(packs, game), checks})
+        ask_slot(pid, live.id, logics, slot, {Map.fetch!(packs, game), checks})
       end)
     end
   end
@@ -177,14 +210,9 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
   # A slot whose game has another pack in use now (or none) loses its pack count and its last known items
   defp dropped(s, games, ids), do: s |> Logic.drop_packs_other_than(games) |> Logic.drop_pack_items_other_than(ids)
 
-  # One slot's report: its last known items where the gateway answered, its count; `false`: no PopTracker
-  defp ask_slot(pid, id, client, slot, {pack, checks}) do
-    report = pop_report(client, id, slot)
-
-    :ok =
-      if report.status == :gateway_unavailable,
-        do: :ok,
-        else: TrackerService.update(pid, &Logic.on_pack_items(&1, slot, report))
+  # One slot's report and its count (its last known items `PackLogics` has kept by then); `false`: no PopTracker
+  defp ask_slot(pid, id, logics, slot, {pack, checks}) do
+    report = PackLogics.report(logics, id, slot, true)
 
     if report.status == :no_poptracker do
       :ok = TrackerService.update(pid, &Logic.drop_packs_other_than(&1, []))
@@ -193,12 +221,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
       :ok = TrackerService.update(pid, &Logic.on_pack_count(&1, slot, PackCount.of(report, pack, checks)))
       true
     end
-  end
-
-  defp pop_report(client, id, slot) do
-    GameServerClient.pop_tracker(client, id, slot, true)
-  rescue
-    _unavailable -> %PopTrackerReport{status: :gateway_unavailable}
   end
 
   # --------------------------------------------------------------------------------------------------- dashboards

@@ -3,14 +3,14 @@ defmodule Randogeddon.Tracker.Router do
   The tracker's routes (Routings.kt): the health route, open for the container's healthcheck; the login, the sign-up
   and the password reset without a login (each behind its rate limit); under `/api` with a login
   (`LoginGuards`' `:require_login`) who is logged in, the own account and the admin panel's accounts (for
-  Administrators whose login may act as one), with the panel's sessions, settings, apworlds and tracker packs; the
-  sessions' list and a new session (its creator); a session's management and its people (its Session-Managers), its
-  watchers and share link (its players, support and Session-Managers); a session's live state for its members
-  (`LoginGuards`' `:session_member`), with its long lists by ranges, the connection with the slots' passwords, the
-  slots' files and its spoiler log, and by its share link (behind the watch rate limit); its support's help (its
-  support); Randogeddon Bridge's downloads and its routes with a key; and the web app at `/` (with `/next`, its address
-  before 0.25.10, leading there): every path no other route answers. The rest of the sessions' routes (the packs, the
-  Blocked check) come with the later steps, before the web app.
+  Administrators whose login may act as one), with the panel's sessions, settings, apworlds, tracker packs and games'
+  icons; the icons; the sessions' list and a new session (its creator); a session's management and its people (its
+  Session-Managers), what blocks a check (its support too), its watchers and share link (its players, support and
+  Session-Managers); a session's live state for its members (`LoginGuards`' `:session_member`), with its long lists by
+  ranges, its slots' maps from the tracker packs, the connection with the slots' passwords, the slots' files and its
+  spoiler log, and by its share link (behind the watch rate limit; without the maps); its support's help (its support);
+  Randogeddon Bridge's downloads and its routes with a key; and the web app at `/` (with `/next`, its address before
+  0.25.10, leading there): every path no other route answers.
   """
 
   use Phoenix.Router, helpers: false
@@ -20,15 +20,18 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.AdminRoutes
   alias Randogeddon.Tracker.Web.AdminUserRoutes
   alias Randogeddon.Tracker.Web.AvailableByRoute
+  alias Randogeddon.Tracker.Web.BlockedRoutes
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.CheatRoutes
   alias Randogeddon.Tracker.Web.ConnectionRoutes
+  alias Randogeddon.Tracker.Web.GameIconRoutes
   alias Randogeddon.Tracker.Web.LiveRoutes
   alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.LoginRoutes
   alias Randogeddon.Tracker.Web.ManageRoutes
   alias Randogeddon.Tracker.Web.MeRoute
   alias Randogeddon.Tracker.Web.NewSessionRoutes
+  alias Randogeddon.Tracker.Web.PackRoutes
   alias Randogeddon.Tracker.Web.PasswordResetRoutes
   alias Randogeddon.Tracker.Web.RangeRoutes
   alias Randogeddon.Tracker.Web.RateLimit
@@ -74,6 +77,11 @@ defmodule Randogeddon.Tracker.Router do
   # A session's help: its support (and Administrators)
   pipeline :session_support do
     plug LoginGuards, {:session_role, ["support"]}
+  end
+
+  # What blocks a check: its Session-Managers and its support (and Administrators)
+  pipeline :session_blocked do
+    plug LoginGuards, {:session_role, ["manager", "support"]}
   end
 
   # A session's live state: its players and those who see it (and Administrators)
@@ -137,6 +145,10 @@ defmodule Randogeddon.Tracker.Router do
     put "/account/time-zone", AccountRoutes, :time_zone
     put "/account/font", AccountRoutes, :font
     put "/account/auto-delete", AccountRoutes, :auto_delete
+
+    # The games' icons
+    get "/gameicons", GameIconRoutes, :refs
+    get "/gameicons/:hash", GameIconRoutes, :image
 
     # The sessions one manages, and all one has a part in
     get "/manage", NewSessionRoutes, :manage
@@ -202,6 +214,19 @@ defmodule Randogeddon.Tracker.Router do
     post "/trackerpacks", AdminRoutes, :upload_pack
     put "/trackerpacks/:pack", AdminRoutes, :set_pack
     delete "/trackerpacks/:pack", AdminRoutes, :delete_pack
+
+    get "/gameicons", GameIconRoutes, :list
+    post "/gameicons", GameIconRoutes, :upload
+    post "/gameicons/remove", GameIconRoutes, :remove
+  end
+
+  # What blocks a check, or where an item still lies: under the management, for its support too
+  scope "/api/sessions/:id/manage/blocked" do
+    pipe_through [:login, :session_blocked]
+
+    get "/", BlockedRoutes, :check
+    get "/item", BlockedRoutes, :item
+    get "/items", BlockedRoutes, :items
   end
 
   # A session's management, for its Session-Managers
@@ -293,6 +318,12 @@ defmodule Randogeddon.Tracker.Router do
     get "/player/:slot/checks", RangeRoutes, :checks
     get "/player/:slot/items", RangeRoutes, :items
     put "/player/:slot/available-by", AvailableByRoute, :choose
+
+    # A slot's map from the tracker pack in use for its game, and the pack's own logic
+    get "/player/:slot/pack", PackRoutes, :map
+    get "/player/:slot/pack/logic", PackRoutes, :logic
+    get "/player/:slot/pack/maps/:n", PackRoutes, :map_image
+    get "/player/:slot/pack/items/:n", PackRoutes, :sheet
 
     # Where and with which passwords they connect, and the seed's files of their slots
     get "/connection", ConnectionRoutes, :connection

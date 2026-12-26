@@ -7,7 +7,8 @@ defmodule Randogeddon.Tracker.Web.ManageRoutes do
   its console, and its stream. Every action is logged with the name of who did it. A path's `{id}` that can't be a
   session's, or of none, is `NO_SESSION` (404). A plug per action, as `Randogeddon.Tracker.Health`.
 
-  Not here: the cheats (`Randogeddon.Tracker.Web.CheatRoutes`) and, not yet, what blocks a check (a later step).
+  Not here: the cheats (`Randogeddon.Tracker.Web.CheatRoutes`) and what blocks a check
+  (`Randogeddon.Tracker.Web.BlockedRoutes`, for its support too).
   """
 
   @behaviour Plug
