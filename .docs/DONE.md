@@ -4375,8 +4375,8 @@ The user, 2026-12-26: "start 0.26.23"; the last big routes of the Elixir tracker
   PopTrackers' reports differ
 - [x] Memory on 4 schedulers with the packs in use: 186 MB at rest, 214 MB with 30 viewers
 - [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 545, gateway 417 with 2 skipped)
-- [ ] The three images from a clean clone and the audit: a first run was stopped for low memory, in the Kotlin
-  tracker's native build
+- [x] The three images from a clean clone with the Kotlin tests, the audit without findings, the demo on them (a first
+  run was stopped for low memory)
 - [ ] Left for later steps: `/bridge/info`, the CLI, the gateway's database role; the switch
 - [ ] Deviations: above 4000 items of a pack the first by their code are kept; a lookup that was cancelled asks nothing
   after it
