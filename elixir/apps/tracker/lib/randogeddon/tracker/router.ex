@@ -359,6 +359,7 @@ defmodule Randogeddon.Tracker.Router do
   scope "/bridge" do
     pipe_through :bridge_key
 
+    get "/info", BridgeRoutes, :info
     get "/me", MeRoute, :bridge_me
     # A key never acts as an Administrator: the sessions its user has a part in
     get "/sessions", LiveRoutes, :list

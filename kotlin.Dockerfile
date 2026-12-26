@@ -45,6 +45,8 @@ COPY gateway gateway
 COPY contract contract
 # :shared's tests check the fingerprint the web app shows against it
 COPY bridge/signing-key.pub bridge/signing-key.pub
+# :server's tests hold the Elixir tracker's looks for the bridge (GET /bridge/info) to shared's palettes and fonts
+COPY elixir/apps/tracker/priv/bridge-looks.json elixir/apps/tracker/priv/bridge-looks.json
 # CPU level of the native code: x86-64-v3 runs on the i7-8700 (and every AVX2 CPU); `native` only when building on it
 ARG NATIVE_MARCH=x86-64-v3
 # native-image's heap while it builds (it takes most of the machine's memory otherwise), and its optimisation: `quick`

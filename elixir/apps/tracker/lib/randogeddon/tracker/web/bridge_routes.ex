@@ -4,13 +4,14 @@ defmodule Randogeddon.Tracker.Web.BridgeRoutes do
 
     * `GET /downloads/bridge` (the builds in `BRIDGE_DIR` and their version, no login), `.../SHA256SUMS` (to check a
       download against) and `.../{file}` (a build, or the checksums' signature and its key);
-    * with a key (`LoginGuards`' `:bridge_key`): `GET /bridge/me` (`Randogeddon.Tracker.Web.MeRoute`),
-      `GET /bridge/sessions` (`Randogeddon.Tracker.Web.LiveRoutes`), `GET /bridge/sessions/{id}/connection`
-      (`Randogeddon.Tracker.Web.ConnectionRoutes`) and `DELETE /bridge/key` (the app's logout).
+    * with a key (`LoginGuards`' `:bridge_key`): `GET /bridge/info` (the version offered, the user's name, colours,
+      mode, language and font: `Randogeddon.Tracker.Web.BridgeInfo`), `GET /bridge/me`
+      (`Randogeddon.Tracker.Web.MeRoute`), `GET /bridge/sessions` (`Randogeddon.Tracker.Web.LiveRoutes`),
+      `GET /bridge/sessions/{id}/connection` (`Randogeddon.Tracker.Web.ConnectionRoutes`) and `DELETE /bridge/key`
+      (the app's logout).
 
-  Not here yet: `GET /bridge/info` (the user's theme's palettes and font), which comes with the themes' palettes. The
-  builds don't change while the tracker runs: listed and hashed once,
-  when first asked for (kept by the folder in `:persistent_term`). A plug per action, as `Randogeddon.Tracker.Health`.
+  The builds don't change while the tracker runs: listed and hashed once, when first asked for (kept by the folder in
+  `:persistent_term`). A plug per action, as `Randogeddon.Tracker.Health`.
   """
 
   @behaviour Plug
@@ -19,6 +20,7 @@ defmodule Randogeddon.Tracker.Web.BridgeRoutes do
 
   alias Randogeddon.Tracker.Accounts.BridgeKeys
   alias Randogeddon.Tracker.Web.Answers
+  alias Randogeddon.Tracker.Web.BridgeInfo
   alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.Refusals
   alias Randogeddon.Tracker.Web.Site
@@ -137,6 +139,11 @@ defmodule Randogeddon.Tracker.Web.BridgeRoutes do
     if path && File.regular?(path),
       do: send_build(Answers.attachment(conn, name), name, path),
       else: Refusals.refuse(conn, 404, :no_file, [])
+  end
+
+  defp answer(:info, conn, dir) do
+    user = LoginGuards.logged_in(conn).user
+    Answers.json(conn, BridgeInfo.json(user, downloads_json(cached(:downloads, dir))))
   end
 
   defp answer(:logout_key, conn, _dir) do
