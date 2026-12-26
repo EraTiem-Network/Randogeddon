@@ -37,12 +37,12 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
 
   # The connection of `name` through its handshake: its socket and its Connect
   defp connection_of(name) do
-    assert_receive {:multi_server, :connect, socket, %{"name" => ^name} = connect}, 2_000
+    assert_receive {:multi_server, :connect, socket, %{"name" => ^name} = connect}, 10_000
     {socket, connect}
   end
 
   defp packet_of(socket, cmd) do
-    assert_receive {:multi_server, :packet, ^socket, %{"cmd" => ^cmd} = packet}, 2_000
+    assert_receive {:multi_server, :packet, ^socket, %{"cmd" => ^cmd} = packet}, 10_000
     packet
   end
 

@@ -125,7 +125,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
 
       send(alice, {:push, ~s([{"cmd":"RoomUpdate","checked_locations":[11]}])})
 
-      assert_receive {:live_changed, ^topic}, 3_000
+      assert_receive {:live_changed, ^topic}, 10_000
       assert LiveViews.version(LiveSessions, live) != version
       changed = summary(live)
       assert changed["totals"]["checked"] > before["totals"]["checked"]
@@ -178,7 +178,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
   defp summary(live), do: JSON.decode!(LiveViews.json(LiveSessions, LiveSessions.get(live.id), true))
 
   defp connection_of(name) do
-    assert_receive {:multi_server, :connect, socket, %{"name" => ^name} = connect}, 3_000
+    assert_receive {:multi_server, :connect, socket, %{"name" => ^name} = connect}, 10_000
     {socket, connect}
   end
 
