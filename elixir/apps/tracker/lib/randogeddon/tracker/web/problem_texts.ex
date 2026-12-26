@@ -5,9 +5,8 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
   (`Refusal`'s `args`) put in by name (`{name}`; a value that is missing is empty, so a text never fails over it).
 
   The sessions' people, share links and the gateway's answers are worded too (0.26.17), and the session admin's (new
-  sessions, their YAMLs, finishing and reopening, 0.26.20), the cheats' and the spoiler log's (0.26.21); the problems
-  of the later steps (the games' icons, Blocked) come with their routes; until then such a problem is worded by its
-  code (`LOGIC_NO_ANSWER`).
+  sessions, their YAMLs, finishing and reopening, 0.26.20), the cheats' and the spoiler log's (0.26.21), the Blocked
+  check's and the games' icons' (0.26.23). A problem without words here is worded by its code.
   """
 
   alias Randogeddon.Core.SessionIds
@@ -223,7 +222,18 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     spoiler_later: "The spoiler log is shown once the session is finished",
     no_spoiler: "No spoiler log for {id}",
     too_many_searches: "Searching too fast: wait a moment",
-    query_length: "Search for {min} to {max} characters"
+    query_length: "Search for {min} to {max} characters",
+    logic_not_running: "The session's logic isn't running: it runs while the game server is awake",
+    logic_no_answer:
+      "The session's logic gave no answer for this check: its slot's world may not fit the seed, or the " <>
+        "logic stopped meanwhile",
+    blocked_full_busy: "A full lookup of this session is still being worked out: try again when it is done",
+    game_icon_too_large: "Larger than 4 MB",
+    no_game_icon: "No icon for this game",
+    gateway_too_old:
+      "The gateway ({gateway}) doesn't have this yet: it is older than the tracker ({tracker}). " <>
+        "Deploy the gateway's image of the tracker's version.",
+    game_icons_failed: "The game icons failed: see the tracker's and the gateway's logs"
   }
 
   @german %{
@@ -434,7 +444,20 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     spoiler_later: "Das Spoiler-Log wird gezeigt, sobald die Session beendet ist",
     no_spoiler: "Kein Spoiler-Log für {id}",
     too_many_searches: "Zu schnell gesucht: Warte einen Moment",
-    query_length: "Suche nach {min} bis {max} Zeichen"
+    query_length: "Suche nach {min} bis {max} Zeichen",
+    logic_not_running: "Die Logik der Session läuft nicht: Sie läuft, solange der Spielserver wach ist",
+    logic_no_answer:
+      "Die Logik der Session hat für diesen Check keine Antwort gegeben: Die Welt seines Slots passt " <>
+        "vielleicht nicht zum Seed, oder die Logik hat inzwischen angehalten",
+    blocked_full_busy:
+      "Eine vollständige Abfrage dieser Session wird noch ausgearbeitet: Versuch es noch einmal, " <>
+        "wenn sie fertig ist",
+    game_icon_too_large: "Größer als 4 MB",
+    no_game_icon: "Kein Symbol für dieses Spiel",
+    gateway_too_old:
+      "Das Gateway ({gateway}) kann das noch nicht: es ist älter als der Tracker ({tracker}). " <>
+        "Das Image des Gateways in der Version des Trackers bereitstellen.",
+    game_icons_failed: "Die Spielsymbole sind fehlgeschlagen: siehe die Logs des Trackers und des Gateways"
   }
 
   # A session's parts by their codes (shared PeopleTexts' `role`), for ONLY_ROLES

@@ -20,8 +20,9 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
   Beside them: the long lists by ranges (the feed's events, a slot's checks and items) are
   `Randogeddon.Tracker.Web.RangeRoutes`', which logic counts a slot's available checks
   `Randogeddon.Tracker.Web.AvailableByRoute`'s, the connection with the slots' passwords and the seed's files
-  `Randogeddon.Tracker.Web.ConnectionRoutes`', the spoiler log `Randogeddon.Tracker.Web.SpoilerRoutes`'. Not here yet:
-  the packs' maps and the Blocked check (each a later step).
+  `Randogeddon.Tracker.Web.ConnectionRoutes`', the spoiler log `Randogeddon.Tracker.Web.SpoilerRoutes`', the
+  tracker packs' maps `Randogeddon.Tracker.Web.PackRoutes`' and the Blocked check
+  `Randogeddon.Tracker.Web.BlockedRoutes`'.
   """
 
   @behaviour Plug

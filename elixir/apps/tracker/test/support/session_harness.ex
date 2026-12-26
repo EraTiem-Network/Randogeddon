@@ -2,8 +2,9 @@ defmodule Randogeddon.Tracker.Test.SessionHarness do
   @moduledoc """
   What the session admin's tests run on: a database of their own (`start_database/1`, in `setup_all`; nothing without
   TEST_DATABASE_URL, whose tests are left out then), and in each test the live sessions with a fake gateway
-  (`Randogeddon.Tracker.Test.FakeGateway`), the lifecycle, the creations and the spoiler logs under their own names, no
-  rounds of their own running (`start_sessions/1`). The tests aren't async: the names are the application's.
+  (`Randogeddon.Tracker.Test.FakeGateway`), what their routes ask for everyone (the files, the packs' logic, the full
+  lookups), the lifecycle, the creations and the spoiler logs under their own names, no rounds of their own running
+  (`start_sessions/1`). The tests aren't async: the names are the application's.
   """
 
   import ExUnit.Callbacks, only: [on_exit: 1, start_supervised!: 1]
@@ -22,11 +23,15 @@ defmodule Randogeddon.Tracker.Test.SessionHarness do
   alias Randogeddon.Tracker.Live.Trackers
   alias Randogeddon.Tracker.Sessions.Archives
   alias Randogeddon.Tracker.Sessions.Creations
+  alias Randogeddon.Tracker.Sessions.FullBlocked
   alias Randogeddon.Tracker.Sessions.GameServerClient
+  alias Randogeddon.Tracker.Sessions.LiveRounds
   alias Randogeddon.Tracker.Sessions.LiveSessions
+  alias Randogeddon.Tracker.Sessions.PackLogics
   alias Randogeddon.Tracker.Sessions.SessionAdmin
   alias Randogeddon.Tracker.Sessions.SessionLifecycle
   alias Randogeddon.Tracker.Sessions.SessionProblemError
+  alias Randogeddon.Tracker.Sessions.SharedFiles
   alias Randogeddon.Tracker.Spoiler.Logs
   alias Randogeddon.Tracker.Spoiler.Searches
   alias Randogeddon.Tracker.Test.FakeGateway
@@ -89,6 +94,9 @@ defmodule Randogeddon.Tracker.Test.SessionHarness do
         {Phoenix.PubSub, name: Streams.pubsub()},
         Streams,
         {Archives, state_dir: config.state_dir},
+        SharedFiles,
+        {PackLogics, game_server: client, on_report: &LiveRounds.keep_items(LiveSessions, &1, &2, &3)},
+        {FullBlocked, look_ms: 10},
         {LiveSessions, of_sessions ++ [refresh_ms: 0, logic_ms: 0, pack_ms: 0, keep_ms: 0]},
         {SessionLifecycle, of_sessions ++ [every_ms: 0]},
         {Creations, of_sessions ++ [tell_again_ms: 10]},

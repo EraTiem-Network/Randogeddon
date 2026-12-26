@@ -89,6 +89,8 @@ internal fun bodyLimit(path: String): Long = when (path.trimEnd('/')) {
   "/api/admin/apworlds" -> 96 * KIB * KIB
   // A tracker pack as base64 (a zip of 64 MB) in JSON
   "/api/admin/trackerpacks" -> 96 * KIB * KIB
+  // A game's icon as base64 (4 MB) in JSON
+  "/api/admin/gameicons" -> 6 * KIB * KIB
   // A new session's YAMLs
   "/api/sessions", "/api/sessions/new/inspect" -> 8 * KIB * KIB
   // A seed generated elsewhere as base64 (64 MB of zip) in JSON

@@ -4356,3 +4356,28 @@ released one, and what it brought.
   slot as locked)
 - [ ] Not tried: the choice of the available checks' logic with a real pack (it needs both counts); a restarted demo
   player doesn't hear of keys found before, so the demo's last five worlds were finished by a script
+
+### 0.26.23 (built on 2026-12-26)
+The user, 2026-12-26: "start 0.26.23"; the last big routes of the Elixir tracker (TODO.md), and the demo with it again.
+- [x] Blocked: `Sessions.FullBlocked` (one lookup at a time per session, cancelled when it finishes or goes; what the
+  logic's round held back is asked right after it), `Web.BlockedRoutes` for the management and the support
+- [x] The tracker packs: `PackFiles`, `PackViews`, `PackLogics` (one question for everyone who looks at a slot),
+  `Web.PackRoutes`; the background's round asks through it too
+- [x] The games' icons: `GameIconFiles`, `Web.GameIconRoutes`, `Web.Images`
+- [x] `Sessions.SharedFiles`: packs, images and icons read once for everyone, gone after 10 minutes unused
+- [x] Found on the way, on live too: an icon above about 190 KB was refused, as its upload had the limit of small
+  requests (256 KB). 6 MB in both trackers now (4 MB as base64); a 720 KB icon taken in the demo
+- [x] 9 contract samples. Written by an agent; reviewed against Kotlin, my fixes: that limit with its tests
+- [x] The demo with the Elixir tracker, two small packs made from its real checks in use: played to its end by itself
+  (the locked worlds too), both sessions finished 2 minutes after the last slot, no warning; the slot's panel with its
+  map, item grid and "Available by" (Pack and Ours, left open in 0.26.22) looked at in a browser
+- [x] Compared with Kotlin on the same database, nothing playing: 370 answers of the new routes, only the times of the
+  PopTrackers' reports differ
+- [x] Memory on 4 schedulers with the packs in use: 186 MB at rest, 214 MB with 30 viewers
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 545, gateway 417 with 2 skipped)
+- [x] The three images from a clean clone with the Kotlin tests, the audit without findings, the demo on them (a first
+  run was stopped for low memory)
+- [ ] Left for later steps: `/bridge/info`, the CLI, the gateway's database role; the switch
+- [ ] Deviations: above 4000 items of a pack the first by their code are kept; a lookup that was cancelled asks nothing
+  after it
+- [ ] Not tried: a real, big pack through the Elixir tracker (the demo's are made up)

@@ -1,8 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.GatewayLacksRouteError do
   @moduledoc """
   The gateway answered 404 for `path`, a route it should have (GameServerClient.kt's `GatewayLacksRoute`): it is older
-  than the tracker (or not the one deployed). Those who ask for such a route (a slot's PopTracker, the games' icons)
-  come with a later step and say so in their own way; until then it fails the request.
+  than the tracker (or not the one deployed). Those who ask for such a route say so in their own way: a slot's
+  PopTracker as `:gateway_unavailable` (`Randogeddon.Tracker.Sessions.PackLogics`), the games' icons with both versions
+  (`Randogeddon.Tracker.Web.GameIconRoutes`).
   """
 
   defexception [:path]

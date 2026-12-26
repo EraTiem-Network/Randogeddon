@@ -9,6 +9,10 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   cancels it; `deaf: true`: the gateway doesn't know it yet, so a cancel finds nothing there (404). An uploaded seed is
   `seed_token/0`'s with one slot (Ann-HK); it becomes a session's as a generation ends, held in the same way.
   A session has a spoiler log once `spoiler/3` gives it one, and its slots files once `files/3` does.
+
+  What it says of a session's logic is `logic/3`'s. Any route's answer can be given (`answer_with/4`: the logic's
+  questions, the PopTrackers, the games' icons are routes it lacks until then), and one request's held, as a generation
+  is (`hold_answer/3`, `release_answer/3`); `away/2`: it can't be reached.
   """
 
   use Agent
@@ -35,12 +39,16 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   @typedoc "A request it got: its method, its path with the query, its body."
   @type call :: {String.t(), String.t(), String.t()}
 
-  @doc "Starts it; `test`: who is told of the held generations."
+  @typedoc "A given answer: a status, a text, a JSON value, or a status with a text."
+  @type given :: pos_integer() | String.t() | map() | [term()] | {pos_integer(), String.t()}
+
+  @doc "Starts it; `test`: who is told of the held generations and requests."
   @spec start_link(keyword()) :: Agent.on_start()
   def start_link(opts) do
     test = Keyword.fetch!(opts, :test)
     of_sessions = %{sessions: %{}, spoilers: %{}, levels: %{}, files: %{}, results: %{}, held: %{}, waiting: %{}}
-    Agent.start_link(fn -> Map.merge(of_sessions, %{test: test, calls: []}) end)
+    of_routes = %{logics: %{}, given: %{}, held_routes: [], waiting_routes: %{}, away: false}
+    Agent.start_link(fn -> of_sessions |> Map.merge(of_routes) |> Map.merge(%{test: test, calls: []}) end)
   end
 
   @doc "A client of it, at an address of its own (the client keeps an address's releases for a while)."
@@ -93,6 +101,40 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
     :ok
   end
 
+  @doc "Session `id`'s logic from now on, as the listing has it (a `LogicProgress`'s object; `nil`: none)."
+  @spec logic(pid(), String.t(), map() | nil) :: :ok
+  def logic(gateway, id, progress), do: Agent.update(gateway, &put_in(&1.logics[id], progress))
+
+  @doc """
+  What it answers `method` on `path` (what follows `/internal/`, without a query) with from now on.
+  """
+  @spec answer_with(pid(), String.t(), String.t(), given()) :: :ok
+  def answer_with(gateway, method, path, answer), do: Agent.update(gateway, &put_in(&1.given[{method, path}], answer))
+
+  @doc "The next request of `method` on `path` tells the test process (`{:asked, path}`) and waits for its release."
+  @spec hold_answer(pid(), String.t(), String.t()) :: :ok
+  def hold_answer(gateway, method, path),
+    do: Agent.update(gateway, &%{&1 | held_routes: [{method, path} | &1.held_routes]})
+
+  @doc "The held request of `method` on `path` is answered (one that hasn't come yet isn't held any more)."
+  @spec release_answer(pid(), String.t(), String.t()) :: :ok
+  def release_answer(gateway, method, path) do
+    route = {method, path}
+
+    waiting =
+      Agent.get_and_update(gateway, fn state ->
+        {waiting, others} = Map.pop(state.waiting_routes, route)
+        {waiting, %{state | held_routes: List.delete(state.held_routes, route), waiting_routes: others}}
+      end)
+
+    _ = if waiting, do: send(waiting, {:gateway, :go})
+    :ok
+  end
+
+  @doc "Whether it can't be reached from now on."
+  @spec away(pid(), boolean()) :: :ok
+  def away(gateway, away \\ true), do: Agent.update(gateway, &%{&1 | away: away})
+
   @doc "The requests it got, in their order."
   @spec calls(pid()) :: [call()]
   def calls(gateway), do: gateway |> Agent.get(& &1.calls) |> Enum.reverse()
@@ -106,21 +148,61 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
   # ------------------------------------------------------------------------------------------------- its answers
 
   defp answer(conn, gateway) do
+    if Agent.get(gateway, & &1.away), do: Req.Test.transport_error(conn, :econnrefused), else: heard(conn, gateway)
+  end
+
+  defp heard(conn, gateway) do
     {:ok, body, conn} = Conn.read_body(conn)
     path = if conn.query_string == "", do: conn.request_path, else: "#{conn.request_path}?#{conn.query_string}"
     :ok = Agent.update(gateway, &%{&1 | calls: [{conn.method, path, body} | &1.calls]})
     ["internal" | parts] = String.split(conn.request_path, "/", trim: true)
+    route = {conn.method, Enum.join(parts, "/")}
+    :ok = wait_for_release(gateway, route)
 
-    case answered(conn.method, parts, gateway, conn.query_string) do
+    case Agent.get(gateway, & &1.given[route]) || answered(conn.method, parts, gateway, conn.query_string) do
+      {status, text} -> Conn.send_resp(conn, status, text)
       status when is_integer(status) -> Conn.send_resp(conn, status, "")
       text when is_binary(text) -> Conn.send_resp(conn, 200, text)
       value -> Conn.send_resp(conn, 200, JSON.encode!(value))
     end
   end
 
+  # A held request waits here, in the process that asked
+  defp wait_for_release(gateway, {_method, path} = route) do
+    me = self()
+
+    case Agent.get_and_update(gateway, &held_route(&1, route, me)) do
+      nil ->
+        :ok
+
+      test ->
+        send(test, {:asked, path})
+
+        receive do
+          {:gateway, :go} -> :ok
+        end
+    end
+  end
+
+  defp held_route(state, route, asking) do
+    if route in state.held_routes do
+      held = List.delete(state.held_routes, route)
+      {state.test, %{state | held_routes: held, waiting_routes: Map.put(state.waiting_routes, route, asking)}}
+    else
+      {nil, state}
+    end
+  end
+
   defp answered("GET", ["sessions"], gateway, _query) do
-    %{sessions: sessions, levels: levels} = Agent.get(gateway, & &1)
-    %{"sessions" => for({id, status} <- sessions, do: listed(id, status, levels[id]))}
+    %{sessions: sessions, levels: levels, logics: logics} = Agent.get(gateway, & &1)
+
+    listed =
+      for {id, status} <- sessions do
+        session = listed(id, status, levels[id])
+        if logics[id], do: Map.put(session, "logic", logics[id]), else: session
+      end
+
+    %{"sessions" => listed}
   end
 
   defp answered("GET", ["versions"], _gateway, _query), do: ["0.6.8"]

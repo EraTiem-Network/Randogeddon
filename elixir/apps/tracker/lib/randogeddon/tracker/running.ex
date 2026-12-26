@@ -14,7 +14,10 @@ defmodule Randogeddon.Tracker.Running do
       its state, one process each; the live sessions start and stop them;
     * the live sessions followed (LiveSessions.watch), with the PubSub of their streams: the PubSub
       (`Randogeddon.Tracker.PubSub`), the streams' pollers and counts (`Randogeddon.Tracker.Web.Streams`), the
-      finished sessions' archives (`Randogeddon.Tracker.Sessions.Archives`, read at their start) and the live sessions
+      finished sessions' archives (`Randogeddon.Tracker.Sessions.Archives`, read at their start), the files of the data
+      directory served to everyone (`Randogeddon.Tracker.Sessions.SharedFiles`: the tracker packs, the games' icons),
+      the packs' own logic (`Randogeddon.Tracker.Sessions.PackLogics`), the full Blocked lookups
+      (`Randogeddon.Tracker.Sessions.FullBlocked`) and the live sessions
       (`Randogeddon.Tracker.Sessions.LiveSessions`: at their start they list the gateway and start the trackers of the
       running sessions; every 10 s again, with their background rounds; at a stop every dashboard kept first);
     * the sessions' administration (`admin_children/2`): the slots' passwords and locks watched, the accounts' clean-up
@@ -50,11 +53,15 @@ defmodule Randogeddon.Tracker.Running do
   alias Randogeddon.Tracker.Sessions.Archives
   alias Randogeddon.Tracker.Sessions.Creations
   alias Randogeddon.Tracker.Sessions.Directory
+  alias Randogeddon.Tracker.Sessions.FullBlocked
   alias Randogeddon.Tracker.Sessions.GameServerClient
+  alias Randogeddon.Tracker.Sessions.LiveRounds
   alias Randogeddon.Tracker.Sessions.LiveSessions
+  alias Randogeddon.Tracker.Sessions.PackLogics
   alias Randogeddon.Tracker.Sessions.PastCleanUp
   alias Randogeddon.Tracker.Sessions.SessionAdmin
   alias Randogeddon.Tracker.Sessions.SessionLifecycle
+  alias Randogeddon.Tracker.Sessions.SharedFiles
   alias Randogeddon.Tracker.Sessions.SlotPasswordsWatch
   alias Randogeddon.Tracker.Sessions.SlotRenewals
   alias Randogeddon.Tracker.Spoiler.Logs
@@ -86,15 +93,24 @@ defmodule Randogeddon.Tracker.Running do
   end
 
   @doc """
-  The live sessions' processes for `config`, in Kotlin's order: the streams' PubSub and pollers, the archives, the
-  live sessions themselves (with the database's stores, the session events and snapshots for their trackers).
+  The live sessions' processes for `config`, in Kotlin's order: the streams' PubSub and pollers, the archives, what
+  the live sessions' rounds and the routes ask for everyone (the tracker packs' and the icons' files, the gateway's
+  PopTrackers, the full Blocked lookups), the live sessions themselves (with the database's stores, the session events
+  and snapshots for their trackers).
   """
-  @spec live_children(Config.t()) :: [Supervisor.child_spec() | {module(), keyword()}]
+  @spec live_children(Config.t()) :: [Supervisor.child_spec() | module() | {module(), keyword()}]
   def live_children(%Config{} = config) do
     [
       {Phoenix.PubSub, name: Streams.pubsub()},
       Streams,
       {Archives, state_dir: config.state_dir, snapshots: SessionSnapshots},
+      SharedFiles,
+      {
+        PackLogics,
+        # The viewers' reports as well as the background's
+        game_server: GameServerClient.of(config), on_report: &LiveRounds.keep_items(LiveSessions, &1, &2, &3)
+      },
+      FullBlocked,
       {LiveSessions,
        config: config,
        snapshots: SessionSnapshots,

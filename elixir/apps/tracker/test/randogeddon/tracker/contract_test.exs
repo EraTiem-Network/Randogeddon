@@ -3,15 +3,20 @@ defmodule Randogeddon.Tracker.ContractTest do
   # root) is a sample of one model as `ApiJson` encodes it. Here a request's sample is read as its route reads it
   # (`Randogeddon.Tracker.Web.Requests`, the session admin's by `Randogeddon.Tracker.Sessions.SessionRequests`), an
   # answer's written from its value as its route writes it (`Randogeddon.Tracker.Web.ViewJson`, `AdminJson`,
-  # `CheatJson`, `SpoilerJson`, `RangeRoutes`, `ConnectionRoutes`, `Refusals`; the session state's views by
-  # `Randogeddon.Tracker.State.ViewJson`) and compared with the file; shared's TrackerContractTest.kt encodes
-  # its sample objects, compares them with the same files and reads them back.
+  # `CheatJson`, `SpoilerJson`, `RangeRoutes`, `ConnectionRoutes`, `BlockedRoutes`, `GameIconRoutes`, `Refusals`; the
+  # session state's views by `Randogeddon.Tracker.State.ViewJson`, the packs' by
+  # `Randogeddon.Tracker.Sessions.PackViews`) and compared with the file; shared's TrackerContractTest.kt encodes its
+  # sample objects, compares them with the same files and reads them back.
   # A later step adds its models' samples to both
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.ApiError
+  alias Randogeddon.Core.Models.GameIcon
   alias Randogeddon.Core.Models.GenerationProgress
   alias Randogeddon.Core.Models.LogicProgress
+  alias Randogeddon.Core.Models.PackItems
+  alias Randogeddon.Core.Models.PopTrackerReport
+  alias Randogeddon.Core.Models.PreparedPack
   alias Randogeddon.Core.Models.SpoilerProgress
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Tracker.Accounts.Refusal
@@ -24,6 +29,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Accounts.Views.TotpSetup
   alias Randogeddon.Tracker.Cheats.CheatPick
   alias Randogeddon.Tracker.Cheats.CheatRequest
+  alias Randogeddon.Tracker.Sessions.PackViews
   alias Randogeddon.Tracker.Sessions.Ranges
   alias Randogeddon.Tracker.Sessions.SessionOptions
   alias Randogeddon.Tracker.Sessions.SessionRequests
@@ -39,6 +45,10 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Spoiler.Playthrough.Sphere
   alias Randogeddon.Tracker.Spoiler.Settings
   alias Randogeddon.Tracker.State.ViewJson, as: StateJson
+  alias Randogeddon.Tracker.State.Views.BlockedItemNames
+  alias Randogeddon.Tracker.State.Views.BlockedItemStep
+  alias Randogeddon.Tracker.State.Views.BlockedNeed
+  alias Randogeddon.Tracker.State.Views.BlockedStep
   alias Randogeddon.Tracker.State.Views.CheatNames
   alias Randogeddon.Tracker.State.Views.ConnectionSession
   alias Randogeddon.Tracker.State.Views.FeedEvent
@@ -57,9 +67,11 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.State.Views.Totals
   alias Randogeddon.Tracker.Web.AdminJson
   alias Randogeddon.Tracker.Web.AdminRoutes
+  alias Randogeddon.Tracker.Web.BlockedRoutes
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.CheatJson
   alias Randogeddon.Tracker.Web.ConnectionRoutes
+  alias Randogeddon.Tracker.Web.GameIconRoutes
   alias Randogeddon.Tracker.Web.MeRoute
   alias Randogeddon.Tracker.Web.RangeRoutes
   alias Randogeddon.Tracker.Web.Refusals
@@ -127,6 +139,19 @@ defmodule Randogeddon.Tracker.ContractTest do
     keep: false,
     deletes_at: 1_774_080_000_000,
     server: nil
+  }
+
+  # A slot's checks as its tracker pack names them; a game's icon
+  @checks ["Crossroads", "Greenpath"]
+  @icon %GameIcon{
+    game: "Hollow Knight",
+    file: "0123456789abcdef0123456789abcdef.png",
+    type: "image/png",
+    width: 16,
+    height: 16,
+    size: 512,
+    hash: "0123456789abcdef0123456789abcdef",
+    uploaded_at: 1_766_217_600_000
   }
 
   defp sample(name), do: @contract |> Path.join(name) |> File.read!() |> JSON.decode!()
@@ -246,8 +271,83 @@ defmodule Randogeddon.Tracker.ContractTest do
       "sent_item_range.json" => RangeRoutes.page("items", 1, 0, Ranges.sent_items(slot_detail(), "")),
       "received_item_range.json" => RangeRoutes.page("items", 2, 0, Ranges.received_items(slot_detail(), "")),
       "connection.json" => ConnectionRoutes.connection("brave-otter.tracker.example:443", my_slots()),
-      "slot_files.json" => ConnectionRoutes.slot_files(slot_files())
+      "slot_files.json" => ConnectionRoutes.slot_files(slot_files()),
+      "blocked_step.json" => StateJson.blocked_step(blocked_step()),
+      "blocked_item_step.json" => StateJson.blocked_item_step(blocked_item_step()),
+      "blocked_item_names.json" => StateJson.blocked_item_names(%BlockedItemNames{items: ["Geo", "Mothwing Cloak"]}),
+      "blocked_working.json" => BlockedRoutes.working(75),
+      "slot_pack_map.json" => slot_pack_map(),
+      "pack_logic.json" => PackViews.logic(pop_tracker(), pack(), %{names: @checks, items: true, last: nil}),
+      "pack_logic_stopped.json" => PackViews.with_last_items(PackViews.status(:server_not_running), last(), pack()),
+      "game_icon_refs.json" => GameIconRoutes.refs([@icon]),
+      "game_icon_admin_list.json" =>
+        GameIconRoutes.admin_list([@icon], ["Super Mario 64"], "The gateway can't be reached")
     }
+  end
+
+  # Ada's Greenpath waits for her cloak: one copy at a check of Bob's not followed further, one at a check followed on
+  # elsewhere in the answer; without the checks' names
+  defp blocked_step do
+    ada = %BlockedStep{slot: 1, slot_name: "Ada-HK", game: "Hollow Knight", state: "REACHABLE", ref: 3, again: true}
+    bob = %BlockedStep{slot: 2, slot_name: "Bob-SM64", game: "Super Mario 64", state: "UNKNOWN", note: "DEPTH", ref: 2}
+    cloak = %BlockedNeed{item: "Mothwing Cloak", flags: 1, player_name: "Ada-HK", at: [bob, ada], copies: 3}
+    asked = %{ada | location: "Greenpath", state: "BLOCKED", by: "ANY", needs: [cloak]}
+    %{asked | more: 1, enough: false, ref: 1, again: false}
+  end
+
+  # Where Ada's cloak lies, with the checks' names: one of the seed's two copies is found
+  defp blocked_item_step do
+    star = %BlockedStep{slot: 2, slot_name: "Bob-SM64", game: "Super Mario 64", location: "Star 1", state: "REACHABLE"}
+    cloak = %BlockedNeed{item: "Mothwing Cloak", flags: 1, player_name: "Ada-HK", at: [star], copies: 1}
+    %BlockedItemStep{slot: 1, slot_name: "Ada-HK", game: "Hollow Knight", need: cloak, placed: 2}
+  end
+
+  # The pack's map for a slot with two checks, one on it; its second map has no image, its grid one item and a blank
+  defp slot_pack_map do
+    path = "api/sessions/brave-otter/player/1/pack"
+    PackViews.slot_pack_map(pack(), @checks, &"#{path}/items/#{&1}", &"#{path}/maps/#{&1}")
+  end
+
+  defp pack do
+    well = %{name: "Old Well", area: "Overworld", x: 10, y: 20, size: 20, checks: ["Crossroads", "Elsewhere"]}
+    cave = %{name: "Cave", image: nil, type: nil, hash: nil, width: nil, height: nil, size: 16, border: 0, places: []}
+    image = %{image: "maps/0-0123456789abcdef.png", type: "image/png", hash: "0123456789abcdef", width: 64, height: 48}
+    overworld = cave |> Map.merge(image) |> Map.merge(%{name: "Overworld", size: 20, border: 2, places: [well]})
+    sprite = %{sheet: 0, x: 0, y: 0, width: 32, height: 32, full_width: 64, full_height: 64}
+    sheet = %{file: "items/0-fedcba9876543210.png", type: "image/png", hash: "fedcba9876543210", width: 32, height: 32}
+
+    items = %PackItems{
+      compact: PackItems.new_node(:grid, rows: [[0, -1]]),
+      items: [PackItems.new_item("cloak", name: "Mothwing Cloak", type: "toggle")],
+      sheets: [sheet],
+      sprites: %{"images/cloak.png" => sprite}
+    }
+
+    %PreparedPack{
+      id: "hallownest-1.2.0",
+      name: "Hallownest Map Pack",
+      version: "1.2.0",
+      maps: [overworld, cave],
+      tabs: [%{title: "Below", maps: ["Cave"]}],
+      check_sections: %{"Crossroads" => "@Old Well/Bucket", "Greenpath" => "@Oak/Chest"},
+      items: items
+    }
+  end
+
+  # The slot's last known items, and what its PopTracker says while it runs
+  defp last do
+    cloak = PopTrackerReport.item_state(icon: "images/cloak.png", type: "toggle", active: true)
+    items = %{"cloak" => cloak}
+    %PopTrackerReport{status: :running, pack: "hallownest-1.2.0", items: items, items_at: 1_766_221_200_000}
+  end
+
+  defp pop_tracker do
+    sections = %{
+      "@Old Well/Bucket" => %{level: 6, available: 1, visible: true},
+      "@Oak/Chest" => %{level: 5, available: 1, visible: false}
+    }
+
+    %{last() | sections: sections, tabs: ["Below"], reported_at: 1_766_221_260_000}
   end
 
   defp newest_events, do: summary() |> StateJson.summary() |> Map.fetch!("events") |> Ranges.feed(nil, "all", "")

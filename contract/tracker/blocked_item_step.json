@@ -1,0 +1,25 @@
+{
+  "slot": 1,
+  "slotName": "Ada-HK",
+  "game": "Hollow Knight",
+  "need": {
+    "item": "Mothwing Cloak",
+    "flags": 1,
+    "playerName": "Ada-HK",
+    "at": [
+      {
+        "slot": 2,
+        "slotName": "Bob-SM64",
+        "game": "Super Mario 64",
+        "location": "Star 1",
+        "state": "REACHABLE",
+        "needs": [],
+        "more": 0,
+        "enough": true,
+        "again": false
+      }
+    ],
+    "copies": 1
+  },
+  "placed": 2
+}

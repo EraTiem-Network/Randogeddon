@@ -13,7 +13,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   and the Lockageddon keys due are handed out; about every 3 s (at least 0.5 s apart) the pack's own logic of every
   slot with a tracker pack in use is asked, a minute's pause after the gateway said it has no PopTracker; every 15 s
   each dashboard is kept when its connection ended, or every 5 min while something changed. At a stop every
-  dashboard is kept first (10 s at most for all).
+  dashboard is kept first (10 s at most for all). A session that finishes or goes ends its full Blocked lookup
+  (`Randogeddon.Tracker.Sessions.FullBlocked`).
 
   Its options: `name` (the process's and its table's; `__MODULE__` by default), `config` (`Randogeddon.Tracker.Config`:
   the title, the data and state directories, the gateway's host), `game_server` (the gateway's client), `archives`
@@ -21,8 +22,9 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   `tracker_options` (added to each tracker's: its `events`, `snapshots`; a test's waits), `stores` (a map of the
   reads of every session, their times, setups and finish states: `records`, `times`, `setups`, `finishes`, functions
   without arguments, the database's by default), `snapshots` (a module like `SessionSnapshots`: `of/1`,
-  `save_live/5`; `nil`: nothing kept), and the rounds' pauses in ms (`refresh_ms`, `logic_ms`, `pack_ms`,
-  `keep_ms`; 0: that round doesn't run, a test's).
+  `save_live/5`; `nil`: nothing kept), `files` and `pack_logics` (the processes that keep the tracker packs' files,
+  `SharedFiles`, and ask the gateway's PopTrackers, `PackLogics`; by their names by default), and the rounds' pauses in
+  ms (`refresh_ms`, `logic_ms`, `pack_ms`, `keep_ms`; 0: that round doesn't run, a test's).
   """
 
   use GenServer, shutdown: 11_000
@@ -39,12 +41,16 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   alias Randogeddon.Tracker.Live.TrackerService
   alias Randogeddon.Tracker.Sessions.Archives
   alias Randogeddon.Tracker.Sessions.Directory
+  alias Randogeddon.Tracker.Sessions.FullBlocked
   alias Randogeddon.Tracker.Sessions.GameServerClient
   alias Randogeddon.Tracker.Sessions.KnownSession
   alias Randogeddon.Tracker.Sessions.LiveRounds
   alias Randogeddon.Tracker.Sessions.LiveSession
   alias Randogeddon.Tracker.Sessions.LiveViews
+  alias Randogeddon.Tracker.Sessions.PackFiles
+  alias Randogeddon.Tracker.Sessions.PackLogics
   alias Randogeddon.Tracker.Sessions.SessionProblemError
+  alias Randogeddon.Tracker.Sessions.SharedFiles
   alias Randogeddon.Tracker.Sessions.SummaryJson
 
   @config_key :"$config"
@@ -207,7 +213,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
       logic_since: %{},
       keepers: %{},
       no_poptracker_until: 0,
-      pack_files: %{}
+      files: Keyword.get(opts, :files, SharedFiles),
+      pack_logics: Keyword.get(opts, :pack_logics, PackLogics)
     }
 
     {:ok, state, {:continue, :watch}}
@@ -286,11 +293,11 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   end
 
   defp round_work(state, :pack) do
-    sessions = all(state.name)
-    root = Path.join(state.config.data_dir, "trackerpacks")
+    %{name: name, pack_logics: logics} = state
+    sessions = all(name)
+    packs = PackFiles.in_data(state.files, state.config.data_dir)
     paused = System.system_time(:millisecond) < state.no_poptracker_until
-    args = {state.name, sessions, state.game_server, root, state.pack_files}
-    fn -> if paused, do: {state.pack_files, false}, else: LiveRounds.pack_round(args) end
+    fn -> not paused and LiveRounds.pack_round(name, sessions, logics, packs) end
   end
 
   defp round_work(state, :keep) do
@@ -300,10 +307,11 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
 
   defp round_done(state, :logic, since), do: %{state | logic_since: since}
 
-  defp round_done(state, :pack, {files, no_poptracker}) do
-    until = if no_poptracker, do: System.system_time(:millisecond) + 60_000, else: state.no_poptracker_until
-    _ = if no_poptracker, do: Logger.debug("The gateway has no PopTracker: the pack's logic is asked again in 1 min")
-    %{state | pack_files: files, no_poptracker_until: until}
+  defp round_done(state, :pack, false), do: state
+
+  defp round_done(state, :pack, true) do
+    Logger.debug("The gateway has no PopTracker: the pack's logic is asked again in 1 min")
+    %{state | no_poptracker_until: System.system_time(:millisecond) + 60_000}
   end
 
   defp round_done(state, :keep, {keepers, kept}) do
@@ -372,6 +380,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   end
 
   defp drop(state, id) do
+    :ok = FullBlocked.cancel(id)
     :ok = state.settings.trackers.stop_tracker(id)
     true = :ets.delete(state.table, id)
     LiveViews.forget(state.name, id)
@@ -404,9 +413,15 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     follow(state, live)
   end
 
-  # A finished session's tracker stops; one that runs gets its tracker (one that runs already is the one)
+  # A finished session's tracker stops, and its full lookup; one that runs gets its tracker (one that runs already is
+  # the one)
   defp follow(state, %LiveSession{id: id} = live) do
-    if LiveSession.finished?(live), do: state.settings.trackers.stop_tracker(id), else: start_tracker(state, id)
+    if LiveSession.finished?(live) do
+      :ok = FullBlocked.cancel(id)
+      state.settings.trackers.stop_tracker(id)
+    else
+      start_tracker(state, id)
+    end
   end
 
   defp start_tracker(state, id) do

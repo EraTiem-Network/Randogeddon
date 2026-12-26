@@ -6,7 +6,7 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
   Archipelago release's apworld library and the tracker packs, both kept by the gateway. Every action is logged with
   the Administrator's name. A plug per action, as `Randogeddon.Tracker.Health`.
 
-  The accounts are `Randogeddon.Tracker.Web.AdminUserRoutes`; the games' icons come with a later step.
+  The accounts are `Randogeddon.Tracker.Web.AdminUserRoutes`, the games' icons `Randogeddon.Tracker.Web.GameIconRoutes`.
   """
 
   @behaviour Plug

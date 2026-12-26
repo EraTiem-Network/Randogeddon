@@ -21,6 +21,8 @@ defmodule Randogeddon.Tracker.Web.RequestLimits do
       # The apworlds as base64 (64 MB of files) in JSON; a tracker pack as base64 (a zip of 64 MB) in JSON
       "/api/admin/apworlds" -> 96 * @kib * @kib
       "/api/admin/trackerpacks" -> 96 * @kib * @kib
+      # A game's icon as base64 (4 MB) in JSON
+      "/api/admin/gameicons" -> 6 * @kib * @kib
       # A new session's YAMLs
       "/api/sessions" -> 8 * @kib * @kib
       "/api/sessions/new/inspect" -> 8 * @kib * @kib

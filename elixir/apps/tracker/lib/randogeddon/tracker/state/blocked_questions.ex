@@ -3,7 +3,8 @@ defmodule Randogeddon.Tracker.State.BlockedQuestions do
   The session state's questions about what blocks a check (BlockedRoutes.kt's `blockedQuestion`,
   `blockedItemQuestion`, `blockedItemNames`): every slot the logic is asked about with its items and checked
   locations, and the keys found, as for the available checks. A `SessionProblemError` (404) where the state has no
-  such slot (a lock slot isn't one), or the slot no such check or item. The routes come with the live sessions.
+  such slot (a lock slot isn't one), or the slot no such check or item. The routes are
+  `Randogeddon.Tracker.Web.BlockedRoutes`.
   """
 
   alias Randogeddon.Core.Models.BlockedItemRequest
