@@ -6,6 +6,7 @@ defmodule Randogeddon.Tracker.Web.RangeRoutesTest do
 
   import Randogeddon.Tracker.Test.EndpointHarness, only: [json: 1, request: 2, request: 3]
 
+  alias Randogeddon.Tracker.Sessions.Dashboards
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.State.Model.NetworkItem
   alias Randogeddon.Tracker.State.SessionState
@@ -24,9 +25,7 @@ defmodule Randogeddon.Tracker.Web.RangeRoutesTest do
   # A dashboard with 450 events and a slot with 120 items, 300 checks left (3 of them available) and 30 items sent
   defp keep_dashboard(s) do
     kept = %{"summary" => %{"events" => Enum.map(1..450, &event/1)}, "details" => [detail()]}
-    live = LiveSessions.get(s.id)
-    true = :ets.insert(LiveSessions, {s.id, %{live | kept: kept}})
-    :ok
+    Dashboards.put(LiveSessions, s.id, kept)
   end
 
   defp event(id) when rem(id, 10) == 0,

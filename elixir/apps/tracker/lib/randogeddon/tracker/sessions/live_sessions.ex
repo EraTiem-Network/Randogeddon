@@ -40,6 +40,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   alias Randogeddon.Tracker.Live.Trackers
   alias Randogeddon.Tracker.Live.TrackerService
   alias Randogeddon.Tracker.Sessions.Archives
+  alias Randogeddon.Tracker.Sessions.Dashboards
   alias Randogeddon.Tracker.Sessions.Directory
   alias Randogeddon.Tracker.Sessions.FullBlocked
   alias Randogeddon.Tracker.Sessions.GameServerClient
@@ -83,6 +84,13 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   rescue
     ArgumentError -> nil
   end
+
+  @doc """
+  What was kept of session `id`'s dashboard for while its tracker isn't connected (an archive's form); `nil`: nothing.
+  It is big and read without a copy (`Randogeddon.Tracker.Sessions.Dashboards`).
+  """
+  @spec kept(atom(), String.t()) :: SummaryJson.object() | nil
+  def kept(sessions \\ __MODULE__, id), do: Dashboards.get(sessions, id)
 
   @doc "Every session, the newest first."
   @spec all(atom()) :: [LiveSession.t()]
@@ -301,8 +309,15 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   end
 
   defp round_work(state, :keep) do
-    sessions = all(state.name)
-    fn -> LiveRounds.keep_round(state.name, sessions, state.keepers) end
+    %{name: name, keepers: keepers} = state
+    sessions = all(name)
+
+    # The dashboards stay in the round's process, not sent on (they are big)
+    fn ->
+      {keepers, kept} = LiveRounds.keep_round(name, sessions, keepers)
+      _ = for {id, snapshot} <- kept, get(name, id) != nil, do: :ok = Dashboards.put(name, id, snapshot)
+      keepers
+    end
   end
 
   defp round_done(state, :logic, since), do: %{state | logic_since: since}
@@ -314,10 +329,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     %{state | no_poptracker_until: System.system_time(:millisecond) + 60_000}
   end
 
-  defp round_done(state, :keep, {keepers, kept}) do
-    _ = for {id, snapshot} <- kept, do: :ok = put_live(state, id, &%{&1 | kept: snapshot})
-    %{state | keepers: keepers}
-  end
+  defp round_done(state, :keep, keepers), do: %{state | keepers: keepers}
 
   defp round_ended(state, kind, started, reason) do
     _ = if reason != :normal, do: Logger.debug("A round of the live sessions (#{kind}) failed: #{inspect(reason)}")
@@ -327,15 +339,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     next = if kind == :pack and pause > 0, do: max(pause - elapsed, 500), else: pause
     schedule(state, kind, next)
     %{state | rounds: Map.delete(state.rounds, kind)}
-  end
-
-  defp put_live(state, id, change) do
-    case get(state.name, id) do
-      %LiveSession{} = live -> true = :ets.insert(state.table, {id, change.(live)})
-      nil -> true
-    end
-
-    :ok
   end
 
   # ----------------------------------------------------------------------------------------------------- refresh
@@ -383,6 +386,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     :ok = FullBlocked.cancel(id)
     :ok = state.settings.trackers.stop_tracker(id)
     true = :ets.delete(state.table, id)
+    :ok = Dashboards.forget(state.name, id)
     LiveViews.forget(state.name, id)
   end
 
@@ -395,7 +399,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   end
 
   defp refresh_one(state, record, servers, reads) do
-    live = get(state.name, record.id) || load_kept(state, %LiveSession{id: record.id, record: record})
+    live = get(state.name, record.id) || new_live(state, record)
     seed = record.seed_name
     archive = Archives.read(state.settings.archives, record.id)
 
@@ -443,17 +447,24 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     ] ++ state.tracker_options
   end
 
-  # What was kept of a session it didn't know, for until its tracker is connected (not a finished one's archive)
-  defp load_kept(%{settings: %{snapshots: nil}}, live), do: live
+  # A session it didn't know, with what was kept of it, read in a process of its own (it takes a multiple of its size)
+  defp new_live(%{name: name, settings: %{snapshots: snapshots}}, record) do
+    task = Task.async(fn -> Dashboards.put(name, record.id, stored_dashboard(snapshots, record.id)) end)
+    :ok = Task.await(task, :infinity)
+    %LiveSession{id: record.id, record: record}
+  end
 
-  defp load_kept(%{settings: %{snapshots: snapshots}}, live) do
-    with %{final: false, json: json} <- snapshots.of(live.id),
+  # What was kept, for until its tracker is connected (not a finished one's archive)
+  defp stored_dashboard(nil, _id), do: nil
+
+  defp stored_dashboard(snapshots, id) do
+    with %{final: false, json: json} <- snapshots.of(id),
          {:ok, archive, _items} <- SummaryJson.read_archived(json) do
-      %{live | kept: SummaryJson.without_locked_packs(archive)}
+      SummaryJson.without_locked_packs(archive)
     else
-      _none -> live
+      _none -> nil
     end
   rescue
-    _problem -> live
+    _problem -> nil
   end
 end

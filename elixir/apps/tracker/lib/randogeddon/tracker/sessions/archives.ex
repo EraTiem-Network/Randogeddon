@@ -6,10 +6,11 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   makes it live again. Until 0.19.10 they were files in the tracker's state directory (`sessions/<id>/archive.json`,
   next to the live tracker's history `tracker.json`): the start brings those in once and leaves them where they are.
 
-  One process owns the archives' table (public: anyone reads it, `read/2`, `pack_items/2`, `whole/2`, without asking
-  the process); it reads them at its start (in `init/1`, so the live sessions that start after it find them). Its
-  options: `name` (the process's and its table's, `__MODULE__` by default), `state_dir`, `snapshots` (a module like
-  `SessionSnapshots`: `finals/0`, `save_final/3`, `reopen/1`, `delete/1`; `nil`: no database, a test's).
+  One process keeps them; anyone reads them without asking it (`read/2`, `pack_items/2`, `whole/2`): which sessions
+  have one in its table, the archives themselves, which are big, without a copy (`Dashboards`); it reads them at its
+  start (in `init/1`, so the live sessions that start after it find them). Its options: `name` (the process's and its
+  table's, `__MODULE__` by default), `state_dir`, `snapshots` (a module like `SessionSnapshots`: `finals/0`,
+  `save_final/3`, `reopen/1`, `delete/1`; `nil`: no database, a test's).
 
   Not here: moving the files of before 0.19.10 into `sessions/<id>/` (Archives.kt's `migrate`, for an installation
   that skipped every release since): a tracker of before 0.19.10 has to be started once with a Kotlin release first.
@@ -20,6 +21,7 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   require Logger
 
   alias Randogeddon.Core.SessionIds
+  alias Randogeddon.Tracker.Sessions.Dashboards
   alias Randogeddon.Tracker.Sessions.SummaryJson
 
   @typedoc "An archive as it is shown (`SummaryJson.read_archived/1`'s, without its slots' pack items)."
@@ -76,16 +78,13 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   @doc "Every session with an archive, by ID."
   @spec ids(atom()) :: [String.t()]
   def ids(archives \\ __MODULE__) do
-    :ets.select(archives, [{{:"$1", :_, :_}, [], [:"$1"]}])
+    :ets.select(archives, [{{:"$1"}, [], [:"$1"]}])
   rescue
     ArgumentError -> []
   end
 
   defp lookup(archives, id) do
-    case :ets.lookup(archives, id) do
-      [{^id, archive, items}] -> {archive, items}
-      [] -> nil
-    end
+    if :ets.member(archives, id), do: Dashboards.get(archives, id)
   rescue
     # No archives' table (not started): none
     ArgumentError -> nil
@@ -124,15 +123,20 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
 
   def handle_call({:forget, id}, _from, state) do
     :ok = if state.snapshots, do: state.snapshots.reopen(id), else: :ok
-    true = :ets.delete(state.table, id)
+    :ok = drop(state, id)
     {:reply, :ok, state}
   end
 
   def handle_call({:delete, id}, _from, state) do
-    true = :ets.delete(state.table, id)
+    :ok = drop(state, id)
     :ok = if state.snapshots, do: state.snapshots.delete(id), else: :ok
     _ = if state.state_dir && SessionIds.valid?(id), do: File.rm_rf(dir(state.state_dir, id))
     {:reply, :ok, state}
+  end
+
+  defp drop(state, id) do
+    true = :ets.delete(state.table, id)
+    Dashboards.forget(state.table, id)
   end
 
   # Every archive, into the table; the files from before into the database first (those it has none of)
@@ -156,7 +160,8 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   defp keep(state, id, json) do
     case SummaryJson.read_archived(json) do
       {:ok, archive, items} ->
-        true = :ets.insert(state.table, {id, archive, items})
+        :ok = Dashboards.put(state.table, id, {archive, items})
+        true = :ets.insert(state.table, {id})
         :ok
 
       :error ->

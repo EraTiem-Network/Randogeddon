@@ -2,9 +2,9 @@ defmodule Randogeddon.Tracker.Sessions.LiveSession do
   @moduledoc """
   One session as the live sessions know it (LiveSessions.kt's `LiveSession`, its data): its row, its setup, its
   session time and finish state (each as the last read of every session found them), its game server as the gateway
-  reported it at its last look (`nil`: the gateway has none, or couldn't be asked), what was kept of its dashboard for
-  while its tracker isn't connected (`kept`, an archive's form) and the people its archive names. Kept in the live
-  sessions' table (`Randogeddon.Tracker.Sessions.LiveSessions`); its tracker runs under
+  reported it at its last look (`nil`: the gateway has none, or couldn't be asked) and the people its archive names.
+  Kept in the live sessions' table (`Randogeddon.Tracker.Sessions.LiveSessions`), which everyone reads a copy from: so
+  only what is small is in it, what was kept of its dashboard is `LiveSessions.kept/2`'s. Its tracker runs under
   `Randogeddon.Tracker.Live.Trackers` while it isn't finished.
 
   What is worked out of it alone: whether it is finished, asleep, its spoiler log's state, a Session-Manager kept
@@ -23,7 +23,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSession do
   alias Randogeddon.Tracker.Sessions.KnownSession
 
   @enforce_keys [:id, :record]
-  defstruct [:id, :record, setup: nil, time: nil, finish: nil, server: nil, kept: nil, archived_people: []]
+  defstruct [:id, :record, setup: nil, time: nil, finish: nil, server: nil, archived_people: []]
 
   @type t :: %__MODULE__{
           id: String.t(),
@@ -32,7 +32,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSession do
           time: RunTime.t() | nil,
           finish: FinishState.t() | nil,
           server: map() | nil,
-          kept: map() | nil,
           archived_people: KnownSession.people()
         }
 
