@@ -155,6 +155,8 @@ class HardeningTest {
     assertEquals(8L * 1024 * 1024, bodyLimit("/api/sessions/new/inspect"))
     assertEquals(96L * 1024 * 1024, bodyLimit("/api/admin/apworlds"))
     assertEquals(96L * 1024 * 1024, bodyLimit("/api/admin/trackerpacks"))
+    assertEquals(6L * 1024 * 1024, bodyLimit("/api/admin/gameicons"))
+    assertEquals(256L * 1024, bodyLimit("/api/admin/gameicons/remove"))
     // Not its siblings
     assertEquals(256L * 1024, bodyLimit("/api/admin/apworlds/remove"))
     assertEquals(256L * 1024, bodyLimit("/api/admin/trackerpacks/meadow_pack-1.2.0"))

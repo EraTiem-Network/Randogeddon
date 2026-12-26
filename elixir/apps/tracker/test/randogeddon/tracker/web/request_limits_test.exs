@@ -42,6 +42,8 @@ defmodule Randogeddon.Tracker.Web.RequestLimitsTest do
 
   test "paths have their limits" do
     assert RequestLimits.body_limit("/api/login") == 256 * 1024
+    assert RequestLimits.body_limit("/api/admin/gameicons") == 6 * 1024 * 1024
+    assert RequestLimits.body_limit("/api/admin/gameicons/remove") == 256 * 1024
     assert RequestLimits.body_limit("/api/sessions/brave-otter/manage/command") == 256 * 1024
     assert RequestLimits.body_limit("/api/sessions") == 8 * 1024 * 1024
     assert RequestLimits.body_limit("/api/sessions/") == 8 * 1024 * 1024
