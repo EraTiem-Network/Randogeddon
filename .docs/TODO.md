@@ -179,6 +179,18 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       the packs' maps, items and logic views (`TrackerPackRoutes.kt`, `PackLogics.kt`, `TrackerPacks.kt`), the games'
       icons (`GameIconRoutes.kt`, `GameIcons.kt`), and a demo with the Elixir tracker compared with Kotlin again
       Left after it: `/bridge/info`, the CLI and the gateway's database role; then the switch
+      **The rest of the migration** (the user, 2026-12-26: "what is missing for migration to finish?", "so this is in
+      planned versions then?", and to this split: "yes, start 0.26.24"):
+      0.26.24, the missing parts, is done (DONE.md).
+      **0.26.25, the switch's image and its rehearsal**: the tracker's image with the Elixir release (with `libsctp1`:
+      without it Erlang's warning goes to stdout and breaks `randogeddon slots --json`; the gateway's image too, for
+      its log) and `randogeddon` on the PATH as its `bin/randogeddon`; `scripts/deploy.sh` reads the schema's
+      version from it; on a copy of live's data: existing logins, the archives, the way back to Kotlin; cookies,
+      rate-limit headers, speed and memory compared with Kotlin (more memory so far: 199 to 214 MB with 30
+      viewers, Kotlin 132 MB); a real, big tracker pack
+      **The switch on live**: only on the user's word and while nobody plays; rollback to the last Kotlin version
+      **0.26.26, the clean-up**, once live has run well on it: the Kotlin tracker, the Kotlin gateway's code and the
+      native build go; what becomes of `shared/` has to be decided before it (below); then Phase 26 into `main`
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on

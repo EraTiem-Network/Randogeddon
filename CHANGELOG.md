@@ -13,6 +13,22 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.24: The Elixir tracker's last missing parts: the bridge's info, the host's commands, the gateway's role
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker:
+- `GET /bridge/info` (`BridgeRoutes.kt`): the bridge offered and how its user sees Randogeddon (the theme's palettes,
+  mode, language, font). The themes' colours and fonts are data now (`priv/bridge-looks.json`), which a test of the
+  Kotlin server holds to `shared/`.
+- The host's commands (`Cli.kt`): `randogeddon admins`, `logins`, `sessions` and `slots`, with the release's own
+  `bin/randogeddon`; without a command it starts the tracker, as the Kotlin program does.
+- The gateway's database role (`GatewayRole.kt`): made or brought back to exactly its rights at each start, taken back
+  without a password; never the tracker's own login, a superuser or the tables' owner.
+
+Fixed, in the build:
+- A changed sample in `contract/tracker/` alone didn't run the Kotlin contract test again (it wasn't among the test's
+  inputs, so Gradle could take an old result).
+
 ### 0.26.23: The Elixir tracker's Blocked check, tracker packs and game icons
 No schema change. On live only the fix below changes something (the tracker stays the Kotlin one).
 

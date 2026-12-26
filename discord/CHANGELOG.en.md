@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.24
+**Behind the scenes**
+- The new tracker now has everything the current one has, including what the Randogeddon Bridge asks it for. Next comes a rehearsal of the switch with a copy of the real data. It isn't in use yet, so nothing changes for you.
+
 ## 0.26.23
 **Fixed**
 - Administrators can now upload game icons up to 4 MB, as the panel says. Until now anything above about 190 KB was refused.
