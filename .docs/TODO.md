@@ -182,12 +182,7 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       **The rest of the migration** (the user, 2026-12-26: "what is missing for migration to finish?", "so this is in
       planned versions then?", and to this split: "yes, start 0.26.24"):
       0.26.24, the missing parts, is done (DONE.md).
-      **0.26.25, the switch's image and its rehearsal**: the tracker's image with the Elixir release (with `libsctp1`:
-      without it Erlang's warning goes to stdout and breaks `randogeddon slots --json`; the gateway's image too, for
-      its log) and `randogeddon` on the PATH as its `bin/randogeddon`; `scripts/deploy.sh` reads the schema's
-      version from it; on a copy of live's data: existing logins, the archives, the way back to Kotlin; cookies,
-      rate-limit headers, speed and memory compared with Kotlin (more memory so far: 199 to 214 MB with 30
-      viewers, Kotlin 132 MB); a real, big tracker pack
+      0.26.25, the switch's image and its rehearsal on a copy of live's data, is done (DONE.md).
       **The switch on live**: only on the user's word and while nobody plays; rollback to the last Kotlin version
       **0.26.26, the clean-up**, once live has run well on it: the Kotlin tracker, the Kotlin gateway's code and the
       native build go; what becomes of `shared/` has to be decided before it (below); then Phase 26 into `main`
@@ -222,6 +217,13 @@ Phase 26 (the user, 2026-12-18).*
 
 - [ ] Releases through Jenkins, not Forgejo Actions (the user's point 3 of 2026-12-15, moved from Phase 25 on
   2026-12-17): to plan
+- [ ] **What is stored in folders and what in the database** (the user, 2026-12-26: "Phase 27: go through what is stored
+  on folder and what in database --> if possible everything in database"): list all of it first (`data/`: the sessions'
+  seeds, saves and `room.json`, `old/`, the apworlds, the tracker packs, the game icons, the seed uploads, PopTracker's
+  folder; `minecraft/`'s worlds; the tracker's state volume with the TOTP key; on 2026-12-26 live had 606 MB in
+  `data/`, 450 MB of it tracker packs, and a small database), then decide with the user for each. To weigh: MultiServer,
+  Generate.py, PopTracker and Forge read and write files, so theirs would be written out for a run and taken back; the
+  dumps and the backup grow; the key must not lie beside what it encrypts
 - [ ] orjson's ignore entries in `osv-scanner.toml` (0.25.1) end on 2027-01-31: by then look whether orjson has
   a fixed version (and Archipelago takes it), else set a new date with the user
 - [ ] To look at on live or in a browser when it comes up (built and tested; each version's details are in DONE.md,

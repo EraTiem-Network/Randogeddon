@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.25
+**Behind the scenes**
+- The tracker, the part that shows you the dashboard, is now the newly written one. Its switch was rehearsed with a copy of the real data, back and forth. Everything looks and works as before, and you stay logged in.
+
 ## 0.26.24
 **Behind the scenes**
 - The new tracker now has everything the current one has, including what the Randogeddon Bridge asks it for. Next comes a rehearsal of the switch with a copy of the real data. It isn't in use yet, so nothing changes for you.

@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.25
+**Hinter den Kulissen**
+- Der Tracker, also der Teil, der euch das Dashboard zeigt, ist jetzt der neu geschriebene. Die Umstellung wurde mit einer Kopie der echten Daten geprobt, hin und zurück. Alles sieht aus und funktioniert wie bisher, und ihr bleibt angemeldet.
+
 ## 0.26.24
 **Hinter den Kulissen**
 - Der neue Tracker kann jetzt alles, was der bisherige kann, auch das, was die Randogeddon Bridge von ihm braucht. Als Nächstes wird die Umstellung mit einer Kopie der echten Daten geprobt. Er ist noch nicht im Einsatz, für euch ändert sich also nichts.

@@ -11,10 +11,9 @@ Trying it locally, building, testing and the API, as a compact reference. The RE
 DEMO_IMAGES=<version> ./scripts/demo.sh   # that version's published images, only the web app built here
 ```
 
-- The demo builds its images quickly (`NATIVE_OPTIMIZATION=quick`; `release` for what a release runs). With
-  `DEMO_IMAGES` nothing native is built: the images come from the registry (`IMAGES`, as `scripts/deploy.sh` has it)
-  and the web app from Gradle here, mounted over the tracker's (`docker-compose.web.yml`). For a change to the web
-  app alone: the tracker and the gateway are that version's.
+- The demo builds its images. With `DEMO_IMAGES` it doesn't: the images come from the registry (`IMAGES`, as
+  `scripts/deploy.sh` has it) and the web app from Gradle here, mounted over the tracker's
+  (`docker-compose.web.yml`). For a change to the web app alone: the tracker and the gateway are that version's.
 
 - **demo-a-…:** Alice three slots (two start locked), Bob two (one locked), and Risk of Rain 2 played by Bob and Carol
   together. **demo-b-…:** Dave and Erin, two slots each, mixed locks.
@@ -22,7 +21,7 @@ DEMO_IMAGES=<version> ./scripts/demo.sh   # that version's published images, onl
   schedule; every slot reaches its goal within `DEMO_MINUTES` (15). An unbeatable seed is retried with another one.
 - Alice is the demo's admin (her password in `output/demo/admin.password`); the others' are printed once
   (`randogeddon logins --reset <name>` for a new one). http://localhost:8000.
-- It builds the native images (tracker, gateway, minecraft, one after another): Linux containers, on Windows in WSL.
+- It builds the images (tracker, gateway, minecraft, one after another): Linux containers, on Windows in WSL.
 
 ## Local testing
 
@@ -92,11 +91,11 @@ AP_ROOT=<one Archipelago checkout per release> ./gradlew :gateway:run   # gatewa
 
 ## The Elixir server (elixir/)
 
-The server rewritten in Elixir (Phase 26, `TODO.md`): first the gateway, built beside the Kotlin gateway (`gateway/`)
-over several versions with the same API and database; live keeps the Kotlin gateway until a last version switches the
-image. Then the tracker, as a second app of the same project. Python stays only where Archipelago's own code is needed
-(later the zygotes, and the scripts in `archipelago/`). Elixir 1.20 on Erlang/OTP 29 (the image `elixir:slim` by its
-moving tag, Debian trixie), a Mix umbrella in `elixir/`:
+The server rewritten in Elixir (Phase 26, `TODO.md`): the gateway (in its image since 0.26.11) and
+the tracker (since 0.26.25), each built beside the Kotlin one (`gateway/`, `server/`) over several versions with the
+same API and database. The Kotlin ones are only tested now, until they go. Python stays only where Archipelago's own
+code is needed (the zygotes, and the scripts in `archipelago/`). Elixir 1.20 on Erlang/OTP 29 (the image
+`elixir:slim` by its moving tag, Debian trixie), a Mix umbrella in `elixir/`:
 
 - `apps/core`: what the gateway and the tracker share: numbers and addresses read as the Kotlin code reads them, the
   database (`Repo`, the stores the gateway uses, each mirroring its Kotlin store in `database/`), the JSON rules of
@@ -104,7 +103,11 @@ moving tag, Debian trixie), a Mix umbrella in `elixir/`:
 - `apps/gateway`: the gateway: its settings (every one of `gateway/.../application.yaml`, the same environment
   variables and checks), its start (waits up to 2 minutes for the database, as the Kotlin gateway), the internal API
   (Bandit and Plug, `INTERNAL_PORT`, `/internal`), Archipelago's processes as its own user and the session folders.
-  Not in any image or compose file yet; a release `gateway` is set up (`mix release gateway`)
+  Its release is `gateway` (`mix release gateway`)
+- `apps/tracker`: the tracker: its settings (`server/.../application.yaml`'s), the schema's Ecto migrations, the
+  routes, the live state and the host's commands (`Cli`). Its release is `tracker` (`mix release tracker`), whose
+  `bin/randogeddon` starts the tracker or, with a command, runs that. A session's big parts (the dashboard kept of
+  it, its archive) are in `Dashboards`, read without a copy: whoever reads from ETS gets a copy of all of it
 - **The shared folders' helper** (`apps/gateway/c_src/shared_folder.c`): the session folders are written by
   Archipelago's user too, so the gateway never follows a link there, which Erlang's file functions can't promise; a
   small C program run as a Port does it (`SharedFolder`). `mix compile` builds it with `cc` (or `CC`) on Linux; on
@@ -116,7 +119,8 @@ moving tag, Debian trixie), a Mix umbrella in `elixir/`:
 - **The relay** (`Relay`, `WsClient`): its tests run a stand-in MultiServer (Bandit with WebSock,
   `test/support/stand_in_multi_server.ex`) and a real WebSocket client (Mint, `test/support/test_client.ex`) on
   free local ports; the shared-folder parts (`SlotPasswordCache`, `KeptRoom`) are tagged `linux` and `shared_folder`
-- No Ecto migrations: the tracker's Flyway migrations own the schema. The gateway's pool has 3 connections, its role
+- The schema is the tracker's: Ecto migrations (`apps/tracker/priv/repo/migrations`), numbered on from Flyway's, whose
+  database it takes over at its first start (`Migrations`). The gateway's pool has 3 connections, its role
   allows 6 (`GatewayRole.kt`). Unlike the Kotlin gateway it doesn't drop the sessions' open counts at its start while
   the Kotlin gateway runs on the same database
 
@@ -186,15 +190,14 @@ npm run build                      # web/build: what the tracker serves at /
 
 ## Native build
 
-GraalVM CE 25, in `kotlin.Dockerfile` with the root `build.gradle.kts`'s setup:
+No image takes a native executable since 0.26.25 (the Elixir tracker). What the Kotlin apps still have of it, until they
+go: GraalVM CE 25, the root `build.gradle.kts`'s setup:
 
-- `-march=x86-64-v3` (AVX2; the live server's i7-8700 has no AVX-512); `NATIVE_MARCH=native` only on that machine.
-- `-Ob` for `-SNAPSHOT`, `-O3` for releases (`-PnativeOptimization=quick|release`; an image build:
-  `NATIVE_OPTIMIZATION`, which the demo sets to `quick`).
-- native-image's heap is capped at 6 GB (`-PnativeMaxHeap`, an image build: `NATIVE_MAX_HEAP`; empty: its default,
-  three quarters of the machine's memory).
+- `-march=x86-64-v3` (AVX2; the live server's i7-8700 has no AVX-512); `-PnativeMarch=native` only on that machine.
+- `-Ob` for `-SNAPSHOT`, `-O3` for releases (`-PnativeOptimization=quick|release`).
+- native-image's heap is capped at 6 GB (`-PnativeMaxHeap`; empty: its default, three quarters of the machine's memory).
 - `--static-nolibc`: only glibc linked dynamically (built on glibc 2.34, run on 2.36).
-- Not cross-compiled: in Docker, or in WSL with GraalVM 25 (`./gradlew :server:nativeCompile :gateway:nativeCompile`).
+- Not cross-compiled: in WSL with GraalVM 25 (`./gradlew :server:nativeCompile :gateway:nativeCompile`).
 - Reflection and resources the libraries don't cover: `*/src/main/resources/META-INF/native-image/`. After adding a
   library: `./gradlew -Pagent=standard :server:run` (use it, stop it), then `:server:metadataCopy`, and review.
 - Every `@Serializable` type of `shared` a route answers or receives (`call.respond`, `call.receive`) must be in its

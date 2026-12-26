@@ -13,6 +13,25 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.25: The tracker's image is the Elixir one
+No schema change: the Elixir tracker takes over the database the Kotlin one left (version 31), and a rollback to
+0.26.24 works on it.
+
+Changed:
+- The tracker's image holds the Elixir tracker (324 MB, the Kotlin one's 348 MB). Its settings, its API, its database
+  and the host's commands (`docker compose exec tracker randogeddon …`) stay the same; everyone stays logged in.
+- The images build without GraalVM: no 8 GB of RAM needed any more. `NATIVE_MARCH`, `NATIVE_MAX_HEAP` and
+  `NATIVE_OPTIMIZATION` are gone from `.env`.
+- `scripts/deploy.sh` reads the schema's version from the Elixir tracker's table.
+- The tracker needs more memory than before, about 350 MB instead of about 150 with two running sessions; it answers
+  as fast (`.docs/MEASUREMENTS.md`).
+
+Fixed, in the Elixir tracker (found in a rehearsal on a copy of real data):
+- Every question and every watcher copied whole sessions with the dashboard kept of them: up to 1.3 GB of memory and
+  30 ms for each answer with long sessions.
+- Someone with no part in a session was told on its people's, management's and support's routes that only certain roles
+  may do this, not that they have no part in it.
+
 ### 0.26.24: The Elixir tracker's last missing parts: the bridge's info, the host's commands, the gateway's role
 No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
 

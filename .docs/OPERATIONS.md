@@ -7,7 +7,7 @@ Setting up, deploying and updating a server, as a compact reference. The README 
 ```sh
 git clone <this repo> /srv/randogeddon && cd /srv/randogeddon
 cp .env.example .env     # the comments in it say what each setting is
-docker compose build     # BuildKit (docker buildx); the native images need about 8 GB of RAM
+docker compose build     # BuildKit (docker buildx)
 ```
 
 - Gradle's libraries come from Maven Central, the Gradle plugin portal and Google, or a mirror of them
@@ -288,9 +288,8 @@ unchecked:
 ./scripts/deploy.sh --rollback  # back to the last good version (code only: a migration that ran needs its dump)
 ```
 
-- **A release is built** from the checkout alone (its `.env` isn't read; `NATIVE_MARCH` and `NATIVE_OPTIMIZATION`
-  must be unset), from a Gradle cache only releases write, and needs its section in `CHANGELOG.md`. Then
-  `scripts/audit.sh` looks at what was just built: a finding in the project's own dependencies (Go, JVM and
+- **A release is built** from the checkout alone (its `.env` isn't read), from a Gradle cache only releases write,
+  and needs its section in `CHANGELOG.md`. Then `scripts/audit.sh` looks at what was just built: a finding in the project's own dependencies (Go, JVM and
   Kotlin, Python) stops the release before anything is pushed, as does an audit that couldn't run. A finding that
   is known and accepted goes into `osv-scanner.toml` with its reason and a date; `SKIP_AUDIT=1` passes one release.
   The images' operating system packages are reported (a line each, the full lists in the folder the audit names)
