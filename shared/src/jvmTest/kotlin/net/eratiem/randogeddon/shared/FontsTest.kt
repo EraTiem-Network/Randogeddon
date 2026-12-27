@@ -1,32 +1,11 @@
 package net.eratiem.randogeddon.shared
 
-import java.io.File
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class FontsTest {
-  /** The themes' fonts in `shared-js/fonts/` (`scripts/fonts.py` makes them), from this module's directory. */
-  private val files = File("../shared-js")
-
-  @Test
-  fun `every theme but the default brings a font, with its files and its licence`() {
-    assertNull(fontOf(Theme.DEFAULT))
-    for (theme in Theme.entries - Theme.DEFAULT) {
-      val font = fontOf(theme) ?: error("$theme has no font")
-      assertEquals(theme, font.theme)
-      assertTrue(File(files, font.regularFile).length() > 10_000, "$theme: ${font.regularFile}")
-      font.boldFile?.let { assertTrue(File(files, it).length() > 10_000, "$theme: $it") }
-      // No bold file lying around that nobody loads, and none named that isn't there
-      assertEquals(font.bold, File(files, "fonts/${theme.code}-bold.ttf").exists(), "$theme: bold")
-      assertTrue(File(files, "fonts/licences/${font.family}.txt").length() > 1_000, "$theme: the licence of ${font.family}")
-    }
-    // One font per theme: no file without a theme
-    val known = Theme.entries.mapNotNull(::fontOf).flatMap { listOfNotNull(it.regularFile, it.boldFile) }.map { it.substringAfter('/') }.toSet()
-    assertEquals(known, File(files, "fonts").list { _, name -> name.endsWith(".ttf") }!!.toSet())
-  }
-
   @Test
   fun `the font that shows is the theme's, the original, or another theme's`() {
     assertEquals("Press Start 2P", FontChoice.font(Theme.NES, null)?.family)

@@ -7,6 +7,8 @@ import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
 import kotlin.test.assertNull
 import kotlin.test.assertTrue
+import net.eratiem.randogeddon.shared.SessionRole
+import net.eratiem.randogeddon.shared.i18n.English
 
 /** The Session-Management panel's read-only parts from the library (0.25.7). */
 class ManageTest {
@@ -170,7 +172,7 @@ class ManageTest {
     assertTrue(serverControls(state).stop)
     assertTrue(serverControls(null).start)
     assertEquals("Yes, restart", serverQuestion(en, true).yes)
-    assertEquals(en.sessionAdmin.showIt, spoilerQuestion(en).yes)
+    assertEquals(English.sessionAdmin.showIt, spoilerQuestion(en).yes)
   }
 
   @Test
@@ -192,7 +194,7 @@ class ManageTest {
     assertNull(bob.remove)
     val carol = assertNotNull(people.choices(en, "u3"))
     assertEquals(listOf("manager", "watcher"), carol.roles.map { it.code })
-    assertEquals(en.people.remove, carol.remove)
+    assertEquals(English.people.remove, carol.remove)
     assertNull(people.choices(en, "u9"))
     assertEquals(listOf("watcher", "support", "manager"), givenRoles(en).map { it.code })
     val byName = personAdd(en, "support", "u4", "", busy = false)
@@ -204,7 +206,7 @@ class ManageTest {
     assertFalse(personAdd(en, "watcher", null, "", busy = false).ready)
     assertFalse(personAdd(en, "watcher", "u4", "", busy = true).ready)
     val choices = decodeWatcherChoices("""[{"id": "u4", "name": "Erin"}]""")
-    assertEquals(en.people.isNow("Erin", "support"), personAdded(en, choices, "support", "u4", ""))
+    assertEquals(English.people.isNow("Erin", SessionRole.SUPPORT), personAdded(en, choices, "support", "u4", ""))
     assertEquals("/api/sessions/T/people/u%2F1", personPath("T", "u/1"))
     assertEquals("""{"role":"manager"}""", roleBody("manager"))
   }
@@ -225,11 +227,11 @@ class ManageTest {
     val same = assertNotNull(session.editor(en, "Bob", arrayOf("u2"), false, emptyArray()))
     assertFalse(same.changed)
     assertEquals(listOf("u3"), same.choices.map { it.id })
-    assertEquals(en.sessionAdmin.addAnother, same.placeholder)
+    assertEquals(English.sessionAdmin.addAnother, same.placeholder)
     // Bob taken off: someone loses it
     val off = assertNotNull(session.editor(en, "Bob", arrayOf(), false, emptyArray()))
     assertTrue(off.changed && off.loses)
-    assertEquals(en.sessionAdmin.addPlayer, off.placeholder)
+    assertEquals(English.sessionAdmin.addPlayer, off.placeholder)
     // Someone invited from here: their address, so marked
     val invited = assertNotNull(decodeUserRef("""{"id": "u9", "email": "e@example.org"}"""))
     assertTrue(invited.invited)
@@ -281,7 +283,7 @@ class ManageTest {
     val overview = assertNotNull(decodeAdminOverview(overviewJson))
     val past = overview.past(en, administrator = false)[0]
     assertFalse(past.keep)
-    assertEquals(en.sessionAdmin.disableAutoDeletion, past.keepChoice(en).label)
+    assertEquals(English.sessionAdmin.disableAutoDeletion, past.keepChoice(en).label)
     assertTrue(past.deleteQuestion(en).danger)
   }
 }
