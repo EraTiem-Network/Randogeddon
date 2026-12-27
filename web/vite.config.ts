@@ -1,9 +1,12 @@
+import { readFileSync } from 'node:fs';
 import adapter from '@sveltejs/adapter-static';
 import { sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
+  // This build's version, the server's (elixir/VERSION)
+  define: { __APP_VERSION__: JSON.stringify(readFileSync('../elixir/VERSION', 'utf8').trim()) },
   plugins: [
     /*
      * The web app: static files the tracker serves at `/` (since 0.25.10, in the old app's place; `/next/` leads

@@ -2,6 +2,9 @@
 import type { ThemeHead } from '#lib/theme-head.ts';
 
 declare global {
+  /** This build's version (vite.config.ts). */
+  const __APP_VERSION__: string;
+
   namespace App {
     // interface Error {}
     // interface Locals {}
