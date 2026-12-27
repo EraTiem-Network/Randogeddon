@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fetches the themes' fonts and makes the files the web app ships (shared-js/fonts/: shared-js's build takes them).
+"""Fetches the themes' fonts and makes the files the web app ships (web/static/shared/fonts/).
 
     docker run --rm -v "$PWD":/work -w /work python:3.12-slim sh -c "pip install -q fonttools && python scripts/fonts.py"
 
@@ -11,7 +11,7 @@ Three ways, by what the licence allows:
             Latin letters the app writes (a tenth of the size)
   static    separate regular and bold files without a reserved name: cut down the same way
   asis      a font with a Reserved Font Name (a changed copy may not keep the name): shipped as it is
-A theme's font is named in `shared/…/shared/Fonts.kt`; a new one gets a line here and there.
+A theme's font is named in `web/src/lib/shared/themes.ts`; a new one gets a line here and there.
 """
 import io
 import pathlib
@@ -25,7 +25,7 @@ from fontTools.ttLib import TTFont
 from fontTools.varLib import instancer
 
 GOOGLE = "https://raw.githubusercontent.com/google/fonts/main/"
-OUT = pathlib.Path("shared-js/fonts")
+OUT = pathlib.Path("web/static/shared/fonts")
 # Basic Latin, Latin-1, Latin Extended-A, and the punctuation, arrows and marks the app's texts use
 UNICODES = "U+0020-007E,U+00A0-00FF,U+0100-017F,U+2010-2027,U+2030,U+2032-2033,U+2039-203A,U+20AC,U+2122,U+2190-2193,U+2212,U+2260,U+2264-2265,U+2713-2714,U+2717"
 
