@@ -15,11 +15,21 @@ export type ThemeGroup = (typeof THEME_GROUPS)[number];
 export const THEME_MODES = ['light', 'dark', 'auto'] as const;
 export type ThemeMode = (typeof THEME_MODES)[number];
 
+/** Where the font shows: as the font asks for it, for all text, only for headings */
+export const FONT_SCOPES = ['auto', 'all', 'headings'] as const;
+export type FontScope = (typeof FONT_SCOPES)[number];
+
 export const AUTO_DELETES = ['2w', '4w', '3m', '6m', '1y', 'never'] as const;
 export type AutoDelete = (typeof AUTO_DELETES)[number];
 
 export const TIME_OUTS = ['1h', '3h', '6h', '12h', '1d', '2d', '3d', '7d', '14d', '30d'] as const;
 export type TimeOut = (typeof TIME_OUTS)[number];
+
+/** How far an account is: invited and not signed up yet, or active */
+export const ACCOUNT_STATES = ['invited', 'active'] as const;
+
+/** Where a release's game comes from: part of it, put into its folder by hand, uploaded in the panel */
+export const GAME_SOURCES = ['bundled', 'manual', 'uploaded'] as const;
 
 export const SESSION_STATUSES = ['live', 'finishing', 'paused', 'ended'] as const;
 export type SessionStatus = (typeof SESSION_STATUSES)[number];
