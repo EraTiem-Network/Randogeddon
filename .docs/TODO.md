@@ -183,9 +183,13 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       planned versions then?", and to this split: "yes, start 0.26.24"):
       0.26.24, the missing parts, is done (DONE.md).
       0.26.25, the switch's image and its rehearsal on a copy of live's data, is done (DONE.md).
-      **The switch on live**: only on the user's word and while nobody plays; rollback to the last Kotlin version
-      **0.26.26, the clean-up**, once live has run well on it: the Kotlin tracker, the Kotlin gateway's code and the
-      native build go; what becomes of `shared/` has to be decided before it (below); then Phase 26 into `main`
+      The switch on live (the user, 2026-12-27: "yes, switch live to 0.26.25") is done.
+      **`shared/` to TypeScript** (below), 0.26.26 to 0.26.30, before the clean-up
+      **0.26.31, the clean-up**, once live has run well on the Elixir tracker: the Kotlin tracker, gateway and
+      `database/`, the native build, `shared/`, `shared-js/` and Gradle go. To be moved before: the gateway's and
+      Minecraft's start scripts (`gateway/*.sh`), the SQL migrations and the two `application.yaml` Elixir's tests
+      read; `scripts/` (audit, demo, deploy, fonts), the image and the documents without Gradle. Then Phase 26 into
+      `main`
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on
@@ -202,8 +206,19 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
     (`randogeddon-minecraft-dig-1.19.4-archipelago` built locally), in 0.26.6; the compose service stays `minecraft`.
     `scripts/deploy.sh` takes each version's name from its compose file, so a switch or rollback to a version
     before 0.26.6 still finds its image as `minecraft`; a new Minecraft version is a new name
-  - [ ] What becomes of `shared/`: decided later (the user, 2026-12-18). The new web app still takes its texts, API
-    models and layouts from it through `shared-js` (#lib/shared.ts), also once `webApp/` is gone
+  - [ ] **`shared/` becomes TypeScript in the web app, before Phase 26 closes** (the user, 2026-12-27, shown three
+    ways: keep it for the clean-up and move it in a phase of its own, move it before Phase 26 closes, keep it for
+    good: "2"). Only the web app still takes it (texts, models, themes, layouts), all through `web/src/lib/shared.ts`:
+    each version moves an area behind that file, the pages stay as they are. While both exist, tests compare the
+    TypeScript's answers with the Kotlin library's on the same inputs; the Kotlin tests are ported with their area.
+    `shared/` itself stays whole until the clean-up (the Kotlin servers' tests need it)
+    - 0.26.26, the texts, the themes and fonts with their CSS and the version, is done (DONE.md)
+    - [ ] 0.26.27: the API's models; the login, the account, Home, the routes, the Administrators' sections
+    - [ ] 0.26.28: a session's dashboard and Watch page, the feed, the windowed lists, the watchers, the spoiler log
+    - [ ] 0.26.29: the Session-Management panel with its actions, the cheats, a new session
+    - [ ] 0.26.30: the maps, the item grid and the Blocked check with its picture; the web app without `shared-js`,
+      its download measured against 0.26.25's (554 KB of JavaScript compressed, 369 of them the file with Kotlin's;
+      both copies of the texts are in it from 0.26.26 on)
 ## Phase 27: What Phase 24 Left (planned)
 
 *The user, 2026-12-15: the open points of Phase 25 moved here, unchanged ("Let's move all points for 25 open to

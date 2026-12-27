@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.26
+**Hinter den Kulissen**
+- Die Texte des Dashboards, auf Deutsch und Englisch, und seine Themes sind in den eigenen Code der Web-App umgezogen: der erste von fünf Schritten, nach denen sich die App einfacher bauen lässt. Jeder Text wurde mit dem bisherigen verglichen, für euch sieht also nichts anders aus und liest sich nichts anders.
+
 ## 0.26.25
 **Hinter den Kulissen**
 - Der Tracker, also der Teil, der euch das Dashboard zeigt, ist jetzt der neu geschriebene. Die Umstellung wurde mit einer Kopie der echten Daten geprobt, hin und zurück. Alles sieht aus und funktioniert wie bisher, und ihr bleibt angemeldet.

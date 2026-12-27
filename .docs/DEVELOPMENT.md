@@ -151,12 +151,14 @@ TEST_DATABASE_URL=postgresql://postgres:<password>@localhost:5432/postgres mix t
 ## The web app
 
 SvelteKit with TypeScript in `web/`, built as static files the tracker serves at `/` (from 0.25.10; built at `/next/`
-beside the old app from 0.25.3, the user's choice of 2026-12-15). Its texts, themes and layout logic come from
-`shared/` as a JavaScript library (`shared-js/`, the npm package `@randogeddon/shared`), which Gradle builds first;
-`web/package.json` takes it from there (`file:` link). The old app (Compose, Kotlin/Wasm) is deleted since 0.26.1.
+beside the old app from 0.25.3, the user's choice of 2026-12-15). Everything it doesn't draw itself comes through
+`web/src/lib/shared.ts`. Behind it, `shared/` moves to TypeScript area by area (0.26.26 to 0.26.30): the texts, the
+themes with their fonts and stylesheets, and the version are the app's own (`web/src/lib/shared/`); the rest still
+comes from `shared/` as a JavaScript library (`shared-js/`, the npm package `@randogeddon/shared`), which Gradle builds
+first; `web/package.json` takes it from there (`file:` link). The old app (Compose, Kotlin/Wasm) is deleted since 0.26.1.
 
 ```sh
-./gradlew :shared-js:assembleWeb   # shared-js/build/web: lib/ (the package), themes.css, fonts/ (anew after shared)
+./gradlew :shared-js:assembleWeb   # shared-js/build/web: lib/ (the package), compare/ (anew after shared)
 cd web
 npm ci                             # the packages exactly as package-lock.json has them (Node: package.json's engines)
 npm run dev                        # the dev server with hot reload (its address printed)
@@ -165,6 +167,12 @@ npm test                           # unit tests (Vitest)
 npm run test:e2e                   # browser tests (Playwright; once: npx playwright install chromium)
 npm run build                      # web/build: what the tracker serves at /
 ```
+
+- **While both exist**, `npm test` compares the app's own TypeScript with the Kotlin it replaces (`kotlin.test.ts`):
+  `:shared-js:writeCompare` writes every text of both languages, called with every kind of value, and both
+  stylesheets into `shared-js/build/web/compare/`. A text or a colour changed in one place is changed in the other.
+- `npm run styles` (by itself before `dev` and `build`) writes `themes.css` and `fonts.css` into
+  `web/static/shared/`, made of `web/src/lib/shared/themes.ts`; they aren't in Git.
 
 - `./gradlew :server:run` serves `web/build` at `/` if it is there (`WEB_DIR`, default `web/build`); without it the
   pages answer 404, the API is as ever. A new build is taken without a restart: the content policy's hash of its
@@ -180,8 +188,7 @@ npm run build                      # web/build: what the tracker serves at /
   the addresses the old app had them, so an app installed from the old one takes the new one by itself. The worker
   keeps only the app's own files (network first, never the API), the current build's and the one before; offline
   the page opens with the last loaded one.
-- **The themes' fonts** are in `shared-js/fonts/` (with their licences); the app has them at `shared/fonts/`, and
-  the tracker also answers `/fonts/<file>` with them, where Randogeddon Bridge fetches them.
+- **The themes' fonts** are in `web/static/shared/fonts/` (with their licences); the tracker also answers `/fonts/<file>` with them, where Randogeddon Bridge fetches them.
 - **A changed npm dependency:** `npm install <package>@<exact version>` in `web/` (exact versions, no ranges), review
   the `package-lock.json` diff, commit both; the image build installs only from the lock (`npm ci`) and stops when it
   doesn't fit `package.json`. `./scripts/audit.sh` looks the lock's packages up.
@@ -244,16 +251,15 @@ live server is switched to the version (since 0.24.19: `scripts/discord-changelo
 
 ## Texts and languages
 
-Every text is typed Kotlin in `shared/src/commonMain/kotlin/net/eratiem/randogeddon/shared/i18n/`: an interface per
-area (listed in `Texts`) and its English and German objects in the same file; a text with values is a function; feed
-lines are templates with marks (`{sender} sent {item} to {receiver}`). The web app reads `LocalTexts.current`; the
-server's refusals are `Problem` codes worded in `ProblemTexts`; mails come from `MailTexts`; `index.html`'s forms
-have a table of their own.
+The web app's texts are in `web/src/lib/shared/texts/`: a file per area with its English and its German object (listed
+in `index.ts`), the English one's shape the type the German one has to fill; a text with values is a function; feed
+lines are templates with marks (`{sender} sent {item} to {receiver}`). The pages read them by `t()`; the server's
+refusals are codes worded in `problems.ts`. The mails' words are the server's.
 
-- **A new text:** a member in the interface, then its English and German words (it doesn't compile before).
-  `TextsTest` checks that no text drops a value and the templates' marks match.
-- **A new language:** an entry in `Language`, an object per area, `texts()` returning them, its column in
-  `index.html`.
+- **A new text:** its English, then its German words (svelte-check stops before), and until 0.26.30 the same in
+  Kotlin's `shared/…/shared/i18n/`, which the Kotlin library's own answers still take their words from.
+  `texts.test.ts` checks that no text drops a value and the templates' marks match.
+- **A new language:** its code in `language.ts`, an object per area, its entry in `texts/index.ts`.
 
 ## API
 

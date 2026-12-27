@@ -4425,3 +4425,17 @@ PC for the rehearsal (read-only on live, the copy deleted afterwards).
 - [x] Checks: Elixir (Credo, Dialyzer, core 108, tracker 569, gateway 417 tests, 2 skipped), Kotlin's tests, the three
   images built from a clean clone, the audit, the demo started on them. A tracker test that waited only 2 s for a
   connection failed once while Gradle compiled beside it: 10 s now
+
+### 0.26.26 (built on 2026-12-27)
+The user, 2026-12-27: "yes, start 0.26.26", the first step of `shared/` to TypeScript.
+- [x] The texts (19 areas in English and German), the themes with their fonts, colours and stylesheets, the numbers'
+  and times' formatting and the version are TypeScript in `web/src/lib/shared/`; the pages stay as they are, all
+  behind `web/src/lib/shared.ts`. The mails' words stay the server's
+- [x] Compared with Kotlin at each build: every one of 1,700 plain texts and 8,626 calls of texts with values, and
+  both stylesheets, the same. It found one mistake: the language's own name missing in "Automatic (English)"
+- [x] Kotlin's tests of them ported (words in every language, no value dropped, the marks, the palettes' contrast,
+  the fonts' files and licences); `bridge-looks.json` held to the TypeScript themes
+- [x] The fonts moved from `shared-js/fonts/` to `web/static/shared/fonts/`; the stylesheets made by
+  `web/scripts/styles.ts` instead of Gradle
+- [ ] Until 0.26.30 both copies of the texts are downloaded: the Kotlin library's answers still take their words from
+  their own. The JavaScript is 586 KB compressed (gzip) instead of 548
