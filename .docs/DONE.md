@@ -4439,3 +4439,18 @@ The user, 2026-12-27: "yes, start 0.26.26", the first step of `shared/` to TypeS
   `web/scripts/styles.ts` instead of Gradle
 - [ ] Until 0.26.30 both copies of the texts are downloaded: the Kotlin library's answers still take their words from
   their own. The JavaScript is 586 KB compressed (gzip) instead of 548
+
+### 0.26.27 (built on 2026-12-27)
+The user, 2026-12-27: "yes, start 0.26.27", the second step of `shared/` to TypeScript.
+- [x] The routes, the requests' paths and waits, the refusals, the login with its links, the sessions' page with the
+  top card's switch, *Your account*, and the Administrators' sections (users, settings, versions, APWorlds, game icons,
+  tracker packs) are TypeScript in `web/src/lib/shared/`; the pages stay as they are. The server's answers are read by
+  small readers of the app's own (`json.ts`) that take and refuse what Kotlin's did
+- [x] Compared with Kotlin at each build (`kotlin-app.test.ts`): both libraries called with the same answers (whole,
+  and with one field at a time missing, empty or of another kind) and the same input. Its first version compared
+  nothing of an object's values; mistakes made on purpose showed it, and it finds them now
+- [x] Kotlin's tests of these parts ported (`app.test.ts`, `admin/admin.test.ts`)
+- [x] 60 views (the login, the sessions, the account, the panel's Administrator sections with their accounts, a
+  session's dashboard; both languages, wide and narrow) the same as 0.26.26's, text and pixels
+- [ ] A number is typed with the digits 0 to 9; Kotlin took other scripts' digits too
+- [ ] The Kotlin library keeps its functions until the clean-up: the JavaScript is 589 KB compressed instead of 586

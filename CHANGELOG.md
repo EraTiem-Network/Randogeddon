@@ -13,6 +13,16 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.27: The login, the account and the Administrators' sections in TypeScript
+No schema change. Nothing changes on the pages.
+
+Changed:
+- The web app's links, login, sessions' page, *Your account* and Administrators' sections (users, settings, versions,
+  APWorlds, game icons, tracker packs) read the server's answers, check what is typed and make their requests with
+  TypeScript of its own instead of Kotlin's: the second of five steps, after which the web app builds without Kotlin.
+- While both exist, the web app's tests call both with the same: answers whole and with each field spoilt, everything
+  that can be typed into a form, every kind of link.
+
 ### 0.26.26: The web app's texts and themes in TypeScript
 No schema change. Nothing changes on the pages.
 

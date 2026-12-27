@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.27
+**Behind the scenes**
+- The login, your list of sessions, *Your account* and the Administrators' pages now run on the web app's own code too: the second of five steps that make the app simpler to build. The new code was compared with the old one, so nothing looks or works differently for you.
+
 ## 0.26.26
 **Behind the scenes**
 - The dashboard's texts, in English and German, and its themes have moved into the web app's own code: the first of five steps that make the app simpler to build. Every text was compared with the one before, so nothing looks or reads differently for you.
