@@ -23,7 +23,7 @@
   let { user, actions }: { user: AdminUserJs; actions: UserActions } = $props();
 
   let reason = $state('');
-  let time = $state(defaultTimeOut());
+  let time = $state<string>(defaultTimeOut());
   let deleting = $state(false);
 
   const u = $derived(adminTexts(t()).users);

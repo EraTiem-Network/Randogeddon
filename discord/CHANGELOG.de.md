@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.27
+**Hinter den Kulissen**
+- Auch die Anmeldung, die Liste eurer Sessions, *Dein Konto* und die Seiten der Administratoren laufen jetzt mit dem eigenen Code der Web-App: der zweite von fünf Schritten, nach denen sich die App einfacher bauen lässt. Der neue Code wurde mit dem alten verglichen, für euch sieht also nichts anders aus und funktioniert nichts anders.
+
 ## 0.26.26
 **Hinter den Kulissen**
 - Die Texte des Dashboards, auf Deutsch und Englisch, und seine Themes sind in den eigenen Code der Web-App umgezogen: der erste von fünf Schritten, nach denen sich die App einfacher bauen lässt. Jeder Text wurde mit dem bisherigen verglichen, für euch sieht also nichts anders aus und liest sich nichts anders.

@@ -1,9 +1,10 @@
 // What the app takes from the library shared with the Kotlin server: the one place for texts, themes and their logic.
-// It moves to TypeScript area by area (`shared/`, from 0.26.26 on: the texts and themes); the rest still comes from
+// It moves to TypeScript area by area (`shared/`, from 0.26.26 on); the rest still comes from
 // `@randogeddon/shared` (:shared compiled to JavaScript by the Gradle module shared-js).
 import * as shared from '@randogeddon/shared';
 import { THEMES, type Theme } from './shared/codes.ts';
 import type { Lang } from './shared/language.ts';
+import type { Route } from './shared/routes.ts';
 import { texts as ownTexts, type Texts as OwnTexts } from './shared/texts/index.ts';
 import { LOOKS, ORIGINAL_FONT_FAMILY } from './shared/themes.ts';
 
@@ -77,6 +78,180 @@ export const newSessionTexts = (t: Texts) => ({
   },
 });
 
+// Requests, routes, the login, the sessions' page, *Your account* and the Administrators' sections: the app's own
+export { pathSegment, rangePath, retryDelay } from './shared/requests.ts';
+export { watchToken, dashboardHash, loginLink, loginProblemLink, panelHash, parseRoute } from './shared/routes.ts';
+export type { Route as RouteJs } from './shared/routes.ts';
+export { hue } from './shared/colours.ts';
+export { compactSize } from './shared/game-chips.ts';
+export {
+  errorDetail as adminErrorDetail,
+  errorText,
+  loginEnded,
+  passwordRefused,
+  serverMessage,
+} from './shared/refusals.ts';
+export { emailReady } from './shared/names.ts';
+export type { Option as OptionJs } from './shared/option.ts';
+export {
+  decodeMe,
+  decodeSessions,
+  hero,
+  homeTarget,
+  knownSession,
+  panelTarget,
+  pickerColumns,
+  sessionGroups,
+  toSessions,
+} from './shared/home.ts';
+export type {
+  Hero as HeroJs,
+  Me as MeJs,
+  SessionCard as SessionCardJs,
+  SessionEntry as SessionEntryJs,
+  SessionGroup as SessionGroupJs,
+  SwitchOption as SwitchOptionJs,
+} from './shared/home.ts';
+export {
+  accountMaxLength,
+  codeBody,
+  decodeConfirmedEmail,
+  decodeForgotHint,
+  decodeInvitation,
+  decodeLoginOptions,
+  decodeLoginStep,
+  decodeRecoveryCodes,
+  decodeResetName,
+  decodeTotpSetup,
+  forgotBody,
+  forgotSendBody,
+  linkBody,
+  loginBody,
+  nameMaxLength,
+  nameMinLength,
+  passwordMinLength,
+  pendingBody,
+  resetBody,
+  signupBody,
+  signupDeleteChoices,
+  tokenBody,
+} from './shared/login.ts';
+export type {
+  Invitation as InvitationJs,
+  LoginOptions as LoginOptionsJs,
+  LoginStep as LoginStepJs,
+  TotpSetup as TotpSetupJs,
+} from './shared/login.ts';
+export {
+  autoDeleteBody,
+  autoDeleteChoices,
+  decodeAccount,
+  decodeBridgeKeys,
+  deletionLine,
+  emailBody,
+  fontBody,
+  fontChoices,
+  fontScopeOffered,
+  forgottenSettings,
+  languageBody,
+  languageChoices,
+  languages,
+  nameBody,
+  nameProblem,
+  nameReady,
+  passwordChangeBody,
+  themeBody,
+  themeGroups,
+  themeSwatch,
+  timeZoneBody,
+  timeZoneToTell,
+} from './shared/account.ts';
+export type {
+  Account as AccountJs,
+  BridgeKey as BridgeKeyJs,
+  Swatch as SwatchJs,
+  ThemeCards as ThemeGroupJs,
+} from './shared/account.ts';
+export { adminLimits, adminPickProblem, adminWithDetail } from './shared/admin/common.ts';
+export type {
+  AdminFact as AdminFactJs,
+  AdminLimits as AdminLimitsJs,
+  AdminOutcome as AdminOutcomeJs,
+  AdminPill as AdminPillJs,
+} from './shared/admin/common.ts';
+export {
+  accountActionBody,
+  addressReady,
+  adminUserPath,
+  decodeAdminUser,
+  decodeAdminUsers,
+  decodeAppSettings,
+  decodeVersions,
+  defaultTimeOut,
+  inviteForm,
+  ownLimitForm,
+  reasonProblem,
+  sessionLimitBody,
+  settingsForm,
+  timeOutChoices,
+  userEmailBody,
+  userInviteBody,
+  usersSubtitle,
+  versionLines,
+} from './shared/admin/users.ts';
+export type {
+  AdminUser as AdminUserJs,
+  AppSettings as AppSettingsJs,
+  InviteForm as InviteFormJs,
+  LimitForm as LimitFormJs,
+  SettingsForm as SettingsFormJs,
+  Versions as VersionsJs,
+} from './shared/admin/users.ts';
+export {
+  adminUploadPillColor,
+  adminUploadPillTip,
+  apworldParts,
+  apworldRemovalBody,
+  apworldUploadBody,
+  decodeApworldResult,
+  decodeApworldResults,
+  decodeArchipelagoInfo,
+  releaseView,
+} from './shared/admin/apworlds.ts';
+export type {
+  ApworldChip as ApworldChipJs,
+  ApworldResult as ApworldResultJs,
+  ArchipelagoInfo as ArchipelagoInfoJs,
+  OtherApworld as OtherApworldJs,
+  ReleasePill as ReleasePillJs,
+  ReleaseView as ReleaseViewJs,
+} from './shared/admin/apworlds.ts';
+export {
+  decodeGameIconList,
+  decodeTrackerPackList,
+  decodeTrackerPackResult,
+  gameIconOutcome,
+  gameIconRemovalBody,
+  gameIconRemoved,
+  gameIconUploadBody,
+  trackerPackPath,
+  trackerPackUploadBody,
+} from './shared/admin/packs.ts';
+export type {
+  GameIconList as GameIconListJs,
+  GameIconRow as GameIconRowJs,
+  PackCard as PackCardJs,
+  PackLine as PackLineJs,
+  TrackerPack as TrackerPackJs,
+  TrackerPackList as TrackerPackListJs,
+  TrackerPackResult as TrackerPackResultJs,
+} from './shared/admin/packs.ts';
+
+/** The pinned feed floats over the page at `route` (the dashboard: unless the feed is hidden there). */
+export function floatingFeedOn(route: Route, visible: boolean, pinned: boolean): boolean {
+  return shared.floatingFeedOn(shared.parseRoute(route.hash), visible, pinned);
+}
+
 // The share link's page (Watch.kt, Windowed.kt): the summary and a slot's detail decoded by the library, and what the
 // page shows worked out there; the page only draws it
 export {
@@ -95,14 +270,10 @@ export {
   liveEvents,
   masonry,
   masonryColumns,
-  pathSegment,
   peopleCards,
   personPanel,
   playerPanel,
-  rangePath,
-  retryDelay,
   statTiles,
-  watchToken,
   WindowedListJs,
 } from '@randogeddon/shared';
 
@@ -117,7 +288,6 @@ export type {
   ItemJs,
   LockJs,
   OpenHintJs,
-  OptionJs,
   PartJs,
   PersonCardJs,
   PersonPanelJs,
@@ -129,93 +299,6 @@ export type {
   SummaryJs,
   TileJs,
   WorldRowJs,
-} from '@randogeddon/shared';
-
-// The login, the top card, the sessions' page and *Your account* (App.kt): the server's answers decoded and the
-// requests' bodies encoded by the library, the routes read by shared's Router, and what the pages show worked out
-// there
-export {
-  accountMaxLength,
-  autoDeleteBody,
-  autoDeleteChoices,
-  codeBody,
-  dashboardHash,
-  decodeAccount,
-  decodeBridgeKeys,
-  decodeConfirmedEmail,
-  decodeForgotHint,
-  decodeInvitation,
-  decodeLoginOptions,
-  decodeLoginStep,
-  decodeMe,
-  decodeRecoveryCodes,
-  decodeResetName,
-  decodeSessions,
-  decodeTotpSetup,
-  deletionLine,
-  emailBody,
-  emailReady,
-  errorText,
-  fontBody,
-  fontChoices,
-  fontScopeOffered,
-  forgotBody,
-  forgotSendBody,
-  forgottenSettings,
-  hero,
-  homeTarget,
-  knownSession,
-  languageBody,
-  languageChoices,
-  languages,
-  linkBody,
-  loginBody,
-  loginEnded,
-  loginLink,
-  loginProblemLink,
-  nameBody,
-  nameMaxLength,
-  nameMinLength,
-  nameProblem,
-  nameReady,
-  panelHash,
-  panelTarget,
-  parseRoute,
-  passwordChangeBody,
-  passwordMinLength,
-  passwordRefused,
-  pendingBody,
-  pickerColumns,
-  resetBody,
-  serverMessage,
-  sessionGroups,
-  signupBody,
-  signupDeleteChoices,
-  themeBody,
-  themeGroups,
-  themeSwatch,
-  timeZoneBody,
-  timeZoneToTell,
-  toSessions,
-  tokenBody,
-} from '@randogeddon/shared';
-
-export type {
-  AccountJs,
-  BridgeKeyJs,
-  HeroJs,
-  InvitationJs,
-  LoginOptionsJs,
-  LoginStepJs,
-  MeJs,
-  RouteJs,
-  SessionCardJs,
-  SessionEntryJs,
-  SessionGroupJs,
-  SwatchJs,
-  SwitchOptionJs,
-  ThemeGroupJs,
-  TotpSetupJs,
 } from '@randogeddon/shared';
 
 // A session's dashboard for the logged-in user (Session.kt): the top card's summary, the notices and the finish
@@ -239,7 +322,6 @@ export {
   feedPositions,
   finishBanner,
   finishPath,
-  floatingFeedOn,
   floatingPlace,
   heroConnecting,
   heroSummary,
@@ -467,7 +549,6 @@ export {
   decodeUserRef,
   decodeUserRefs,
   givenRoles,
-  hue,
   inviteBody,
   keepBody,
   keepRunningBody,
@@ -615,72 +696,3 @@ export type {
   YamlChipJs,
 } from '@randogeddon/shared';
 
-// The Administrators' sections (0.25.9)
-export {
-  accountActionBody,
-  addressReady,
-  adminErrorDetail,
-  adminLimits,
-  adminPickProblem,
-  adminUploadPillColor,
-  adminUploadPillTip,
-  adminUserPath,
-  adminWithDetail,
-  apworldParts,
-  apworldRemovalBody,
-  apworldUploadBody,
-  compactSize,
-  decodeAdminUser,
-  decodeAdminUsers,
-  decodeAppSettings,
-  decodeApworldResult,
-  decodeApworldResults,
-  decodeArchipelagoInfo,
-  decodeGameIconList,
-  decodeTrackerPackList,
-  decodeTrackerPackResult,
-  decodeVersions,
-  defaultTimeOut,
-  gameIconOutcome,
-  gameIconRemovalBody,
-  gameIconRemoved,
-  gameIconUploadBody,
-  inviteForm,
-  ownLimitForm,
-  reasonProblem,
-  releaseView,
-  sessionLimitBody,
-  settingsForm,
-  timeOutChoices,
-  trackerPackPath,
-  trackerPackUploadBody,
-  userEmailBody,
-  userInviteBody,
-  usersSubtitle,
-  versionLines,
-} from '@randogeddon/shared';
-export type {
-  AdminFactJs,
-  AdminLimitsJs,
-  AdminOutcomeJs,
-  AdminPillJs,
-  AdminUserJs,
-  AppSettingsJs,
-  ApworldChipJs,
-  ApworldResultJs,
-  ArchipelagoInfoJs,
-  GameIconListJs,
-  GameIconRowJs,
-  InviteFormJs,
-  LimitFormJs,
-  OtherApworldJs,
-  PackCardJs,
-  PackLineJs,
-  ReleasePillJs,
-  ReleaseViewJs,
-  SettingsFormJs,
-  TrackerPackJs,
-  TrackerPackListJs,
-  TrackerPackResultJs,
-  VersionsJs,
-} from '@randogeddon/shared';
