@@ -141,14 +141,7 @@ class AdminTest {
   }
 
   @Test
-  fun `the texts are the language's, by the same names`() {
-    val de = adminTexts(texts("de"))
-    assertEquals(German.users.title, de.users.title)
-    assertEquals(German.users.timeOut(TimeOut.WEEK), de.users.timeOut("7d"))
-    assertEquals(German.apworlds.removeCount(2), de.apworlds.removeCount(2))
-    assertEquals(German.gameIcons.notAnImage, de.gameIcons.notAnImage)
-    assertEquals(German.trackerPacks.named("P", null), de.trackerPacks.named("P", null))
-    assertEquals(German.tips.invite, de.tips.invite)
+  fun `the sections' limits are the server's`() {
     assertEquals("/api/admin/apworlds", adminLimits().apworldsPath)
     assertEquals(64.0 * 1024 * 1024, adminLimits().apworldBytes)
   }

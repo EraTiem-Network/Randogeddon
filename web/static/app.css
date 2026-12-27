@@ -1,6 +1,6 @@
 /*
  * The page's frame and the sizes every part shares, as the old app drew them (its ui/: Page.kt, Surfaces.kt,
- * Focus.kt; 1 dp there is 1 px here). Colours only from themes.css' `--c-*` (made from Themes.kt): the theme and the
+ * Focus.kt; 1 dp there is 1 px here). Colours only from themes.css' `--c-*` (made from themes.ts): the theme and the
  * mode are `<html data-theme data-mode>` (theme-head.js).
  */
 
@@ -24,7 +24,7 @@
   --font-text: var(--font-theme, var(--font-original));
   --font-heading: var(--font-theme, var(--font-original));
   --font-mono: ui-monospace, 'Cascadia Mono', 'Segoe UI Mono', 'DejaVu Sans Mono', Menlo, Consolas, monospace;
-  /* A font with wide letters is drawn smaller, on the same line height (Fonts.kt's scale) */
+  /* A font with wide letters is drawn smaller, on the same line height (themes.ts' scale) */
   --font-text-scale: var(--font-theme-scale, 1);
   --font-heading-scale: var(--font-theme-scale, 1);
 

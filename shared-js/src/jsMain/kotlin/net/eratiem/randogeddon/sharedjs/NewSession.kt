@@ -15,8 +15,6 @@ import net.eratiem.randogeddon.shared.LogLines
 import net.eratiem.randogeddon.shared.SeedInfo
 import net.eratiem.randogeddon.shared.SessionIds
 import net.eratiem.randogeddon.shared.UploadedYaml
-import net.eratiem.randogeddon.shared.i18n.SessionAdminTexts
-import net.eratiem.randogeddon.shared.i18n.SessionTips
 import net.eratiem.randogeddon.shared.web.manage.PolledLog
 import net.eratiem.randogeddon.shared.web.manage.Question
 import net.eratiem.randogeddon.shared.web.manage.withPolledLines
@@ -65,8 +63,7 @@ import net.eratiem.randogeddon.shared.web.manage.newsession.yamlsTooLarge as yam
  * and GenerationViews.kt): its head, the form's state and every change of it, what it shows, the requests it sends
  * (encoded by ApiJson) and the generation as it goes on, all worked out by shared's web/manage/newsession/. Its
  * answers decoded by ApiJson. A lock's stop goes in and out by its code (`open`, `random`, `locked`), a slot's keys
- * as the form writes them (`3`, `1-3`; `null`: the session's). The page's texts are [NewSessionTextsJs] and
- * [NewSessionTipsJs]; whole lines come made (with their texts in them) from here.
+ * as the form writes them (`3`, `1-3`; `null`: the session's). Whole lines come made (with their texts in them) from here.
  */
 
 private fun <T> decodeNew(serializer: KSerializer<T>, json: String): T? =
@@ -527,61 +524,3 @@ fun createdLines(t: TextsJs, locked: Array<String>): Array<String> =
   createdLinesOf(t.texts, locked.toList()).toTypedArray()
 
 // The texts
-
-/**
- * The new session's words (shared's `SessionAdminTexts`), member by member by the same names, as far as the page shows
- * them itself; lines with something in them come whole from the view.
- */
-class NewSessionTextsJs internal constructor(private val t: SessionAdminTexts) {
-  val newSession: String = t.newSession
-  val sessionId: String = t.sessionId
-  val everyServerInUse: String = t.everyServerInUse
-  val atLimit: String = t.atLimit
-  val addYamls: String = t.addYamls
-  val clearAll: String = t.clearAll
-  val useSeed: String = t.useSeed
-  val seedChecking: String = t.seedChecking
-  val stepPlayers: String = t.stepPlayers
-  val playersHint: String = t.playersHint
-  val startOpen: String = t.startOpen
-  val stepOptions: String = t.stepOptions
-  val plando: String = t.plando
-  val generation: String = t.generation
-  val archipelago: String = t.archipelago
-  val generatesSeed: String = t.generatesSeed
-  val generatesInBackground: String = t.generatesInBackground
-  val cancelGeneration: String = t.cancelGeneration
-  val generationCancelled: String = t.generationCancelled
-  val generationLost: String = t.generationLost
-  val generationLog: String = t.generationLog
-  val downloadLog: String = t.downloadLog
-  val backToForm: String = t.backToForm
-  val done: String = t.done
-  val openCheck: String = t.openCheck
-  val openTip: String = t.openTip
-  val hostedCheck: String = t.hostedCheck
-  val hostedTip: String = t.hostedTip
-  val hostDirectly: String = t.hostDirectly
-  val lockOpen: String = t.lockOpen
-  val lockChance: String = t.lockChance
-  val lockLocked: String = t.lockLocked
-  /** A lock's stop's word by its code (`open`, `random`, `locked`). */
-  fun lock(code: String): String = when (lockOf(code)) {
-    LockChoice.OPEN -> t.lockOpen
-    LockChoice.RANDOM -> t.lockChance
-    LockChoice.LOCKED -> t.lockLocked
-  }
-}
-
-fun newSessionTexts(t: TextsJs): NewSessionTextsJs = NewSessionTextsJs(t.texts.sessionAdmin)
-
-/** The new session's tips (shared's `SessionTips`), member by member by the same names, as far as the page shows. */
-class NewSessionTipsJs internal constructor(t: SessionTips) {
-  val sessionId: String = t.sessionId
-  val players: String = t.players
-  val openSlots: String = t.openSlots
-  val lockSwitch: String = t.lockSwitch
-  val plando: String = t.plando
-}
-
-fun newSessionTips(t: TextsJs): NewSessionTipsJs = NewSessionTipsJs(t.texts.tips)

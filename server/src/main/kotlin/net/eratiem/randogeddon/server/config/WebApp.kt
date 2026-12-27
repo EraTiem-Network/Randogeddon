@@ -23,7 +23,7 @@ import java.util.Base64
  */
 const val OLD_NEXT_PATH = "/next"
 
-/** The folder of the web app's build that holds the themes' stylesheets and fonts (`shared-js`, web/static/shared/). */
+/** The folder of the web app's build that holds the themes' stylesheets and fonts (web/static/shared/). */
 private const val SHARED = "shared"
 
 /**

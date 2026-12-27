@@ -1,7 +1,6 @@
 package net.eratiem.randogeddon.sharedjs
 
 import net.eratiem.randogeddon.shared.i18n.English
-import net.eratiem.randogeddon.shared.i18n.German
 import kotlin.test.Test
 import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
@@ -48,15 +47,6 @@ class SessionTest {
         {"name": "..", "slot": 2, "size": 1, "slotName": "Alice-2"}]}""",
     ),
   )
-
-  @Test
-  fun `the dashboard's texts are there`() {
-    assertEquals(English.connection.title, en.connection.title)
-    assertEquals(English.connection.keyMade("then"), en.connection.keyMade("then"))
-    assertEquals(German.finish.endsIn("1:00"), texts("de").finish.endsIn("1:00"))
-    assertEquals(English.feed.hide, en.feed.hide)
-    assertEquals(English.dashboard.availableByPack, en.dashboard.availableByPack)
-  }
 
   @Test
   fun `the summary says whether its logic runs and when the connection is loaded again`() {

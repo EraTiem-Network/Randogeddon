@@ -3,7 +3,6 @@
 package net.eratiem.randogeddon.sharedjs
 
 import net.eratiem.randogeddon.shared.ApiJson
-import net.eratiem.randogeddon.shared.AvailableUnknown
 import net.eratiem.randogeddon.shared.CheatAction
 import net.eratiem.randogeddon.shared.CheatNames
 import net.eratiem.randogeddon.shared.CheatRequest
@@ -32,7 +31,7 @@ import net.eratiem.randogeddon.shared.web.manage.cheatSend as cheatSendOf
  * cheats' view and a slot's names decoded by ApiJson, the form's state and every change of it, what it shows, the
  * request it sends (encoded by ApiJson) and what is said once it went, all worked out by shared's
  * web/manage/Cheats.kt. Cheats go in and out by their codes (`item`, `hint_location`), an item hint's copy and detail
- * by their names (`RANDOM`, `SLOT`) as the browser keeps them. The section's texts are [CheatTextsJs].
+ * by their names (`RANDOM`, `SLOT`) as the browser keeps them.
  */
 
 private val CheatAction.code: String get() = name.lowercase()
@@ -217,77 +216,3 @@ class CheatLogLineJs internal constructor(l: CheatLogLine) {
 /** The session's latest cheats, in [t]'s words and clock. */
 fun cheatLog(t: TextsJs, view: CheatViewJs): Array<CheatLogLineJs> =
   cheatLogOf(t.texts.cheats, view.v.log) { t.clock(it.toDouble()) }.map(::CheatLogLineJs).toTypedArray()
-
-/**
- * The cheats' words (shared's `CheatTexts`), member by member by the same names; a cheat by its code (`item`), why the
- * logic can't say what is available by its code (`not_running`; `null`: nothing said).
- */
-class CheatTextsJs internal constructor(private val t: CheatTexts) {
-  fun action(action: String): String = t.action(cheatOf(action))
-  fun tip(action: String): String = t.tip(cheatOf(action))
-  val support: String = t.support
-  val cheats: String = t.cheats
-  fun subtitle(support: Boolean): String = t.subtitle(support)
-  val supportTip: String = t.supportTip
-  val cheatsTip: String = t.cheatsTip
-  val everyCheckDone: String = t.everyCheckDone
-  val noSlots: String = t.noSlots
-  val onlyWhileRunning: String = t.onlyWhileRunning
-  val slot: String = t.slot
-  val pickSlotFirst: String = t.pickSlotFirst
-  val noItems: String = t.noItems
-  val noLocations: String = t.noLocations
-  val item: String = t.item
-  val location: String = t.location
-  val sending: String = t.sending
-  val send: String = t.send
-  val cheat: String = t.cheat
-  val fromSlot: String = t.fromSlot
-  val toSlot: String = t.toSlot
-  val randomCopy: String = t.randomCopy
-  val nextCopy: String = t.nextCopy
-  val copyTip: String = t.copyTip
-  val onlySlot: String = t.onlySlot
-  val slotAndLocation: String = t.slotAndLocation
-  val detailTip: String = t.detailTip
-  val onlySlotMeaning: String = t.onlySlotMeaning
-  val slotAndLocationMeaning: String = t.slotAndLocationMeaning
-  fun incoming(item: String, location: String, world: String): String = t.incoming(item, location, world)
-  val noIncoming: String = t.noIncoming
-  val noPlacements: String = t.noPlacements
-  val noLocked: String = t.noLocked
-  fun keyAt(location: String, world: String): String = t.keyAt(location, world)
-  fun locationIn(location: String, world: String): String = t.locationIn(location, world)
-  val keyUnknown: String = t.keyUnknown
-  fun done(action: String, slot: String, value: String?): String = t.done(cheatOf(action), slot, value)
-  fun doneSlotOnly(slot: String, item: String): String = t.doneSlotOnly(slot, item)
-  fun doneKeySlotOnly(slot: String): String = t.doneKeySlotOnly(slot)
-  fun logTitle(support: Boolean): String = t.logTitle(support)
-  fun logLine(time: String, by: String, action: String, slot: String, value: String?): String =
-    t.logLine(time, by, cheatOf(action), slot, value)
-  fun feedLine(by: String, role: String?, action: String, slot: String, value: String?): String =
-    t.feedLine(by, role, cheatOf(action), slot, value)
-  fun picked(n: Int): String = t.picked(n)
-  val allShown: String = t.allShown
-  val none: String = t.none
-  fun sendSeveral(action: String, n: Int): String = t.sendSeveral(cheatOf(action), n)
-  fun more(n: Int): String = t.more(n)
-  fun confirmSeveral(action: String, slot: String, n: Int, named: String, support: Boolean): String =
-    t.confirmSeveral(cheatOf(action), slot, n, named, support)
-  fun doneSeveral(action: String, slot: String, n: Int, toSlot: Boolean): String =
-    t.doneSeveral(cheatOf(action), slot, n, toSlot)
-  fun logLineSeveral(time: String, by: String, action: String, slot: String, value: String?, n: Int): String =
-    t.logLineSeveral(time, by, cheatOf(action), slot, value, n)
-  fun feedLineSeveral(by: String, role: String?, action: String, slot: String, value: String?, n: Int): String =
-    t.feedLineSeveral(by, role, cheatOf(action), slot, value, n)
-  fun showAll(n: Int): String = t.showAll(n)
-  val hideAll: String = t.hideAll
-  val available: String = t.available
-  val availableTip: String = t.availableTip
-  fun availableUnknown(why: String?): String =
-    t.availableUnknown(why?.let { code -> AvailableUnknown.entries.firstOrNull { it.name.lowercase() == code } })
-  val noneAvailable: String = t.noneAvailable
-}
-
-/** The cheats' words in [t]'s language. */
-fun cheatTexts(t: TextsJs): CheatTextsJs = CheatTextsJs(t.texts.cheats)

@@ -4,9 +4,8 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
 import kotlinx.serialization.json.jsonPrimitive
-import net.eratiem.randogeddon.shared.AutoDelete
 import net.eratiem.randogeddon.shared.Problem
-import net.eratiem.randogeddon.shared.SessionStatus
+import net.eratiem.randogeddon.shared.Theme
 import net.eratiem.randogeddon.shared.i18n.English
 import net.eratiem.randogeddon.shared.i18n.German
 import net.eratiem.randogeddon.shared.i18n.Language
@@ -87,7 +86,7 @@ class AppTest {
     assertNull(homeTarget(sessions, arriving = false))
     assertTrue(knownSession(sessions, "Otherrun"))
     assertFalse(knownSession(sessions, "Nightrun"))
-    assertEquals(en.common.allYourSessions, toSessions(en, sessions))
+    assertEquals(English.common.allYourSessions, toSessions(en, sessions))
   }
 
   @Test
@@ -145,11 +144,10 @@ class AppTest {
     assertFalse(fontScopeOffered("randogeddon", null))
     val groups = themeGroups(en)
     assertEquals("randogeddon", groups.first().themes.first())
-    assertEquals(themes().size, groups.sumOf { it.themes.size })
+    assertEquals(Theme.entries.size, groups.sumOf { it.themes.size })
     val swatch = themeSwatch("ocean", dark = true)
     assertTrue(swatch.background.startsWith("#"))
     assertEquals(6, swatch.colors.size)
-    assertEquals(en.account.nameSubtitle, English.account.nameSubtitle)
     assertTrue(nameReady("Alice_2", "Alice"))
     assertNotNull(nameProblem(en, "a", "Alice"))
     assertTrue(emailReady("alice@example.org"))
@@ -233,13 +231,7 @@ class AppTest {
   }
 
   @Test
-  fun `the texts have the login's, the sessions' and the account's groups`() {
-    assertEquals(English.login.logIn, en.login.logIn)
-    assertEquals(German.login.sso("Testprovider"), texts("de").login.sso("Testprovider"))
-    assertEquals(English.sessions.status(SessionStatus.PAUSED), en.sessions.status("paused"))
-    assertEquals(English.account.autoDelete(AutoDelete.WEEKS_2), en.account.autoDelete("2w"))
-    assertEquals(English.frame.loggedInAs("Alice"), en.frame.loggedInAs("Alice"))
-    assertEquals(English.panel.title, en.panel.title)
+  fun `the languages are offered by their codes`() {
     assertEquals(listOf("en", "de"), languages().map { it.value })
   }
 }

@@ -74,7 +74,6 @@ private fun cssNumber(value: Float): String = value.toString().removeSuffix(".0"
  * original), and per theme and mode its colours, on `:root[data-theme][data-mode]`.
  */
 fun themesCss(): String = buildString {
-  append("/* Every theme's colours and font, made of shared's Themes.kt and Fonts.kt by :shared-js:assembleWeb. */\n")
   for (theme in Theme.entries) {
     val id = theme.cssId
     append("\n:root[data-theme=\"$id\"] {\n")
@@ -96,7 +95,6 @@ fun themesCss(): String = buildString {
  * browser makes the bold of the others, as Compose did). The default theme's font is the web app's own.
  */
 fun fontsCss(): String = buildString {
-  append("/* The themes' fonts, made of shared's Fonts.kt by :shared-js:assembleWeb. */\n")
   for (theme in Theme.entries) {
     val font = fontOf(theme) ?: continue
     for ((file, weight) in listOfNotNull(font.regularFile to 400, font.boldFile?.let { it to 700 })) {

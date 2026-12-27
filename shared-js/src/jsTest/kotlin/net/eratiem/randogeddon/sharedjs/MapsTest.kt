@@ -187,7 +187,6 @@ class MapsTest {
     assertEquals("useful", mapInspectColour("randogeddon", "light"))
     assertEquals(3, mapViews(en).size)
     assertEquals(German.dialogs.mapAll, mapFilters(texts("de"))[0].label)
-    assertEquals(English.dialogs.mapPackWhy(null, true), en.dialogs.mapPackWhy(null, true))
     assertEquals("#1fff1f", packCssColour(0xFF1FFF1F))
     assertEquals("rgba(255, 255, 255, 0.149)", packCssColour(0x26FFFFFF))
   }

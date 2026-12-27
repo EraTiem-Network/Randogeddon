@@ -6,7 +6,6 @@ import net.eratiem.randogeddon.shared.ApiJson
 import net.eratiem.randogeddon.shared.BlockedBy
 import net.eratiem.randogeddon.shared.BlockedItemNames
 import net.eratiem.randogeddon.shared.BlockedItemStep
-import net.eratiem.randogeddon.shared.BlockedNote
 import net.eratiem.randogeddon.shared.BlockedState
 import net.eratiem.randogeddon.shared.BlockedStep
 import net.eratiem.randogeddon.shared.CheatRequest
@@ -70,7 +69,7 @@ import net.eratiem.randogeddon.shared.web.pictureZoomed
  * the chain as lines of parts and its summary (shared's web/BlockedChecks.kt), the picture laid out by shared's
  * web/BlockedPicture.kt with its texts, colours, lines as SVG paths and frame (web/BlockedPictureView.kt), and the
  * release of the checks kept in it (web/manage/Blocked.kt). Sizes are dp, which are CSS pixels; colours CSS. The
- * section's texts are [BlockedTextsJs].
+ * section's texts are the web app's own.
  */
 
 private fun blockedCss(name: String): String = "var(${cssVariable(name)})"
@@ -590,80 +589,3 @@ class ReleaseOutcomeJs internal constructor(val ok: Boolean, val text: String)
 
 fun blockedReleaseOutcome(t: TextsJs, done: Int, total: Int, refused: String?): ReleaseOutcomeJs =
   releaseOutcome(t.texts.sessionAdmin, done, total, refused).let { (ok, text) -> ReleaseOutcomeJs(ok, text) }
-
-/**
- * The Blocked check's words (shared's `SessionAdminTexts`, its `blocked…` members) by the same names; how a check
- * stands by its code (`REACHABLE`), why it wasn't followed by its code (`DEPTH`), what its items are by theirs (`ANY`).
- */
-class BlockedTextsJs internal constructor(private val t: SessionAdminTexts) {
-  val blockedSection: String = t.blockedSection
-  val blockedSectionSubtitle: String = t.blockedSectionSubtitle
-  val blockedTip: String = t.blockedTip
-  val blockedSlot: String = t.blockedSlot
-  val blockedCheck: String = t.blockedCheck
-  val blockedPickSlotFirst: String = t.blockedPickSlotFirst
-  val blockedNoChecks: String = t.blockedNoChecks
-  val blockedWithNames: String = t.blockedWithNames
-  val blockedWithNamesTip: String = t.blockedWithNamesTip
-  val blockedAsk: String = t.blockedAsk
-  val blockedConfirm: String = t.blockedConfirm
-  val blockedAsking: String = t.blockedAsking
-  val blockedNotRunning: String = t.blockedNotRunning
-  fun blockedState(state: String): String = t.blockedState(BlockedState.valueOf(state))
-  fun blockedNeeds(further: Boolean): String = t.blockedNeeds(further)
-  val blockedLiesIn: String = t.blockedLiesIn
-  fun blockedCopies(n: Int): String = t.blockedCopies(n)
-  fun blockedHeading(by: String, enough: Boolean, further: Boolean): String =
-    t.blockedHeading(BlockedBy.valueOf(by), enough, further)
-  fun blockedReachable(slot: String): String = t.blockedReachable(slot)
-  fun blockedNotFollowed(note: String): String = t.blockedNotFollowed(BlockedNote.valueOf(note))
-  fun blockedMore(n: Int): String = t.blockedMore(n)
-  fun blockedOtherItems(n: Int): String = t.blockedOtherItems(n)
-  fun blockedMorePlaces(n: Int): String = t.blockedMorePlaces(n)
-  val blockedEveryWay: String = t.blockedEveryWay
-  val blockedEveryWayTip: String = t.blockedEveryWayTip
-  val blockedCut: String = t.blockedCut
-  fun blockedAway(check: String, items: Int, exact: Boolean): String = t.blockedAway(check, items, exact)
-  fun blockedNoWay(check: String): String = t.blockedNoWay(check)
-  fun blockedReachableNow(check: String, slot: String): String = t.blockedReachableNow(check, slot)
-  fun blockedCheckedAlready(check: String): String = t.blockedCheckedAlready(check)
-  fun blockedNext(slots: String, several: Boolean): String = t.blockedNext(slots, several)
-  val blockedNothingNow: String = t.blockedNothingNow
-  val blockedAnd: String = t.blockedAnd
-  val blockedItem: String = t.blockedItem
-  val blockedPickItem: String = t.blockedPickItem
-  val blockedNoItems: String = t.blockedNoItems
-  val blockedAskItem: String = t.blockedAskItem
-  fun blockedItemCopies(n: Int): String = t.blockedItemCopies(n)
-  val blockedItemAllFound: String = t.blockedItemAllFound
-  val blockedItemNotInSeed: String = t.blockedItemNotInSeed
-  fun blockedItemAway(item: String, items: Int, exact: Boolean): String = t.blockedItemAway(item, items, exact)
-  fun blockedItemNotPlaced(item: String, slot: String): String = t.blockedItemNotPlaced(item, slot)
-  fun blockedItemFoundAll(item: String, slot: String): String = t.blockedItemFoundAll(item, slot)
-  val blockedPicture: String = t.blockedPicture
-  val blockedText: String = t.blockedText
-  val blockedPictureTip: String = t.blockedPictureTip
-  val blockedFit: String = t.blockedFit
-  val blockedOneOf: String = t.blockedOneOf
-  val blockedAllOf: String = t.blockedAllOf
-  val blockedSomeCheck: String = t.blockedSomeCheck
-  fun blockedBoxNote(note: String): String = t.blockedBoxNote(BlockedNote.valueOf(note))
-  val blockedBoxUnclear: String = t.blockedBoxUnclear
-  val blockedBoxNever: String = t.blockedBoxNever
-  val blockedBoxMoreBesides: String = t.blockedBoxMoreBesides
-  fun blockedRelease(n: Int): String = t.blockedRelease(n)
-  val blockedReleasing: String = t.blockedReleasing
-  fun blockedReleaseConfirm(n: Int, checks: String, support: Boolean): String =
-    t.blockedReleaseConfirm(n, checks, support)
-  fun blockedReleaseMore(n: Int): String = t.blockedReleaseMore(n)
-  val blockedReleaseYes: String = t.blockedReleaseYes
-  fun blockedReleased(n: Int): String = t.blockedReleased(n)
-  fun blockedReleaseRefused(n: Int, message: String): String = t.blockedReleaseRefused(n, message)
-  val blockedFull: String = t.blockedFull
-  val blockedFullTip: String = t.blockedFullTip
-  fun blockedAskingFully(ran: String, most: String): String = t.blockedAskingFully(ran, most)
-  val blockedAgain: String = t.blockedAgain
-}
-
-/** The Blocked check's words in [t]'s language. */
-fun blockedTexts(t: TextsJs): BlockedTextsJs = BlockedTextsJs(t.texts.sessionAdmin)

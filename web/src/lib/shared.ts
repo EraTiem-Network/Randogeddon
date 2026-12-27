@@ -1,83 +1,81 @@
-// What the app takes from `@randogeddon/shared` (:shared compiled to JavaScript by the Gradle module shared-js): the
-// one place for texts, themes and their logic. Read here, in one place, into the shapes the app uses, so a change of
-// the library's shape is a change of this file only.
+// What the app takes from the library shared with the Kotlin server: the one place for texts, themes and their logic.
+// It moves to TypeScript area by area (`shared/`, from 0.26.26 on: the texts and themes); the rest still comes from
+// `@randogeddon/shared` (:shared compiled to JavaScript by the Gradle module shared-js).
 import * as shared from '@randogeddon/shared';
-import type { ThemeMode } from './theme-head.ts';
+import { THEMES, type Theme } from './shared/codes.ts';
+import type { Lang } from './shared/language.ts';
+import { texts as ownTexts, type Texts as OwnTexts } from './shared/texts/index.ts';
+import { LOOKS, ORIGINAL_FONT_FAMILY } from './shared/themes.ts';
 
-/** A language Randogeddon speaks (Language.kt). */
-export type Lang = 'en' | 'de';
+export type { Lang } from './shared/language.ts';
+export type { Theme, TimeOut } from './shared/codes.ts';
+export { DEFAULT_THEME, nextMode } from './shared/themes.ts';
+
+/** This build's version (elixir/VERSION, by vite.config.ts). */
+export const version: string = __APP_VERSION__;
 
 /** A theme as the pickers show it. */
 export interface ThemeInfo {
   /** Its code: its id in themes.css and in `ap-theme`. */
-  id: string;
+  id: Theme;
   /** Its name in English and in German. */
   name: Record<Lang, string>;
-  /** Its font's family (`null`: the original's). */
-  family: string | null;
+  /** Its font's family (the default theme's: the original's). */
+  family: string;
   /** A display font (a pixel font): headings only, unless the account says otherwise. */
   display: boolean;
   /** How large its font is drawn against the original at the same size. */
   scale: number;
 }
 
-// The library as this file reads it: loosely, every field checked where it is used
-type Loose = Record<string, unknown>;
-const lib = shared as unknown as Loose;
+const themeInfos: ThemeInfo[] = THEMES.map((id) => {
+  const font = LOOKS[id].font;
+  return {
+    id,
+    name: { en: ownTexts('en').account.theme(id), de: ownTexts('de').account.theme(id) },
+    family: font?.family ?? ORIGINAL_FONT_FAMILY,
+    display: font?.display ?? false,
+    scale: font?.scale ?? 1,
+  };
+});
 
-function call(name: string, ...args: unknown[]): unknown {
-  const fn = lib[name];
-  if (typeof fn !== 'function') throw new Error(`@randogeddon/shared has no ${name}()`);
-  return (fn as (...a: unknown[]) => unknown)(...args);
-}
-
-function text(value: unknown): string | null {
-  return typeof value === 'string' ? value : null;
-}
-
-/** Shared's version: the app's (Kotlin exports a top-level property of an ES module as an object with `get()`). */
-export const version: string = (() => {
-  const v = lib.version as unknown;
-  if (typeof v === 'string') return v;
-  const get = (v as { get?: unknown } | undefined)?.get;
-  return typeof get === 'function' ? (text(get.call(v)) ?? '') : '';
-})();
-
-/** Every theme, in the order they are offered in (Theme.kt's). */
+/** Every theme, in the order they are offered in. */
 export function themes(): ThemeInfo[] {
-  const list = call('themes');
-  return Array.from(list as ArrayLike<Loose>, (theme) => {
-    const names = (theme.name ?? theme.names ?? {}) as Loose;
-    const id = text(theme.id) ?? text(theme.code) ?? '';
-    return {
-      id,
-      name: {
-        en: text(theme.nameEn) ?? text(names.en) ?? id,
-        de: text(theme.nameDe) ?? text(names.de) ?? id,
-      },
-      family: text(theme.fontFamily) ?? text(theme.family) ?? null,
-      display: theme.fontDisplay === true || theme.display === true,
-      scale: typeof theme.fontScale === 'number' ? theme.fontScale : typeof theme.scale === 'number' ? theme.scale : 1,
-    };
-  });
-}
-
-/** The next mode for the mode button: light, dark, automatic, light, … */
-export function nextMode(mode: ThemeMode): ThemeMode {
-  const next = call('nextMode', mode);
-  return next === 'light' || next === 'dark' || next === 'auto' ? next : 'auto';
+  return themeInfos;
 }
 
 /**
- * The texts the app shows, in [lang]: Texts.kt's groups and members by their names (`t.account.modeLabel`,
- * `t.account.mode('dark')`), with the language's numbers and times (`t.number(n)`, `t.clock(ms)`). The library's own
- * type (TextsJs.kt): a text the Kotlin side doesn't export yet doesn't compile here.
+ * One language's texts. Behind them (as their prototype) are the Kotlin library's, which its functions still take
+ * their words from.
  */
-export type Texts = shared.TextsJs;
+export type Texts = OwnTexts & shared.TextsJs;
 
-export function texts(lang: Lang): Texts {
-  return shared.texts(lang);
+const made = new Map<Lang, Texts>();
+
+/** The texts of a language (a browser's `de-AT` too); one Randogeddon doesn't speak: English. */
+export function texts(lang: string): Texts {
+  const own = ownTexts(lang);
+  let t = made.get(own.language);
+  if (!t) {
+    t = Object.create(shared.texts(own.language), Object.getOwnPropertyDescriptors(own)) as Texts;
+    made.set(own.language, t);
+  }
+  return t;
 }
+
+/** The words of the panel's parts, by the names the parts know them by. */
+export const adminTexts = (t: Texts) => t;
+export const blockedTexts = (t: Texts) => t.sessionAdmin;
+export const cheatTexts = (t: Texts) => t.cheats;
+export const newSessionTips = (t: Texts) => t.tips;
+export const newSessionTexts = (t: Texts) => ({
+  ...t.sessionAdmin,
+  /** A slot's lock by its code. */
+  lock(code: string): string {
+    const words = t.sessionAdmin;
+    return code === 'random' ? words.lockChance : code === 'locked' ? words.lockLocked : words.lockOpen;
+  },
+});
 
 // The share link's page (Watch.kt, Windowed.kt): the summary and a slot's detail decoded by the library, and what the
 // page shows worked out there; the page only draws it
@@ -154,7 +152,6 @@ export {
   decodeResetName,
   decodeSessions,
   decodeTotpSetup,
-  defaultTheme,
   deletionLine,
   emailBody,
   emailReady,
@@ -516,7 +513,6 @@ export {
   blockedReleaseOutcome,
   blockedReleaseQuestion,
   blockedSlots,
-  blockedTexts,
   cheatForm,
   cheatFormView,
   cheatLimits,
@@ -525,7 +521,6 @@ export {
   cheatPath,
   cheatSend,
   cheatServerKey,
-  cheatTexts,
   decodeBlockedItems,
   decodeBlockedReply,
   decodeCheatNames,
@@ -543,14 +538,12 @@ export type {
   BlockedPictureJs,
   BlockedReplyJs,
   BlockedSlotJs,
-  BlockedTextsJs,
   CheatFormJs,
   CheatFormViewJs,
   CheatLimitsJs,
   CheatLogLineJs,
   CheatNamesJs,
   CheatSendJs,
-  CheatTextsJs,
   CheatViewJs,
   PickRowJs,
   PictureBoxJs,
@@ -584,8 +577,6 @@ export {
   newSessionForm,
   newSessionHead,
   newSessionLimits,
-  newSessionTexts,
-  newSessionTips,
   newSessionView,
   pickProblem,
   quietSince,
@@ -611,8 +602,6 @@ export type {
   NewSessionFormJs,
   NewSessionHeadJs,
   NewSessionLimitsJs,
-  NewSessionTextsJs,
-  NewSessionTipsJs,
   NewSessionViewJs,
   NumberViewJs,
   OpenBarViewJs,
@@ -633,7 +622,6 @@ export {
   adminErrorDetail,
   adminLimits,
   adminPickProblem,
-  adminTexts,
   adminUploadPillColor,
   adminUploadPillTip,
   adminUserPath,
@@ -676,17 +664,13 @@ export type {
   AdminLimitsJs,
   AdminOutcomeJs,
   AdminPillJs,
-  AdminTextsJs,
-  AdminTipsJs,
   AdminUserJs,
   AppSettingsJs,
   ApworldChipJs,
   ApworldResultJs,
-  ApworldTextsJs,
   ArchipelagoInfoJs,
   GameIconListJs,
   GameIconRowJs,
-  GameIconTextsJs,
   InviteFormJs,
   LimitFormJs,
   OtherApworldJs,
@@ -698,7 +682,5 @@ export type {
   TrackerPackJs,
   TrackerPackListJs,
   TrackerPackResultJs,
-  TrackerPackTextsJs,
-  UserAdminTextsJs,
   VersionsJs,
 } from '@randogeddon/shared';

@@ -1,7 +1,7 @@
 node_modules/
 .svelte-kit/
 build/
-# Copied from the Gradle build (shared-js) by `npm run shared` before each build
-static/shared/
+# Made of src/lib/shared/themes.ts by `npm run styles` before each build
+static/shared/*.css
 test-results/
 playwright-report/

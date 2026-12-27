@@ -86,7 +86,6 @@ class NewSessionTest {
     val back = open.withKeys("Bob", "1-2").withKeys("Bob", null)
     assertNull(newSessionView(en, back, overview, false, true).slots[1].keys)
     assertEquals(listOf<Int?>(null, 1), view.slots[0].syncs.map { it.value })
-    assertEquals(English.sessionAdmin.lockChance, newSessionTexts(en).lock("random"))
     assertTrue(view.usesLocks)
   }
 
@@ -137,18 +136,13 @@ class NewSessionTest {
   }
 
   @Test
-  fun `the page's texts are the language's, by the same names`() {
+  fun `the page's questions and problems are worded`() {
     val de = texts("de")
-    assertEquals(German.sessionAdmin.newSession, newSessionTexts(de).newSession)
-    assertEquals(German.sessionAdmin.cancelGeneration, newSessionTexts(de).cancelGeneration)
-    assertEquals(German.tips.lockSwitch, newSessionTips(de).lockSwitch)
     assertEquals(German.sessionAdmin.removeAll(3), removeQuestion(de, null, 3).text)
     assertTrue(removeQuestion(de, "bob.yaml", 3).danger)
     assertFalse(hostedQuestion(de).danger)
     val tooLarge = German.sessionAdmin.yamlsTooLarge("a.yaml", German.fileSize(8L * 1024 * 1024))
     assertEquals(tooLarge, yamlsTooLarge(de, arrayOf("a.yaml")))
     assertEquals(English.sessionAdmin.fileUnreadable("a.zip"), pickProblem(en, "a.zip", "unreadable", 1.0))
-    val js: dynamic = newSessionTexts(texts("en"))
-    assertEquals(English.sessionAdmin.generationLog, js.generationLog)
   }
 }

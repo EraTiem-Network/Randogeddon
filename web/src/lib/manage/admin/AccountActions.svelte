@@ -5,7 +5,14 @@
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
-  import { adminTexts, defaultTimeOut, reasonProblem, timeOutChoices, type AdminUserJs } from '#lib/shared.ts';
+  import {
+    type AdminUserJs,
+    adminTexts,
+    defaultTimeOut,
+    reasonProblem,
+    type TimeOut,
+    timeOutChoices,
+  } from '#lib/shared.ts';
   import Button from '#lib/ui/Button.svelte';
   import InfoTip from '#lib/ui/InfoTip.svelte';
   import Select from '#lib/ui/Select.svelte';
@@ -53,7 +60,7 @@
           options={Array.from(timeOutChoices(t()), (option) => ({ value: option.value, label: option.label }))}
           selected={time}
           onselect={(value) => (time = value)}
-          label={u.timeOut(time)}
+          label={u.timeOut(time as TimeOut)}
           minHeight={34}
           testid="admin-time-out-choice"
         />

@@ -7,7 +7,7 @@
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
-  import type { CheatFormJs, CheatFormViewJs, CheatTextsJs, PickRowJs } from '#lib/shared.ts';
+  import type { CheatFormJs, CheatFormViewJs, PickRowJs, Texts } from '#lib/shared.ts';
   import Check from '#lib/ui/Check.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
   import TextField from '#lib/ui/TextField.svelte';
@@ -29,7 +29,7 @@
     narrow,
     onform,
   }: {
-    c: CheatTextsJs;
+    c: Texts['cheats'];
     form: CheatFormJs;
     view: CheatFormViewJs;
     narrow: boolean;

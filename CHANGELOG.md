@@ -13,6 +13,19 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.26: The web app's texts and themes in TypeScript
+No schema change. Nothing changes on the pages.
+
+Changed:
+- The web app's texts in English and German, its themes with their fonts and colours, and how it writes numbers and
+  times are TypeScript of its own (`web/src/lib/shared/`) instead of Kotlin's (`shared/`): the first of five steps,
+  after which the web app builds without Kotlin.
+- While both exist, the web app's tests compare every text, called with every kind of value, and the themes'
+  stylesheets with Kotlin's.
+- The web app's download is about 38 KB larger until the last of these steps (586 KB of JavaScript compressed instead
+  of 548): both copies of the texts are in it.
+- The themes' fonts are in `web/static/shared/fonts/`; building the web app needs Node.js 22.18 or newer.
+
 ### 0.26.25: The tracker's image is the Elixir one
 No schema change: the Elixir tracker takes over the database the Kotlin one left (version 31), and a rollback to
 0.26.24 works on it.

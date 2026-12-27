@@ -22,6 +22,7 @@
     fontScopeOffered,
     languageBody,
     languageChoices,
+    type Theme,
     themeBody,
     themeGroups,
   } from '#lib/shared.ts';
@@ -178,7 +179,7 @@
             {#each group.themes as theme (theme)}
               <ThemeCard
                 {theme}
-                name={acc.theme(theme)}
+                name={acc.theme(theme as Theme)}
                 chosen={theme === appearance.theme}
                 dark={appearance.resolved === 'dark'}
                 onpick={() => void saveTheme(theme, appearance.mode)}

@@ -107,18 +107,11 @@ class CheatsTest {
   }
 
   @Test
-  fun `the log names the first ones of a cheat for several, the texts are the language's`() {
+  fun `the log names the first ones of a cheat for several`() {
     val view = assertNotNull(decodeCheatView(viewJson))
     val line = cheatLog(en, view).single()
     assertTrue(line.several)
     assertTrue(line.more)
     assertContentEquals(arrayOf("A", "B", "C", "D"), line.values)
-    val c = cheatTexts(texts("de"))
-    assertEquals(net.eratiem.randogeddon.shared.i18n.German.cheats.allShown, c.allShown)
-    assertEquals(
-      net.eratiem.randogeddon.shared.i18n.German.cheats.action(CheatAction.HINT_LOCATION),
-      c.action("hint_location"),
-    )
-    assertEquals(English.cheats.availableUnknown(null), cheatTexts(en).availableUnknown(null))
   }
 }

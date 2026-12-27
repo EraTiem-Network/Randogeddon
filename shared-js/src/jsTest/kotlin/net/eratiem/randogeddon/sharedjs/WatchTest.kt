@@ -1,7 +1,6 @@
 package net.eratiem.randogeddon.sharedjs
 
 import net.eratiem.randogeddon.shared.i18n.English
-import net.eratiem.randogeddon.shared.i18n.German
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -54,19 +53,6 @@ class WatchTest {
   """.trimIndent()
 
   private val summary = assertNotNull(decodeSummary(summaryJson))
-
-  @Test
-  fun `the texts have the page's groups and the language's numbers`() {
-    assertEquals(English.watch.linkGone, en.watch.linkGone)
-    assertEquals(German.frame.live, texts("de").frame.live)
-    assertEquals(English.dashboard.players, en.dashboard.players)
-    assertEquals(English.feed.title, en.feed.title)
-    assertEquals(English.dialogs.tab("map"), en.dialogs.tab("map"))
-    assertEquals("12,345", en.number(12_345))
-    assertEquals("12.345", texts("de").number(12_345))
-    assertEquals("30.5", en.decimal(30.49))
-    assertEquals("30,5", texts("de").decimal(30.49))
-  }
 
   @Test
   fun `a summary decodes with its defaults, past what the library doesn't know`() {

@@ -116,16 +116,4 @@ class BlockedTest {
     assertEquals(1.0, picture.fit(10_000.0, 10_000.0))
     assertEquals(0.32, pictureMeasures().dimmed, 0.001)
   }
-
-  @Test
-  fun `the texts are the language's, by the same names`() {
-    val b = blockedTexts(texts("de"))
-    val de = net.eratiem.randogeddon.shared.i18n.German.sessionAdmin
-    assertEquals(de.blockedSection, b.blockedSection)
-    assertEquals(de.blockedRelease(3), b.blockedRelease(3))
-    assertEquals(
-      de.blockedState(net.eratiem.randogeddon.shared.BlockedState.REACHABLE),
-      b.blockedState("REACHABLE"),
-    )
-  }
 }

@@ -35,7 +35,7 @@ COPY gradle gradle
 # version); yarn.lock is the project's own for JavaScript (no npm dependencies of its own)
 COPY kotlin-js-store kotlin-js-store
 COPY shared shared
-# shared's JavaScript library for the web app (the node stage below), with its themes' CSS and fonts (shared-js/fonts)
+# shared's JavaScript library for the web app (the node stage below), and what its own TypeScript is compared with
 COPY shared-js shared-js
 # shared-js's tests check the web app's e2e fixtures (the share link's made-up server) against the model
 COPY web/e2e/fixtures web/e2e/fixtures
@@ -167,6 +167,9 @@ COPY --from=build /src/shared-js/build/web /src/shared-js/build/web
 COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 COPY web/ ./
+# The version the app names, and the bridge's looks, which its tests hold to its themes
+COPY elixir/VERSION /src/elixir/VERSION
+COPY elixir/apps/tracker/priv/bridge-looks.json /src/elixir/apps/tracker/priv/bridge-looks.json
 RUN npm run check && npm test && npm run build \
  && test -f build/index.html && test -f build/sw.js && test -f build/manifest.webmanifest
 

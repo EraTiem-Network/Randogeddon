@@ -1,7 +1,9 @@
 // The types of static/theme-head.js (a plain script in the page's head, before the app: no module, no types there).
 
+import type { ThemeMode } from './shared/codes.ts';
+
 /** A theme's mode as chosen: light, dark, or automatic (the device's setting, followed). */
-export type ThemeMode = 'light' | 'dark' | 'auto';
+export type { ThemeMode };
 
 /** The mode that shows. */
 export type ShownMode = 'light' | 'dark';

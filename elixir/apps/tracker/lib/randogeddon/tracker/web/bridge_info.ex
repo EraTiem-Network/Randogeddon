@@ -7,8 +7,8 @@ defmodule Randogeddon.Tracker.Web.BridgeInfo do
 
   The themes' looks are `priv/bridge-looks.json`, read when this is compiled: per theme `light` and `dark` (the colours
   the bridge's page uses: `#rrggbb`, `#rrggbbaa` where one is translucent) and `font` (`null`: none of its own;
-  `display`: made for headings; `bold`: it has a bold file; `scale`: how large it is drawn). They are shared's
-  (Themes.kt, Fonts.kt), which the web app draws with: a test of the Kotlin server holds the file to them.
+  `display`: made for headings; `bold`: it has a bold file; `scale`: how large it is drawn). They are the web
+  app's (web/src/lib/shared/themes.ts): a test there holds the file to them, as one of the Kotlin server does to its.
   """
 
   alias Randogeddon.Core.Stores.Users.User
