@@ -1,6 +1,6 @@
 // A session's spoiler log page (`#/<id>/spoiler`, `#/manage/<id>/spoiler`): its tabs, its views' requests, the log's
 // search, the playthrough's steps with their filters
-import { folded } from './any-case.ts';
+import { places } from './any-case.ts';
 import { colour, type ColourName, hue } from './colours.ts';
 import type { RangeOf } from './dashboard/feed.ts';
 import { boolean, decode, integer, list, nullable, object, or, string } from './json.ts';
@@ -342,11 +342,7 @@ export function spoilerOpen(running: boolean | null | undefined, confirmed: bool
 
 /** Where `query` is in `text`, any case; nothing below two characters. */
 export function spoilerFindings(text: string, query: string): number[] {
-  if (query.length < LIMITS.minQuery) return [];
-  const [where, what] = [folded(text), folded(query)];
-  const found: number[] = [];
-  for (let at = where.indexOf(what); at >= 0; at = where.indexOf(what, at + what.length)) found.push(at);
-  return found;
+  return query.length < LIMITS.minQuery ? [] : places(text, query);
 }
 
 /** The search's count beside its field, in the failure's colour where `failed`. */

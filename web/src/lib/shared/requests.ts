@@ -12,6 +12,11 @@ export function pathSegment(text: string): string {
   );
 }
 
+/** `name` is one the browser resolves away in a path, encoded too: nothing can be asked for by it. */
+export function dotSegment(name: string): boolean {
+  return name === '.' || name === '..';
+}
+
 /**
  * The request of a range of a long list from `path` (maybe with a query of its own already): the rows from `from`, at
  * most `count`, with `q` searched for (blank: none).
