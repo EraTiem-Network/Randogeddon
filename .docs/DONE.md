@@ -4476,3 +4476,11 @@ The user, 2026-12-28: "start 0.26.28", the third step of `shared/` to TypeScript
 - [x] Found by the browser tests: the panel's "… is support now." lost the name, as the list of accounts is the app's
   own now while the sentence is still Kotlin's. Every such place is compared now
 - [ ] The JavaScript is 602 KB compressed instead of 589 until the Kotlin library goes
+
+### 0.26.28.1 (built on 2026-12-28)
+0.26.28's publish stopped at the audit (2026-12-28): Mint 1.12.1 (EEF-CVE-2026-155482, CVSS 6.3, fixed in 1.12.2),
+published at 16:07 UTC that day, around the time of the version's own check. Nothing pushed; done as 0.26.18.1 was (a
+fix version, v0.26.28 stays a tag without images).
+- [x] Mint 1.12.2 in `elixir/mix.lock` (`mix deps.update mint`: nothing else changed)
+- [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 569, gateway 417 with 2 skipped); the images, the
+  release's audit and the demo from a clean clone of v0.26.28

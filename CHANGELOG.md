@@ -13,6 +13,14 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.28.1: Mint 1.12.2
+No schema change. 0.26.28 was tagged but not published: the release's audit found a new advisory in the Elixir
+server's Hex packages.
+
+Fixed:
+- Mint 1.12.2 in the gateway's and the tracker's Elixir apps (EEF-CVE-2026-155482, medium: a malicious server's endless
+  `content-length` could keep the asking side's processor busy).
+
 ### 0.26.28: A session's dashboard and the spoiler log in TypeScript
 No schema change. Nothing changes on the pages.
 
