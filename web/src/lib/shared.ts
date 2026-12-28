@@ -3,11 +3,8 @@
 // `@randogeddon/shared` (:shared compiled to JavaScript by the Gradle module shared-js).
 import * as shared from '@randogeddon/shared';
 import { THEMES, type Theme } from './shared/codes.ts';
-import type { SlotFiles } from './shared/dashboard/connection.ts';
-import type { Pill } from './shared/dashboard/parts.ts';
 import type { PlayerDetail } from './shared/dashboard/player.ts';
 import type { Summary } from './shared/dashboard/summary.ts';
-import type { WatcherChoices } from './shared/dashboard/watchers.ts';
 import type { Lang } from './shared/language.ts';
 import { texts as ownTexts, type Texts as OwnTexts } from './shared/texts/index.ts';
 import { LOOKS, ORIGINAL_FONT_FAMILY } from './shared/themes.ts';
@@ -330,6 +327,7 @@ export {
   decodeShareLink,
   decodeWatcherChoices,
   decodeWatchers,
+  personAdded,
   shareLinkUnknown,
   shareLinkUrl,
   watcherAdd,
@@ -389,8 +387,117 @@ export type {
   SpoilerTab as SpoilerTabJs,
 } from './shared/spoiler.ts';
 
-// What still comes from the library takes a summary, a slot's detail, the files and the accounts to choose from as its
-// own: read by it again (once)
+// The Session-Management panel with its actions, the cheats and a new session: the app's own as well
+export { managePath, panelLimits } from './shared/manage/common.ts';
+export { decodeAdminOverview, managePage, newPage, overviewServer } from './shared/manage/overview.ts';
+export type { AdminOverview as AdminOverviewJs, ManageEntry as ManageEntryJs } from './shared/manage/overview.ts';
+export type { GameServerState as GameServerStateJs } from './shared/manage/models.ts';
+export {
+  adminSessionDetails,
+  decodeAdminSession,
+  keepBody,
+  keepRunningBody,
+  keepRunningPath,
+  spoilerQuestion,
+} from './shared/manage/session.ts';
+export type { AdminSession as AdminSessionJs } from './shared/manage/session.ts';
+export {
+  decodeUserRef,
+  decodeUserRefs,
+  inviteBody,
+  inviteBody as newInviteBody,
+  playerPicker,
+  slotBody,
+  slotLosesQuestion,
+  slotPath,
+} from './shared/manage/slots.ts';
+export type { SlotPlan as SlotPlanJs } from './shared/manage/slots.ts';
+export type { UserRef as UserRefJs } from './shared/option.ts';
+export { emptyLog, emptyMinecraftLogs, logMarks } from './shared/manage/logs.ts';
+export type { Log as LogJs, MinecraftLogs as MinecraftLogsJs } from './shared/manage/logs.ts';
+export {
+  commandBody,
+  decodeGameServerState,
+  serverControls,
+  serverQuestion,
+  serverView,
+} from './shared/manage/game-server.ts';
+export {
+  decodeManagePeople,
+  givenRoles,
+  managePeopleSubtitle,
+  personAdd,
+  personPath,
+  roleBody,
+} from './shared/manage/people.ts';
+export type { ManagePeople as ManagePeopleJs, PartPanel as PartPanelJs } from './shared/manage/people.ts';
+export {
+  decodeLogicState,
+  decodeMinecraft,
+  decodeSpoilerRun,
+  logicMismatchWarning,
+  patchFiles,
+  patchFilesSubtitle,
+} from './shared/manage/sections.ts';
+export type {
+  LogicState as LogicStateJs,
+  Minecraft as MinecraftJs,
+  MinecraftButton as MinecraftButtonJs,
+  SpoilerRun as SpoilerRunJs,
+  StateLine as StateLineJs,
+} from './shared/manage/sections.ts';
+export {
+  cheatForm,
+  cheatFormView,
+  cheatLimits,
+  cheatLog,
+  cheatNamesPath,
+  cheatPath,
+  cheatSend,
+  cheatServerKey,
+  decodeCheatNames,
+  decodeCheatView,
+} from './shared/manage/cheats.ts';
+export type {
+  CheatForm as CheatFormJs,
+  CheatFormView as CheatFormViewJs,
+  CheatLogLine as CheatLogLineJs,
+  CheatNames as CheatNamesJs,
+  CheatView as CheatViewJs,
+  PickRow as PickRowJs,
+} from './shared/manage/cheats.ts';
+export { adminPickProblem as pickProblem } from './shared/admin/common.ts';
+export { idCheckPath, sessionIdChosen, sessionIdProblem, sessionIdTyped } from './shared/manage/session-ids.ts';
+export {
+  hostedQuestion,
+  newSessionForm,
+  newSessionLimits,
+  removeQuestion,
+  seedBody,
+  seedPath,
+  yamlsTooLarge,
+} from './shared/manage/new-session.ts';
+export type { NewSessionForm as NewSessionFormJs } from './shared/manage/new-session.ts';
+export { newSessionHead, newSessionView } from './shared/manage/new-session-view.ts';
+export type {
+  NewSessionView as NewSessionViewJs,
+  SlotRow as SlotRowJs,
+} from './shared/manage/new-session-view.ts';
+export {
+  createdLines,
+  creationLogFile,
+  creationLogPath,
+  creationPath,
+  decodeCreation,
+  generationLog,
+  generationView,
+  quietSince,
+  refusal,
+  withGenerationPart,
+} from './shared/manage/generation.ts';
+export type { Creation as CreationJs, Progress as ProgressJs } from './shared/manage/generation.ts';
+
+// What still comes from the library takes a summary and a slot's detail as its own: read by it again (once)
 
 function theirs<Ours extends object, Theirs>(read: (ours: Ours) => Theirs | null | undefined): (ours: Ours) => Theirs {
   const had = new WeakMap<Ours, Theirs>();
@@ -405,10 +512,6 @@ function theirs<Ours extends object, Theirs>(read: (ours: Ours) => Theirs | null
 }
 const theirSummary = theirs((summary: Summary) => shared.decodeSummary(JSON.stringify(summary.data)));
 const theirDetail = theirs((detail: PlayerDetail) => shared.decodePlayerDetail(JSON.stringify(detail.data)));
-const theirChoices = theirs((choices: WatcherChoices) =>
-  shared.decodeWatcherChoices(JSON.stringify(choices.options.map(({ value, label }) => ({ id: value, name: label })))),
-);
-const theirFiles = theirs((files: SlotFiles) => shared.decodeSlotFiles(JSON.stringify({ files: files.files })));
 
 type Rest<F, N extends unknown[]> = F extends (...args: [...N, ...infer R]) => unknown ? R : never;
 
@@ -417,37 +520,6 @@ export function worldMap(detail: PlayerDetail, t: Texts) {
 }
 export function packView(detail: PlayerDetail, ...rest: Rest<typeof shared.packView, [shared.PlayerDetailJs]>) {
   return shared.packView(theirDetail(detail), ...rest);
-}
-export function logicMismatchWarning(t: Texts, summary: Summary | null) {
-  return shared.logicMismatchWarning(t, summary && theirSummary(summary));
-}
-export function patchFiles(t: Texts, id: string, files: SlotFiles) {
-  return shared.patchFiles(t, id, theirFiles(files));
-}
-export function patchFilesSubtitle(t: Texts, files: SlotFiles | null) {
-  return shared.patchFilesSubtitle(t, files && theirFiles(files));
-}
-/** `GET /api/sessions/{id}/people`: everyone with a part in the session. */
-export interface ManagePeopleJs extends Omit<shared.ManagePeopleJs, 'panel'> {
-  panel(t: Texts, personId: string, summary: Summary | null, now: number): PartPanelJs | null;
-}
-export type PartSlotJs = Omit<shared.PartSlotJs, 'pills'> & { pills: Pill[] };
-export type PartPanelJs = Omit<shared.PartPanelJs, 'slots'> & { slots: PartSlotJs[] };
-export function decodeManagePeople(json: string): ManagePeopleJs | null {
-  const people = shared.decodeManagePeople(json);
-  if (!people) return null;
-  const panel = people.panel.bind(people);
-  return Object.assign(people, {
-    panel: (t: Texts, personId: string, summary: Summary | null, now: number) =>
-      panel(t, personId, summary && theirSummary(summary), now) as PartPanelJs | null,
-  });
-}
-export function personAdded(
-  t: Texts,
-  choices: WatcherChoices | null,
-  ...rest: Rest<typeof shared.personAdded, [shared.TextsJs, shared.WatcherChoicesJs | null]>
-) {
-  return shared.personAdded(t, choices && theirChoices(choices), ...rest);
 }
 export function blockedSlots(summary: Summary) {
   return shared.blockedSlots(theirSummary(summary));
@@ -530,88 +602,7 @@ export type {
   WorldNoteJs,
 } from '@randogeddon/shared';
 
-// The Session-Management panel, read-only (0.25.7): Manage.kt
-export {
-  adminSessionDetails,
-  decodeAdminOverview,
-  decodeAdminSession,
-  decodeGameServerState,
-  decodeLogicState,
-  decodeMinecraft,
-  decodeSpoilerRun,
-  emptyLog,
-  emptyMinecraftLogs,
-  logMarks,
-  managePage,
-  managePath,
-  managePeopleSubtitle,
-  overviewServer,
-  panelLimits,
-  serverView,
-} from '@randogeddon/shared';
-
-export type {
-  AdminOverviewJs,
-  AdminSessionJs,
-  GameServerStateJs,
-  LabelledJs,
-  LogicStateJs,
-  LogJs,
-  LogLineJs,
-  ManageEntryJs,
-  ManagePersonJs,
-  MinecraftJs,
-  MinecraftLogsJs,
-  MinecraftRowJs,
-  NamedJs,
-  PanelLimitsJs,
-  PatchFileJs,
-  ServerViewJs,
-  SlotPlanJs,
-  SlotPlayerJs,
-  SpoilerRunJs,
-  StateLineJs,
-} from '@randogeddon/shared';
-
-// The Session-Management panel's actions (0.25.8): Manage.kt's, worked out by shared's web/manage/Actions.kt
-export {
-  commandBody,
-  decodeUserRef,
-  decodeUserRefs,
-  givenRoles,
-  inviteBody,
-  keepBody,
-  keepRunningBody,
-  keepRunningPath,
-  personAdd,
-  personPath,
-  playerPicker,
-  roleBody,
-  serverControls,
-  serverQuestion,
-  slotBody,
-  slotLosesQuestion,
-  slotPath,
-  spoilerQuestion,
-} from '@randogeddon/shared';
-
-export type {
-  KeepChoiceJs,
-  MinecraftButtonJs,
-  PartChoicesJs,
-  PartRoleJs,
-  PersonAddJs,
-  PickerJs,
-  QuestionJs,
-  RoleChoiceJs,
-  ServerControlsJs,
-  SessionControlsJs,
-  SlotChipJs,
-  SlotEditJs,
-  UserRefJs,
-} from '@randogeddon/shared';
-
-// The cheats and the Blocked check (0.25.8)
+// The Blocked check (0.25.8)
 export {
   blockedDetailPath,
   blockedItemPath,
@@ -621,18 +612,8 @@ export {
   blockedPath,
   blockedReleaseOutcome,
   blockedReleaseQuestion,
-  cheatForm,
-  cheatFormView,
-  cheatLimits,
-  cheatLog,
-  cheatNamesPath,
-  cheatPath,
-  cheatSend,
-  cheatServerKey,
   decodeBlockedItems,
   decodeBlockedReply,
-  decodeCheatNames,
-  decodeCheatView,
   decodeOpenChecks,
   pictureMeasures,
   PictureViewJs,
@@ -646,14 +627,6 @@ export type {
   BlockedPictureJs,
   BlockedReplyJs,
   BlockedSlotJs,
-  CheatFormJs,
-  CheatFormViewJs,
-  CheatLimitsJs,
-  CheatLogLineJs,
-  CheatNamesJs,
-  CheatSendJs,
-  CheatViewJs,
-  PickRowJs,
   PictureBoxJs,
   PictureCheckJs,
   PictureItemJs,
@@ -668,58 +641,3 @@ export type {
   ReleaseOutcomeJs,
   ReleasePartJs,
 } from '@randogeddon/shared';
-
-// A new session's page (0.25.9): NewSession.kt, worked out by shared's web/manage/newsession/
-export {
-  createdLines,
-  creationLogFile,
-  creationLogPath,
-  creationPath,
-  decodeCreation,
-  generationLog,
-  generationView,
-  hostedQuestion,
-  idCheckPath,
-  newInviteBody,
-  newPage,
-  newSessionForm,
-  newSessionHead,
-  newSessionLimits,
-  newSessionView,
-  pickProblem,
-  quietSince,
-  refusal,
-  removeQuestion,
-  seedBody,
-  seedPath,
-  sessionIdChosen,
-  sessionIdProblem,
-  sessionIdTyped,
-  withGenerationPart,
-  yamlsTooLarge,
-} from '@randogeddon/shared';
-export type {
-  CheckViewJs,
-  CreationJs,
-  GenerationPartJs,
-  GenerationViewJs,
-  InspectedJs,
-  KeyChoiceJs,
-  LockSwitchViewJs,
-  MeaningJs,
-  NewSessionFormJs,
-  NewSessionHeadJs,
-  NewSessionLimitsJs,
-  NewSessionViewJs,
-  NumberViewJs,
-  OpenBarViewJs,
-  ProgressJs,
-  RefusalJs,
-  SeedViewJs,
-  SelectViewJs,
-  SlotRowJs,
-  StepJs,
-  SyncChoiceJs,
-  YamlChipJs,
-} from '@randogeddon/shared';
-

@@ -17,7 +17,10 @@ export const NOW = 1_795_000_000_000;
 /** What an object's methods are called with (by their names), for comparing what they say. */
 const METHODS: Record<string, unknown[][]> = {
   line: TEXTS.map((t) => [t]),
-  rows: TEXTS.map((t) => [t]),
+  rows: TEXTS.flatMap((t) => [
+    [t, NOW],
+    [t, 0],
+  ]),
   tabs: TEXTS.map((t) => [t]),
   playthrough: [[]],
   shown: TEXTS.flatMap((t) =>
@@ -44,7 +47,32 @@ const METHODS: Record<string, unknown[][]> = {
   gameBody: [[''], ['Celeste'], ['Hollow Knight']],
   variantBody: [[''], ['items'], ['other']],
   useBody: [[true], [false]],
+  options: TEXTS.map((t) => [t]),
+  past: TEXTS.flatMap((t) => [
+    [t, true],
+    [t, false],
+  ]),
+  reopenable: [[0], [NOW], [NOW + 1]],
+  keepChoice: TEXTS.map((t) => [t]),
+  deleteQuestion: TEXTS.map((t) => [t]),
+  details: TEXTS.map((t) => [t]),
+  sentence: TEXTS.flatMap((t) => [
+    [t, 0],
+    [t, NOW],
+  ]),
+  slots: TEXTS.map((t) => [t]),
+  controls: TEXTS.flatMap((t) => [
+    [t, 0, true],
+    [t, NOW, false],
+  ]),
+  level: TEXTS.map((t) => [t]),
+  retry: [['manage'], ['support']],
+  logSlots: [[true], [false]],
+  newestFirst: [[]],
 };
+
+/** Kotlin's classes that show nothing of what they hold. */
+const OPAQUE = [kotlin.ProgressJs, kotlin.MinecraftLogsJs] as unknown as (new () => object)[];
 
 /** The members a Kotlin object shows: its values (`x_1` is the compiler's) and its methods. */
 function members(value: object): string[] {
@@ -56,7 +84,9 @@ function members(value: object): string[] {
 }
 
 function getters(type: object): string[] {
-  return Object.entries(Object.getOwnPropertyDescriptors(type)).flatMap(([name, { get }]) => (get ? [name] : []));
+  return Object.entries(Object.getOwnPropertyDescriptors(type)).flatMap(([name, { get }]) =>
+    get && name !== '__proto__' ? [name] : [],
+  );
 }
 
 /** `theirs[name]` and `ours[name]`, each called with its own side's objects, say the same. */
@@ -80,11 +110,14 @@ export function both(theirValue: unknown, ourValue: unknown): [unknown, unknown]
   if (typeof ourValue !== 'object' || ourValue === null) return ['something', ourValue ?? null];
   const result: [Record<string, unknown>, Record<string, unknown>] = [{}, {}];
   const names = members(theirValue);
-  expect(names.length, 'members of an object').toBeGreaterThan(0);
+  if (!OPAQUE.some((type) => theirValue instanceof type)) expect(names.length, 'members').toBeGreaterThan(0);
   for (const name of names) {
-    const [a, b] = [theirValue, ourValue].map((value) => (value as Record<string, unknown>)[name]);
+    let [a, b] = [theirValue, ourValue].map((value) => (value as Record<string, unknown>)[name]);
+    // A slot as saved: Kotlin's has what the panel doesn't show, too
+    if (name === 'key' && `${a}`.startsWith('{'))
+      [a, b] = [a, b].map((key) => JSON.parse(key as string).name as unknown);
     if (typeof a === 'function' && typeof b === 'function') {
-      METHODS[name]!.forEach((args, i) => {
+      METHODS[name]?.forEach((args, i) => {
         [result[0][`${name} ${i}`], result[1][`${name} ${i}`]] = both(
           a.apply(theirValue, args),
           b.apply(ourValue, args),
