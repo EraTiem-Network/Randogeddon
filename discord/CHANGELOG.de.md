@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.29
+**Hinter den Kulissen**
+- Auch die Verwaltung mit ihren Cheats und der Seite für eine neue Session läuft jetzt mit dem eigenen Code der Web-App: der vierte von fünf Schritten, nach denen sich die App einfacher bauen lässt. Der neue Code wurde an vielen ausgedachten Sessions und Formularen mit dem alten verglichen, für euch sieht also nichts anders aus und funktioniert nichts anders.
+
 ## 0.26.28.1
 **Hinter den Kulissen**
 - Eine Web-Bibliothek des Servers wegen eines Sicherheitshinweises aktualisiert (0.26.28 selbst wurde nie veröffentlicht).

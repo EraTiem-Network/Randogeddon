@@ -4484,3 +4484,25 @@ fix version, v0.26.28 stays a tag without images).
 - [x] Mint 1.12.2 in `elixir/mix.lock` (`mix deps.update mint`: nothing else changed)
 - [x] Checked: Elixir (Credo no issues, Dialyzer 0, core 108, tracker 569, gateway 417 with 2 skipped); the images, the
   release's audit and the demo from a clean clone of v0.26.28
+
+### 0.26.29 (built on 2026-12-28)
+The user, 2026-12-28: "start 0.26.29", the fourth step of `shared/` to TypeScript.
+- [x] The Session-Management panel (its sessions, a session's state and game server, the logs with their search, the
+  people, the slots, the spoiler log's run, the logic, the Minecraft servers, the files), everything it asks, checks and
+  sends, the cheats and support's help, and a new session with its YAMLs, locks, options, seed and generation are
+  TypeScript in `web/src/lib/shared/manage/`; the pages stay as they are. Of Kotlin's library the web app still takes the
+  maps, the item grid and the Blocked check
+- [x] Compared with Kotlin at each build (`kotlin-manage.test.ts`): sessions, people and logs made up at random, every
+  answer with each field missing or spoilt; the cheats' form through 200 times 30 changes and a new session's through 120
+  times 25, made on both sides alike, with what each shows and sends after every one. Mistakes made on purpose in 49
+  places: 47 were found; one was in a check without effect, which went, for the other (locks on with every slot open)
+  there is a test now
+- [x] Kotlin's tests of these parts ported (`manage/manage.test.ts`, `cheats.test.ts`, `new-session.test.ts`)
+- [x] 132 pictures of 33 views (the panel with its questions, a person, the slots, the finished sessions, support's view;
+  each cheat; a new session with its YAMLs, locks, a seed, while it generates and after it failed; both languages, wide
+  and narrow) the same as 0.26.25's, live's version, in text and in pixels, but for a few pixels of a person's panel that
+  also differ when the old one is compared with itself
+- [x] Found by the image's build alone: SvelteKit keeps files named `server.ts` out of the browser, so the game server's is
+  `game-server.ts`
+- [ ] A slot's editor starts again when the slot was saved otherwise meanwhile, no longer when only a player's name changed
+- [ ] The JavaScript is 606 KB compressed instead of 602 until the Kotlin library goes
