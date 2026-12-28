@@ -215,7 +215,8 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
     - 0.26.26, the texts, the themes and fonts with their CSS and the version, is done (DONE.md)
     - 0.26.27, the login, the account, Home, the routes, the Administrators' sections with their models, is done
       (DONE.md)
-    - [ ] 0.26.28: a session's dashboard and Watch page, the feed, the windowed lists, the watchers, the spoiler log
+    - 0.26.28, a session's dashboard and Watch page, the feed, the windowed lists, the watchers, the spoiler log, is done
+      (DONE.md)
     - [ ] 0.26.29: the Session-Management panel with its actions, the cheats, a new session
     - [ ] 0.26.30: the maps, the item grid and the Blocked check with its picture; the web app without `shared-js`,
       its download measured against 0.26.25's (554 KB of JavaScript compressed, 369 of them the file with Kotlin's;

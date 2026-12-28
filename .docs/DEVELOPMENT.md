@@ -153,10 +153,11 @@ TEST_DATABASE_URL=postgresql://postgres:<password>@localhost:5432/postgres mix t
 SvelteKit with TypeScript in `web/`, built as static files the tracker serves at `/` (from 0.25.10; built at `/next/`
 beside the old app from 0.25.3, the user's choice of 2026-12-15). Everything it doesn't draw itself comes through
 `web/src/lib/shared.ts`. Behind it, `shared/` moves to TypeScript area by area (0.26.26 to 0.26.30): the texts, the
-themes with their fonts and stylesheets, the version, the routes, the login, the sessions' page, *Your account* and the
-Administrators' sections are the app's own (`web/src/lib/shared/`, the server's answers read by `json.ts`); the rest
-still comes from `shared/` as a JavaScript library (`shared-js/`, the npm package `@randogeddon/shared`), which Gradle builds
-first; `web/package.json` takes it from there (`file:` link). The old app (Compose, Kotlin/Wasm) is deleted since 0.26.1.
+themes with their fonts and stylesheets, the version, the routes, the login, the sessions' page, *Your account*, the
+Administrators' sections, a session's dashboard with the Watch page and its long lists, and the spoiler log are the
+app's own (`web/src/lib/shared/`, the server's answers read by `json.ts`); the rest still comes from `shared/` as a
+JavaScript library (`shared-js/`, the npm package `@randogeddon/shared`), which Gradle builds first; `web/package.json`
+takes it from there (`file:` link). The old app (Compose, Kotlin/Wasm) is deleted since 0.26.1.
 
 ```sh
 ./gradlew :shared-js:assembleWeb   # shared-js/build/web: lib/ (the package), compare/ (anew after shared)
@@ -172,8 +173,8 @@ npm run build                      # web/build: what the tracker serves at /
 - **While both exist**, `npm test` compares the app's own TypeScript with the Kotlin it replaces (`kotlin.test.ts`):
   `:shared-js:writeCompare` writes every text of both languages, called with every kind of value, and both
   stylesheets into `shared-js/build/web/compare/`. A text or a colour changed in one place is changed in the other.
-  `kotlin-app.test.ts` calls the Kotlin library itself beside the app's own functions, with the same answers (also
-  spoilt ones) and the same input.
+  `kotlin-app.test.ts` and `kotlin-session.test.ts` call the Kotlin library itself beside the app's own functions, with
+  the same answers (also spoilt ones, and sessions made up at random) and the same input.
 - `npm run styles` (by itself before `dev` and `build`) writes `themes.css` and `fonts.css` into
   `web/static/shared/`, made of `web/src/lib/shared/themes.ts`; they aren't in Git.
 

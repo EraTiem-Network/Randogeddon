@@ -13,6 +13,15 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.28: A session's dashboard and the spoiler log in TypeScript
+No schema change. Nothing changes on the pages.
+
+Changed:
+- The web app works out a session's dashboard, the Watch page, the feed, its long lists, the Watchers, *Your connection*
+  and the spoiler log's page with TypeScript of its own instead of Kotlin's: the third of five steps, after which the
+  web app builds without Kotlin.
+- While both exist, the web app's tests show both the same sessions, made up at random, and compare what each says.
+
 ### 0.26.27: The login, the account and the Administrators' sections in TypeScript
 No schema change. Nothing changes on the pages.
 
