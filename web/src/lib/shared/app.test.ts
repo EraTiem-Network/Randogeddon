@@ -11,7 +11,7 @@ import {
   timeZoneToTell,
 } from './account.ts';
 import type { SessionRole, SessionStatus } from './codes.ts';
-import { compactSize, initials } from './game-chips.ts';
+import { compactSize, decodeGameIcons, initials } from './game-chips.ts';
 import {
   hero,
   homeTarget,
@@ -327,6 +327,13 @@ describe("a game's chip", () => {
   it('has the first letters of two words, else the first two', () => {
     const games = ['Hollow Knight', 'A Link to the Past', 'Ocarina-Kid', 'Terraria', 'x'];
     expect(games.map(initials)).toEqual(['HK', 'AL', 'OK', 'TE', 'X']);
+  });
+
+  it("has a game's uploaded icon by its exact name", () => {
+    const icons = decodeGameIcons('[{"game":"Hollow Knight","image":"api/gameicons/abc"}]')!;
+    expect(icons.path('Hollow Knight')).toBe('/api/gameicons/abc');
+    expect(icons.path('hollow knight')).toBeNull();
+    expect(icons.count).toBe(1);
   });
 
   it('has an icon of the standard edge at most, in its proportion', () => {

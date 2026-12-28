@@ -4450,7 +4450,29 @@ The user, 2026-12-27: "yes, start 0.26.27", the second step of `shared/` to Type
   and with one field at a time missing, empty or of another kind) and the same input. Its first version compared
   nothing of an object's values; mistakes made on purpose showed it, and it finds them now
 - [x] Kotlin's tests of these parts ported (`app.test.ts`, `admin/admin.test.ts`)
-- [x] 60 views (the login, the sessions, the account, the panel's Administrator sections with their accounts, a
-  session's dashboard; both languages, wide and narrow) the same as 0.26.26's, text and pixels
+- [x] 60 views (the login, the sessions, the account, the panel's Administrator sections with their accounts; both
+  languages, wide and narrow) the same as 0.26.26's, text and pixels. Corrected in 0.26.28: the dashboard named here
+  was the page of a session that doesn't exist; the real one is compared there
 - [ ] A number is typed with the digits 0 to 9; Kotlin took other scripts' digits too
 - [ ] The Kotlin library keeps its functions until the clean-up: the JavaScript is 589 KB compressed instead of 586
+
+### 0.26.28 (built on 2026-12-28)
+The user, 2026-12-28: "start 0.26.28", the third step of `shared/` to TypeScript.
+- [x] A session's dashboard and the Watch page (the top card, the Overview, the people and their slots, the hints, the
+  feed, *Your connection* with Randogeddon Bridge, the Watchers, the layout, the panels of a person and a slot), the
+  long lists and the spoiler log are TypeScript in `web/src/lib/shared/` (`dashboard/`, `windowed.ts`, `spoiler.ts`);
+  the pages stay as they are
+- [x] What the Kotlin library still draws from them (the maps, the panel, the Blocked check) reads a summary or a
+  slot's detail again as its own, in `shared.ts`, until 0.26.29 and 0.26.30
+- [x] Compared with Kotlin at each build (`kotlin-session.test.ts`): 120 sessions and 150 slots made up at random, every
+  answer with each field missing or spoilt, every percentage of seven slot sizes, 9,000 steps of a long list. Mistakes
+  made on purpose in 31 places: 28 were found, the tests of the other three made sharper until they were, too
+- [x] Kotlin's tests of these parts ported (`dashboard/dashboard.test.ts`, `spoiler.test.ts`, `windowed.test.ts`), the
+  one that holds the shown fingerprint to the bridge's signing key too
+- [x] 72 views (Home, a session's dashboard, the pinned feed, a person's and a slot's panel with its tabs, the Watchers,
+  the Watch page, the spoiler log's tabs, a session in the panel; both languages, wide and narrow) the same as
+  0.26.25's, live's version, in text and in pixels, but for a few pixels that also differ when the old one is compared
+  with itself
+- [x] Found by the browser tests: the panel's "… is support now." lost the name, as the list of accounts is the app's
+  own now while the sentence is still Kotlin's. Every such place is compared now
+- [ ] The JavaScript is 602 KB compressed instead of 589 until the Kotlin library goes

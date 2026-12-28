@@ -170,6 +170,7 @@ COPY web/ ./
 # The version the app names, and the bridge's looks, which its tests hold to its themes
 COPY elixir/VERSION /src/elixir/VERSION
 COPY elixir/apps/tracker/priv/bridge-looks.json /src/elixir/apps/tracker/priv/bridge-looks.json
+COPY bridge/signing-key.pub /src/bridge/signing-key.pub
 RUN npm run check && npm test && npm run build \
  && test -f build/index.html && test -f build/sw.js && test -f build/manifest.webmanifest
 
