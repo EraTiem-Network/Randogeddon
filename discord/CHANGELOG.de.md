@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.28.1
+**Hinter den Kulissen**
+- Eine Web-Bibliothek des Servers wegen eines Sicherheitshinweises aktualisiert (0.26.28 selbst wurde nie veröffentlicht).
+
 ## 0.26.28
 **Hinter den Kulissen**
 - Auch das Dashboard eurer Session, der Live-Feed, die Seite zum Zuschauen und das Spoiler-Log laufen jetzt mit dem eigenen Code der Web-App: der dritte von fünf Schritten, nach denen sich die App einfacher bauen lässt. Der neue Code wurde an vielen ausgedachten Sessions mit dem alten verglichen, für euch sieht also nichts anders aus und funktioniert nichts anders.
