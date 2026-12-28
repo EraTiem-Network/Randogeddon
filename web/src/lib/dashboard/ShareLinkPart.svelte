@@ -18,7 +18,7 @@
   let confirmOff = $state(false);
 
   const p = $derived(t().people);
-  const shareLine = $derived(card.share ? card.share.line(t()) : shareLinkUnknown(t()));
+  const shareLine = $derived(card.share ? card.share.line(t()) : shareLinkUnknown());
   const on = $derived(card.share?.on ?? false);
 
   /** The site's page (its folder, without `index.html`): `/#/watch/…` opens the app's watch page. */

@@ -3,8 +3,12 @@
 // `@randogeddon/shared` (:shared compiled to JavaScript by the Gradle module shared-js).
 import * as shared from '@randogeddon/shared';
 import { THEMES, type Theme } from './shared/codes.ts';
+import type { SlotFiles } from './shared/dashboard/connection.ts';
+import type { Pill } from './shared/dashboard/parts.ts';
+import type { PlayerDetail } from './shared/dashboard/player.ts';
+import type { Summary } from './shared/dashboard/summary.ts';
+import type { WatcherChoices } from './shared/dashboard/watchers.ts';
 import type { Lang } from './shared/language.ts';
-import type { Route } from './shared/routes.ts';
 import { texts as ownTexts, type Texts as OwnTexts } from './shared/texts/index.ts';
 import { LOOKS, ORIGINAL_FONT_FAMILY } from './shared/themes.ts';
 
@@ -83,7 +87,8 @@ export { pathSegment, rangePath, retryDelay } from './shared/requests.ts';
 export { watchToken, dashboardHash, loginLink, loginProblemLink, panelHash, parseRoute } from './shared/routes.ts';
 export type { Route as RouteJs } from './shared/routes.ts';
 export { hue } from './shared/colours.ts';
-export { compactSize } from './shared/game-chips.ts';
+export { compactSize, decodeGameIcons } from './shared/game-chips.ts';
+export type { GameIcons as GameIconsJs } from './shared/game-chips.ts';
 export {
   errorDetail as adminErrorDetail,
   errorText,
@@ -247,109 +252,80 @@ export type {
   TrackerPackResult as TrackerPackResultJs,
 } from './shared/admin/packs.ts';
 
-/** The pinned feed floats over the page at `route` (the dashboard: unless the feed is hidden there). */
-export function floatingFeedOn(route: Route, visible: boolean, pinned: boolean): boolean {
-  return shared.floatingFeedOn(shared.parseRoute(route.hash), visible, pinned);
-}
-
-// The share link's page (Watch.kt, Windowed.kt): the summary and a slot's detail decoded by the library, and what the
-// page shows worked out there; the page only draws it
+// A session's dashboard and the Watch page, their long lists, the watchers' card and the spoiler log: the app's own too
+export { decodeSummary } from './shared/dashboard/summary.ts';
+export type { Summary as SummaryJs } from './shared/dashboard/summary.ts';
+export type { Fact as FactJs, Part as PartJs, Pill as PillJs } from './shared/dashboard/parts.ts';
+export type { Bars as BarsJs } from './shared/dashboard/progress.ts';
+export { gridColumns, masonry, masonryColumns, statTiles } from './shared/dashboard/overview.ts';
+export type { Tile as TileJs } from './shared/dashboard/overview.ts';
+export { peopleCards, personPanel } from './shared/dashboard/people.ts';
+export type {
+  Lock as LockJs,
+  PersonCard as PersonCardJs,
+  PersonPanel as PersonPanelJs,
+  PersonWorld as PersonWorldJs,
+  WorldRow as WorldRowJs,
+} from './shared/dashboard/people.ts';
 export {
+  availableByBody,
   decodeCheckRange,
-  decodeEventRange,
   decodePlayerDetail,
   decodeReceivedItemRange,
   decodeSentItemRange,
-  decodeSummary,
-  feedKinds,
-  feedLine,
-  gridColumns,
-  hintRows,
-  hintStates,
-  hintWorlds,
-  liveEvents,
-  masonry,
-  masonryColumns,
-  peopleCards,
-  personPanel,
   playerPanel,
-  statTiles,
-  WindowedListJs,
-} from '@randogeddon/shared';
-
+} from './shared/dashboard/player.ts';
 export type {
-  BarsJs,
-  ConnectionJs,
-  EventRangeJs,
-  FactJs,
-  FeedEventJs,
-  FeedLineJs,
-  HintRowJs,
-  ItemJs,
-  LockJs,
-  OpenHintJs,
-  PartJs,
-  PersonCardJs,
-  PersonPanelJs,
-  PersonWorldJs,
-  PillJs,
-  PlayerDetailJs,
-  PlayerPanelJs,
-  RangeRequestJs,
-  SummaryJs,
-  TileJs,
-  WorldRowJs,
-} from '@randogeddon/shared';
-
-// A session's dashboard for the logged-in user (Session.kt): the top card's summary, the notices and the finish
-// banner, *Your connection* with Randogeddon Bridge, the feed's place and the layout, the pinned feed's place, the
-// games' icons, the available-by choice
+  Connection as ConnectionJs,
+  Item as ItemJs,
+  PlayerDetail as PlayerDetailJs,
+  PlayerPanel as PlayerPanelJs,
+} from './shared/dashboard/player.ts';
+export { hintRows, hintStates, hintWorlds } from './shared/dashboard/hints.ts';
+export type { HintRow as HintRowJs, OpenHint as OpenHintJs } from './shared/dashboard/hints.ts';
+export { decodeEventRange, feedKinds, feedLine, liveEvents } from './shared/dashboard/feed.ts';
+export type { FeedEvent as FeedEventJs, FeedLine as FeedLineJs } from './shared/dashboard/feed.ts';
+export { dashboardNotices, finishBanner, finishPath, heroConnecting, heroSummary } from './shared/dashboard/header.ts';
+export type {
+  FinishBanner as FinishBannerJs,
+  HeroPill as HeroPillJs,
+  HeroSummary as HeroSummaryJs,
+} from './shared/dashboard/header.ts';
 export {
-  availableByBody,
-  bridgeTip,
-  bridgeView,
-  connectionCard,
   dashboardLayout,
-  dashboardNotices,
-  decodeBridgeDownloads,
-  decodeBridgeKey,
-  decodeConnection,
-  decodeGameIcons,
-  decodeSlotFiles,
   feedAtSetting,
   feedDocked,
   feedPosition,
   feedPositions,
-  finishBanner,
-  finishPath,
+  floatingFeedOn,
   floatingPlace,
-  heroConnecting,
-  heroSummary,
-  spoilerHash,
-} from '@randogeddon/shared';
-
+} from './shared/dashboard/layout.ts';
 export type {
-  BridgeDownloadsJs,
-  BridgeRowJs,
-  BridgeViewJs,
-  ConnectionCardJs,
-  ConnectionSlotJs,
-  DashboardLayoutJs,
-  FinishBannerJs,
-  FloatingPlaceJs,
-  GameIconsJs,
-  HeroPillJs,
-  HeroSummaryJs,
-  LinkJs,
-  NewBridgeKeyJs,
-  SessionConnectionJs,
-  SlotFileJs,
-  SlotFilesJs,
-  TipPartJs,
-} from '@randogeddon/shared';
-
-// The players' Watchers card on a session's dashboard (Watchers.kt): its watchers, adding and taking them away, the
-// share link
+  DashboardLayout as DashboardLayoutJs,
+  FloatingPlace as FloatingPlaceJs,
+} from './shared/dashboard/layout.ts';
+export {
+  bridgeTip,
+  bridgeView,
+  connectionCard,
+  decodeBridgeDownloads,
+  decodeBridgeKey,
+  decodeConnection,
+  decodeSlotFiles,
+} from './shared/dashboard/connection.ts';
+export type {
+  BridgeDownloads as BridgeDownloadsJs,
+  BridgeRow as BridgeRowJs,
+  BridgeView as BridgeViewJs,
+  ConnectionCard as ConnectionCardJs,
+  ConnectionSlot as ConnectionSlotJs,
+  Link as LinkJs,
+  NewBridgeKey as NewBridgeKeyJs,
+  SessionConnection as SessionConnectionJs,
+  SlotFile as SlotFileJs,
+  SlotFiles as SlotFilesJs,
+  TipPart as TipPartJs,
+} from './shared/dashboard/connection.ts';
 export {
   decodeShareLink,
   decodeWatcherChoices,
@@ -362,15 +338,123 @@ export {
   watcherRoleTip,
   watchersPath,
   watchersSubtitle,
-} from '@randogeddon/shared';
-
+} from './shared/dashboard/watchers.ts';
 export type {
-  ShareLinkJs,
-  WatcherAddJs,
-  WatcherChoicesJs,
-  WatcherJs,
-  WatchersJs,
-} from '@randogeddon/shared';
+  ShareLink as ShareLinkJs,
+  Watcher as WatcherJs,
+  WatcherAdd as WatcherAddJs,
+  WatcherChoices as WatcherChoicesJs,
+  Watchers as WatchersJs,
+} from './shared/dashboard/watchers.ts';
+export { WindowedList as WindowedListJs } from './shared/windowed.ts';
+export type { RangeRequest as RangeRequestJs } from './shared/windowed.ts';
+export {
+  decodeSpoiler,
+  decodeSpoilerFindings,
+  decodeSpoilerLines,
+  decodeSpoilerPaths,
+  decodeSpoilerPlacements,
+  decodeSpoilerSettings,
+  firstFindingFrom,
+  panelSpoilerHash,
+  spoilerBack,
+  spoilerFindings,
+  spoilerHash,
+  spoilerLimits,
+  spoilerLinesPath,
+  spoilerListPath,
+  spoilerOpen,
+  spoilerPath,
+  spoilerSearchCount,
+  spoilerSearchPath,
+  spoilerSettingsPath,
+  spoilerSlotFilters,
+  spoilerSubtitleLine,
+  stepFinding,
+} from './shared/spoiler.ts';
+export type {
+  Playthrough as PlaythroughJs,
+  SearchCount as SearchCountJs,
+  ShownSphere as ShownSphereJs,
+  SpherePill as SpherePillJs,
+  Spoiler as SpoilerJs,
+  SpoilerFindings as SpoilerFindingsJs,
+  SpoilerLimits as SpoilerLimitsJs,
+  SpoilerOption as SpoilerOptionJs,
+  SpoilerPath as SpoilerPathJs,
+  SpoilerSection as SpoilerSectionJs,
+  SpoilerSettings as SpoilerSettingsJs,
+  SpoilerSlot as SpoilerSlotJs,
+  SpoilerStep as SpoilerStepJs,
+  SpoilerTab as SpoilerTabJs,
+} from './shared/spoiler.ts';
+
+// What still comes from the library takes a summary, a slot's detail, the files and the accounts to choose from as its
+// own: read by it again (once)
+
+function theirs<Ours extends object, Theirs>(read: (ours: Ours) => Theirs | null | undefined): (ours: Ours) => Theirs {
+  const had = new WeakMap<Ours, Theirs>();
+  return (ours) => {
+    let it = had.get(ours);
+    if (it === undefined) {
+      it = read(ours)!;
+      had.set(ours, it);
+    }
+    return it;
+  };
+}
+const theirSummary = theirs((summary: Summary) => shared.decodeSummary(JSON.stringify(summary.data)));
+const theirDetail = theirs((detail: PlayerDetail) => shared.decodePlayerDetail(JSON.stringify(detail.data)));
+const theirChoices = theirs((choices: WatcherChoices) =>
+  shared.decodeWatcherChoices(JSON.stringify(choices.options.map(({ value, label }) => ({ id: value, name: label })))),
+);
+const theirFiles = theirs((files: SlotFiles) => shared.decodeSlotFiles(JSON.stringify({ files: files.files })));
+
+type Rest<F, N extends unknown[]> = F extends (...args: [...N, ...infer R]) => unknown ? R : never;
+
+export function worldMap(detail: PlayerDetail, t: Texts) {
+  return shared.worldMap(theirDetail(detail), t);
+}
+export function packView(detail: PlayerDetail, ...rest: Rest<typeof shared.packView, [shared.PlayerDetailJs]>) {
+  return shared.packView(theirDetail(detail), ...rest);
+}
+export function logicMismatchWarning(t: Texts, summary: Summary | null) {
+  return shared.logicMismatchWarning(t, summary && theirSummary(summary));
+}
+export function patchFiles(t: Texts, id: string, files: SlotFiles) {
+  return shared.patchFiles(t, id, theirFiles(files));
+}
+export function patchFilesSubtitle(t: Texts, files: SlotFiles | null) {
+  return shared.patchFilesSubtitle(t, files && theirFiles(files));
+}
+/** `GET /api/sessions/{id}/people`: everyone with a part in the session. */
+export interface ManagePeopleJs extends Omit<shared.ManagePeopleJs, 'panel'> {
+  panel(t: Texts, personId: string, summary: Summary | null, now: number): PartPanelJs | null;
+}
+export type PartSlotJs = Omit<shared.PartSlotJs, 'pills'> & { pills: Pill[] };
+export type PartPanelJs = Omit<shared.PartPanelJs, 'slots'> & { slots: PartSlotJs[] };
+export function decodeManagePeople(json: string): ManagePeopleJs | null {
+  const people = shared.decodeManagePeople(json);
+  if (!people) return null;
+  const panel = people.panel.bind(people);
+  return Object.assign(people, {
+    panel: (t: Texts, personId: string, summary: Summary | null, now: number) =>
+      panel(t, personId, summary && theirSummary(summary), now) as PartPanelJs | null,
+  });
+}
+export function personAdded(
+  t: Texts,
+  choices: WatcherChoices | null,
+  ...rest: Rest<typeof shared.personAdded, [shared.TextsJs, shared.WatcherChoicesJs | null]>
+) {
+  return shared.personAdded(t, choices && theirChoices(choices), ...rest);
+}
+export function blockedSlots(summary: Summary) {
+  return shared.blockedSlots(theirSummary(summary));
+}
+export function blockedLogicRunning(summary: Summary) {
+  return shared.blockedLogicRunning(theirSummary(summary));
+}
 
 // A slot's maps in its panel (Maps.kt): the pack's maps and its logic decoded by the library, the views, the colours,
 // the frame's zoom, the generated map's layout and the item grid worked out there; the maps only draw it
@@ -403,7 +487,6 @@ export {
   mostZoom,
   notePlace,
   packMeasures,
-  packView,
   panBy,
   panelFrameHeight,
   squareDark,
@@ -411,7 +494,6 @@ export {
   stripFit,
   viewTabsNarrow,
   wheelZoom,
-  worldMap,
   worldMeasures,
   zoomAt,
   zoomIn,
@@ -448,51 +530,6 @@ export type {
   WorldNoteJs,
 } from '@randogeddon/shared';
 
-// A session's spoiler log page (0.25.7): Spoiler.kt
-export {
-  decodeSpoiler,
-  decodeSpoilerFindings,
-  decodeSpoilerLines,
-  decodeSpoilerPaths,
-  decodeSpoilerPlacements,
-  decodeSpoilerSettings,
-  firstFindingFrom,
-  panelSpoilerHash,
-  spoilerBack,
-  spoilerFindings,
-  spoilerLimits,
-  spoilerLinesPath,
-  spoilerListPath,
-  spoilerOpen,
-  spoilerPath,
-  spoilerSearchCount,
-  spoilerSearchPath,
-  spoilerSettingsPath,
-  spoilerSlotFilters,
-  spoilerSubtitleLine,
-  stepFinding,
-} from '@randogeddon/shared';
-
-export type {
-  PlaythroughJs,
-  SearchCountJs,
-  ShownSphereJs,
-  SpherePillJs,
-  SpoilerFindingsJs,
-  SpoilerJs,
-  SpoilerLimitsJs,
-  SpoilerLinesJs,
-  SpoilerOptionJs,
-  SpoilerPathJs,
-  SpoilerPathsJs,
-  SpoilerPlacementsJs,
-  SpoilerSectionJs,
-  SpoilerSettingsJs,
-  SpoilerSlotJs,
-  SpoilerStepJs,
-  SpoilerTabJs,
-} from '@randogeddon/shared';
-
 // The Session-Management panel, read-only (0.25.7): Manage.kt
 export {
   adminSessionDetails,
@@ -500,20 +537,16 @@ export {
   decodeAdminSession,
   decodeGameServerState,
   decodeLogicState,
-  decodeManagePeople,
   decodeMinecraft,
   decodeSpoilerRun,
   emptyLog,
   emptyMinecraftLogs,
-  logicMismatchWarning,
   logMarks,
   managePage,
   managePath,
   managePeopleSubtitle,
   overviewServer,
   panelLimits,
-  patchFiles,
-  patchFilesSubtitle,
   serverView,
 } from '@randogeddon/shared';
 
@@ -526,15 +559,12 @@ export type {
   LogJs,
   LogLineJs,
   ManageEntryJs,
-  ManagePeopleJs,
   ManagePersonJs,
   MinecraftJs,
   MinecraftLogsJs,
   MinecraftRowJs,
   NamedJs,
   PanelLimitsJs,
-  PartPanelJs,
-  PartSlotJs,
   PatchFileJs,
   ServerViewJs,
   SlotPlanJs,
@@ -554,7 +584,6 @@ export {
   keepRunningBody,
   keepRunningPath,
   personAdd,
-  personAdded,
   personPath,
   playerPicker,
   roleBody,
@@ -588,12 +617,10 @@ export {
   blockedItemPath,
   blockedItemsPath,
   blockedLimits,
-  blockedLogicRunning,
   blockedMinutes,
   blockedPath,
   blockedReleaseOutcome,
   blockedReleaseQuestion,
-  blockedSlots,
   cheatForm,
   cheatFormView,
   cheatLimits,
