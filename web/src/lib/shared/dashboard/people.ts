@@ -74,7 +74,7 @@ function slotRow(slot: SlotData, t: Texts, logicRunning: boolean): SlotRow {
   };
 }
 
-const statusPill = ({ status }: SlotData, t: Texts, icon: string | null = null) =>
+export const statusPill = ({ status }: SlotData, t: Texts, icon: string | null = null) =>
   pill(t.dashboard.status(status), STATUS_COLOURS[status], icon);
 
 /** A locked slot's badge: a key once its key was found (else a lock), and what it means. */

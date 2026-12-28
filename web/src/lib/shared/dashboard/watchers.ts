@@ -3,8 +3,8 @@
 import { SESSION_ROLES, type SessionRole } from '../codes.ts';
 import { colour, type ColourName, hue } from '../colours.ts';
 import { body, boolean, decode, type Decoded, integer, list, nullable, object, oneOf, or, string } from '../json.ts';
-import { emailReady } from '../names.ts';
-import type { Option } from '../option.ts';
+import { emailReady, normalized } from '../names.ts';
+import { type Option, userRef } from '../option.ts';
 import { pathSegment } from '../requests.ts';
 import type { Texts } from '../texts/index.ts';
 
@@ -18,7 +18,8 @@ export function watcherPath(id: string, userId: string): string {
   return watchersPath(id, `watchers/${pathSegment(userId)}`);
 }
 
-const person = object({
+/** Someone with a part in the session. */
+export const person = object({
   id: string,
   name: string,
   role: oneOf(SESSION_ROLES),
@@ -26,7 +27,7 @@ const person = object({
   deleted: or(boolean, false),
 });
 
-const ROLE_COLOURS: Record<SessionRole, ColourName> = {
+export const ROLE_COLOURS: Record<SessionRole, ColourName> = {
   manager: 'accent', support: 'useful', watcher: 'muted', player: 'ok',
 };
 
@@ -84,15 +85,8 @@ export interface WatcherChoices {
 }
 
 export function decodeWatcherChoices(json: string): WatcherChoices | null {
-  const users = decode(list(object({ id: string, name: nullable(string), email: nullable(string) })), json);
-  return users && { options: users.map(({ id, name, email }) => ({ value: id, label: name ?? email ?? id })) };
-}
-
-/** Without spaces around, the domain in small letters. */
-function normalized(email: string): string {
-  const address = email.trim();
-  const at = address.lastIndexOf('@');
-  return at < 0 ? address : address.slice(0, at) + address.slice(at).toLowerCase();
+  const users = decode(list(userRef), json);
+  return users && { options: users.map(({ id, label }) => ({ value: id, label })) };
 }
 
 /** Adding a watcher: ready to be sent, its request, the button's word. */
@@ -104,29 +98,49 @@ export interface WatcherAdd {
   label: string;
 }
 
-/** By the account `userId` picked, or by a new address (it wins once anything is typed): an invitation. */
 export function watcherAdd(t: Texts, userId: string | null | undefined, email: string, busy: boolean): WatcherAdd {
+  const { who, ...add } = someone(t, userId, email, busy);
+  return { ...add, body: body(who) };
+}
+
+/** By the account `userId` picked, or by a new address (it wins once anything is typed): an invitation. */
+export function someone(t: Texts, userId: string | null | undefined, email: string, busy: boolean) {
   const address = normalized(email);
   const byAddress = email.trim() !== '';
   const p = t.people;
   return {
     byAddress,
     ready: !busy && (byAddress ? emailReady(address) : userId != null),
-    body: body(byAddress ? { email: address } : { userId: userId ?? null }),
+    who: byAddress ? { email: address } : { userId: userId ?? null },
     label: busy ? p.adding : byAddress ? p.invite : p.add,
   };
 }
 
-/** What an added watcher says: the address invited, or the account (by its name in `choices`) watching now. */
+/** What adding said: the address invited as `role`, or the account (by its name in `choices`) is it now. */
+export function personAdded(
+  t: Texts,
+  choices: WatcherChoices | null | undefined,
+  role: string,
+  userId: string | null | undefined,
+  email: string,
+): string {
+  if (email.trim() !== '') return t.people.invited(normalized(email), roleOf(role));
+  const name = choices?.options.find(({ value }) => value === userId)?.label ?? '';
+  return t.people.isNow(name, roleOf(role));
+}
+
 export function watcherAdded(
   t: Texts,
   choices: WatcherChoices | null | undefined,
   userId: string | null | undefined,
   email: string,
 ): string {
-  if (email.trim() !== '') return t.people.invited(normalized(email), 'watcher');
-  const name = choices?.options.find(({ value }) => value === userId)?.label ?? '';
-  return t.people.isNow(name, 'watcher');
+  return personAdded(t, choices, 'watcher', userId, email);
+}
+
+/** The part `code` names; an unknown one is the least. */
+export function roleOf(code: string): SessionRole {
+  return SESSION_ROLES.find((role) => role === code) ?? 'watcher';
 }
 
 /** The ⓘ beside the card's title: what a watcher may do. */

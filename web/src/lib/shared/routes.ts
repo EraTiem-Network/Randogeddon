@@ -20,7 +20,7 @@ export interface Route {
 }
 
 /** The panel's page of a new session; no session ID looks like it. */
-const NEW_PAGE = '+new';
+export const NEW_PAGE = '+new';
 /** The first parts of the links that carry a token in their second. */
 const TOKEN_LINKS = ['invite', 'email', 'reset', 'watch'] as const;
 /** Wider than today's session IDs, so a session of an older rule still opens. */

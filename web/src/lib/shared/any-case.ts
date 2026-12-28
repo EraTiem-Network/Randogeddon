@@ -15,3 +15,11 @@ export function folded(text: string): string {
 export function contains(text: string, query: string): boolean {
   return folded(text).includes(folded(query));
 }
+
+/** Where `query` is in `text`, in any case, one after the other. */
+export function places(text: string, query: string): number[] {
+  const [where, what] = [folded(text), folded(query)];
+  const found: number[] = [];
+  for (let at = where.indexOf(what); at >= 0; at = where.indexOf(what, at + what.length)) found.push(at);
+  return found;
+}

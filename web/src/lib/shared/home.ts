@@ -14,6 +14,7 @@ import {
   or,
   string,
 } from './json.ts';
+import { line } from './dashboard/parts.ts';
 import { LANGUAGES } from './language.ts';
 import type { Texts } from './texts/index.ts';
 
@@ -40,7 +41,8 @@ export function decodeMe(json: string): Me | null {
   return decode(me, json);
 }
 
-const sessionEntry = object({
+/** A session in a list, as both its players' and the panel's have it. */
+export const entryFields = {
   id: string,
   title: string,
   status: or(oneOf(SESSION_STATUSES), 'live'),
@@ -54,7 +56,8 @@ const sessionEntry = object({
   percent: or(number, 0),
   /** Players with a game client connected now. */
   online: or(integer, 0),
-});
+};
+const sessionEntry = object(entryFields);
 
 /** A session the user sees (`GET /api/sessions`). */
 export interface SessionEntry extends Decoded<typeof sessionEntry> {
@@ -62,12 +65,16 @@ export interface SessionEntry extends Decoded<typeof sessionEntry> {
   running: boolean;
 }
 
+export function isRunning({ status }: { status: SessionStatus }): boolean {
+  return status === 'live' || status === 'finishing';
+}
+
 /** The sessions' list; `null`: it isn't one. */
 export function decodeSessions(json: string): SessionEntry[] | null {
   return (
     decode(list(sessionEntry), json)?.map((entry) => ({
       ...entry,
-      running: entry.status === 'live' || entry.status === 'finishing',
+      running: isRunning(entry),
     })) ?? null
   );
 }
@@ -97,11 +104,6 @@ export function toSessions(t: Texts, sessions: SessionEntry[]): string {
 /** The session is one of the list's. */
 export function knownSession(sessions: SessionEntry[], id: string): boolean {
   return sessions.some((session) => session.id === id);
-}
-
-/** `parts` that there are, on one line. */
-function line(...parts: (string | null | false)[]): string {
-  return parts.filter((part) => part !== null && part !== false).join(' · ');
 }
 
 /** A choice of the top card's switch: a session's ID (empty: all sessions), its name and its line. */
@@ -172,7 +174,7 @@ export function panelTarget(me: Me, sessions: SessionEntry[], selected: string |
 }
 
 /** A session's state by its colour: live, ending soon, paused, ended. */
-const STATUS_COLOURS: Record<SessionStatus, ColourName> = {
+export const STATUS_COLOURS: Record<SessionStatus, ColourName> = {
   live: 'ok', finishing: 'key', paused: 'warn', ended: 'muted',
 };
 

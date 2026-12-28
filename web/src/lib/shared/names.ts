@@ -22,6 +22,13 @@ export function userNameProblem(name: string): Problem | null {
 const NOT = '@\\s<>,;"\\u0000-\\u001F\\u007F';
 const ADDRESS = new RegExp(`^[^${NOT}]+@[^${NOT}]+\\.[^${NOT}.]+$`);
 
+/** An address as it is compared and stored: without spaces around, the domain in small letters. */
+export function normalized(email: string): string {
+  const address = email.trim();
+  const at = address.lastIndexOf('@');
+  return at < 0 ? address : address.slice(0, at) + address.slice(at).toLowerCase();
+}
+
 /** An address as typed looks like one; whether it works shows when a mail arrives. */
 export function emailReady(email: string): boolean {
   const address = email.trim();

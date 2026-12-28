@@ -1,9 +1,9 @@
 // The server's refusals: why something failed, as the app words it
 import { PROBLEMS } from './codes.ts';
-import { decode, nullable, object, oneOf, or, record, string } from './json.ts';
+import { decode, type Decoded, nullable, object, oneOf, or, record, string } from './json.ts';
 import type { Texts } from './texts/index.ts';
 
-const apiError = object({
+export const apiError = object({
   message: string,
   code: nullable(oneOf(PROBLEMS)),
   args: or(record(string), {}),
@@ -11,11 +11,17 @@ const apiError = object({
   detail: nullable(string),
 });
 
-/** By its code in `t`'s language, else as the server worded it; an answer without the server's JSON by its `status`. */
+export type ApiError = Decoded<typeof apiError>;
+
+/** By its code in `t`'s language, else as the server worded it. */
+export function word(t: Texts, { code, args, message }: ApiError): string {
+  return code ? t.problems.text(code, args) : message;
+}
+
+/** `word`, of an answer without the server's JSON by its `status`. */
 export function errorText(t: Texts, status: number, body: string): string {
   const error = decode(apiError, body);
-  if (!error) return t.common.failed(status);
-  return error.code ? t.problems.text(error.code, error.args) : error.message;
+  return error ? word(t, error) : t.common.failed(status);
 }
 
 /** A refusal's own words (the login's forms: the server words them in the page's language). */

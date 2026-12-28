@@ -13,6 +13,15 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.29: The Session-Management panel in TypeScript
+No schema change. Nothing changes on the pages.
+
+Changed:
+- The web app works out the Session-Management panel with its actions, the cheats and a new session with TypeScript of
+  its own instead of Kotlin's: the fourth of five steps, after which the web app builds without Kotlin.
+- While both exist, the web app's tests change both sides' forms the same way, step by step at random, and compare what
+  each shows and sends.
+
 ### 0.26.28.1: Mint 1.12.2
 No schema change. 0.26.28 was tagged but not published: the release's audit found a new advisory in the Elixir
 server's Hex packages.

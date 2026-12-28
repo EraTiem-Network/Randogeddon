@@ -73,6 +73,11 @@ export function capital(text: string): string {
   return text.slice(0, 1).toUpperCase() + text.slice(1);
 }
 
+/** `parts` that there are, on one line. */
+export function line(...parts: (string | null | false)[]): string {
+  return parts.filter((part) => part !== null && part !== false).join(' · ');
+}
+
 export function sum<T>(all: T[], of: (one: T) => number): number {
   return all.reduce((total, one) => total + of(one), 0);
 }

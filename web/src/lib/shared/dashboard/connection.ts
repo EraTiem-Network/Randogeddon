@@ -3,7 +3,7 @@ import type { SessionRole } from '../codes.ts';
 import { hue } from '../colours.ts';
 import { initials } from '../game-chips.ts';
 import { boolean, decode, type Decoded, integer, list, nullable, object, or, string } from '../json.ts';
-import { pathSegment } from '../requests.ts';
+import { dotSegment, pathSegment } from '../requests.ts';
 import type { Texts } from '../texts/index.ts';
 import type { SlotData } from './models.ts';
 import { type Pill, pill } from './parts.ts';
@@ -220,9 +220,13 @@ function filesOf(t: Texts, slot: string, all: SlotFiles | null, id: string): Slo
     .map(({ name, size }) => ({
       name,
       size: t.fileSize(size),
-      // The browser resolves these as a path's segment, encoded too
-      path: name === '.' || name === '..' ? null : `/api/sessions/${pathSegment(id)}/files/${pathSegment(name)}`,
+      path: slotFilePath(id, name),
     }));
+}
+
+/** The download of session `id`'s slot file `name`; `null`: it can't be asked for by that name. */
+export function slotFilePath(id: string, name: string): string | null {
+  return dotSegment(name) ? null : `/api/sessions/${pathSegment(id)}/files/${pathSegment(name)}`;
 }
 
 const bridgeDownloads = object({
