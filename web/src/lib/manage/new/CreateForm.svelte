@@ -4,7 +4,7 @@
   to the form*), then the YAMLs (picked, checked, removed: asked once more) or an Administrator's seed from elsewhere,
   what was refused and what's wrong; once there are slots the players' step (the locks, how many start open, each
   slot's row), the options, and *Generate and start* ([id]: the session's ID; it waits for [view]'s `canGenerate`), a
-  refusal below it. What it shows is the library's ([view]); the state and the requests [session]'s.
+  refusal below it. What it shows is lib/shared's ([view]); the state and the requests [session]'s.
 -->
 <script lang="ts">
   import { download } from '#lib/app/download.ts';

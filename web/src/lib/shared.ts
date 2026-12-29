@@ -1,12 +1,7 @@
-// What the app takes from the library shared with the Kotlin server: the one place for texts, themes and their logic.
-// It moves to TypeScript area by area (`shared/`, from 0.26.26 on); the rest still comes from
-// `@randogeddon/shared` (:shared compiled to JavaScript by the Gradle module shared-js).
-import * as shared from '@randogeddon/shared';
+// What the app takes from its library in `shared/`: the one place for texts, themes and their logic
 import { THEMES, type Theme } from './shared/codes.ts';
-import type { PlayerDetail } from './shared/dashboard/player.ts';
-import type { Summary } from './shared/dashboard/summary.ts';
 import type { Lang } from './shared/language.ts';
-import { texts as ownTexts, type Texts as OwnTexts } from './shared/texts/index.ts';
+import { texts, type Texts } from './shared/texts/index.ts';
 import { LOOKS, ORIGINAL_FONT_FAMILY } from './shared/themes.ts';
 
 export type { Lang } from './shared/language.ts';
@@ -34,7 +29,7 @@ const themeInfos: ThemeInfo[] = THEMES.map((id) => {
   const font = LOOKS[id].font;
   return {
     id,
-    name: { en: ownTexts('en').account.theme(id), de: ownTexts('de').account.theme(id) },
+    name: { en: texts('en').account.theme(id), de: texts('de').account.theme(id) },
     family: font?.family ?? ORIGINAL_FONT_FAMILY,
     display: font?.display ?? false,
     scale: font?.scale ?? 1,
@@ -46,24 +41,8 @@ export function themes(): ThemeInfo[] {
   return themeInfos;
 }
 
-/**
- * One language's texts. Behind them (as their prototype) are the Kotlin library's, which its functions still take
- * their words from.
- */
-export type Texts = OwnTexts & shared.TextsJs;
-
-const made = new Map<Lang, Texts>();
-
-/** The texts of a language (a browser's `de-AT` too); one Randogeddon doesn't speak: English. */
-export function texts(lang: string): Texts {
-  const own = ownTexts(lang);
-  let t = made.get(own.language);
-  if (!t) {
-    t = Object.create(shared.texts(own.language), Object.getOwnPropertyDescriptors(own)) as Texts;
-    made.set(own.language, t);
-  }
-  return t;
-}
+export { texts };
+export type { Texts };
 
 /** The words of the panel's parts, by the names the parts know them by. */
 export const adminTexts = (t: Texts) => t;
@@ -497,147 +476,115 @@ export {
 } from './shared/manage/generation.ts';
 export type { Creation as CreationJs, Progress as ProgressJs } from './shared/manage/generation.ts';
 
-// What still comes from the library takes a summary and a slot's detail as its own: read by it again (once)
-
-function theirs<Ours extends object, Theirs>(read: (ours: Ours) => Theirs | null | undefined): (ours: Ours) => Theirs {
-  const had = new WeakMap<Ours, Theirs>();
-  return (ours) => {
-    let it = had.get(ours);
-    if (it === undefined) {
-      it = read(ours)!;
-      had.set(ours, it);
-    }
-    return it;
-  };
-}
-const theirSummary = theirs((summary: Summary) => shared.decodeSummary(JSON.stringify(summary.data)));
-const theirDetail = theirs((detail: PlayerDetail) => shared.decodePlayerDetail(JSON.stringify(detail.data)));
-
-type Rest<F, N extends unknown[]> = F extends (...args: [...N, ...infer R]) => unknown ? R : never;
-
-export function worldMap(detail: PlayerDetail, t: Texts) {
-  return shared.worldMap(theirDetail(detail), t);
-}
-export function packView(detail: PlayerDetail, ...rest: Rest<typeof shared.packView, [shared.PlayerDetailJs]>) {
-  return shared.packView(theirDetail(detail), ...rest);
-}
-export function blockedSlots(summary: Summary) {
-  return shared.blockedSlots(theirSummary(summary));
-}
-export function blockedLogicRunning(summary: Summary) {
-  return shared.blockedLogicRunning(theirSummary(summary));
-}
-
-// A slot's maps in its panel (Maps.kt): the pack's maps and its logic decoded by the library, the views, the colours,
-// the frame's zoom, the generated map's layout and the item grid worked out there; the maps only draw it
+// A slot's maps: the views and what is kept of them, the frame, the pack's maps and items, the generated map
 export {
   decodePackLogic,
-  decodePackMap,
-  fitView,
-  FrameViewJs,
   followMap,
   generatedLine,
   gridShown,
-  itemFitScale,
-  itemGridMeasures,
   itemGridWith,
   itemsLine,
-  keepInFrame,
   keptLogic,
   keptUntil,
-  leastZoom,
   logicAsked,
   logicPollMs,
-  mapChoiceSettings,
   mapChoices,
-  mapClick,
+  mapChoiceSettings,
   mapFilters,
-  mapInspectColour,
   mapSizeLarger,
   mapSizeSmaller,
   mapViews,
+} from './shared/maps/views.ts';
+export type {
+  PackLogic as PackLogicJs,
+  ViewTab as ViewTabJs,
+} from './shared/maps/views.ts';
+export {
+  fitView,
+  FrameView as FrameViewJs,
+  FrameView as PictureViewJs,
+  keepInFrame,
+  leastZoom,
+  mapClick,
   mostZoom,
   notePlace,
-  packMeasures,
   panBy,
   panelFrameHeight,
-  squareDark,
-  squareLight,
   stripFit,
   viewTabsNarrow,
   wheelZoom,
-  worldMeasures,
   zoomAt,
   zoomIn,
   zoomOut,
-} from '@randogeddon/shared';
-
+} from './shared/maps/frame.ts';
+export {
+  mapInspectColour,
+  squareDark,
+  squareLight,
+} from './shared/maps/states.ts';
 export type {
-  CellJs,
-  CheckLineJs,
-  GridCellJs,
-  ItemNodeJs,
-  ItemNoteJs,
-  ItemRectJs,
-  ItemStatesJs,
-  LayerJs,
-  LegendItemJs,
-  MapChoicesJs,
-  PackLogicJs,
-  PackMapJs,
-  PackMapViewJs,
-  PackItemsJs,
-  PackViewJs,
-  PaintJs,
-  PlaceJs,
-  PlaceNoteJs,
-  PlacedNodeJs,
-  SettingJs,
-  SpriteJs,
-  SquarePartJs,
-  StripFitJs,
-  ViewTabJs,
-  WorldMapJs,
-  WorldNodeJs,
-  WorldNoteJs,
-} from '@randogeddon/shared';
+  LegendItem as LegendItemJs,
+} from './shared/maps/states.ts';
+export {
+  decodePackMap,
+  packView,
+} from './shared/maps/pack.ts';
+export type {
+  CheckLine as CheckLineJs,
+  PackMap as PackMapJs,
+  PackMapView as PackMapViewJs,
+  PackView as PackViewJs,
+  PlaceNote as PlaceNoteJs,
+} from './shared/maps/pack.ts';
+export {
+  itemFitScale,
+  itemGridMeasures,
+} from './shared/maps/items.ts';
+export type {
+  ItemNode as ItemNodeJs,
+  ItemStates as ItemStatesJs,
+  PackItems as PackItemsJs,
+} from './shared/maps/items.ts';
+export {
+  worldMeasures,
+} from './shared/maps/layout.ts';
+export {
+  worldMap,
+} from './shared/maps/world.ts';
+export type {
+  WorldMap as WorldMapJs,
+} from './shared/maps/world.ts';
 
-// The Blocked check (0.25.8)
+// The Blocked check
 export {
   blockedDetailPath,
   blockedItemPath,
   blockedItemsPath,
   blockedLimits,
+  blockedLogicRunning,
   blockedMinutes,
   blockedPath,
   blockedReleaseOutcome,
   blockedReleaseQuestion,
+  blockedSlots,
   decodeBlockedItems,
   decodeBlockedReply,
   decodeOpenChecks,
-  pictureMeasures,
-  PictureViewJs,
   releaseParts,
-} from '@randogeddon/shared';
+} from './shared/blocked/blocked.ts';
 export type {
-  BlockedAnswerJs,
-  BlockedLimitsJs,
-  BlockedLineJs,
-  BlockedPartJs,
-  BlockedPictureJs,
-  BlockedReplyJs,
-  BlockedSlotJs,
-  PictureBoxJs,
-  PictureCheckJs,
-  PictureItemJs,
-  PictureMeasuresJs,
-  PicturePanelJs,
-  PicturePathsJs,
-  PictureSpotJs,
-  PictureStartJs,
-  PictureTextJs,
-  PictureWayJs,
-  PictureWordsJs,
-  ReleaseOutcomeJs,
-  ReleasePartJs,
-} from '@randogeddon/shared';
+  BlockedAnswer as BlockedAnswerJs,
+  BlockedReply as BlockedReplyJs,
+  BlockedSlot as BlockedSlotJs,
+} from './shared/blocked/blocked.ts';
+export type {
+  BlockedLine as BlockedLineJs,
+} from './shared/blocked/lines.ts';
+export {
+  pictureMeasures,
+} from './shared/blocked/picture.ts';
+export type {
+  BlockedPicture as BlockedPictureJs,
+  PictureCheck as PictureCheckJs,
+  PictureSpot as PictureSpotJs,
+} from './shared/blocked/picture.ts';

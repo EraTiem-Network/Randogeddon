@@ -1,5 +1,5 @@
 <!--
-  A slot's generated map (dashboard/WorldMap.kt's WorldMap), laid out by shared's `layoutMap` as a tree of parent
+  A slot's generated map (dashboard/WorldMap.kt's WorldMap), laid out by lib/shared's `layoutMap` as a tree of parent
   panels: its regions as boxes, what leads nowhere further as panels inside the box it is reached from, a tree from its
   start in one quiet colour, each location a dot (checked, open, available now), its name on hover; filtered by mapState.
   Where what opens a blocked region is known, a lock panel stands before it with those items' names, never where they

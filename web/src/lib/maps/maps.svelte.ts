@@ -3,7 +3,7 @@
 // map keeps while its panel is open, for the panel and the map over the window alike (the pack's answer, the pack's
 // own logic and the one the map shows, the map chosen, the filter, each map's zoom, the pins, the item grid's states
 // and tabs); the map's size with the page's full screen; asking for the pack's logic every few seconds, paused while
-// the page is hidden. The rules are shared's (`web/PackMapViews.kt`, `web/MapDraw.kt`), through the library.
+// the page is hidden. The rules are lib/shared's (maps/).
 import type { PackAnswer } from '#lib/dashboard/source.ts';
 import {
   keptLogic,

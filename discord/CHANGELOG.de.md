@@ -11,6 +11,13 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.30
+**Verbessert**
+- Das Dashboard lädt schneller: Sein Code ist beim Herunterladen nur noch gut halb so groß wie bisher.
+
+**Hinter den Kulissen**
+- Die Karten, das Item-Raster und die Suche nach blockierten Checks laufen jetzt mit dem eigenen Code der Web-App: der letzte von fünf Schritten, nach denen sich die App einfacher bauen lässt. Der neue Code wurde an vielen ausgedachten Karten und Ketten mit dem alten verglichen, für euch sieht also nichts anders aus und funktioniert nichts anders.
+
 ## 0.26.29
 **Hinter den Kulissen**
 - Auch die Verwaltung mit ihren Cheats und der Seite für eine neue Session läuft jetzt mit dem eigenen Code der Web-App: der vierte von fünf Schritten, nach denen sich die App einfacher bauen lässt. Der neue Code wurde an vielen ausgedachten Sessions und Formularen mit dem alten verglichen, für euch sieht also nichts anders aus und funktioniert nichts anders.

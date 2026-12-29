@@ -5,7 +5,7 @@
 // from elsewhere uploaded and forgotten; an address invited from a slot's picker); the generation (sent, asked about
 // twice a second with its log as it grows, cancelled, lost after a tracker's restart, failed with its log, done: the
 // creation forgotten and the session handed on); after a reload the user's own creation comes back. What the form
-// is and shows, and what it sends, is the library's (shared's web/manage/newsession/).
+// is and shows, and what it sends, is lib/shared's.
 import { untrack } from 'svelte';
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import type { Answer } from '#lib/app/http.ts';

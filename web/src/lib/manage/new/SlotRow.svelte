@@ -4,7 +4,7 @@
   with the locks on its SyncLock and (locked) its own keys on a line below; an Administrator's hosted Minecraft Dig
   slot's *Host here*; the lines that say what hosted and open mean; its players as chips with the picker (not while
   open to all), an address invited from it, why that failed. On a narrow page the name has its line and the controls a
-  line below it, the switch without its word. What it shows is the library's ([row]); every change goes to
+  line below it, the switch without its word. What it shows is lib/shared's ([row]); every change goes to
   [session]'s form.
 -->
 <script lang="ts">

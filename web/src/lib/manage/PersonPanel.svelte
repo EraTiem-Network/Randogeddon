@@ -1,7 +1,7 @@
 <!--
   One person's panel (manage/People.kt's PersonPanel): their part, how far they are in the session (the session's
   state, asked for once it opens: until then without numbers) and their slots, each with its game, how far and how it
-  stands; another part for them, or taking theirs (asked first), where it may change (the library's `choices`: never
+  stands; another part for them, or taking theirs (asked first), where it may change (lib/shared's `choices`: never
   the last Session-Manager's, one's own only for an Administrator; a player keeps their slots). One change at a time;
   why it wasn't made. Once their part is taken they are no longer in the list, and the panel closes.
 -->

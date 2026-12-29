@@ -1,6 +1,6 @@
 <!--
   A grid's (or an item's) cells on one canvas (dashboard/PackItemGrid.kt's ItemCells; a layout can have hundreds):
-  each cell's layers from the sheets (shared's `packCellOf`), its image where `packCellImageRect` puts it and its
+  each cell's layers from the sheets (lib/shared's `packCellOf`), its image where `packCellImageRect` puts it and its
   overlays where `packOverlayRect` does, each through its colour matrix; then its text at its bottom (bold, its size, a
   black shadow, its background where it has one). A cell nothing is known of, or whose image isn't there (yet), is a
   faint outline. The pointer on a cell sets the note; a tap does on a touch screen.

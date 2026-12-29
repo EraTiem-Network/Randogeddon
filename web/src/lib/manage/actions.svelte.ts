@@ -4,7 +4,7 @@
 // while one is sent is dropped; what went wrong stays until the next one). The session's own (finish, its cancel,
 // reopen, its auto-deletion, its game server kept running, delete), its game server's (start, stop, restart) and its
 // console's lines each go one at a time; the finished sessions' below the frame together; a slot's save and its
-// invitations together. What they offer and ask is the library's (shared's web/manage/Actions.kt); the sections'
+// invitations together. What they offer and ask is lib/shared's; the sections'
 // own actions are their states' (manage.svelte.ts).
 import { Action } from '#lib/app/action.svelte.ts';
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
@@ -198,7 +198,7 @@ export class SlotSaving {
     private readonly saved: () => void,
   ) {}
 
-  /** Saves slot [slot] ([body]: the library's `slotBody`); a slot that can't be named in a path isn't sent. */
+  /** Saves slot [slot] ([body]: lib/shared's `slotBody`); a slot that can't be named in a path isn't sent. */
   save(slot: string, pathSafe: boolean, body: string) {
     return this.saving.run(async () => {
       if (!pathSafe) return null;

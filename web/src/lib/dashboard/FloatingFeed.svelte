@@ -3,7 +3,7 @@
   feed in the layout) and the views beside it (the panel, a spoiler log, *Your account*), at the window's bottom right
   until it is moved by its head, folded to its head and unfolded again, and back in its place on the dashboard with
   its pin taken off ([onunpin]). It keeps inside the window; where it was moved to, whether it is folded, kept in this
-  browser as the old app keeps them (settings.svelte.ts). Its place is shared's `floatingPlace`.
+  browser as the old app keeps them (settings.svelte.ts). Its place is lib/shared's `floatingPlace`.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

@@ -1,4 +1,4 @@
-// The language the app is in and its texts (from `@randogeddon/shared`), for every component: the layout sets them
+// The language the app is in and its texts (lib/shared), for every component: the layout sets them
 // once the page starts.
 import type { Lang, Texts } from './shared.ts';
 

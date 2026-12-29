@@ -2,7 +2,7 @@
 // warning is answered (a running session's; the answer kept for the tab, SpoilerConsent), its settings, the lists the
 // tracker filters and pages (where every item lies, the paths: asked anew a moment after the last key or at once for
 // another slot), and the log as text with its search (the server's, a moment after the last key; its findings
-// stepped through). What the page says and every path are the library's (shared's web/spoiler/SpoilerViews.kt).
+// stepped through). What the page says and every path are lib/shared's.
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import {
   decodeSpoiler,

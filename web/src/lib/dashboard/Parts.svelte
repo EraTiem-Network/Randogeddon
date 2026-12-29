@@ -1,4 +1,4 @@
-<!-- A line of parts the library worked out (shared's TextPart): each in its weight and colour, maybe in italics. -->
+<!-- A line of parts lib/shared worked out (its TextPart): each in its weight and colour, maybe in italics. -->
 <script lang="ts">
   import type { PartJs } from '#lib/shared.ts';
 

@@ -3,7 +3,7 @@
   is nothing to change now), just the session's ID, the four steps (the ones done with a check mark, the one it is at
   in the accent), about how far, the stage with *Cancel generation*, that it isn't stuck (how long it has run, counted
   each second, and what it does: working, waiting for its turn, no response), that it goes on in the background, why
-  the cancel failed, and Generate.py's output as it comes. What it shows is the library's (`generationView`).
+  the cancel failed, and Generate.py's output as it comes. What it shows is lib/shared's (`generationView`).
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

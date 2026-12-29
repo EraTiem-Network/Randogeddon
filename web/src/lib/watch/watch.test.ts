@@ -1,6 +1,6 @@
 // The share link's repository with a made-up server: the first state, a link that is gone, which summary is shown,
 // and how a dropped stream is followed again (a wait, the state asked for, the stream opened anew), or not where the
-// link went in the meantime. The summaries are the e2e tests' fixtures, decoded by the library.
+// link went in the meantime. The summaries are the e2e tests' fixtures, decoded by lib/shared.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';

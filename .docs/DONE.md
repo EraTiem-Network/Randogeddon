@@ -4506,3 +4506,28 @@ The user, 2026-12-28: "start 0.26.29", the fourth step of `shared/` to TypeScrip
   `game-server.ts`
 - [ ] A slot's editor starts again when the slot was saved otherwise meanwhile, no longer when only a player's name changed
 - [ ] The JavaScript is 606 KB compressed instead of 602 until the Kotlin library goes
+
+### 0.26.30 (built on 2026-12-29)
+The user, 2026-12-29: "start 0.26.30", the last step of `shared/` to TypeScript.
+- [x] A slot's maps (the pack's with its logic, the generated one with its pins and notes), the pack's item grid and the
+  Blocked check (its chain as text and as a picture, what is kept and released) are TypeScript in
+  `web/src/lib/shared/` (`maps/`, `blocked/`); the pages stay as they are
+- [x] The web app takes nothing of Kotlin's any more: `@randogeddon/shared` is a `devDependency` for the tests that
+  compare the two, and goes with them in the clean-up
+- [x] The JavaScript is 308 KB compressed (gzip) instead of 606 (0.26.29) and 554 (0.26.25, whose largest file, the one
+  with Kotlin's, had 369: it has 120 now)
+- [x] Compared with Kotlin at each build (`kotlin-maps.test.ts`, `kotlin-blocked.test.ts`): maps, packs and chains
+  made up at random, also maps taller than a screen and chains longer than their picture (1,000 boxes), every answer
+  with each field missing or spoilt. Mistakes made on purpose in about 25 places: those not found at first got tests
+  (maps taller than a screen were never compared before). All but one are found by the comparison (of two ways equally
+  far, the certain one is taken), that one by the app's own tests
+- [x] Kotlin's tests of these parts ported (`maps/`: `maps`, `items`, `layout`, `world`; `blocked/`: `blocked`,
+  `picture`): nothing lies on anything else and no line runs through anything, on 64 maps and 94 pictures
+- [x] 340 pictures of 85 views (the maps in their views and sizes, the items, the generated map small and large, the
+  Blocked check with its picture, its text, what is hovered and kept; the panel, the cheats, a new session; both
+  languages, wide and narrow) against 0.26.25's, live's version: the text the same in all, the pixels in 332; in the
+  other eight a few differ by at most 4 of 255 levels. Two of them, a person's panel, differ like that when the old one
+  is compared with itself; in six, a large Blocked check, a line stands a hundredth of a pixel lower (378.125 is
+  rounded up, Kotlin rounded it down)
+- [ ] For an answer that lists one check twice for one item (the server never does) Kotlin's picture failed; this one
+  draws the check once

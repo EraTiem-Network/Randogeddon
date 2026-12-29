@@ -7,7 +7,7 @@
   window over the pages then, FloatingFeed in the frame; all kept in this browser). Last, for the session's players,
   its watchers and its share link (WatchersSection). A person's and a slot's panel on a click. The session's live
   data is the frame's repository (session.svelte.ts): nothing shows until its summary is there (the top card says
-  *Connecting…*). Where it stands is shared's `dashboardLayout`.
+  *Connecting…*). Where it stands is lib/shared's `dashboardLayout`.
 -->
 <script lang="ts">
   import { Action } from '#lib/app/action.svelte.ts';

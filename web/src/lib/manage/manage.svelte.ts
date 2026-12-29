@@ -5,7 +5,7 @@
 // switch back shows the last state at once), the session's own view (kept there too), its people, its files, and the
 // sections that ask by themselves: the spoiler log's run, the logic, the Minecraft servers (every 3 s, rarely without
 // one), their logs as they grow. A wait goes on while the page is hidden until it shows again (pollWait). What the
-// panel shows is the library's (shared's web/manage/Panel.kt). Since 0.25.8 the sections' own actions too, as the old
+// panel shows is lib/shared's. Since 0.25.8 the sections' own actions too, as the old
 // ones: a person's part given or taken, the spoiler log's run tried again, the logic built again, a Minecraft server
 // hosted, started or stopped (the session's own: actions.svelte.ts).
 import { untrack } from 'svelte';
@@ -256,7 +256,7 @@ export class PeopleState {
     if (choices.ok) this.choices = decodeWatcherChoices(choices.body) ?? this.choices;
   }
 
-  /** Gives someone a part ([body]: the library's `personAdd`); its problem, or `null` (the list asked for again). */
+  /** Gives someone a part ([body]: lib/shared's `personAdd`); its problem, or `null` (the list asked for again). */
   async add(body: string): Promise<string | null> {
     const problem = await send(this.app, 'POST', managePath(this.id, 'people'), body);
     if (problem === null) await this.load();

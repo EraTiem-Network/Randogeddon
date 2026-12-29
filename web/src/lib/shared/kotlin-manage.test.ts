@@ -12,52 +12,26 @@ import {
   SESSION_ROLES,
   SESSION_STATUSES,
 } from './codes.ts';
-import { both, each, fixture, NOW, ours, spoilt, TEXTS, theirs } from './kotlin-compare.ts';
+import {
+  both,
+  call,
+  compared,
+  each,
+  fixture,
+  type Methods,
+  NONE,
+  NOW,
+  of,
+  ours,
+  read,
+  say,
+  spoilt,
+  TEXTS,
+  theirs,
+  Two,
+  worded,
+} from './kotlin-compare.ts';
 import { cut, GAMES, type Json, PEOPLE, type Random, random, sessionOf } from './kotlin-random.ts';
-
-/** What one side made and what the other did: given to a function, each side has its own. */
-class Two {
-  constructor(
-    readonly theirs: unknown,
-    readonly ours: unknown,
-  ) {}
-}
-const NONE = new Two(null, null);
-
-type Side = 'theirs' | 'ours';
-type Methods = Record<string, (...args: unknown[]) => unknown>;
-const of = (args: unknown[], side: Side) => args.map((arg) => (arg instanceof Two ? arg[side] : arg));
-
-function compared(a: unknown, b: unknown, said: string): Two {
-  const [x, y] = both(a, b);
-  expect(y, said).toEqual(x);
-  return new Two(a ?? null, b ?? null);
-}
-
-const worded = (args: unknown[]) =>
-  args.map((arg) =>
-    arg instanceof Two || (typeof arg === 'object' && !Array.isArray(arg)) ? '…' : `${arg}`.slice(0, 300),
-  );
-
-/** Both sides' `name`, saying the same. */
-function say(name: string, ...args: unknown[]): Two {
-  const said = `${name}(${worded(args).join(', ')})`;
-  return compared(theirs[name]!(...of(args, 'theirs')), ours[name]!(...of(args, 'ours')), said);
-}
-
-/** The same method of both. */
-function call(on: Two, name: string, ...args: unknown[]): Two {
-  const a = (on.theirs as Methods)[name]!(...of(args, 'theirs'));
-  const b = (on.ours as Methods)[name]!(...of(args, 'ours'));
-  return compared(a, b, `.${name}(${worded(args).join(', ')})`);
-}
-
-/** `json` as both read it, which they do. */
-function read(name: string, json: unknown, ...before: unknown[]): Two {
-  const two = say(name, ...before, JSON.stringify(json));
-  expect(two.theirs, name).not.toBeNull();
-  return two;
-}
 
 /** Only compared with itself: Kotlin's has its own names of the states. */
 function serverKey(state: Two): void {

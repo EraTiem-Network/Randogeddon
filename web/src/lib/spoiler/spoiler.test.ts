@@ -2,7 +2,7 @@
 // once it may be (a finished session's at once, a running one's after its warning, kept for the tab), its failures;
 // the settings; a list's search asked a moment after the last key (an emptied one at once) and its slot; the log's
 // lines by ranges; the log's search (too short: none; its findings from the line shown on, stepped round; an answer
-// to an older search dropped). The answers are the e2e tests' fixtures, decoded by the library.
+// to an older search dropped). The answers are the e2e tests' fixtures, decoded by lib/shared.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';

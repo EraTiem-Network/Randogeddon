@@ -6,10 +6,11 @@
 #                    checking the slot passwords (the Elixir gateway, elixir/apps/gateway); also generates seeds
 #   target minecraft the hosted Minecraft servers of Minecraft Dig slots (Java 17, Forge with the mod, minecraft_host.py);
 #                    nothing of Archipelago
-# Gradle runs in one stage: the Kotlin modules' tests and shared's JavaScript library for the web app (no native
+# Gradle runs in one stage: the Kotlin modules' tests and shared's JavaScript library for the web app's tests (no native
 # executable since 0.26.25). Randogeddon Bridge (bridge/, Go)
 # is built in its own stage for every system the dashboard offers it for; the tracker serves the builds. The web app
-# is built with Node in a stage of its own, from shared's JavaScript library (shared-js) the Gradle stage makes.
+# is built with Node in a stage of its own; its tests compare it with shared's JavaScript library (shared-js), which
+# the Gradle stage makes.
 #
 # Gradle takes its libraries from the Maven mirror in RANDOGEDDON_MAVEN if there is one (else Maven Central, the Gradle
 # plugin portal and Google); its login comes from your Gradle init script as a BuildKit secret (see docker-compose.yml),
@@ -35,7 +36,7 @@ COPY gradle gradle
 # version); yarn.lock is the project's own for JavaScript (no npm dependencies of its own)
 COPY kotlin-js-store kotlin-js-store
 COPY shared shared
-# shared's JavaScript library for the web app (the node stage below), and what its own TypeScript is compared with
+# shared's JavaScript library: what the web app's own TypeScript is compared with (the node stage below)
 COPY shared-js shared-js
 # shared-js's tests check the web app's e2e fixtures (the share link's made-up server) against the model
 COPY web/e2e/fixtures web/e2e/fixtures
@@ -62,7 +63,7 @@ ARG GRADLE_VERIFICATION=
 # are kept in the cache mount (Gradle's home), so a change to one app doesn't compile and test the other again (the build directories start empty in every image build). What Gradle would apply from its home by itself
 # (init scripts, gradle.properties) is removed first: nothing an earlier build left in the cache runs in this one.
 # The unit tests of every module (the integration tests need Docker: not here), shared's on the JVM and as the
-# JavaScript library the web app takes (:shared-js:assembleWeb: shared-js/build/web, for the node stage).
+# JavaScript library the web app's tests take (:shared-js:assembleWeb: shared-js/build/web, for the node stage).
 # The Kotlin tracker (:server) and the Kotlin gateway (:gateway) are only tested here: the images run the Elixir ones
 # (the releases stage), so no native executable is built any more; their source stays until the Elixir tracker has run
 # on live.
@@ -152,8 +153,9 @@ RUN --mount=type=secret,id=bridge_signing_key,required=false \
     else echo "No bridge_signing_key: the builds' checksums aren't signed"; fi
 
 # The web app (web/: SvelteKit, TypeScript), served at /: its packages exactly as web/package-lock.json has
-# them (npm ci; no package's install script runs), with shared's library from the build stage where its package.json
-# expects it (file:../shared-js/build/web/lib). Then its checks (svelte-check), its unit tests (Vitest) and its build
+# them (npm ci; no package's install script runs), with Kotlin's library from the build stage where its package.json
+# expects it (file:../shared-js/build/web/lib): only its tests take it, to compare the app's own with. Then its checks
+# (svelte-check), its unit tests (Vitest) and its build
 # (static files in web/build), which must have the page, the service worker and the manifest at its root: an installed
 # app (the old one's too) finds them there. Its browser tests (Playwright) need the running stack: not here. Node is
 # the current LTS line.

@@ -42,7 +42,7 @@ flowchart TB
 |---|---|
 | `elixir/` (`apps/tracker`) | The tracker (Elixir, Phoenix): logins, the API, the dashboard's live data, the host commands (`randogeddon …`) |
 | `elixir/` (`apps/gateway`) | The game host (Elixir): generates seeds, runs one MultiServer per running session (asleep without players), relays each game client and checks its slot password |
-| `web/`, `shared-js/` | The dashboard (SvelteKit, TypeScript), installable as an app, and `shared/` as its JavaScript library with the themes' fonts |
+| `web/`, `shared-js/` | The dashboard (SvelteKit, TypeScript), installable as an app, and `shared/` as the JavaScript library its tests compare it with, with the themes' fonts |
 | `bridge/` | Randogeddon Bridge (Go): for game clients without TLS, and the tunnel to a hosted Minecraft server |
 | `database/`, `shared/` | The PostgreSQL schema (Flyway) and the API's types, shared by the others |
 | `server/`, `gateway/` | The Kotlin tracker and gateway the Elixir ones replaced: only tested, they go once live has run well without them |

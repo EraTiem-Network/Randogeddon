@@ -3,7 +3,7 @@
 // 10 s until every check is done, again from the start when the game server's state or seed changes; the slot's names
 // (`GET …/names?slot=`) when the slot is picked and whenever the view changed, every 5 s while "available" is on; a
 // cheat (`POST` to the same path) one at a time, the view asked for again after it. The form, what it shows, the
-// request it sends and what is said after are the library's (shared's web/manage/Cheats.kt); an item hint's copy and
+// request it sends and what is said after are lib/shared's; an item hint's copy and
 // detail are kept in this browser under the old app's keys. The last view of a session stays in the panel's cache
 // (a switch back shows it at once).
 import { call, unexpected, type Requester } from '#lib/app/call.ts';

@@ -2,7 +2,7 @@
   The frame's top strip (dashboard/MapViewFrame.kt's StripRow): the pack's maps to pick from ([labels], [index] the one
   shown; none where there are fewer than two) as chips in a row where they all fit beside [after], else one dropdown;
   then [after] (Follow, the connections' button; none: absent); [filter] at the strip's end, or on a second line where
-  one line is too narrow for all of it (shared's `stripFit`). The chips are measured apart, never shown, so no frame
+  one line is too narrow for all of it (lib/shared's `stripFit`). The chips are measured apart, never shown, so no frame
   shows the chips and then the dropdown.
 -->
 <script lang="ts">
