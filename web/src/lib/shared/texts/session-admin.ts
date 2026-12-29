@@ -94,6 +94,9 @@ export const englishSessionAdmin = {
     'starts again when a player connects). For a game that only connects now and then.',
   delete: 'Delete',
   confirmDeleteFinished: 'Delete it for good? Its seed, save and history are removed; the accounts stay.',
+  confirmDeleteKept:
+    'Delete it? With its auto-deletion disabled, its seed and save stay on the server; its history is removed. ' +
+    'The accounts stay.',
   yesDelete: 'Yes, delete',
   confirmEnable: 'Enable its auto-deletion again? Its time counts from now.',
   confirmDisable: 'Disable its auto-deletion? It stays until it is deleted by hand.',
@@ -148,7 +151,8 @@ export const englishSessionAdmin = {
   yesPause: 'Yes, pause it',
   confirmSpoiler: 'A full spoiler: where every item of the running session is. Show it?',
   showIt: 'Show it',
-  confirmDeleteRunning: 'Delete it? The game server stops; the seed and its save go to data/old. The accounts stay.',
+  confirmDeleteRunning:
+    'Delete it for good? The game server stops; its seed, save and history are removed; the accounts stay.',
   endSession: 'End session',
   pauseSession: 'Pause session',
   deleteSession: 'Delete session',
@@ -782,6 +786,9 @@ export const germanSessionAdmin: SessionAdminTexts = {
     'zu verbindet.',
   delete: 'Löschen',
   confirmDeleteFinished: 'Endgültig löschen? Ihr Seed, Spielstand und Verlauf werden entfernt; die Konten bleiben.',
+  confirmDeleteKept:
+    'Löschen? Weil ihr automatisches Löschen aus ist, bleiben ihr Seed und Spielstand auf dem Server; ihr Verlauf ' +
+    'wird entfernt. Die Konten bleiben.',
   yesDelete: 'Ja, löschen',
   confirmEnable: 'Automatisches Löschen wieder einschalten? Die Zeit zählt ab jetzt.',
   confirmDisable: 'Automatisches Löschen ausschalten? Sie bleibt, bis sie von Hand gelöscht wird.',
@@ -835,7 +842,8 @@ export const germanSessionAdmin: SessionAdminTexts = {
   confirmSpoiler: 'Ein voller Spoiler: wo jedes Item der laufenden Session liegt. Anzeigen?',
   showIt: 'Anzeigen',
   confirmDeleteRunning:
-    'Löschen? Der Spielserver stoppt; der Seed und sein Spielstand kommen nach data/old. Die Konten bleiben.',
+    'Endgültig löschen? Der Spielserver stoppt; ihr Seed, Spielstand und Verlauf werden entfernt; die Konten ' +
+    'bleiben.',
   endSession: 'Session beenden',
   pauseSession: 'Session pausieren',
   deleteSession: 'Session löschen',

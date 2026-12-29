@@ -332,11 +332,8 @@ export const englishProblems = {
         return 'Larger than 4 MB';
       case 'NO_GAME_ICON':
         return 'No icon for this game';
-      case 'GATEWAY_TOO_OLD':
-        return `The gateway (${a('gateway')}) doesn't have this yet: it is older than the tracker (${a('tracker')}). ` +
-          "Deploy the gateway's image of the tracker's version.";
       case 'GAME_ICONS_FAILED':
-        return "The game icons failed: see the tracker's and the gateway's logs";
+        return "The game icons failed: see the tracker's log";
       case 'CREATING_ALREADY':
         return 'You are creating a session already: wait until it is generated, or cancel it';
       case 'TOO_MANY_YAMLS':
@@ -736,11 +733,8 @@ export const germanProblems: ProblemTexts = {
         return 'Größer als 4 MB';
       case 'NO_GAME_ICON':
         return 'Kein Symbol für dieses Spiel';
-      case 'GATEWAY_TOO_OLD':
-        return `Das Gateway (${a('gateway')}) kann das noch nicht: es ist älter als der Tracker (${a('tracker')}). ` +
-          'Das Image des Gateways in der Version des Trackers bereitstellen.';
       case 'GAME_ICONS_FAILED':
-        return 'Die Spielsymbole sind fehlgeschlagen: siehe die Logs des Trackers und des Gateways';
+        return 'Die Spielsymbole sind fehlgeschlagen: siehe das Log des Trackers';
       case 'CREATING_ALREADY':
         return 'Du erstellst gerade schon eine Session: Warte, bis sie generiert ist, oder brich sie ab';
       case 'TOO_MANY_YAMLS':

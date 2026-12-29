@@ -163,7 +163,9 @@ describe('a session', () => {
       keep: { label: s.disableAutoDeletion, question: question(s.confirmDisable, s.yesDisable, false) },
     });
     expect(finished.controls(t, 100, true)!.reopen).toBe(false);
-    expect(session({ finishedAt: 5, keep: true }).controls(t, 0, true)!.keep!.label).toBe(s.enableAutoDeletion);
+    const kept = session({ finishedAt: 5, keep: true }).controls(t, 0, true)!;
+    expect(kept.keep!.label).toBe(s.enableAutoDeletion);
+    expect(kept.deleteQuestion.text).toBe(s.confirmDeleteKept);
   });
 
   it('sends what was chosen', () => {

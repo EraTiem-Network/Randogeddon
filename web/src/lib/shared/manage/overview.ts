@@ -7,7 +7,7 @@ import { NEW_PAGE } from '../routes.ts';
 import type { Texts } from '../texts/index.ts';
 import type { Question } from './common.ts';
 import { type EntryData, type GameServerState, overview, type OverviewData, saveUnreadable } from './models.ts';
-import { deleteFinishedQuestion, deletion, type KeepChoice, keepChoice, reopenable } from './session.ts';
+import { deleteQuestion, deletion, type KeepChoice, keepChoice, reopenable } from './session.ts';
 
 /** A name with its avatar's initial and hue. */
 export interface Named {
@@ -143,7 +143,7 @@ function manageEntry(t: Texts, session: EntryData, administrator: boolean): Mana
     rows: (texts, now) => pastRows(texts, session, now),
     reopenable: (now) => reopenable(reopenUntil, now),
     keepChoice: (texts) => keepChoice(texts, keep),
-    deleteQuestion: deleteFinishedQuestion,
+    deleteQuestion: (texts) => deleteQuestion(texts, finishedAt !== null, keep),
   };
 }
 
