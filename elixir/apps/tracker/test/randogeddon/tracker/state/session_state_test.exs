@@ -75,8 +75,8 @@ defmodule Randogeddon.Tracker.State.SessionStateTest do
     assert Names.player_name(s, 3) == "Link"
     summary = summary(s)
     alice = hd(summary.players)
-    assert {alice.checked, alice.total, alice.percent} == {1, 4, 25.0}
-    assert summary.totals == %Totals{checked: 1, total: 6, percent: 16.7, players: 2, goals: 0, online: 0}
+    assert {alice.checked, alice.total, alice.percent} == {1, 4, 20.0}
+    assert summary.totals == %Totals{checked: 1, total: 6, percent: 12.5, players: 2, goals: 0, online: 0}
   end
 
   test "room update and item send update the progress" do
@@ -393,6 +393,17 @@ defmodule Randogeddon.Tracker.State.SessionStateTest do
     assert Output.percent(0, 0) == 0.0
     # Half to even: 6.25 % is 6.2
     assert Output.percent(1, 16) == 6.2
+  end
+
+  test "a slot's end is a step of its own: every check without the goal isn't 100" do
+    assert Output.progress(4, 4, [:online]) == 80.0
+    assert Output.progress(4, 4, [:complete]) == 100.0
+    assert Output.progress(2, 4, [:goal]) == 60.0
+    assert Output.progress(4, 4, [:released]) == 100.0
+    # Two slots, one finished; and one without a check
+    assert Output.progress(8, 8, [:complete, :idle]) == 90.0
+    assert Output.progress(0, 0, [:online]) == 0.0
+    assert Output.progress(0, 0, [:complete]) == 100.0
   end
 
   test "an archive of before reads playing as online" do

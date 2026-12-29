@@ -82,7 +82,7 @@ defmodule Randogeddon.Tracker.State.Output do
     %Totals{
       checked: checked,
       total: total,
-      percent: percent(checked, total),
+      percent: progress(checked, total, Enum.map(list, & &1.status)),
       players: length(list),
       goals: Enum.count(list, &PlayerSummary.done?(&1.status)),
       online: Enum.count(list, & &1.online),
@@ -103,6 +103,7 @@ defmodule Randogeddon.Tracker.State.Output do
     checks = Logic.progression_checks(s, p)
     pack_available = Logic.pack_shown_of(p, Logic.pack_available_of(s, p, lock))
     open_session = Player.open_session(p)
+    status = status_of(p, lock, known.release_mode)
 
     %PlayerSummary{
       slot: p.slot,
@@ -110,8 +111,8 @@ defmodule Randogeddon.Tracker.State.Output do
       game: p.game,
       checked: checked,
       total: total,
-      percent: percent(checked, total),
-      status: status_of(p, lock, known.release_mode),
+      percent: progress(checked, total, [status]),
+      status: status,
       online: p.online > 0,
       connections: p.online,
       last_activity: p.last_activity,
@@ -428,6 +429,14 @@ defmodule Randogeddon.Tracker.State.Output do
   defp auto_release?(_released, _goal, _release_mode), do: false
 
   @doc """
+  How far slots are, in percent: their checks (`checked` of `total`) and one step more for each, done once it is
+  finished (`PlayerSummary.done?/1` of its `statuses`): every check without the goal isn't 100.
+  """
+  @spec progress(integer(), integer(), [PlayerSummary.status()]) :: float()
+  def progress(checked, total, statuses),
+    do: percent(checked + Enum.count(statuses, &PlayerSummary.done?/1), total + length(statuses))
+
+  @doc """
   `part` of `total` in percent, to a tenth (half to even). 100 only when nothing is left: 4 998 of 5 000 is 99.9, not a
   rounded 100.0.
   """
@@ -468,7 +477,7 @@ defmodule Randogeddon.Tracker.State.Output do
         slots: Enum.map(list, & &1.slot),
         checked: checked,
         total: total,
-        percent: percent(checked, total),
+        percent: progress(checked, total, Enum.map(list, & &1.status)),
         goals: Enum.count(list, &PlayerSummary.done?(&1.status)),
         online: Enum.any?(list, & &1.online),
         last_activity: list |> Enum.map(& &1.last_activity) |> Enum.reject(&is_nil/1) |> Enum.max(fn -> nil end),
