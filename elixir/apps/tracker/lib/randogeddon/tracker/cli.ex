@@ -27,6 +27,7 @@ defmodule Randogeddon.Tracker.Cli do
   alias Randogeddon.Tracker.Config
   alias Randogeddon.Tracker.Logs
   alias Randogeddon.Tracker.Migrations
+  alias Randogeddon.Tracker.Sessions.RoomFiles
   alias Randogeddon.Tracker.State.Room
   alias Randogeddon.Tracker.Web.ProblemTexts
 
@@ -206,12 +207,10 @@ defmodule Randogeddon.Tracker.Cli do
     end)
   end
 
-  def run({:slots, id, json}, config) do
-    path = Path.join([config.data_dir, "sessions", id, "room.json"])
-
-    case Room.read(path) do
+  def run({:slots, id, json}, _config) do
+    case RoomFiles.read(id) do
       nil ->
-        refused("No seed for #{id} yet (#{path} is missing; its game server writes it when it starts)")
+        refused("No seed for #{id} yet (its game server writes its slots when it starts)")
 
       %Room{seed_name: nil} ->
         1

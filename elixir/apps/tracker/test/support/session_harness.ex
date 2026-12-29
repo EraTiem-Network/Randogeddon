@@ -122,9 +122,7 @@ defmodule Randogeddon.Tracker.Test.SessionHarness do
   @spec session(parts(), String.t(), User.t(), User.t()) :: String.t()
   def session(parts, id, manager, player) do
     seed = "seed-#{id}"
-    folder = Path.join([parts.config.data_dir, "sessions", id])
-    :ok = File.mkdir_p!(folder)
-    :ok = File.write!(Path.join(folder, "room.json"), @room)
+    :ok = TestDatabase.keep_room(id, @room)
     worlds = %{"Piet-HK" => [player.id], "Couch" => [player.id, manager.id]}
     true = SessionSetup.create(id, seed, "0.6.8", "{}", worlds, created_by: manager.id)
     true = SessionRoles.add(id, manager.id, "manager", manager.name, manager.name)

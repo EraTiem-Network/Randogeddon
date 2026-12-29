@@ -14,6 +14,7 @@ defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
   alias Randogeddon.Core.TestDatabase
   alias Randogeddon.Tracker.Live.TrackerService
   alias Randogeddon.Tracker.State.Lines.CheatLine
+  alias Randogeddon.Tracker.State.Room
 
   @moduletag :database
   @moduletag :tmp_dir
@@ -35,21 +36,19 @@ defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
     end
   end
 
-  # A session of its own for each test, its room.json in the test's folder
-  defp session(context, id) do
+  # A session of its own for each test
+  defp session(id) do
     assert SessionSetup.create(id, "seed-#{id}", "0.6.8", "{}", %{})
-    room_json = Path.join(context.tmp_dir, "room.json")
-    :ok = File.write(room_json, @room)
-    room_json
+    id
   end
 
   # Its history brought back before this returns (a call waits for it)
-  defp start(id, room_json, opts \\ []) do
+  defp start(id, opts \\ []) do
     {child, opts} = Keyword.pop(opts, :child, :tracker)
 
     base = [
       session_id: id,
-      room_json: room_json,
+      room: fn -> Room.parse(JSON.decode!(@room)) end,
       events: SessionEvents,
       snapshots: SessionSnapshots,
       server_url: fn -> nil end,
@@ -80,9 +79,9 @@ defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
     end
   end
 
-  test "a cheat is written among the session's events and taken back from there", context do
-    room_json = session(context, "cheating-crane")
-    tracker = start("cheating-crane", room_json)
+  test "a cheat is written among the session's events and taken back from there" do
+    id = session("cheating-crane")
+    tracker = start(id)
 
     :ok = TrackerService.cheat(tracker, %CheatLine{message: "Ada gave Bob a Sword", action: :item, by: "Ada"})
     [event] = SessionEvents.read_after("cheating-crane", 0)
@@ -96,18 +95,18 @@ defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
     assert Enum.count(messages(tracker), &(&1 == "Ada gave Bob a Sword")) == 1
   end
 
-  test "a handout is kept and marked at once", context do
-    room_json = session(context, "handing-heron")
-    tracker = start("handing-heron", room_json)
+  test "a handout is kept and marked at once" do
+    id = session("handing-heron")
+    tracker = start(id)
 
     :ok = TrackerService.handed_out(tracker, 77)
     assert TrackerService.read(tracker, &Map.has_key?(&1.handouts_sent, 77))
     assert [%{kind: "handout", packet: ~s({"location":77})}] = SessionEvents.read_after("handing-heron", 0)
   end
 
-  test "the gateway's events are followed as they come and replayed when the tracker starts again", context do
-    room_json = session(context, "replayed-raven")
-    tracker = start("replayed-raven", room_json)
+  test "the gateway's events are followed as they come and replayed when the tracker starts again" do
+    id = session("replayed-raven")
+    tracker = start(id)
 
     :ok = SessionEvents.append("replayed-raven", 1_000, :start)
     chat = ~s({"cmd":"PrintJSON","type":"Chat","team":0,"slot":1,"message":"hello","data":[{"text":"Alice: hello"}]})
@@ -119,23 +118,23 @@ defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
     :ok = stop_supervised(:tracker)
 
     # Nothing kept but the events: the same feed again, from the room's slots and the events
-    again = start("replayed-raven", room_json, child: :again)
+    again = start(id, child: :again)
     assert eventually(again, &messages/1, &(length(&1) == length(seen))) == seen
     assert TrackerService.read(again, & &1.server_cursor) == cursor
   end
 
   test "the history file of before is imported once as the baseline", context do
-    room_json = session(context, "historic-hare")
+    id = session("historic-hare")
     history = Path.join(context.tmp_dir, "history.json")
     :ok = File.write(history, ~s({"seed_name":"1234"}))
 
-    _tracker = start("historic-hare", room_json, history: history)
+    _tracker = start(id, history: history)
     assert SessionSnapshots.baseline("historic-hare") == ~s({"seed_name":"1234"})
 
     # Read from the database from now on, not from the file
     :ok = File.write(history, ~s({"seed_name":"5678"}))
     :ok = stop_supervised(:tracker)
-    _again = start("historic-hare", room_json, history: history, child: :again)
+    _again = start(id, history: history, child: :again)
     assert SessionSnapshots.baseline("historic-hare") == ~s({"seed_name":"1234"})
   end
 end

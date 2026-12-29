@@ -50,6 +50,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   alias Randogeddon.Tracker.Sessions.LiveViews
   alias Randogeddon.Tracker.Sessions.PackFiles
   alias Randogeddon.Tracker.Sessions.PackLogics
+  alias Randogeddon.Tracker.Sessions.RoomFiles
   alias Randogeddon.Tracker.Sessions.SessionProblemError
   alias Randogeddon.Tracker.Sessions.SharedFiles
   alias Randogeddon.Tracker.Sessions.SummaryJson
@@ -123,10 +124,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   rescue
     ArgumentError -> []
   end
-
-  @doc "Where the gateway writes session `id`'s room.json, in the data directory of `config`."
-  @spec room_json(Config.t(), String.t()) :: Path.t()
-  def room_json(%Config{data_dir: data_dir}, id), do: Path.join([data_dir, "sessions", id, "room.json"])
 
   @doc "What the shown parts ask of them (the title, the trackers, the archives, the gateway's host)."
   @spec settings(atom()) :: settings()
@@ -438,13 +435,15 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   defp tracker_options(state, id) do
     name = state.name
 
-    [
+    options = [
       session_id: id,
-      room_json: room_json(state.config, id),
+      room: fn -> RoomFiles.read(id) end,
       history: Archives.history(state.config.state_dir, id),
       server_url: fn -> server_url(name, id) end,
       room_password: fn -> room_password(name, id) end
-    ] ++ state.tracker_options
+    ]
+
+    Keyword.merge(options, state.tracker_options)
   end
 
   # A session it didn't know, with what was kept of it, read in a process of its own (it takes a multiple of its size)

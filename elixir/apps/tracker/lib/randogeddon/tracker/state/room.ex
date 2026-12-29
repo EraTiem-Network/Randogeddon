@@ -1,9 +1,7 @@
 defmodule Randogeddon.Tracker.State.Room do
   @moduledoc """
-  A session's `room.json`, written by the archipelago container on startup: its seed and its slots (a player's world, a
-  lock slot, or a group). Read only as a regular file, never through a link, and not one larger than 4 MiB:
-  Archipelago's processes can write the directory it is in. (The gateway reads the same file with its own `RoomJson`;
-  the tracker can't use the gateway's code.)
+  A session's `room.json`, written by the gateway before its game server starts: its seed and its slots (a player's
+  world, a lock slot, or a group). Read by `Randogeddon.Tracker.Sessions.RoomFiles`.
   """
 
   alias Randogeddon.Tracker.State.Model
@@ -17,8 +15,6 @@ defmodule Randogeddon.Tracker.State.Room do
     @type t :: %__MODULE__{slot: integer(), name: String.t(), game: String.t(), type: integer()}
   end
 
-  @max_bytes 4 * 1024 * 1024
-
   defstruct seed_name: nil, slots: []
 
   @type t :: %__MODULE__{seed_name: String.t() | nil, slots: [Slot.t()]}
@@ -26,19 +22,6 @@ defmodule Randogeddon.Tracker.State.Room do
   @doc "Slots a client can connect as; groups (item links) can't."
   @spec players(t()) :: [Slot.t()]
   def players(%__MODULE__{slots: slots}), do: Enum.filter(slots, &(&1.type == Model.player_type()))
-
-  @doc "The room at `path`; `nil` while the file doesn't exist (no seed yet) or can't be read."
-  @spec read(Path.t()) :: t() | nil
-  def read(path) do
-    with {:ok, %File.Stat{type: :regular, size: size}} when size <= @max_bytes <- File.lstat(path),
-         {:ok, text} <- File.read(path),
-         true <- byte_size(text) <= @max_bytes,
-         {:ok, %{} = json} <- JSON.decode(text) do
-      parse(json)
-    else
-      _none -> nil
-    end
-  end
 
   @doc """
   The room of a `room.json`'s content; `nil` if one of its slots isn't an object. A slot without a number or a name is

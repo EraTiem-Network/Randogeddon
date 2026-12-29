@@ -14,11 +14,11 @@ defmodule Randogeddon.Tracker.Sessions.SlotChanges do
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Sessions.LockPlans
   alias Randogeddon.Tracker.Sessions.NewSession
+  alias Randogeddon.Tracker.Sessions.RoomFiles
   alias Randogeddon.Tracker.Sessions.SessionAdmin
   alias Randogeddon.Tracker.Sessions.SessionProblemError
   alias Randogeddon.Tracker.Sessions.SessionRequests
   alias Randogeddon.Tracker.Sessions.SlotRenewals
-  alias Randogeddon.Tracker.State.Room
 
   @typedoc "How a slot is played: by these (names), open to all, hosted, its server run here."
   @type played :: %{names: [String.t()], open: boolean(), hosted: boolean(), direct: boolean()}
@@ -52,7 +52,7 @@ defmodule Randogeddon.Tracker.Sessions.SlotChanges do
   def set_players(%SessionAdmin{} = admin, id, slot, request, actor) do
     live = LiveSessions.require!(admin.sessions, id)
     setup = setup!(live.setup)
-    :ok = LockPlans.require_givable!(room(admin, id), slot)
+    :ok = LockPlans.require_givable!(RoomFiles.read(id), slot)
     before = before(setup, slot)
     hosted = if request.hosted == nil, do: before.hosted, else: request.hosted
     {ids, names} = named!(request, setup)
@@ -129,7 +129,7 @@ defmodule Randogeddon.Tracker.Sessions.SlotChanges do
     if direct and not by.administrator, do: refused!(403, :only_administrators, [])
     live = LiveSessions.require!(admin.sessions, id)
     hosted = live.setup != nil and MapSet.member?(live.setup.hosted, slot)
-    dig = LockPlans.game_of(room(admin, id), slot) == NewSession.minecraft_dig()
+    dig = LockPlans.game_of(RoomFiles.read(id), slot) == NewSession.minecraft_dig()
     if not (hosted and dig), do: refused!(400, :not_possible, [])
 
     if not SessionSetup.set_direct(live.record.seed_name, slot, direct), do: SessionProblemError.no_session!(id)
@@ -145,8 +145,6 @@ defmodule Randogeddon.Tracker.Sessions.SlotChanges do
   rescue
     problem -> Logger.debug("Could not stop #{id}'s Minecraft server of #{slot}: #{Exception.message(problem)}")
   end
-
-  defp room(admin, id), do: Room.read(LiveSessions.room_json(admin.config, id))
 
   @spec refused!(pos_integer(), atom(), keyword()) :: no_return()
   defp refused!(status, problem, args), do: SessionProblemError.raise!(status, problem, args)

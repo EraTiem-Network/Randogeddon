@@ -12,11 +12,10 @@ defmodule Randogeddon.Tracker.Sessions.Connections do
   alias Randogeddon.Core.Stores.SessionSetup.Setup
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Core.TunnelKeys
-  alias Randogeddon.Tracker.Config
   alias Randogeddon.Tracker.Sessions.LiveSession
-  alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Sessions.LiveViews
   alias Randogeddon.Tracker.Sessions.NewSession
+  alias Randogeddon.Tracker.Sessions.RoomFiles
   alias Randogeddon.Tracker.Sessions.SlotPasswordsWatch
   alias Randogeddon.Tracker.State.Room
 
@@ -40,12 +39,12 @@ defmodule Randogeddon.Tracker.Sessions.Connections do
         }
 
   @doc """
-  The slots of the session `live` (of the live sessions `sessions`, its files in `config`'s data directory) that `user`
-  may connect as; none while its room.json isn't there.
+  The slots of the session `live` (of the live sessions `sessions`) that `user` may connect as; none while its room.json
+  isn't there.
   """
-  @spec of(atom(), Config.t(), LiveSession.t(), User.t()) :: [my_slot()]
-  def of(sessions, %Config{} = config, %LiveSession{} = live, %User{} = user) do
-    case Room.read(LiveSessions.room_json(config, live.id)) do
+  @spec of(atom(), LiveSession.t(), User.t()) :: [my_slot()]
+  def of(sessions, %LiveSession{} = live, %User{} = user) do
+    case RoomFiles.read(live.id) do
       nil ->
         []
 

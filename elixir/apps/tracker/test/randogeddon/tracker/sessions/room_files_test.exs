@@ -1,34 +1,42 @@
 defmodule Randogeddon.Tracker.Sessions.RoomFilesTest do
-  # The sessions' room.json files, read again only once they changed.
+  # The sessions' room.json in a real PostgreSQL (without TEST_DATABASE_URL left out), read again only once it changed
+  use ExUnit.Case, async: false
 
-  use ExUnit.Case, async: true
-
+  alias Randogeddon.Core.Stores.SessionFiles
+  alias Randogeddon.Core.TestDatabase
   alias Randogeddon.Tracker.Sessions.RoomFiles
   alias Randogeddon.Tracker.State.Room
+  alias Randogeddon.Tracker.Test.SessionHarness
 
-  @moduletag :tmp_dir
+  @moduletag :database
 
-  defp write(path, seed) do
-    slot = %{"slot" => 1, "name" => "Alice-HK", "game" => "Hollow Knight", "type" => 1}
-    File.write!(path, JSON.encode!(%{"seed_name" => seed, "slots" => [slot]}))
+  setup_all do: SessionHarness.start_database("tracker_room_files")
+
+  defp keep(id, seed) do
+    slot = %{"slot" => 1, "name" => "Ada", "game" => "Celeste", "type" => 1}
+    :ok = TestDatabase.keep_room(id, JSON.encode!(%{"seed_name" => seed, "slots" => [slot]}))
   end
 
-  test "a room.json is read again only once it changed, and is gone with its file", %{tmp_dir: dir} do
-    path = Path.join(dir, "room.json")
-    assert {nil, files} = RoomFiles.read(RoomFiles.new(), path)
+  test "a room.json is read again only once it changed, and is gone with its session" do
+    assert RoomFiles.read("calm-otter") == nil
+    assert RoomFiles.refresh(RoomFiles.new()) == %{}
+    :ok = keep("calm-otter", "111")
+    :ok = TestDatabase.keep_room("odd-otter", "not JSON")
+    assert %Room{seed_name: "111", slots: [%Room.Slot{name: "Ada"}]} = RoomFiles.read("calm-otter")
+    assert RoomFiles.read("odd-otter") == nil
 
-    write(path, "111")
-    assert {%Room{seed_name: "111"} = first, files} = RoomFiles.read(files, path)
-    assert Enum.map(Room.players(first), & &1.name) == ["Alice-HK"]
-    # Not read again while the file is the same: what is kept of it answers
-    kept = Map.new(files, fn {path, {stamp, room}} -> {path, {stamp, %{room | seed_name: "kept"}}} end)
-    assert {%Room{seed_name: "kept"}, ^kept} = RoomFiles.read(kept, path)
+    files = RoomFiles.refresh(RoomFiles.new())
+    assert %Room{seed_name: "111"} = RoomFiles.room(files, "calm-otter")
+    assert RoomFiles.room(files, "odd-otter") == nil
+    # The same hash: what is known stays, not read
+    {hash, room} = files["calm-otter"]
+    known = %{files | "calm-otter" => {hash, %{room | seed_name: "kept"}}}
+    assert RoomFiles.refresh(known) == known
 
-    # A new seed (its size differs, so even within the same file time)
-    write(path, "22222")
-    assert {%Room{seed_name: "22222"}, files} = RoomFiles.read(files, path)
-
-    File.rm!(path)
-    assert RoomFiles.read(files, path) == {nil, %{}}
+    :ok = keep("calm-otter", "222")
+    files = RoomFiles.refresh(known)
+    assert %Room{seed_name: "222"} = RoomFiles.room(files, "calm-otter")
+    assert SessionFiles.delete("calm-otter")
+    assert files |> RoomFiles.refresh() |> RoomFiles.room("calm-otter") == nil
   end
 end

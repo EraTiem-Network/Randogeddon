@@ -44,7 +44,7 @@ defmodule Randogeddon.Tracker.Web.ConnectionRoutes do
   end
 
   defp answer(:connection, conn, site, live) do
-    slots = Connections.of(site.live_sessions, site.config, live, LoginGuards.actor(conn))
+    slots = Connections.of(site.live_sessions, live, LoginGuards.actor(conn))
     Answers.json(conn, connection(Config.address_of(site.config, live.id), slots))
   end
 

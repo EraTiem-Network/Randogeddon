@@ -21,6 +21,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
   alias Randogeddon.Tracker.Sessions.LiveSession
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Sessions.LiveViews
+  alias Randogeddon.Tracker.State.Room
   alias Randogeddon.Tracker.Test.StandInMultiServer
   alias Randogeddon.Tracker.Web.Streams
 
@@ -52,8 +53,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
   describe "against a gateway" do
     setup %{tmp_dir: root} do
       data = Path.join(root, "data")
-      File.mkdir_p!(Path.join([data, "sessions", "brave-otter"]))
-      File.write!(Path.join([data, "sessions", "brave-otter", "room.json"]), @room)
       server = start_supervised!({StandInMultiServer, test: self(), connected: &connected_frame/1})
       port = StandInMultiServer.port(server)
 
@@ -70,7 +69,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
         config: config,
         game_server: gateway(port),
         stores: stores(),
-        tracker_options: [second_ms: 20, timeout: 5_000],
+        tracker_options: [second_ms: 20, timeout: 5_000, room: fn -> Room.parse(JSON.decode!(@room)) end],
         refresh_ms: 0,
         logic_ms: 0,
         pack_ms: 0,

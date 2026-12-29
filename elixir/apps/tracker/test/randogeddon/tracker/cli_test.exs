@@ -185,14 +185,12 @@ defmodule Randogeddon.Tracker.CliTest do
       assert out == "Session     Seed                    Finished\ncalm-otter  4711                    no\n"
 
       assert {1, "", "No seed for calm-otter yet" <> _rest} = cli(["slots", "calm-otter"], s.config)
-      folder = Path.join([s.tmp_dir, "sessions", "calm-otter"])
-      :ok = File.mkdir_p(folder)
 
       room =
         ~s({"seed_name":"4711","slots":[{"slot":1,"name":"Bob-HK","game":"Hollow Knight","type":1},) <>
           ~s({"slot":2,"name":"Ada-SM64","game":"Super Mario 64","type":1}]})
 
-      :ok = File.write(Path.join(folder, "room.json"), room)
+      :ok = TestDatabase.keep_room("calm-otter", room)
       assert {0, out, ""} = cli(["slots", "--json", "calm-otter"], s.config)
       passwords = SlotPasswords.passwords("4711")
       assert Enum.sort(Map.keys(passwords)) == ["Ada-SM64", "Bob-HK"]

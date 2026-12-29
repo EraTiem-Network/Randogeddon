@@ -8,8 +8,10 @@ defmodule Randogeddon.Tracker.Web.ConnectionRoutesTest do
   import Plug.Conn, only: [get_resp_header: 2]
   import Randogeddon.Tracker.Test.EndpointHarness, only: [json: 1, request: 3, told: 1]
 
+  alias Randogeddon.Core.Stores.SessionFiles
   alias Randogeddon.Core.Stores.SessionSetup
   alias Randogeddon.Core.Stores.SlotPasswords
+  alias Randogeddon.Core.TestDatabase
   alias Randogeddon.Core.TunnelKeys
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.State.Model.NetworkItem
@@ -54,10 +56,8 @@ defmodule Randogeddon.Tracker.Web.ConnectionRoutesTest do
     slots = [{1, "Piet-HK", "Hollow Knight"}, {2, "Couch", "Celeste"}, {3, "Locks", "World Locks"}]
     slots = slots ++ [{4, "Dig", "Minecraft Dig"}]
     listed = for {slot, name, game} <- slots, do: %{"slot" => slot, "name" => name, "game" => game, "type" => 1}
-    File.write!(room_json(s), JSON.encode!(%{"seed_name" => s.seed, "slots" => listed}))
+    TestDatabase.keep_room(s.id, JSON.encode!(%{"seed_name" => s.seed, "slots" => listed}))
   end
-
-  defp room_json(s), do: LiveSessions.room_json(s.config, s.id)
 
   # The key to Couch is found
   defp unlock(s) do
@@ -143,7 +143,7 @@ defmodule Randogeddon.Tracker.Web.ConnectionRoutesTest do
   end
 
   test "no slots until the tracker knows the seed", s do
-    :ok = File.rm!(room_json(s))
+    assert SessionFiles.delete(s.id)
     assert json(connection(s, :piet)) == %{"server" => "ws://localhost:38281/#{s.id}", "slots" => []}
   end
 
