@@ -221,6 +221,9 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
     - 0.26.29, the Session-Management panel with its actions, the cheats, a new session, is done (DONE.md)
     - 0.26.30, the maps, the item grid and the Blocked check with its picture, the web app without `shared-js`, is done
       (DONE.md); only the tests that compare with it take it until the clean-up
+  - [ ] **The tracker's stop takes about 11 s** with live sessions (found while measuring 0.26.31, 2026-12-29), 0.8 s
+    without: the time the pages are away at a switch on live. Find what it waits for
+
 ## Phase 27: What Phase 24 Left (planned)
 
 *The user, 2026-12-15: the open points of Phase 25 moved here, unchanged ("Let's move all points for 25 open to

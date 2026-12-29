@@ -4550,3 +4550,10 @@ The user, 2026-12-29: "start 0.26.31", the clean-up at the end of Phase 26.
 - [x] Gradle's step was 61 of the 128 seconds in which 0.26.30's tracker image was built for its check (with a filled
   cache); the images are as large as before (321, 803 and 671 MB)
 - [ ] About 1,200 comments still name the Kotlin source a part was rewritten from (DEVELOPMENT.md says how to find it)
+
+### The clean-up's rest (2026-12-29, no version)
+The user, 2026-12-29: "clean-up the folder here", "run a new measurements test", "also you can move /discord in /.docs".
+- [x] The Discord changelogs are in `.docs/discord/`; the scripts and documents say so
+- [x] 0.26.31 measured against 0.26.1, the last version all in Kotlin (`MEASUREMENTS.md`): the build a third
+  shorter, the page 59 % smaller, the tracker takes more memory, the gateway less
+- [x] Gradle's leftover build output deleted from the project folder

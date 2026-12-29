@@ -1,10 +1,47 @@
 # Measurements
 
 `scripts/measure.sh` measures a local stack in WSL (`./scripts/demo.sh` running, both demo sessions playing). The
-numbers below are the latest (0.18.4, 2026-11-18, 32 threads); Phase 18's steps, what they changed and its code audit
-are in Git's history (`.docs/MEASUREMENTS.md` before Phase 22) and the CHANGELOG.
+latest numbers are 0.26.31's, just below; what follows them is history. Phase 18's steps, what they changed and its
+code audit are in Git's history (`.docs/MEASUREMENTS.md` before Phase 22) and the CHANGELOG.
 
-## Build
+## Phase 26, before and after: Kotlin (0.26.1) and Elixir with TypeScript (0.26.31)
+
+The user, 2026-12-29: "run a new measurements test". 0.26.1, the last version all in Kotlin, was measured on
+2026-12-19, 0.26.31 on 2026-12-29, on the same computer in WSL (32 threads), 60 s after the demo's start, with 20
+viewers for 60 s. Each was measured twice; two numbers are the two runs'.
+
+| What | Kotlin (0.26.1) | Elixir (0.26.31) |
+|---|---|---|
+| the three images built from nothing | 563 s | 361 s, 364 s |
+| tracker / gateway / minecraft image | 327 / 781 / 639 MB | 307 / 766 / 639 MB |
+| the page's files: plain / gzip / Brotli | 1,522 / 413 / 323 KB | 527 / 170 / 146 KB |
+| first screen: dashboard drawn, median | 575 ms | 220 ms, 207 ms |
+| tracker, idle: memory | 131 MiB, 151 MiB | 271 MiB, 270 MiB |
+| tracker, 20 viewers: memory (most) | 152 MiB | 305 MiB, 307 MiB |
+| tracker, idle: CPU (one sample) | 0.8 % | 2.3 %, 7.5 % |
+| tracker, 20 viewers: CPU (most) | 3.5 % | 9.5 %, 16.3 % |
+| gateway, idle: memory | 834 MiB, 843 MiB | 653 MiB, 635 MiB |
+| gateway, 20 viewers: CPU (most) | 0.9 % | 2.9 %, 3.7 % |
+| `GET /api/me`, median | 2.5 ms | 1.9 ms, 2.1 ms |
+| `GET /api/admin/sessions`, median | 4.8 ms | 4.1 ms, 4.5 ms |
+| a session's state (54-56 KB), median | 1.7 ms, 1.9 ms | 1.9 ms, 1.9 ms |
+| a stream to its first event | 3.3-3.7 ms | 2.2-2.8 ms |
+
+Builds of 0.26.31 after a change, all three images with their checks and tests: the tracker's code 122 s, the gateway's
+121 s, the web app's 35 s, nothing changed 9 s.
+
+- Better: the build (a third shorter), the page (59 % less to load), the first screen, the gateway's memory. As good:
+  the images, the API. Worse: the tracker's memory (about 120-140 MiB more, most of it Erlang's own) and its CPU, which
+  stays small on 32 threads. Together the tracker and the gateway take about 70 MiB less.
+- The first screens aren't quite alike: the shared session had 55 KB of state then, 11 and 31 KB now. A state's size is
+  mostly its newest events (up to 200), so it depends on how far a demo's session is.
+- 0.26.31's builds ran in a BuildKit builder of their own (`docker buildx create`), since `measure.sh --build` clears
+  every project's cache; that builder also loads the base images and hands each image over to Docker, which is what the
+  9 s without a change are.
+- Restarting the tracker with both sessions and their players running took 12-13 s, of which its start to the first
+  answer is 0.8 s; without sessions it stops in 0.8 s. Not looked into yet (TODO.md).
+
+## Build (0.18.4)
 
 | What | Time |
 |---|---|
@@ -32,7 +69,7 @@ its time per page load).
 Browsers take Brotli over HTTPS. The fonts loaded only when chosen. The first screen (headless Chromium, local, until
 the session's state showed): 1.2–1.7 s, mostly the wasm compiling; on a real connection the 3.4 MB decided it.
 
-## Images
+## Images (0.18.4)
 
 | Image | Size | Inside |
 |---|---|---|
@@ -41,7 +78,7 @@ the session's state showed): 1.2–1.7 s, mostly the wasm compiling; on a real c
 
 The `minecraft` image (0.21.6) isn't measured yet: Java 17, Forge and the mod.
 
-## Containers and the API
+## Containers and the API (0.18.4)
 
 | Container | Idle (2 sessions playing) | With 60 viewers (15 logged in, 45 by share link) |
 |---|---|---|
