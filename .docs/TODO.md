@@ -14,12 +14,6 @@ decisions that are not made yet.
     - Passwords typed into game clients: only printable ASCII without spaces, quotes or backslashes (some games have
       no copy and paste, and config files must not break).
 
-## Phase 26: Rewrite the Server (finishing)
-
-The server is in Elixir, the web app's shared code in TypeScript, Kotlin is gone (0.26.31).
-
-- [ ] Merge Phase 26 into `main`, on the owner's word
-
 ## Phase 27: What Phase 24 Left (planned)
 
 ### Operation and releases

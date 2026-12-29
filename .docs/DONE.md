@@ -345,10 +345,10 @@ Known limits:
 - **0.25.10** The new app at `/`; `/next` leads there
 - **0.25.11** The new session's ID field on a phone
 
-## Phase 26: Rewrite the Server (in progress)
+## Phase 26: Rewrite the Server (done)
 
 *Tracker and gateway in Elixir instead of Kotlin, for shorter builds and fewer resources. Python stays only for
-Archipelago's own processes and scripts. The remaining steps are in [TODO.md](TODO.md).*
+Archipelago's own processes and scripts.*
 
 - **0.26.1** The old web app `webApp/` deleted
 
