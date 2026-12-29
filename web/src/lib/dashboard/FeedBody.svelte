@@ -3,7 +3,7 @@
   filtered there as a whole), new ones on top as they come; in a list at most 520 px high below the rest ([position]
   `BELOW`), 640 px elsewhere, or filling its place ([fillHeight]: beside the players, the pinned feed's window). A
   line's game icon where the game has one (the frame's GameIcons), its room kept on every line once any slot's game has
-  one, so the lines start alike.
+  one, so the lines start alike. A date between two events of different days.
 -->
 <script lang="ts">
   import { gameIcons } from '#lib/app/gameicons.svelte.ts';
@@ -13,7 +13,7 @@
   import TextField from '#lib/ui/TextField.svelte';
   import WindowedColumn from '#lib/ui/WindowedColumn.svelte';
   import { WindowedRows } from '#lib/ui/windowed.svelte.ts';
-  import { followLive } from './live.svelte.ts';
+  import { dayAbove, followLive } from './live.svelte.ts';
   import FeedRow from './FeedRow.svelte';
   import type { SessionSource } from './source.ts';
 
@@ -94,8 +94,8 @@
       {#snippet empty()}
         <p class="nothing">{all ? f.nothingYet : f.nothingFound}</p>
       {/snippet}
-      {#snippet row(event)}
-        <FeedRow {event} icon={iconOf(event)} {iconRoom} />
+      {#snippet row(event, index)}
+        <FeedRow {event} icon={iconOf(event)} {iconRoom} day={dayAbove(rows, event, index)} />
       {/snippet}
     </WindowedColumn>
   </div>

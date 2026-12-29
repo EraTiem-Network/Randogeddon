@@ -30,6 +30,12 @@ test('shows the session: the top card, the tiles, the connection, the players, t
   for (const name of ['Alice', 'Bob', 'Testplayer']) await expect(page.getByTestId(`person-${name}`)).toBeVisible();
   await expect(page.getByTestId('hints')).toContainText('Crystal Heart');
   await expect(page.getByTestId('feed')).toContainText('Mothwing Cloak');
+  // The date above the newest one (not today's) and where another day begins
+  await expect(page.getByTestId('feed-day')).toHaveText(['Mon, 15 Dec 2025', 'Sun, 14 Dec 2025']);
+  // Offline: the last check and connection of the slot, the player's last connection
+  await expect(page.getByTestId('world-3')).toContainText(/last check \d+d ago · last online \d+d ago/);
+  await expect(page.getByTestId('person-Bob').getByTestId('last-online')).toHaveText(/^last online \d+d ago$/);
+  await expect(page.getByTestId('person-Alice').getByTestId('last-online')).toHaveCount(0);
   expect(unexpected(errors)).toEqual([]);
 });
 

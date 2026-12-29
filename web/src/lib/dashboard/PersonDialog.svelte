@@ -27,7 +27,7 @@
   import Fact from './Fact.svelte';
   import FeedRow from './FeedRow.svelte';
   import ItemText from './ItemText.svelte';
-  import { followLive } from './live.svelte.ts';
+  import { dayAbove, followLive } from './live.svelte.ts';
   import PillView from './PillView.svelte';
   import Pills from './Pills.svelte';
   import PlayerDetail from './PlayerDetail.svelte';
@@ -190,7 +190,9 @@
             <DialogSection title={dialogs.recentActivity} />
             <WindowedColumn rows={activity} label={dialogs.recentActivity}>
               {#snippet empty()}<p class="note">{dialogs.nothingYet}</p>{/snippet}
-              {#snippet row(event)}<FeedRow {event} />{/snippet}
+              {#snippet row(event, index)}
+                <FeedRow {event} day={dayAbove(activity, event, index)} />
+              {/snippet}
             </WindowedColumn>
           {/snippet}
         </TwoColumns>

@@ -95,9 +95,12 @@ export const englishDashboard = {
         return 'complete';
     }
   },
-  /** Beside a slot's state: how long ago its last check was. */
   lastCheck(ago: string): string {
     return `last check ${ago}`;
+  },
+  /** When its (or a person's) last game client left. */
+  lastOnline(ago: string): string {
+    return `last online ${ago}`;
   },
   slot(name: string): string {
     return `Slot: ${name}`;
@@ -359,6 +362,9 @@ export const germanDashboard: DashboardTexts = {
   },
   lastCheck(ago: string): string {
     return `letzter Check ${ago}`;
+  },
+  lastOnline(ago: string): string {
+    return `zuletzt online ${ago}`;
   },
   slot(name: string): string {
     return `Slot: ${name}`;
