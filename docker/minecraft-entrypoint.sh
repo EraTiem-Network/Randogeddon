@@ -1,5 +1,5 @@
 #!/bin/sh
-# The minecraft service's start (kotlin.Dockerfile, target minecraft; kept beside the gateway's start, whose pattern it
+# The minecraft service's start (Dockerfile, target minecraft; kept beside the gateway's start, whose pattern it
 # follows). docker-compose.yml starts it as root holding only CAP_SETUID, CAP_SETGID and CAP_KILL, with
 # no-new-privileges. It becomes randogeddon (uid 1000, the data folder's owner) at once, keeping those three as ambient
 # capabilities: minecraft_host.py starts each server's Java through java-as-server, which drops to the servers' own

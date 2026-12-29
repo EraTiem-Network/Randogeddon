@@ -1,5 +1,5 @@
 #!/bin/sh
-# The gateway's start in its image (kotlin.Dockerfile, target gateway): the Elixir gateway's release (/app/gateway,
+# The gateway's start in its image (Dockerfile, target gateway): the Elixir gateway's release (/app/gateway,
 # since 0.26.11), under tini (process 1, the image's ENTRYPOINT). docker-compose.yml starts it as root holding only
 # CAP_SETUID, CAP_SETGID and CAP_KILL, with no-new-privileges. It becomes the gateway's own user (randogeddon, in
 # Archipelago's group too) at once and keeps just those three, as ambient capabilities: the gateway starts each of

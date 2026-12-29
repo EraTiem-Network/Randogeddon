@@ -6,108 +6,13 @@
 #                    checking the slot passwords (the Elixir gateway, elixir/apps/gateway); also generates seeds
 #   target minecraft the hosted Minecraft servers of Minecraft Dig slots (Java 17, Forge with the mod, minecraft_host.py);
 #                    nothing of Archipelago
-# Gradle runs in one stage: the Kotlin modules' tests and shared's JavaScript library for the web app's tests (no native
-# executable since 0.26.25). Randogeddon Bridge (bridge/, Go)
-# is built in its own stage for every system the dashboard offers it for; the tracker serves the builds. The web app
-# is built with Node in a stage of its own; its tests compare it with shared's JavaScript library (shared-js), which
-# the Gradle stage makes.
-#
-# Gradle takes its libraries from the Maven mirror in RANDOGEDDON_MAVEN if there is one (else Maven Central, the Gradle
-# plugin portal and Google); its login comes from your Gradle init script as a BuildKit secret (see docker-compose.yml),
-# only mounted while Gradle runs and never in an image layer.
+# Randogeddon Bridge (bridge/, Go) is built in its own stage for every system the dashboard offers it for; the tracker
+# serves the builds. The web app is built with Node in a stage of its own.
 #
 # Every image from outside (the `syntax` line above too) is taken by a moving tag alone, without a digest (the user's
 # rule for base images, 2026-12-20; all of them since 0.26.13): a build takes what the tag points at then. A tag keeps
-# a version only where the build needs that line: GraalVM 25 (the Kotlin toolchain's JDK, jvmToolchain(25)), Python
-# 3.12 (Archipelago's), eclipse-temurin 17 (Forge's) and PostgreSQL 18 (the database's files).
-
-FROM ghcr.io/graalvm/native-image-community:25 AS build
-# Node.js, which the Kotlin/JS build downloads for its tests and its tooling, needs libatomic; gradlew needs xargs
-# (findutils); the npm lock's check needs diff (diffutils)
-RUN microdnf install -y libatomic findutils diffutils && microdnf clean all
-WORKDIR /src
-ENV GRADLE_USER_HOME=/gradle-home
-COPY gradlew settings.gradle.kts build.gradle.kts gradle.properties ./
-# gradle/ holds the wrapper (with the distribution's checksum) and verification-metadata.xml, which Gradle checks
-# every download against
-COPY gradle gradle
-# The npm locks: kotlin-npm-tooling/<hash>/yarn.lock is the lock of the Kotlin plugin's npm tooling (webpack, karma,
-# mocha and their tools, which it installs for the JavaScript builds and tests; <hash> names the tooling of one Kotlin
-# version); yarn.lock is the project's own for JavaScript (no npm dependencies of its own)
-COPY kotlin-js-store kotlin-js-store
-COPY shared shared
-# shared's JavaScript library: what the web app's own TypeScript is compared with (the node stage below)
-COPY shared-js shared-js
-# shared-js's tests check the web app's e2e fixtures (the share link's made-up server) against the model
-COPY web/e2e/fixtures web/e2e/fixtures
-COPY database database
-COPY server server
-COPY gateway gateway
-# :shared's tests check the Kotlin models against the samples the Elixir gateway is tested with too
-COPY contract contract
-# :shared's tests check the fingerprint the web app shows against it
-COPY bridge/signing-key.pub bridge/signing-key.pub
-# :server's tests hold the Elixir tracker's looks for the bridge (GET /bridge/info) to shared's palettes and fonts
-COPY elixir/apps/tracker/priv/bridge-looks.json elixir/apps/tracker/priv/bridge-looks.json
-ARG RANDOGEDDON_MAVEN=
-ARG RANDOGEDDON_MAVEN_NAME=
-# Gradle's home is a cache mount kept between builds. GRADLE_CACHE_ID gives a build a cache of its own (for a release:
-# one no other build has written to); GRADLE_NO_BUILD_CACHE (any value) takes no task's result from the build cache,
-# so what is taken is made from this build's sources. The defaults: the one shared cache, with the build cache.
-# GRADLE_VERIFICATION=sha256 writes gradle/verification-metadata.xml anew from what this build downloads (the target
-# verification-metadata hands it out); empty: every download is checked against the committed file.
-ARG GRADLE_CACHE_ID=/gradle-home
-ARG GRADLE_NO_BUILD_CACHE=
-ARG GRADLE_VERIFICATION=
-# Mounted with a .kts name: Gradle picks the script language from the file extension. --build-cache: the tasks' results
-# are kept in the cache mount (Gradle's home), so a change to one app doesn't compile and test the other again (the build directories start empty in every image build). What Gradle would apply from its home by itself
-# (init scripts, gradle.properties) is removed first: nothing an earlier build left in the cache runs in this one.
-# The unit tests of every module (the integration tests need Docker: not here), shared's on the JVM and as the
-# JavaScript library the web app's tests take (:shared-js:assembleWeb: shared-js/build/web, for the node stage).
-# The Kotlin tracker (:server) and the Kotlin gateway (:gateway) are only tested here: the images run the Elixir ones
-# (the releases stage), so no native executable is built any more; their source stays until the Elixir tracker has run
-# on live.
-# The npm tooling's locks: the plugin installs its tooling in <user home>/.kotlin/kotlin-npm-tooling/yarn/<hash>/ and,
-# when a yarn.lock is there already, installs from it and leaves it as it is. This stage runs as root (no USER), and
-# nothing moves .kotlin (no kotlin.user.home), so that is /root/.kotlin, which is no cache mount: each build starts
-# without it, and each committed lock is put in its place (over an older one, should there be one). Afterwards the
-# build fails if the plugin used a tooling no lock is committed for (a Kotlin update) or changed a lock. And
-# kotlin-js-store/ must come out as it went in: a lock the plugin would change or add there (the project's own, once
-# it has npm dependencies) fails the build instead of being taken silently.
-RUN --mount=type=secret,id=gradle_init,required=true,target=/run/secrets/init.gradle.kts \
-    --mount=type=cache,id=${GRADLE_CACHE_ID},target=/gradle-home \
-    rm -rf /gradle-home/init.d /gradle-home/init.gradle /gradle-home/init.gradle.kts /gradle-home/gradle.properties \
- && cp -a kotlin-js-store /tmp/kotlin-js-store \
- && tooling=/root/.kotlin/kotlin-npm-tooling/yarn \
- && for locked in kotlin-js-store/kotlin-npm-tooling/*/; do \
-      [ -f "${locked}yarn.lock" ] || continue; \
-      mkdir -p "$tooling/$(basename "$locked")" && cp "${locked}yarn.lock" "$tooling/$(basename "$locked")/yarn.lock" || exit 1; \
-    done \
- && RANDOGEDDON_MAVEN="$RANDOGEDDON_MAVEN" RANDOGEDDON_MAVEN_NAME="$RANDOGEDDON_MAVEN_NAME" ./gradlew --no-daemon \
-      --${GRADLE_NO_BUILD_CACHE:+no-}build-cache --console=plain --init-script /run/secrets/init.gradle.kts \
-      ${GRADLE_VERIFICATION:+--write-verification-metadata "$GRADLE_VERIFICATION"} \
-      :shared:jvmTest :shared:jsTest :shared-js:jvmTest :shared-js:jsTest :database:test :server:test :gateway:test \
-      :shared-js:assembleWeb \
- && for used in "$tooling"/*/; do \
-      [ -d "$used" ] || continue; \
-      hash="$(basename "$used")"; \
-      if [ ! -f "kotlin-js-store/kotlin-npm-tooling/$hash/yarn.lock" ]; then \
-        echo "The Kotlin plugin's npm tooling is a new one ($hash; a Kotlin update): no lock is committed for it. Take" \
-             "its yarn.lock (<user home>/.kotlin/kotlin-npm-tooling/yarn/$hash/yarn.lock after a local build) into" \
-             "kotlin-js-store/kotlin-npm-tooling/$hash/, review it and commit it (see .docs/DEVELOPMENT.md)" >&2; \
-        exit 1; \
-      fi; \
-      cmp "kotlin-js-store/kotlin-npm-tooling/$hash/yarn.lock" "$used/yarn.lock" \
-        || { echo "The Kotlin plugin changed the npm tooling's lock $hash instead of installing from it" >&2; exit 1; }; \
-    done \
- && { diff -r /tmp/kotlin-js-store kotlin-js-store \
-      || { echo "The build changed kotlin-js-store/ (see above): a new or changed lock of the project's own, to commit" \
-                "after a review (see .docs/DEVELOPMENT.md)" >&2; exit 1; }; }
-
-# gradle/verification-metadata.xml as the build stage wrote it with GRADLE_VERIFICATION=sha256 (only built on purpose:
-# docker buildx build --target verification-metadata --output type=local,dest=gradle ...)
-FROM scratch AS verification-metadata
-COPY --from=build /src/gradle/verification-metadata.xml /
+# a version only where the build needs that line: Python 3.12 (Archipelago's), eclipse-temurin 17
+# (Forge's) and PostgreSQL 18 (the database's files).
 
 # Randogeddon Bridge: tested, then built for Windows, Linux and macOS (plain Go, no CGO, so every target builds here);
 # Windows without a console window. BRIDGE_VERSION is the project's version (deploy.sh passes it); it is in each
@@ -153,26 +58,24 @@ RUN --mount=type=secret,id=bridge_signing_key,required=false \
     else echo "No bridge_signing_key: the builds' checksums aren't signed"; fi
 
 # The web app (web/: SvelteKit, TypeScript), served at /: its packages exactly as web/package-lock.json has
-# them (npm ci; no package's install script runs), with Kotlin's library from the build stage where its package.json
-# expects it (file:../shared-js/build/web/lib): only its tests take it, to compare the app's own with. Then its checks
-# (svelte-check), its unit tests (Vitest) and its build
+# them (npm ci; no package's install script runs). Then its checks (svelte-check), its unit tests (Vitest) and its build
 # (static files in web/build), which must have the page, the service worker and the manifest at its root: an installed
-# app (the old one's too) finds them there. Its browser tests (Playwright) need the running stack: not here. Node is
-# the current LTS line.
+# app finds them there. Its browser tests (Playwright) run on their own, not here. Node is the current LTS line.
 FROM node:lts-slim AS node
 ENV CI=true \
     NPM_CONFIG_UPDATE_NOTIFIER=false \
     NPM_CONFIG_FUND=false \
     NPM_CONFIG_AUDIT=false
 WORKDIR /src/web
-COPY --from=build /src/shared-js/build/web /src/shared-js/build/web
 COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 COPY web/ ./
-# The version the app names, and the bridge's looks, which its tests hold to its themes
+# The version the app names; the bridge's looks, which its tests hold to its themes; the samples of what the server
+# sends, which they hold the browser tests' made-up server to
 COPY elixir/VERSION /src/elixir/VERSION
 COPY elixir/apps/tracker/priv/bridge-looks.json /src/elixir/apps/tracker/priv/bridge-looks.json
 COPY bridge/signing-key.pub /src/bridge/signing-key.pub
+COPY contract/ /src/contract/
 RUN npm run check && npm test && npm run build \
  && test -f build/index.html && test -f build/sw.js && test -f build/manifest.webmanifest
 
@@ -272,14 +175,13 @@ RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
 # The Elixir server's checks (elixir/: the gateway rewritten in Elixir, Phase 26, in its image since 0.26.11): only the
 # dependencies mix.lock pins (Hex checks each against its checksum there), compiled with warnings as errors, the
 # format, Credo, Dialyzer and the tests; those against PostgreSQL are left out (they need one: .docs/DEVELOPMENT.md).
-# They read the contract samples (contract/) and the migrations' list. The gateway's image isn't built unless they pass.
+# They read the contract samples (contract/). The gateway's image isn't built unless they pass.
 # The PLTs (Dialyzer's analysis of OTP, Elixir and the dependencies, minutes to make) are kept in a build cache
 # elixir:slim (Docker's own image): the newest Elixir on the newest OTP, by its moving tag alone, without a digest
 # (the user's rule for base images, 2026-12-20)
 FROM elixir:slim AS elixir-tests
 ENV MIX_ENV=test LANG=C.UTF-8
 WORKDIR /build
-COPY database/src/main/resources/db/migration/ database/src/main/resources/db/migration/
 COPY contract/ contract/
 COPY elixir/ elixir/
 # The zygote (the game servers' and the logic's), which the tests of Randogeddon.Gateway.Zygote and .Logic run with
@@ -367,12 +269,12 @@ HEALTHCHECK --interval=30s --timeout=5s --start-period=10s \
 CMD ["randogeddon"]
 
 # PopTracker (https://github.com/black-sliver/PopTracker, GPL-3.0-only), pinned: its Linux release for the packs' own
-# logic (gateway/.../PopTrackers.kt) and its full source beside it, which the GPL asks to be offered with the program
+# logic (Randogeddon.Gateway.PopTrackers) and its full source beside it, which the GPL asks to be offered with the program
 # (/opt/poptracker/source/). Run as a program of its own, unchanged; nothing of it is linked to the gateway. It asks
 # the internet for its pack list and each pack's updates at every start (not to be turned off), and asks on its console
 # where it finds one, without end. Its own certificate bundle is removed, but that alone doesn't stop it: it then takes
 # the system's. Its environment does (SSL_CERT_FILE and SSL_CERT_DIR naming nothing, set where the gateway starts it:
-# Randogeddon.Gateway.PopTrackers, as startPopTracker in PopTrackers.kt did), so no list can be read. The release is
+# Randogeddon.Gateway.PopTrackers), so no list can be read. The release is
 # built on Ubuntu 22.04 (glibc 2.35), so Debian 13's glibc (2.41) runs it.
 FROM archipelago AS poptracker
 ADD --checksum=sha256:497c0e18211a5326f1dc82a1908865798e1271a6c0a654ba0337d1ddbf200954 \
@@ -482,7 +384,7 @@ RUN apt-get update \
 # UTF-8 (the Erlang runtime's file names and its console), as python's image sets it already
 COPY --from=releases /build/elixir/_build/prod/rel/gateway /app/gateway
 ENV LANG=C.UTF-8
-COPY --chmod=0755 gateway/docker-entrypoint.sh /app/
+COPY --chmod=0755 docker/gateway-entrypoint.sh /app/docker-entrypoint.sh
 # Game clients (the relay); the internal API (8001, the tracker's) is reached in the compose network only
 EXPOSE 38281
 # No HEALTHCHECK here: docker-compose.yml has one (a TCP connection to the relay's port); the internal API has no route
@@ -515,8 +417,8 @@ COPY archipelago/minecraft_host.py /app/
 # It must run on this image's Python, not only on a newer one
 RUN python3 -m py_compile /app/minecraft_host.py
 # Its start and the servers' Java (beside the gateway's start, whose pattern they follow)
-COPY --chmod=0755 gateway/minecraft-entrypoint.sh /app/minecraft-entrypoint.sh
-COPY --chmod=0755 gateway/java-as-server.sh /app/java-as-server
+COPY --chmod=0755 docker/minecraft-entrypoint.sh /app/minecraft-entrypoint.sh
+COPY --chmod=0755 docker/java-as-server.sh /app/java-as-server
 ENV JAVA=/app/java-as-server
 EXPOSE 8002
 # As root, which the script gives up at once (docker-compose.yml gives it no capability but those three)

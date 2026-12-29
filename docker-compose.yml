@@ -7,11 +7,10 @@
 # the gateway (admin panel). Both keep their data in PostgreSQL.
 name: randogeddon
 
-# Built from kotlin.Dockerfile: the Elixir server's releases (the tracker; the gateway with Archipelago)
+# Built from the Dockerfile: the Elixir server's releases (the tracker; the gateway with Archipelago)
 x-build: &build
   context: .
-  dockerfile: kotlin.Dockerfile
-  secrets: [gradle_init, bridge_signing_key]
+  secrets: [bridge_signing_key]
   # One plain linux/amd64 image: without these, BuildKit adds attestations and the image becomes an index (a registry
   # shows it as multi-arch, with an `unknown/unknown` entry)
   provenance: false
@@ -26,9 +25,6 @@ x-build: &build
     # The signing key's public half (deploy.sh sets it): the signing step's cache then goes by the key, so a build
     # without one is never taken for one with it
     BRIDGE_SIGNING_KEY_ID: ${BRIDGE_SIGNING_KEY_ID:-}
-    # A Maven mirror for the Gradle build (see settings.gradle.kts); empty: Maven Central, the plugin portal, Google
-    RANDOGEDDON_MAVEN: ${RANDOGEDDON_MAVEN:-}
-    RANDOGEDDON_MAVEN_NAME: ${RANDOGEDDON_MAVEN_NAME:-}
 
 # The programs' database logins: a role of its own each, never the database's superuser. database-roles makes both
 # before the tracker starts, the tracker gives the gateway's its rights. Each value is written once, here, and used by
@@ -208,7 +204,7 @@ services:
     # The hosted Minecraft servers of Minecraft Dig slots: an image of their own (Java 17, Forge with the mod,
     # minecraft_host.py), tagged like the tracker's; they run on the gateway's orders. Nothing of it is published: the
     # gateway passes the players' connections on to it. Named for what it is: Minecraft Dig's Forge server for one
-    # Minecraft version with the Archipelago mod (kotlin.Dockerfile's FORGE_VERSION, DIG_MOD); a new Minecraft version
+    # Minecraft version with the Archipelago mod (the Dockerfile's FORGE_VERSION, DIG_MOD); a new Minecraft version
     # is a new name (scripts/deploy.sh takes a version's name from this line)
     image: ${MINECRAFT_IMAGE:-randogeddon-minecraft-dig-1.19.4-archipelago}:${IMAGE_TAG:-latest}
     build:
@@ -404,10 +400,6 @@ configs:
       SELECT format('REVOKE TEMPORARY ON DATABASE %I FROM PUBLIC, %I, %I', current_database(), :'tracker', :'gateway') \gexec
 
 secrets:
-  # Gradle init script with the login for the Maven mirror (RANDOGEDDON_MAVEN); only read when the images are built.
-  # The file must exist: without a mirror, GRADLE_INIT_SCRIPT=/dev/null
-  gradle_init:
-    file: ${GRADLE_INIT_SCRIPT:-${HOME}/.gradle/init.gradle.kts}
   # The SSH key the bridge's checksums are signed with (scripts/deploy.sh names it); without one they aren't signed
   bridge_signing_key:
     file: ${BRIDGE_SIGNING_KEY:-/dev/null}
