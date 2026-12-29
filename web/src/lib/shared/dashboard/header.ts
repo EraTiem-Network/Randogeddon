@@ -100,8 +100,7 @@ export function finishBanner({ data }: Summary, t: Texts, now: number, admin: bo
   const f = t.finish;
   const { finishedAt, finishesAt, totals } = data;
   if (finishedAt !== null) {
-    // By the counts, not a percentage
-    const ended = totals.total > 0 && totals.checked >= totals.total;
+    const ended = totals.percent >= 100;
     const line = f.finishedAt(ended, t.date(finishedAt));
     return { finished: true, title: ended ? f.ended : f.paused, line, color: colour('ok'), endable: false };
   }

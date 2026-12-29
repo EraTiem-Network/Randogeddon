@@ -95,16 +95,6 @@ function connection({ start, end, implicit }: ConnectionData, world: string, t: 
   };
 }
 
-/** To a tenth, as the tracker gives it (halves to the even one); 100 only once every one is checked. */
-function percentOf(checked: number, total: number): number {
-  if (total <= 0) return 0;
-  if (checked >= total) return 100;
-  const tenths = (1000 * checked) / total;
-  const floor = Math.floor(tenths);
-  const even = tenths - floor === 0.5 ? floor + (floor % 2) : Math.round(tenths);
-  return Math.min(even / 10, 99.9);
-}
-
 /** A slot's panel's head and numbers. */
 export interface PlayerPanel {
   heading: string;
@@ -114,7 +104,7 @@ export interface PlayerPanel {
   facts: Fact[];
 }
 
-/** The panel of `detail`; `summary`: for what the detail doesn't say (finishable, point hints). */
+/** The panel of `detail`; `summary`: for what the detail doesn't say (its percentage, finishable, point hints). */
 export function playerPanel(
   { data }: PlayerDetail,
   summary: Summary | null | undefined,
@@ -135,7 +125,7 @@ export function playerPanel(
   ];
   if (hintPoints !== null && summary?.pointHints !== false) facts.push(fact(d.hintPoints, `${hintPoints}`));
   return {
-    heading: d.slotHeading(game, checked, total, t.decimal(percentOf(checked, total))),
+    heading: d.slotHeading(game, checked, total, world ? t.decimal(world.percent) : null),
     bars: bars(progress, t),
     pills: [...(finishable ? [finishable] : []), ...progressPills(progress, t, logicRunning)],
     facts,
