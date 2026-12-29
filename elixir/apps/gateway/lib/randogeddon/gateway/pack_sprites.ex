@@ -13,9 +13,9 @@ defmodule Randogeddon.Gateway.PackSprites do
 
   require Logger
 
+  alias Randogeddon.Core.ImageHeaders
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.ConnectionLimits
-  alias Randogeddon.Gateway.ImageHeaders
   alias Randogeddon.Gateway.LogSecrets
   alias Randogeddon.Gateway.PackItemsReader
   alias Randogeddon.Gateway.PackJson

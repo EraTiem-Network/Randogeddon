@@ -15,7 +15,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   crash report), `:versions` (a function listing the Archipelago releases, newest first), `:generator` (the
   `Randogeddon.Gateway.Generator`), `:seeds` (the `Randogeddon.Gateway.UploadedSeeds`), `:session_added` (a function
   told the ID of a session that got its seed: its game server is to wait for a start), `:apworlds` (the
-  `Randogeddon.Gateway.Apworlds`), `:game_icons` (the `Randogeddon.Gateway.GameIcons`), `:logic` (the
+  `Randogeddon.Gateway.Apworlds`), `:logic` (the
   `Randogeddon.Gateway.Logic`), `:remove_session` (a function given a session's ID and whether to purge it, which stops
   its game server and moves its files away, `true` where there was one; without it a deletion answers 404 after its
   logic and spoiler run are ended), `:poptracker_reports` (the options of
@@ -51,10 +51,6 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Core.Models.BlockedItemRequest
   alias Randogeddon.Core.Models.BlockedRequest
   alias Randogeddon.Core.Models.CommandRequest
-  alias Randogeddon.Core.Models.GameIconIndex
-  alias Randogeddon.Core.Models.GameIconRemoval
-  alias Randogeddon.Core.Models.GameIconResult
-  alias Randogeddon.Core.Models.GameIconUpload
   alias Randogeddon.Core.Models.GenerateRequest
   alias Randogeddon.Core.Models.GenerateResult
   alias Randogeddon.Core.Models.GenerationProgress
@@ -72,7 +68,6 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Gateway.Apworlds
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.ConnectionLimits
-  alias Randogeddon.Gateway.GameIcons
   alias Randogeddon.Gateway.GameServer
   alias Randogeddon.Gateway.Generator
   alias Randogeddon.Gateway.Logic
@@ -220,24 +215,6 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
-  # The games' icons: the list, an upload (new or replacing), a removal. The upload answers with the icons and why it
-  # wasn't taken, a removal with the icons
-  get "/internal/gameicons" do
-    icons(conn, GameIcons.list(option(conn, :game_icons)), &GameIconIndex.to_json/1)
-  end
-
-  post "/internal/gameicons" do
-    with {:ok, upload, conn} <- read_json(conn, &GameIconUpload.from_json/1) do
-      icons(conn, GameIcons.upload(option(conn, :game_icons), upload), &GameIconResult.to_json/1)
-    end
-  end
-
-  post "/internal/gameicons/remove" do
-    with {:ok, removal, conn} <- read_json(conn, &GameIconRemoval.from_json/1) do
-      icons(conn, GameIcons.remove(option(conn, :game_icons), removal), &GameIconIndex.to_json/1)
-    end
-  end
-
   # The questions to a session's logic. How many of each slot's locations it can check now (no content: it isn't
   # running)
   post "/internal/sessions/:id/logic/available" do
@@ -362,7 +339,7 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
-  # Stops its game server; its files go to data/old, or for good with ?purge=true. Its spoiler run and its logic end
+  # Stops its game server; its files go for good with ?purge=true, else to data/old. Its spoiler run and its logic end
   # first, its logic's log isn't handed to a new session of its ID
   delete "/internal/sessions/:id" do
     with {:ok, id} <- session_id(conn, id) do
@@ -478,8 +455,6 @@ defmodule Randogeddon.Gateway.InternalApi do
   match "/internal/apworlds", do: method_not_allowed(conn, "POST")
   match "/internal/apworlds/try", do: method_not_allowed(conn, "POST")
   match "/internal/apworlds/remove", do: method_not_allowed(conn, "POST")
-  match "/internal/gameicons", do: method_not_allowed(conn, "GET, POST")
-  match "/internal/gameicons/remove", do: method_not_allowed(conn, "POST")
   match "/internal/seeds", do: method_not_allowed(conn, "POST")
   match "/internal/seeds/:_token", do: method_not_allowed(conn, "DELETE")
   match "/internal/sessions/:_id/generate", do: method_not_allowed(conn, "POST, DELETE")
@@ -553,15 +528,6 @@ defmodule Randogeddon.Gateway.InternalApi do
   # An APWorld library's answer: a change refused is a 400 with the reason, for the admin panel
   defp library(conn, {:ok, value}, to_json), do: send_json(conn, 200, to_json.(value))
   defp library(conn, {:error, why}, _to_json), do: api_error(conn, 400, why)
-
-  # A game icons' answer: a change refused is a 400 with its reason, a failure (a folder that can't be read or
-  # written) a 500 with its cause, never a bare one
-  defp icons(conn, {:ok, value}, to_json), do: send_json(conn, 200, to_json.(value))
-  defp icons(conn, {:error, {:refused, why}}, _to_json), do: api_error(conn, 400, why)
-
-  defp icons(conn, {:error, {:failed, why}}, _to_json) do
-    api_error(conn, 500, "The gateway's game icons failed: #{why}")
-  end
 
   # A generation's answer: only an installed release (its name becomes a path), answered as the generation would; a
   # session with a seed or a generation already is a conflict

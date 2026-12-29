@@ -8,8 +8,8 @@ defmodule Randogeddon.Gateway.PackItemsReader do
   pack runs.
   """
 
+  alias Randogeddon.Core.ImageHeaders
   alias Randogeddon.Core.Models.PackItems
-  alias Randogeddon.Gateway.ImageHeaders
   alias Randogeddon.Gateway.PackItemsReader.Tree
   alias Randogeddon.Gateway.PackJson
   alias Randogeddon.Gateway.PackReader
@@ -78,7 +78,7 @@ defmodule Randogeddon.Gateway.PackItemsReader do
   the most item cells, on a tie the last), the items their cells name (and the base items of badged ones), what
   `@disabled` stands for (`settings.json`), and every image a cell may show (its item's, the overlays its mods name,
   and the image files the pack's Lua names) with the largest cell it is shown in. The images' own sizes come from
-  their headers (`Randogeddon.Gateway.ImageHeaders.info/1`).
+  their headers (`Randogeddon.Core.ImageHeaders.info/1`).
   """
   @spec read_items(PackReader.contents(), String.t()) :: read()
   def read_items(contents, variant) do

@@ -13,8 +13,8 @@ defmodule Randogeddon.Gateway.Running do
        background), then the zygotes (`Randogeddon.Gateway.Zygotes`: they import the worlds once, from there)
     4. the logic, the PopTrackers (their folders made anew), the sessions (`Randogeddon.Gateway.Sessions`), the open
        counts dropped, the ticks and sweeps (`Randogeddon.Gateway.Running.Ticker`)
-    5. Minecraft, the generator, the uploaded seeds, the tracker packs (prepared again), the game icons (prepared), the
-       connections' limits
+    5. Minecraft, the generator, the uploaded seeds, the tracker packs (prepared again), the connections'
+       limits
     6. every session's game server asleep, their `stop`s written; then the relay (`PORT`), the internal API
        (`INTERNAL_PORT`) and the PopTrackers' entry (127.0.0.1, only with PopTracker), the start logged
     7. `Randogeddon.Gateway.Running.Stopper`, the last: at a stop the first to end, while the rest still runs, the logic
@@ -36,7 +36,6 @@ defmodule Randogeddon.Gateway.Running do
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.Config
   alias Randogeddon.Gateway.ConnectionLimits
-  alias Randogeddon.Gateway.GameIcons
   alias Randogeddon.Gateway.GameServer
   alias Randogeddon.Gateway.Generator
   alias Randogeddon.Gateway.KeptRoom
@@ -74,7 +73,6 @@ defmodule Randogeddon.Gateway.Running do
   @generator Randogeddon.Gateway.Generator
   @seeds Randogeddon.Gateway.UploadedSeeds
   @tracker_packs Randogeddon.Gateway.TrackerPacks
-  @game_icons Randogeddon.Gateway.GameIcons
   @connections Randogeddon.Gateway.ConnectionLimits
   @counts Randogeddon.Gateway.Running.Counts
   @background Randogeddon.Gateway.Running.Background
@@ -415,7 +413,7 @@ defmodule Randogeddon.Gateway.Running do
     seed
   end
 
-  # 5: Minecraft, seeds, packs, icons, limits
+  # 5: Minecraft, seeds, packs, limits
   defp services(context) do
     game_server = context.config.game_server
 
@@ -455,8 +453,6 @@ defmodule Randogeddon.Gateway.Running do
       {Generator, generator},
       {UploadedSeeds, seeds},
       {TrackerPacks, tracker_packs(context)},
-      {GameIcons, dir: Path.join(game_server.data_dir, "gameicons"), name: @game_icons},
-      step(:game_icons, fn -> GameIcons.prepare(@game_icons) end),
       {ConnectionLimits, name: @connections}
     ]
   end
@@ -653,7 +649,6 @@ defmodule Randogeddon.Gateway.Running do
       seeds: @seeds,
       session_added: fn id -> session_added(id) end,
       apworlds: @apworlds,
-      game_icons: @game_icons,
       tracker_packs: @tracker_packs,
       logic: @logic,
       remove_session: fn id, purge -> Sessions.remove(@sessions, id, purge) end,

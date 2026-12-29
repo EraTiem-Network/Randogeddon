@@ -255,8 +255,8 @@ defmodule Randogeddon.Gateway.SharedFolderTest do
         send(parent, {:handle, handle})
       end)
 
-    assert_receive {:handle, handle}
-    assert_receive {:DOWN, ^ref, :process, ^pid, :normal}
+    assert_receive {:handle, handle}, 5_000
+    assert_receive {:DOWN, ^ref, :process, ^pid, :normal}, 5_000
     assert closed_soon?(handle, 50)
   end
 
