@@ -10,6 +10,11 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.4
+**Behind the scenes**
+- Your progress is now safer: the game saves live in the database as well, updated every few minutes while you play and whenever a game server goes to sleep. They are part of every backup.
+- If a save on the server goes missing, the session carries on from the stored one instead of starting from scratch. A damaged save never overwrites a good one.
+
 ## 0.27.3
 **Improved**
 - Reaching the goal now counts towards the progress: 100 % means every check and the goal, for a slot, a player and the whole session. If the last goal is still missing, it says so instead of showing 100 % too early.

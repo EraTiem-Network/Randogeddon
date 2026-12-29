@@ -7,6 +7,17 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.4: The Saves in the Database
+Schema 34. The gateway's first start takes the saves of `data/sessions/` over.
+
+Changed:
+- A session's save (`AP_<seed>.apsave`) is in the database too, so in every dump: kept every 5 minutes while its game
+  server runs, if it changed, and when it ends. A save that is cut off or damaged never replaces the one kept.
+- Before each start of a game server the newer save counts. The folder has none: the database's is written there, or the
+  game server doesn't start, as it would begin a new game. The folder's is the older one: it is set aside as
+  `<save>.older`.
+- Deleting a save in the folder therefore no longer starts a session over: it comes back.
+
 ### 0.27.3: A Session's Files in the Database
 Schema 33. The gateway's first start takes the files of `data/sessions/` over; the folders stay as working copies.
 

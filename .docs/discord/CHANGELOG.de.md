@@ -7,6 +7,11 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.4
+**Hinter den Kulissen**
+- Euer Spielstand ist jetzt besser geschützt: Er liegt zusätzlich in der Datenbank und wird dort alle paar Minuten aktualisiert, solange ihr spielt, und noch einmal, wenn sich der Spielserver schlafen legt. Damit steckt er auch in jeder Sicherung.
+- Fehlt auf dem Server einmal ein Spielstand, geht es mit dem gesicherten weiter, statt bei null anzufangen. Ein beschädigter Spielstand überschreibt nie einen guten.
+
 ## 0.27.3
 **Verbessert**
 - Auch das Ziel zählt jetzt zum Fortschritt: 100 % gibt es erst, wenn alle Checks erledigt sind und das Ziel erreicht ist. Das gilt für einzelne Slots, für Spieler und für die ganze Session.
