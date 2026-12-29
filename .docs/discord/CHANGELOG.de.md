@@ -7,6 +7,13 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.3
+**Verbessert**
+- Auch das Ziel zählt jetzt zum Fortschritt: 100 % gibt es erst, wenn alle Checks erledigt sind und das Ziel erreicht ist. Das gilt für einzelne Slots, für Spieler und für die ganze Session.
+
+**Hinter den Kulissen**
+- Seed, Spoiler-Log und YAMLs einer Session liegen jetzt in der Datenbank und sind damit in jeder Sicherung dabei. Geht auf dem Server eine dieser Dateien verloren oder kaputt, ist sie beim nächsten Start wieder da.
+
 ## 0.27.2
 **Neu**
 - Im Live-Feed steht jetzt das Datum, sobald ein neuer Tag beginnt. So seht ihr auf einen Blick, was heute kam und was schon gestern.

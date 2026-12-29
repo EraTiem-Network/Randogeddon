@@ -63,7 +63,7 @@ generated in the background, so the page can be closed; *Cancel* frees the ID ag
 - **Reopening:** within 14 days while a game server is free; not once it was completed (100 %).
 - **Finished sessions** keep their files and dashboard for 90 days (`SESSION_RETENTION_DAYS`, 0: for good), unless
   *Disable auto-deletion*.
-- **Deleting** a session deletes its files for good; with its auto-deletion disabled they stay in `data/old/`.
+- **Deleting** a session deletes its files for good; with its auto-deletion disabled they stay (`old/`).
   Accounts stay.
 - **Slots** (*Edit slot:*, Session-Managers and Administrators): players, *Open to all* and *Hosted* can change while it
   runs. When someone loses a slot, it gets a new password and its connections close; the same for slots that only a
@@ -195,7 +195,8 @@ connection*. A tracker that is a web page doesn't need it: give it the session's
 - **Overview:** tiles for finished, slots, unlocked, hints, items, links (deaths, traps), play time and session.
 - **Players:** a card per player with their slots: state, last check and connection, received, sent and available
   items, deaths, traps, checks and progression checks; sorted by name, progress or activity. *Complete*: the slot's
-  goal and every check. *Finishable* (a hollow flag): its goal is in reach with what it has now.
+  goal and every check, 100 %: the end counts as one more check in every percentage. *Finishable* (a
+  hollow flag): its goal is in reach with what it has now.
 - **Session switch:** in the top card, for whoever sees more than one session.
 - **Panels:** a player's, and a slot's with *Checks*, *Map*, *Transported items* and *Connections*.
 - **Live feed:** the last 500 events, with a date where another day begins; beside the players, below, or pinned as a

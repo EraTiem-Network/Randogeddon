@@ -28,16 +28,15 @@ decisions that are not made yet.
   from it, for the programs that need files (MultiServer, Generate.py, PopTracker). Outside stay the Minecraft worlds
   and the TOTP key, which must not lie beside what it encrypts. On live now: `data/` 606 MB (packs 450, 260 of it their
   zips and the rest unpacked from them; APWorlds 91; `old/` 49; sessions 16; icons 1), the database 38 MB
-    - [ ] Next (0.27.3): a session's files: its seed, spoiler log and YAMLs, `room.json` (the tracker reads it from
-      the database)
-    - [ ] The saves: into the database when a game server stops and every few minutes while it runs; the newer one wins
-      at a start
+    - [ ] Next (0.27.4): the saves, into the database when a game server stops and every few minutes while it runs;
+      the newer one wins at a start
     - [ ] `old/`: the 19 deleted sessions there were deleted before *keep* counted: ask before they go for good
-    - [ ] APWorlds and tracker packs, in parts of 1 MB; only what was uploaded, the unpacked images are made from it
+    - [ ] APWorlds and tracker packs, in parts of 1 MB as the sessions' files; only what was uploaded, the
+      unpacked images are made from it
     - [ ] `data/gameicons` on live can go once the panel there shows the icons from the database, and the tracker's
       take-over (`GameIcons.import_files/1`, the setting `game_icons_imported`) in a later version
     - [ ] The dumps: the large files in a dump of their own, made only when they changed, so the daily one stays small
-      (3 MB, 34 kept); a restore tried with both
+      (3 MB on live, 34 kept; with the sessions' files up to 16 MB more each); a restore tried with both
     - [ ] The tracker without `data/` and without its state volume (on live there is no key file in it, only an empty
       `sessions/` of before 0.19.10)
 - [ ] `osv-scanner.toml`: orjson's entries end on 2027-01-31, Pillow's on 2027-02-22, setuptools' on 2027-02-23. By
