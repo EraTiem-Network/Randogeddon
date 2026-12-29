@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Sessions.LiveRounds do
   @moduledoc """
-  The live sessions' background rounds (LiveSessions.kt's `askLogic`, `handOutKeys`, `askPackLogic`, `keep`,
-  `keepWhenDue`), each run by `Randogeddon.Tracker.Sessions.LiveSessions` in a process of its own, over every session
-  it knows; what goes wrong with one session is logged and the round goes on with the next.
+  The live sessions' background rounds, each run by `Randogeddon.Tracker.Sessions.LiveSessions` in a process of its own,
+  over every session it knows; what goes wrong with one session is logged and the round goes on with the next.
 
     * The logic (`logic_round/4`): each running session's logic is asked about the slots whose items or checks
       changed (every slot when another key was found), with the keys found, while it runs and the tracker is

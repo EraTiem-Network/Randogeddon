@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Accounts.TwoFactor do
   @moduledoc """
-  Two-factor login (TOTP; TwoFactor.kt's `TwoFactor`): set up with a QR code, confirmed with a first code (then it
-  counts, with 10 recovery codes), checked at every login after the password. Administrators can't turn it off without
-  single sign-on (with it, they log in through the provider and its own two-factor check); everyone else can, with a
-  code. The secrets are sealed with the context's `SecretBox`, the recovery codes kept as its keyed hash.
+  Two-factor login (TOTP): set up with a QR code, confirmed with a first code (then it counts, with 10 recovery codes),
+  checked at every login after the password. Administrators can't turn it off without single sign-on (with it, they log
+  in through the provider and its own two-factor check); everyone else can, with a code. The secrets are sealed with the
+  context's `SecretBox`, the recovery codes kept as its keyed hash.
   """
 
   require Logger

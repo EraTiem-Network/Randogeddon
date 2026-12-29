@@ -1,10 +1,10 @@
 <!--
-  The game's maps from its tracker pack in the map's frame, coloured as the view says (dashboard/PackMap.kt's
-  PackView): in the top strip the pack's maps to pick from where it has several (each with how many of its checks are
-  available now by the view's logic; chips, or a dropdown where they don't fit), the Follow toggle once the pack's
-  logic was seen, and the filter; the map's image with a square for each place; in the foot what the colours mean with
-  this map's counts; under it the line on the view, then the slot's checks on none of the maps. The first map shown is
-  fixed once; following the pack, a map it moves on to is shown; with auto-fit another map shown starts fitted.
+  The game's maps from its tracker pack in the map's frame, coloured as the view says: in the top strip the pack's maps
+  to pick from where it has several (each with how many of its checks are available now by the view's logic; chips, or a
+  dropdown where they don't fit), the Follow toggle once the pack's logic was seen, and the filter; the map's image with
+  a square for each place; in the foot what the colours mean with this map's counts; under it the line on the view, then
+  the slot's checks on none of the maps. The first map shown is fixed once; following the pack, a map it moves on to is
+  shown; with auto-fit another map shown starts fitted.
 -->
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';

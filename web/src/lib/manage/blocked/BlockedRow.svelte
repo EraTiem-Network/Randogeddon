@@ -1,7 +1,7 @@
 <!--
-  One line of the Blocked check's chain (manage/BlockedSection.kt's BlockedRow): indented by its depth, with a small
-  elbow on the levels below the check asked about, its parts wrapping where the line is too narrow. A slot is its
-  game's small icon (where it has one) and its name; "lies in" points on with a chevron turned to the right.
+  One line of the Blocked check's chain: indented by its depth, with a small elbow on the levels below the check asked
+  about, its parts wrapping where the line is too narrow. A slot is its game's small icon (where it has one) and its
+  name; "lies in" points on with a chevron turned to the right.
 -->
 <script lang="ts">
   import { gameIcons } from '#lib/app/gameicons.svelte.ts';

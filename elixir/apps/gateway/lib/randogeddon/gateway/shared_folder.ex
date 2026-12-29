@@ -1,19 +1,19 @@
 defmodule Randogeddon.Gateway.SharedFolder do
   @moduledoc """
   A folder Archipelago's user (`Randogeddon.Gateway.ProcessUser`) writes into too: a session's directory, a process's
-  temporary one (the Kotlin gateway's SharedFiles.kt, `SharedFolder` and `deleteTree`). That user runs third-party
-  APWorld code, which can put a symbolic link (or a FIFO, a directory) where the gateway expects its file, and swap it
-  between a look and a use; through a link the gateway, another user with other rights, would read what only it may
-  (its own environment in `/proc/self/environ`) into a file that user reads or hands out, or write and delete where only
-  the gateway may. So nothing here follows a link below the root: each folder is opened one name at a time, a file is
-  read only when it is a regular one, written only as a new one (`<name>.new`, `O_EXCL`) that is then renamed over the
-  old one at once, and a tree is deleted without entering a link (at most 64 levels deep).
+  temporary one. That user runs third-party APWorld code, which can put a symbolic link (or a FIFO, a directory) where
+  the gateway expects its file, and swap it between a look and a use; through a link the gateway, another user with
+  other rights, would read what only it may (its own environment in `/proc/self/environ`) into a file that user reads or
+  hands out, or write and delete where only the gateway may. So nothing here follows a link below the root: each folder
+  is opened one name at a time, a file is read only when it is a regular one, written only as a new one (`<name>.new`,
+  `O_EXCL`) that is then renamed over the old one at once, and a tree is deleted without entering a link (at most 64
+  levels deep).
 
   Erlang's file API can't do that (it opens by path, following links), so the system calls are made by a small C
   program, `c_src/shared_folder.c`, built into the app's `priv/` (the gateway's Mix compiler `compile.shared_folder`,
-  Linux only) and run as an Erlang Port, which this GenServer owns. The root of each call is trusted (as in Kotlin: a
-  folder that user can't replace) and is opened without following a link only at its last part; names below it are
-  relative, parts between `/` (empty parts are left out, as Kotlin does; `.` and `..` are refused: `:bad_name`).
+  Linux only) and run as an Erlang Port, which this GenServer owns. The root of each call is trusted (a folder that user
+  can't replace) and is opened without following a link only at its last part; names below it are relative, parts
+  between `/` (empty parts are left out; `.` and `..` are refused: `:bad_name`).
 
   The protocol (documented in full at the top of the C file): `{:packet, 4}` frames, one request and one answer each,
   in order. A request is an operation's byte and its fields, big-endian, texts as a 16-bit length and their bytes; an
@@ -102,8 +102,8 @@ defmodule Randogeddon.Gateway.SharedFolder do
   def chunk_size, do: @chunk
 
   @doc """
-  The regular file `name` under `root`, at most `max` bytes: `:too_large` for more, `:not_regular` for a link, a FIFO
-  or a folder (as Kotlin's `read`).
+  The regular file `name` under `root`, at most `max` bytes: `:too_large` for more, `:not_regular` for a link, a FIFO or
+  a folder.
   """
   @spec read(Path.t(), String.t(), non_neg_integer()) :: {:ok, binary()} | {:error, reason()}
   def read(root, name, max) do
@@ -112,7 +112,7 @@ defmodule Randogeddon.Gateway.SharedFolder do
     end
   end
 
-  @doc "As `read/3`, as text: what isn't UTF-8 becomes U+FFFD, as Kotlin's `readText` decodes it."
+  @doc "As `read/3`, as text: what isn't UTF-8 becomes U+FFFD."
   @spec read_text(Path.t(), String.t(), non_neg_integer()) :: {:ok, String.t()} | {:error, reason()}
   def read_text(root, name, max) do
     with {:ok, data} <- read(root, name, max) do
@@ -122,7 +122,7 @@ defmodule Randogeddon.Gateway.SharedFolder do
 
   @doc """
   The regular file `name` handed to `fun` in pieces of at most 256 KiB, at most `max` bytes in all: more is
-  `:too_large`, after the pieces before were handed on (Kotlin's `copyTo`).
+  `:too_large`, after the pieces before were handed on.
   """
   @spec copy_to(Path.t(), String.t(), (binary() -> any()), non_neg_integer()) :: :ok | {:error, reason()}
   def copy_to(root, name, fun, max) when is_function(fun, 1) do
@@ -217,8 +217,8 @@ defmodule Randogeddon.Gateway.SharedFolder do
   end
 
   @doc """
-  The regular files in folder `name` (`""`: `root`) with their attributes; none where it is no folder, or a link to
-  one, or can't be read (as Kotlin's `files`).
+  The regular files in folder `name` (`""`: `root`) with their attributes; none where it is no folder, or a link to one,
+  or can't be read.
   """
   @spec files(Path.t(), String.t()) :: %{String.t() => attributes()}
   def files(root, name \\ "") do
@@ -359,7 +359,7 @@ defmodule Randogeddon.Gateway.SharedFolder do
     end
   end
 
-  # Kotlin's require: only within one folder
+  # Only within one folder
   defp same_folder({:ok, folder, leaf}, folder), do: {:ok, leaf}
   defp same_folder({:ok, _other, _leaf}, _folder), do: {:error, :not_one_folder}
   defp same_folder(error, _folder), do: error

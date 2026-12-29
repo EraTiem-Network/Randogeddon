@@ -1,11 +1,10 @@
-// The cheats of the Session-Management panel and support's help (manage/AdminCheats.kt's CheatSection), as the old
-// app asks and sends them: the cheats' view (`GET …/manage/cheat`, support's `GET …/support`) at once and every
-// 10 s until every check is done, again from the start when the game server's state or seed changes; the slot's names
-// (`GET …/names?slot=`) when the slot is picked and whenever the view changed, every 5 s while "available" is on; a
-// cheat (`POST` to the same path) one at a time, the view asked for again after it. The form, what it shows, the
-// request it sends and what is said after are lib/shared's; an item hint's copy and
-// detail are kept in this browser under the old app's keys. The last view of a session stays in the panel's cache
-// (a switch back shows it at once).
+// The cheats of the Session-Management panel and support's help: the cheats' view (`GET …/manage/cheat`, support's
+// `GET …/support`) at once and every 10 s until every check is done, again from the start when the game server's state
+// or seed changes; the slot's names (`GET …/names?slot=`) when the slot is picked and whenever the view changed, every
+// 5 s while "available" is on; a cheat (`POST` to the same path) one at a time, the view asked for again after it. The
+// form, what it shows, the request it sends and what is said after are lib/shared's; an item hint's copy and detail are
+// kept in this browser under earlier versions' keys. The last view of a session stays in the panel's cache (a switch
+// back shows it at once).
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import { t } from '#lib/i18n.svelte.ts';
 import { pollWait } from '#lib/maps/maps.svelte.ts';
@@ -25,7 +24,7 @@ import { browserPanelDeps, repeat, type PanelDeps } from '../manage.svelte.ts';
 
 export const cheatLimitsShown = cheatLimits();
 
-/** What this browser keeps (the old app's Platform settings): the browser's storage, or the tests'. */
+/** What this browser keeps: the browser's storage, or the tests'. */
 export interface Settings {
   load(key: string): string | null;
   save(key: string, value: string | null): void;
@@ -49,7 +48,7 @@ export const browserSettings: Settings = {
   },
 };
 
-/** The cheats' last views by session, per panel cache (the old AdminCache's `cheats`). */
+/** The cheats' last views by session, per panel cache. */
 const keptViews = new WeakMap<object, Map<string, CheatViewJs>>();
 
 function viewsOf(cache: object | null): Map<string, CheatViewJs> | null {
@@ -92,7 +91,7 @@ export class CheatState {
   outcome = $state<[boolean, string] | null>(null);
   readonly path: string;
   private readonly views: Map<string, CheatViewJs> | null;
-  /** The view's answer last had: the same again doesn't load the names again (the old app's LaunchedEffect keys). */
+  /** The view's answer last had: the same again doesn't load the names again. */
   private lastBody: string | null = null;
   private serverKey: string | null = null;
   private viewRun: AbortController | null = null;

@@ -1,4 +1,4 @@
-<!-- A part of a dialog (ui/Dialogs.kt's DialogSection): its title, in capitals. -->
+<!-- A part of a dialog: its title, in capitals. -->
 <script lang="ts">
   let { title }: { title: string } = $props();
 </script>

@@ -1,9 +1,8 @@
 <!--
-  A slot's lock with mixed locks (manage/NewSession.kt's LockSwitch): a switch with three stops, open, left to chance,
-  locked. Tap a stop or drag the knob (where it is let go counts); from the keyboard (a stop of Tab) Left and Right
-  move it a stop; locked only while [lockAllowed] (its stop faint while not). Without its [word] (a narrow page's), the
-  stop's word is still the switch's for assistive tools, and its tip stays. [choice] by its code (`open`, `random`,
-  `locked`), [onchange] the one picked.
+  A slot's lock with mixed locks: a switch with three stops, open, left to chance, locked. Tap a stop or drag the knob
+  (where it is let go counts); from the keyboard (a stop of Tab) Left and Right move it a stop; locked only while
+  [lockAllowed] (its stop faint while not). Without its [word] (a narrow page's), the stop's word is still the switch's
+  for assistive tools, and its tip stays. [choice] by its code (`open`, `random`, `locked`), [onchange] the one picked.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Stores.ShareLinks do
   @moduledoc """
-  Share links: a session followed without a login. One per session, stored only as the token's SHA-256
-  (SessionStores.kt's `ShareLinkStore`); by the session's public ID. The tracker's alone.
+  Share links: a session followed without a login. One per session, stored only as the token's SHA-256; by the session's
+  public ID. The tracker's alone.
   """
 
   alias Randogeddon.Core.Database
@@ -9,7 +9,7 @@ defmodule Randogeddon.Core.Stores.ShareLinks do
   alias Randogeddon.Core.Stores.SessionRows
 
   defmodule ShareLinkInfo do
-    @moduledoc "A session's share link as it is on: who made it, and when (UTC) (SessionStores.kt's `ShareLinkInfo`)."
+    @moduledoc "A session's share link as it is on: who made it, and when (UTC)."
 
     @enforce_keys [:created_by, :created_at]
     defstruct [:created_by, :created_at]

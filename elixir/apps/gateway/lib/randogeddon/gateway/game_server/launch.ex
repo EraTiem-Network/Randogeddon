@@ -1,13 +1,13 @@
 defmodule Randogeddon.Gateway.GameServer.Launch do
   @moduledoc """
-  One start of MultiServer (GameServer.kt's `Launch`, and Archipelago.kt's `Launcher.launch` in `serve/4`): serve.py's
-  arguments (`argv`, those after the script), the extra environment variables (`env`: the hint switches), the
-  directory to run in (`cwd`: the release's; `nil`: the zygote's, or the gateway's own for a command), `first_lines`:
-  console lines it gets right after the start, not shown in the log (what must not stand on the command line, which
-  every process of the container can read), and `room_password`: this start's (the first of `first_lines`, which
-  serve.py reads as it), what the relay, the gateway's listener and the tracker give in their `Connect`; `nil`: none.
-  `release`: the Archipelago release it runs on (the gateway's `Randogeddon.Gateway.Launcher` sets it), which picks
-  the zygote that forks it (`GameServer`'s spawner `{:zygote, zygote_of}`); `nil`: not said.
+  One start of MultiServer (`serve/4` makes it): serve.py's arguments (`argv`, those after the script), the extra
+  environment variables (`env`: the hint switches), the directory to run in (`cwd`: the release's; `nil`: the zygote's,
+  or the gateway's own for a command), `first_lines`: console lines it gets right after the start, not shown in the log
+  (what must not stand on the command line, which every process of the container can read), and `room_password`: this
+  start's (the first of `first_lines`, which serve.py reads as it), what the relay, the gateway's listener and the
+  tracker give in their `Connect`; `nil`: none. `release`: the Archipelago release it runs on (the gateway's
+  `Randogeddon.Gateway.Launcher` sets it), which picks the zygote that forks it (`GameServer`'s spawner `{:zygote,
+  zygote_of}`); `nil`: not said.
   """
 
   defstruct argv: [], env: %{}, cwd: nil, first_lines: [], room_password: nil, release: nil
@@ -21,7 +21,7 @@ defmodule Randogeddon.Gateway.GameServer.Launch do
           release: String.t() | nil
         }
 
-  @typedoc "A session's options for its game server (shared's `SessionOptions`, the part MultiServer is started with)."
+  @typedoc "A session's options for its game server (the part MultiServer is started with)."
   @type options :: %{
           optional(:point_hints) => boolean(),
           optional(:auto_hints) => boolean(),
@@ -33,7 +33,7 @@ defmodule Randogeddon.Gateway.GameServer.Launch do
           optional(:countdown_mode) => String.t()
         }
 
-  # SessionOptions' defaults (shared's Sessions.kt)
+  # SessionOptions' defaults
   @defaults %{
     point_hints: true,
     auto_hints: true,

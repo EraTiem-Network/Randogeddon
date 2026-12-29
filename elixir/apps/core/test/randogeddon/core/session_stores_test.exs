@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.SessionStoresTest do
   # The sessions' stores as the tracker uses them, against a real PostgreSQL (without TEST_DATABASE_URL left out),
-  # connected as the tables' owner (the tracker's login). The cases of StoresTest.kt for SessionStores.kt that the
-  # gateway's role doesn't run (StoresTest here has those): setups, roles, share links, cheats, snapshots, the finish,
-  # slot passwords and IDs, the sessions each account created
+  # connected as the tables' owner (the tracker's login). What the gateway's role doesn't run (StoresTest has the rest):
+  # setups, roles, share links, cheats, snapshots, the finish, slot passwords and IDs, the sessions each account created
   use ExUnit.Case, async: false
 
   alias Randogeddon.Core.Database
@@ -51,7 +50,7 @@ defmodule Randogeddon.Core.SessionStoresTest do
   defp at(seconds), do: DateTime.add(@t0, seconds, :second)
   defp naive(seconds), do: seconds |> at() |> DateTime.to_naive()
 
-  # A seed's bare session, as the host's CLI makes one (StoresTest.kt's `bare`)
+  # A seed's bare session, as the host's CLI makes one
   defp bare(seed), do: SlotPasswords.ensure(seed, [], fn -> "pw" end, create: true)
 
   defp set_up_sessions(ids) do
@@ -128,7 +127,7 @@ defmodule Randogeddon.Core.SessionStoresTest do
     assert SessionSnapshots.save_live("kept-otter", 11_000, ~s({"live":6}), ~s({"state":1}), 42)
     assert SessionSnapshots.baseline("kept-otter") == ~s({"state":1})
     assert SessionSnapshots.events_until("kept-otter") == 42
-    # (StoresTest.kt's check that the gateway's role reads none of it: StoresTest here has the role's grants)
+    # (The gateway's role reads none of it: StoresTest)
     for session <- ["kept-otter", "done-heron", "old-fox"], do: :ok = SessionSnapshots.delete(session)
     assert SessionSnapshots.of("kept-otter") == nil
     assert SessionSnapshots.baseline("old-fox") == nil

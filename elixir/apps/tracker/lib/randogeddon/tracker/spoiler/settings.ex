@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Spoiler.Settings do
   @moduledoc """
-  What the seed was made with, from the spoiler log's part before its placements (Spoilers.kt's `spoilerSettings`):
-  the seed's own settings (the lines before the first slot), each slot's options (`Player <n>: <name>`, then a line an
-  option), and what worlds wrote besides: a heading of its own (a line ending in a colon after an empty one; an option
-  without a value is padded behind its colon), then its lines as they are. Pure functions.
+  What the seed was made with, from the spoiler log's part before its placements: the seed's own settings (the lines
+  before the first slot), each slot's options (`Player <n>: <name>`, then a line an option), and what worlds wrote
+  besides: a heading of its own (a line ending in a colon after an empty one; an option without a value is padded behind
+  its colon), then its lines as they are. Pure functions.
   """
 
   alias Randogeddon.Tracker.Spoiler.Lines

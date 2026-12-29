@@ -1,6 +1,6 @@
 <!--
-  Copy as a small button with its word (ui/Copy.kt's CopyTextButton): *Copied* for a moment after each copy the
-  browser took (one it refuses, as on a page without HTTPS, says nothing). [text]: what it copies, read at the click.
+  Copy as a small button with its word: *Copied* for a moment after each copy the browser took (one it refuses, as on a
+  page without HTTPS, says nothing). [text]: what it copies, read at the click.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

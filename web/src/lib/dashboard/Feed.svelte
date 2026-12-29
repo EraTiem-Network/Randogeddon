@@ -1,8 +1,8 @@
 <!--
-  The live feed (dashboard/Feed.kt's Feed): its section with the feed itself (FeedBody) on a card, filling its place
-  beside the players ([fillHeight]). In the heading: [onpin] pins it (a window floating over the pages, FloatingFeed)
-  or takes the pin off ([pinned]: in the accent colour); [onposition] the place's choice (right, left, below; only
-  where it can be beside the players); [onhide] the button hiding it. The share link's page has none of them.
+  The live feed: its section with the feed itself (FeedBody) on a card, filling its place beside the players
+  ([fillHeight]). In the heading: [onpin] pins it (a window floating over the pages, FloatingFeed) or takes the pin off
+  ([pinned]: in the accent colour); [onposition] the place's choice (right, left, below; only where it can be beside the
+  players); [onhide] the button hiding it. The share link's page has none of them.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

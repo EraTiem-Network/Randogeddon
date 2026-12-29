@@ -397,12 +397,13 @@ The tracker:
   half as large
 - **0.26.31** Kotlin and Gradle deleted; they stay in Git up to `v0.26.30`. `elixir/VERSION` is the only place of the
   version
-- After it, without a version: the Discord changelogs moved to `.docs/discord/`, 0.26.31 measured against 0.26.1
+- After it, without a version: the Discord changelogs moved to `.docs/discord/`, every version since 0.1.1 in them, both
+  forum posts made anew; the docs shortened; 0.26.31 measured against 0.26.1
+- **0.26.32** The tracker's stop ends the live streams; a CLI link logs an Administrator in as one (the owner's decision:
+  who has the host's shell can do more anyway); comments without their Kotlin sources
 
 Known limits:
 - Player YAMLs with anchors, aliases, merge keys or a `%YAML` line are refused
 - An installation from before 0.19.10 has to be started once with a Kotlin release first
 - Of a pack with more than 4,000 items only the first 4,000 are kept
 - Without the spoiler log's placements an item hint is Archipelago's own, which names every copy with its location
-- Many comments still name the Kotlin source a part was rewritten from ([DEVELOPMENT.md](DEVELOPMENT.md) says how to
-  find it)

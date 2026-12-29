@@ -1,7 +1,7 @@
 <!--
-  A small "i" next to an option or a button (ui/Tips.kt's InfoTip): what it does, on hover, on a tap (tap again or
-  anywhere else to close), or while the keyboard has put the focus on it (Tab; Enter or Space closes it). [options]:
-  the option's choices, each its name and what it means, below a divider.
+  A small "i" next to an option or a button: what it does, on hover, on a tap (tap again or anywhere else to close), or
+  while the keyboard has put the focus on it (Tab; Enter or Space closes it). [options]: the option's choices, each its
+  name and what it means, below a divider.
 -->
 <script lang="ts">
   import { onLayoutChange, placePopup, showPopup } from './popup.ts';

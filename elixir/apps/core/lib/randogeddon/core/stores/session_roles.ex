@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Stores.SessionRoles do
   @moduledoc """
   Who has which role in a session besides the players: Session-Managers (`manager`), support (`support`) and watchers
-  (`watcher`), one role per person (SessionStores.kt's `SessionRoleStore`). By the session's public ID and the
-  account's ID; whether someone may get a role is the caller's to check. The tracker's alone.
+  (`watcher`), one role per person. By the session's public ID and the account's ID; whether someone may get a role is
+  the caller's to check. The tracker's alone.
   """
 
   alias Randogeddon.Core.Database

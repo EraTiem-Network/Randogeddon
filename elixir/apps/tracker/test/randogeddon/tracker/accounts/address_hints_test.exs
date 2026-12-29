@@ -1,6 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.AddressHintsTest do
-  # AddressHintsTest.kt: what the first step of a forgotten password shows of an address, and how the second compares
-  # the typed one
+  # What the first step of a forgotten password shows of an address, and how the second compares the typed one
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Accounts.PasswordResets

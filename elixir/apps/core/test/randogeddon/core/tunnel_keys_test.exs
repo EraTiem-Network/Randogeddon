@@ -1,13 +1,13 @@
 defmodule Randogeddon.Core.TunnelKeysTest do
-  # The tunnel's key and the legacy session ID, each as the Kotlin code defines it (TunnelKeys.kt, SessionStores.kt)
+  # The tunnel's key and the legacy session ID
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Stores.Sessions
   alias Randogeddon.Core.TunnelKeys
 
   test "the Minecraft tunnel's key" do
-    # HMAC-SHA256 under the password of "randogeddon-minecraft-tunnel\n<slot>"; the same vectors are in the Kotlin
-    # TunnelKeysTest.kt
+    # HMAC-SHA256 under the password of "randogeddon-minecraft-tunnel\n<slot>"; fixed, as the links already given out
+    # carry such keys
     assert TunnelKeys.minecraft_tunnel_key("s3cret", "Erin-Dig") ==
              "e9677098b77ad7038289efb53d8a69c5611485c2be67b9f38b753f7fa6884db3"
 

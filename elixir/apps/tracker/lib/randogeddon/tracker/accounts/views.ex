@@ -1,12 +1,11 @@
 defmodule Randogeddon.Tracker.Accounts.Views do
   @moduledoc """
-  What the accounts' services answer with, field by field as the shared models have them (Accounts.kt, Users.kt,
-  Login.kt, Bridge.kt); times in milliseconds since 1970, as the API gives them. The routes write them as JSON with the
-  API's names (`pendingEmail` for `pending_email`).
+  What the accounts' services answer with; times in milliseconds since 1970, as the API gives them. The routes write
+  them as JSON with the API's names (`pendingEmail` for `pending_email`).
   """
 
   defmodule AccountView do
-    @moduledoc "`GET /api/account`: the logged-in user's own account, for the settings page (shared `AccountView`)."
+    @moduledoc "`GET /api/account`: the logged-in user's own account, for the settings page."
 
     @enforce_keys [:id, :name]
     defstruct [
@@ -49,7 +48,7 @@ defmodule Randogeddon.Tracker.Accounts.Views do
   end
 
   defmodule AccountBlock do
-    @moduledoc "An account an Administrator keeps out: since when, until when, why, by whom (shared `AccountBlock`)."
+    @moduledoc "An account an Administrator keeps out: since when, until when, why, by whom."
 
     @enforce_keys [:since]
     defstruct [:since, until: nil, reason: nil, by: nil]
@@ -58,7 +57,7 @@ defmodule Randogeddon.Tracker.Accounts.Views do
   end
 
   defmodule AdminUser do
-    @moduledoc "`GET /api/admin/users`: one account as the admin panel lists it (shared `AdminUser`)."
+    @moduledoc "`GET /api/admin/users`: one account as the admin panel lists it (`AdminUser`)."
 
     @enforce_keys [:id]
     defstruct [
@@ -108,8 +107,8 @@ defmodule Randogeddon.Tracker.Accounts.Views do
 
   defmodule InvitationInfo do
     @moduledoc """
-    What the sign-up page shows of an invitation link (shared `InvitationInfo`): `code` why it doesn't work, `problem`
-    the words for it (the routes fill them in, in the request's language).
+    What the sign-up page shows of an invitation link: `code` why it doesn't work, `problem` the words for it (the
+    routes fill them in, in the request's language).
     """
 
     @enforce_keys [:valid]
@@ -125,7 +124,7 @@ defmodule Randogeddon.Tracker.Accounts.Views do
   end
 
   defmodule TotpSetup do
-    @moduledoc "A new TOTP secret: for typing in, the link to scan, and its QR code (shared `TotpSetup`)."
+    @moduledoc "A new TOTP secret: for typing in, the link to scan, and its QR code (`TotpSetup`)."
 
     @enforce_keys [:secret, :uri, :svg]
     defstruct [:secret, :uri, :svg, rows: []]
@@ -134,7 +133,7 @@ defmodule Randogeddon.Tracker.Accounts.Views do
   end
 
   defmodule BridgeKey do
-    @moduledoc "A new key of Randogeddon Bridge, shown once, and when it expires (shared `BridgeKey`)."
+    @moduledoc "A new key of Randogeddon Bridge, shown once, and when it expires (`BridgeKey`)."
 
     @enforce_keys [:key, :expires_at]
     defstruct [:key, :expires_at]
@@ -143,7 +142,7 @@ defmodule Randogeddon.Tracker.Accounts.Views do
   end
 
   defmodule BridgeKeyView do
-    @moduledoc "One of a user's bridge keys, by `id` (the start of its hash; shared `BridgeKeyView`)."
+    @moduledoc "One of a user's bridge keys, by `id` (the start of its hash)."
 
     @enforce_keys [:id, :created_at, :expires_at]
     defstruct [:id, :created_at, :expires_at, last_used_at: nil]
@@ -152,7 +151,7 @@ defmodule Randogeddon.Tracker.Accounts.Views do
   end
 
   defmodule ResetView do
-    @moduledoc "What a password reset link shows: whose password it sets (shared `ResetView`)."
+    @moduledoc "What a password reset link shows: whose password it sets."
 
     @enforce_keys [:name]
     defstruct [:name]

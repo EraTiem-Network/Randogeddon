@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Web.BlockedRoutesTest do
   # What blocks a check and where an item lies, through the real endpoint, against a real PostgreSQL (without
-  # TEST_DATABASE_URL left out) and a fake gateway (BlockedRoutesTest.kt): who may look it up, the chain by names, when
-  # the session's logic can't say, the full lookups. How long an answer is kept is
-  # Randogeddon.Tracker.Sessions.FullBlockedTest's (its clock)
+  # TEST_DATABASE_URL left out) and a fake gateway: who may look it up, the chain by names, when the session's logic
+  # can't say, the full lookups. How long an answer is kept is Randogeddon.Tracker.Sessions.FullBlockedTest's (its
+  # clock)
   use ExUnit.Case, async: false
 
   import Randogeddon.Tracker.Test.EndpointHarness, only: [json: 1, request: 2, request: 3, told: 1]

@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.TrackerPackResult do
   @moduledoc """
-  The answer to `POST /internal/trackerpacks` (shared's TrackerPacks.kt `TrackerPackResult`): the file's name and the
-  pack it became, or why not (`error`); `conflict` the pack of the same ID it would replace (it is kept: upload it
-  again with `replace`). Its sample is in contract/gateway/tracker_pack_result.json.
+  The answer to `POST /internal/trackerpacks`: the file's name and the pack it became, or why not (`error`); `conflict`
+  the pack of the same ID it would replace (it is kept: upload it again with `replace`). Its sample is in
+  contract/gateway/tracker_pack_result.json.
   """
 
   alias Randogeddon.Core.ApiJson

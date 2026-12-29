@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Web.MeRoute do
   @moduledoc """
-  `GET /api/me` and `GET /bridge/me` (LoginRoutes.kt's `meRoute`): who is logged in, whether as an Administrator, the
-  sessions they are a Session-Manager of, their choices (language, theme, font, time zone) and whether they may create
-  sessions. An Administrator only as this login may act as one (`LoginGuards.actor/1`): the panel shows what the login
-  can do. Whether they create sessions only for the app (`:me`); a bridge key creates nothing (`:bridge_me`).
+  `GET /api/me` and `GET /bridge/me`: who is logged in, whether as an Administrator, the sessions they are a
+  Session-Manager of, their choices (language, theme, font, time zone) and whether they may create sessions. An
+  Administrator only as this login may act as one (`LoginGuards.actor/1`): the panel shows what the login can do.
+  Whether they create sessions only for the app (`:me`); a bridge key creates nothing (`:bridge_me`).
   """
 
   @behaviour Plug
@@ -16,7 +16,7 @@ defmodule Randogeddon.Tracker.Web.MeRoute do
   alias Randogeddon.Tracker.Web.Site
   alias Randogeddon.Tracker.Web.ViewJson
 
-  # The setting of the default limit of running sessions per account, and its default (AdminRoutes.kt)
+  # The setting of the default limit of running sessions per account, and its default
   @sessions_per_user "sessions_per_user"
   @default_sessions_per_user 1
 
@@ -50,12 +50,12 @@ defmodule Randogeddon.Tracker.Web.MeRoute do
     }
   end
 
-  # SessionLimit.kt's standing: an Administrator's account has no limit; else its own number or the default
+  # An Administrator's account has no limit; else its own number or the default
   defp creates_sessions?(%User{administrator: true}), do: true
   defp creates_sessions?(%User{session_limit: limit}) when is_integer(limit), do: limit > 0
   defp creates_sessions?(_account), do: default_limit() > 0
 
-  @doc "The key of the setting `default_limit/0` reads (AdminRoutes.kt's `SESSIONS_PER_USER`)."
+  @doc "The key of the setting `default_limit/0` reads."
   @spec sessions_per_user_key() :: String.t()
   def sessions_per_user_key, do: @sessions_per_user
 

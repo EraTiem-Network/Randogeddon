@@ -1,6 +1,6 @@
 <!--
-  A round avatar with a name's initial (ui/Surfaces.kt's Avatar): in the name's [hue] (CSS, from lib/shared: the same
-  for the same name), fading to 70 % across; [size] px. Decoration beside the name, which is what is read.
+  A round avatar with a name's initial: in the name's [hue] (CSS, from lib/shared: the same for the same name), fading
+  to 70 % across; [size] px. Decoration beside the name, which is what is read.
 -->
 <script lang="ts">
   let { initial, hue, size = 40 }: { initial: string; hue: string; size?: number } = $props();

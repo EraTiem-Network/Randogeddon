@@ -1,14 +1,13 @@
 defmodule Randogeddon.Tracker.Sessions.Creations do
   @moduledoc """
-  The new sessions being created (SessionAdmin.kt's `create`, `creation`, `cancel`, `takeSeed`, `generationProgress`):
-  one at a time per user. The limits and the form are checked in the request that asks (`create/3`, a refusal answers
-  at once); the seed generates and the session is set up in a process of its own, which goes on when that request (and
-  its page) is gone. `creation/3` says how far it is and how it ended (kept for an hour), `cancel/3` ends it.
+  The new sessions being created: one at a time per user. The limits and the form are checked in the request that asks
+  (`create/3`, a refusal answers at once); the seed generates and the session is set up in a process of its own, which
+  goes on when that request (and its page) is gone. `creation/3` says how far it is and how it ended (kept for an hour),
+  `cancel/3` ends it.
 
-  This process holds what Kotlin keeps in memory: who creates right now, the IDs reserved (from a creation's checks on:
-  a second creation of one is refused until the first ends), each one's stage, the creations, and the uploaded seeds
-  waiting for their session. It never waits for the gateway itself: the callers do. A request that dies in its checks
-  gives its reservation back.
+  This process holds: who creates right now, the IDs reserved (from a creation's checks on: a second creation of one is
+  refused until the first ends), each one's stage, the creations, and the uploaded seeds waiting for their session. It
+  never waits for the gateway itself: the callers do. A request that dies in its checks gives its reservation back.
 
   At a stop the creations still generating end, and the gateway is told to end their generations; one whose seed is
   there and which is being set up gets a moment to finish.
@@ -53,7 +52,7 @@ defmodule Randogeddon.Tracker.Sessions.Creations do
   @saving "SAVING"
   @serving "SERVER"
 
-  @typedoc "One new session's creation, as its page shows it (shared's `Creation`)."
+  @typedoc "One new session's creation, as its page shows it (`Creation`)."
   @type creation :: %{
           id: String.t(),
           state: :running | :done | :failed | :cancelled,

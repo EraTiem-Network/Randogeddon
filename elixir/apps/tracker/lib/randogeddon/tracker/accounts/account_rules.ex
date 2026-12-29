@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.AccountRules do
   @moduledoc """
-  The rules the accounts' services share (AccountService.kt's `providerOf`, `requireOwn`, `nameProblem` and its
-  `reason`): what the provider manages of an account, what a name may be, what a reason an Administrator gives is.
+  The rules the accounts' services share: what the provider manages of an account, what a name may be, what a reason an
+  Administrator gives is.
   """
 
   alias Randogeddon.Core.Stores.Users.User
@@ -12,7 +12,7 @@ defmodule Randogeddon.Tracker.Accounts.AccountRules do
   alias Randogeddon.Tracker.Accounts.UserNames
   alias Randogeddon.Tracker.Config
 
-  # The longest reason an Administrator gives (shared AccountActionRequest.MAX_REASON)
+  # The longest reason an Administrator gives
   @max_reason 200
 
   @doc "The longest reason."

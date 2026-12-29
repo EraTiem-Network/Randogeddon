@@ -1,12 +1,12 @@
 /*
- * shared_folder: the gateway's hands in a folder Archipelago's user writes into too (Randogeddon.Gateway.SharedFolder;
- * the Kotlin gateway's SharedFiles.kt). That user runs third-party APWorld code, which can put a symbolic link (or a
- * FIFO, a directory) where the gateway expects its file, and swap it between a look and a use. So nothing here follows
- * a link below the root: each folder is opened one name at a time (openat with O_NOFOLLOW | O_DIRECTORY), a file is
- * read only when it is a regular one (looked at without following, opened O_NOFOLLOW | O_NONBLOCK, looked at again),
- * written only as a new file (O_CREAT | O_EXCL, which never follows a link) that is then renamed over the old one, and
- * a tree is deleted without entering a link, at most MAX_DEPTH levels deep. The root itself is trusted (as in Kotlin:
- * a folder that user can't replace, its parent not its to write); it is opened O_DIRECTORY | O_NOFOLLOW.
+ * shared_folder: the gateway's hands in a folder Archipelago's user writes into too (Randogeddon.Gateway.SharedFolder).
+ * That user runs third-party APWorld code, which can put a symbolic link (or a FIFO, a directory) where the gateway
+ * expects its file, and swap it between a look and a use. So nothing here follows a link below the root: each folder is
+ * opened one name at a time (openat with O_NOFOLLOW | O_DIRECTORY), a file is read only when it is a regular one
+ * (looked at without following, opened O_NOFOLLOW | O_NONBLOCK, looked at again), written only as a new file (O_CREAT |
+ * O_EXCL, which never follows a link) that is then renamed over the old one, and a tree is deleted without entering a
+ * link, at most MAX_DEPTH levels deep. The root itself is trusted (a folder that user can't replace, its parent not its
+ * to write); it is opened O_DIRECTORY | O_NOFOLLOW.
  *
  * Linux only, C17 and libc. Run by the gateway as an Erlang Port, {packet, 4}: each request is one frame on standard
  * input, each answer one frame on standard output, one answer per request, in order. Standard input's end ends it.
@@ -61,7 +61,7 @@
 #define MAX_ANSWER ((size_t)16 * 1024 * 1024)
 #define MAX_PATH_LEN 4096
 #define MAX_PART_LEN 255
-/* How deep a tree is deleted at most: Archipelago's output is a few levels; deeper is left (SharedFiles.kt) */
+/* How deep a tree is deleted at most: Archipelago's output is a few levels; deeper is left */
 #define MAX_DEPTH 64
 #define MAX_HANDLES 128
 /* What the gateway writes: its own to write, the processes' group's to read (before the umask) */
@@ -361,8 +361,8 @@ static void release(struct handle *h) {
 static int delete_entry(int folder_fd, const char *name, int depth);
 
 /*
- * Everything in the folder `name` of folder_fd deleted, as far as it goes (Kotlin's runCatching around it): the
- * folder's own deletion says whether it went.
+ * Everything in the folder `name` of folder_fd deleted, as far as it goes: the folder's own deletion says whether it
+ * went.
  */
 static void empty_folder(int folder_fd, const char *name, int depth) {
   int sub = openat(folder_fd, name, O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);

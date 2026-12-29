@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.SlotRenewalsTest do
-  # Which slots get new passwords when someone loses a slot or their account, as SessionAdminTest.kt has it.
+  # Which slots get new passwords when someone loses a slot or their account.
 
   use ExUnit.Case, async: true
 

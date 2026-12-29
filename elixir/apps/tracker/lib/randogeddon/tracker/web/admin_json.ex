@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Web.AdminJson do
   @moduledoc """
-  The answers of the sessions' administration as `ApiJson` writes shared's models (Sessions.kt, Api.kt, Generation.kt):
-  the Kotlin properties' names, a `nil` left out (`explicitNulls = false`), every default written, enums by their
-  names. Each gives the object as a map for `Randogeddon.Tracker.Web.Answers.json/3`, from what the services answer
-  (`SessionAdmin`, `Creations`, `NewSession`, `PastSessions`).
+  The answers of the sessions' administration as the web app reads them: names in camelCase, a `nil` left out, every
+  default written, enums by their names. Each gives the object as a map for `Randogeddon.Tracker.Web.Answers.json/3`,
+  from what the services answer (`SessionAdmin`, `Creations`, `NewSession`, `PastSessions`).
   """
 
   alias Randogeddon.Core.ApiJson
@@ -25,7 +24,7 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
 
   @type object :: ApiJson.object()
 
-  @doc "A session in the lists (shared `SessionEntry`)."
+  @doc "A session in the lists (`SessionEntry`)."
   @spec entry(PastSessions.entry()) :: object()
   def entry(entry) do
     ApiJson.compact(%{
@@ -53,7 +52,7 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
     })
   end
 
-  @doc "`GET /api/manage` and `/api/admin/sessions` (shared `AdminOverview`)."
+  @doc "`GET /api/manage` and `/api/admin/sessions` (`AdminOverview`)."
   @spec overview(SessionAdmin.overview()) :: object()
   def overview(overview) do
     ApiJson.compact(%{
@@ -69,7 +68,7 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
     })
   end
 
-  @doc "`GET /api/sessions/new` (shared `NewSessionView`)."
+  @doc "`GET /api/sessions/new` (`NewSessionView`)."
   @spec new_session(SessionAdmin.new_session()) :: object()
   def new_session(view) do
     ApiJson.compact(%{
@@ -83,7 +82,7 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
     })
   end
 
-  @doc "`GET /api/sessions/{id}/manage` (shared `AdminSessionView`)."
+  @doc "`GET /api/sessions/{id}/manage`."
   @spec session_view(SessionAdmin.view()) :: object()
   def session_view(view) do
     %{
@@ -115,8 +114,8 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
   end
 
   @doc """
-  `POST /api/sessions/new/inspect` (shared `InspectResult`): the YAMLs' slots, what's wrong with them (worded in
-  English, with their codes and values: the web app words them itself, as Kotlin's `toApiError`).
+  `POST /api/sessions/new/inspect`: the YAMLs' slots, what's wrong with them (worded in English, with their codes and
+  values: the web app words them itself).
   """
   @spec inspected(PlayerYamls.result()) :: object()
   def inspected(result) do
@@ -127,7 +126,7 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
     }
   end
 
-  @doc "A refusal inside an answer (shared `ApiError`), worded in English."
+  @doc "A refusal inside an answer (`ApiError`), worded in English."
   @spec problem(Refusal.t()) :: object()
   def problem(%Refusal{} = refusal), do: error(Refusals.worded(refusal, "en"))
 
@@ -140,7 +139,7 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
     })
   end
 
-  @doc "A new session's creation (shared `Creation`)."
+  @doc "A new session's creation (`Creation`)."
   @spec creation(Creations.creation()) :: object()
   def creation(creation) do
     ApiJson.compact(%{
@@ -157,24 +156,24 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
   defp progress(%GenerationProgress{} = progress),
     do: ApiJson.compact(%{"stage" => progress.stage, "percent" => progress.percent, "cpu" => progress.cpu})
 
-  @doc "The session made (shared `CreateSessionResult`)."
+  @doc "The session made."
   @spec created(NewSession.created()) :: object()
   def created(created), do: %{"id" => created.id, "seedName" => created.seed_name, "locked" => created.locked}
 
-  @doc "`GET .../manage/logic` (shared `LogicView`)."
+  @doc "`GET .../manage/logic`."
   @spec logic(LogicProgress.t() | nil) :: object()
   def logic(progress), do: ApiJson.compact(%{"progress" => progress && LogicProgress.fields(progress)})
 
-  @doc "`GET .../manage/spoiler-run` (shared `SpoilerRunView`)."
+  @doc "`GET .../manage/spoiler-run`."
   @spec spoiler_run(SpoilerProgress.t() | nil) :: object()
   def spoiler_run(progress), do: ApiJson.compact(%{"progress" => progress && SpoilerProgress.fields(progress)})
 
-  @doc "`GET /api/admin/versions` (shared `Versions`): the tracker's, the gateway's (`nil`: it doesn't answer)."
+  @doc "`GET /api/admin/versions` (`Versions`): the tracker's, the gateway's (`nil`: it doesn't answer)."
   @spec versions(String.t(), String.t() | nil, [String.t()]) :: object()
   def versions(tracker, gateway, releases),
     do: ApiJson.compact(%{"tracker" => tracker, "gateway" => gateway, "releases" => releases})
 
-  @doc "What applies to everyone (shared `AppSettings`)."
+  @doc "What applies to everyone (`AppSettings`)."
   @spec settings(%{
           sessions_per_user: integer(),
           game_servers: integer(),

@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Stores.SessionFinish do
   @moduledoc """
-  Finishing and reopening sessions; the tracker decides when, the gateway only asks whether one is finished
-  (SessionStores.kt's `SessionFinishStore`: the gateway's role reads `of/1` alone, the rest is the tracker's). The
-  times are UTC without a zone (`NaiveDateTime`); a `DateTime` given is taken in UTC.
+  Finishing and reopening sessions; the tracker decides when, the gateway only asks whether one is finished (the
+  gateway's role reads `of/1` alone, the rest is the tracker's). The times are UTC without a zone (`NaiveDateTime`); a
+  `DateTime` given is taken in UTC.
   """
 
   alias Randogeddon.Core.Database
@@ -13,8 +13,8 @@ defmodule Randogeddon.Core.Stores.SessionFinish do
   defmodule FinishState do
     @moduledoc """
     Whether a session is finished (`finished_at`), by whom (`nil`: by itself), when it finishes by itself (`due_at`),
-    whether its auto-deletion is disabled (`keep`), and since when its retention counts (`retained_since`)
-    (SessionStores.kt's `FinishState`). The times are UTC.
+    whether its auto-deletion is disabled (`keep`), and since when its retention counts (`retained_since`). The times
+    are UTC.
     """
 
     @enforce_keys [:finished_at, :finished_by, :due_at, :keep]
@@ -30,7 +30,7 @@ defmodule Randogeddon.Core.Stores.SessionFinish do
   end
 
   defmodule FinishedSession do
-    @moduledoc "A finished session (SessionStores.kt's `FinishedSession`); the times are UTC."
+    @moduledoc "A finished session; the times are UTC."
 
     @enforce_keys [:seed_name, :created_at, :finished_at, :finished_by, :keep]
     defstruct [:seed_name, :created_at, :finished_at, :finished_by, :keep, retained_since: nil]

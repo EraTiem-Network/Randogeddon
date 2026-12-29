@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Web.GameIconRoutes do
   @moduledoc """
-  The games' icons (GameIconRoutes.kt). For everyone logged in: which games have one (`GET /api/gameicons`, each at the
-  path of its hash, so a new picture is a new path) and an icon's picture (`GET /api/gameicons/{hash}`), which a browser
-  keeps and asks for again by its ETag. A hash from a path is checked against its form and looked up in the index, never
-  used as a path.
+  The games' icons. For everyone logged in: which games have one (`GET /api/gameicons`, each at the path of its hash, so
+  a new picture is a new path) and an icon's picture (`GET /api/gameicons/{hash}`), which a browser keeps and asks for
+  again by its ETag. A hash from a path is checked against its form and looked up in the index, never used as a path.
 
   For Administrators (`/api/admin/gameicons`): every icon and the games of current and past sessions without one, an
   upload (new or replacing) and a removal (`POST …/remove`), kept by the gateway; every change is logged with who made
@@ -121,11 +120,11 @@ defmodule Randogeddon.Tracker.Web.GameIconRoutes do
     games |> Enum.reject(&(&1 in known or String.trim(&1) == "")) |> Enum.sort_by(&String.downcase/1)
   end
 
-  @doc "Which games have an icon, and where, relative to the page (shared's `GameIconRef`s)."
+  @doc "Which games have an icon, and where, relative to the page."
   @spec refs([GameIcon.t()]) :: [%{optional(String.t()) => String.t()}]
   def refs(icons), do: Enum.map(icons, &%{"game" => &1.game, "image" => "api/gameicons/#{&1.hash}"})
 
-  @doc "The panel's list (shared's `GameIconAdminList`); `problem`: why it isn't the gateway's (`nil`: it is)."
+  @doc "The panel's list; `problem`: why it isn't the gateway's (`nil`: it is)."
   @spec admin_list([GameIcon.t()], [String.t()], String.t() | nil) :: %{optional(String.t()) => term()}
   def admin_list(icons, missing, problem) do
     list = %{"icons" => Enum.map(icons, &GameIcon.to_map/1), "missing" => missing}

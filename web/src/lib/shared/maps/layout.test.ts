@@ -1,5 +1,5 @@
-// The generated map laid out: everything once, nothing on anything else, its lines beside it (ported from Kotlin's
-// tests, with made-up maps by chance)
+// The generated map laid out: everything once, nothing on anything else, its lines beside it (with
+// made-up maps by chance)
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import {
@@ -147,8 +147,7 @@ const onwardOf = ({ nodes }: MapLayout, i: number) => nodes[i]!.children.filter(
 const pieces = (points: Point[]) => points.slice(1).map((to, i) => [points[i]!, to] as const);
 
 describe('the generated map', () => {
-  // As it was while a build compared it with the Kotlin library it was moved from (0.26.30). A layout changed on
-  // purpose changes the digest
+  // Only a layout changed on purpose changes the digest
   it('is laid out as it was', () => {
     expect(createHash('sha256').update(JSON.stringify(LAYOUTS)).digest('hex').slice(0, 16)).toBe('7a1da4878a8e84c1');
   });

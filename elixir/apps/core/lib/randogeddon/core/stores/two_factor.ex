@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Stores.TwoFactor do
   @moduledoc """
-  Two-factor login (AccountStores.kt's `TwoFactorStore`): each user's TOTP secret (encrypted by the caller) and their
-  recovery codes (keyed hashes, made by the caller).
+  Two-factor login: each user's TOTP secret (encrypted by the caller) and their recovery codes (keyed hashes, made by
+  the caller).
   """
 
   alias Randogeddon.Core.Database
@@ -9,8 +9,7 @@ defmodule Randogeddon.Core.Stores.TwoFactor do
 
   defmodule TotpState do
     @moduledoc """
-    A user's TOTP (AccountStores.kt's `TotpState`): the encrypted secret, since when it counts (`nil`: being set up),
-    the newest step used.
+    A user's TOTP: the encrypted secret, since when it counts (`nil`: being set up), the newest step used.
     """
 
     @enforce_keys [:secret, :enabled_at, :last_step]

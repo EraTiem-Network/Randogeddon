@@ -1,5 +1,5 @@
 <!--
-  One of the old app's drawn icons (icons.ts), [size] px square, in the text's colour unless [color] says otherwise.
+  One of the app's icons (icons.ts), [size] px square, in the text's colour unless [color] says otherwise.
   Decoration: what it means is said by its button's label or the text beside it.
 -->
 <script lang="ts">

@@ -1,14 +1,14 @@
 defmodule Randogeddon.Gateway.Processes do
   @moduledoc """
-  Archipelago's processes (Archipelago.kt's `startProcess`, `withoutSecrets`, `raiseOomScore`, `endTree`,
-  `eachLine`): started as an Erlang Port (`:spawn_executable`, the output a binary stream with the errors in it, the
-  exit status at the end) by the process that calls `start/3`, which gets the output's messages and owns the port.
+  Archipelago's processes: started as an Erlang Port (`:spawn_executable`, the output a binary stream with the errors in
+  it, the exit status at the end) by the process that calls `start/3`, which gets the output's messages and owns the
+  port.
 
   **The environment.** Archipelago's Python gets nothing of the gateway's environment (the database login, the internal
   token) but `kept/0`. A Port's `:env` only adds or unsets variables of the gateway's own environment, so every one not
-  kept is unset (`{name, false}`), then the Python ones are added as Kotlin adds them. That alone doesn't keep the
-  secrets from it: a process of the gateway's user could read them in `/proc/<gateway>/environ`; in the image it runs as
-  a user of its own (`Randogeddon.Gateway.ProcessUser`), which can't.
+  kept is unset (`{name, false}`), then the Python ones are added. That alone doesn't keep the secrets from it: a
+  process of the gateway's user could read them in `/proc/<gateway>/environ`; in the image it runs as a user of its own
+  (`Randogeddon.Gateway.ProcessUser`), which can't.
 
   **Its own session.** Erlang starts each port program in a session and process group of its own: OTP's
   `erl_child_setup` calls `setsid()` in the child it forks, before the exec. So the Port's OS pid is the process, the
@@ -20,12 +20,11 @@ defmodule Randogeddon.Gateway.Processes do
   (after an error Generate.py waits for Enter, an atexit `input()`, which the end makes an end), and the exec leaves no
   shell between.
 
-  **Ending a tree** (`end_tree/1`): Kotlin ends the process and every descendant. Here the descendants are looked up in
-  `/proc` (as Java's `ProcessHandle.descendants` does), then the process, each descendant and the whole process group
-  (`-<pgid>`, which also reaches a descendant whose parent ended before) get SIGKILL (`kill`, the shell's, as Kotlin's
-  pausing sends its signals; the gateway holds `CAP_KILL` for Archipelago's user), the process first, so its port sees
-  the kill (137). Each target is signalled on its own: one gone already (a group none is left of) stops none of the
-  others. A descendant that made a session of its own and whose parent ended is out of reach, as in Kotlin.
+  **Ending a tree** (`end_tree/1`): the descendants are looked up in `/proc`, then the process, each descendant and the
+  whole process group (`-<pgid>`, which also reaches a descendant whose parent ended before) get SIGKILL (the shell's
+  `kill`; the gateway holds `CAP_KILL` for Archipelago's user), the process first, so its port sees the kill (137). Each
+  target is signalled on its own: one gone already (a group none is left of) stops none of the others. A descendant that
+  made a session of its own and whose parent ended is out of reach.
 
   **No orphans.** A Port only closes the program's pipes when its owner ends, and a program that doesn't read its
   input runs on. So each start also spawns a watcher, which monitors the owner and the port: the owner's end (or the
@@ -44,7 +43,7 @@ defmodule Randogeddon.Gateway.Processes do
   alias Randogeddon.Gateway.ProcessUser
 
   # What Archipelago's processes keep of the gateway's environment: what Python and the release need, nothing else
-  # (the last ones are what a process needs on Windows, where Kotlin's tests run)
+  # (the last ones are what a process needs on Windows)
   @kept ~w(PATH HOME LANG LC_ALL TZ TMPDIR PYTHONUNBUFFERED SKIP_REQUIREMENTS_UPDATE AP_HOME SYSTEMROOT PATHEXT COMSPEC
            TEMP TMP)
   # How long a line of a process's output is kept at most: a longer one is cut as it is read, before its passwords are
@@ -106,7 +105,7 @@ defmodule Randogeddon.Gateway.Processes do
     |> Enum.map(fn {name, value} -> {String.to_charlist(name), env_value(value)} end)
   end
 
-  # Names as they are written: on Linux `Home` is another variable than `HOME` (Kotlin's upper-casing is Windows')
+  # Names as they are written: on Linux `Home` is another variable than `HOME`, on Windows the same
   defp kept?(name) do
     case :os.type() do
       {:win32, _} -> String.upcase(name) in @kept
@@ -354,8 +353,8 @@ defmodule Randogeddon.Gateway.Processes do
   def cpu_ticks(pid), do: (stat_field(pid, 11) || 0) + (stat_field(pid, 12) || 0)
 
   @doc """
-  Sends process `os_pid` (alone) `SIGSTOP` (it holds) or `SIGCONT` (it goes on), by the shell's `kill` as Kotlin's
-  Generator does; `false`: it didn't get it (gone, or not to be signalled).
+  Sends process `os_pid` (alone) `SIGSTOP` (it holds) or `SIGCONT` (it goes on), by the shell's `kill`; `false`: it
+  didn't get it (gone, or not to be signalled).
   """
   @spec signal(pos_integer(), String.t()) :: boolean()
   def signal(os_pid, name) when name in ["STOP", "CONT"] do

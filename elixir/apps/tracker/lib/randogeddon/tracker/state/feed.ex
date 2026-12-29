@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.State.Feed do
   @moduledoc """
-  What the feed hears (SessionState.kt's `onPrintJson`, `onBounced`, `onCheat`, `onHandout`): the game server's
-  messages (items sent, hints, goals, releases, joins and leaves, chat, the countdown), the links between games, the
-  cheats of the admin panel and the key locations handed out. Each is a line of the feed (its last 500 kept) and
-  changes the slots it concerns.
+  What the feed hears: the game server's messages (items sent, hints, goals, releases, joins and leaves, chat, the
+  countdown), the links between games, the cheats of the admin panel and the key locations handed out. Each is a line of
+  the feed (its last 500 kept) and changes the slots it concerns.
   """
 
   alias Randogeddon.Tracker.State.IdSet

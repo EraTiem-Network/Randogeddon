@@ -1,8 +1,7 @@
 <!--
-  The session ends or has ended (dashboard/PastSessions.kt's FinishBanner): every slot done, the countdown to its end
-  (moving every second) with *End now* and *Cancel* for an Administrator or a Session-Manager ([admin]); ended or
-  paused, when, and its spoiler log; what it means in its "i". Shown only while it says something (shared's
-  `finishBanner`).
+  The session ends or has ended: every slot done, the countdown to its end (moving every second) with *End now* and
+  *Cancel* for an Administrator or a Session-Manager ([admin]); ended or paused, when, and its spoiler log; what it
+  means in its "i". Shown only while it says something (lib/shared's `finishBanner`).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

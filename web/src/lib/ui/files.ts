@@ -1,8 +1,7 @@
-// Picking files as the old app does (app/Platform.kt's pickFiles and its jsPickFiles): where the browser
-// can (`showOpenFilePicker`, Chromium's), the dialog opens in the folder that kind was last picked from, each kind its
-// own; elsewhere (Firefox, Safari), or where that dialog fails, the plain file dialog of a hidden input. Each file
-// larger than the limit is left out unread, as is one the browser can't read: said once per file. The others are read
-// as text, or as base64 ([binary]); nothing is kept (no object URLs, no handles).
+// Picking files: where the browser can (`showOpenFilePicker`, Chromium's), the dialog opens in the folder that kind was
+// last picked from, each kind its own; elsewhere (Firefox, Safari), or where that dialog fails, the plain file dialog
+// of a hidden input. Each file larger than the limit is left out unread, as is one the browser can't read: said once
+// per file. The others are read as text, or as base64 ([binary]); nothing is kept (no object URLs, no handles).
 
 /** A file picked and read: its name, its text or (binary) its base64. */
 export interface PickedFile {

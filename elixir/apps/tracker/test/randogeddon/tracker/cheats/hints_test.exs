@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Cheats.HintsTest do
-  # CheatsTest.kt's cases of the copy a hint names, out of the seed's placements: the chance is the test's
+  # The copy a hint names, out of the seed's placements: the chance is the test's
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Cheats.Hints

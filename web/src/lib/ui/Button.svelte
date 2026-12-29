@@ -1,6 +1,6 @@
 <!--
-  A form's button (ui/Buttons.kt's Button): filled in the accent colour, red if [danger]; grey and out of the Tab order
-  while not [enabled]. [type] `submit` sends the form it is in.
+  A form's button: filled in the accent colour, red if [danger]; grey and out of the Tab order while not [enabled].
+  [type] `submit` sends the form it is in.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -25,8 +25,7 @@
 </button>
 
 <style>
-  /* A block, not a flex box: the text's line trimmed above and below (app.css), as Compose's Txt is (as a flex box
-     it was 3 px taller than the old one) */
+  /* A block, not a flex box: the text's line trimmed above and below (app.css); a flex box would be 3 px taller */
   .button {
     display: inline-block;
     flex: none;

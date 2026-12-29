@@ -3,10 +3,9 @@ defmodule Randogeddon.Gateway.Relay.Endpoint do
   The relay's plug (`Randogeddon.Gateway.Relay`): a WebSocket request, on any path, becomes a
   `Randogeddon.Gateway.Relay.Connection` once its session is looked up (the relay's `route`, in this process, which
   goes on as the connection's); one without a session is upgraded all the same and closed with the reason ("try again
-  later"), as Ktor's route did. One on `…/minecraft/<slot>` is a Minecraft tunnel: let in or not by the relay's
-  `minecraft_tunnel`, it becomes a `Randogeddon.Gateway.MinecraftTunnel.Connection` (one that isn't let in is upgraded
-  and closed with its code and reason). Anything that isn't a WebSocket request is a 404 with nothing in it; a broken
-  upgrade request a 400.
+  later"). One on `…/minecraft/<slot>` is a Minecraft tunnel: let in or not by the relay's `minecraft_tunnel`, it
+  becomes a `Randogeddon.Gateway.MinecraftTunnel.Connection` (one that isn't let in is upgraded and closed with its code
+  and reason). Anything that isn't a WebSocket request is a 404 with nothing in it; a broken upgrade request a 400.
   """
 
   @behaviour Plug
@@ -78,7 +77,7 @@ defmodule Randogeddon.Gateway.Relay.Endpoint do
     end
   end
 
-  # A path's part as Ktor gave it (decoded: a slot's name may have spaces); one that doesn't decode as it is
+  # A path's part decoded (a slot's name may have spaces); one that doesn't decode as it is
   defp decoded(part) do
     URI.decode(part)
   rescue

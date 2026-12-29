@@ -1,10 +1,10 @@
 defmodule Randogeddon.Core.Models.BlockedRequest do
   @moduledoc """
-  Tracker to gateway: `POST /internal/sessions/{id}/logic/blocked` (shared's BlockedCheck.kt `BlockedRequest`): what
-  blocks `location` (its ID) of `slot`. `slots`: every slot of the session the logic may be asked about
-  (`AvailableSlot`), `locks` likewise (`LocksFound`); `depth`: how many checks deep the chain is followed at the most;
-  `most`: how many items one check names at the most, and how many places of one item; `full`: resolved fully (then
-  `depth` and `most` count for nothing). Its sample: contract/gateway/logic_blocked_request.json.
+  Tracker to gateway: `POST /internal/sessions/{id}/logic/blocked`: what blocks `location` (its ID) of `slot`. `slots`:
+  every slot of the session the logic may be asked about (`AvailableSlot`), `locks` likewise (`LocksFound`); `depth`:
+  how many checks deep the chain is followed at the most; `most`: how many items one check names at the most, and how
+  many places of one item; `full`: resolved fully (then `depth` and `most` count for nothing). Its sample:
+  contract/gateway/logic_blocked_request.json.
   """
 
   alias Randogeddon.Core.ApiJson

@@ -1,8 +1,8 @@
 <!--
-  The whole log as text (dashboard/SpoilerLog.kt's FullLog), monospace, a windowed list loaded a range at a time (a big
-  seed's log is too long for a browser to show at once). The search asks the server a moment after the last key: it
-  counts the lines found, and the arrows beside it, or Enter and Shift+Enter, jump from one to the next, wherever it is
-  in the log (the finding a couple of lines below the top). What is found is marked.
+  The whole log as text, monospace, a windowed list loaded a range at a time (a big seed's log is too long for a browser
+  to show at once). The search asks the server a moment after the last key: it counts the lines found, and the arrows
+  beside it, or Enter and Shift+Enter, jump from one to the next, wherever it is in the log (the finding a couple of
+  lines below the top). What is found is marked.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

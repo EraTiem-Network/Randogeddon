@@ -1,7 +1,7 @@
 <!--
-  A slider over the whole numbers from [first] to [last] (ui/Inputs.kt's StepSlider): tap the track or drag the knob;
-  from the keyboard (Tab to it) the arrow keys step, Home and End go to the ends. Each number is a dot on the track
-  while there are few of them (20 at most). [onchange]: the number picked; [label]: what it sets, for assistive tools.
+  A slider over the whole numbers from [first] to [last]: tap the track or drag the knob; from the keyboard (Tab to it)
+  the arrow keys step, Home and End go to the ends. Each number is a dot on the track while there are few of them (20 at
+  most). [onchange]: the number picked; [label]: what it sets, for assistive tools.
 -->
 <script lang="ts">
   let {

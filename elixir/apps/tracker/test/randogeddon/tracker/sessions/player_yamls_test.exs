@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.PlayerYamlsTest do
-  # The slots of the uploaded player YAMLs and what is wrong with them, as PlayerYamlsTest.kt has them.
+  # The slots of the uploaded player YAMLs and what is wrong with them.
 
   use ExUnit.Case, async: true
 

@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.Directory do
   @moduledoc """
-  The sessions the tracker knows (`KnownSession`), as the login and the people's routes ask LiveSessions.kt's
-  `LiveSessions`: one session (`get/2`), all of them, the newest first (`all/1`), and reading them again after a
-  change (`refresh/1`); what the login guards and the services ask of them (PastSessions.kt's `canSee`, `roleIn`,
-  `managedBy`; AccountService.kt's `sessionsOf`).
+  The sessions the tracker knows (`KnownSession`), as the login and the people's routes ask for them: one session
+  (`get/2`), all of them, the newest first (`all/1`), and reading them again after a change (`refresh/1`); what the
+  login guards and the services ask of them.
 
   Functions, so a test gives its own. The running tracker's are the live sessions'
   (`Randogeddon.Tracker.Sessions.LiveSessions.directory/1`: those the gateway has the files of and the finished ones
@@ -68,7 +67,7 @@ defmodule Randogeddon.Tracker.Sessions.Directory do
     :ok
   end
 
-  @doc "Session `id`; a `SessionProblemError` (404, `NO_SESSION`) if there is none (LiveSessions' `require`)."
+  @doc "Session `id`; a `SessionProblemError` (404, `NO_SESSION`) if there is none."
   @spec require!(t(), String.t() | nil) :: KnownSession.t()
   def require!(directory, id) do
     case get(directory, id) do
@@ -96,7 +95,7 @@ defmodule Randogeddon.Tracker.Sessions.Directory do
     for session <- all(directory), user_id in KnownSession.managers(session), do: session.id
   end
 
-  @doc "The sessions each account plays in, by its ID (AccountService.kt's `sessionsOf`, for the admin panel's list)."
+  @doc "The sessions each account plays in, by its ID (for the admin panel's list)."
   @spec sessions_of(t()) :: %{optional(String.t()) => [String.t()]}
   def sessions_of(directory) do
     pairs =

@@ -1,12 +1,12 @@
 defmodule Randogeddon.Tracker.Accounts.AccountService do
   @moduledoc """
-  The accounts as people get them (AccountService.kt's `AccountService`): an Administrator invites them by e-mail
-  (they get a link), they choose their name, password and deletion period on the sign-up page. Until then an
-  Administrator can send the link again, or to another address. Their own settings; the admin panel's list and what an
-  Administrator does to an account (keep it out, let it in, delete it, its own session limit).
+  The accounts as people get them: an Administrator invites them by e-mail (they get a link), they choose their name,
+  password and deletion period on the sign-up page. Until then an Administrator can send the link again, or to another
+  address. Their own settings; the admin panel's list and what an Administrator does to an account (keep it out, let it
+  in, delete it, its own session limit).
 
-  A step that is refused raises `AccountProblemError` (its status and `Refusal`), as Kotlin throws it. `language`: the
-  mails' (`"en"`, `"de"`).
+  A step that is refused raises `AccountProblemError` (its status and `Refusal`). `language`: the mails' (`"en"`,
+  `"de"`).
   """
 
   require Logger
@@ -49,10 +49,10 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
   @invitation_valid_days 7
   @email_confirmation_valid_days 2
 
-  # How many running sessions an account may have as its own limit at most (AdminRoutes.kt's MAX_SESSIONS_PER_USER)
+  # How many running sessions an account may have as its own limit at most
   @max_sessions_per_user 20
 
-  # How long a time-out lasts, by its code (shared Users.kt's TimeOut)
+  # How long a time-out lasts, by its code
   @time_outs %{
     "1h" => 1,
     "3h" => 3,

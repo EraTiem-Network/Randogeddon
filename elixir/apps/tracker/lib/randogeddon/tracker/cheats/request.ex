@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Cheats.CheatPick do
   @moduledoc """
-  One of the items or locations of a cheat for several (shared's `CheatPick`): `value`, the item or the location;
-  `from`: a location checked to the slot, the other world it is in; `count`: how many copies of an item are given;
-  `slot` and `number`: the slot it is for where that isn't the request's own.
+  One of the items or locations of a cheat for several: `value`, the item or the location; `from`: a location checked to
+  the slot, the other world it is in; `count`: how many copies of an item are given; `slot` and `number`: the slot it is
+  for where that isn't the request's own.
   """
 
   @enforce_keys [:value]
@@ -19,10 +19,10 @@ end
 
 defmodule Randogeddon.Tracker.Cheats.CheatRequest do
   @moduledoc """
-  A cheat asked for (shared's `CheatRequest`): what (`action`), for which slot (by name, or by its `number` for a
-  caller that knows it only as it is shown), the item or location (`value`); `from`: a location checked to the slot,
-  the other world it is in; for a hint, which copy it names (`pick`) and whether its location too (`detail`); `picks`:
-  several items or locations at once, which count instead of `value` and `from`.
+  A cheat asked for: what (`action`), for which slot (by name, or by its `number` for a caller that knows it only as it
+  is shown), the item or location (`value`); `from`: a location checked to the slot, the other world it is in; for a
+  hint, which copy it names (`pick`) and whether its location too (`detail`); `picks`: several items or locations at
+  once, which count instead of `value` and `from`.
   """
 
   alias Randogeddon.Core.ApiJson

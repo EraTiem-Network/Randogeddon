@@ -1,7 +1,7 @@
-// What the dashboard keeps in this browser, under the old app's keys (dashboard/Feed.kt's FeedSettings,
-// Connection.kt's BridgeFold), so both apps read the same: whether the live feed shows and where (right, left or below
-// the players), whether it is pinned (a window floating over the pages instead) and folded there and where it was
-// moved to, and whether the bridge is open in *Your connection*. A logout forgets them (look.ts).
+// What the dashboard keeps in this browser, under earlier versions' keys (what they kept holds): whether the live feed
+// shows and where (right, left or below the players), whether it is pinned (a window floating over the pages instead)
+// and folded there and where it was moved to, and whether the bridge is open in *Your connection*. A logout forgets
+// them (look.ts).
 import { feedPosition } from '#lib/shared.ts';
 
 const FEED_VISIBLE = 'ap-feed-visible';

@@ -1,6 +1,6 @@
 <!--
-  What runs now (manage/AdminUsers.kt's VersionsSection): the tracker's and the gateway's versions, this page's, and
-  the Archipelago releases the gateway has; "…" until they are had, why not where they couldn't be.
+  What runs now: the tracker's and the gateway's versions, this page's, and the Archipelago releases the gateway has;
+  "…" until they are had, why not where they couldn't be.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Accounts.PasswordGenerator do
   @moduledoc """
   Generated passwords (logins and game slots), see `.docs/TODO.md`, Conventions: 32 characters with lower- and
-  upper-case letters, digits and symbols (Passwords.kt's `PasswordGenerator`). Players type the slot passwords into
-  game clients, some of them only into an in-game text field, so the symbols are printable ASCII without spaces, quotes
-  or backslashes, which every client accepts and which don't break config files.
+  upper-case letters, digits and symbols. Players type the slot passwords into game clients, some of them only into an
+  in-game text field, so the symbols are printable ASCII without spaces, quotes or backslashes, which every client
+  accepts and which don't break config files.
   """
 
   alias Randogeddon.Tracker.Accounts.SecureRandom

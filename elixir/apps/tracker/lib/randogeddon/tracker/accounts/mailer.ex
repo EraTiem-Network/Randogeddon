@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.Mailer do
   @moduledoc """
-  Sends the mails (Mail.kt's `MailSender`): through the SMTP server of the settings' `mail`, or only into the log
-  without one (no `MAIL_HOST`). `{:error, reason}` if the mail server refused it or can't be reached (Kotlin's
-  `IOException`); the reason names the step, never an address.
+  Sends the mails: through the SMTP server of the settings' `mail`, or only into the log without one (no `MAIL_HOST`).
+  `{:error, reason}` if the mail server refused it or can't be reached; the reason names the step, never an address.
   """
 
   require Logger

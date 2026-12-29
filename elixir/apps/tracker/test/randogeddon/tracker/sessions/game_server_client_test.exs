@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Sessions.GameServerClientTest do
-  # GameServerClient.kt against a fake gateway (Req's `plug:`, no port): the paths, the internal token, the bodies;
-  # its answers read as shared's models (the samples of contract/gateway/), its refusals and its failures. And
-  # GameServerLimitTest.kt, SessionLimit's standing
+  # The gateway's client against a fake gateway (Req's `plug:`, no port): the paths, the internal token, the bodies;
+  # its answers read as their models (the samples of contract/gateway/), its refusals and its failures. And the game
+  # servers' limit, SessionLimit's standing
   use ExUnit.Case, async: true
 
   alias Plug.Conn
@@ -42,7 +42,7 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClientTest do
   # A gateway that isn't there
   defp away, do: GameServerClient.new("http://127.0.0.1:1", "internal-token")
 
-  test "every request carries the internal token, the answers are read as shared's models" do
+  test "every request carries the internal token, the answers are read as their models" do
     client =
       client(%{
         {"GET", "/internal/sessions"} => {200, sample("session_servers.json")},

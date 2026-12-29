@@ -1,11 +1,10 @@
-// The made-up server's routes of a new session (0.25.9; manage/NewSession.kt's requests), for FakeServer's `use`: the
-// ID's check (a word nobody wants refused), the YAMLs' check (each made-up YAML's `name:` and `game:` read from its
-// text: one without a name isn't a player YAML, the game "Missing Game" has no APWorld), a seed's upload and its
-// forgetting, an address invited, the creation (sent; asked about, it goes on a stage at a time and then ends as
-// [NewSessionFake.ending] says; its log; cancelled; forgotten), the user's own creation after a reload; once one is
-// done, the panel's sessions (`GET /api/manage`) have it. Its state is kept by server ([newSessionFake]), so a second
-// `use` of the same server's routes changes nothing. Its own fixture reader: server.ts may read this file, so only its
-// types are taken from there.
+// The made-up server's routes of a new session, for FakeServer's `use`: the ID's check (a word nobody wants refused),
+// the YAMLs' check (each made-up YAML's `name:` and `game:` read from its text: one without a name isn't a player YAML,
+// the game "Missing Game" has no APWorld), a seed's upload and its forgetting, an address invited, the creation (sent;
+// asked about, it goes on a stage at a time and then ends as [NewSessionFake.ending] says; its log; cancelled;
+// forgotten), the user's own creation after a reload; once one is done, the panel's sessions (`GET /api/manage`) have
+// it. Its state is kept by server ([newSessionFake]), so a second `use` of the same server's routes changes nothing.
+// Its own fixture reader: server.ts may read this file, so only its types are taken from there.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Answer, Extra } from './server.ts';

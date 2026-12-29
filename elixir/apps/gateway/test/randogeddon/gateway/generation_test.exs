@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.GenerationTest do
-  # What a generation is made of, without running it (GeneratorTest.kt's and GeneratorSettingsTest.kt's pure cases)
+  # What a generation is made of, without running it
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.GenerateRequest

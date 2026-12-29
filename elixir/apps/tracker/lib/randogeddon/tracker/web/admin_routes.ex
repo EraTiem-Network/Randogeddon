@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Web.AdminRoutes do
   @moduledoc """
-  The admin panel (AdminRoutes.kt's `adminRoutes`, under `/api/admin`, for Administrators whose login may act as one):
-  every session with its game server and what a new one needs; what runs (the tracker, the gateway, its releases);
-  whether a session's game server keeps running without players; what applies to everyone (the settings); each
-  Archipelago release's apworld library and the tracker packs, both kept by the gateway. Every action is logged with
-  the Administrator's name. A plug per action, as `Randogeddon.Tracker.Health`.
+  The admin panel (under `/api/admin`, for Administrators whose login may act as one): every session with its game
+  server and what a new one needs; what runs (the tracker, the gateway, its releases); whether a session's game server
+  keeps running without players; what applies to everyone (the settings); each Archipelago release's apworld library and
+  the tracker packs, both kept by the gateway. Every action is logged with the Administrator's name. A plug per action,
+  as `Randogeddon.Tracker.Health`.
 
   The accounts are `Randogeddon.Tracker.Web.AdminUserRoutes`, the games' icons `Randogeddon.Tracker.Web.GameIconRoutes`.
   """
@@ -172,7 +172,7 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
     if Regex.match?(@pack_id, id), do: id, else: SessionProblemError.raise!(404, :no_tracker_pack)
   end
 
-  @doc "What applies to everyone (shared `AppSettings`), read from its JSON object."
+  @doc "What applies to everyone (`AppSettings`), read from its JSON object."
   @spec settings(ApiJson.object()) :: {:ok, map()} | {:error, String.t()}
   def settings(object) do
     with {:ok, sessions} <- ApiJson.integer(object, "sessionsPerUser", 1),

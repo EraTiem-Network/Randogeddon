@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.DatabaseError do
   @moduledoc """
-  A failure of the database: PostgreSQL's state (`sqlstate`) and its words, without its details, which can name a
-  row's values (an address, a password) that don't belong in a log (Database.kt's `withoutStatements`).
+  A failure of the database: PostgreSQL's state (`sqlstate`) and its words, without its details, which can name a row's
+  values (an address, a password) that don't belong in a log.
   """
 
   defexception [:message, :sqlstate]

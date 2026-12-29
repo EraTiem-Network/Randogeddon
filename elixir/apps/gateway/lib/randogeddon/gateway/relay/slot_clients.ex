@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.Relay.SlotClients do
   @moduledoc """
-  A session's game clients in a slot, by slot (Relay.kt's `SlotClients`): closed together when someone is taken off
-  the slot. A client is its relay connection's process; one that ends is taken off by itself (it is watched).
+  A session's game clients in a slot, by slot: closed together when someone is taken off the slot. A client is its relay
+  connection's process; one that ends is taken off by itself (it is watched).
 
   A connection is filed under a slot only after its `Connect` was checked, maybe with the password from before a
   `close/3`; so it takes a `mark/1` before the check, and `add/4` tells it when its slot was closed since: then it

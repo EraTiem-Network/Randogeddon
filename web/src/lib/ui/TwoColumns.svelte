@@ -1,6 +1,5 @@
 <!--
-  [left] and [right] side by side ([gap] px apart), or [left] above [right] where there is no room for [two]
-  (ui/Dialogs.kt's TwoColumns).
+  [left] and [right] side by side ([gap] px apart), or [left] above [right] where there is no room for [two].
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

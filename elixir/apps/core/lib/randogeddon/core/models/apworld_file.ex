@@ -1,9 +1,9 @@
 defmodule Randogeddon.Core.Models.ApworldFile do
   @moduledoc """
-  An APWorld file of a release's library (shared's Apworlds.kt `ApworldFile`): uploaded in the admin panel, or put in
-  `custom_worlds/` by hand (listed under every release); `from` the release it was copied from ("try with": not
-  tested with `release`), its `size`, and what its `archipelago.json` says (its game, its own version, the oldest
-  Archipelago it needs). Part of `Randogeddon.Core.Models.ArchipelagoInfo`.
+  An APWorld file of a release's library: uploaded in the admin panel, or put in `custom_worlds/` by hand (listed under
+  every release); `from` the release it was copied from ("try with": not tested with `release`), its `size`, and what
+  its `archipelago.json` says (its game, its own version, the oldest Archipelago it needs). Part of
+  `Randogeddon.Core.Models.ArchipelagoInfo`.
   """
 
   alias Randogeddon.Core.ApiJson

@@ -5,8 +5,8 @@ defmodule Randogeddon.Tracker.Spoiler.Lines do
   a log of hundreds of thousands of lines is handed from one process to another, or read from a table, for the price of
   a few words; a line is a part of the text, never a copy (`line/2`).
 
-  The lines are Kotlin's `lines()`: they end at `\\r\\n`, `\\n` or `\\r`, and after the last one comes another (an empty
-  one, where the text ends with a line break).
+  The lines end at `\\r\\n`, `\\n` or `\\r`, and after the last one comes another (an empty one, where the text ends
+  with a line break).
   """
 
   @row 8
@@ -19,7 +19,7 @@ defmodule Randogeddon.Tracker.Spoiler.Lines do
   @typedoc "What `reduce_while/4` does with a line: the line, its number, what was made so far."
   @type step(acc) :: (String.t(), non_neg_integer(), acc -> {:cont, acc} | {:halt, acc})
 
-  @doc "`text` by its lines; bytes that are no UTF-8 as the replacement character, as Kotlin reads them."
+  @doc "`text` by its lines; bytes that are no UTF-8 as the replacement character."
   @spec new(binary()) :: t()
   def new(text) do
     text = String.replace_invalid(text)

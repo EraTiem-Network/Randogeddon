@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.SingleSignOnTest do
-  # SingleSignOnTest.kt: who gets in through the provider, a new account's name, Administrators' logins, the webhook
+  # Who gets in through the provider, a new account's name, Administrators' logins, the webhook
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Stores.Users.User
@@ -51,18 +51,21 @@ defmodule Randogeddon.Tracker.Accounts.SingleSignOnTest do
     assert SingleSignOn.unique_name("Ada", fn _name -> false end) == "Ada"
   end
 
-  test "with single sign-on only a login through it acts as an Administrator" do
+  test "with single sign-on only a login through it or by a CLI link acts as an Administrator" do
     use_sso = Refusal.of(:administrator_use_sso, provider: "Authentik")
     assert LoginService.sso_administrator_problem(ada(login_method: "oidc"), "Authentik") == nil
-    # Not a CLI link, a bridge key or a password (two-factor or not)
-    for method <- ["link", "bridge"],
-        do: assert(LoginService.sso_administrator_problem(ada(login_method: method), "Authentik") == use_sso, method)
+    assert LoginService.sso_administrator_problem(ada(login_method: "link"), "Authentik") == nil
+    # Not a bridge key or a password (two-factor or not)
+    assert LoginService.sso_administrator_problem(ada(login_method: "bridge"), "Authentik") == use_sso
 
     with_code = ada(login_method: "password", two_factor: true)
     assert LoginService.sso_administrator_problem(with_code, "Authentik") == use_sso
 
-    assert LoginService.sso_administrator_problem(bob(login_method: "oidc"), "Authentik") ==
-             Refusal.of(:only_administrators)
+    # A link makes nobody an Administrator who isn't one
+    for method <- ["oidc", "link"] do
+      assert LoginService.sso_administrator_problem(bob(login_method: method), "Authentik") ==
+               Refusal.of(:only_administrators)
+    end
   end
 
   test "without single sign-on an Administrator's password login acts as one only with ADMIN_PASSWORD_LOGIN" do

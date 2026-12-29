@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.PasswordRules do
   @moduledoc """
-  What a new password needs (shared Accounts.kt's `PasswordRules`): its length, and with the account's name or address
-  given, that it isn't an obvious one (`obvious/3`). No character types are asked for: a long phrase of unrelated
-  words, or a password manager's, passes. Only new passwords are checked, never the ones accounts have.
+  What a new password needs: its length, and with the account's name or address given, that it isn't an obvious one
+  (`obvious/3`). No character types are asked for: a long phrase of unrelated words, or a password manager's, passes.
+  Only new passwords are checked, never the ones accounts have.
   """
 
   alias Randogeddon.Tracker.Accounts.Refusal

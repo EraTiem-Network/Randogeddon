@@ -1,11 +1,11 @@
 <!--
-  A session's spoiler log (dashboard/SpoilerView.kt): what the seed was made with and where every item lies (there
-  from the seed on, the tab it opens on), and by tabs of their own what is worked out after the seed: the playthrough
-  sphere by sphere, then the paths; and the log as text, searchable, for what the views leave out. [running]: the
-  session isn't finished: the page first warns, as the panel's button does, and asks for the log only once that is
-  answered (a link to it doesn't spoil the seed by itself; the answer is kept for the tab); `null`: not known yet (the
-  sessions are loading), nothing is asked meanwhile. [onback] closes it (the panel or the dashboard). A phone (under
-  600 px): the steps as two lines each, the pickers and the searches below their headings.
+  A session's spoiler log: what the seed was made with and where every item lies (there from the seed on, the tab it
+  opens on), and by tabs of their own what is worked out after the seed: the playthrough sphere by sphere, then the
+  paths; and the log as text, searchable, for what the views leave out. [running]: the session isn't finished: the page
+  first warns, as the panel's button does, and asks for the log only once that is answered (a link to it doesn't spoil
+  the seed by itself; the answer is kept for the tab); `null`: not known yet (the sessions are loading), nothing is
+  asked meanwhile. [onback] closes it (the panel or the dashboard). A phone (under 600 px): the steps as two lines each,
+  the pickers and the searches below their headings.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

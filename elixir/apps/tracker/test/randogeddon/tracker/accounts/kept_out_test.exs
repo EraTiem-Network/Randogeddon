@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.KeptOutTest do
-  # KeptOutTest.kt; the problems' words (ProblemTexts) come with the routes: here the refusals' values
+  # The problems' words (ProblemTexts) come with the routes: here the refusals' values
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Stores.Users.Block

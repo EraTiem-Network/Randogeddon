@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Cheats.Support do
   @moduledoc """
-  Support's help in a session (Support.kt): giving items, checking locations and free hints, even if the session has no
-  cheat hints. Not release or collect, the game server or its console. Every action is logged with their name and
-  shown in the live feed ("Bob (support) gave …").
+  Support's help in a session: giving items, checking locations and free hints, even if the session has no cheat hints.
+  Not release or collect, the game server or its console. Every action is logged with their name and shown in the live
+  feed ("Bob (support) gave …").
   """
 
   alias Randogeddon.Tracker.Cheats.Cheating

@@ -1,13 +1,11 @@
 defmodule Randogeddon.Core.Models.SessionServers do
   @moduledoc """
-  Every session's game server for the tracker (shared's GameServer.kt `SessionServers`, `SessionServer` and
-  `GameServerState`; `GET /internal/sessions`): each with its state, its port and its room password while it is
-  started, its spoiler log while it is completed in the background, and its logic. A game server's state alone is
-  `state_to_json/1` (`GET /internal/sessions/{id}/server`, and the answer to a start, stop or restart).
+  Every session's game server for the tracker (`GET /internal/sessions`): each with its state, its port and its room
+  password while it is started, its spoiler log while it is completed in the background, and its logic. A game server's
+  state alone is `state_to_json/1` (`GET /internal/sessions/{id}/server`, and the answer to a start, stop or restart).
 
-  The state is written from any map with its fields (the gateway's `GameServerState` struct): `status` as the enum's
-  `@SerialName` (`"no_seed"`, `"starting"`, ...), `seed`, `since`, `lastExitCode` (each left out where `nil`) and
-  `restarts`.
+  The state is written from any map with its fields (the gateway's `GameServerState` struct): `status` in lower case
+  (`"no_seed"`, `"starting"`, ...), `seed`, `since`, `lastExitCode` (each left out where `nil`) and `restarts`.
   """
 
   alias Randogeddon.Core.ApiJson

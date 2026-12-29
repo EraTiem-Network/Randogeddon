@@ -1,9 +1,8 @@
 defmodule Randogeddon.Core.Stores.SessionRows do
   @moduledoc """
-  What the sessions' stores share (SessionStores.kt's `sessionId`, `insertSession`, `invitedName`): a session's
-  internal ID (a `uuid`, 16 bytes as Postgrex gives it) by its seed or by its public ID, a bare session made, the name
-  an invited account has in a session, and the times as the tables keep them (UTC without a zone). Each inside the
-  transaction it is called in.
+  What the sessions' stores share: a session's internal ID (a `uuid`, 16 bytes as Postgrex gives it) by its seed or by
+  its public ID, a bare session made, the name an invited account has in a session, and the times as the tables keep
+  them (UTC without a zone). Each inside the transaction it is called in.
   """
 
   alias Randogeddon.Core.Database
@@ -45,8 +44,8 @@ defmodule Randogeddon.Core.Stores.SessionRows do
   end
 
   @doc """
-  What an invited account is called in a session until its person signs up (then their own name): the name suggested
-  for it, else `Invited-` and its ID's start; nothing of its address (SessionStores.kt's `invitedName`).
+  What an invited account is called in a session until its person signs up (then their own name): the name suggested for
+  it, else `Invited-` and its ID's start; nothing of its address.
   """
   @spec invited_name(String.t(), String.t() | nil) :: String.t()
   def invited_name(id, suggested) do

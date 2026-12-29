@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Models.GameIconRemoval do
   @moduledoc """
-  `POST /internal/gameicons/remove` (shared's GameIcons.kt `GameIconRemoval`): game `game`'s icon goes. Answered by
-  `Randogeddon.Core.Models.GameIconIndex`. Its sample: contract/gateway/game_icon_removal.json.
+  `POST /internal/gameicons/remove`: game `game`'s icon goes. Answered by `Randogeddon.Core.Models.GameIconIndex`. Its
+  sample: contract/gateway/game_icon_removal.json.
   """
 
   alias Randogeddon.Core.ApiJson

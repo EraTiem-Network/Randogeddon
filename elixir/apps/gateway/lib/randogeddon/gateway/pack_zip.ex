@@ -1,15 +1,13 @@
 defmodule Randogeddon.Gateway.PackZip do
   @moduledoc """
-  A tracker pack's zip read entry by entry, in memory (PackReader.kt read it with Java's `ZipInputStream`): its
-  entries from its central directory (their order there), each one's data found through its local header and handed
-  on as it inflates, a piece at a time (never whole: a zip made to unpack to gigabytes is stopped by its reader as soon
-  as it is over its limit), its size and CRC-32 checked at its end, as Java's reader checks them.
+  A tracker pack's zip read entry by entry, in memory: its entries from its central directory (their order there), each
+  one's data found through its local header and handed on as it inflates, a piece at a time (never whole: a zip made to
+  unpack to gigabytes is stopped by its reader as soon as it is over its limit), its size and CRC-32 checked at its end.
 
-  Kotlin read the local headers one after the other; an entry whose sizes follow its data (a data descriptor, as Java's
-  `ZipOutputStream` writes them) can only be read that way where the inflater says where its stream ends, which
-  Erlang's zlib doesn't: so the central directory is read first, as most zip readers do. An entry's name is its local
-  header's, as Java's reader has it. Only stored and deflated entries, none encrypted; Zip64's extra fields are read
-  for the sizes and offsets, a Zip64 directory isn't (no pack has 65535 files).
+  The central directory comes first since an entry whose sizes follow its data (a data descriptor) can't be read by its
+  local header alone: Erlang's zlib doesn't say where a stream ends. An entry's name is its local header's. Only stored
+  and deflated entries, none encrypted; Zip64's extra fields are read for the sizes and offsets, a Zip64 directory isn't
+  (no pack has 65535 files).
   """
 
   import Bitwise
@@ -132,7 +130,7 @@ defmodule Randogeddon.Gateway.PackZip do
   defp zip64_value(0xFFFF_FFFF, <<value::little-64, rest::binary>>), do: {value, rest}
   defp zip64_value(value, data), do: {value, data}
 
-  # The entry's local header: its name (as Java's reader takes it) and where its data starts
+  # The entry's local header: its name and where its data starts
   defp local(bytes, offset, record) do
     case bytes do
       <<_::binary-size(^offset), "PK", 3, 4, _version::16, _flags::16, _method::16, _time::32, _crc::32,

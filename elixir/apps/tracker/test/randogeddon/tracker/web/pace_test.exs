@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Web.PaceTest do
-  # So many calls at once, then one every so often, each key on its own (util/Pace.kt).
+  # So many calls at once, then one every so often, each key on its own.
 
   use ExUnit.Case, async: true
 

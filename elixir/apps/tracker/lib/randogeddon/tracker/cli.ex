@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Cli do
   @moduledoc """
-  The host's commands, run in the tracker's container (Cli.kt): `docker compose exec tracker randogeddon admins`. They
-  use the same settings (the database, the gateway's data directory) as the running tracker, beside it, in a program of
-  their own: the release's `bin/randogeddon` (rel/tracker/bin/randogeddon) starts it with `main/1`, or without a command
-  the tracker itself. Passwords go to this terminal only, never to a log.
+  The host's commands, run in the tracker's container: `docker compose exec tracker randogeddon admins`. They use the
+  same settings (the database, the gateway's data directory) as the running tracker, beside it, in a program of their
+  own: the release's `bin/randogeddon` (rel/tracker/bin/randogeddon) starts it with `main/1`, or without a command the
+  tracker itself. Passwords go to this terminal only, never to a log.
 
   A command's answer goes to stdout, why it couldn't be done to stderr; it ends with 0, 1 (not possible) or 2 (used
   wrongly).
@@ -41,7 +41,8 @@ defmodule Randogeddon.Tracker.Cli do
     admins --grant <person>   make <person> an Administrator (every session, the APWorlds, the users, the settings);
                               their logins end
     admins --revoke <person>  take it back
-    admins --login <person>   a one-time login link for <person> (15 minutes): when single sign-on can't be reached
+    admins --login <person>   a one-time login link (15 minutes) for the Administrator <person>, for when single sign-on
+                              can't be reached; its login lasts a day
     admins --reset-2fa <person>  turn off <person>'s two-factor login (lost authenticator and recovery codes); their
                               logins end, an Administrator sets it up again at the next login
     sessions                  every session: its ID, seed and whether it is finished
@@ -163,7 +164,15 @@ defmodule Randogeddon.Tracker.Cli do
     0
   end
 
-  # With single sign-on, Administrators come from the provider's group alone; without it only with the setting
+  # With single sign-on, Administrators come from the provider's group alone, and the link is their way in while it is
+  # away; without it only with the setting
+  def run({:login_link, person}, %Config{oidc: oidc} = config) when oidc != nil do
+    case Users.find_active_by_name(person) do
+      %{administrator: false, name: name} -> refused("#{name} is no Administrator: players log in with their password.")
+      _administrator_or_nobody -> administrator(:login_link, person, config)
+    end
+  end
+
   def run({action, person}, config) when action in [:create_admin, :grant, :login_link] do
     if password_administrators?(config), do: administrator(action, person, config), else: not_here(config)
   end
@@ -279,8 +288,7 @@ defmodule Randogeddon.Tracker.Cli do
   # Whether Administrators log in with their password here: no single sign-on, and ADMIN_PASSWORD_LOGIN=true
   defp password_administrators?(config), do: config.oidc == nil and config.admin_password_login
 
-  # With single sign-on there is no other way to an Administrator: not made here, and no login link for one. Without it
-  # and without ADMIN_PASSWORD_LOGIN there is none at all
+  # With single sign-on Administrators aren't made here. Without it and without ADMIN_PASSWORD_LOGIN there are none
   defp not_here(%Config{oidc: nil}) do
     refused(
       "Administrators come from single sign-on (OIDC_ISSUER), or from ADMIN_PASSWORD_LOGIN=true for local testing " <>

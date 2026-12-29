@@ -10,6 +10,16 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.26.32
+**Improved**
+- Updates of Randogeddon are quicker: when somebody was watching a session, the website used to be away about half a minute longer than needed.
+
+**Fixed**
+- The help text for tracker packs was out of date: maps are coloured by the pack's own logic, and by Randogeddon's only where the pack's isn't there.
+
+**Behind the scenes**
+- Administrators have an emergency way in if their usual login service is down.
+
 ## 0.26.31
 **Behind the scenes**
 - The last of the old server's code is gone: since the switch to the new server it was only kept to compare the two. Randogeddon is now simpler and quicker to build, and nothing looks or works differently for you.

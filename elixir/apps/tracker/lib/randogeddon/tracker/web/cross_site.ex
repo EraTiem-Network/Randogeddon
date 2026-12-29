@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Web.CrossSite do
   @moduledoc """
-  No request that changes something comes from another site's page (CrossSite.kt's `CrossSiteGuard`): one with the
-  login cookie (anywhere), or to the API (but the provider's own calls, `/api/login/oidc/…`), is refused (403,
-  `OTHER_SITE`) when the browser says it comes from another page (`from_another_page?/4`). SameSite=Strict keeps the
-  cookie from other sites, not from the other hosts under the same domain; this does. The command line, the bridge,
-  the provider and curl send neither header and pass.
+  No request that changes something comes from another site's page: one with the login cookie (anywhere), or to the API
+  (but the provider's own calls, `/api/login/oidc/…`), is refused (403, `OTHER_SITE`) when the browser says it comes
+  from another page (`from_another_page?/4`). SameSite=Strict keeps the cookie from other sites, not from the other
+  hosts under the same domain; this does. The command line, the bridge, the provider and curl send neither header and
+  pass.
 
   And the login cookie's name (`Randogeddon.Tracker.Web.Cookies.session_name/1`, for `session_token/1`): where it is
   Secure, the one of before (without the `__Host-` prefix) is no login any more: its login is ended on the server
@@ -138,7 +138,7 @@ defmodule Randogeddon.Tracker.Web.CrossSite do
     end
   end
 
-  # An IPv6 address in brackets, as Java's URI gives the host
+  # An IPv6 address in brackets
   defp host_part(host), do: if(String.contains?(host, ":"), do: "[#{host}]", else: host)
 
   # URI fills in a known scheme's default port: only a port the URL names, and not its scheme's default

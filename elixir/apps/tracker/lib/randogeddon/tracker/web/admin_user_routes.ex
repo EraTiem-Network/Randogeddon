@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.Web.AdminUserRoutes do
   @moduledoc """
-  The accounts in the admin panel (AccountRoutes.kt's `adminUserRoutes`, under `/api/admin/users`, for Administrators
-  whose login may act as one): the list, inviting (201 with the new account), another address, the link sent again,
-  an account's own limit of running sessions, keeping an account out (a time-out or a suspension), letting it in again
-  and deleting it. A path's `{user}` that isn't an account's ID is no account (404). A plug per action, as
-  `Randogeddon.Tracker.Health`.
+  The accounts in the admin panel (under `/api/admin/users`, for Administrators whose login may act as one): the list,
+  inviting (201 with the new account), another address, the link sent again, an account's own limit of running sessions,
+  keeping an account out (a time-out or a suspension), letting it in again and deleting it. A path's `{user}` that isn't
+  an account's ID is no account (404). A plug per action, as `Randogeddon.Tracker.Health`.
   """
 
   @behaviour Plug
@@ -18,7 +17,7 @@ defmodule Randogeddon.Tracker.Web.AdminUserRoutes do
   alias Randogeddon.Tracker.Web.Site
   alias Randogeddon.Tracker.Web.ViewJson
 
-  # An ID as Kotlin's `Uuid.parse` takes it: hex digits in groups, small or capital letters
+  # An account's ID: hex digits in groups, small or capital letters
   @uuid ~r/\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\z/
 
   @doc "The account of the path's `{user}`; `AccountProblemError` (404, `NO_ACCOUNT`) if it isn't an account's ID."

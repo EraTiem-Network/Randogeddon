@@ -1,12 +1,12 @@
 defmodule Randogeddon.Tracker.Sessions.PlayerYamls do
   @moduledoc """
-  What the admin panel needs to know of the uploaded player YAMLs before generating (PlayerYamls.kt): each slot's name
-  and game. Generate.py checks everything else. A file can hold several slots (YAML documents separated by `---`); a
-  weighted game (`game: {A: 1, B: 1}`) is shown as "A / B". A file that isn't a player YAML, or has a document that
-  isn't one, is `invalid`: the panel refuses it.
+  What the admin panel needs to know of the uploaded player YAMLs before generating: each slot's name and game.
+  Generate.py checks everything else. A file can hold several slots (YAML documents separated by `---`); a weighted game
+  (`game: {A: 1, B: 1}`) is shown as "A / B". A file that isn't a player YAML, or has a document that isn't one, is
+  `invalid`: the panel refuses it.
 
-  The problems are refusals here (Kotlin's are `ApiError`s in English); the answer words them in English, as Kotlin.
-  A document is read by `Randogeddon.Tracker.Sessions.YamlText`.
+  The problems are refusals here; the answer words them in English, with their codes (the web app words them itself). A
+  document is read by `Randogeddon.Tracker.Sessions.YamlText`.
   """
 
   alias Randogeddon.Core.Models.GenerateRequest
@@ -33,7 +33,7 @@ defmodule Randogeddon.Tracker.Sessions.PlayerYamls do
   # The lock slot's names in a seed made in the admin panel: World Locks' before, Lockageddon's now
   @locks_slots ["locks", "lockageddon"]
 
-  @typedoc "A slot found in an uploaded YAML (shared's `YamlWorld`)."
+  @typedoc "A slot found in an uploaded YAML."
   @type world :: %{file_name: String.t(), name: String.t(), game: String.t()}
 
   @typedoc "The slots of the YAMLs, what's wrong with them, the files that aren't player YAMLs (`InspectResult`)."

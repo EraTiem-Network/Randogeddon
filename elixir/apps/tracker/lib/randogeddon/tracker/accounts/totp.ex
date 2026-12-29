@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.Totp do
   @moduledoc """
-  Time-based one-time passwords (RFC 6238, the way every authenticator app does them; Totp.kt's `Totp`): HMAC-SHA1
-  over the number of 30-second steps since 1970, 6 digits. A code of the step before or after counts too (clocks drift
-  a little).
+  Time-based one-time passwords (RFC 6238, the way every authenticator app does them): HMAC-SHA1 over the number of
+  30-second steps since 1970, 6 digits. A code of the step before or after counts too (clocks drift a little).
   """
 
   import Bitwise
@@ -51,7 +50,7 @@ defmodule Randogeddon.Tracker.Accounts.Totp do
       "&algorithm=SHA1&digits=#{@digits}&period=#{@step_seconds}"
   end
 
-  # Java's URLEncoder (letters, digits and `.-*_` stay, everything else as %XX of its UTF-8), a space as %20
+  # URL-encoded: letters, digits and `.-*_` stay, everything else as %XX of its UTF-8 (a space as %20)
   defp encode(text) do
     URI.encode(text, fn char -> char in ?a..?z or char in ?A..?Z or char in ?0..?9 or char in ~c".-*_" end)
   end

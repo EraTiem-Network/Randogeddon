@@ -1,11 +1,11 @@
 defmodule Randogeddon.Tracker.Sessions.LiveSession do
   @moduledoc """
-  One session as the live sessions know it (LiveSessions.kt's `LiveSession`, its data): its row, its setup, its
-  session time and finish state (each as the last read of every session found them), its game server as the gateway
-  reported it at its last look (`nil`: the gateway has none, or couldn't be asked) and the people its archive names.
-  Kept in the live sessions' table (`Randogeddon.Tracker.Sessions.LiveSessions`), which everyone reads a copy from: so
-  only what is small is in it, what was kept of its dashboard is `LiveSessions.kept/2`'s. Its tracker runs under
-  `Randogeddon.Tracker.Live.Trackers` while it isn't finished.
+  One session as the live sessions know it: its row, its setup, its session time and finish state (each as the last read
+  of every session found them), its game server as the gateway reported it at its last look (`nil`: the gateway has
+  none, or couldn't be asked) and the people its archive names. Kept in the live sessions' table
+  (`Randogeddon.Tracker.Sessions.LiveSessions`), which everyone reads a copy from: so only what is small is in it, what
+  was kept of its dashboard is `LiveSessions.kept/2`'s. Its tracker runs under `Randogeddon.Tracker.Live.Trackers` while
+  it isn't finished.
 
   What is worked out of it alone: whether it is finished, asleep, its spoiler log's state, a Session-Manager kept
   out, its options, who plays what (`KnownSession`'s rules, `known/1`), who may read the logic's reasons and choose a
@@ -158,16 +158,16 @@ defmodule Randogeddon.Tracker.Sessions.LiveSession do
   def managed_by?(%__MODULE__{} = live, %User{} = user), do: user.administrator or role_of(live, user) == "manager"
 
   @doc """
-  Whether `user` reads why a slot's logic doesn't fit (LogicReasons.kt's `readsLogicReasons`): an Administrator (as
-  their login acts), its Session-Managers and its support.
+  Whether `user` reads why a slot's logic doesn't fit: an Administrator (as their login acts), its Session-Managers and
+  its support.
   """
   @spec reads_logic_reasons?(t(), User.t()) :: boolean()
   def reads_logic_reasons?(%__MODULE__{} = live, %User{} = user),
     do: user.administrator or role_of(live, user) in ["manager", "support"]
 
   @doc """
-  Whether `user` chooses which logic counts the available checks of its slot `slot_name` (AvailableByRoutes.kt's
-  `choosesAvailableBy`): an Administrator, its Session-Managers, and who plays it.
+  Whether `user` chooses which logic counts the available checks of its slot `slot_name`: an Administrator, its
+  Session-Managers, and who plays it.
   """
   @spec chooses_available_by?(t(), User.t(), String.t()) :: boolean()
   def chooses_available_by?(%__MODULE__{} = live, %User{} = user, slot_name) do

@@ -1,7 +1,6 @@
 <!--
-  The *General* heading below the session's frame (manage/Admin.kt's AdminView): what concerns every session, the
-  Administrators' (the page shows it only to them), before the finished sessions; as large as the panel's own headings
-  (ADMIN_HEADING).
+  The *General* heading below the session's frame: what concerns every session, the Administrators' (the page shows it
+  only to them), before the finished sessions; as large as the panel's own headings (ADMIN_HEADING).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

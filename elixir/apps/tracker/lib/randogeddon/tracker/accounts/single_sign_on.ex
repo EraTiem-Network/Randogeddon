@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Accounts.SingleSignOn do
   @moduledoc """
-  Administrators' logins without a password (SingleSignOn.kt): through the OpenID Connect provider (Authentik) when it
-  is configured, and one-time links from the host's CLI (`randogeddon admins --login`) for when it can't be reached. A
-  login through the provider is started (`start/2`: its page, with state, nonce and PKCE kept here for 10 minutes) and
-  finished (`finish/4`: the checked ID token, the account, the Administrator flag following the provider's group).
+  Administrators' logins without a password: through the OpenID Connect provider (Authentik) when it is configured, and
+  one-time links from the host's CLI (`randogeddon admins --login`) for when it can't be reached. A login through the
+  provider is started (`start/2`: its page, with state, nonce and PKCE kept here for 10 minutes) and finished
+  (`finish/4`: the checked ID token, the account, the Administrator flag following the provider's group).
 
   The logins started and the logout tokens seen (10 minutes each) are an Agent's, by its name (the context's
   `single_sign_on`); the provider's documents are `OidcClient`'s (the context's `oidc_client`).
@@ -68,10 +68,10 @@ defmodule Randogeddon.Tracker.Accounts.SingleSignOn do
   def enabled?(%Context{config: config}), do: config.oidc != nil
 
   @doc """
-  Who `identity` is here (`ssoAccount`): only members of `admin_group` get in this way; their account by the
-  provider's subject (`linked`), the first time by their verified e-mail address (`by_email`), or a new one by that
-  name (made unique later). A linked account whose person left the group isn't an Administrator any more: refused,
-  with the account to demote (if it was one).
+  Who `identity` is here: only members of `admin_group` get in this way; their account by the provider's subject
+  (`linked`), the first time by their verified e-mail address (`by_email`), or a new one by that name (made unique
+  later). A linked account whose person left the group isn't an Administrator any more: refused, with the account to
+  demote (if it was one).
   """
   @spec account(Identity.t(), String.t(), User.t() | nil, User.t() | nil) :: decision()
   def account(%Identity{} = identity, admin_group, linked, by_email) do

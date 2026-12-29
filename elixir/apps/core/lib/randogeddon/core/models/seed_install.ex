@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Models.SeedInstall do
   @moduledoc """
-  `POST /internal/sessions/{id}/seed`: the uploaded seed kept under `token` becomes the session's (shared's Seeds.kt
-  `SeedInstall`). Its sample: contract/gateway/seed_install.json.
+  `POST /internal/sessions/{id}/seed`: the uploaded seed kept under `token` becomes the session's. Its sample:
+  contract/gateway/seed_install.json.
   """
 
   alias Randogeddon.Core.ApiJson

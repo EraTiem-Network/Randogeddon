@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.SessionDirsTest do
-  # The sessions' files: each in its directory, its seed, the slots' files and the spoiler log from its zip, its
-  # removal and the move from the layout of before (SessionDirsTest.kt)
+  # The sessions' files: each in its directory, its seed, the slots' files and the spoiler log from its zip, its removal
+  # and the move from the layout of before
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.SessionDirs

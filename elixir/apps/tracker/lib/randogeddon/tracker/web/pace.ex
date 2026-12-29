@@ -1,12 +1,11 @@
 defmodule Randogeddon.Tracker.Web.Pace do
   @moduledoc """
-  How fast each key (a user and what they ask for) may go (util/Pace.kt): `burst` calls at once, then one every
-  `spacing_ms` (a bucket that fills again by one each `spacing_ms`). What a person does at a form passes; a loop is
-  held to the spacing. In memory, a process's: a restart starts afresh.
+  How fast each key (a user and what they ask for) may go: `burst` calls at once, then one every `spacing_ms` (a bucket
+  that fills again by one each `spacing_ms`). What a person does at a form passes; a loop is held to the spacing. In
+  memory, a process's: a restart starts afresh.
 
-  The tracker's (under this module's name) paces what a new session's form asks (SessionRoleRoutes.kt's
-  `newSessionPace`): what it can use, an ID checked, YAMLs inspected, each the gateway's work; 30 at once, then one a
-  second. The form's own pace never comes near it.
+  The tracker's (under this module's name) paces what a new session's form asks: what it can use, an ID checked, YAMLs
+  inspected, each the gateway's work; 30 at once, then one a second. The form's own pace never comes near it.
   """
 
   use GenServer

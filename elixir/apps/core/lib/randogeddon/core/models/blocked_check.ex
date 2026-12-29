@@ -1,12 +1,11 @@
 defmodule Randogeddon.Core.Models.BlockedCheck do
   @moduledoc """
-  A check of the chain of what blocks a check (shared's BlockedCheck.kt `BlockedCheck`), as the logic answers it and
-  the gateway passes it on: `location` (its ID) of `slot` and how it stands (`state`: `CHECKED`, `REACHABLE`,
-  `BLOCKED`, `UNKNOWN`). Where it is blocked: `by` (`ANY`, `ALL`, `UNCLEAR`, `NEVER`) and the items it waits for
-  (`needs`, `Randogeddon.Core.Models.BlockedItem`; `more`: how many further ones aren't named), `enough`; where it is
-  unknown: `note` (`DEPTH`, `LOOP`, `NO_LOGIC`, `TIME`). `ref`: its number in the answer (`nil`: not worked out);
-  `again`: it stands here as that only, the one with the same `ref` has the rest. The enums by their names, as
-  kotlinx.serialization writes an enum without `@SerialName`. Its sample: contract/gateway/logic_blocked_check.json.
+  A check of the chain of what blocks a check, as the logic answers it and the gateway passes it on: `location` (its ID)
+  of `slot` and how it stands (`state`: `CHECKED`, `REACHABLE`, `BLOCKED`, `UNKNOWN`). Where it is blocked: `by` (`ANY`,
+  `ALL`, `UNCLEAR`, `NEVER`) and the items it waits for (`needs`, `Randogeddon.Core.Models.BlockedItem`; `more`: how
+  many further ones aren't named), `enough`; where it is unknown: `note` (`DEPTH`, `LOOP`, `NO_LOGIC`, `TIME`). `ref`:
+  its number in the answer (`nil`: not worked out); `again`: it stands here as that only, the one with the same `ref`
+  has the rest. Its sample: contract/gateway/logic_blocked_check.json.
   """
 
   alias Randogeddon.Core.ApiJson

@@ -1,7 +1,6 @@
 defmodule Randogeddon.Tracker.Web.Cookies do
   @moduledoc """
-  The tracker's cookies as the Kotlin tracker writes and reads them (Ktor's `Cookie`, `renderSetCookieHeader` and
-  `RequestCookies`, LoginRoutes.kt and CrossSite.kt):
+  The tracker's cookies:
 
     * the login cookie (`randogeddon_session`; `__Host-randogeddon_session` where it is Secure): HttpOnly,
       SameSite=Strict, `Path=/`, for as long as the login lasts;
@@ -9,9 +8,9 @@ defmodule Randogeddon.Tracker.Web.Cookies do
     * why a login through the provider didn't work (`randogeddon_login_problem`, a minute, readable by the page);
     * the language the web app keeps (`ap-language`, the page's own).
 
-  A value is written URI-encoded as Ktor's default encoding does it (letters and digits as they are, a space as `+`,
-  everything else as `%XX`), every header with Ktor's `$x-enc=URI_ENCODING` at its end, and read back decoded, so a
-  browser's cookie the Kotlin tracker set is read the same here.
+  A value is written URI-encoded (letters and digits as they are, a space as `+`, everything else as `%XX`), every
+  header with `$x-enc=URI_ENCODING` at its end, and read back decoded: as earlier versions wrote them, whose cookies
+  browsers still have.
   """
 
   import Plug.Conn
@@ -91,8 +90,8 @@ defmodule Randogeddon.Tracker.Web.Cookies do
   end
 
   @doc """
-  A `Set-Cookie` value as Ktor renders one: `name=value`, `Max-Age`, `Path`, `Secure`, `HttpOnly`, `SameSite`, then
-  `$x-enc=URI_ENCODING`; the value URI-encoded (`encode/1`).
+  A `Set-Cookie` value: `name=value`, `Max-Age`, `Path`, `Secure`, `HttpOnly`, `SameSite`, then `$x-enc=URI_ENCODING`;
+  the value URI-encoded (`encode/1`).
   """
   @spec render(String.t(), String.t(), keyword()) :: String.t()
   def render(name, value, attributes) do
@@ -116,7 +115,7 @@ defmodule Randogeddon.Tracker.Web.Cookies do
   @spec put(Plug.Conn.t(), String.t()) :: Plug.Conn.t()
   def put(conn, header), do: prepend_resp_headers(conn, [{"set-cookie", header}])
 
-  @doc "`value` URI-encoded as Ktor writes a cookie's value: letters and digits as they are, a space as `+`, else %XX."
+  @doc "`value` URI-encoded: letters and digits as they are, a space as `+`, else %XX."
   @spec encode(String.t()) :: String.t()
   def encode(value) do
     for <<byte <- value>>, into: "", do: encode_byte(byte)
@@ -127,9 +126,8 @@ defmodule Randogeddon.Tracker.Web.Cookies do
   defp encode_byte(byte), do: "%" <> Base.encode16(<<byte>>)
 
   @doc """
-  The cookies the request carries, by name (Ktor's `parseClientCookiesHeader`): the last of a name counts, names
-  starting with `$` are left out, a value's quotes taken away and its URI encoding undone (`+` is a space; a value
-  that can't be decoded is taken as it is).
+  The cookies the request carries, by name: the last of a name counts, names starting with `$` are left out, a value's
+  quotes taken away and its URI encoding undone (`+` is a space; a value that can't be decoded is taken as it is).
   """
   @spec all(Plug.Conn.t()) :: %{optional(String.t()) => String.t()}
   def all(conn) do

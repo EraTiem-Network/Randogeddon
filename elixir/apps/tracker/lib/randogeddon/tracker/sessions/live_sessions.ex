@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   @moduledoc """
-  Every session, as the database knows them, with their game servers as the gateway reports them (LiveSessions.kt):
-  read every 10 s, and right away after something changed (`refresh/1`). A session is one the gateway has the files
-  of, or a finished one with its archive (`Randogeddon.Tracker.Sessions.Archives`); without an answer from the
-  gateway the sessions stay as they were. The sessions that aren't finished get a tracker of their own
-  (`Randogeddon.Tracker.Live.TrackerService` under `Randogeddon.Tracker.Live.Trackers`); a finished one's stops.
+  Every session, as the database knows them, with their game servers as the gateway reports them: read every 10 s, and
+  right away after something changed (`refresh/1`). A session is one the gateway has the files of, or a finished one
+  with its archive (`Randogeddon.Tracker.Sessions.Archives`); without an answer from the gateway the sessions stay as
+  they were. The sessions that aren't finished get a tracker of their own (`Randogeddon.Tracker.Live.TrackerService`
+  under `Randogeddon.Tracker.Live.Trackers`); a finished one's stops.
 
   Each session (`Randogeddon.Tracker.Sessions.LiveSession`) is in a public table: the routes and the login read it
   without asking the process (`get/2`, `all/1`); what is shown of it is `Randogeddon.Tracker.Sessions.LiveViews`'.
@@ -102,7 +102,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     ArgumentError -> []
   end
 
-  @doc "Session `id`; a `SessionProblemError` (404, `NO_SESSION`) if there is none (Kotlin's `require`)."
+  @doc "Session `id`; a `SessionProblemError` (404, `NO_SESSION`) if there is none."
   @spec require!(atom(), String.t() | nil) :: LiveSession.t()
   def require!(sessions \\ __MODULE__, id) do
     case is_binary(id) and SessionIds.valid?(id) and get(sessions, id) do
@@ -133,8 +133,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   def settings(sessions \\ __MODULE__), do: :ets.lookup_element(sessions, @config_key, 2)
 
   @doc """
-  The sessions are read again now (the admin panel or a session's people changed); as LiveSessions.kt's `refresh`,
-  with the gateway's listing (it can take the gateway's time).
+  The sessions are read again now (the admin panel or a session's people changed), with the gateway's listing (it can
+  take the gateway's time).
   """
   @spec refresh(atom()) :: :ok
   def refresh(sessions \\ __MODULE__), do: GenServer.call(sessions, :refresh, 60_000)

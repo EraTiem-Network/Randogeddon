@@ -1,15 +1,15 @@
 defmodule Randogeddon.Core.Stores.AccountRows do
   @moduledoc """
-  What the accounts' stores share (AccountStores.kt): the IDs as text (`uuid` columns as Postgrex gives them, 16
-  bytes), the times as `DateTime` in UTC (the tables keep them without a zone, as UTC: Tables.kt), how many rows a
-  statement touched, a user's row locked for a transaction, and a unique index's refusal.
+  What the accounts' stores share: the IDs as text (`uuid` columns as Postgrex gives them, 16 bytes), the times as
+  `DateTime` in UTC (the tables keep them without a zone, as UTC), how many rows a statement touched, a user's row
+  locked for a transaction, and a unique index's refusal.
   """
 
   alias Ecto.UUID
   alias Randogeddon.Core.DatabaseError
   alias Randogeddon.Core.Repo
 
-  # PostgreSQL's SQLSTATE for a unique index that refused a row (AccountStores.kt's UNIQUE_VIOLATION)
+  # PostgreSQL's SQLSTATE for a unique index that refused a row
   @unique_violation "23505"
 
   @doc "An ID as the stores give it (`xxxxxxxx-xxxx-…`, lower case) from a `uuid` column."
@@ -50,8 +50,7 @@ defmodule Randogeddon.Core.Stores.AccountRows do
   end
 
   @doc """
-  Locks the user `id`'s row until the transaction ends (inside one): what is done for one user is done one at a time
-  (AccountStores.kt's `lockUser`).
+  Locks the user `id`'s row until the transaction ends (inside one): what is done for one user is done one at a time.
   """
   @spec lock_user(String.t()) :: :ok
   def lock_user(id) do
@@ -59,7 +58,7 @@ defmodule Randogeddon.Core.Stores.AccountRows do
     :ok
   end
 
-  @doc "Whether a failed transaction was a unique index refusing a row (AccountStores.kt's `uniqueViolation`)."
+  @doc "Whether a failed transaction was a unique index refusing a row."
   @spec unique_violation?(DatabaseError.t()) :: boolean()
   def unique_violation?(%DatabaseError{sqlstate: sqlstate}), do: sqlstate == @unique_violation
 end

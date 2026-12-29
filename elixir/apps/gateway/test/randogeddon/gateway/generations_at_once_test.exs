@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.GenerationsAtOnceTest do
-  # Several Generate.py at once, with a shell script in its place (GenerationsAtOnceTest.kt)
+  # Several Generate.py at once, with a shell script in its place
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.GenerateRequest

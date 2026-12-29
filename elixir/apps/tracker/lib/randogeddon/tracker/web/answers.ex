@@ -1,18 +1,16 @@
 defmodule Randogeddon.Tracker.Web.Answers do
   @moduledoc """
-  How the routes answer, as Ktor does it for the Kotlin tracker: JSON as `application/json` without a charset
-  (kotlinx.serialization's converter, `ApiJson`), `204` and redirects without a body, text as `text/plain;
-  charset=UTF-8`, a download named by `Content-Disposition: attachment; filename=…`; and a request's JSON body read
-  into its model (`Randogeddon.Tracker.Web.Requests`): one that isn't what the model takes is answered `400` without
-  a body, as Ktor's `receive` does it without StatusPages.
+  How the routes answer: JSON as `application/json` without a charset (`ApiJson`), `204` and redirects without a body,
+  text as `text/plain; charset=UTF-8`, a download named by `Content-Disposition: attachment; filename=…`; and a
+  request's JSON body read into its model (`Randogeddon.Tracker.Web.Requests`): one that isn't what the model takes is
+  answered `400` without a body.
   """
 
   import Plug.Conn
 
   alias Randogeddon.Core.ApiJson
 
-  # What a header's value can't have outside quotes, and how it is written inside them (as Ktor's
-  # HeaderValueWithParameters)
+  # What a header's value can't have outside quotes, and how it is written inside them
   @separators ["(", ")", "<", ">", "@", ",", ";", ":", "\\", "\"", "/", "[", "]", "?", "=", "{", "}"] ++
                 [" ", "\t", "\n", "\r"]
   @escapes %{"\\" => "\\\\", "\"" => "\\\"", "\n" => "\\n", "\r" => "\\r", "\t" => "\\t"}
@@ -45,7 +43,7 @@ defmodule Randogeddon.Tracker.Web.Answers do
   @spec ok(Plug.Conn.t()) :: Plug.Conn.t()
   def ok(conn), do: send_resp(conn, 200, "")
 
-  @doc "`302 Found` to `url`, without a body (Ktor's `respondRedirect`)."
+  @doc "`302 Found` to `url`, without a body."
   @spec redirect(Plug.Conn.t(), String.t()) :: Plug.Conn.t()
   def redirect(conn, url), do: conn |> put_resp_header("location", url) |> send_resp(302, "")
 
@@ -54,8 +52,8 @@ defmodule Randogeddon.Tracker.Web.Answers do
   def text(conn, text), do: conn |> put_resp_content_type("text/plain", "UTF-8") |> send_resp(200, text)
 
   @doc """
-  The answer is a download, saved as `name` (Routings.kt's `attachment`): the name as Ktor writes a header's value, in
-  quotes where one of its characters would end it (a space, a bracket, a quote, a line break), those escaped.
+  The answer is a download, saved as `name`: the name in quotes where one of its characters would end it (a space, a
+  bracket, a quote, a line break), those escaped.
   """
   @spec attachment(Plug.Conn.t(), String.t()) :: Plug.Conn.t()
   def attachment(conn, name) do

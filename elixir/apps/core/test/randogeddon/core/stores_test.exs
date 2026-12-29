@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.StoresTest do
   # The stores against a real PostgreSQL, connected as the gateway's role (Randogeddon.Core.TestDatabase; without
-  # TEST_DATABASE_URL left out). Each behaviour the gateway relies on, as SessionStores.kt and AppSettingsStore.kt have
-  # it; and what the role may not do, so a grant too many shows as well
+  # TEST_DATABASE_URL left out). Each behaviour the gateway relies on, and what the role may not do, so a grant too many
+  # shows as well
   use ExUnit.Case, async: false
 
   alias Randogeddon.Core.Database
@@ -173,7 +173,7 @@ defmodule Randogeddon.Core.StoresTest do
     assert run_time(owner, "seed-time-otter") == {0, nil}
     SessionTime.started("seed-time-otter", @t0)
     assert run_time(owner, "seed-time-otter") == {0, @t0}
-    # Milliseconds as Java's toEpochMilli cuts them: each time on its own
+    # Cut to whole milliseconds, each time on its own
     tick = NaiveDateTime.add(@t0, 30_000_999, :microsecond)
     SessionTime.tick("seed-time-otter", tick)
     assert run_time(owner, "seed-time-otter") == {30_000, tick}

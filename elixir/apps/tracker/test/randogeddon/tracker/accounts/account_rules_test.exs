@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.AccountRulesTest do
-  # AccountRulesTest.kt: the rules the web app and the server share (shared's Accounts.kt)
+  # The rules the web app and the server share
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Accounts.AutoDelete

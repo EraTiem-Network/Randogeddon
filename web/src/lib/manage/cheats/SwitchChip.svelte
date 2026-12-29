@@ -1,6 +1,6 @@
 <!--
-  A small button that stays pressed (manage/AdminCheats.kt's SwitchChip): filled in the accent while [on], faint while
-  off (as SmallButton); grey and not pressable while not [enabled]. Space or Enter turns it too.
+  A small button that stays pressed: filled in the accent while [on], faint while off (as SmallButton); grey and not
+  pressable while not [enabled]. Space or Enter turns it too.
 -->
 <script lang="ts">
   let {

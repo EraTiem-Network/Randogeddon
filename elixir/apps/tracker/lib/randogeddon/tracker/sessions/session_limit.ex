@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.SessionLimit do
   @moduledoc """
-  How many running sessions of their own a user may have at once (SessionLimit.kt): the account's own number if an
-  Administrator gave it one, else the default (the setting, `Randogeddon.Tracker.Web.MeRoute.default_limit/0`). It
-  counts the sessions someone created, while they run; whose Session-Manager they are doesn't matter. Asked when a
-  session is created, and when one is reopened (for its creator). Administrators have no limit, and what they do isn't
-  held against anyone's.
+  How many running sessions of their own a user may have at once: the account's own number if an Administrator gave it
+  one, else the default (the setting, `Randogeddon.Tracker.Web.MeRoute.default_limit/0`). It counts the sessions someone
+  created, while they run; whose Session-Manager they are doesn't matter. Asked when a session is created, and when one
+  is reopened (for its creator). Administrators have no limit, and what they do isn't held against anyone's.
   """
 
   alias Randogeddon.Core.Stores.SessionSetup
@@ -13,8 +12,8 @@ defmodule Randogeddon.Tracker.Sessions.SessionLimit do
 
   defmodule Standing do
     @moduledoc """
-    Where an account stands (SessionLimit.kt's `Standing`): its name, its `running` sessions, its `limit`, and whether
-    it has none (`unlimited`, an Administrator).
+    Where an account stands: its name, its `running` sessions, its `limit`, and whether it has none (`unlimited`, an
+    Administrator).
     """
 
     @enforce_keys [:name, :running, :limit, :unlimited]

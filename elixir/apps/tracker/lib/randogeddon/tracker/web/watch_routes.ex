@@ -1,13 +1,13 @@
 defmodule Randogeddon.Tracker.Web.WatchRoutes do
   @moduledoc """
-  A session's watchers and share link (WatchRoutes.kt's `watcherRoutes`, under `/api/sessions/{id}`, for its players,
-  support and Session-Managers, and Administrators): who watches it, who can still watch, adding (201) and taking
-  (204) a watcher (`/watchers`); whether a share link is on, by whom and since when, a new one (201, with its token:
-  the only time it is shown) and turning it off (204) (`/share`). As `Randogeddon.Tracker.Web.SessionRoleRoutes`, a
-  path's `{id}` of no session is `NO_SESSION` (404), a `{user}` that isn't an account's ID `NO_ACCOUNT` (404).
+  A session's watchers and share link (under `/api/sessions/{id}`, for its players, support and Session-Managers, and
+  Administrators): who watches it, who can still watch, adding (201) and taking (204) a watcher (`/watchers`); whether a
+  share link is on, by whom and since when, a new one (201, with its token: the only time it is shown) and turning it
+  off (204) (`/share`). As `Randogeddon.Tracker.Web.SessionRoleRoutes`, a path's `{id}` of no session is `NO_SESSION`
+  (404), a `{user}` that isn't an account's ID `NO_ACCOUNT` (404).
 
-  Not here: a session's support routes (`supportRoutes`) are `Randogeddon.Tracker.Web.CheatRoutes`', the pages a share
-  link opens (`publicWatchRoutes`) `Randogeddon.Tracker.Web.LiveRoutes`'.
+  Not here: a session's support routes are `Randogeddon.Tracker.Web.CheatRoutes`', the pages a share link opens
+  `Randogeddon.Tracker.Web.LiveRoutes`'.
   """
 
   @behaviour Plug

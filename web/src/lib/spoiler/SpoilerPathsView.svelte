@@ -1,7 +1,7 @@
 <!--
-  The way to every item of the playthrough (dashboard/SpoilerViews.kt's SpoilerPathsView): a row a location, folded;
-  unfolded, the regions passed from the start to it, in order. Narrowed to a slot and searched (location, slot,
-  region), a range at a time from the tracker (windowed); which ones are unfolded is forgotten with the list.
+  The way to every item of the playthrough: a row a location, folded; unfolded, the regions passed from the start to it,
+  in order. Narrowed to a slot and searched (location, slot, region), a range at a time from the tracker (windowed);
+  which ones are unfolded is forgotten with the list.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -92,7 +92,7 @@
 </Section>
 
 <style>
-  /* As the old SearchAndFilter in the section's column: the search, the slot's dropdown below it at its own width */
+  /* On a narrow page: the search, the slot's dropdown below it at its own width */
   .narrow-search {
     display: flex;
     flex-direction: column;

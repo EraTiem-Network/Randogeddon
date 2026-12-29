@@ -1,7 +1,6 @@
 defmodule Randogeddon.Tracker.Cheats.Texts do
   @moduledoc """
-  A cheat as the live feed and the cheat log show it (Cheats.kt's `who`, `cheatText`, `picksRecord`, `picksText`).
-  Pure functions.
+  A cheat as the live feed and the cheat log show it. Pure functions.
   """
 
   alias Randogeddon.Tracker.Cheats.PlannedPick

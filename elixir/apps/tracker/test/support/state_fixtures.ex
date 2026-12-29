@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.StateFixtures do
   @moduledoc """
-  The session state's tests' packets and sessions (SessionStateTest.kt's fixtures): recorded-shape packets of
+  The session state's tests' packets and sessions: recorded-shape packets of
   Archipelago 0.6.8 for two players (Alice, Bob) and an item link group, a session with a World Locks slot, one with a
   Lockageddon slot.
   """
@@ -169,10 +169,10 @@ defmodule Randogeddon.Tracker.StateFixtures do
   end
 
   @doc """
-  A session for what blocks a check (BlockedStepTest.kt's): Alice-HK (slot 1) and Bob-Lantern (2) play, Carol (3) is
-  locked, Locks (4) is the World Locks slot holding Carol's key. Alice checked Chest A and received a Sword (useful,
-  flags 2) from Bob's Chest A besides her starting Lamp; Carol's Chest A holds Alice's Rope (a progression item, from
-  scouting it). The game's items have an arrow too, named in small letters.
+  A session for what blocks a check: Alice-HK (slot 1) and Bob-Lantern (2) play, Carol (3) is locked, Locks (4) is the
+  World Locks slot holding Carol's key. Alice checked Chest A and received a Sword (useful, flags 2) from Bob's Chest A
+  besides her starting Lamp; Carol's Chest A holds Alice's Rope (a progression item, from scouting it). The game's items
+  have an arrow too, named in small letters.
   """
   @spec blocked_session() :: SessionState.t()
   def blocked_session do

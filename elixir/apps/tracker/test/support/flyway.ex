@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Flyway do
   @moduledoc """
-  The schema as the Kotlin tracker's Flyway made it, up to 0.26.24: its SQL files 1 to 31 (test/fixtures/flyway, never
+  The schema as Flyway made it up to 0.26.24: its SQL files 1 to 31 (test/fixtures/flyway, never
   changed or added to), for the tests that hand such a database over to the tracker's own migrations. A database of a
   dump from before 0.26.25 is one.
   """

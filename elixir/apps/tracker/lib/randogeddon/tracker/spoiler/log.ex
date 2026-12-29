@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Spoiler.Log do
   @moduledoc """
-  A session's spoiler log as it was read (Spoilers.kt's `SpoilerLog`): its lines, which any process may hold and hand on
-  for next to nothing (`Randogeddon.Tracker.Spoiler.Lines`), and what is worked out of them, a part at a time
-  (`work_out/2`): its playthrough, the seed's slots and settings, its placements and paths.
-  `Randogeddon.Tracker.Spoiler.Logs` keeps the logs and works each part out once. Pure functions.
+  A session's spoiler log as it was read: its lines, which any process may hold and hand on for next to nothing
+  (`Randogeddon.Tracker.Spoiler.Lines`), and what is worked out of them, a part at a time (`work_out/2`): its
+  playthrough, the seed's slots and settings, its placements and paths. `Randogeddon.Tracker.Spoiler.Logs` keeps the
+  logs and works each part out once. Pure functions.
   """
 
   alias Randogeddon.Tracker.Spoiler.Lines

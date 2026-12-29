@@ -1,4 +1,4 @@
-// A slot's maps: how its checks stand and are shown, the frame, the views (ported from Kotlin's tests)
+// A slot's maps: how its checks stand and are shown, the frame, the views
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

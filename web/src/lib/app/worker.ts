@@ -1,7 +1,7 @@
-// The service worker (static/sw.js) registered as the old app's page.js did: `sw.js` next to the page (so /sw.js,
-// scope /), once the page has loaded, only where the browser has service workers, any error ignored. A browser that
-// had the old app's worker at that address takes this one in its place. Not in `vite dev` (its files change under
-// it); the Playwright tests block service workers (playwright.config.ts) but where one is the test.
+// The service worker (static/sw.js) registered: `sw.js` next to the page (so /sw.js, scope /), once the page has
+// loaded, only where the browser has service workers, any error ignored. A browser that has an earlier version's worker
+// at that address takes this one in its place. Not in `vite dev` (its files change under it); the Playwright tests
+// block service workers (playwright.config.ts) but where one is the test.
 
 /** What registering needs of the window: the tests give their own. */
 export interface WorkerHost {

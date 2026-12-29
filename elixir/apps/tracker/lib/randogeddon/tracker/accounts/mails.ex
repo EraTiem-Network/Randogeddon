@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.Mails do
   @moduledoc """
-  The mails Randogeddon sends, plain text, in the recipient's language (Mail.kt's `Mails`; their words:
-  `MailTexts`). `language`: `"en"` or `"de"`.
+  The mails Randogeddon sends, plain text, in the recipient's language (their words: `MailTexts`). `language`: `"en"` or
+  `"de"`.
   """
 
   alias Randogeddon.Tracker.Accounts.Mail

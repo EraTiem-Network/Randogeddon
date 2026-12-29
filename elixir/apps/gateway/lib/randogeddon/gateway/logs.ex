@@ -1,12 +1,12 @@
 defmodule Randogeddon.Gateway.Logs do
   @moduledoc """
-  Logging to stdout as the Kotlin gateway's logback.xml does: `2026-12-19 10:00:00.123 INFO  <module> - <message>`,
-  in UTC. The gateway's own modules at `LOG_LEVEL` (INFO by default, config/runtime.exs), the libraries' at INFO.
+  Logging to stdout: `2026-12-19 10:00:00.123 INFO  <module> - <message>`, in UTC. The gateway's own
+  modules at `LOG_LEVEL` (INFO by default, config/runtime.exs), the libraries' at INFO.
   """
 
   alias Logger.Formatter
 
-  # The libraries whose lines stay at INFO whatever LOG_LEVEL says (logback.xml: io.ktor INFO, the root INFO)
+  # The libraries whose lines stay at INFO whatever LOG_LEVEL says
   @libraries [:bandit, :thousand_island, :plug, :db_connection, :postgrex, :ecto, :ecto_sql]
 
   @doc "The console's format and the levels, at the gateway's start."
@@ -21,7 +21,7 @@ defmodule Randogeddon.Gateway.Logs do
     Enum.each(@libraries, fn app -> _ = Logger.put_application_level(app, :info) end)
   end
 
-  @doc "One line: time (UTC), level as Logback names it (5 wide), module, message."
+  @doc "One line: time (UTC), level (5 wide), module, message."
   @spec format(Logger.level(), IO.chardata(), {:calendar.date(), {0..23, 0..59, 0..59, 0..999}}, keyword()) ::
           IO.chardata()
   def format(level, message, {date, time}, metadata) do

@@ -1,9 +1,8 @@
 defmodule Randogeddon.Gateway.InternalApi.TrackerPacks do
   @moduledoc """
-  The tracker packs' routes of the internal API (InternalApi.kt's `/internal/trackerpacks`), forwarded to by
-  `Randogeddon.Gateway.InternalApi` after its token check (`forward "/internal/trackerpacks", to: ...`): the list, an
-  upload, a pack's setting (its game, variant and use) and its deletion (`Randogeddon.Gateway.TrackerPacks`). A change
-  that can't be made is a 400 with why (`ApiError`), as Kotlin's `TrackerPackProblem` was.
+  The tracker packs' routes of the internal API, forwarded to by `Randogeddon.Gateway.InternalApi` after its token check
+  (`forward "/internal/trackerpacks", to: ...`): the list, an upload, a pack's setting (its game, variant and use) and
+  its deletion (`Randogeddon.Gateway.TrackerPacks`). A change that can't be made is a 400 with why (`ApiError`).
 
   Its options are taken as InternalApi takes its own: forwarded to, InternalApi's options (in
   `conn.private.internal_api`, its `:tracker_packs` the `Randogeddon.Gateway.TrackerPacks` server); on its own (the
@@ -96,6 +95,6 @@ defmodule Randogeddon.Gateway.InternalApi.TrackerPacks do
     end
   end
 
-  # JSON as `ApiJson` writes it, as Ktor sends it (UTF-8)
+  # JSON as `ApiJson` writes it
   defp send_json(conn, status, json), do: conn |> put_resp_content_type("application/json") |> send_resp(status, json)
 end

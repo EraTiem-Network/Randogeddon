@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.GeneratorTest do
   # Seed generation with a shell script as "Generate.py" (and `sh` as the interpreter): it lists the YAMLs it was
   # given and writes a seed, or fails when a YAML says so (and then waits for Enter, like Generate.py: its input is
-  # closed). GeneratorTest.kt, GeneratorSettingsTest.kt; room.json by room_info.py
+  # closed); room.json by room_info.py
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.GenerateRequest

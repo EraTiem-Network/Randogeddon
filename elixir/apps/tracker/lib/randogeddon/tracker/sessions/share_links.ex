@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.ShareLinks do
   @moduledoc """
-  A session's share link (ShareLinks.kt): whoever has it follows the session without a login, read-only (for a
-  stream): the players' summary, no passwords, no spoiler, no connection. Made and turned off by its players, support
-  and Session-Managers; a new link replaces the old one. The token is shown once and stored only as its SHA-256.
+  A session's share link: whoever has it follows the session without a login, read-only (for a stream): the players'
+  summary, no passwords, no spoiler, no connection. Made and turned off by its players, support and Session-Managers; a
+  new link replaces the old one. The token is shown once and stored only as its SHA-256.
 
   The pages it opens (`/api/watch/{token}/...`) ask `session_of/2` for its session.
   """

@@ -1,7 +1,7 @@
 <!--
-  A titled block of the page (ui/Surfaces.kt's Section): the heading (title, subtitle, [actions] on the right) above its
-  content, which brings its own card. Where the actions don't fit beside the whole title, they go below it. [fill]:
-  as high as its place (in a column), its content taking what the heading leaves.
+  A titled block of the page: the heading (title, subtitle, [actions] on the right) above its content, which brings its
+  own card. Where the actions don't fit beside the whole title, they go below it. [fill]: as high as its place (in a
+  column), its content taking what the heading leaves.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -48,9 +48,9 @@
     min-height: var(--field-h);
   }
 
-  /* The whole title or nothing: the actions wrap below it rather than squeezing it. Only the title counts (the
-     subtitle takes no room of its own, Surfaces.kt measures the title alone): the titles take what the actions
-     leave, and a long subtitle ends in "…" there instead of widening the page */
+  /* The whole title or nothing: the actions wrap below it rather than squeezing it. Only the title counts (the subtitle
+     takes no room of its own): the titles take what the actions leave, and a long subtitle ends in "…" there instead of
+     widening the page */
   .titles {
     flex: 1 1 auto;
     min-width: min(100%, max-content);

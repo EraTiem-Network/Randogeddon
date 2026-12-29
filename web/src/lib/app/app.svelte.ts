@@ -1,8 +1,7 @@
-// Who is logged in and their sessions (the old app's TrackerRepository without a session's dashboard, and
-// LoginWatch): asked for at the start (`/api/me`), again after a login; the sessions every 30 seconds while the page
-// shows. A 401 or 403 shows the login (a 401 also forgets this browser's settings); no answer, a 5xx or an answer of
-// another shape says the server can't be reached and asks again after 5 seconds. Any answer saying the login ended
-// (401, NOT_LOGGED_IN) while someone is logged in asks again, which shows the login.
+// Who is logged in and their sessions: asked for at the start (`/api/me`), again after a login; the sessions every 30
+// seconds while the page shows. A 401 or 403 shows the login (a 401 also forgets this browser's settings); no answer, a
+// 5xx or an answer of another shape says the server can't be reached and asks again after 5 seconds. Any answer saying
+// the login ended (401, NOT_LOGGED_IN) while someone is logged in asks again, which shows the login.
 import {
   decodeMe,
   decodeSessions,
@@ -186,7 +185,7 @@ export class AppState {
     })();
   }
 
-  /** [ms], or, if the page is hidden meanwhile, until it shows again (the old app's pollWait). */
+  /** [ms], or, if the page is hidden meanwhile, until it shows again. */
   private pollWait(ms: number): Promise<void> {
     const deps = this.deps;
     return new Promise((resolve) => {

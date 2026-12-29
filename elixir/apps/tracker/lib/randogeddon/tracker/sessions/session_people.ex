@@ -1,13 +1,12 @@
 defmodule Randogeddon.Tracker.Sessions.SessionPeople do
   @moduledoc """
-  Who has which part in a session besides playing (SessionPeople.kt's `SessionPeopleService`): its Session-Managers,
-  support and watchers. Given and taken by its Session-Managers (and Administrators); nobody gets a second part, and
-  Administrators none (they reach every session anyway). A session always keeps one Session-Manager, for
-  Administrators too: someone else becomes one first. Its watchers are also added and taken by its players.
+  Who has which part in a session besides playing: its Session-Managers, support and watchers. Given and taken by its
+  Session-Managers (and Administrators); nobody gets a second part, and Administrators none (they reach every session
+  anyway). A session always keeps one Session-Manager, for Administrators too: someone else becomes one first. Its
+  watchers are also added and taken by its players.
 
   Each step names the sessions it works on (`Directory`) and, where it may invite someone, the accounts' context. A
-  refused step raises `AccountProblemError` as Kotlin's `AccountProblem`, a session that isn't there
-  `SessionProblemError` (404).
+  refused step raises `AccountProblemError`, a session that isn't there `SessionProblemError` (404).
   """
 
   require Logger
@@ -29,10 +28,10 @@ defmodule Randogeddon.Tracker.Sessions.SessionPeople do
   # The roles in their order (SessionRole's): a list shows them so
   @roles ["player", "manager", "support", "watcher"]
 
-  # An ID as Kotlin's `Uuid.parse` takes it
+  # An account's ID
   @uuid ~r/\A[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\z/
 
-  @typedoc "Someone to give a part (shared `AddPersonRequest`): an account, or an address to invite."
+  @typedoc "Someone to give a part: an account, or an address to invite."
   @type add_request :: %{
           required(:role) => String.t(),
           optional(:user_id) => String.t() | nil,

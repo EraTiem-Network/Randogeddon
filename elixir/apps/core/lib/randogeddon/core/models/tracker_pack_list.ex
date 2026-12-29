@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.TrackerPackList do
   @moduledoc """
   `GET /internal/trackerpacks` (and the answer of setting or deleting one): the tracker packs, the games a pack can be
-  set to (those of the newest Archipelago release, `release`), and why there are none (`problem`) (shared's
-  TrackerPacks.kt `TrackerPackList`). Its sample is in contract/gateway/tracker_pack_list.json.
+  set to (those of the newest Archipelago release, `release`), and why there are none (`problem`). Its sample is in
+  contract/gateway/tracker_pack_list.json.
   """
 
   alias Randogeddon.Core.ApiJson

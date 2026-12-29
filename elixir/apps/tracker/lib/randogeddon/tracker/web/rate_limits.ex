@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Web.RateLimits do
   @moduledoc """
-  The rate limits per client address (Installs.kt's `RateLimit`, as Ktor's plugin counts): the logins (`:login`, 5 a
-  minute), the watch pages (`:watch`, 60 a minute) and the provider's login (`:sso`, 30 a minute), each counted by the
-  address the request came from (`Randogeddon.Tracker.Web.ClientAddresses`), the same count for every route of its
-  name. A count starts with its first request and holds `limit` of them until its minute is over, then starts again.
+  The rate limits per client address: the logins (`:login`, 5 a minute), the watch pages (`:watch`, 60 a minute) and the
+  provider's login (`:sso`, 30 a minute), each counted by the address the request came from
+  (`Randogeddon.Tracker.Web.ClientAddresses`), the same count for every route of its name. A count starts with its first
+  request and holds `limit` of them until its minute is over, then starts again.
 
   A route's pipeline takes from them by `Randogeddon.Tracker.Web.RateLimit`.
 

@@ -1,10 +1,9 @@
 defmodule Randogeddon.Gateway.Running.Stopper do
   @moduledoc """
-  What the gateway does at its stop (Application.kt's `ApplicationStopping`), the last child of
-  `Randogeddon.Gateway.Running` and so the first to end, while everything else still runs: the logic and the
-  PopTrackers end, every game server saves (MultiServer on `/exit`) and ends, all at once (each may take its stop
-  time, and the container's stop time is for all of them together), then their `stop`s are written (so the tracker
-  doesn't show their players as connected) and the last counts of the session time.
+  What the gateway does at its stop, the last child of `Randogeddon.Gateway.Running` and so the first to end, while
+  everything else still runs: the logic and the PopTrackers end, every game server saves (MultiServer on `/exit`) and
+  ends, all at once (each may take its stop time, and the container's stop time is for all of them together), then their
+  `stop`s are written (so the tracker doesn't show their players as connected) and the last counts of the session time.
 
   It does nothing while it runs. Options: `sessions`, `events` (`Randogeddon.Gateway.SessionEvents`), `counts` (the
   counts' task supervisor); the logic and the PopTrackers by their names.

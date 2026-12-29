@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Cheats.PicksTest do
-  # CheatsTest.kt's cases of a slot by its number and of a cheat for several items or locations: planned, sent through
-  # a game server of the test's own, recorded
+  # A slot by its number, and a cheat for several items or locations: planned, sent through a game server of the
+  # test's own, recorded
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Accounts.Refusal

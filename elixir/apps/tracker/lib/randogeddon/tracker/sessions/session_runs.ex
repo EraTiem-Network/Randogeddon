@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Sessions.SessionRuns do
   @moduledoc """
-  What the gateway runs for a session beside its game server (SpoilerRuns.kt, LogicRuns.kt, MinecraftRuns.kt), for its
-  Session-Managers and Administrators: its spoiler log completed after its seed (its level, the run going now or why it
-  stopped, tried again), its logic, which counts the available checks (its state, built again), and its Minecraft Dig
-  slots' hosted servers (started and stopped by hand; they also start when a player joins through the bridge and sleep
-  without players); each with its log. A session there isn't is `NO_SESSION` (404).
+  What the gateway runs for a session beside its game server, for its Session-Managers and Administrators: its spoiler
+  log completed after its seed (its level, the run going now or why it stopped, tried again), its logic, which counts
+  the available checks (its state, built again), and its Minecraft Dig slots' hosted servers (started and stopped by
+  hand; they also start when a player joins through the bridge and sleep without players); each with its log. A session
+  there isn't is `NO_SESSION` (404).
   """
 
   alias Randogeddon.Core.Models.LogicProgress

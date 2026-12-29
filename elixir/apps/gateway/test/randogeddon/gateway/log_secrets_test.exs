@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.LogSecretsTest do
-  # What of a game server's log and console is the gateway's alone (LogSecretsTest.kt)
+  # What of a game server's log and console is the gateway's alone
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.LineReader

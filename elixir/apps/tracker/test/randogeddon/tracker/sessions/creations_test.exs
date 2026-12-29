@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.CreationsTest do
-  # New sessions made in the background, as CreationTest.kt has them: against a real PostgreSQL (without
-  # TEST_DATABASE_URL left out) and a fake gateway (`FakeGateway`): made up to its end, its ID taken from the checks
-  # on; the same seed twice; locked slots; one that fails and one cancelled leave their ID free; what only
-  # Administrators may; a stop of the tracker. The processes are the application's names: not async
+  # New sessions made in the background: against a real PostgreSQL (without TEST_DATABASE_URL left out) and a fake
+  # gateway (`FakeGateway`): made up to its end, its ID taken from the checks on; the same seed twice; locked slots; one
+  # that fails and one cancelled leave their ID free; what only Administrators may; a stop of the tracker. The processes
+  # are the application's names: not async
   use ExUnit.Case, async: false
 
   alias Randogeddon.Core.Models.SeedUpload

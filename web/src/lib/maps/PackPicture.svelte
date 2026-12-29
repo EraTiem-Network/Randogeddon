@@ -1,10 +1,9 @@
 <!--
   A pack's map's image at [scale] (px an image pixel) with a square for each place [filter] shows, and the note of the
-  one under the pointer (or tapped) beside it, kept inside the image (dashboard/PackMap.kt's PackPicture). Around each
-  square a dark line (as far out as the pack's border, 1.5 px at least), inside it a light one: seen on a dark map and
-  a light one alike; within, its parts by its checks' states (available, sequence break, inspect, open, checked
-  fainter). The image by the browser, the squares by SVG; the pointer moves only the note and the hovered square's
-  ring.
+  one under the pointer (or tapped) beside it, kept inside the image. Around each square a dark line (as far out as the
+  pack's border, 1.5 px at least), inside it a light one: seen on a dark map and a light one alike; within, its parts by
+  its checks' states (available, sequence break, inspect, open, checked fainter). The image by the browser, the squares
+  by SVG; the pointer moves only the note and the hovered square's ring.
 -->
 <script lang="ts">
   import { notePlace, squareDark, squareLight, type PackMapViewJs } from '#lib/shared.ts';

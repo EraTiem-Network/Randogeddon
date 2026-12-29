@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.State.Player do
   @moduledoc """
-  One slot of the session as the tracker follows it (Model.kt's `Player`): its locations (checked and missing, as
-  sets of IDs), the items it received (`NetworkItem`s, their `player` the sender, oldest first), its status, its game
-  clients and connection sessions, its counts, what the session's logic and its pack's logic last said of it.
+  One slot of the session as the tracker follows it: its locations (checked and missing, as sets of IDs), the items it
+  received (`NetworkItem`s, their `player` the sender, oldest first), its status, its game clients and connection
+  sessions, its counts, what the session's logic and its pack's logic last said of it.
   """
 
   alias Randogeddon.Core.Models.PopTrackerReport
@@ -12,7 +12,7 @@ defmodule Randogeddon.Tracker.State.Player do
   alias Randogeddon.Tracker.State.Views.ConnectionSession
 
   @enforce_keys [:slot, :name, :game, :alias]
-  # As many fields as Kotlin's PlayerState (a map past 32 keys is a hash map: one per slot, no hot path)
+  # A map past 32 keys is a hash map: one per slot, no hot path
   # credo:disable-for-next-line Credo.Check.Warning.StructFieldAmount
   defstruct [
     :slot,

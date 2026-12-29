@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Health do
   @moduledoc """
-  `GET /healthz`: `{"ok":true}`, nothing about the sessions, open for the container's healthcheck (Routings.kt).
+  `GET /healthz`: `{"ok":true}`, nothing about the sessions, open for the container's healthcheck.
   """
 
   @behaviour Plug

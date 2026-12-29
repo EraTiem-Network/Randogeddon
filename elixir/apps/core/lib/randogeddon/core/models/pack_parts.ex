@@ -1,16 +1,16 @@
 defmodule Randogeddon.Core.Models.PackParts do
   @moduledoc """
-  The small parts of a tracker pack's models (shared's TrackerPacks.kt): a variant (`TrackerPackVariant`), a place on
-  a map (`PackPlace`) and a tab (`PackTab`), as maps with the Kotlin fields (snake_case), written and read as
-  `ApiJson` does. `Randogeddon.Core.Models.PreparedPack` and `Randogeddon.Core.Models.TrackerPackInfo` use them.
+  The small parts of a tracker pack's models: a variant (`TrackerPackVariant`), a place on a map (`PackPlace`) and a tab
+  (`PackTab`), as maps with snake_case keys, written and read as `ApiJson` does. `Randogeddon.Core.Models.PreparedPack`
+  and `Randogeddon.Core.Models.TrackerPackInfo` use them.
   """
 
   alias Randogeddon.Core.ApiJson
 
-  @typedoc "A variant of a pack (shared's `TrackerPackVariant`): its key, its name, its flags, how many maps it has."
+  @typedoc "A variant of a pack: its key, its name, its flags, how many maps it has."
   @type variant :: %{key: String.t(), name: String.t(), flags: [String.t()], maps: integer()}
 
-  @typedoc "A place on a map (shared's `PackPlace`): the Archipelago locations it stands for in `checks`."
+  @typedoc "A place on a map: the Archipelago locations it stands for in `checks`."
   @type place :: %{
           name: String.t(),
           area: String.t(),
@@ -20,7 +20,7 @@ defmodule Randogeddon.Core.Models.PackParts do
           checks: [String.t()]
         }
 
-  @typedoc "A tab of the pack's layouts (shared's `PackTab`) and the maps it shows."
+  @typedoc "A tab of the pack's layouts and the maps it shows."
   @type tab :: %{title: String.t(), maps: [String.t()]}
 
   @doc "A variant as `ApiJson` writes it."

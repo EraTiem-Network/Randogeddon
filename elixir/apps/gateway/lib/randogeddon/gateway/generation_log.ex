@@ -1,8 +1,8 @@
 defmodule Randogeddon.Gateway.GenerationLog do
   @moduledoc """
-  One generation's log (Archipelago.kt's `GenerationLog`): what ran (Generate.py's command, its directory), then its
-  output, numbered (`Randogeddon.Gateway.LogBuffer`, the last 20 000 lines); kept for an hour after its end
-  (`old?/2`), for the panel to page through and download (`text/2`). A value: the generator keeps it.
+  One generation's log: what ran (Generate.py's command, its directory), then its output, numbered
+  (`Randogeddon.Gateway.LogBuffer`, the last 20 000 lines); kept for an hour after its end (`old?/2`), for the panel to
+  page through and download (`text/2`). A value: the generator keeps it.
   """
 
   alias Randogeddon.Gateway.LogBuffer

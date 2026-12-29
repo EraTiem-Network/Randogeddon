@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.SlotDownloadsTest do
-  # Who may download a slot's files (SlotDownloadsTest.kt); the routes' part is in ConnectionRoutesTest
+  # Who may download a slot's files; the routes' part is in ConnectionRoutesTest
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Sessions.SlotDownloads

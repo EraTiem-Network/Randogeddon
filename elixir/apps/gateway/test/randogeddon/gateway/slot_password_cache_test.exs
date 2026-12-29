@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.SlotPasswordCacheTest do
-  # The slots' passwords and locks of the seed in room.json, read at most so often, the locks failing closed
-  # (SlotPasswordCacheTest.kt). room.json is read through the shared folders' helper; the database is a stand-in
+  # The slots' passwords and locks of the seed in room.json, read at most so often, the locks failing closed. room.json
+  # is read through the shared folders' helper; the database is a stand-in
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.RoomJson

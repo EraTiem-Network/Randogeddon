@@ -33,7 +33,7 @@ are two runs.
   at most 200).
 - 0.26.31's builds ran in a builder of their own (`docker buildx create`): `measure.sh --build` clears every project's
   cache.
-- The tracker starts in 0.8 s and stops in 0.8 s, but with live streams open it doesn't stop before they end (TODO.md).
+- The tracker starts in 0.8 s and stops in 0.8 s, but waited for open live streams (fixed in 0.26.32).
 
 ## The trackers on live's data (2026-12-26)
 

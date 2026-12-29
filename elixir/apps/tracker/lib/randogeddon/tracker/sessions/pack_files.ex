@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.PackFiles do
   @moduledoc """
-  The tracker packs the gateway prepared, as the tracker reads them (TrackerPacks.kt's `TrackerPackFiles`): from the
-  data directory (`trackerpacks/<id>/pack.json`, mounted read-only), each file again only once it changed, so a slot's
-  map costs no call to the gateway. A pack whose file doesn't read (or is larger than 64 MiB, a link, or another pack's
-  than its directory's) is left out. The pack in use for a game: the first by ID.
+  The tracker packs the gateway prepared, as the tracker reads them: from the data directory
+  (`trackerpacks/<id>/pack.json`, mounted read-only), each file again only once it changed, so a slot's map costs no
+  call to the gateway. A pack whose file doesn't read (or is larger than 64 MiB, a link, or another pack's than its
+  directory's) is left out. The pack in use for a game: the first by ID.
 
   The files are kept by `Randogeddon.Tracker.Sessions.SharedFiles`, a pack in parts: what the pack's own logic needs of
   it (`:logic`: without its places and item layouts, asked for every few seconds), the whole (`:whole`, for a slot's

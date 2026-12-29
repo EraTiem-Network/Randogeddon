@@ -1,5 +1,5 @@
 <!--
-  *Your connection* (dashboard/Connection.kt's ConnectionSection): how the logged-in user joins the game. The server
+  *Your connection*: how the logged-in user joins the game. The server
   (copied as shown, its host, its port or as a `wss://` address from its copy button's menu) and, for one of their
   slots, its name and its password (hidden until shown; copying works either way). With several slots a searchable
   dropdown picks the slot (by its short name, its game below); it starts on the one online now, else the one played
@@ -351,7 +351,7 @@
     white-space: nowrap;
   }
 
-  /* A download as a small button (ui/Icons.kt's SmallButton) that is a link */
+  /* A download as a small button that is a link */
   .small-button {
     display: inline-flex;
     flex: none;

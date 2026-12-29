@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Models.Versions do
   @moduledoc """
-  `GET /internal/versions`: the Archipelago releases, newest first (a `List<String>` in the tracker's
-  GameServerClient.kt). Its sample: contract/gateway/versions.json.
+  `GET /internal/versions`: the Archipelago releases, newest first, a list of strings. Its sample:
+  contract/gateway/versions.json.
   """
 
   alias Randogeddon.Core.ApiJson

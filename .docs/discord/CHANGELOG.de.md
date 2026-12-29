@@ -7,6 +7,16 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.26.32
+**Verbessert**
+- Updates von Randogeddon gehen schneller: Hat gerade jemand eine Session verfolgt, war die Website bisher rund eine halbe Minute länger weg als nötig.
+
+**Behoben**
+- Der Hilfetext zu den Tracker-Packs war veraltet: Die Karten werden nach der eigenen Logik des Packs gefärbt und nur dort nach der von Randogeddon, wo es die nicht gibt.
+
+**Hinter den Kulissen**
+- Administratoren kommen jetzt auch dann hinein, wenn ihr gewohnter Anmeldedienst einmal ausfällt.
+
 ## 0.26.31
 **Hinter den Kulissen**
 - Wir haben aufgeräumt: Die letzten Reste des alten Servers sind gelöscht. Für euch ändert sich nichts, wir können neue Versionen aber schneller bauen.

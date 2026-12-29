@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Web.AvailableByRoute do
   @moduledoc """
-  Under a session's routes (its members', never a share link's): `PUT …/player/{slot}/available-by` with shared's
-  `AvailableByChoice`, which logic counts the slot's available checks from now on, for everyone who sees it
-  (AvailableByRoutes.kt). Only for who may choose (`LiveSession.chooses_available_by?/3`: an Administrator, its
-  Session-Managers, who plays the slot; 403 for anyone else), while the session runs (409 once finished), for a slot
-  whose count both logics know (409 otherwise); 204 when it is set.
+  Under a session's routes (its members', never a share link's): `PUT …/player/{slot}/available-by`, which logic counts
+  the slot's available checks from now on, for everyone who sees it. Only for who may choose
+  (`LiveSession.chooses_available_by?/3`: an Administrator, its Session-Managers, who plays the slot; 403 for anyone
+  else), while the session runs (409 once finished), for a slot whose count both logics know (409 otherwise); 204 when
+  it is set.
 
   The choice is the tracker's state's: the dashboards and open panels hear of it as of any change of the state, only
   where it changed; and the dashboard is kept at once then (`LiveRounds.keep/4`), so it stays through a restart also

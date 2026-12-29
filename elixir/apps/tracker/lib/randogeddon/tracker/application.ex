@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Application do
   @moduledoc """
-  The tracker's application (Application.kt's `main`): its settings read and checked (a setting that can't be used
-  stops it, named in the log), the start line logged, then a supervisor of the database's pool and the start
-  (`Randogeddon.Tracker.Starter`), which waits for the database, migrates its schema and starts the rest beside itself
-  (`Randogeddon.Tracker.Running`).
+  The tracker's application: its settings read and checked (a setting that can't be used stops it, named in the log),
+  the start line logged, then a supervisor of the database's pool and the start (`Randogeddon.Tracker.Starter`), which
+  waits for the database, migrates its schema and starts the rest beside itself (`Randogeddon.Tracker.Running`).
 
   In the tests (config `:tracker, :start` false) nothing of it starts: they start their parts themselves.
   """
@@ -20,8 +19,7 @@ defmodule Randogeddon.Tracker.Application do
   alias Randogeddon.Tracker.Logs
   alias Randogeddon.Tracker.Starter
 
-  # The tracker's pool: 5 connections, as the Kotlin tracker's (Database.kt's `connect`, its default poolSize). Its
-  # migrations have a pool of their own (Randogeddon.Tracker.Migrations)
+  # The tracker's pool. Its migrations have one of their own (Randogeddon.Tracker.Migrations)
   @pool_size 5
 
   @impl Application

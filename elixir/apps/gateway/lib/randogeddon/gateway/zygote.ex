@@ -17,8 +17,8 @@ defmodule Randogeddon.Gateway.Zygote do
       `ProcessUser.oom_first/0` (a logic goes before a game server when memory is full).
 
   A zygote holds the worlds as they were when it started: after a change of a release's APWorlds its logic zygote is
-  to be started again (the switch's: `Randogeddon.Gateway.Logic` builds only seeds whose APWorlds are unchanged, but
-  the worlds it forks with are the zygote's).
+  to be started again (`Randogeddon.Gateway.Logic` builds only seeds whose APWorlds are unchanged, but the worlds it
+  forks with are the zygote's).
 
   **The protocol** (documented in full in zygote.py): one JSON object a line on its standard input (the requests) and
   output (its messages; its errors share that output: a line that isn't one of its messages is logged as its own).

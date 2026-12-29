@@ -1,9 +1,8 @@
 defmodule Randogeddon.Gateway.Minecraft.FinishedSessions do
   @moduledoc """
-  Whether a session is finished (Minecraft.kt's `FinishedSessions`), as `finished` says, asked again only once `again`
-  ms have passed since the session was last found not finished: the servers are looked at every few seconds, each
-  session's question goes to the database. A finished one is asked every time (its servers are stopped, and it may be
-  reopened).
+  Whether a session is finished, as `finished` says, asked again only once `again` ms have passed since the session was
+  last found not finished: the servers are looked at every few seconds, each session's question goes to the database. A
+  finished one is asked every time (its servers are stopped, and it may be reopened).
 
   When each session was last found not finished is kept in an ETS table of the caller's (`{{:unfinished, id}, time}`):
   `Randogeddon.Gateway.Minecraft`'s.

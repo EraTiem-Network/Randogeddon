@@ -1,14 +1,12 @@
-// The app's service worker at /sw.js, the address the old app registered its own at (scope `/`): a browser that has
-// the old one takes this one in its place, and a phone or desktop that installed the dashboard keeps it as an app.
-// It makes the app installable and lets it open offline with the last loaded app. Network first: a new build is
-// always used when the server answers. Only the app's own files are kept (its page, the manifest, `_app/…`, its
-// styles, theme-head.js, the themes and fonts, the icons), never the API, a live stream, a download, anything with a
-// query, nor an answer that says `no-store`; offline the kept copy answers. An older build's `_app/immutable/` files
-// go once a newer page is kept: those of the build before it stay (a tab still open on it), as do the files the kept
-// page names.
-// v3: the new app; activating drops every other cache (the old app's v2 with its .wasm files).
-// A plain script (no module: browsers register it as the old one was); its choices are tested by sw.test.ts, which
-// runs this file with made-up `self`, `caches` and `fetch`.
+// The app's service worker at /sw.js (scope `/`), the address earlier versions registered theirs at: a browser that has
+// one of those takes this one in its place, and a phone or desktop that installed the dashboard keeps it as an app. It
+// makes the app installable and lets it open offline with the last loaded app. Network first: a new build is always
+// used when the server answers. Only the app's own files are kept (its page, the manifest, `_app/…`, its styles,
+// theme-head.js, the themes and fonts, the icons), never the API, a live stream, a download, anything with a query, nor
+// an answer that says `no-store`; offline the kept copy answers. An older build's `_app/immutable/` files go once a
+// newer page is kept: those of the build before it stay (a tab still open on it), as do the files the kept page names.
+// Activating drops every other cache (earlier versions' v2 with its .wasm files). A plain script, no module; its
+// choices are tested by sw.test.ts, which runs this file with made-up `self`, `caches` and `fetch`.
 const CACHE = 'randogeddon-v3';
 
 // The app's files, by their path below the worker's scope ('' is the page itself)

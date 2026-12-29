@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.CliTest do
-  # The host's commands (Cli.kt): which command the arguments name, and against a real PostgreSQL (without
-  # TEST_DATABASE_URL left out) what each does and says. The program around them (`main/1`) runs only in the release
+  # The host's commands: which command the arguments name, and against a real PostgreSQL (without TEST_DATABASE_URL left
+  # out) what each does and says. The program around them (`main/1`) runs only in the release
   use ExUnit.Case, async: false
 
   import ExUnit.CaptureIO
@@ -147,6 +147,24 @@ defmodule Randogeddon.Tracker.CliTest do
       assert out =~ "they set it up again at their next login"
       assert TwoFactor.of(ada.id) == nil
       refute login.()
+    end
+
+    test "with single sign-on: a login link for who is an Administrator, nobody made one here", s do
+      assert {0, _out, ""} = cli(["admins", "--create", "Ada"], s.config)
+      assert {0, _out, ""} = cli(["logins", "--create", "Bob"], s.config)
+
+      sso =
+        config(%{
+          "OIDC_ISSUER" => "https://auth.example.org/application/o/randogeddon/",
+          "OIDC_CLIENT_ID" => "id",
+          "OIDC_CLIENT_SECRET" => "secret"
+        })
+
+      assert {0, out, ""} = cli(["admins", "--login", "Ada"], sso)
+      [_whole, token] = Regex.run(~r{/#/login/(\S+)}, out)
+      assert SingleSignOn.use_link(token).name == "Ada"
+      assert {1, "", "Bob is no Administrator" <> _rest} = cli(["admins", "--login", "Bob"], sso)
+      assert {1, "", "Administrators come from Authentik alone" <> _rest} = cli(["admins", "--grant", "Bob"], sso)
     end
 
     test "who isn't there, and a name nobody can have", s do

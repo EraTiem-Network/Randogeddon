@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.PastSessions do
   @moduledoc """
-  The lists of sessions (PastSessions.kt): the sessions a user sees, those they have a part in, every session for
-  Administrators (`visible_to/3`), each as `entry/4` shows it; and how long a finished one can be reopened
-  (`reopen_until/2`) and when it is deleted by itself (`deletes_at/4`). Finished ones are kept until an Administrator
-  or a Session-Manager deletes them or their auto-deletion does.
+  The lists of sessions: the sessions a user sees, those they have a part in, every session for Administrators
+  (`visible_to/3`), each as `entry/4` shows it; and how long a finished one can be reopened (`reopen_until/2`) and when
+  it is deleted by itself (`deletes_at/4`). Finished ones are kept until an Administrator or a Session-Manager deletes
+  them or their auto-deletion does.
 
   The times are the database's (UTC without a zone), a list's are epoch milliseconds.
   """
@@ -20,7 +20,7 @@ defmodule Randogeddon.Tracker.Sessions.PastSessions do
   # A finished session can be reopened this long, unless it was completed
   @reopen_days 14
 
-  @typedoc "A session in the lists (shared's `SessionEntry`; `Randogeddon.Tracker.Web.AdminJson` writes it)."
+  @typedoc "A session in the lists (`SessionEntry`; `Randogeddon.Tracker.Web.AdminJson` writes it)."
   @type entry :: %{
           id: String.t(),
           seed_name: String.t(),

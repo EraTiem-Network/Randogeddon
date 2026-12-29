@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.PackReader.Locations do
   @moduledoc """
-  A variant's maps and places, matched with a game's locations (PackReader.kt's `layout`): each map with its image's
-  path in the pack and its places (only those with a check), and the counts; notes for what wasn't taken.
+  A variant's maps and places, matched with a game's locations: each map with its image's path in the pack and its
+  places (only those with a check), and the counts; notes for what wasn't taken.
 
   A location's ID is the path of names from the top of its file (its `parent`, where it names one, instead of the one
   above it in the file), joined with `/`; a location without a name is one all the same (PopTracker shows it, its ID
@@ -16,8 +16,7 @@ defmodule Randogeddon.Gateway.PackReader.Locations do
   A place's `x` and `y` (numbers, or strings of one) are its square's centre, in the map image's pixels: PopTracker's
   map widget draws a location's square from `x - size / 2`, `y - size / 2`, with its border outside it.
 
-  Kotlin's locations and sections were objects changed in place (a parent set, links added); here they are maps by
-  their index in the order they were read, the links kept apart.
+  Locations and sections are maps by their index in the order they were read, the links kept apart.
   """
 
   alias Randogeddon.Gateway.PackJson
@@ -29,7 +28,7 @@ defmodule Randogeddon.Gateway.PackReader.Locations do
   @max_depth 32
   @max_refs 8
 
-  @typedoc "A place on a map (shared's `PackPlace`)."
+  @typedoc "A place on a map."
   @type place :: %{
           name: String.t(),
           area: String.t(),
@@ -49,10 +48,9 @@ defmodule Randogeddon.Gateway.PackReader.Locations do
   @type section :: %{code: String.t(), visibility: [[[String.t()]]]}
 
   @typedoc """
-  A pack's maps and places for a variant (PackReader.kt's `PackLayout`): `locations` the game's (`nil`: no game to
-  match with), how many of them a place stands for, how many of the pack's checks found none; what was read (for a
-  report); the tabs; every section (no `ref`) for PopTracker's run; each Archipelago location matched with the code of
-  its first section.
+  A pack's maps and places for a variant: `locations` the game's (`nil`: no game to match with), how many of them a
+  place stands for, how many of the pack's checks found none; what was read (for a report); the tabs; every section (no
+  `ref`) for PopTracker's run; each Archipelago location matched with the code of its first section.
   """
   @type layout :: %{
           maps: [laid_map()],
@@ -329,7 +327,7 @@ defmodule Randogeddon.Gateway.PackReader.Locations do
     end
   end
 
-  # Pairs by their first place, each with its last value (a LinkedHashMap's `putAll`)
+  # Pairs by their first place, each with its last value
   defp ordered_put(pairs) do
     last = Map.new(pairs)
     pairs |> Enum.map(&elem(&1, 0)) |> Enum.uniq() |> Enum.map(&{&1, last[&1]})

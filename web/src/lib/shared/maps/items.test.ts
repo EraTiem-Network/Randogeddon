@@ -1,4 +1,4 @@
-// A tracker pack's items: their images, texts and places (ported from Kotlin's tests)
+// A tracker pack's items: their images, texts and places
 import { describe, expect, it } from 'vitest';
 import { decodePackMap } from './pack.ts';
 import { itemFitScale, type ItemStates, type PackItems } from './items.ts';

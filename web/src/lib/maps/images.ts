@@ -1,7 +1,7 @@
-// The maps' images and the item grid's sheets, decoded, for as long as the page is open (the old app's MapImages): the
-// last few used (the least recently used goes first, also while they are many pixels together: a big map is a hundred
-// MB decoded). One image asked for twice at once (the panel and the window) is fetched once; a fetch goes on when its
-// view closes, and is kept. Loaded from the origin's path (same origin: a canvas may read it).
+// The maps' images and the item grid's sheets, decoded, for as long as the page is open: the last few used (the least
+// recently used goes first, also while they are many pixels together: a big map is a hundred MB decoded). One image
+// asked for twice at once (the panel and the window) is fetched once; a fetch goes on when its view closes, and is
+// kept. Loaded from the origin's path (same origin: a canvas may read it).
 
 const MOST = 6;
 const MOST_PIXELS = 64_000_000;

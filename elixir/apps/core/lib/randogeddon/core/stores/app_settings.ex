@@ -1,13 +1,13 @@
 defmodule Randogeddon.Core.Stores.AppSettings do
   @moduledoc """
-  What Administrators set for everyone, by key (AppSettingsStore.kt): read by the gateway and the tracker (`get/1`,
-  `game_servers/0`, `idle_minutes/0`, `watch_streams/0`), written by the tracker's admin panel (`set/2`).
+  What Administrators set for everyone, by key: read by the gateway and the tracker (`get/1`, `game_servers/0`,
+  `idle_minutes/0`, `watch_streams/0`), written by the tracker's admin panel (`set/2`).
   """
 
   alias Randogeddon.Core.Database
   alias Randogeddon.Core.Parsing
 
-  # The keys of the settings the gateway reads, their defaults and their highest values (AppSettingsStore.kt)
+  # The keys of the settings the gateway reads, their defaults and their highest values
   @game_servers "game_servers"
   @default_game_servers 8
   @max_game_servers 100
@@ -82,7 +82,7 @@ defmodule Randogeddon.Core.Stores.AppSettings do
 
   @doc """
   How many live streams of share links one address may have open at once (the tracker's watch pages); 0: no limit.
-  Else as `game_servers/0` (AppSettingsStore.kt's `watchStreams`, at most 1000, 20 without a setting).
+  Else as `game_servers/0` (at most 1000, 20 without a setting).
   """
   @spec watch_streams() :: non_neg_integer()
   def watch_streams, do: in_range(get(@watch_streams), @max_watch_streams, @default_watch_streams)

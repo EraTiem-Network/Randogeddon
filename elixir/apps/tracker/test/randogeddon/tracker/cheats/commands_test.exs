@@ -1,6 +1,5 @@
 defmodule Randogeddon.Tracker.Cheats.CommandsTest do
-  # CheatsTest.kt's cases of the console commands (hostile names too), a name looked up in its list, and what the log
-  # and the feed say of a cheat
+  # The console commands (hostile names too), a name looked up in its list, and what the log and the feed say of a cheat
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Cheats.Commands

@@ -1,7 +1,7 @@
-// The games' uploaded icons for the logged-in user (ui/GameIconImages.kt): which games have one, asked for once
-// (`GET /api/gameicons`, again only after an asking that failed) and given to the game chips through the frame's
-// context; a game without one keeps its initials. The share link's page has none: its chips keep their initials, as
-// the old one's. The browser keeps the pictures themselves (they are versioned by their hash).
+// The games' uploaded icons for the logged-in user: which games have one, asked for once (`GET /api/gameicons`, again
+// only after an asking that failed) and given to the game chips through the frame's context; a game without one keeps
+// its initials. The share link's page has none: its chips keep their initials. The browser keeps the
+// pictures themselves (they are versioned by their hash).
 import { getContext, setContext } from 'svelte';
 import type { Answer } from '#lib/app/http.ts';
 import { decodeGameIcons, type GameIconsJs } from '#lib/shared.ts';

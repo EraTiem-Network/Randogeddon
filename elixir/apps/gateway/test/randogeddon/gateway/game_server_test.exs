@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.GameServerTest do
-  # The supervision with small shell scripts in place of MultiServer, started as ports (the `{:command, ...}`
-  # spawner): they say "server listening", echo console lines, save and end on /exit, and crash on `crash`
-  # (GameServerTest.kt). The seeds are looked up through the shared folders' helper, as in the gateway
+  # The supervision with small shell scripts in place of MultiServer, started as ports (the `{:command, ...}` spawner):
+  # they say "server listening", echo console lines, save and end on /exit, and crash on `crash`. The seeds are looked
+  # up through the shared folders' helper, as in the gateway
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.GameServer

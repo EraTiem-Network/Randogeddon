@@ -1,11 +1,10 @@
 defmodule Randogeddon.Core.Models.GenerateRequest do
   @moduledoc """
-  `POST /internal/sessions/{id}/generate`: generate a session's seed from these YAMLs (shared's Sessions.kt
-  `GenerateRequest`, with `UploadedYaml`, `KeyRange` and `PlandoModule`); a Lockageddon slot is added from `locked`,
-  `sync_locks` and the keys' settings. The plando modules are their names as Generate.py takes them, in the order they
-  came, each once (a Kotlin `Set`); only the four there are. Its sample: contract/gateway/generate_request.json.
+  `POST /internal/sessions/{id}/generate`: generate a session's seed from these YAMLs; a Lockageddon slot is added from
+  `locked`, `sync_locks` and the keys' settings. The plando modules are their names as Generate.py takes them, in the
+  order they came, each once; only the four there are. Its sample: contract/gateway/generate_request.json.
 
-  `keys_per_slot` is a map: its order (Kotlin keeps the JSON's) is lost, which the Lockageddon YAML doesn't depend on.
+  `keys_per_slot` is a map: its order is lost, which the Lockageddon YAML doesn't depend on.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -28,10 +27,10 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
             skip_balancing: false,
             race: false
 
-  @typedoc "A player's YAML as uploaded (shared's `UploadedYaml`)."
+  @typedoc "A player's YAML as uploaded."
   @type yaml :: %{file_name: String.t(), content: String.t()}
 
-  @typedoc "How many keys a locked world gets: a fixed number (both the same) or a range (shared's `KeyRange`)."
+  @typedoc "How many keys a locked world gets: a fixed number (both the same) or a range."
   @type key_range :: %{min: integer(), max: integer()}
 
   @type t :: %__MODULE__{

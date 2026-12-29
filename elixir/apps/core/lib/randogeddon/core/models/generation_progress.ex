@@ -1,9 +1,8 @@
 defmodule Randogeddon.Core.Models.GenerationProgress do
   @moduledoc """
-  `GET /internal/sessions/{id}/progress`: how far a session's generation is (shared's Sessions.kt
-  `GenerationProgress`): its `stage` (a `GenerationStage`'s name, as kotlinx.serialization writes an enum without
-  `@SerialName`), about `percent` in all, and `cpu`, Generate.py's share of one core since it was asked last (`nil`:
-  no process right now). Its sample: contract/gateway/generation_progress.json.
+  `GET /internal/sessions/{id}/progress`: how far a session's generation is: its `stage` (one of `stages/0`), about
+  `percent` in all, and `cpu`, Generate.py's share of one core since it was asked last (`nil`: no process right now).
+  Its sample: contract/gateway/generation_progress.json.
   """
 
   alias Randogeddon.Core.ApiJson

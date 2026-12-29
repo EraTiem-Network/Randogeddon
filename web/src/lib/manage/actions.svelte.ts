@@ -1,11 +1,8 @@
-// The Session-Management panel's actions on a session (manage/RunningSession.kt's SessionSection, Admin.kt's
-// SelectedSession, ServerControls and ConsoleSection, PastSessionsAdmin.kt, SlotsSection.kt's SlotEditor), as the old
-// app sends them: the same requests to the same routes with the same bodies, one at a time per kind (a second click
-// while one is sent is dropped; what went wrong stays until the next one). The session's own (finish, its cancel,
-// reopen, its auto-deletion, its game server kept running, delete), its game server's (start, stop, restart) and its
-// console's lines each go one at a time; the finished sessions' below the frame together; a slot's save and its
-// invitations together. What they offer and ask is lib/shared's; the sections'
-// own actions are their states' (manage.svelte.ts).
+// The Session-Management panel's actions on a session: their requests, one at a time per kind (a second click while one
+// is sent is dropped; what went wrong stays until the next one). The session's own (finish, its cancel, reopen, its
+// auto-deletion, its game server kept running, delete), its game server's (start, stop, restart) and its console's
+// lines each go one at a time; the finished sessions' below the frame together; a slot's save and its invitations
+// together. What they offer and ask is lib/shared's; the sections' own actions are their states' (manage.svelte.ts).
 import { Action } from '#lib/app/action.svelte.ts';
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import {
@@ -45,7 +42,7 @@ export class SessionActions {
     private readonly changed: () => void,
   ) {}
 
-  /** After one of the session's own: the game server's last problem goes (the old panel's onChanged). */
+  /** After one of the session's own: the game server's last problem goes. */
   private sessionChanged() {
     this.control.problem = null;
     this.changed();
@@ -119,8 +116,8 @@ export class SessionActions {
 }
 
 /**
- * The console's line and the commands sent before it (manage/Admin.kt's ConsoleSection): up and down walk through
- * them, newest first; a command sent again moves to the newest.
+ * The console's line and the commands sent before it: up and down walk through them, newest first; a command sent again
+ * moves to the newest.
  */
 export class ConsoleHistory {
   input = $state('');

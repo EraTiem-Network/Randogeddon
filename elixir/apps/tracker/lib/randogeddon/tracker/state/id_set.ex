@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.State.IdSet do
   @moduledoc """
-  A set of IDs (locations, slots, names) as a map to `true`: what the session's state keeps in Kotlin's sets, without
-  `MapSet` (an opaque type Dialyzer won't mix with others). Listed in their order (`to_list/1`).
+  A set of IDs (locations, slots, names) as a map to `true`, not a `MapSet` (an opaque type Dialyzer won't mix with
+  others). Listed in their order (`to_list/1`).
   """
 
   @type t :: %{optional(term()) => true}

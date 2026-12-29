@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.LocksFound do
   @moduledoc """
   The World Locks (or Lockageddon) slot (`slot`) and the item IDs it received so far (`items`: its keys), the same for
-  every asked slot (shared's GameServer.kt `LocksFound`): the logic collects them through the locks' world, so a world
-  whose key was found is open in its rules too. In the logic's questions; `nil` there: the session has no locks.
+  every asked slot: the logic collects them through the locks' world, so a world whose key was found is open in its
+  rules too. In the logic's questions; `nil` there: the session has no locks.
   """
 
   alias Randogeddon.Core.ApiJson

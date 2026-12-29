@@ -101,7 +101,7 @@ defmodule Randogeddon.Gateway.RunningTest do
     assert String.ends_with?(sessions, ~s({"sessions":[]}))
     assert http(api, "/internal/sessions/brave-otter/server") =~ ~r{^HTTP/1\.1 404 }
 
-    # A game client of a session that isn't there: let in and closed with why, as Ktor's relay did
+    # A game client of a session that isn't there: let in and closed with why
     {:ok, client, frames} = WsClient.connect("ws://127.0.0.1:#{relay}/brave-otter")
     {client, code, reason} = closed(client, frames)
     :ok = WsClient.close(client)

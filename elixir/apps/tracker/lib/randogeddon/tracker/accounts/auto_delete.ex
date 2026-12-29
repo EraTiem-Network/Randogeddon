@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.AutoDelete do
   @moduledoc """
-  When an account is deleted by itself (shared Accounts.kt's `AutoDelete`): this long after the end of the user's last
-  session (or the sign-up, without one), or never. The user is told 14 days before. Stored by its code.
+  When an account is deleted by itself: this long after the end of the user's last session (or the sign-up, without
+  one), or never. The user is told 14 days before. Stored by its code.
   """
 
   @periods [

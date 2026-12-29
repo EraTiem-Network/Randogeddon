@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.State.PackCount do
   @moduledoc """
-  What a background answer of the gateway's PopTracker does to a slot's count of available checks (PackLogics.kt's
-  `PackCount`, `packCountOf`, `lastItemsOf`, `cutItems`): `{:live, judged}` (PopTracker reports now: the open checks it
-  judged and of those the reachable ones, by their location names), `:kept` (the last judgement stays, as the last
-  known), `:dropped` (none: the slot's count is the session's logic's again). The asking itself (the gateway's
-  PopTrackers, every few seconds, kept for a second) is `Randogeddon.Tracker.Sessions.PackLogics`'.
+  What a background answer of the gateway's PopTracker does to a slot's count of available checks: `{:live, judged}`
+  (PopTracker reports now: the open checks it judged and of those the reachable ones, by their location names), `:kept`
+  (the last judgement stays, as the last known), `:dropped` (none: the slot's count is the session's logic's again). The
+  asking itself (the gateway's PopTrackers, every few seconds, kept for a second) is
+  `Randogeddon.Tracker.Sessions.PackLogics`'.
   """
 
   alias Randogeddon.Core.Models.PopTrackerReport
@@ -19,7 +19,7 @@ defmodule Randogeddon.Tracker.State.PackCount do
 
   @type t :: {:live, judged()} | :kept | :dropped
 
-  @typedoc "How far a check can be reached by the pack's own logic (shared's `PackLevel`)."
+  @typedoc "How far a check can be reached by the pack's own logic."
   @type level :: :not_reachable | :inspect | :sequence_break | :reachable
 
   @doc """
@@ -63,8 +63,8 @@ defmodule Randogeddon.Tracker.State.PackCount do
   end
 
   @doc """
-  A section's `AccessibilityLevel` (PopTracker's) as a check's level (shared's `PackLevel`); `nil`: none PopTracker
-  gives. Partial (some of it) and Cleared (all done: whether a check is checked is ours to say) as reachable.
+  A section's `AccessibilityLevel` (PopTracker's) as a check's level; `nil`: none PopTracker gives. Partial (some of it)
+  and Cleared (all done: whether a check is checked is ours to say) as reachable.
   """
   @spec level_of(integer()) :: level() | nil
   def level_of(0), do: :not_reachable
@@ -93,8 +93,8 @@ defmodule Randogeddon.Tracker.State.PackCount do
 
   @doc """
   `items` with at most 4 000 of them (one whose code is longer than 400 characters is left out), each icon cut to 400
-  characters and each text (type, badge, its colour) to 60, as the gateway cuts them. Which 4 000 where there are
-  more: the first by their codes (a map has no order; Kotlin's keeps the report's).
+  characters and each text (type, badge, its colour) to 60, as the gateway cuts them. Which 4 000 where there are more:
+  the first by their codes (a map has no order).
   """
   @spec cut_items(%{optional(String.t()) => PopTrackerReport.item_state()}) ::
           %{optional(String.t()) => PopTrackerReport.item_state()}

@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Web.Refusals do
   @moduledoc """
-  The refusals as the API answers them (Refusals.kt): an `ApiError` worded in the request's language (the web app's
-  `ap-language` cookie, else the browser's `Accept-Language`, else English), with its code and values for the web app
-  to word it itself; and `api_call/2`, which answers a refused step (an account's, a session's, the gateway away)
-  with its status and refusal instead of failing the request.
+  The refusals as the API answers them: an `ApiError` worded in the request's language (the web app's `ap-language`
+  cookie, else the browser's `Accept-Language`, else English), with its code and values for the web app to word it
+  itself; and `api_call/2`, which answers a refused step (an account's, a session's, the gateway away) with its status
+  and refusal instead of failing the request.
   """
 
   import Plug.Conn, only: [get_req_header: 2, halt: 1]
@@ -32,7 +32,7 @@ defmodule Randogeddon.Tracker.Web.Refusals do
 
   @doc """
   The first language of an `Accept-Language` header's items spoken here, by their quality (the highest first, in their
-  order otherwise; Ktor's `acceptLanguageItems`); `nil` for none.
+  order otherwise); `nil` for none.
   """
   @spec accepted([String.t()]) :: String.t() | nil
   def accepted(headers) do
@@ -90,11 +90,10 @@ defmodule Randogeddon.Tracker.Web.Refusals do
   def refuse(conn, status, problem, args) when is_atom(problem), do: refuse(conn, status, Refusal.of(problem, args))
 
   @doc """
-  Runs `answer` (which answers `conn`), answering a refused step instead of failing the request (Refusals.kt's
-  `apiCall`): an account's (`AccountProblemError`) or a session's (`SessionProblemError`, raised by the services)
-  with its status and refusal; the gateway away (`GameServerUnavailableError`) with its status and
-  `GATEWAY_UNREACHABLE`, what its client said (it names internal hosts and ports) only for those who run the session
-  (`sees_gateway_detail?/1`), logged for everyone.
+  Runs `answer` (which answers `conn`), answering a refused step instead of failing the request: an account's
+  (`AccountProblemError`) or a session's (`SessionProblemError`, raised by the services) with its status and refusal;
+  the gateway away (`GameServerUnavailableError`) with its status and `GATEWAY_UNREACHABLE`, what its client said (it
+  names internal hosts and ports) only for those who run the session (`sees_gateway_detail?/1`), logged for everyone.
   """
   @spec api_call(Plug.Conn.t(), (-> Plug.Conn.t())) :: Plug.Conn.t()
   def api_call(conn, answer) do
@@ -113,8 +112,8 @@ defmodule Randogeddon.Tracker.Web.Refusals do
   end
 
   @doc """
-  Whether the caller sees what the gateway's client said (LoginGuards.kt's `seesGatewayDetail`): someone logged in who
-  acts as an Administrator, or the path's session's Session-Manager (as a session's guard found it).
+  Whether the caller sees what the gateway's client said: someone logged in who acts as an Administrator, or the path's
+  session's Session-Manager (as a session's guard found it).
   """
   @spec sees_gateway_detail?(Plug.Conn.t()) :: boolean()
   def sees_gateway_detail?(conn) do

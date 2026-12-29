@@ -1,7 +1,6 @@
 <!--
-  A person's card (dashboard/Players.kt's PersonCard): a head that opens their panel (their avatar with an online dot,
-  their name with their account as its tip, their pills, their share in the brand's gradient), their bars, then their
-  slots, each opening that slot.
+  A person's card: a head that opens their panel (their avatar with an online dot, their name with their account as its
+  tip, their pills, their share in the brand's gradient), their bars, then their slots, each opening that slot.
 -->
 <script lang="ts">
   import type { PersonCardJs } from '#lib/shared.ts';

@@ -1,4 +1,4 @@
-<!-- A notice under the top card (dashboard/Header.kt's Banner): on the warning's colour, e.g. a logout that failed. -->
+<!-- A notice under the top card: on the warning's colour, e.g. a logout that failed. -->
 <script lang="ts">
   let { text }: { text: string } = $props();
 </script>

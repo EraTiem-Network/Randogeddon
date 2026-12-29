@@ -1,6 +1,5 @@
 defmodule Randogeddon.Gateway.PackSpritesTest do
-  # pack_sprites.py's answer as the gateway takes it (PackSpritesTest.kt; the script has its own tests:
-  # archipelago/tests)
+  # pack_sprites.py's answer as the gateway takes it (the script has its own tests: archipelago/tests)
   use ExUnit.Case, async: true
 
   import Randogeddon.Gateway.PackFiles

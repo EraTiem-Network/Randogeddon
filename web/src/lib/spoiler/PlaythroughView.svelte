@@ -1,8 +1,8 @@
 <!--
-  The playthrough (dashboard/Playthrough.kt): the shortest way through the seed sphere by sphere, each foldable
-  (folded at first), with how many of its checks are done and how many steps it has; narrowed to a slot (its items,
-  and what lies in its world) and searched (item, check or slot, any case), which unfold what they leave. "Unfold all"
-  until every sphere shown is unfolded (by hand too), then "Fold all". A sphere's steps windowed.
+  The playthrough: the shortest way through the seed sphere by sphere, each foldable (folded at first), with how many of
+  its checks are done and how many steps it has; narrowed to a slot (its items, and what lies in its world) and searched
+  (item, check or slot, any case), which unfold what they leave. "Unfold all" until every sphere shown is unfolded (by
+  hand too), then "Fold all". A sphere's steps windowed.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -128,7 +128,7 @@
     text-align: left;
   }
 
-  /* FoldRow's own spacing between its parts (10 px in Lists.kt): the pills are its parts there */
+  /* As far apart as FoldRow's parts */
   .pills {
     display: flex;
     flex: none;

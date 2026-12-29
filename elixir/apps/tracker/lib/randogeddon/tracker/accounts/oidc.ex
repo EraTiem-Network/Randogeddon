@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Accounts.Oidc do
   @moduledoc """
-  OpenID Connect by hand (Oidc.kt), as the Kotlin tracker does it: the PKCE challenge, the provider's RSA keys from its
-  JWKS, ID tokens and back-channel logout tokens checked (RS256 by the key's `kid`, with Erlang's `:public_key`), the
-  discovery document read. Whatever fails raises `OidcError` with why (for the log; the person sees a plain "the
-  login didn't work"). `OidcClient` fetches what these read.
+  OpenID Connect by hand: the PKCE challenge, the provider's RSA keys from its JWKS, ID tokens and back-channel logout
+  tokens checked (RS256 by the key's `kid`, with Erlang's `:public_key`), the discovery document read. Whatever fails
+  raises `OidcError` with why (for the log; the person sees a plain "the login didn't work"). `OidcClient` fetches what
+  these read.
   """
 
   alias Randogeddon.Tracker.Accounts.OidcError
@@ -19,8 +19,8 @@ defmodule Randogeddon.Tracker.Accounts.Oidc do
 
   defmodule Identity do
     @moduledoc """
-    What a login through the provider tells about the person (Oidc.kt's `OidcIdentity`): who they are there, and their
-    groups; `session_id` the login's session at the provider (`sid`), for its back-channel logout.
+    What a login through the provider tells about the person: who they are there, and their groups; `session_id` the
+    login's session at the provider (`sid`), for its back-channel logout.
     """
 
     @enforce_keys [:subject]
@@ -253,14 +253,14 @@ defmodule Randogeddon.Tracker.Accounts.Oidc do
   defp groups(groups) when is_list(groups), do: groups |> Enum.map(&primitive/1) |> Enum.reject(&is_nil/1)
   defp groups(_groups), do: []
 
-  # A JSON primitive's content as text (kotlinx's contentOrNull): a string as it is, a number or a boolean written
+  # A JSON primitive's content as text: a string as it is, a number or a boolean written
   defp primitive(value) when is_binary(value), do: value
   defp primitive(value) when is_integer(value) or is_float(value) or is_boolean(value), do: to_string(value)
   defp primitive(_value), do: nil
 
   defp string(json, key), do: primitive(Map.get(json, key))
 
-  # A whole number (kotlinx's longOrNull: a number, or a text of one)
+  # A whole number (a number, or a text of one)
   defp long(json, key) do
     case Map.get(json, key) do
       value when is_integer(value) -> value

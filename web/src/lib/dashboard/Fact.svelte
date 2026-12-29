@@ -1,4 +1,4 @@
-<!-- A fact of a panel (dashboard/PersonDialog.kt's Fact): its label above its value, on the panel's second colour. -->
+<!-- A fact of a panel: its label above its value, on the panel's second colour. -->
 <script lang="ts">
   import type { FactJs } from '#lib/shared.ts';
 

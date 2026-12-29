@@ -183,7 +183,7 @@ describe('a slot map state', () => {
 });
 
 describe('the map\'s choices', () => {
-  it('are kept under the old app\'s keys and go back to the defaults', () => {
+  it('are kept under their keys and go back to the defaults', () => {
     chooseView('GENERATED');
     chooseFollow(false);
     expect(mapSettings.view).toBe('GENERATED');

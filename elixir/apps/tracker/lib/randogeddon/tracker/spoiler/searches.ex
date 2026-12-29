@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Spoiler.Searches do
   @moduledoc """
-  Searching a spoiler log costs the server a pass over all of it (Spoilers.kt's `SpoilerSearches`): per user one search
-  at a time, and no sooner than 500 ms after their last one (it waits for that), also after one that failed or whose
-  request ended. A search asked for while one runs is refused. The search itself runs in the process that asks
-  (`paced/3`), so one user's never holds up another's; this one only says when.
+  Searching a spoiler log costs the server a pass over all of it: per user one search at a time, and no sooner than 500
+  ms after their last one (it waits for that), also after one that failed or whose request ended. A search asked for
+  while one runs is refused. The search itself runs in the process that asks (`paced/3`), so one user's never holds up
+  another's; this one only says when.
   """
 
   use GenServer

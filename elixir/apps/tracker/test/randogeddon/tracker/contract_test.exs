@@ -912,7 +912,7 @@ defmodule Randogeddon.Tracker.ContractTest do
     assert {:error, _missing} = Requests.login(%{"username" => "Ada"})
     assert {:error, _null} = Requests.login(%{"username" => "Ada", "password" => nil})
     assert {:error, _number} = Requests.login(%{"username" => "Ada", "password" => 1})
-    # A default when missing; an enum only by its names
+    # A default when missing; an enum only by its codes
     assert {:ok, %{auto_delete: "never"}} = Requests.signup(%{"token" => "t", "name" => "n", "password" => "p"})
     by_kotlin_name = %{"token" => "t", "name" => "n", "password" => "p", "autoDelete" => "YEAR_1"}
     assert {:error, _name} = Requests.signup(by_kotlin_name)
@@ -925,7 +925,7 @@ defmodule Randogeddon.Tracker.ContractTest do
     assert {:error, _too_large} = Requests.session_limit(%{"limit" => 2_147_483_648})
     assert {:ok, %{time_out: "1h", reason: nil}} = Requests.account_action(%{"timeOut" => "1h"})
     assert {:error, _time_out} = Requests.account_action(%{"timeOut" => "1y"})
-    # A role by its code, never by its Kotlin name; one is needed
+    # A role only by its code; one is needed
     assert {:error, _role} = Requests.role(%{"role" => "MANAGER"})
     assert {:error, _missing_role} = Requests.add_person(%{"userId" => "x"})
     assert {:ok, %{user_id: nil, email: nil}} = Requests.watcher(%{})

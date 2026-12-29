@@ -1,11 +1,11 @@
 <!--
-  A slot's *Map* tab (dashboard/PackMap.kt's SlotMap and SlotMapViews): its three views (the browser's choice) as the
-  tabs of the map's frame where its game has a tracker pack with maps; else the generated map alone in the same frame
-  (a share link: always). While the pack's maps are asked for, nothing else in their place. Where the pack has an item
-  grid, it is with the pack's views, not with the generated map (lib/shared's `itemGridWith`): below the map in the
-  panel; over the window beside it on the right where there is more room across than down and the layout shown is large
-  enough there (`itemsBesideMap`), else below it, shown or hidden by a button after the size buttons. [state]: what
-  both of its places (the panel, the window) share; [size] `PANEL`, `WINDOW` or `FULL_SCREEN`.
+  A slot's *Map* tab: its three views (the browser's choice) as the tabs of the map's frame where its game has a tracker
+  pack with maps; else the generated map alone in the same frame (a share link: always). While the pack's maps are asked
+  for, nothing else in their place. Where the pack has an item grid, it is with the pack's views, not with the generated
+  map (lib/shared's `itemGridWith`): below the map in the panel; over the window beside it on the right where there is
+  more room across than down and the layout shown is large enough there (`itemsBesideMap`), else below it, shown or
+  hidden by a button after the size buttons. [state]: what both of its places (the panel, the window) share; [size]
+  `PANEL`, `WINDOW` or `FULL_SCREEN`.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

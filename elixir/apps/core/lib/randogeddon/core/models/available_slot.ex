@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.Models.AvailableSlot do
   @moduledoc """
-  One slot as the logic is asked about it (shared's GameServer.kt `AvailableSlot`): the item IDs it received
-  (`items`, not its starting inventory) and its checked locations (`checked`). In the logic's questions
-  (`AvailableRequest`, `BlockedRequest`, `BlockedItemRequest`).
+  One slot as the logic is asked about it: the item IDs it received (`items`, not its starting inventory) and its
+  checked locations (`checked`). In the logic's questions (`AvailableRequest`, `BlockedRequest`, `BlockedItemRequest`).
   """
 
   alias Randogeddon.Core.ApiJson
@@ -17,7 +16,7 @@ defmodule Randogeddon.Core.Models.AvailableSlot do
   @spec fields(t()) :: ApiJson.object()
   def fields(%__MODULE__{} = slot), do: %{"slot" => slot.slot, "items" => slot.items, "checked" => slot.checked}
 
-  @doc "Read from a value of a list (`ApiJson.list/4`): every field required, as Kotlin has no defaults for them."
+  @doc "Read from a value of a list (`ApiJson.list/4`): every field required."
   @spec from_value(term()) :: {:ok, t()} | {:error, String.t()}
   def from_value(value) do
     with {:ok, object} <- ApiJson.object(value),

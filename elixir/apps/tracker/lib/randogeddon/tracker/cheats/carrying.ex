@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Cheats.Carrying do
   @moduledoc """
-  A cheat carried out and recorded (Cheats.kt's `carryOut` and `recordPicks`), each step in its order: a location
-  cheat's checks are kept with the session's events before the command goes (their sends come after them among the
-  events, and don't make their worlds online); the command goes to the game server's console; only once that took it
-  come the line in the tracker's log, the entry in the session's cheat log and the line in its live feed. A refused
-  cheat has none of those (its checks, never sent, are harmless and go at the game server's next start).
+  A cheat carried out and recorded, each step in its order: a location cheat's checks are kept with the session's events
+  before the command goes (their sends come after them among the events, and don't make their worlds online); the
+  command goes to the game server's console; only once that took it come the line in the tracker's log, the entry in the
+  session's cheat log and the line in its live feed. A refused cheat has none of those (its checks, never sent, are
+  harmless and go at the game server's next start).
   """
 
   require Logger

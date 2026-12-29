@@ -1,11 +1,10 @@
 defmodule Randogeddon.Tracker.Web.CheatRoutes do
   @moduledoc """
-  The cheats, twice: for a session's Session-Managers and Administrators (AdminRoutes.kt's `manageRoutes`,
-  `/api/sessions/{id}/manage/cheat`), and as its support's help (WatchRoutes.kt's `supportRoutes`,
-  `/api/sessions/{id}/support`, for its support and Administrators; no release or collect,
+  The cheats, twice: for a session's Session-Managers and Administrators, and as its support's help
+  (`/api/sessions/{id}/support`, for its support and Administrators; no release or collect,
   `Randogeddon.Tracker.Cheats.Support`), with how its spoiler log is completed, as Session-Managers see it (started
-  again only by them). What there is to cheat (`GET`), what one slot can be given (`GET …/names?slot=`; 400 without
-  one) and a cheat (`POST`, 204), logged with the name of who runs it and shown in the live feed.
+  again only by them). What there is to cheat (`GET`), what one slot can be given (`GET …/names?slot=`; 400 without one)
+  and a cheat (`POST`, 204), logged with the name of who runs it and shown in the live feed.
 
   A plug per action, as `Randogeddon.Tracker.Health`: `:cheats`, `:cheat_names` and `:cheat` for the management, the
   others for the support.

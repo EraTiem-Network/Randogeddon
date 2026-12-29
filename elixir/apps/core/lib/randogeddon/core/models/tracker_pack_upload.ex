@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.Models.TrackerPackUpload do
   @moduledoc """
-  `POST /internal/trackerpacks`: a PopTracker pack (a zip) an Administrator uploads, base64; `replace` lets it take
-  the place of a pack of the same ID (shared's TrackerPacks.kt `TrackerPackUpload`). Its sample is in
-  contract/gateway/tracker_pack_upload.json.
+  `POST /internal/trackerpacks`: a PopTracker pack (a zip) an Administrator uploads, base64; `replace` lets it take the
+  place of a pack of the same ID. Its sample is in contract/gateway/tracker_pack_upload.json.
   """
 
   alias Randogeddon.Core.ApiJson

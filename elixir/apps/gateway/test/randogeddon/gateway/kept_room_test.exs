@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.KeptRoomTest do
   # A sleeping game server's room, kept by the gateway: asked of MultiServer while it runs, answered from while it
-  # sleeps, so only a Connect with a slot's password wakes it. Over real sockets, with a stand-in MultiServer
-  # (KeptRoomTest.kt); the kept files through the shared folders' helper
+  # sleeps, so only a Connect with a slot's password wakes it. Over real sockets, with a stand-in MultiServer; the kept
+  # files through the shared folders' helper
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.ConnectCheck

@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.State.Queries do
   @moduledoc """
-  What the cheats, the admin panel and the routes ask the session's state (SessionState.kt): slots and locations by
-  their names, the names a cheat can take, the locked worlds and their keys, the key locations to hand out, whether
-  every world is done.
+  What the cheats, the admin panel and the routes ask the session's state: slots and locations by their names, the names
+  a cheat can take, the locked worlds and their keys, the key locations to hand out, whether every world is done.
   """
 
   alias Randogeddon.Tracker.State.IdSet
@@ -25,7 +24,7 @@ defmodule Randogeddon.Tracker.State.Queries do
     end
   end
 
-  # Its locations, checked or not: the missing ones first, as Kotlin's `missing + checked`
+  # Its locations, checked or not: the missing ones first
   defp all_locations(p), do: Enum.uniq(IdSet.to_list(p.missing) ++ IdSet.to_list(p.checked))
 
   @doc """

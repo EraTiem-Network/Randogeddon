@@ -1,9 +1,9 @@
 <!--
-  One session's sections for its Session-Managers (manage/Admin.kt's SelectedSession): its state and actions with its
-  game server (over its stream while it is shown; its state and log kept in the panel's cache for a switch back), its
-  people and slots, the sections that ask by themselves, its files, the cheats and what blocks a check (while it
-  runs), its game server's console, and every section's log in one place as tabs. After one of its actions its view is
-  asked for again and the panel's list ([onchanged]). One per session ({#key} around it).
+  One session's sections for its Session-Managers: its state and actions with its game server (over its stream while it
+  is shown; its state and log kept in the panel's cache for a switch back), its people and slots, the sections that ask
+  by themselves, its files, the cheats and what blocks a check (while it runs), its game server's console, and every
+  section's log in one place as tabs. After one of its actions its view is asked for again and the panel's list
+  ([onchanged]). One per session ({#key} around it).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

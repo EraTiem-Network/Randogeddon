@@ -1,18 +1,17 @@
 defmodule Randogeddon.Gateway.Apworlds do
   @moduledoc """
-  The APWorlds of each Archipelago release (Apworlds.kt): the ones uploaded in the admin panel (a library per release,
-  under `library`, e.g. `<data>/apworlds/0.6.8/`) and the ones put by hand into the server's `custom_worlds/`
-  (`manual`, for every release). Before a release lists its games or generates, its own `custom_worlds/` directory is
-  made of exactly these (`Randogeddon.Gateway.Apworlds.Library`). The changes (an upload, a try, a removal) are
+  The APWorlds of each Archipelago release: the ones uploaded in the admin panel (a library per release, under
+  `library`, e.g. `<data>/apworlds/0.6.8/`) and the ones put by hand into the server's `custom_worlds/` (`manual`, for
+  every release). Before a release lists its games or generates, its own `custom_worlds/` directory is made of exactly
+  these (`Randogeddon.Gateway.Apworlds.Library`). The changes (an upload, a try, a removal) are
   `Randogeddon.Gateway.Apworlds.Changes`'.
 
   **Holding.** One change at a time; a generation holds the release meanwhile (`holding/3`): several run at once,
   with its `custom_worlds/` as it is (only the first brings it up to date: the others' Generate.py read it); a change
-  of the library waits for them all, and holds off new ones until it is done (Kotlin's mutex and counts). This
-  process keeps the holds (who waits, in the order they came, and who holds: its end, also by a crash, gives its
-  hold back) and what is known (each release's games, listed once and again after a change; each game's locations;
-  the library files' manifests, read again once a file changed); the work (copying, `list_games.py`) is done in the
-  caller's process, while it holds.
+  of the library waits for them all, and holds off new ones until it is done. This process keeps the holds (who waits,
+  in the order they came, and who holds: its end, also by a crash, gives its hold back) and what is known (each
+  release's games, listed once and again after a change; each game's locations; the library files' manifests, read again
+  once a file changed); the work (copying, `list_games.py`) is done in the caller's process, while it holds.
 
   **The generator's seam.** It implements `Randogeddon.Gateway.Generator.Apworlds` on the process registered under
   this module's name (`name: Randogeddon.Gateway.Apworlds`): the generator is given `apworlds:
@@ -24,7 +23,7 @@ defmodule Randogeddon.Gateway.Apworlds do
   generator's `yield_background`, so a long background run makes way), `after_change` (called with the release
   whose library changed, once its `custom_worlds/` is as the change left it: the gateway starts that release's zygotes
   again, which hold the worlds as they were when they started), `name`. The gateway's start
-  (`Randogeddon.Gateway.Running`) wires it, with `sync_all/1` at the start, as Application.kt.
+  (`Randogeddon.Gateway.Running`) wires it, with `sync_all/1` at the start.
   """
 
   use GenServer
@@ -54,8 +53,7 @@ defmodule Randogeddon.Gateway.Apworlds do
 
   defmodule Error do
     @moduledoc """
-    A hold of a release the gateway doesn't have (Apworlds.kt's `ApworldProblem`, where it is thrown rather than
-    answered: `holding/3`).
+    A hold of a release the gateway doesn't have (raised by `holding/3`).
     """
     defexception [:message]
   end

@@ -1,7 +1,6 @@
 defmodule Randogeddon.Gateway.PopTrackersTest do
-  # The PopTrackers of the slots (PopTrackersTest.kt): their lines read, the pack's run copy, and runs of stand-in
-  # PopTrackers (shell scripts printing what PopTracker would, again and again, until they are ended), on a clock of
-  # the test's
+  # The PopTrackers of the slots: their lines read, the pack's run copy, and runs of stand-in PopTrackers (shell scripts
+  # printing what PopTracker would, again and again, until they are ended), on a clock of the test's
   use ExUnit.Case, async: true
 
   import Randogeddon.Gateway.PackFiles

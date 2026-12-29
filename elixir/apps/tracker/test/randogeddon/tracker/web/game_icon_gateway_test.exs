@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Web.GameIconGatewayTest do
   # The admin panel's game icons with the real client to a fake gateway, against a real PostgreSQL (without
-  # TEST_DATABASE_URL left out; GameIconGatewayTest.kt): one without the routes (older than the tracker), one that
-  # can't be reached, one whose icons fail. Each is a clear answer the panel shows, never a bare 500
+  # TEST_DATABASE_URL left out): one without the routes (older than the tracker), one that can't be reached, one whose
+  # icons fail. Each is a clear answer the panel shows, never a bare 500
   use ExUnit.Case, async: false
 
   import Randogeddon.Tracker.Test.EndpointHarness, only: [json: 1, request: 3, told: 1]

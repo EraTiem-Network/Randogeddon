@@ -1,7 +1,7 @@
 <!--
-  A pill lib/shared worked out (its PillView): its text, colour and icon, what it means as its tip. A warning
-  (the logic's rebuild doesn't fit the seed, dashboard/Players.kt's MismatchPill) is framed in the warning's colour,
-  its sign first, its tip wide (the reason can be long).
+  A pill lib/shared worked out (its PillView): its text, colour and icon, what it means as its tip. A warning (the
+  logic's rebuild doesn't fit the seed) is framed in the warning's colour, its sign first, its tip wide (the reason can
+  be long).
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

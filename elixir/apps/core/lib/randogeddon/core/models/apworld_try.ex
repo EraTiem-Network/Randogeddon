@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.Models.ApworldTry do
   @moduledoc """
-  `POST /internal/apworlds/try` (shared's Apworlds.kt `ApworldTry`): copies the APWorld `file` of `from`'s library to
-  `release`'s, to try it there. Answered by one result (`Randogeddon.Core.Models.ApworldResults.result_json/1`). Its
-  sample: contract/gateway/apworld_try.json.
+  `POST /internal/apworlds/try`: copies the APWorld `file` of `from`'s library to `release`'s, to try it there. Answered
+  by one result (`Randogeddon.Core.Models.ApworldResults.result_json/1`). Its sample: contract/gateway/apworld_try.json.
   """
 
   alias Randogeddon.Core.ApiJson

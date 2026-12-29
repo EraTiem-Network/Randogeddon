@@ -22,7 +22,7 @@ defmodule Randogeddon.Gateway.Application do
   alias Randogeddon.Gateway.ProcessUser
   alias Randogeddon.Gateway.Starter
 
-  # The gateway's pool: 3 connections, as the Kotlin gateway's (its role allows 6: room for a restart's, GatewayRole.kt)
+  # The gateway's pool: 3 connections (its role allows 6: room for a restart's)
   @pool_size 3
 
   @impl Application

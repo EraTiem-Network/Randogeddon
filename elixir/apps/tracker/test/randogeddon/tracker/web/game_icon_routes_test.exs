@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Web.GameIconRoutesTest do
   # The games' icons through the real endpoint, against a real PostgreSQL (without TEST_DATABASE_URL left out): the
   # Administrators' upload, replacement and removal (to a fake gateway, whose files are written here as it keeps them),
-  # and serving them (GameIconRoutesTest.kt). A gateway without the routes, or one that fails:
-  # Randogeddon.Tracker.Web.GameIconGatewayTest
+  # and serving them. A gateway without the routes, or one that fails: Randogeddon.Tracker.Web.GameIconGatewayTest
   use ExUnit.Case, async: false
 
   import Plug.Conn, only: [get_resp_header: 2]

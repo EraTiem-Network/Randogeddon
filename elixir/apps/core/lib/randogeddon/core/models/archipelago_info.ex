@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.ArchipelagoInfo do
   @moduledoc """
-  `GET /internal/archipelago` (shared's Apworlds.kt `ArchipelagoInfo`): the gateway's releases, newest first, each
-  with its games (`Randogeddon.Core.Models.ReleaseInfo`), and the APWorld library of each
-  (`Randogeddon.Core.Models.ApworldFile`). Its sample: contract/gateway/archipelago_info.json.
+  `GET /internal/archipelago`: the gateway's releases, newest first, each with its games
+  (`Randogeddon.Core.Models.ReleaseInfo`), and the APWorld library of each (`Randogeddon.Core.Models.ApworldFile`). Its
+  sample: contract/gateway/archipelago_info.json.
   """
 
   alias Randogeddon.Core.ApiJson

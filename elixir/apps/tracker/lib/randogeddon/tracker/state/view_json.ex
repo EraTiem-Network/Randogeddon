@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.State.ViewJson do
   @moduledoc """
-  The session state's views as JSON objects, exactly as Kotlin's `ApiJson` writes shared's models (Summary.kt,
-  BlockedCheck.kt, Cheats.kt): camelCase names, `nil` left out, defaults written, enums by their serial names; and the
-  two kept with the state read back (a feed's event, a connection session). Encoded with
-  `Randogeddon.Core.ApiJson.encode/1`. The summary's and a slot's details' samples: contract/tracker/summary.json,
-  player_detail.json.
+  The session state's views as JSON objects, as the web app reads them: camelCase names, `nil` left out, defaults
+  written, enums by their serial names; and the two kept with the state read back (a feed's event, a connection
+  session). Encoded with `Randogeddon.Core.ApiJson.encode/1`. The summary's and a slot's details' samples:
+  contract/tracker/summary.json, player_detail.json.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -331,7 +330,7 @@ defmodule Randogeddon.Tracker.State.ViewJson do
   @spec blocked_item_names(Views.BlockedItemNames.t()) :: ApiJson.object()
   def blocked_item_names(%Views.BlockedItemNames{items: items}), do: %{"items" => items}
 
-  @doc "A feed's event as it was kept (its names left out); `{:error, why}` for one Kotlin couldn't read either."
+  @doc "A feed's event as it was kept (its names left out); `{:error, why}` for one that can't be read."
   @spec read_feed_event(term()) :: {:ok, Views.FeedEvent.t()} | {:error, String.t()}
   def read_feed_event(value) do
     with {:ok, o} <- ApiJson.object(value),
@@ -392,7 +391,7 @@ defmodule Randogeddon.Tracker.State.ViewJson do
   # A JSON name as the struct's field: `cheatCount` is `cheat_count`
   defp field(key), do: key |> Macro.underscore() |> String.to_existing_atom()
 
-  @doc "A connection session as it was kept; `{:error, why}` for one Kotlin couldn't read either."
+  @doc "A connection session as it was kept; `{:error, why}` for one that can't be read."
   @spec read_connection_session(term()) :: {:ok, Views.ConnectionSession.t()} | {:error, String.t()}
   def read_connection_session(value) do
     with {:ok, o} <- ApiJson.object(value),

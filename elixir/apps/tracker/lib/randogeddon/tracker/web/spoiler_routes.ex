@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.Web.SpoilerRoutes do
   @moduledoc """
-  A session's spoiler log (PastRoutes.kt, under `/api/sessions/{id}`, for its members: `LoginGuards`'
-  `:session_member`; never by its share link): its playthrough at once with the steps already checked (`/spoiler`), its
-  settings, placements and paths filtered and paged here (`/spoiler/settings`, `/spoiler/placements`,
-  `/spoiler/paths`), and the log itself by pages and searched here (`/spoiler/log`, `/spoiler/search`): a big seed's is
-  too long for a browser.
+  A session's spoiler log (under `/api/sessions/{id}`, for its members: `LoginGuards`' `:session_member`; never by its
+  share link): its playthrough at once with the steps already checked (`/spoiler`), its settings, placements and paths
+  filtered and paged here (`/spoiler/settings`, `/spoiler/placements`, `/spoiler/paths`), and the log itself by pages
+  and searched here (`/spoiler/log`, `/spoiler/search`): a big seed's is too long for a browser.
 
   A full spoiler: before a session is finished only Administrators, its Session-Managers and its support see any of it;
   everyone else is refused before the log is looked at (403, `SPOILER_LATER`, whether there is one or not). A session

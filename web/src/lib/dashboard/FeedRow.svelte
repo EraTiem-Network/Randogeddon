@@ -1,8 +1,8 @@
 <!--
-  An event of the feed (dashboard/Feed.kt's FeedRow): its mark (an icon, else a dot) in its colour, its line (at most
-  six lines, a long chat line ends in an ellipsis), a death's cause or the item's location below it, and its time.
-  A key found and a goal on their colour's tint. The line's game icon after its mark ([icon]: its slot's game's, see
-  GameIcons), its room kept where another line has one ([iconRoom]), so the lines start alike.
+  An event of the feed: its mark (an icon, else a dot) in its colour, its line (at most six lines, a long chat line ends
+  in an ellipsis), a death's cause or the item's location below it, and its time. A key found and a goal on their
+  colour's tint. The line's game icon after its mark ([icon]: its slot's game's, see GameIcons), its room kept where
+  another line has one ([iconRoom]), so the lines start alike.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

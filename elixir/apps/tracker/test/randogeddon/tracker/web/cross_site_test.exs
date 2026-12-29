@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Web.CrossSiteTest do
-  # CrossSiteTest.kt: changes from another site's page are refused before their handler runs; the app's own requests,
-  # the provider's server, the bridge and the command line pass; the login cookie of before is forgotten
+  # Changes from another site's page are refused before their handler runs; the app's own requests, the provider's
+  # server, the bridge and the command line pass; the login cookie of before is forgotten
   use ExUnit.Case, async: true
 
   import Plug.Conn, only: [put_req_header: 3, put_private: 3, get_resp_header: 2]

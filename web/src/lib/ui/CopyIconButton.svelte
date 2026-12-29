@@ -1,7 +1,6 @@
 <!--
-  Copy as an icon (ui/Copy.kt's CopyIconButton): its two pages, then a tick in the success colour for a moment after
-  each copy the browser took. [text]: what it copies, read at the click; or [onclick] instead (a menu that copies for
-  it, with the same [copying]).
+  Copy as an icon: its two pages, then a tick in the success colour for a moment after each copy the browser took.
+  [text]: what it copies, read at the click; or [onclick] instead (a menu that copies for it, with the same [copying]).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

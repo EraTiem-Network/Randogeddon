@@ -1,14 +1,14 @@
 defmodule Randogeddon.Tracker.Accounts.PasswordResets do
   @moduledoc """
-  A forgotten password, reset by a mail to the account's address (PasswordResets.kt). Nothing here tells whether an
-  account exists: the first step (`hint/2`) answers every name or address with an address partly hidden (the
-  account's, or one made up for it with the server's key, the same each time); the second (`ask/6`) takes the whole
-  address, typed, and always answers the same, after the same time, whether a link went out or not. The link goes out
-  only if the address is the account's, the account logs in with its password (not kept out, not an Administrator who
-  logs in through the provider; an invitation has its own link), and it had fewer than 3 such mails in the last hour.
-  It works 15 minutes and once (`view/3`, `reset/4`), a new one replaces it. The reset sets the password only
-  (two-factor login stays), ends every login of the account and tells the address. Offered only with a mail server
-  (`offered?/1`): without one the mail, with its link, would go to the log.
+  A forgotten password, reset by a mail to the account's address. Nothing here tells whether an account exists: the
+  first step (`hint/2`) answers every name or address with an address partly hidden (the account's, or one made up for
+  it with the server's key, the same each time); the second (`ask/6`) takes the whole address, typed, and always answers
+  the same, after the same time, whether a link went out or not. The link goes out only if the address is the account's,
+  the account logs in with its password (not kept out, not an Administrator who logs in through the provider; an
+  invitation has its own link), and it had fewer than 3 such mails in the last hour. It works 15 minutes and once
+  (`view/3`, `reset/4`), a new one replaces it. The reset sets the password only (two-factor login stays), ends every
+  login of the account and tells the address. Offered only with a mail server (`offered?/1`): without one the mail, with
+  its link, would go to the log.
 
   The counts (the links each account got, the second steps from each network address, an hour each) are an Agent's,
   by its name (the context's `password_resets`).
@@ -44,7 +44,7 @@ defmodule Randogeddon.Tracker.Accounts.PasswordResets do
   @answer_after_ms 1000
   @hour_ms 60 * 60 * 1000
 
-  # The longest name or address the first step takes (shared ForgotRequest.MAX_LENGTH)
+  # The longest name or address the first step takes
   @max_input 254
 
   # What the made-up addresses are keyed for (TwoFactor.mac/3)
@@ -105,7 +105,7 @@ defmodule Randogeddon.Tracker.Accounts.PasswordResets do
     end
   end
 
-  # The first character, a whole one (a code point, as Java's codePointAt)
+  # The first character, a whole one (a code point)
   defp first_character(text) do
     case String.next_codepoint(text) do
       {char, _rest} -> char

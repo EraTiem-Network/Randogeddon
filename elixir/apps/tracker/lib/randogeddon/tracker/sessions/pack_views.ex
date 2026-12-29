@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.PackViews do
   @moduledoc """
-  What the web app gets of the tracker pack in use for a slot's game, as shared's models (TrackerPacks.kt's and
-  PackLogics.kt's functions, TrackerPackRoutes.kt's `slotLocations`): what the slot has of its game (`locations/3`),
-  the pack's map for it (`slot_pack_map/4`, `SlotPackMap`), and the pack's own logic for it (`logic/4`, `PackLogic`),
-  with its items' states where they are asked for (`with_last_items/3`).
+  What the web app gets of the tracker pack in use for a slot's game: what the slot has of its game (`locations/3`), the
+  pack's map for it (`slot_pack_map/4`, `SlotPackMap`), and the pack's own logic for it (`logic/4`, `PackLogic`), with
+  its items' states where they are asked for (`with_last_items/3`).
   """
 
   alias Randogeddon.Core.ApiJson

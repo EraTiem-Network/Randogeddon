@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Migrations do
   @moduledoc """
-  The database's schema, owned by the tracker with Ecto migrations (the user's choice of 2026-12-21, in place of the
-  Kotlin tracker's Flyway): `priv/repo/migrations/<n>_<name>.exs`, 1 to 31 numbered as Flyway's files and each doing
-  exactly what its file did (kept for the tests: test/fixtures/flyway). Run at the tracker's start (`run/2`, before
-  anything else uses the database):
+  The database's schema, owned by the tracker with Ecto migrations: `priv/repo/migrations/<n>_<name>.exs`, 1 to 31
+  numbered as the Flyway files of before 0.26.25 and each doing exactly what its file did (kept for the tests:
+  test/fixtures/flyway). Run at the tracker's start (`run/2`, before anything else uses the database):
 
     * a new, empty database gets all of them;
     * a database Flyway made (its `flyway_schema_history`, no `schema_migrations`: a dump from before 0.26.25,
@@ -97,7 +96,7 @@ defmodule Randogeddon.Tracker.Migrations do
     end
   end
 
-  @doc "What a run did, in the log at info level (as Flyway says it)."
+  @doc "What a run did, in the log at info level."
   @spec log(Result.t()) :: :ok
   def log(%Result{} = result) do
     if result.handed_over do

@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Web.ViewJson do
   @moduledoc """
-  The answers of the login, account, bridge key, admin user and session people routes as `ApiJson` writes shared's
-  models (Login.kt, Accounts.kt, Users.kt, Bridge.kt, Api.kt, SessionPeople.kt): the Kotlin properties' names, a `nil`
-  left out (`explicitNulls = false`), every default written (`encodeDefaults = true`), enums by their names (`2w`,
-  `de`, `code`). Each gives the object as a map for `Randogeddon.Tracker.Web.Answers.json/3`.
+  The answers of the login, account, bridge key, admin user and session people routes as the web app reads them: names
+  in camelCase, a `nil` left out, every default written, enums by their names (`2w`, `de`, `code`). Each gives the
+  object as a map for `Randogeddon.Tracker.Web.Answers.json/3`.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -22,7 +21,7 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
 
   @type object :: ApiJson.object()
 
-  @doc "`GET /api/account` (shared `AccountView`)."
+  @doc "`GET /api/account`."
   @spec account_view(AccountView.t()) :: object()
   def account_view(%AccountView{} = view) do
     ApiJson.compact(%{
@@ -45,7 +44,7 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
     })
   end
 
-  @doc "`GET /api/admin/users`: one account (shared `AdminUser`)."
+  @doc "`GET /api/admin/users`: one account (`AdminUser`)."
   @spec admin_user(AdminUser.t()) :: object()
   def admin_user(%AdminUser{} = user) do
     ApiJson.compact(%{
@@ -71,15 +70,15 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
     })
   end
 
-  @doc "An account kept out (shared `AccountBlock`)."
+  @doc "An account kept out."
   @spec account_block(AccountBlock.t()) :: object()
   def account_block(%AccountBlock{} = block) do
     ApiJson.compact(%{"since" => block.since, "until" => block.until, "reason" => block.reason, "by" => block.by})
   end
 
   @doc """
-  `GET /api/invitations/{token}` (shared `InvitationInfo`): why it doesn't work worded by `problem` (the routes word it
-  in the request's language), its code by its name.
+  `GET /api/invitations/{token}`: why it doesn't work worded by `problem` (the routes word it in the request's
+  language), its code by its name.
   """
   @spec invitation_info(InvitationInfo.t()) :: object()
   def invitation_info(%InvitationInfo{} = info) do
@@ -92,31 +91,31 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
     })
   end
 
-  @doc "A new TOTP secret (shared `TotpSetup`)."
+  @doc "A new TOTP secret (`TotpSetup`)."
   @spec totp_setup(TotpSetup.t()) :: object()
   def totp_setup(%TotpSetup{} = setup) do
     %{"secret" => setup.secret, "uri" => setup.uri, "svg" => setup.svg, "rows" => setup.rows}
   end
 
-  @doc "The recovery codes, shown only this once (shared `RecoveryCodeList`)."
+  @doc "The recovery codes, shown only this once."
   @spec recovery_codes([String.t()]) :: object()
   def recovery_codes(codes), do: %{"codes" => codes}
 
-  @doc "What comes after the password (shared `LoginStep`): `code` or `setup`, with the pending login's token."
+  @doc "What comes after the password (`LoginStep`): `code` or `setup`, with the pending login's token."
   @spec login_step(:code | :setup, String.t()) :: object()
   def login_step(next, pending), do: %{"next" => Atom.to_string(next), "pending" => pending}
 
-  @doc "`GET /api/login/options` (shared `LoginOptions`)."
+  @doc "`GET /api/login/options` (`LoginOptions`)."
   @spec login_options(String.t() | nil, boolean()) :: object()
   def login_options(single_sign_on, password_reset) do
     ApiJson.compact(%{"singleSignOn" => single_sign_on, "passwordReset" => password_reset})
   end
 
-  @doc "A new bridge key, shown once (shared `BridgeKey`)."
+  @doc "A new bridge key, shown once (`BridgeKey`)."
   @spec bridge_key(BridgeKey.t()) :: object()
   def bridge_key(%BridgeKey{} = key), do: %{"key" => key.key, "expiresAt" => key.expires_at}
 
-  @doc "One of a user's bridge keys (shared `BridgeKeyView`)."
+  @doc "One of a user's bridge keys."
   @spec bridge_key_view(BridgeKeyView.t()) :: object()
   def bridge_key_view(%BridgeKeyView{} = key) do
     ApiJson.compact(%{
@@ -127,21 +126,21 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
     })
   end
 
-  @doc "What a password reset link shows (shared `ResetView`)."
+  @doc "What a password reset link shows."
   @spec reset_view(ResetView.t()) :: object()
   def reset_view(%ResetView{} = view), do: %{"name" => view.name}
 
-  @doc "The answer to a forgotten password's first step (shared `ForgotHint`)."
+  @doc "The answer to a forgotten password's first step."
   @spec forgot_hint(String.t()) :: object()
   def forgot_hint(address), do: %{"address" => address}
 
-  @doc "An address (shared `EmailRequest`): the one a confirmation link made the account's."
+  @doc "An address: the one a confirmation link made the account's."
   @spec email(String.t()) :: object()
   def email(address), do: %{"email" => address}
 
   @doc """
-  `GET /api/me` and `/bridge/me` (shared `Me`): `fields` by their names here (`name`, `administrator`, `manages`,
-  `language`, `theme`, `theme_mode`, `font`, `font_scope`, `creates_sessions`, `time_zone`).
+  `GET /api/me` and `/bridge/me` (`Me`): `fields` by their names here (`name`, `administrator`, `manages`, `language`,
+  `theme`, `theme_mode`, `font`, `font_scope`, `creates_sessions`, `time_zone`).
   """
   @spec me(map()) :: object()
   def me(fields) do
@@ -159,7 +158,7 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
     })
   end
 
-  @doc "One person of a session (shared `SessionPerson`)."
+  @doc "One person of a session."
   @spec session_person(SessionPerson.t()) :: object()
   def session_person(%SessionPerson{} = person) do
     %{
@@ -171,7 +170,7 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
     }
   end
 
-  @doc "`GET /api/sessions/{id}/people` and `.../watchers` (shared `SessionPeople`)."
+  @doc "`GET /api/sessions/{id}/people` and `.../watchers`."
   @spec session_people(SessionPeople.t()) :: object()
   def session_people(%SessionPeople{} = people) do
     ApiJson.compact(%{
@@ -181,11 +180,11 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
     })
   end
 
-  @doc "An account to pick, or the one just invited (shared `UserRef`)."
+  @doc "An account to pick, or the one just invited (`UserRef`)."
   @spec user_ref(UserRef.t()) :: object()
   def user_ref(%UserRef{} = ref), do: ApiJson.compact(%{"id" => ref.id, "name" => ref.name, "email" => ref.email})
 
-  @doc "`GET/POST /api/sessions/{id}/share` (shared `ShareLinkView`)."
+  @doc "`GET/POST /api/sessions/{id}/share`."
   @spec share_link_view(ShareLinkView.t()) :: object()
   def share_link_view(%ShareLinkView{} = view) do
     ApiJson.compact(%{

@@ -1,6 +1,5 @@
-// How numbers and times are written
+// How numbers and times are written; the functions using these are in ../formatting.ts
 
-/** How numbers and times are written; the functions using them are in `Formatting.kt`. */
 export const englishFormat = {
   /** `12.3` or `12,3`. */
   decimalSeparator: '.',

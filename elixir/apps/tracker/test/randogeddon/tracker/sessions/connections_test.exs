@@ -1,6 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.ConnectionsTest do
-  # The rule of who gets which slot's password (Accounts.kt's `SlotPasswords.of`), alone; the routes' part is in
-  # ConnectionRoutesTest
+  # The rule of who gets which slot's password, alone; the routes' part is in ConnectionRoutesTest
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Stores.Sessions.SessionRecord

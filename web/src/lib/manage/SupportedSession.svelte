@@ -1,7 +1,7 @@
 <!--
-  A session for its support (manage/Admin.kt's SupportedSession): how it stands (its state, their part, the session,
-  how far, its slots) with its dashboard, the spoiler log's run (support looks on), the cheats and what blocks a check,
-  and who watches it: adding watchers and taking them away, and the share link.
+  A session for its support: how it stands (its state, their part, the session, how far, its slots) with its dashboard,
+  the spoiler log's run (support looks on), the cheats and what blocks a check, and who watches it: adding watchers and
+  taking them away, and the share link.
 -->
 <script lang="ts">
   import type { Requester } from '#lib/app/call.ts';

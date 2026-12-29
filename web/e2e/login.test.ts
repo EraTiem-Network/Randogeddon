@@ -199,8 +199,8 @@ test('changes the language and tells the server', async ({ page, context }) => {
   await expect(page.getByRole('button', { name: 'Anmelden' })).toBeVisible();
   await expect(page.locator('html')).toHaveAttribute('lang', 'de');
   expect((await context.cookies()).find((c) => c.name === 'ap-language')?.value).toBe('de');
-  // A reload without a login forgets it again, as the old app does (its 401 at the start resets the local settings
-  // before the login form reads them): the next person on this browser starts in the browser's language
+  // A reload without a login forgets it again (the 401 at the start resets the local settings before the login form
+  // reads them): the next person on this browser starts in the browser's language
 });
 
 test('shows the account’s language after the login', async ({ page }) => {

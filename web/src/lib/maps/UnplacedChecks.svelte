@@ -1,7 +1,7 @@
 <!--
-  The slot's checks no place on the game's maps stands for (dashboard/PackMap.kt's UnplacedChecks; none the pack
-  hides): a folded line with how many and how many of them are available now by the view's logic; unfolded, each with
-  its state (over the window at most 220 px high, scrolled, so the image keeps the room). Nothing where there are none.
+  The slot's checks no place on the game's maps stands for (none the pack hides): a folded line with how many and how
+  many of them are available now by the view's logic; unfolded, each with its state (over the window at most 220 px
+  high, scrolled, so the image keeps the room). Nothing where there are none.
 -->
 <script lang="ts">
   import type { PackViewJs } from '#lib/shared.ts';

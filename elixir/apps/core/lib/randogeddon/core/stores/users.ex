@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.Stores.Users do
   @moduledoc """
-  The accounts (AccountStores.kt's `UserStore`). Names and e-mail addresses are compared without regard to case, like
-  the unique indexes in the schema. Deleting keeps the row (its ID stays in the sessions) and clears the rest. IDs are
-  text, times `DateTime` in UTC.
+  The accounts. Names and e-mail addresses are compared without regard to case, like the unique indexes in the schema.
+  Deleting keeps the row (its ID stays in the sessions) and clears the rest. IDs are text, times `DateTime` in UTC.
   """
 
   alias Randogeddon.Core.Database
@@ -12,7 +11,7 @@ defmodule Randogeddon.Core.Stores.Users do
   defmodule Block do
     @moduledoc """
     An account an Administrator keeps out: since `at`, `until` when (`nil`: suspended, until it is taken back), the
-    `reason` the person is told and `by` whom (AccountStores.kt's `Block`).
+    `reason` the person is told and `by` whom.
     """
 
     @enforce_keys [:at, :until, :reason, :by]
@@ -33,10 +32,10 @@ defmodule Randogeddon.Core.Stores.Users do
 
   defmodule User do
     @moduledoc """
-    A user who signed up: they have a name and a password (AccountStores.kt's `User`). `login_method`: how the current
-    login was made (`password`, `oidc`, `link`, `bridge`; `nil` outside a login); `language`, `theme`, `theme_mode`,
-    `font`, `font_scope` their choices by code (`nil`: the default); `block` an Administrator keeping them out (it may
-    have run out); `session_limit` their own limit (`nil`: the default); `time_zone` an IANA name (`nil`: UTC).
+    A user who signed up: they have a name and a password. `login_method`: how the current login was made (`password`,
+    `oidc`, `link`, `bridge`; `nil` outside a login); `language`, `theme`, `theme_mode`, `font`, `font_scope` their
+    choices by code (`nil`: the default); `block` an Administrator keeping them out (it may have run out);
+    `session_limit` their own limit (`nil`: the default); `time_zone` an IANA name (`nil`: UTC).
     """
 
     alias Randogeddon.Core.Stores.Users.Block
@@ -88,9 +87,9 @@ defmodule Randogeddon.Core.Stores.Users do
 
   defmodule Account do
     @moduledoc """
-    An account as the admin panel lists it, invited ones (no name, no password yet) too (AccountStores.kt's
-    `Account`): `signed_up_at` `nil` while invited; how they log in (`has_password`, `linked` to the provider,
-    `two_factor`); whether the provider calls their address verified (`nil`: not its address, or it didn't say).
+    An account as the admin panel lists it, invited ones (no name, no password yet) too: `signed_up_at` `nil` while
+    invited; how they log in (`has_password`, `linked` to the provider, `two_factor`); whether the provider calls their
+    address verified (`nil`: not its address, or it didn't say).
     """
 
     alias Randogeddon.Core.Stores.Users.Block
@@ -135,9 +134,9 @@ defmodule Randogeddon.Core.Stores.Users do
 
   defmodule AccountActivity do
     @moduledoc """
-    What the automatic deletion of `user`'s account goes by (AccountStores.kt's `AccountActivity`): the end of their
-    last finished session (`nil`: none finished), whether they play in a session that isn't finished (no deletion while
-    it runs), and when they were warned.
+    What the automatic deletion of `user`'s account goes by: the end of their last finished session (`nil`: none
+    finished), whether they play in a session that isn't finished (no deletion while it runs), and when they were
+    warned.
     """
 
     alias Randogeddon.Core.Stores.Users.Account

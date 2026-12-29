@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.PasswordsTest do
-  # PasswordsTest.kt: generated passwords, Argon2id hashes, tokens
+  # Generated passwords, Argon2id hashes, tokens
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Accounts.PasswordGenerator
@@ -24,7 +24,7 @@ defmodule Randogeddon.Tracker.Accounts.PasswordsTest do
 
   test "argon2id hashes verify only the right password" do
     hash = PasswordHasher.hash("correct horse")
-    # Today's parameters (Kotlin's were m=19456,t=2: argon2_elixir takes the memory as a power of two)
+    # Today's parameters (argon2_elixir takes the memory as a power of two)
     assert String.starts_with?(hash, "$argon2id$v=19$m=16384,t=3,p=1$"), hash
     assert PasswordHasher.verify("correct horse", hash)
     refute PasswordHasher.verify("correct horse!", hash)
@@ -32,16 +32,16 @@ defmodule Randogeddon.Tracker.Accounts.PasswordsTest do
     assert hash != PasswordHasher.hash("correct horse")
   end
 
-  test "a hash of the Kotlin tracker's parameters verifies" do
+  test "the reference implementation's hash verifies" do
     # RFC 9106's reference implementation's test of Argon2id ("password", salt "somesalt", m=65536, t=2, p=1)
     reference = "$argon2id$v=19$m=65536,t=2,p=1$c29tZXNhbHQ$CTFhFdXPJO1aFaMaO6Mm5c8y7cJHAph8ArZWb2GRPPc"
     assert PasswordHasher.verify("password", reference)
     refute PasswordHasher.verify("passwort", reference)
   end
 
-  test "a hash with the Kotlin tracker's own parameters (m=19456: no power of two) verifies" do
-    # Written with m=19456, t=2, p=1, a 16-byte salt and a 32-byte hash, as Kotlin's PasswordHasher writes them (by
-    # argon2-cffi, the reference implementation), so the hashes stored by the Kotlin tracker keep working here
+  test "a hash with earlier versions' parameters (m=19456: no power of two) verifies" do
+    # As earlier versions stored them: m=19456, t=2, p=1, a 16-byte salt and a 32-byte hash (this one made by
+    # argon2-cffi, the reference implementation)
     kotlin = "$argon2id$v=19$m=19456,t=2,p=1$E5FYG4PxuhDDN/lFNqPhRw$YhyiB3fi83BTAWkl38cxOerTz1PPAn7PbxrmjNHKRUA"
     assert PasswordHasher.verify("made-up test password", kotlin)
     refute PasswordHasher.verify("made-up test password!", kotlin)

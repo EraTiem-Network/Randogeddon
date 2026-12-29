@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.FinishTest do
-  # When a session finishes by itself, how long it can be reopened and when it is deleted, as FinishTest.kt has it.
+  # When a session finishes by itself, how long it can be reopened and when it is deleted.
 
   use ExUnit.Case, async: true
 

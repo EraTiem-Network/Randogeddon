@@ -1,10 +1,10 @@
 <!--
-  The cheats of a running session (manage/AdminCheats.kt's CheatSection), for its Session-Managers ([support] false)
-  and its support: give items, check locations (from the slot or to it), hint, unlock a locked slot or release one,
-  each logged with the name of who did it and shown in the live feed. A cheat for several items or locations has a list
-  with ticks under the line, and two or more are asked about once more. Support's card has their spoiler log's button
-  ([onspoiler]; while the session runs it asks first, [spoilerAsks]). One line (what, the slot, the item or location,
-  the button) where there is room, one below the other on a phone. Its state: cheats.svelte.ts.
+  The cheats of a running session, for its Session-Managers ([support] false) and its support: give items, check
+  locations (from the slot or to it), hint, unlock a locked slot or release one, each logged with the name of who did it
+  and shown in the live feed. A cheat for several items or locations has a list with ticks under the line, and two or
+  more are asked about once more. Support's card has their spoiler log's button ([onspoiler]; while the session runs it
+  asks first, [spoilerAsks]). One line (what, the slot, the item or location, the button) where there is room, one below
+  the other on a phone. Its state: cheats.svelte.ts.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -31,7 +31,7 @@
   import { CheatState, type Settings } from './cheats.svelte.ts';
   import PickList from './PickList.svelte';
 
-  /** The old app's field height, and where the line goes one below the other. */
+  /** The fields' height, and where the line goes one below the other. */
   const CONTROL_HEIGHT = 34;
   const NARROW = 600;
 

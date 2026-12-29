@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.LiveViews do
   @moduledoc """
-  What a live session shows (LiveSessions.kt's `LiveSession`: `build`, `summary`, `json`, `publicJson`, `version`;
-  RangeRoutes.kt's `detailOf` and `feedEvents`): its summary, built at most once per change and kept in the live
-  sessions' summaries table with its three JSON texts (with the logic's reasons, without them, a share link's), frozen
-  at its finish (its archive); a slot's details; its feed's events; its locked slots; whether a viewer may choose which
-  logic counts a slot's available checks.
+  What a live session shows: its summary, built at most once per change and kept in the live sessions' summaries table
+  with its three JSON texts (with the logic's reasons, without them, a share link's), frozen at its finish (its
+  archive); a slot's details; its feed's events; its locked slots; whether a viewer may choose which logic counts a
+  slot's available checks.
 
   A running session's summary is its tracker's state (`Randogeddon.Tracker.State.Output`) with the session's own
   fields (its ID, the logic, the game server's sleep, the spoiler log, the times, the release mode); while its tracker
@@ -119,7 +118,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
 
   @doc """
   What changes with its summary: its state's version, its people and options, its time's count, its finishing, a
-  Session-Manager kept out, its game server's sleep, its spoiler log and its logic (LiveSessions.kt's `version`).
+  Session-Manager kept out, its game server's sleep, its spoiler log and its logic.
   """
   @spec version(atom(), LiveSession.t()) :: term()
   def version(sessions, %LiveSession{} = live) do
@@ -140,8 +139,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   end
 
   @doc """
-  The live summary, built now (LiveSessions.kt's `build`): the tracker's state's, or the dashboard kept while the
-  tracker hasn't been connected since its start; the available checks not counted since then from the kept one.
+  The live summary, built now: the tracker's state's, or the dashboard kept while the tracker hasn't been connected
+  since its start; the available checks not counted since then from the kept one.
   """
   @spec build(atom(), LiveSession.t()) :: SummaryJson.object()
   def build(sessions, %LiveSession{} = live) do
@@ -198,9 +197,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   defp logic_fields(_none), do: nil
 
   @doc """
-  The details of its slot `slot` as JSON (RangeRoutes.kt's `detailOf`): a finished session's from its archive, a
-  running one's from the dashboard kept while its tracker hasn't been connected since its start, else its tracker's;
-  `nil`: no such slot.
+  The details of its slot `slot` as JSON: a finished session's from its archive, a running one's from the dashboard kept
+  while its tracker hasn't been connected since its start, else its tracker's; `nil`: no such slot.
   """
   @spec detail(atom(), LiveSession.t(), integer()) :: SummaryJson.object() | nil
   def detail(sessions, %LiveSession{} = live, slot) do
@@ -221,9 +219,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   end
 
   @doc """
-  Every event its feed keeps as JSON, oldest first (RangeRoutes.kt's `feedEvents`): a finished session's from its
-  archive, a running one's from the dashboard kept while its tracker hasn't been connected since its start, else its
-  tracker's.
+  Every event its feed keeps as JSON, oldest first: a finished session's from its archive, a running one's from the
+  dashboard kept while its tracker hasn't been connected since its start, else its tracker's.
   """
   @spec events(atom(), LiveSession.t()) :: [SummaryJson.object()]
   def events(sessions, %LiveSession{} = live) do
@@ -248,8 +245,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   end
 
   @doc """
-  Whether `user` may change which logic counts the available checks of the slot of `detail` (AvailableByRoutes.kt's
-  `mayChangeAvailableBy`): a slot with both counts, in a running session shown live, that they choose for.
+  Whether `user` may change which logic counts the available checks of the slot of `detail`: a slot with both counts, in
+  a running session shown live, that they choose for.
   """
   @spec may_change_available_by?(atom(), LiveSession.t(), User.t(), SummaryJson.object()) :: boolean()
   def may_change_available_by?(sessions, live, %User{} = user, detail) do

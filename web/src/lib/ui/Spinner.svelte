@@ -1,4 +1,4 @@
-<!-- Something works meanwhile (ui/Surfaces.kt's Working): an arc of 270° going round once a second, 2 px wide. -->
+<!-- Something works meanwhile: an arc of 270° going round once a second, 2 px wide. -->
 <script lang="ts">
   let { size = 12, color = 'currentColor' }: { size?: number; color?: string } = $props();
 

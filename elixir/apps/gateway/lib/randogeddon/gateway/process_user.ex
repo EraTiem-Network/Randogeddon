@@ -1,19 +1,19 @@
 defmodule Randogeddon.Gateway.ProcessUser do
   @moduledoc """
   The user Archipelago's processes run as (MultiServer, Generate.py, the logic and spoiler runs, the small scripts: all
-  of them run APWorld code, which is third-party), `name`, with a group of the same name the gateway is a member of
-  (the Kotlin gateway's ProcessUser.kt). In the gateway's image its start (`gateway/docker-entrypoint.sh`) gives the
-  gateway its own user with only `CAP_SETUID`, `CAP_SETGID` and `CAP_KILL` and names this one (`AP_RUN_AS`); each
-  process then starts through `setpriv` as this user, every capability dropped (`command/4`). Another user can't read
-  the gateway's environment (the database login, the internal token), its memory or its open files, nor what the data
-  directory keeps for the gateway alone (`prepare/2`); the gateway still ends and pauses its processes (`CAP_KILL`).
-  Without a name (the tests, a gateway started as any other user) they run as the gateway.
+  of them run APWorld code, which is third-party), `name`, with a group of the same name the gateway is a member of. In
+  the gateway's image its start (`gateway/docker-entrypoint.sh`) gives the gateway its own user with only `CAP_SETUID`,
+  `CAP_SETGID` and `CAP_KILL` and names this one (`AP_RUN_AS`); each process then starts through `setpriv` as this user,
+  every capability dropped (`command/4`). Another user can't read the gateway's environment (the database login, the
+  internal token), its memory or its open files, nor what the data directory keeps for the gateway alone (`prepare/2`);
+  the gateway still ends and pauses its processes (`CAP_KILL`). Without a name (the tests, a gateway started as any
+  other user) they run as the gateway.
 
   The group is a name, or a number (a gid: the tests stand their own group in for the processes' one). A name is
   looked up in `/etc/group`, the image's only source of groups.
 
   Modes and groups are changed through `Randogeddon.Gateway.SharedFolder.give/4`: on the file opened without following
-  a link (`fchmod`, `fchown`), as Kotlin's `NOFOLLOW_LINKS` changes them. Erlang's `File.chmod/2` would follow one.
+  a link (`fchmod`, `fchown`). Erlang's `File.chmod/2` would follow one.
   """
 
   import Bitwise

@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.RelayTest do
   # The game clients' way in, over real sockets: the relay's Bandit in front of a stand-in MultiServer, real clients
-  # (Mint) against it (RelayTest.kt)
+  # (Mint) against it
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.AddressRange

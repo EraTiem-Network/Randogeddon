@@ -1,5 +1,4 @@
-// What blocks a check, in words: the chain's lines, the sentence under it, the lookups and the release (ported from
-// Kotlin's tests)
+// What blocks a check, in words: the chain's lines, the sentence under it, the lookups and the release
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.MailTest do
-  # MailTest.kt: the message, and the conversation with a fake SMTP server (on :gen_tcp, in a process of its own)
+  # The message, and the conversation with a fake SMTP server (on :gen_tcp, in a process of its own)
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Accounts.Mail

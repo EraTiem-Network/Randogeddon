@@ -1,11 +1,11 @@
 defmodule Randogeddon.Gateway.ProtocolJson do
   @moduledoc """
-  The Archipelago protocol's JSON as the relay reads and writes it (kotlinx.serialization's `JsonElement` in
-  ConnectCheck.kt and KeptRoom.kt): parsed completely and strictly, and written back as it came, but for what the
-  gateway changes. Elixir's maps keep no order and its floats no spelling, so a frame is held here as
+  The Archipelago protocol's JSON as the relay reads and writes it: parsed completely and strictly, and written back as
+  it came, but for what the gateway changes. Elixir's maps keep no order and its floats no spelling, so a frame is held
+  here as
 
     * an object: `{:object, [{key, value}, ...]}`, its keys in the order they came; of a key given twice the last
-      value counts, at the place of the first (as Python's `json.loads` reads it, and kotlinx's `LinkedHashMap`)
+      value counts, at the place of the first (as Python's `json.loads` reads it)
     * a number: `{:number, text}`, as it was written (`1763577600.1234567` stays that; a number the gateway makes
       itself may also be an Elixir integer or float)
     * an array: a list; a string: a binary; `true`, `false`; `null`: `nil`
@@ -34,7 +34,7 @@ defmodule Randogeddon.Gateway.ProtocolJson do
     _ -> :error
   end
 
-  @doc "`value` as JSON text, without spaces (as kotlinx writes it)."
+  @doc "`value` as JSON text, without spaces."
   @spec encode(value()) :: String.t()
   def encode(value), do: value |> iodata() |> IO.iodata_to_binary()
 
@@ -72,7 +72,7 @@ defmodule Randogeddon.Gateway.ProtocolJson do
   def object?({:object, _pairs}), do: true
   def object?(_value), do: false
 
-  @doc "The object with `key` set to `value`: in its place where it was there, else at the end (kotlinx's `+`)."
+  @doc "The object with `key` set to `value`: in its place where it was there, else at the end."
   @spec put(object(), String.t(), value()) :: object()
   def put({:object, pairs}, key, value) do
     if List.keymember?(pairs, key, 0) do
@@ -82,13 +82,13 @@ defmodule Randogeddon.Gateway.ProtocolJson do
     end
   end
 
-  @doc "The object without `key` (kotlinx's `-`)."
+  @doc "The object without `key`."
   @spec delete(object(), String.t()) :: object()
   def delete({:object, pairs}, key), do: {:object, List.keydelete(pairs, key, 0)}
 
   @doc """
-  `value` in a form that compares as kotlinx's `JsonElement`s do: an object's order doesn't count, a number is its
-  text, a string differs from a number of the same text.
+  `value` in a form to compare: an object's order doesn't count, a number is its text, a string differs from a number of
+  the same text.
   """
   @spec normalize(value() | :missing) :: term()
   def normalize({:object, pairs}), do: Map.new(pairs, fn {key, value} -> {key, normalize(value)} end)

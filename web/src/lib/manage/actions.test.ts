@@ -62,7 +62,7 @@ const settled = async () => {
 };
 
 describe("a running session's actions", () => {
-  it('send what the old panel sends, then ask for its view and the list again', async () => {
+  it('send their requests, then ask for its view and the list again', async () => {
     const s = server();
     let reloaded = 0;
     let changed = 0;

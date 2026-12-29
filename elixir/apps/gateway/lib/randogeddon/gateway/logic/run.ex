@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.Logic.Run do
   @moduledoc """
-  One session's logic run (Logic.kt's `Run`, `build`, `launchScript`, `ask` and its reading thread): a process of its
-  own, started by `Randogeddon.Gateway.Logic` (linked to it) for a session whose seed's inputs are kept.
+  One session's logic run: a process of its own, started by `Randogeddon.Gateway.Logic` (linked to it) for a session
+  whose seed's inputs are kept.
 
   **Its build** (in `handle_continue/2`, the process busy meanwhile: nothing asks it before it runs): the seed's
   inputs (`SpoilerStages`), its seed, its release's directory, its APWorlds unchanged since the seed was generated
@@ -15,7 +15,7 @@ defmodule Randogeddon.Gateway.Logic.Run do
   socket of its own (`Randogeddon.Gateway.ForkConsole`), a guard ending its process group should this process end
   (`Processes.guard/3`), its exit status the zygote's word for it (`nil` where none comes within 2 s of its socket's
   close: its zygote had ended); `{:command, prefix}` runs `prefix ++ ["logic_run.py" | arguments]` as a port
-  (`Processes.start/3` with `worlds: true`), as Kotlin does (the tests' `sh`).
+  (`Processes.start/3` with `worlds: true`; the tests' `sh`).
 
   **Its lines** are read as they come (`Randogeddon.Gateway.LineReader`, each cut at 64 M characters: an answer with
   the maps of a large world is some MB). A line with the script's prefix is an answer (what a world printed before it
@@ -24,9 +24,9 @@ defmodule Randogeddon.Gateway.Logic.Run do
   answer (`{"error": ...}`), so its question isn't left waiting.
 
   **Its questions** (`ask/3`) are served one at a time, in order, each within its own wait (counted from when it is
-  written): written with its number (`id`); an answer that gives it back is taken for it alone, a late one of a
-  question before is dropped. Answers without a number come in order: those still owed to questions whose wait ran
-  out are dropped first. An answer that comes while nothing is asked waits for the next question (Kotlin's channel).
+  written): written with its number (`id`); an answer that gives it back is taken for it alone, a late one of a question
+  before is dropped. Answers without a number come in order: those still owed to questions whose wait ran out are
+  dropped first. An answer that comes while nothing is asked waits for the next question.
 
   **Its end**: the script's end fails it (`:failed`, with its exit code and the killed hint), said in its log, and
   this process ends; `Logic` ends it by a kill (its tree ended by the port's watcher or the guard, its folders by a

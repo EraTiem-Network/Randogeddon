@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Live.Connection do
   @moduledoc """
-  One of a tracker's connections to its game server (TrackerService.kt's `ApConnection` and the WebSocket session
-  around it): a process of its own, linked to its tracker (`owner`), which it tells everything in messages
-  `{:tracker_connection, pid, message}`.
+  One of a tracker's connections to its game server: a process of its own, linked to its tracker (`owner`), which it
+  tells everything in messages `{:tracker_connection, pid, message}`.
 
   It connects to `url`, waits for `RoomInfo`, connects as the slot `name` with the room's `password` and `tags` (no
   game, every item: from other worlds, its own and the starting inventory; no slot data) and waits for `Connected`:

@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.State.Lines do
   @moduledoc """
-  What the tracker writes among a session's events itself (SessionState.kt): a cheat's feed line (`CheatLine`, kind
-  `cheat`), a key location it had the game server check (`HandoutLine`, kind `handout`), with the copies hinted by
-  their slot alone (`SlotHint`) and the locations a cheat checks (`CheckedLocation`). JSON as Kotlin's `ApiJson`
-  writes and reads them: the same events are read by either.
+  What the tracker writes among a session's events itself: a cheat's feed line (`CheatLine`, kind `cheat`), a key
+  location it had the game server check (`HandoutLine`, kind `handout`), with the copies hinted by their slot alone
+  (`SlotHint`) and the locations a cheat checks (`CheckedLocation`). JSON as earlier versions wrote it: their events are
+  read here.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -107,7 +107,7 @@ defmodule Randogeddon.Tracker.State.Lines do
     })
   end
 
-  @doc "A cheat's line from what was kept; `:error` for one Kotlin couldn't read either."
+  @doc "A cheat's line from what was kept; `:error` for one that can't be read."
   @spec read_cheat(String.t()) :: {:ok, CheatLine.t()} | :error
   def read_cheat(text) do
     with {:ok, object} <- ApiJson.decode_object(text),
@@ -155,7 +155,7 @@ defmodule Randogeddon.Tracker.State.Lines do
   @spec handout_json(integer()) :: String.t()
   def handout_json(location), do: ApiJson.encode_object(%{"location" => location})
 
-  @doc "A key location from what was kept; `:error` for one Kotlin couldn't read either."
+  @doc "A key location from what was kept; `:error` for one that can't be read."
   @spec read_handout(String.t()) :: {:ok, integer()} | :error
   def read_handout(text) do
     with {:ok, object} <- ApiJson.decode_object(text),

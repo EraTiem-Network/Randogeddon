@@ -1,6 +1,6 @@
 // Popups (a dropdown's list, a tip) live in the browser's top layer (`popover`), above dialogs and never cut by a
-// card's edges; this places one at its anchor as the old app's popups sit: [gap] px below its start, moved in from the
-// window's edges, above the anchor where there is no room below.
+// card's edges; this places one at its anchor: [gap] px below its start, moved in from the window's edges, above the
+// anchor where there is no room below.
 
 /**
  * Shows [popup] unless it is shown. The browser refuses a show while another popup is being shown (Escape closing a

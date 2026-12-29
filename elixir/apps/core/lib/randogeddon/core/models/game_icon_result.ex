@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Models.GameIconResult do
   @moduledoc """
-  What a game icon's upload did (shared's GameIcons.kt `GameIconResult`): the icons as they are after it, and `error`
-  why it wasn't taken (`nil`: it was). Its sample: contract/gateway/game_icon_result.json.
+  What a game icon's upload did: the icons as they are after it, and `error` why it wasn't taken (`nil`: it was). Its
+  sample: contract/gateway/game_icon_result.json.
   """
 
   alias Randogeddon.Core.ApiJson

@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Accounts.LoginAttempts do
   @moduledoc """
   Wrong passwords and wrong two-factor codes per account, whatever address they come from (the rate limit counts per
-  address; Limits.kt's `LoginAttempts`): after 10 within 10 minutes that account's step is refused until the oldest of
-  them is 10 minutes old. Counted by the name as typed (an unknown one too, so the answer doesn't tell whether it
-  exists), the codes by the account. An Agent, by its name (`server`); in memory.
+  address): after 10 within 10 minutes that account's step is refused until the oldest of them is 10 minutes old.
+  Counted by the name as typed (an unknown one too, so the answer doesn't tell whether it exists), the codes by the
+  account. An Agent, by its name (`server`); in memory.
   """
 
   use Agent

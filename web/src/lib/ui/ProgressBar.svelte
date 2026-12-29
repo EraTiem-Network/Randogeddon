@@ -1,6 +1,6 @@
 <!--
-  A progress bar with the brand gradient (ui/Surfaces.kt's ProgressBar): green once [fraction] reaches 1, grey while
-  [dimmed] (locked worlds). Moves between values.
+  A progress bar with the brand gradient: green once [fraction] reaches 1, grey while [dimmed] (locked worlds). Moves
+  between values.
 -->
 <script lang="ts">
   let {

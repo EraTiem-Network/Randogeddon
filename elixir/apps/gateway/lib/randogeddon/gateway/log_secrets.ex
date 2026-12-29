@@ -1,10 +1,9 @@
 defmodule Randogeddon.Gateway.LogSecrets do
   @moduledoc """
-  What of a game server's log and console is the gateway's alone (GameServer.kt's `withoutPasswords`, `setsPassword`,
-  `setsItemCheat`, `oneLine`): MultiServer logs a refused `Connect` whole, with the slot's password in it, answers
-  `/option password …` with the new one, lists both passwords for `/options` and names the room password as it
-  starts. The log is read in the panel by the session's managers, who don't get the players' slot passwords otherwise,
-  nor the room password (the gateway's and the tracker's alone).
+  What of a game server's log and console is the gateway's alone: MultiServer logs a refused `Connect` whole, with the
+  slot's password in it, answers `/option password …` with the new one, lists both passwords for `/options` and names
+  the room password as it starts. The log is read in the panel by the session's managers, who don't get the players'
+  slot passwords otherwise, nor the room password (the gateway's and the tracker's alone).
   """
 
   # Inline, not in module attributes: a compiled regex can't be kept in one on OTP 28
@@ -14,7 +13,7 @@ defmodule Randogeddon.Gateway.LogSecrets do
   defp password_option, do: ~r/((?:Set option|\/option|Option)\s+(?:server_)?password(?:\s+(?:to|is set to))?\s+).+/u
   # MultiServer's "Hosting game at <address> (Password: …)" as it starts
   defp password_hosting, do: ~r/(\(Password: )[^)]*/u
-  # What Java's Character.isISOControl calls a control character
+  # The control characters
   defp controls, do: ~r/[\x{0}-\x{1F}\x{7F}-\x{9F}]/u
 
   @doc "`line` of the game server's log without passwords (see the module's doc)."

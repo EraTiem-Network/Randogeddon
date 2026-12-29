@@ -1,7 +1,6 @@
 <!--
-  The frame of a page (ui/Page.kt's PageFrame): one column as wide as the window less its margins (2 % at each side, at
-  least 16 px), 16 px from the top and the bottom, its parts [spacing] apart. The page's colour and its tint are the
-  body's (app.css).
+  The frame of a page: one column as wide as the window less its margins (2 % at each side, at least 16 px), 16 px from
+  the top and the bottom, its parts [spacing] apart. The page's colour and its tint are the body's (app.css).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

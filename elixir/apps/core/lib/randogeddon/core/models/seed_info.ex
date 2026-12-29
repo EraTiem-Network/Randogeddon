@@ -1,9 +1,8 @@
 defmodule Randogeddon.Core.Models.SeedInfo do
   @moduledoc """
-  What the gateway found in an uploaded seed, kept under `token` for an hour to become a session's (shared's Seeds.kt
-  `SeedInfo`, with `SeedSlot`): the seed's name, the `release` that serves it and the Archipelago it was
-  `generated_with`, its players' slots, whether it brings a `spoiler` log, and how many `files` for the players it
-  has. Its sample: contract/gateway/seed_info.json.
+  What the gateway found in an uploaded seed, kept under `token` for an hour to become a session's: the seed's name, the
+  `release` that serves it and the Archipelago it was `generated_with`, its players' slots, whether it brings a
+  `spoiler` log, and how many `files` for the players it has. Its sample: contract/gateway/seed_info.json.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -11,7 +10,7 @@ defmodule Randogeddon.Core.Models.SeedInfo do
   @enforce_keys [:token, :seed_name, :release, :generated_with, :slots]
   defstruct [:token, :seed_name, :release, :generated_with, :slots, spoiler: false, files: 0]
 
-  @typedoc "A player's slot of the seed (shared's `SeedSlot`)."
+  @typedoc "A player's slot of the seed."
   @type slot :: %{name: String.t(), game: String.t()}
 
   @type t :: %__MODULE__{

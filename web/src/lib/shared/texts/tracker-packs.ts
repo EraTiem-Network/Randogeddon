@@ -6,8 +6,8 @@ export const englishTrackerPacks = {
   subtitle: "the games' own maps, from PopTracker packs",
   tip:
     'A tracker pack is a PopTracker pack (a zip) for one game: its maps and where its locations are on them. A ' +
-    "slot of that game then shows those maps, coloured by Randogeddon's own logic: of a pack only its maps and " +
-    "places are used, never its own logic or scripts. Packs are the games' own material, made by others: upload " +
+    "slot of that game then shows those maps, coloured by the pack's own logic; where that isn't there, by " +
+    "Randogeddon's. Packs are the games' own material, made by others: upload " +
     'only one you may use. A pack is used once its game is set and it is switched on, one per game.',
   upload: 'upload pack',
   uploading(file: string): string {
@@ -111,8 +111,8 @@ export const germanTrackerPacks: TrackerPackTexts = {
   subtitle: 'die eigenen Karten der Spiele, aus PopTracker-Packs',
   tip:
     'Ein Tracker-Pack ist ein PopTracker-Pack (ein Zip) für ein Spiel: seine Karten und wo seine Orte darauf ' +
-    'liegen. Ein Slot dieses Spiels zeigt dann diese Karten, gefärbt nach Randogeddons eigener Logik: Von einem ' +
-    'Pack werden nur seine Karten und Orte genutzt, nie seine eigene Logik oder seine Skripte. Packs sind ' +
+    'liegen. Ein Slot dieses Spiels zeigt dann diese Karten, gefärbt nach der eigenen Logik des Packs; wo es die ' +
+    'nicht gibt, nach der von Randogeddon. Packs sind ' +
     'Material der Spiele, von anderen gemacht: Lade nur eines hoch, das du nutzen darfst. Ein Pack wird ' +
     'genutzt, sobald sein Spiel gesetzt und es eingeschaltet ist, eines je Spiel.',
   upload: 'Pack hochladen',

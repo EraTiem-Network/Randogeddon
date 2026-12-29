@@ -1,12 +1,12 @@
 defmodule Randogeddon.Gateway.RoomInfo do
   @moduledoc """
-  The slot list for the tracker and the slot passwords (room_info.py, next to serve.py) into a session's room.json
-  (Archipelago.kt's `Launcher.prepare`), before each start of its game server (`GameServer`'s `prepare`). Written by
-  the script into a temporary directory (`Randogeddon.Gateway.ProcessTemp`) and by the gateway from there, so it stays
-  the gateway's file (the tracker reads it as the same user; Archipelago's own user only reads it). Both directories
-  are that user's to write too: only a regular file is taken, and room.json is written anew
-  (`Randogeddon.Gateway.SharedFolder`), never through a link put there. A reader has the room.json of before or this
-  one, never half of it. A hung script would hold its game server's start: it gets two minutes.
+  The slot list for the tracker and the slot passwords (room_info.py, next to serve.py) into a session's room.json,
+  before each start of its game server (`GameServer`'s `prepare`). Written by the script into a temporary directory
+  (`Randogeddon.Gateway.ProcessTemp`) and by the gateway from there, so it stays the gateway's file (the tracker reads
+  it as the same user; Archipelago's own user only reads it). Both directories are that user's to write too: only a
+  regular file is taken, and room.json is written anew (`Randogeddon.Gateway.SharedFolder`), never through a link put
+  there. A reader has the room.json of before or this one, never half of it. A hung script would hold its game server's
+  start: it gets two minutes.
   """
 
   alias Randogeddon.Gateway.Archipelago
@@ -23,7 +23,7 @@ defmodule Randogeddon.Gateway.RoomInfo do
 
   @doc """
   room.json at `room_json` for `seed`, by room_info.py of the newest release under `ap_root` run with `python`; raises
-  with the reason where it can't be written (as Kotlin's `check`, which the game server notes).
+  with the reason where it can't be written (the game server notes it).
   """
   @spec prepare(Path.t(), String.t(), Path.t(), Path.t(), [option()]) :: :ok
   def prepare(ap_root, python, seed, room_json, opts \\ []) do

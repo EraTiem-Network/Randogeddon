@@ -1,7 +1,7 @@
 <!--
-  What the seed was made with (dashboard/SpoilerViews.kt's SpoilerSettingsView): its own settings, each slot's options
-  (folded: there are many), and what its worlds wrote into the log besides (a game's prices, its starting items), as
-  they wrote it. Its failure where the settings would be; nothing at all for a log without any.
+  What the seed was made with: its own settings, each slot's options (folded: there are many), and what its worlds wrote
+  into the log besides (a game's prices, its starting items), as they wrote it. Its failure where the settings would be;
+  nothing at all for a log without any.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

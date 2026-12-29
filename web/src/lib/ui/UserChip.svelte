@@ -1,6 +1,6 @@
 <!--
-  A player's chip (manage/SlotRows.kt's UserChip): their name (an invited one so marked) in their hue on its tint, as
-  high as a form's fields, and an × to take them off (a button named [remove] for assistive tools; Tab and Enter).
+  A player's chip: their name (an invited one so marked) in their hue on its tint, as high as a form's fields, and an ×
+  to take them off (a button named [remove] for assistive tools; Tab and Enter).
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

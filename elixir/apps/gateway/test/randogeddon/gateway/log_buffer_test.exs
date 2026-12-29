@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.LogBufferTest do
-  # A game server's log for the panel (LogBufferTest.kt, and GameServerTest.kt's last test)
+  # A game server's log for the panel
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.LogBuffer

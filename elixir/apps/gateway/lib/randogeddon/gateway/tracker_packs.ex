@@ -1,26 +1,25 @@
 defmodule Randogeddon.Gateway.TrackerPacks do
   @moduledoc """
-  The tracker packs (PopTracker packs, uploaded in the admin panel; TrackerPacks.kt): each in a directory of its own
-  under `dir` (`trackerpacks/<id>/`), with its zip as uploaded (`pack.zip`), the map images of its variant in use
-  (`maps/`, under names of our own), the sheets of its item images (`items/`, made by `sprites`) and what the tracker
-  reads (`pack.json`, a `Randogeddon.Core.Models.PreparedPack`): its maps with their places and each place's checks as
+  The tracker packs (PopTracker packs, uploaded in the admin panel): each in a directory of its own under `dir`
+  (`trackerpacks/<id>/`), with its zip as uploaded (`pack.zip`), the map images of its variant in use (`maps/`, under
+  names of our own), the sheets of its item images (`items/`, made by `sprites`) and what the tracker reads
+  (`pack.json`, a `Randogeddon.Core.Models.PreparedPack`): its maps with their places and each place's checks as
   Archipelago's location names, matched with its game's locations (`locations`, name to ID), and its item grid
   (`Randogeddon.Gateway.PackItemsReader`). Written when a pack is uploaded, and again when its game or variant changes
   or an older reader prepared it (`refresh/1`); each file beside its place first and moved there then
   (`Randogeddon.Gateway.SharedFolder`), so the tracker reads the one before or this one. One change at a time; at most
   one pack in use per game.
 
-  This GenServer is the lock (Kotlin's `Mutex`): a change asks it for its turn (`:lock`, queued in order), is made by
-  the caller, and gives the turn back; a caller that ends gives it back too. It also keeps what each pack's `pack.json`
-  says of its use (`in_use/2`), which is answered while a change is made.
+  This GenServer is the lock: a change asks it for its turn (`:lock`, queued in order), is made by the caller, and gives
+  the turn back; a caller that ends gives it back too. It also keeps what each pack's `pack.json` says of its use
+  (`in_use/2`), which is answered while a change is made.
 
   Options (`option/0`): `dir` (required), `games` (a function: the games a pack can be for, `t:games/0`; default
   none), `locations` (a function of a game: `{:ok, name_to_id}` or `{:error, why}`; default none can be read),
   `sprites` (a `t:Randogeddon.Gateway.PackSprites.baker/0`; default `PackSprites.none/2`), `clock` (ms),
   `refresh_at_start` (`refresh/1` once started, in a task of its own: the gateway's start), `name`.
 
-  The copy PopTracker runs a pack on (PopTrackers.kt's `runCopy`) is `run_copy/3`, written by
-  `Randogeddon.Gateway.PackRunCopy`.
+  The copy PopTracker runs a pack on is `run_copy/3`, written by `Randogeddon.Gateway.PackRunCopy`.
   """
 
   use GenServer
@@ -213,8 +212,8 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   `PackReader.reader/0` and `PackRunCopy.revision/0`, written once and used again while the pack's preparation is the
   same (its `stamp`), written anew once it was prepared again, or an earlier revision wrote it. The copies of the
   pack's other variants, preparations and revisions go then. Readable by Archipelago's user (the application's
-  `:process_user`; `run_copy/4` names it), who runs it. One copy is written at a time, beside the changes (a lock of
-  its own, as Kotlin's second `Mutex`). `{:error, why}` where it can't be written.
+  `:process_user`; `run_copy/4` names it), who runs it. One copy is written at a time, beside the changes (a lock of its
+  own). `{:error, why}` where it can't be written.
   """
   @spec run_copy(GenServer.server(), pack_in_use(), Path.t()) :: {:ok, Path.t()} | {:error, String.t()}
   def run_copy(server, pack, copies), do: run_copy(server, pack, copies, Application.get_env(:gateway, :process_user))

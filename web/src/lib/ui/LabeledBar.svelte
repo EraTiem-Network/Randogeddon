@@ -1,6 +1,6 @@
 <!--
-  A labelled bar (ui/Surfaces.kt's LabeledBar, with its icon): [icon] with [label] as its tip, the bar ([fraction] of 1;
-  `null`: none, only the value) [height] px high, grey while [dimmed], and [value] at the end.
+  A labelled bar: [icon] with [label] as its tip, the bar ([fraction] of 1; `null`: none, only the value) [height] px
+  high, grey while [dimmed], and [value] at the end.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

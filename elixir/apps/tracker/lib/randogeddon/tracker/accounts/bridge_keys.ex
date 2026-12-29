@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.BridgeKeys do
   @moduledoc """
-  Keys of Randogeddon Bridge (BridgeKeys.kt): each a login of its own kind (`bridge`, 30 days like the others), sent
-  by the app as a bearer token and only taken on `/bridge/…` (never as the cookie). Stored as their SHA-256, like the
-  cookie tokens; a new password ends them with every other login.
+  Keys of Randogeddon Bridge: each a login of its own kind (`bridge`, 30 days like the others), sent by the app as a
+  bearer token and only taken on `/bridge/…` (never as the cookie). Stored as their SHA-256, like the cookie tokens; a
+  new password ends them with every other login.
 
   Which keys were noted as used within 5 minutes is an Agent's (the context's `bridge_keys`): a bridge asks every few
   seconds, the database gets the note at most once in that time (in memory, so a restart notes each key again).

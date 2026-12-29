@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.State.Model do
   @moduledoc """
-  What the session's state is made of (Model.kt): Archipelago's numbers (`NetUtils.ClientStatus`, `SlotType`), the
-  lock games, the bounds, a `NetworkItem` and the readers of the protocol's packets (decoded JSON objects) as
-  Json.kt's: a missing field or one of another type is `nil`; the `!` readers raise `ArgumentError` for it, as Kotlin's
-  `!!` throws (the event is passed over, the connection ends).
+  What the session's state is made of: Archipelago's numbers (`NetUtils.ClientStatus`, `SlotType`), the lock games, the
+  bounds, a `NetworkItem` and the readers of the protocol's packets (decoded JSON objects): a missing field or one of
+  another type is `nil`; the `!` readers raise `ArgumentError` for it (a kept event or a packet of the running
+  connection is then passed over).
   """
 
   defmodule NetworkItem do
@@ -91,9 +91,9 @@ defmodule Randogeddon.Tracker.State.Model do
   def slot_fields!(info), do: raise(ArgumentError, "not a NetworkSlot: #{inspect(info)}")
 
   @doc """
-  A frame (or a kept packet) of the protocol as JSON, its objects as maps; a `locks` object (the lock slot's data)
-  as a list of its `{key, value}` pairs in their order, which a map doesn't keep (the keys' order says which is a
-  world's first, second, ... key, as Kotlin's `LinkedHashMap` keeps it).
+  A frame (or a kept packet) of the protocol as JSON, its objects as maps; a `locks` object (the lock slot's data) as a
+  list of its `{key, value}` pairs in their order, which a map doesn't keep (the keys' order says which is a world's
+  first, second, ... key).
   """
   @spec decode(String.t()) :: {:ok, term()} | {:error, String.t()}
   def decode(text) when is_binary(text) do
@@ -201,7 +201,7 @@ defmodule Randogeddon.Tracker.State.Model do
 
   defp integer!(value), do: integer(value) || raise(ArgumentError, "not a number: #{inspect(value)}")
 
-  @doc "A JSON primitive's text (Kotlin's `content`); `nil` for `null`, a list or an object."
+  @doc "A JSON primitive's text; `nil` for `null`, a list or an object."
   @spec text(term()) :: String.t() | nil
   def text(value) when is_binary(value), do: value
   def text(value) when is_integer(value) or is_float(value) or is_boolean(value), do: to_string(value)

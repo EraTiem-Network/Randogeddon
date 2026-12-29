@@ -1,14 +1,13 @@
 defmodule Randogeddon.Core.Stores.Invitations do
   @moduledoc """
-  The invitation links, by the SHA-256 of their token (AccountStores.kt's `InvitationStore`). A user has at most one:
-  a new one replaces it.
+  The invitation links, by the SHA-256 of their token. A user has at most one: a new one replaces it.
   """
 
   alias Randogeddon.Core.Database
   alias Randogeddon.Core.Stores.AccountRows
 
   defmodule Invitation do
-    @moduledoc "An invitation link: whose, to which address, and how long it works (AccountStores.kt's `Invitation`)."
+    @moduledoc "An invitation link: whose, to which address, and how long it works."
 
     @enforce_keys [:user_id, :email, :suggested_name, :expires_at, :used_at]
     defstruct [:user_id, :email, :suggested_name, :expires_at, :used_at]

@@ -1,8 +1,8 @@
 <!--
-  The session's share link (manage/People.kt's ShareLinkPart), at the end of the players' *Watchers* card and of the
-  panel's *People*: on (since when, by whom) or off; a new one (shown here once, to copy; the old one stops working),
-  turning it off (after a question). Whoever has it sees the session's dashboard without a login: no passwords, no
-  spoiler. Its state: the card's (watchers.svelte.ts), which asks for it.
+  The session's share link, at the end of the players' *Watchers* card and of the panel's *People*: on (since when, by
+  whom) or off; a new one (shown here once, to copy; the old one stops working), turning it off (after a question).
+  Whoever has it sees the session's dashboard without a login: no passwords, no spoiler. Its state: the card's
+  (watchers.svelte.ts), which asks for it.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

@@ -170,7 +170,7 @@ defmodule Randogeddon.Tracker.Web.SessionRoutesTest do
     # A player gets a part besides their slots; someone with one has it changed
     assert json(request(:put, "#{people}/#{s.piet.id}", as: mara, json: %{"role" => "watcher"}))["role"] == "watcher"
     assert json(request(:put, "#{people}/#{s.sue.id}", as: mara, json: %{"role" => "manager"}))["role"] == "manager"
-    # A path ID that isn't an account's: NO_ACCOUNT (Kotlin's `userId()`); an account without a part here: NO_PART
+    # A path ID that isn't an account's: NO_ACCOUNT; an account without a part here: NO_PART
     assert code(request(:put, "#{people}/not-an-id", as: mara, json: %{"role" => "support"})) == "NO_ACCOUNT"
     nobody = "00000000-0000-4000-8000-000000000000"
     assert code(request(:put, "#{people}/#{nobody}", as: mara, json: %{"role" => "support"})) == "NO_PART"

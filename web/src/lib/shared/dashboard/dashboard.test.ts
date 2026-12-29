@@ -1,4 +1,4 @@
-// The dashboard's parts on their own (ported from Kotlin's tests)
+// The dashboard's parts on their own
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';

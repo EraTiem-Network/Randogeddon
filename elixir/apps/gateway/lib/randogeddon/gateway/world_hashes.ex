@@ -1,12 +1,10 @@
 defmodule Randogeddon.Gateway.WorldHashes do
   @moduledoc """
-  The APWorlds a seed was generated with, by their SHA-256 (Archipelago.kt's `sha256`, `bundledWorldLocks`,
-  `bundledLockageddon`, `changedSince` and Apworlds.kt's `hashOf`): a spoiler log's later levels are generated only
-  with the very same, another version would place differently. An APWorld of the library by its file's hash; the
-  World Locks and the Lockageddon the image brings among a release's own worlds (`worlds/world_locks`,
-  `worlds/lockageddon`) by a hash of their Python files and manifest (`bundled/2`), under the names
-  `bundled_world_locks/0` and `bundled_lockageddon/0`. A seed of before that keeps none counts as made with the ones
-  there are.
+  The APWorlds a seed was generated with, by their SHA-256: a spoiler log's later levels are generated only with the
+  very same, another version would place differently. An APWorld of the library by its file's hash; the World Locks and
+  the Lockageddon the image brings among a release's own worlds (`worlds/world_locks`, `worlds/lockageddon`) by a hash
+  of their Python files and manifest (`bundled/2`), under the names `bundled_world_locks/0` and `bundled_lockageddon/0`.
+  A seed of before that keeps none counts as made with the ones there are.
 
   The library's files come through the generator's seam (`Randogeddon.Gateway.Generator.Apworlds`), from the
   APWorld library (`Randogeddon.Gateway.Apworlds`).

@@ -1,10 +1,9 @@
 defmodule Randogeddon.Gateway.Test.StandInMinecraftService do
   @moduledoc """
-  A stand-in of the minecraft service's API (`archipelago/minecraft_host.py`) for the Minecraft tests, as Kotlin's
-  tests made one in `testApplication`: a Bandit on a free port of 127.0.0.1. Each request is told to the `test`
-  process (`{:minecraft_service, method, target, authorization, body}`: the target with its query, the
-  `Authorization` header or `nil`), then answered by `answer` (a function of the method, the path's parts and the
-  body, giving the status and the JSON body).
+  A stand-in of the minecraft service's API (`archipelago/minecraft_host.py`) for the Minecraft tests: a Bandit on a
+  free port of 127.0.0.1. Each request is told to the `test` process (`{:minecraft_service, method, target,
+  authorization, body}`: the target with its query, the `Authorization` header or `nil`), then answered by `answer` (a
+  function of the method, the path's parts and the body, giving the status and the JSON body).
   """
 
   @behaviour Plug

@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.Ranges do
   @moduledoc """
-  The long lists by ranges (shared's Ranges.kt): a list is filtered as a whole and answered from a place on, so many
-  rows at most, with how many there are in all, so that the web app's scroll bar knows its length. The feed's events
-  (`feed/4`), a slot's checks (`checks/3`) and items (`sent_items/2`, `received_items/2`), from their JSON objects (a
-  live state's, a kept dashboard's and an archive's are the same here); `range/4` a page of any of them.
+  The long lists by ranges: a list is filtered as a whole and answered from a place on, so many rows at most, with how
+  many there are in all, so that the web app's scroll bar knows its length. The feed's events (`feed/4`), a slot's
+  checks (`checks/3`) and items (`sent_items/2`, `received_items/2`), from their JSON objects (a live state's, a kept
+  dashboard's and an archive's are the same here); `range/4` a page of any of them.
 
   A search is any case, in one of the row's names or texts; an empty one takes every row. Pure functions.
   """
@@ -78,8 +78,8 @@ defmodule Randogeddon.Tracker.Sessions.Ranges do
   end
 
   @doc """
-  The checks a slot's panel lists as available now (shared's `shownAvailable`): the pack's where its count is the
-  pack's (unless the slot's choice is the session's logic), else the session's logic's.
+  The checks a slot's panel lists as available now: the pack's where its count is the pack's (unless the slot's choice
+  is the session's logic), else the session's logic's.
   """
   @spec shown_available(ApiJson.object()) :: [String.t()]
   def shown_available(%{"packAvailableLocations" => locations, "availableBy" => by})

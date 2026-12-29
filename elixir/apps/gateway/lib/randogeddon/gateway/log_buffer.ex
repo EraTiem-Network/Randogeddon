@@ -1,17 +1,16 @@
 defmodule Randogeddon.Gateway.LogBuffer do
   @moduledoc """
-  The last `capacity` lines of a log, numbered from 1 for as long as the gateway runs (GameServer.kt's `LogBuffer`):
-  a game server's output for the panel, which pages through it by number. A value: its owner (the game server's
-  process) keeps it.
+  The last `capacity` lines of a log, numbered from 1 for as long as the gateway runs: a game server's output for the
+  panel, which pages through it by number. A value: its owner (the game server's process) keeps it.
   """
 
   @enforce_keys [:capacity]
   defstruct [:capacity, :lines, size: 0, last: 0]
 
-  @typedoc "One line: its number `n`, when it was added (`ts`, epoch milliseconds) and its `text` (shared's `LogLine`)."
+  @typedoc "One line: its number `n`, when it was added (`ts`, epoch milliseconds) and its `text`."
   @type line :: %{n: pos_integer(), ts: integer(), text: String.t()}
 
-  @typedoc "Lines after an asked-for number; `last` is the number to ask with next time (shared's `LogLines`)."
+  @typedoc "Lines after an asked-for number; `last` is the number to ask with next time."
   @type lines :: %{lines: [line()], last: non_neg_integer()}
 
   @type t :: %__MODULE__{

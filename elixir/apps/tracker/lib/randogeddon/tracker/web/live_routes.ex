@@ -2,20 +2,19 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
   @moduledoc """
   The sessions' list, and a session's live state, for its members and for its share link:
 
-    * `/api/sessions` (PastRoutes.kt's, for everyone logged in) and `/bridge/sessions` (BridgeRoutes.kt's, with a key,
-      which never acts as an Administrator): the sessions they have a part in (an Administrator: every one).
-    * `/api/sessions/{id}` (PastRoutes.kt's `sessionRoutes`, for its players and those who see it, and
-      Administrators: `LoginGuards`' `:session_member`): its summary (`/state`, with why a slot's logic doesn't fit
-      only for its Session-Managers, its support and Administrators), one slot's details (`/player/{slot}`: 400 for a
-      slot that isn't a number, 404 for none; whether the viewer may change which logic counts its available checks),
-      its live stream (`/stream`: it ends once their login does, or their part in it; 20 at once per account) and a
-      finished session as it was when it finished (`/archive`; 404 `NOT_FINISHED` before). A path's `{id}` of no
-      session is `NO_SESSION` (404).
-    * `/api/watch/{token}` (WatchRoutes.kt's `publicWatchRoutes`, without a login, behind the watch rate limit): a
-      session by its share link, read-only: its summary without the people's accounts, the connection's error and the
-      logic's reasons (`/state`), one slot's details without them (`/player/{slot}`), its live stream (`/stream`: it
-      ends once the link is switched off or replaced; as many at once per address as the Administrators set). A link
-      that is off (or replaced) answers 404 `SHARE_LINK_GONE`.
+    * `/api/sessions` (for everyone logged in) and `/bridge/sessions` (with a key, which never acts as an
+      Administrator): the sessions they have a part in (an Administrator: every one).
+    * `/api/sessions/{id}` (for its players and those who see it, and Administrators: `LoginGuards`' `:session_member`):
+      its summary (`/state`, with why a slot's logic doesn't fit only for its Session-Managers, its support and
+      Administrators), one slot's details (`/player/{slot}`: 400 for a slot that isn't a number, 404 for none; whether
+      the viewer may change which logic counts its available checks), its live stream (`/stream`: it ends once their
+      login does, or their part in it; 20 at once per account) and a finished session as it was when it finished
+      (`/archive`; 404 `NOT_FINISHED` before). A path's `{id}` of no session is `NO_SESSION` (404).
+    * `/api/watch/{token}` (without a login, behind the watch rate limit): a session by its share link, read-only: its
+      summary without the people's accounts, the connection's error and the logic's reasons (`/state`), one slot's
+      details without them (`/player/{slot}`), its live stream (`/stream`: it ends once the link is switched off or
+      replaced; as many at once per address as the Administrators set). A link that is off (or replaced) answers 404
+      `SHARE_LINK_GONE`.
 
   Beside them: the long lists by ranges (the feed's events, a slot's checks and items) are
   `Randogeddon.Tracker.Web.RangeRoutes`', which logic counts a slot's available checks

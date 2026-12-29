@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.TotpTest do
-  # TotpTest.kt: codes, base32, the link and its QR code, sealed secrets, recovery codes, pending logins, keyed hashes
+  # Codes, base32, the link and its QR code, sealed secrets, recovery codes, pending logins, keyed hashes
   use ExUnit.Case, async: true
 
   alias Ecto.UUID

@@ -1,6 +1,6 @@
 <!--
-  The link of the mail confirming a new address (`#/email/<token>`, account/OwnAccount.kt's ConfirmEmailView):
-  confirmed once the user is logged in; says how it went, with the way to *Your account*.
+  The link of the mail confirming a new address: confirmed once the user is logged in; says how it went, with the way to
+  *Your account*.
 -->
 <script lang="ts">
   import { call, unexpected, type Requester } from '#lib/app/call.ts';

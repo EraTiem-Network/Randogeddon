@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Accounts.Smtp do
   @moduledoc """
-  Just enough SMTP for our mails (RFC 5321; Mail.kt's `SmtpClient`): EHLO, STARTTLS or TLS from the start, AUTH
-  PLAIN, one recipient, a plain-text body in UTF-8 (base64, so no line or character is a problem). The server's
-  certificate is checked against the settings' `host` (the system's CA certificates), so that has to be the name it
-  was issued for; `address` can point elsewhere (where to connect).
+  Just enough SMTP for our mails (RFC 5321): EHLO, STARTTLS or TLS from the start, AUTH PLAIN, one recipient, a
+  plain-text body in UTF-8 (base64, so no line or character is a problem). The server's certificate is checked against
+  the settings' `host` (the system's CA certificates), so that has to be the name it was issued for; `address` can point
+  elsewhere (where to connect).
 
   An error names the command (`MAIL FROM`, `RCPT TO`), never an address: it goes into the log.
   """
@@ -216,13 +216,13 @@ defmodule Randogeddon.Tracker.Accounts.Smtp do
     if String.match?(text, ~r/\A[\x20-\x7E]*\z/), do: text, else: "=?UTF-8?B?#{Base.encode64(text)}?="
   end
 
-  # Java's RFC_1123_DATE_TIME in UTC: `Fri, 13 Nov 2026 10:00:00 GMT` (the day without a leading zero)
+  # The date (RFC 5322) in UTC: `Fri, 13 Nov 2026 10:00:00 GMT` (the day without a leading zero)
   defp rfc_1123(now) do
     utc = DateTime.shift_zone!(now, "Etc/UTC")
     Calendar.strftime(utc, "%a, ") <> "#{utc.day}" <> Calendar.strftime(utc, " %b %Y %H:%M:%S GMT")
   end
 
-  # Java's MIME encoder: base64 in lines of 76 characters, CRLF between them
+  # Base64 in lines of 76 characters, CRLF between them
   defp mime_base64(text) do
     text
     |> Base.encode64()

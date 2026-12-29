@@ -1,16 +1,15 @@
 defmodule Randogeddon.Core.ApiJson do
   @moduledoc """
-  The JSON format of shared's `ApiJson` (shared/src/commonMain/.../Api.kt), which the Kotlin tracker reads the
-  gateway's answers with: the Kotlin properties' names (camelCase) exactly, a `nil` left out (`explicitNulls = false`),
-  defaults written (`encodeDefaults = true`), unknown keys ignored when reading (`ignoreUnknownKeys = true`). Types are
-  taken strictly, as kotlinx.serialization does: no `"1"` for a number, no `null` for what isn't nullable.
+  The JSON between the gateway, the tracker and the web app, and of the files they keep: names in camelCase, a `nil`
+  left out, defaults written, unknown keys ignored when reading. Types are taken strictly: no `"1"` for a number, no
+  `null` for what isn't nullable.
 
   Each model writes its own fields (in its `to_json/1`) and reads them with the helpers here. Elixir's own `JSON`.
   """
 
   @type object :: %{optional(String.t()) => term()}
 
-  @doc "An object without its `nil` values, compact, as kotlinx.serialization writes it."
+  @doc "An object without its `nil` values, compact."
   @spec encode_object(object()) :: String.t()
   def encode_object(fields) when is_map(fields) do
     fields |> Map.reject(fn {_key, value} -> is_nil(value) end) |> JSON.encode!()
@@ -91,7 +90,7 @@ defmodule Randogeddon.Core.ApiJson do
     end
   end
 
-  @doc "An object's fields without its `nil` values: a nested object as kotlinx.serialization writes it."
+  @doc "An object's fields without its `nil` values, for a nested object."
   @spec compact(object()) :: object()
   def compact(fields) when is_map(fields), do: Map.reject(fields, fn {_key, value} -> is_nil(value) end)
 
@@ -119,8 +118,7 @@ defmodule Randogeddon.Core.ApiJson do
   end
 
   @doc """
-  A whole number that fits into `bits` signed bits (an `Int`: 32, a `Long`: 64), with a default (`:required`: none).
-  `1.0` is no `Int` for kotlinx.serialization either.
+  A whole number that fits into `bits` signed bits (32 or 64), with a default (`:required`: none). `1.0` is none.
   """
   @spec integer(object(), String.t(), integer() | :required, 32 | 64) :: {:ok, integer()} | {:error, String.t()}
   def integer(object, key, default, bits \\ 32) do
@@ -130,7 +128,7 @@ defmodule Randogeddon.Core.ApiJson do
     end
   end
 
-  @doc "A nullable whole number (`Int?`, `Long?`): missing or `null` is `nil`."
+  @doc "A nullable whole number: missing or `null` is `nil`."
   @spec optional_integer(object(), String.t(), 32 | 64) :: {:ok, integer() | nil} | {:error, String.t()}
   def optional_integer(object, key, bits \\ 32) do
     case Map.get(object, key) do

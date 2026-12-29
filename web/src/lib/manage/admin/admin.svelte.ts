@@ -1,12 +1,11 @@
-// The Session-Management panel's Administrator sections (manage/AdminUsers.kt, AdminApworlds.kt, AdminGameIcons.kt,
-// AdminTrackerPacks.kt), as the old app asks and sends: the accounts (`/api/admin/users`) with an invitation, an
+// The Session-Management panel's Administrator sections: the accounts (`/api/admin/users`) with an invitation, an
 // account's link sent again or to another address, its own limit, its time-out, suspension, letting in and deletion;
 // the settings for everyone (`/api/admin/settings`); the versions; the APWorlds of each release with their upload (as
 // few requests as the size allows, what would replace something asked first, a file at a time), a try of another
 // release's, their removal; the game icons with their upload (a picture compacted in the browser first) and removal;
-// the tracker packs with their upload (one that is there asked first), their game, variant and use, their deletion.
-// One action at a time per card (a second click while one goes is dropped); what each said, as the old one says it.
-// Bodies, answers and words are lib/shared's.
+// the tracker packs with their upload (one that is there asked first), their game, variant and use, their deletion. One
+// action at a time per card (a second click while one goes is dropped); what each said. Bodies, answers and words are
+// lib/shared's.
 import { Action } from '#lib/app/action.svelte.ts';
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import { t } from '#lib/i18n.svelte.ts';
@@ -135,7 +134,7 @@ export class UsersState {
   /** The sessions per user for everyone; `null` until the settings are had. */
   defaultLimit = $state<number | null>(null);
   readonly inviting = new Action();
-  /** What the last invitation said (shown muted, as the old card does). */
+  /** What the last invitation said (shown muted). */
   invited = $state<string | null>(null);
 
   constructor(

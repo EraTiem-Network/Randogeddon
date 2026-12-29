@@ -2,8 +2,8 @@ defmodule Randogeddon.Tracker.Spoiler.SlotNames do
   @moduledoc """
   The seed's slots, told apart in the spoiler log's lines: it names a slot in brackets behind what is its, and a
   location's or a slot's own name may have brackets too, so what a bracket holds is looked up among the slots' names,
-  the longest first (Spoilers.kt's `slots.sortedByDescending { it.length }`). Each name has its rank in that order;
-  a line is read once whatever the number of slots. Pure functions.
+  the longest first. Each name has its rank in that order; a line is read once whatever the number of slots. Pure
+  functions.
   """
 
   alias Randogeddon.Tracker.State.PlayerText

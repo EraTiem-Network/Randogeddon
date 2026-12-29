@@ -1,8 +1,7 @@
 <!--
-  The login and its forms (the old index.html's #login, run by page.js; here by [flow]): one form at a time, real
-  `<form>`s with the fields a password manager knows (`username`, `current-password`, `new-password`,
-  `one-time-code`); its message under the fields. The language chooser under the login changes the page's language
-  and keeps it for the next visit.
+  The login and its forms, run by [flow]: one form at a time, real `<form>`s with the fields a password manager knows
+  (`username`, `current-password`, `new-password`, `one-time-code`); its message under the fields. The language chooser
+  under the login changes the page's language and keeps it for the next visit.
 -->
 <script lang="ts">
   import { tick } from 'svelte';

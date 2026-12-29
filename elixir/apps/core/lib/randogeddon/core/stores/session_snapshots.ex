@@ -1,10 +1,10 @@
 defmodule Randogeddon.Core.Stores.SessionSnapshots do
   @moduledoc """
-  What the sessions' dashboards show, kept by the tracker (SessionStores.kt's `SessionSnapshotStore`): while a session
-  runs the last it knew (`save_live/5`: shown while its game server doesn't run), once it finished its archive
-  (`save_final/3`). A live one never replaces an archive; reopening a session makes its archive live again
-  (`reopen/1`). Also the state the session's events are replayed onto (`baseline/1`): once the tracker's history file
-  from before, then what `save_live/5` kept with it. By the session's public ID; the gateway's role reads nothing of it.
+  What the sessions' dashboards show, kept by the tracker: while a session runs the last it knew (`save_live/5`: shown
+  while its game server doesn't run), once it finished its archive (`save_final/3`). A live one never replaces an
+  archive; reopening a session makes its archive live again (`reopen/1`). Also the state the session's events are
+  replayed onto (`baseline/1`): once the tracker's history file from before, then what `save_live/5` kept with it. By
+  the session's public ID; the gateway's role reads nothing of it.
   """
 
   alias Randogeddon.Core.Database
@@ -13,7 +13,7 @@ defmodule Randogeddon.Core.Stores.SessionSnapshots do
   defmodule Snapshot do
     @moduledoc """
     A session's snapshot as it was kept: its JSON, whether it is the final one (the archive), and when (epoch
-    milliseconds) (SessionStores.kt's `SessionSnapshot`).
+    milliseconds).
     """
 
     @enforce_keys [:json, :final, :at_ms]

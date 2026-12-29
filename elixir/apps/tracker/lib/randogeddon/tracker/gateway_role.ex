@@ -1,12 +1,11 @@
 defmodule Randogeddon.Tracker.GatewayRole do
   @moduledoc """
-  The gateway's own database role (GatewayRole.kt). The gateway runs Archipelago's Python next to itself (the
-  generator, the game servers, the apworlds); in its image as another user, which can't read the gateway's database
-  login, but should one get it, its role gets only what the gateway needs: reading the sessions, their hosted slots, the
-  slot passwords and the settings that apply to everyone, counting a session's time, and adding what it hears on the
-  game servers (`session_events`, of the kinds the gateway writes only; its four columns, never an ID of its own).
-  Nothing of the accounts (password hashes, addresses, logins, two-factor secrets), no other writes, and at most
-  6 connections at once.
+  The gateway's own database role. The gateway runs Archipelago's Python next to itself (the generator, the game
+  servers, the apworlds); in its image as another user, which can't read the gateway's database login, but should one
+  get it, its role gets only what the gateway needs: reading the sessions, their hosted slots, the slot passwords and
+  the settings that apply to everyone, counting a session's time, and adding what it hears on the game servers
+  (`session_events`, of the kinds the gateway writes only; its four columns, never an ID of its own). Nothing of the
+  accounts (password hashes, addresses, logins, two-factor secrets), no other writes, and at most 6 connections at once.
 
   Made, or brought back to exactly its rights, by the tracker at each start after the migrations (`ensure/2`); taken
   back when no password for it is set any more (`retire/1`). Only what differs is changed: the policy needs the table to

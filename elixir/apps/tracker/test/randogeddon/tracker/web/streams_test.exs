@@ -5,6 +5,7 @@ defmodule Randogeddon.Tracker.Web.StreamsTest do
   import Plug.Test, only: [conn: 2]
 
   alias Randogeddon.Tracker.Web.Streams
+  alias Randogeddon.Tracker.Web.StreamsEnd
 
   setup do
     start_supervised!({Phoenix.PubSub, name: Streams.pubsub()})
@@ -24,6 +25,18 @@ defmodule Randogeddon.Tracker.Web.StreamsTest do
 
     answer = Task.await(stream)
     assert {answer.status, answer.resp_body} == {200, ~s(data: {"a":1}\nevent: state\n\n)}
+  end
+
+  test "the streams end at once when the tracker stops, and none opens any more" do
+    on_exit(fn -> :persistent_term.erase(StreamsEnd) end)
+    start_supervised!(StreamsEnd)
+    follow = fn -> Streams.follow(conn(:get, "/stream"), "otter", fn -> 1 end, fn -> "a" end, fn -> true end) end
+
+    streams = for _ <- 1..3, do: Task.async(follow)
+    assert Task.yield_many(streams, 200) |> Enum.all?(&(elem(&1, 1) == nil))
+    :ok = stop_supervised(StreamsEnd)
+    assert [%{status: 200}, %{status: 200}, %{status: 200}] = Task.await_many(streams, 1_000)
+    assert Task.await(Task.async(follow), 1_000).status == 200
   end
 
   test "a stream that waits holds nothing of what sending took" do

@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.WebAppTest do
-  # The web app's files as WebAppTest.kt checks them, each request through the security headers and the routes as the
-  # endpoint has them (Plug.Test: what Bandit adds itself, the per-request gzip, is EndpointTest's)
+  # The web app's files, each request through the security headers and the routes as the endpoint has them (Plug.Test:
+  # what Bandit adds itself, the per-request gzip, is EndpointTest's)
   use ExUnit.Case, async: true
 
   import Plug.Conn
@@ -145,7 +145,7 @@ defmodule Randogeddon.Tracker.WebAppTest do
     assert {response.status, header(response, "content-encoding"), response.resp_body} == {200, nil, plain()}
   end
 
-  test "the themes' fonts are at fonts as the old app had them, for Randogeddon Bridge", %{tmp_dir: root} do
+  test "the themes' fonts are at fonts too, for Randogeddon Bridge", %{tmp_dir: root} do
     dir = built(root)
     theme = get(dir, "/fonts/nes-regular.ttf", @identity)
     assert {theme.status, theme.resp_body, header(theme, "cache-control")} == {200, "press start", "no-cache"}
@@ -172,7 +172,7 @@ defmodule Randogeddon.Tracker.WebAppTest do
   test "nothing outside the folder, no folder without its index, nothing but GET", %{tmp_dir: root} do
     dir = built(root)
     File.write!(Path.join(root, "secret.txt"), "not the app's")
-    # `..` stays inside the folder (as Ktor's combineSafe): there is no such file in it
+    # `..` stays inside the folder: there is no such file in it
     assert get(dir, "/../secret.txt").status == 404
     assert get(dir, "/%2e%2e/secret.txt").status == 404
     assert get(dir, "/fonts/..%2F..%2Fsecret.txt").status == 404

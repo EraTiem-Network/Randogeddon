@@ -145,7 +145,7 @@ describe('the mode', () => {
     expect(light.attributes.get('data-mode')).toBe('light');
   });
 
-  it('keeps a choice as the old app does, and tells who listens', () => {
+  it('keeps a choice in the browser, and tells who listens', () => {
     const { head, storage, attributes } = page({});
     const seen: string[] = [];
     head.subscribe((state) => seen.push(`${state.theme}:${state.mode}:${state.resolved}`));

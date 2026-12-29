@@ -1,11 +1,10 @@
 defmodule Randogeddon.Tracker.Sessions.PackLogics do
   @moduledoc """
-  The pack's own logic of the slots, from the gateway's PopTrackers (PackLogics.kt's `PackLogics`), asked once for
-  everyone: each slot's answer is kept for a second after it came (the web app asks every few seconds while a pack map
-  is open), and while it is asked for, everyone else who asks for the same slot waits for it. The viewers' answers and
-  the tracker's own background round's are kept apart, so a viewer's question always reaches the gateway as a viewer's
-  (it may take the place of a PopTracker the background asked for). A gateway that doesn't answer is
-  `:gateway_unavailable`, kept as long.
+  The pack's own logic of the slots, from the gateway's PopTrackers, asked once for everyone: each slot's answer is kept
+  for a second after it came (the web app asks every few seconds while a pack map is open), and while it is asked for,
+  everyone else who asks for the same slot waits for it. The viewers' answers and the tracker's own background round's
+  are kept apart, so a viewer's question always reaches the gateway as a viewer's (it may take the place of a PopTracker
+  the background asked for). A gateway that doesn't answer is `:gateway_unavailable`, kept as long.
 
   Each question runs in a process of its own, never in the asker's: one who goes meanwhile leaves nobody waiting. That
   process puts the report into this one's table (ETS) and hands it to those who wait, so this process, which only knows

@@ -1,14 +1,13 @@
 defmodule Randogeddon.Tracker.Web.SessionRoleRoutes do
   @moduledoc """
-  A session's people (SessionRoleRoutes.kt's `peopleRoutes`, under `/api/sessions/{id}/people`, for its
-  Session-Managers and Administrators): everyone with a part in it, who can still be given one, and giving (201),
-  changing or taking (204) Session-Manager, support or watcher. And someone without an account invited to play in a
-  new session (`newSessionRoutes`' `POST /api/sessions/new/invite`, for everyone logged in: only for an address that
-  has no account). A path's `{id}` that can't be a session's, or of none, is `NO_SESSION` (404); a `{user}` that
-  isn't an account's ID `NO_ACCOUNT` (404). A plug per action, as `Randogeddon.Tracker.Health`.
+  A session's people (under `/api/sessions/{id}/people`, for its Session-Managers and Administrators): everyone with a
+  part in it, who can still be given one, and giving (201), changing or taking (204) Session-Manager, support or
+  watcher. And someone without an account invited to play in a new session (`POST /api/sessions/new/invite`, for
+  everyone logged in: only for an address that has no account). A path's `{id}` that can't be a session's, or of none,
+  is `NO_SESSION` (404); a `{user}` that isn't an account's ID `NO_ACCOUNT` (404). A plug per action, as
+  `Randogeddon.Tracker.Health`.
 
-  The rest of `newSessionRoutes` (what a new session can use, its creation) is
-  `Randogeddon.Tracker.Web.NewSessionRoutes`.
+  What a new session can use and its creation: `Randogeddon.Tracker.Web.NewSessionRoutes`.
   """
 
   @behaviour Plug

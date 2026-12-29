@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Sessions.RangesTest do
-  # The long lists by ranges (shared's RangesTest.kt, and AvailablePackTest.kt's lists): a page kept within its list,
-  # the feed's filters, a slot's checks by the logic that counts them, its items
+  # The long lists by ranges: a page kept within its list, the feed's filters, a slot's checks by the logic that
+  # counts them, its items
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Sessions.Ranges

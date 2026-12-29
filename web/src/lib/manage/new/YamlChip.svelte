@@ -1,6 +1,6 @@
 <!--
-  A chosen YAML, or the seed from elsewhere (manage/SlotRows.kt's YamlChip): its file and its games (`null`: none known
-  yet) in the accent on its tint, an × to remove it (a button named [remove] for assistive tools; Tab and Enter).
+  A chosen YAML, or the seed from elsewhere: its file and its games (`null`: none known yet) in the accent on its tint,
+  an × to remove it (a button named [remove] for assistive tools; Tab and Enter).
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

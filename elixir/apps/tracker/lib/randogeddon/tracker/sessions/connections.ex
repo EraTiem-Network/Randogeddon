@@ -1,11 +1,10 @@
 defmodule Randogeddon.Tracker.Sessions.Connections do
   @moduledoc """
-  What someone needs to connect to a session's game server (Accounts.kt's `SlotPasswords.of`): the slots they play with
-  game and password (`own` ones and those open to all of its players), then its hosted slots: for who runs the session
-  (its Session-Managers, an Administrator) all of them, with their passwords (to set the game's server up); for a
-  player the ones open to all and the ones naming them, without. A Minecraft server that Randogeddon runs itself has a
-  key for the bridge's tunnel to it. A slot still locked has neither password nor key until its key is found; the lock
-  slot is nobody's.
+  What someone needs to connect to a session's game server: the slots they play with game and password (`own` ones and
+  those open to all of its players), then its hosted slots: for who runs the session (its Session-Managers, an
+  Administrator) all of them, with their passwords (to set the game's server up); for a player the ones open to all and
+  the ones naming them, without. A Minecraft server that Randogeddon runs itself has a key for the bridge's tunnel to
+  it. A slot still locked has neither password nor key until its key is found; the lock slot is nobody's.
 
   Never logged, and only for the one who asks: `of/4` reads and makes the passwords, `slots/2` is the rule alone.
   """
@@ -21,7 +20,7 @@ defmodule Randogeddon.Tracker.Sessions.Connections do
   alias Randogeddon.Tracker.Sessions.SlotPasswordsWatch
   alias Randogeddon.Tracker.State.Room
 
-  @typedoc "One slot someone may connect as (shared's `MySlot`); `password`, `tunnel`: empty where they get none."
+  @typedoc "One slot someone may connect as (`MySlot`); `password`, `tunnel`: empty where they get none."
   @type my_slot :: %{
           name: String.t(),
           game: String.t(),

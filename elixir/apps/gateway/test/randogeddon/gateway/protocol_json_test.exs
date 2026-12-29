@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.ProtocolJsonTest do
-  # The protocol's JSON read completely and written back as it came (as kotlinx's JsonElement)
+  # The protocol's JSON read completely and written back as it came
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.ProtocolJson
@@ -48,7 +48,7 @@ defmodule Randogeddon.Gateway.ProtocolJsonTest do
     assert ProtocolJson.encode(ProtocolJson.delete(object, "a")) == ~s({"b":"x"})
   end
 
-  test "values compare as kotlinx's do: an object's order doesn't count, a number is its text" do
+  test "values compared: an object's order doesn't count, a number is its text" do
     {:ok, one} = ProtocolJson.decode(~s({"a":1,"b":{"c":2}}))
     {:ok, other} = ProtocolJson.decode(~s({"b":{"c":2},"a":1}))
     {:ok, spelled} = ProtocolJson.decode(~s({"a":1.0,"b":{"c":2}}))

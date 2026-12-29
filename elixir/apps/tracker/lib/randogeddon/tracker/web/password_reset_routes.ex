@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Web.PasswordResetRoutes do
   @moduledoc """
-  A forgotten password, without a login (PasswordResetRoutes.kt, `Randogeddon.Tracker.Accounts.PasswordResets`):
-  `POST /api/login/forgot` (the account's address, partly hidden), `POST /api/login/forgot/send` (its whole address,
-  typed: a link goes there if it is the account's; always 204), `GET /api/login/reset/{token}` (whose the link is)
-  and `POST /api/login/reset` (the new password; it doesn't log in). Rate-limited as the login; the cross-site guard
-  takes the POSTs as it takes every API change. A plug per action, as `Randogeddon.Tracker.Health`.
+  A forgotten password, without a login: `POST /api/login/forgot` (the account's address, partly hidden), `POST
+  /api/login/forgot/send` (its whole address, typed: a link goes there if it is the account's; always 204), `GET
+  /api/login/reset/{token}` (whose the link is) and `POST /api/login/reset` (the new password; it doesn't log in).
+  Rate-limited as the login; the cross-site guard takes the POSTs as it takes every API change. A plug per action, as
+  `Randogeddon.Tracker.Health`.
   """
 
   @behaviour Plug

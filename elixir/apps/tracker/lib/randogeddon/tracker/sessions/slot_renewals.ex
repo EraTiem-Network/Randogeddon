@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.SlotRenewals do
   @moduledoc """
-  New passwords for slots someone may not play any more (SlotRenewals.kt): a slot's after it was given to others
-  (`open_slots_to_renew/3` for the ones open to all), and those only one account plays once it is kept out or deleted
-  (`renew_only_theirs/3`, the accounts' seam `renew_only_theirs`). The gateway closes a renewed slot's connections;
-  its players connect again with the new password.
+  New passwords for slots someone may not play any more: a slot's after it was given to others (`open_slots_to_renew/3`
+  for the ones open to all), and those only one account plays once it is kept out or deleted (`renew_only_theirs/3`, the
+  accounts' seam `renew_only_theirs`). The gateway closes a renewed slot's connections; its players connect again with
+  the new password.
 
   The passwords themselves are never logged.
   """

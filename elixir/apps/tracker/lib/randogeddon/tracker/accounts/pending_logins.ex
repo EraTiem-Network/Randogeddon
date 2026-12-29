@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.PendingLogins do
   @moduledoc """
-  Logins whose password was right and that wait for the second step (a code, or setting it up; TwoFactor.kt's
-  `PendingLogins`): by a random token (kept as its hash), for 5 minutes, at most 5 wrong codes. An Agent, by its name
-  (`server`); in memory: a restart only means typing the password again.
+  Logins whose password was right and that wait for the second step (a code, or setting it up): by a random token (kept
+  as its hash), for 5 minutes, at most 5 wrong codes. An Agent, by its name (`server`); in memory: a restart only means
+  typing the password again.
   """
 
   use Agent

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
   @moduledoc """
-  The game passwords of each session's seed (Accounts.kt's `SlotPasswords`, its watching): every slot a client can
-  connect as gets one, the lock slot too (the host's CLI lists it; the gateway refuses it all the same).
+  The game passwords of each session's seed: every slot a client can connect as gets one, the lock slot too (the host's
+  CLI lists it; the gateway refuses it all the same).
 
     * As soon as a session's seed has its room.json its passwords are made, so the gateway knows them before a player
       joins (looked at every 5 s).
@@ -10,8 +10,8 @@ defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
       creation stay; its lock slot is locked from the first look on and stays so. Once written, the gateway is told to
       read them at once (`write_locks/3`).
 
-  Who is given which password (`SlotPasswords.of`, a player's connection): `Randogeddon.Tracker.Sessions.Connections`.
-  No password is ever logged.
+  Who is given which password (a player's connection): `Randogeddon.Tracker.Sessions.Connections`. No password is ever
+  logged.
 
   Options: `sessions` (the live sessions' name), `config`, `game_server` (the gateway's client, `config`'s by default),
   `name`, `every_ms` (1000; 0: only when told, `look/1`: a test's).

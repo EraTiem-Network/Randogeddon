@@ -1,7 +1,7 @@
 <!--
-  The Players section (dashboard/Players.kt's People): each person's card, sorted by player, progress or activity, in
-  as many columns of at least 330 px as fit, each card into the column that is shortest so far (no gaps, no stretched
-  cards, the sort's order read left to right). Columns don't widen for few cards.
+  The Players section: each person's card, sorted by player, progress or activity, in as many columns of at least 330 px
+  as fit, each card into the column that is shortest so far (no gaps, no stretched cards, the sort's order read left to
+  right). Columns don't widen for few cards.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

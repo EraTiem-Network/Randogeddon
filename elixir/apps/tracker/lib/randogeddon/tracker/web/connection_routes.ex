@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Web.ConnectionRoutes do
   @moduledoc """
-  Where and with which passwords someone connects to a session, and the files their slots need (PastRoutes.kt's
-  `connectionRoute` and `/files`), for its members (`LoginGuards`' `:session_member`), never by its share link:
+  Where and with which passwords someone connects to a session, and the files their slots need, for its members
+  (`LoginGuards`' `:session_member`), never by its share link:
 
     * `/connection`, also for the bridge (`/bridge/sessions/{id}/connection`, with a key, which never acts as an
       Administrator): the address players connect to and the slots of who asks
@@ -64,7 +64,7 @@ defmodule Randogeddon.Tracker.Web.ConnectionRoutes do
 
   defp source(site), do: %{client: site.game_server, sessions: site.live_sessions, spoilers: site.spoilers}
 
-  @doc "Where the players of a session connect and `slots`, as `ApiJson` writes shared's `Connection`."
+  @doc "Where the players of a session connect and `slots`, as the web app reads them."
   @spec connection(String.t(), [Connections.my_slot()]) :: ApiJson.object()
   def connection(server, slots), do: %{"server" => server, "slots" => Enum.map(slots, &my_slot/1)}
 
@@ -79,7 +79,7 @@ defmodule Randogeddon.Tracker.Web.ConnectionRoutes do
     }
   end
 
-  @doc "`files` as `ApiJson` writes shared's `SlotFiles`."
+  @doc "`files` as the web app reads them."
   @spec slot_files([SlotDownloads.file()]) :: ApiJson.object()
   def slot_files(files), do: %{"files" => Enum.map(files, &slot_file/1)}
 

@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.SlotChanges do
   @moduledoc """
-  A session's slots changed in the panel (SessionAdmin.kt's `setSlotPlayers` and `setDirect`): who plays one from now
-  on, whether it is hosted, and whether Randogeddon runs its Minecraft server itself. Whoever loses a slot loses its
-  connection: it gets a new password (`Randogeddon.Tracker.Sessions.SlotRenewals`).
+  A session's slots changed in the panel: who plays one from now on, whether it is hosted, and whether Randogeddon runs
+  its Minecraft server itself. Whoever loses a slot loses its connection: it gets a new password
+  (`Randogeddon.Tracker.Sessions.SlotRenewals`).
   """
 
   require Logger

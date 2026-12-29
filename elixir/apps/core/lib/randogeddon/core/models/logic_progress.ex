@@ -1,10 +1,9 @@
 defmodule Randogeddon.Core.Models.LogicProgress do
   @moduledoc """
-  A session's logic (shared's GameServer.kt `LogicProgress` and `LogicStatus`, in the session listing): its `status`
-  (`:starting` while it is built, `:running` while it answers, `:stopped` when it doesn't run: it starts with the game
-  server, `:failed` after a failed build or its end: it stays so until it is built again), `since` when it got there
-  (epoch milliseconds) and the `problem` of a failed one. Written as the enum's `@SerialName`s (`"starting"`, ...).
-  Its sample: contract/gateway/logic_progress.json.
+  A session's logic, in the session listing: its `status` (`:starting` while it is built, `:running` while it answers,
+  `:stopped` when it doesn't run: it starts with the game server, `:failed` after a failed build or its end: it stays so
+  until it is built again), `since` when it got there (epoch milliseconds) and the `problem` of a failed one. The status
+  is written in lower case (`"starting"`, ...). Its sample: contract/gateway/logic_progress.json.
   """
 
   alias Randogeddon.Core.ApiJson

@@ -1,6 +1,6 @@
 <!--
-  The theme and the mode (light, dark, automatic) at the page's right edge, as on the old watch page
-  (dashboard/Watch.kt's Appearance): kept in this browser (`ap-theme`), so the next visit, and the old app, have them too.
+  The theme and the mode (light, dark, automatic) at the page's right edge: kept in this browser (`ap-theme`)
+  for the next visit.
 -->
 <script lang="ts">
   import { appearance, chooseMode, chooseTheme } from './appearance.svelte.ts';

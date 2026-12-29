@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.LauncherTest do
-  # A session's game server's start (Archipelago.kt's Launcher): its release and its options, from what the session
-  # was made with (a stand-in for the database), else the newest release and SessionOptions' defaults
+  # A session's game server's start: its release and its options, from what the session was made with (a stand-in for
+  # the database), else the newest release and SessionOptions' defaults
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.Launcher

@@ -1,9 +1,8 @@
 defmodule Randogeddon.Gateway.SeedFiles do
   @moduledoc """
-  A session's files by their names (the Kotlin gateway's SeedFiles.kt): its seed, MultiServer's saves and the copies
-  serve.py keeps, the files of the seed a slot's player may download, and the seed's name in room.json. What is in a
-  session's directory is read through `Randogeddon.Gateway.SharedFolder` (Archipelago's user writes there too): only
-  regular files, never through a link.
+  A session's files by their names: its seed, MultiServer's saves and the copies serve.py keeps, the files of the seed a
+  slot's player may download, and the seed's name in room.json. What is in a session's directory is read through
+  `Randogeddon.Gateway.SharedFolder` (Archipelago's user writes there too): only regular files, never through a link.
   """
 
   require Logger
@@ -143,9 +142,8 @@ defmodule Randogeddon.Gateway.SeedFiles do
   end
 
   @doc """
-  The seed's name in room.json (not its file name): what the tracker and the database know it by (SlotPasswordCache.kt's
-  `readSeedName`); `nil` where there is no such file (a regular one), it isn't JSON, or it names none. A number there
-  is its text, as Kotlin's JSON primitive gives it.
+  The seed's name in room.json (not its file name): what the tracker and the database know it by; `nil` where there is
+  no such file (a regular one), it isn't JSON, or it names none. A number there is its text.
   """
   @spec read_seed_name(Path.t()) :: String.t() | nil
   def read_seed_name(room_json) do

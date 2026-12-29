@@ -1,10 +1,9 @@
 defmodule Randogeddon.Core.Models.SpoilerProgress do
   @moduledoc """
-  A session's spoiler log as the gateway completes it after the seed (shared's GameServer.kt `SpoilerProgress`, in the
-  session listing): `level` 1 the seed's (no playthrough), 2 with the playthrough, 3 complete; `running` the level
-  worked out now (`nil`: waiting for its turn) with Generate.py's share of a core (`cpu`); `stopped` why it stays at
-  `level`; `paused` while its run is held for a new session's generation. Its sample:
-  contract/gateway/spoiler_progress.json.
+  A session's spoiler log as the gateway completes it after the seed, in the session listing: `level` 1 the seed's (no
+  playthrough), 2 with the playthrough, 3 complete; `running` the level worked out now (`nil`: waiting for its turn)
+  with Generate.py's share of a core (`cpu`); `stopped` why it stays at `level`; `paused` while its run is held for a
+  new session's generation. Its sample: contract/gateway/spoiler_progress.json.
   """
 
   alias Randogeddon.Core.ApiJson

@@ -1,6 +1,5 @@
-// *Your account* (the old app's account/): the account as the server has it, loaded again after each change, and the
-// two-factor login's steps. Each request through the app's state (an ended login shows the login); what went wrong
-// in the words the app uses.
+// *Your account*: the account as the server has it, loaded again after each change, and the two-factor login's steps.
+// Each request through the app's state (an ended login shows the login); what went wrong in the words the app uses.
 import { Action } from '#lib/app/action.svelte.ts';
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import {
@@ -51,8 +50,8 @@ export class AccountPage {
 }
 
 /**
- * Two-factor login (account/TwoFactor.kt): off, set it up (the QR code and the key, confirmed with a first code); on,
- * new recovery codes or off, each with a code. The recovery codes show once, right after. One request at a time.
+ * Two-factor login: off, set it up (the QR code and the key, confirmed with a first code); on, new recovery codes or
+ * off, each with a code. The recovery codes show once, right after. One request at a time.
  */
 export class TwoFactorState {
   setup = $state.raw<TotpSetupJs | null>(null);
@@ -117,7 +116,7 @@ export class TwoFactorState {
   }
 }
 
-/** Randogeddon Bridge's keys (account/BridgeKeys.kt): each can be ended; a second click while one goes is dropped. */
+/** Randogeddon Bridge's keys: each can be ended; a second click while one goes is dropped. */
 export class BridgeKeysState {
   keys = $state.raw<BridgeKeyJs[]>([]);
   problem = $state<string | null>(null);

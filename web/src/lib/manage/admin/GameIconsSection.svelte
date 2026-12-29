@@ -1,9 +1,8 @@
 <!--
-  The game icons (manage/AdminGameIcons.kt's GameIconsSection): the games of current and past sessions without one
-  (each with its upload), an upload for a game typed in, then every icon (its picture as its chip shows it, its game,
-  its size, its replacement and removal, asked once more). A picked picture is compacted in the browser to the icons'
-  edge on its longer side first (a smaller one goes as it is); the gateway checks what arrives. Every chip on the page
-  shows a change.
+  The game icons: the games of current and past sessions without one (each with its upload), an upload for a game typed
+  in, then every icon (its picture as its chip shows it, its game, its size, its replacement and removal, asked once
+  more). A picked picture is compacted in the browser to the icons' edge on its longer side first (a smaller one goes as
+  it is); the gateway checks what arrives. Every chip on the page shows a change.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

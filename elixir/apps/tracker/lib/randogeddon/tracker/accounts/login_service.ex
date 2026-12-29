@@ -1,11 +1,11 @@
 defmodule Randogeddon.Tracker.Accounts.LoginService do
   @moduledoc """
-  Logging in and out (Accounts.kt's `LoginService` and the rules beside it). With single sign-on configured (the
-  settings' `oidc`), Administrators act as such only after logging in through the provider, and can't log in with
-  their password. Without it, only with `admin_password_login` (local testing, the demo) does a login act as an
-  Administrator: with their password and two-factor login.
+  Logging in and out. With single sign-on configured (the settings' `oidc`), Administrators act as such only after
+  logging in through the provider, or by a link of the host's CLI for when it is away, and can't log in with their
+  password. Without it, only with `admin_password_login` (local testing, the demo) does a login act as an Administrator:
+  with their password and two-factor login.
 
-  Which sessions a user sees and their part in each (`maySee`, `roleIn`) come with the live sessions.
+  Which sessions a user sees and their part in each: `Randogeddon.Tracker.Web.LoginCheck`.
   """
 
   require Logger
@@ -59,8 +59,7 @@ defmodule Randogeddon.Tracker.Accounts.LoginService do
   def login_duration(_method), do: @login_duration_ms
 
   @doc """
-  An account's time zone (an IANA name) if it is one known here; `nil` (UTC) when it has none, or one that isn't
-  known (Accounts.kt's `zoneOf`).
+  An account's time zone (an IANA name) if it is one known here; `nil` (UTC) when it has none, or one that isn't known.
   """
   @spec zone_of(String.t() | nil) :: String.t() | nil
   def zone_of(name), do: if(name != nil and TimeZones.known?(name), do: name)
@@ -98,8 +97,8 @@ defmodule Randogeddon.Tracker.Accounts.LoginService do
 
   @doc """
   Why `user`'s login can't act as an Administrator; `nil`: it can. With single sign-on through `provider` (its name):
-  only a login through it (`sso_administrator_problem/2`). Without: with `password_login` (`admin_password_login`) an
-  Administrator with two-factor login, without it no login at all.
+  only a login through it or by a CLI link (`sso_administrator_problem/2`). Without: with `password_login`
+  (`admin_password_login`) an Administrator with two-factor login, without it no login at all.
   """
   @spec admin_login_problem(User.t(), String.t() | nil, boolean()) :: Refusal.t() | nil
   def admin_login_problem(user, provider, password_login) do
@@ -112,19 +111,19 @@ defmodule Randogeddon.Tracker.Accounts.LoginService do
   end
 
   @doc """
-  With single sign-on through `provider`: only a login through it acts as an Administrator. No password, no CLI link:
-  who is an Administrator, and with which second factor, is the provider's to say, at every login.
+  With single sign-on through `provider`: a login through it acts as an Administrator, and one by a CLI link (for when
+  the provider is away; only the host's shell makes one). No password, whatever the second factor.
   """
   @spec sso_administrator_problem(User.t(), String.t()) :: Refusal.t() | nil
   def sso_administrator_problem(user, provider) do
     cond do
       not user.administrator -> Refusal.of(:only_administrators)
-      user.login_method == @oidc -> nil
+      user.login_method in [@oidc, @link] -> nil
       true -> Refusal.of(:administrator_use_sso, provider: provider)
     end
   end
 
-  @doc "What the settings say about Administrators' logins, in the log once at the start (Kotlin's `init`)."
+  @doc "What the settings say about Administrators' logins, in the log once at the start."
   @spec log_settings(Config.t()) :: :ok
   def log_settings(%Config{oidc: oidc, admin_password_login: password_login}) do
     cond do

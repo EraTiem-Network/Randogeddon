@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Sessions.SessionIdsTest do
-  # SessionIdsTest.kt: what a session ID is, what is typed into its field, what is wrong with one; where a session is
-  # (live, finishing, paused, ended); the IDs suggested for a new one
+  # What a session ID is, what is typed into its field, what is wrong with one; where a session is (live, finishing,
+  # paused, ended); the IDs suggested for a new one
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.SessionIds

@@ -1,6 +1,5 @@
 <!--
-  The map's filter in the frame's top strip (dashboard/MapViewFrame.kt's FilterChoice), one small control: every
-  check, the open ones, those available now.
+  The map's filter in the frame's top strip, one small control: every check, the open ones, those available now.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

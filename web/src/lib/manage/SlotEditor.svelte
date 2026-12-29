@@ -1,11 +1,10 @@
 <!--
-  One slot's editor (manage/SlotsSection.kt's SlotEditor): its players as chips (or *Open to all*), saved together
-  (*Save* once something changed, red and asked first when someone loses it: a new password); *Hosted* switched at once
-  (on asked once, off twice: a directly hosted Minecraft server stops), showing what is saved until it is; a player
-  picked from the accounts or invited by address (the account then known here: [oninvited]). A slot named `.` or `..`
-  can't be named in a request's path: nothing changes it. What it shows and asks is lib/shared's (`editor`); the
-  requests: actions.svelte.ts's SlotSaving ([onsaved] after a save that went through). One per slot as saved ({#key}
-  around it).
+  One slot's editor: its players as chips (or *Open to all*), saved together (*Save* once something changed, red and
+  asked first when someone loses it: a new password); *Hosted* switched at once (on asked once, off twice: a directly
+  hosted Minecraft server stops), showing what is saved until it is; a player picked from the accounts or invited by
+  address (the account then known here: [oninvited]). A slot named `.` or `..` can't be named in a request's path:
+  nothing changes it. What it shows and asks is lib/shared's (`editor`); the requests: actions.svelte.ts's SlotSaving
+  ([onsaved] after a save that went through). One per slot as saved ({#key} around it).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.LogsTest do
-  # A log line as logback.xml writes the Kotlin gateway's: time, level (Logback's names, 5 wide), module, message
+  # A log line: time, level (5 wide), module, message
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.Logs

@@ -1,14 +1,13 @@
 defmodule Randogeddon.Tracker.Accounts.TimeZones do
   @moduledoc """
   The accounts' time zones (an IANA name such as `Europe/Berlin`, the browser's): whether one is known, and a time's
-  offset from UTC in it, for `LoginService.time_for/2` (Accounts.kt's `zoneOf`, Java's `ZoneId`).
+  offset from UTC in it, for `LoginService.time_for/2`.
 
   Elixir has no time zone database of its own, and the tracker takes no package for one: the zones are read from the
-  system's compiled files (TZif, RFC 8536; Debian's `tzdata` in `/usr/share/zoneinfo`, another folder by the
-  application setting `:tracker, :zoneinfo`), each once, then kept in `:persistent_term`. Past the file's last
-  transition its footer's POSIX TZ rule counts (summer time in the years to come). Besides the names, a fixed offset is
-  known as Java knows it: `Z`, `+02`, `+0200`, `+02:00`, `-05:30`. A zone that isn't there is unknown: UTC stands in
-  for it.
+  system's compiled files (TZif, RFC 8536; Debian's `tzdata` in `/usr/share/zoneinfo`, another folder by the application
+  setting `:tracker, :zoneinfo`), each once, then kept in `:persistent_term`. Past the file's last transition its
+  footer's POSIX TZ rule counts (summer time in the years to come). Besides the names, a fixed offset is known: `Z`,
+  `+02`, `+0200`, `+02:00`, `-05:30`. A zone that isn't there is unknown: UTC stands in for it.
   """
 
   @max_length 64
@@ -54,7 +53,7 @@ defmodule Randogeddon.Tracker.Accounts.TimeZones do
     String.match?(name, ~r/\A[A-Za-z][A-Za-z0-9_+\-]*(\/[A-Za-z0-9_+\-]+)*\z/) and not String.contains?(name, "..")
   end
 
-  # Java's offset IDs: Z, ±h, ±hh, ±hhmm, ±hh:mm, ±hh:mm:ss
+  # A fixed offset: Z, ±h, ±hh, ±hhmm, ±hh:mm, ±hh:mm:ss
   defp fixed_offset("Z"), do: 0
 
   defp fixed_offset(name) do

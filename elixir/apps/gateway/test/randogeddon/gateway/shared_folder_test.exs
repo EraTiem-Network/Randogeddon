@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.SharedFolderTest do
   # What Archipelago's user can put into the folders it writes too (a session's, a temporary one): symbolic links to
   # what only the gateway may read or write, FIFOs, folders. The gateway reads, writes and deletes there without ever
-  # following one (SharedFilesTest.kt), through the helper; and the helper's protocol at its edges
+  # following one, through the helper; and the helper's protocol at its edges
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.SeedFiles
@@ -156,7 +156,7 @@ defmodule Randogeddon.Gateway.SharedFolderTest do
     assert File.read!(Path.join(shared, "generation/b.yaml")) == "a"
     assert nothing?(Path.join(shared, "generation/a.yaml"))
     assert SharedFolder.move(shared, "generation/b.yaml", "b.yaml") == {:error, :not_one_folder}
-    # Empty parts are left out, as Kotlin does
+    # Empty parts are left out
     assert SharedFolder.read(shared, "/generation//b.yaml", 10) == {:ok, "a"}
   end
 

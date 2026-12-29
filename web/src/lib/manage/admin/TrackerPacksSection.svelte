@@ -1,7 +1,7 @@
 <!--
-  The tracker packs (manage/AdminTrackerPacks.kt's TrackerPacksSection): the upload on the heading's row (a zip; one
-  of the same pack and version is replaced only once that is confirmed), its pill, what a change does, what the last
-  one said until cleared; then every pack as its card (PackCard.svelte), its game, variant and use set, its deletion.
+  The tracker packs: the upload on the heading's row (a zip; one of the same pack and version is replaced only once that
+  is confirmed), its pill, what a change does, what the last one said until cleared; then every pack as its card
+  (PackCard.svelte), its game, variant and use set, its deletion.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

@@ -1,10 +1,10 @@
 defmodule Randogeddon.Gateway.Starter do
   @moduledoc """
-  The gateway's start after its settings (Application.kt's `main`): waits for the database (up to 2 minutes for the
-  login and as long again for the tables: the tracker makes both, on a new database a moment after both started), says
-  whether its login is a superuser, then starts everything else beside itself (`Randogeddon.Gateway.Running`), which
-  logs what runs once its ports listen (`log_started/2`). A database that isn't ready in time ends the gateway with an
-  error, as the Kotlin gateway's start fails then (the container is started again).
+  The gateway's start after its settings: waits for the database (up to 2 minutes for the login and as long again for
+  the tables: the tracker makes both, on a new database a moment after both started), says whether its login is a
+  superuser, then starts everything else beside itself (`Randogeddon.Gateway.Running`), which logs what runs once its
+  ports listen (`log_started/2`). A database that isn't ready in time ends the gateway with an error (the container is
+  started again).
 
   It waits in its own process, not in the application's start: a stop (SIGTERM) while it waits ends it at once.
   """
@@ -20,7 +20,7 @@ defmodule Randogeddon.Gateway.Starter do
   alias Randogeddon.Gateway.Running
   alias Randogeddon.Gateway.Settings
 
-  # How long the start waits for its database login, and as long again for the tables (Application.kt's DATABASE_WAIT)
+  # How long the start waits for its database login, and as long again for the tables
   @database_wait 120_000
   # How long the internal API's open calls may take to finish at a stop (the game servers are stopped before it)
   @api_shutdown 5_000
@@ -47,7 +47,7 @@ defmodule Randogeddon.Gateway.Starter do
     ]
   end
 
-  @doc "What runs, once the relay and the internal API listen (Application.kt's line)."
+  @doc "What runs, once the relay and the internal API listen."
   @spec log_started(Config.t(), String.t()) :: :ok
   def log_started(%Config{} = config, version) do
     relay_port = config.port
@@ -105,7 +105,7 @@ defmodule Randogeddon.Gateway.Starter do
     end
   end
 
-  # Only a warning depends on it (runCatching in Application.kt)
+  # Only a warning depends on it
   defp warn_if_superuser(config) do
     if Database.superuser?() do
       Logger.warning(

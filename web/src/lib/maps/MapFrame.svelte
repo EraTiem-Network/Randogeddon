@@ -1,10 +1,10 @@
 <!--
-  The frame's view onto a map's image (dashboard/PackMap.kt's MapFrame): [imageWidth] by [imageHeight] pixels,
-  [picture] draws it at a scale. The whole image in it while auto-fit is on and it isn't zoomed or moved by hand (the
-  state's views), else as it was left (with auto-fit off, a change of the frame's size leaves the view as it was), kept
-  on the frame. The wheel and a pinch zoom at the pointer, a drag moves it, a double click shows it whole; a bar in its
-  corner zooms, shows it whole and switches auto-fit. In the panel as tall as the image at its width (within bounds),
-  [large] over the window all there is. [over]: above the image (that it loads).
+  The frame's view onto a map's image: [imageWidth] by [imageHeight] pixels, [picture] draws it at a scale. The whole
+  image in it while auto-fit is on and it isn't zoomed or moved by hand (the state's views), else as it was left (with
+  auto-fit off, a change of the frame's size leaves the view as it was), kept on the frame. The wheel and a pinch zoom
+  at the pointer, a drag moves it, a double click shows it whole; a bar in its corner zooms, shows it whole and switches
+  auto-fit. In the panel as tall as the image at its width (within bounds), [large] over the window all there is.
+  [over]: above the image (that it loads).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -121,7 +121,7 @@
   const pointers = new Map<number, { x: number; y: number }>();
   /** The pointers dragging: taken by the frame only once they moved (a click on a place keeps its note). */
   const dragging = new Set<number>();
-  /** How far a pointer moves before it drags (px), as Compose's touch slop. */
+  /** How far a pointer moves before it drags (px). */
   const SLOP = 3;
 
   function middle() {

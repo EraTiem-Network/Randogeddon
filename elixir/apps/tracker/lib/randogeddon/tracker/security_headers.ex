@@ -1,11 +1,11 @@
 defmodule Randogeddon.Tracker.SecurityHeaders do
   @moduledoc """
-  The headers every answer carries (Hardening.kt's `SecurityHeaders`): the web app's content policy (`page_policy/1`,
-  with the inline scripts of its index.html allowed by hash: `Randogeddon.Tracker.InlineScripts`; the API's and the
-  bridge's answers `api_policy/0`) and `permissions_policy/0`, a window of its own (no page that opens it, or that it
-  opens, can reach it), HTTPS only for a year (when the login cookie is secure), and for the API's and the bridge's
-  answers (the connection with its passwords among them) no storing. A tracker pack's map image and a game's icon are
-  the API answers a browser keeps, for itself only and asking each time whether it changed.
+  The headers every answer carries: the web app's content policy (`page_policy/1`, with the inline scripts of its
+  index.html allowed by hash: `Randogeddon.Tracker.InlineScripts`; the API's and the bridge's answers `api_policy/0`)
+  and `permissions_policy/0`, a window of its own (no page that opens it, or that it opens, can reach it), HTTPS only
+  for a year (when the login cookie is secure), and for the API's and the bridge's answers (the connection with its
+  passwords among them) no storing. A tracker pack's map image and a game's icon are the API answers a browser keeps,
+  for itself only and asking each time whether it changed.
 
   As a plug of the endpoint (before its router) it takes the web app's folder and the cookie's setting from the
   endpoint's configuration (`:web_dir`, `:cookie_secure`: `Randogeddon.Tracker.Running.endpoint_options/1`).
@@ -105,7 +105,7 @@ defmodule Randogeddon.Tracker.SecurityHeaders do
     cond do
       kept_image?(path) -> put_resp_header(conn, "cache-control", "private, no-cache")
       String.starts_with?(path, ["/api/", "/bridge/"]) -> put_resp_header(conn, "cache-control", "no-store")
-      # Without Plug's default (`max-age=0, private, must-revalidate`): Ktor sends none, the web app's files set theirs
+      # Without Plug's default (`max-age=0, private, must-revalidate`): the web app's files set theirs
       true -> delete_resp_header(conn, "cache-control")
     end
   end

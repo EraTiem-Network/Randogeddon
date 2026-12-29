@@ -1,15 +1,15 @@
 defmodule Randogeddon.Tracker.Sessions.YamlText do
   @moduledoc """
-  Reads one YAML document, as far as a player YAML needs it (Kotlin reads them with the library kaml; Elixir has none
-  of its own, and the gateway only writes YAML). `Randogeddon.Tracker.Sessions.PlayerYamls` asks it only for a slot's
-  name and game; Archipelago's Generate.py reads the file itself afterwards.
+  Reads one YAML document, as far as a player YAML needs it (Elixir has no reader of its own).
+  `Randogeddon.Tracker.Sessions.PlayerYamls` asks it only for a slot's name and game; Archipelago's Generate.py reads
+  the file itself afterwards.
 
   Read are block and flow collections, plain, quoted and block scalars, comments and tags. What it doesn't know is
-  refused (`:error`), never guessed: a document read here in another way than Generate.py reads it could be another
-  slot there than the panel shows. So are refused: anchors and aliases (kaml refuses them too), merge keys (`<<`, which
-  could bring in a `game` unseen), keys that aren't a text, a key given twice, a tag before a key, a `?` in a flow
-  collection's plain text (a key's mark there), characters some YAML readers take as a line's end (U+0085, U+2028,
-  U+2029), control characters, and more than 64 levels.
+  refused (`:error`), never guessed: a document read here in another way than Generate.py reads it could be another slot
+  there than the panel shows. So are refused: anchors and aliases, merge keys (`<<`, which could bring in a `game`
+  unseen), keys that aren't a text, a key given twice, a tag before a key, a `?` in a flow collection's plain text (a
+  key's mark there), characters some YAML readers take as a line's end (U+0085, U+2028, U+2029), control characters, and
+  more than 64 levels.
   """
 
   @max_depth 64

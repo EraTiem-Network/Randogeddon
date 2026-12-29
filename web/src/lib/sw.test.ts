@@ -1,5 +1,5 @@
 // static/sw.js as a browser runs it, with a made-up `self`, `caches` and network: which files it keeps (the app's own,
-// never the API, a stream, a download, a query or `no-store`), network first, the kept copy offline, the old app's
+// never the API, a stream, a download, a query or `no-store`), network first, the kept copy offline, earlier versions'
 // caches dropped, and an older build's `_app/immutable/` files gone once a newer page is kept.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
