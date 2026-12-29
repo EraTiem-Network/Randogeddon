@@ -106,10 +106,10 @@ defmodule Randogeddon.Tracker.Sessions.SessionLifecycleTest do
     assert SessionHarness.refused(no_slot) == {404, :not_possible}
   end
 
-  test "deleting a running session keeps the gateway's files aside, a finished one's go for good", s do
+  test "a deleted session's files go for good, unless its auto-deletion is disabled", s do
     %{id: id, admin: admin, mara: mara} = s
     assert :ok = SessionAdmin.delete(admin, id, mara.name)
-    assert asked(s, "DELETE", "") == 1
+    assert FakeGateway.asked(s.gateway, "DELETE", "/internal/sessions/#{id}?purge=true") == 1
     assert {Sessions.by_id(id), LiveSessions.get(id)} == {nil, nil}
     assert SessionHarness.refused(fn -> SessionAdmin.delete(admin, id, mara.name) end) == {404, :no_session}
     # The accounts stay
@@ -120,6 +120,13 @@ defmodule Randogeddon.Tracker.Sessions.SessionLifecycleTest do
     assert :ok = SessionAdmin.delete(admin, other, mara.name)
     assert FakeGateway.asked(s.gateway, "DELETE", "/internal/sessions/#{other}?purge=true") == 1
     assert {Sessions.by_id(other), Archives.read(other)} == {nil, nil}
+
+    kept = SessionHarness.session(s, "heron-#{s.n}", mara, s.piet)
+    :ok = SessionLifecycle.finish_now(kept, mara.name)
+    :ok = SessionAdmin.set_keep(admin, kept, true, mara.name)
+    assert :ok = SessionAdmin.delete(admin, kept, mara.name)
+    assert FakeGateway.asked(s.gateway, "DELETE", "/internal/sessions/#{kept}") == 1
+    assert {Sessions.by_id(kept), Archives.read(kept)} == {nil, nil}
   end
 
   test "finished sessions are deleted when their time has come, but for the ones kept", %{admin: admin} = s do

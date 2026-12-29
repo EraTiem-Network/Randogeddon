@@ -264,14 +264,14 @@ defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
   # ----------------------------------------------------------------------------------------------------- deleting
 
   @doc """
-  Deletes session `id` (`by`: who does): its game server stops, its tracker files and setup go; the logins stay. A
-  running one's seed and save go to the gateway's `old/`, a finished one's are deleted for good.
+  Deletes session `id` (`by`: who does): its game server stops, its files, tracker files and setup go for good; the
+  logins stay. With its auto-deletion disabled (`set_keep/4`) its seed and save stay in the gateway's `old/`.
   """
   @spec delete(t(), String.t(), String.t()) :: :ok
   def delete(%__MODULE__{} = admin, id, by) do
     live = LiveSessions.require!(admin.sessions, id)
     seed = live.record.seed_name
-    purge = LiveSession.finished?(live)
+    purge = not match?(%FinishState{keep: true}, live.finish)
     %{trackers: trackers, archives: archives} = LiveSessions.settings(admin.sessions)
     _deleted = GameServerClient.delete(admin.client, id, purge)
     :ok = clear(trackers.whereis(id))

@@ -11,6 +11,10 @@ defmodule Randogeddon.Tracker.ContractTest do
 
   alias Randogeddon.Core.Models.ApiError
   alias Randogeddon.Core.Models.GameIcon
+  alias Randogeddon.Core.Models.GameIconIndex
+  alias Randogeddon.Core.Models.GameIconRemoval
+  alias Randogeddon.Core.Models.GameIconResult
+  alias Randogeddon.Core.Models.GameIconUpload
   alias Randogeddon.Core.Models.GenerationProgress
   alias Randogeddon.Core.Models.LogicProgress
   alias Randogeddon.Core.Models.PackItems
@@ -153,6 +157,7 @@ defmodule Randogeddon.Tracker.ContractTest do
     hash: "0123456789abcdef0123456789abcdef",
     uploaded_at: 1_766_217_600_000
   }
+  @celeste %{@icon | game: "Celeste", width: 128, height: 96, size: 5120}
 
   defp sample(name), do: @contract |> Path.join(name) |> File.read!() |> JSON.decode!()
 
@@ -176,7 +181,10 @@ defmodule Randogeddon.Tracker.ContractTest do
       "app_settings.json" => {&AdminRoutes.settings/1, @settings},
       "cheat_request.json" => {&CheatRequest.from_object/1, hint_asked()},
       "cheat_request_picks.json" => {&CheatRequest.from_object/1, cheat_for_several()},
-      "available_by_choice.json" => {&Requests.available_by/1, %{by: "OURS"}}
+      "available_by_choice.json" => {&Requests.available_by/1, %{by: "OURS"}},
+      "game_icon_upload.json" =>
+        {&GameIconUpload.from_json(JSON.encode!(&1)), %GameIconUpload{game: "Celeste", base64: "iVBORw0KGgo="}},
+      "game_icon_removal.json" => {&GameIconRemoval.from_json(JSON.encode!(&1)), %GameIconRemoval{game: "Celeste"}}
     }
   end
 
@@ -281,8 +289,12 @@ defmodule Randogeddon.Tracker.ContractTest do
       "pack_logic.json" => PackViews.logic(pop_tracker(), pack(), %{names: @checks, items: true, last: nil}),
       "pack_logic_stopped.json" => PackViews.with_last_items(PackViews.status(:server_not_running), last(), pack()),
       "game_icon_refs.json" => GameIconRoutes.refs([@icon]),
-      "game_icon_admin_list.json" =>
-        GameIconRoutes.admin_list([@icon], ["Super Mario 64"], "The gateway can't be reached")
+      "game_icon_admin_list.json" => GameIconRoutes.admin_list([@icon], ["Super Mario 64"]),
+      "game_icon_index.json" => JSON.decode!(GameIconIndex.to_json(%GameIconIndex{icons: [@celeste]})),
+      "game_icon_result.json" =>
+        JSON.decode!(
+          GameIconResult.to_json(%GameIconResult{icons: [@celeste], error: "It is no PNG, JPEG, GIF or WebP image"})
+        )
     }
   end
 

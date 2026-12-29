@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.MigrationsTest do
-  # The schema by the tracker's Ecto migrations against Flyway's SQL files: the same schema, read from PostgreSQL's
-  # catalog (one database made each way); a database Flyway made handed over without running anything; what stops the
-  # start; two trackers starting at once
+  # The schema by the tracker's Ecto migrations against Flyway's SQL files (1 to 31) and the ones since: the same, read
+  # from PostgreSQL's catalog (one database made each way); a database Flyway made handed over; what stops the start;
+  # two trackers starting at once
   use ExUnit.Case, async: false
 
   alias Randogeddon.Core.TestDatabase
@@ -11,6 +11,11 @@ defmodule Randogeddon.Tracker.MigrationsTest do
 
   @moduletag :database
   @moduletag timeout: 600_000
+
+  @flyway Enum.to_list(1..31)
+  # The tracker's own, after Flyway's
+  @since [32]
+  @latest List.last(@since)
 
   @own_tables "('flyway_schema_history', 'schema_migrations')"
 
@@ -99,7 +104,15 @@ defmodule Randogeddon.Tracker.MigrationsTest do
     flyway = TestDatabase.create_empty("tracker_flyway")
     on_exit(fn -> TestDatabase.drop_database(flyway) end)
     :ok = Flyway.apply_files(flyway)
+    :ok = apply_since(flyway)
     %{flyway_catalog: catalog(flyway)}
+  end
+
+  # The migrations since Flyway, on the database it made
+  defp apply_since(name) do
+    flyway_history(name, @flyway)
+    {:ok, %Result{handed_over: 31, applied: @since}} = run(name)
+    :ok
   end
 
   defp new_database(prefix) do
@@ -168,18 +181,17 @@ defmodule Randogeddon.Tracker.MigrationsTest do
       """)
   end
 
-  test "the tracker's migrations are its own, numbered as Flyway's files" do
+  test "the tracker's migrations are its own, numbered on from Flyway's files" do
     known = Migrations.known_versions(Migrations.path())
-    assert known == Enum.to_list(1..31)
-
-    assert Enum.map(Flyway.files(), &Flyway.version/1) == known
+    assert known == @flyway ++ @since
+    assert Enum.map(Flyway.files(), &Flyway.version/1) == @flyway
   end
 
   test "a new database gets every migration, and the same schema as Flyway's files give", context do
     name = new_database("tracker_ecto")
-    assert {:ok, %Result{handed_over: nil, applied: applied, version: 31}} = run(name)
-    assert applied == Enum.to_list(1..31)
-    assert ecto_versions(name) == Enum.to_list(1..31)
+    assert {:ok, %Result{handed_over: nil, applied: applied, version: @latest}} = run(name)
+    assert applied == @flyway ++ @since
+    assert ecto_versions(name) == @flyway ++ @since
 
     ecto = catalog(name)
 
@@ -192,25 +204,25 @@ defmodule Randogeddon.Tracker.MigrationsTest do
     assert ecto.settings != []
 
     # Started again: nothing to do
-    assert run(name) == {:ok, %Result{handed_over: nil, applied: [], version: 31}}
+    assert run(name) == {:ok, %Result{handed_over: nil, applied: [], version: @latest}}
   end
 
-  test "a database Flyway made is handed over without running anything", context do
+  test "a database Flyway made is handed over, only what came since runs", context do
     name = new_database("tracker_handover")
     :ok = Flyway.apply_files(name)
-    flyway_history(name, Enum.to_list(1..31))
+    flyway_history(name, @flyway)
     # A row of its own: a migration that ran again would fail or add one more
     :ok = TestDatabase.run_script(name, "INSERT INTO app_settings (key, value) VALUES ('handed_over', 'yes')")
 
-    assert run(name) == {:ok, %Result{handed_over: 31, applied: [], version: 31}}
-    assert ecto_versions(name) == Enum.to_list(1..31)
+    assert run(name) == {:ok, %Result{handed_over: 31, applied: @since, version: @latest}}
+    assert ecto_versions(name) == @flyway ++ @since
     assert Map.delete(catalog(name), :settings) == Map.delete(context.flyway_catalog, :settings)
     assert query(name, "SELECT value FROM app_settings WHERE key = 'handed_over'") == [["yes"]]
     # Flyway's history is left as it was (the database's own record)
     assert query(name, "SELECT count(*) FROM flyway_schema_history") == [[31]]
 
     # Once: the next start finds Ecto's table
-    assert run(name) == {:ok, %Result{handed_over: nil, applied: [], version: 31}}
+    assert run(name) == {:ok, %Result{handed_over: nil, applied: [], version: @latest}}
   end
 
   test "a failed migration in Flyway's history stops the start" do
@@ -224,10 +236,10 @@ defmodule Randogeddon.Tracker.MigrationsTest do
 
   test "a Flyway version past the tracker's migrations stops the start" do
     name = new_database("tracker_newer")
-    flyway_history(name, Enum.to_list(1..32))
+    flyway_history(name, Enum.to_list(1..(@latest + 1)))
 
     assert {:error, message} = run(name)
-    assert message =~ "version 32, past the tracker's migrations (up to 31)"
+    assert message =~ "version #{@latest + 1}, past the tracker's migrations (up to #{@latest})"
     refute table?(name, "schema_migrations")
   end
 
@@ -243,11 +255,11 @@ defmodule Randogeddon.Tracker.MigrationsTest do
       |> Enum.sort_by(fn {:ok, result} -> length(result.applied) end, :desc)
 
     assert results == [
-             {:ok, %Result{handed_over: 30, applied: [31], version: 31}},
-             {:ok, %Result{handed_over: nil, applied: [], version: 31}}
+             {:ok, %Result{handed_over: 30, applied: [31 | @since], version: @latest}},
+             {:ok, %Result{handed_over: nil, applied: [], version: @latest}}
            ]
 
-    assert ecto_versions(name) == Enum.to_list(1..31)
+    assert ecto_versions(name) == @flyway ++ @since
     assert catalog(name) == context.flyway_catalog
   end
 end

@@ -147,7 +147,7 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClientTest do
     assert_received {:asked, "GET", "/internal/sessions/brave-otter/poptracker/3?background=true", _auth, _type, _b}
   end
 
-  test "a library change or an icon the gateway refuses is a refusal with its reason" do
+  test "a library change the gateway refuses is a refusal with its reason" do
     {:ok, removal} = ApworldRemoval.from_json(sample("apworld_removal.json"))
     refused = ~s({"message":"No such apworld","args":{}})
     client = client(%{{"POST", "/internal/apworlds/remove"} => {400, refused}})
@@ -155,13 +155,6 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClientTest do
     assert {problem.status, problem.refusal} == {400, Refusal.of(:gateway_refused, [], "No such apworld")}
     assert_received {:asked, "POST", "/internal/apworlds/remove", _auth, ["application/json"], body}
     assert JSON.decode!(body) == JSON.decode!(sample("apworld_removal.json"))
-
-    lacking = assert_raise GatewayLacksRouteError, fn -> GameServerClient.game_icons(client) end
-    assert lacking.path == "/internal/gameicons"
-    failing = client(%{{"GET", "/internal/gameicons"} => {500, sample("api_error.json")}})
-    problem = assert_raise SessionProblemError, fn -> GameServerClient.game_icons(failing) end
-    assert {problem.status, problem.refusal.problem} == {502, :gateway_answered}
-    assert {problem.refusal.args, problem.refusal.detail} == {%{"status" => "500"}, "Not a session ID: Brave Otter"}
   end
 
   test "the releases are kept for a while: the gateway is asked once" do
