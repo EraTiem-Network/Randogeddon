@@ -1,19 +1,17 @@
 defmodule Randogeddon.Gateway.Logic.Questions do
   @moduledoc """
-  The logic's questions as `logic_run.py` reads them and its answers as the gateway reads them (Logic.kt's
-  `available`, `blocked`, `blockedItem` and `mismatchesOf`).
+  The logic's questions as `logic_run.py` reads them and its answers as the gateway reads them.
 
-  A question is one JSON object on one line, its fields in the order Kotlin wrote them (`ApiJson` encoding the
-  request, the keys in the order of its properties) and its number (`id`) last: `pairs/1` give the fields, each
-  value as JSON already, and `line/1` writes them with the number (`Randogeddon.Gateway.Logic.Run` adds it). The
-  script reads it as JSON, so the order is only Kotlin's, kept to compare the lines.
+  A question is one JSON object on one line, its fields in a fixed order and its number (`id`) last: `pairs/1` give the
+  fields, each value as JSON already, and `line/1` writes them with the number (`Randogeddon.Gateway.Logic.Run` adds
+  it). The script reads it as JSON: the order only makes the lines comparable.
 
       available     {"slots": [...], "maps": [...], "locks": {...}}
       blocked       {"slots": [...], "locks": {...}, "blocked": {"slot", "location", "depth", "most", "full"}}
       blocked_item  {"slots": [...], "locks": {...}, "blocked_item": {"slot", "item", "depth", "most", "full"}}
 
-  (`locks` left out where there are none.) The answers are read as Kotlin reads them: what can't be read is left out,
-  not an error (a slot whose map isn't one, a region that isn't a number).
+  (`locks` left out where there are none.) Of the answers, what can't be read is left out, not an error (a slot whose
+  map isn't one, a region that isn't a number).
   """
 
   alias Randogeddon.Core.Models.AvailableAnswer
@@ -128,7 +126,7 @@ defmodule Randogeddon.Gateway.Logic.Questions do
     end
   end
 
-  # A list's numbers that read, the others left out (Kotlin's mapNotNull); no list: none
+  # A list's numbers that read, the others left out; no list: none
   defp numbers(values, kind) when is_list(values) do
     read = if kind == :long, do: &LogicJson.long/1, else: &LogicJson.int/1
     {:ok, for(value <- values, {:ok, number} <- [read.(value)], do: number)}
@@ -187,7 +185,7 @@ defmodule Randogeddon.Gateway.Logic.Questions do
 
   def mismatches_of(_ready), do: %{}
 
-  # A JSON primitive's content, as Kotlin's contentOrNull: a string, a number or a boolean as text; null: none
+  # A single value's content: a string, a number or a boolean as text; null: none
   defp reason(why) when is_binary(why), do: why
   defp reason(why) when is_number(why) or is_boolean(why), do: to_string(why)
   defp reason(_why), do: nil

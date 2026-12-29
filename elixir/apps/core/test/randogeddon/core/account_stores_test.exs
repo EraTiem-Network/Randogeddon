@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.AccountStoresTest do
   # The accounts' stores against a real PostgreSQL (without TEST_DATABASE_URL left out), connected as the tables' owner
-  # (the tracker's login: the gateway's role reads nothing of the accounts). The cases of StoresTest.kt for
-  # AccountStores.kt; what they read of the sessions is read here with SQL
+  # (the tracker's login: the gateway's role reads nothing of the accounts). What the tests read of the sessions is read
+  # with SQL
   use ExUnit.Case, async: false
 
   alias Randogeddon.Core.Database

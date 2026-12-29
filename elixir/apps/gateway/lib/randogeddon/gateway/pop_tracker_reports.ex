@@ -1,10 +1,9 @@
 defmodule Randogeddon.Gateway.PopTrackerReports do
   @moduledoc """
-  What a slot's PopTracker reports, for the tracker (PopTrackerReports.kt; `GET /internal/sessions/{id}/poptracker/
-  {slot}`): it is started where none runs (`Randogeddon.Gateway.PopTrackers.view/4`), on the copy of the pack in use
-  for the slot's game (`Randogeddon.Gateway.TrackerPacks.run_copy/3`, in `copies`), for the slot's name in its
-  session's room.json, only while the session's game server runs: one asleep, stopped or starting stays so, and no
-  PopTracker runs for it.
+  What a slot's PopTracker reports, for the tracker (`GET /internal/sessions/{id}/poptracker/ {slot}`): it is started
+  where none runs (`Randogeddon.Gateway.PopTrackers.view/4`), on the copy of the pack in use for the slot's game
+  (`Randogeddon.Gateway.TrackerPacks.run_copy/3`, in `copies`), for the slot's name in its session's room.json, only
+  while the session's game server runs: one asleep, stopped or starting stays so, and no PopTracker runs for it.
 
   **Seams**: `session` (a session's ID to its room (`Randogeddon.Gateway.RoomJson`) and whether its game server runs
   with a port, `t:session/0`; `nil`: no such session), given by the gateway's sessions; `trackers`,

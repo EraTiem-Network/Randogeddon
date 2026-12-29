@@ -1,14 +1,13 @@
 defmodule Randogeddon.Gateway.ProcessRun do
   @moduledoc """
-  One of Archipelago's processes run to its end by the calling process, which owns its port (Archipelago.kt's
-  `endAfter` and `eachLine` together): its output's lines handed on as they come (`Randogeddon.Gateway.LineReader`,
-  each cut to `Processes.max_log_line/0`), then its exit status and how it was ended, if it was.
+  One of Archipelago's processes run to its end by the calling process, which owns its port: its output's lines handed
+  on as they come (`Randogeddon.Gateway.LineReader`, each cut to `Processes.max_log_line/0`), then its exit status and
+  how it was ended, if it was.
 
   A time limit (`limit`, ms) ends its tree (`Processes.end_tree/1`) once it ran longer, not counting the time it was
-  held (`pause/2`): it is counted a second at a time, as Kotlin counted it. Whoever holds the calling process's pid
-  can end it too (`end_run/2`, with a reason: a cancel, a yield): the reason is the run's `ended`, the first one wins.
-  An end asked for before the process started ends it right after its start; one that comes as it ends still counts,
-  as Kotlin's flags did.
+  held (`pause/2`): it is counted a second at a time. Whoever holds the calling process's pid can end it too
+  (`end_run/2`, with a reason: a cancel, a yield): the reason is the run's `ended`, the first one wins. An end asked for
+  before the process started ends it right after its start; one that comes as it ends still counts.
   """
 
   alias Randogeddon.Gateway.LineReader
@@ -130,8 +129,7 @@ defmodule Randogeddon.Gateway.ProcessRun do
     %{status: status, ended: late_end(run.ended), acc: acc}
   end
 
-  # An end asked for as the process ended still counts (Kotlin read its flags after the end); what is left of the
-  # messages for this run goes
+  # An end asked for as the process ended still counts; what is left of the messages for this run goes
   defp late_end(ended) do
     receive do
       {__MODULE__, :end, reason} -> late_end(ended || reason)

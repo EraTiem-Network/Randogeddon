@@ -1,16 +1,16 @@
 defmodule Randogeddon.Gateway.PopTrackers do
   @moduledoc """
-  The PopTrackers running, one per slot (PopTrackers.kt), by a key of the caller's, `<session>/<slot>`: `view/4`
-  starts one where none runs and gives what it reported last; `stop_idle/1` ends those not asked for for the idle
-  time, `stop_session/2` a session's (its game server ended or sleeps). The packs' own logic from PopTracker itself: a
-  pinned, unchanged release of PopTracker (GPL-3.0-only, fetched by the gateway's image), run as a program of its own
-  without a screen, on a copy of the pack with our Lua file before the pack's own `init.lua`
-  (`Randogeddon.Gateway.PackRunCopy`), connected as a tracker of the slot to the gateway's forwarding entry
-  (`Randogeddon.Gateway.PopTrackerEntry`), printing each section's state, the item grids' items and the tabs it
-  switches to on its output, which is read here (`Randogeddon.Gateway.PopTrackers.State`).
+  The PopTrackers running, one per slot, by a key of the caller's, `<session>/<slot>`: `view/4` starts one where none
+  runs and gives what it reported last; `stop_idle/1` ends those not asked for for the idle time, `stop_session/2` a
+  session's (its game server ended or sleeps). The packs' own logic from PopTracker itself: a pinned, unchanged release
+  of PopTracker (GPL-3.0-only, fetched by the gateway's image), run as a program of its own without a screen, on a copy
+  of the pack with our Lua file before the pack's own `init.lua` (`Randogeddon.Gateway.PackRunCopy`), connected as a
+  tracker of the slot to the gateway's forwarding entry (`Randogeddon.Gateway.PopTrackerEntry`), printing each section's
+  state, the item grids' items and the tabs it switches to on its output, which is read here
+  (`Randogeddon.Gateway.PopTrackers.State`).
 
   This GenServer owns every run's port (`Randogeddon.Gateway.Processes`): it reads their output as it comes, one line
-  at a time, and sees their ends (Kotlin read each on a thread of its own).
+  at a time, and sees their ends.
 
   **Its key.** Each run has a key of its own, made at its start: PopTracker connects with it in its entry's path
   (`entry_url`), and the entry lets in one connection with it (`enter/2`), for the run's slot alone. When that
@@ -32,10 +32,10 @@ defmodule Randogeddon.Gateway.PopTrackers do
   127.0.0.1, which the gateway gives once its entry listens), `warn` (where a failure's lines go, each one line;
   default `Logger.warning/1`), `start` (starts the program: `(command, home) -> {:ok, Processes.t()} | {:error, why}`;
   default `start_pop_tracker/3`; the tests give stand-ins), `user` (Archipelago's user, who runs it and gets its home;
-  default the application's `:process_user`), `sweep_every` (ms between the `stop_idle/1` sweeps; default 60 000,
-  Application.kt's; `nil`: none), `name`.
+  default the application's `:process_user`), `sweep_every` (ms between the `stop_idle/1` sweeps; default 60 000; `nil`:
+  none), `name`.
 
-  A stop ends the process's tree at once (`Processes.end_tree/1`: SIGKILL); Kotlin's `destroy` sent SIGTERM.
+  A stop ends the process's tree at once (`Processes.end_tree/1`: SIGKILL).
   """
 
   use GenServer
@@ -76,8 +76,8 @@ defmodule Randogeddon.Gateway.PopTrackers do
   @path "poptracker"
 
   @typedoc """
-  What a slot's PopTracker runs with (PopTrackers.kt's `PopTrackerLaunch`): its session, the slot's name, the pack's
-  ID, the pack's copy and variant, and its preparation's `stamp` (another one starts it anew).
+  What a slot's PopTracker runs with: its session, the slot's name, the pack's ID, the pack's copy and variant, and its
+  preparation's `stamp` (another one starts it anew).
   """
   @type launch :: %{
           session: String.t(),
@@ -88,7 +88,7 @@ defmodule Randogeddon.Gateway.PopTrackers do
           stamp: String.t()
         }
 
-  @typedoc "What a status of a slot's PopTracker is (shared's `PackLogicStatus`, of those `view/4` gives)."
+  @typedoc "What a status of a slot's PopTracker is (of those `view/4` gives)."
   @type status :: :running | :starting | :no_poptracker | :busy | :failed
 
   @typedoc "A slot's PopTracker as it is now: its status, its pack, and what it reported last (running only)."

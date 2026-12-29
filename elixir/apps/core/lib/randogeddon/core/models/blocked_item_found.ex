@@ -1,9 +1,8 @@
 defmodule Randogeddon.Core.Models.BlockedItemFound do
   @moduledoc """
-  The logic's answer about an item (shared's BlockedCheck.kt `BlockedItemFound`): `item` with the checks that hold a
-  copy of it not found yet, each followed on (`Randogeddon.Core.Models.BlockedItem`), and `placed`: how many copies
-  of it the seed has for the slot in all, found or not (0: it isn't in this seed for that slot). Its sample:
-  contract/gateway/logic_blocked_item_found.json.
+  The logic's answer about an item: `item` with the checks that hold a copy of it not found yet, each followed on
+  (`Randogeddon.Core.Models.BlockedItem`), and `placed`: how many copies of it the seed has for the slot in all, found
+  or not (0: it isn't in this seed for that slot). Its sample: contract/gateway/logic_blocked_item_found.json.
   """
 
   alias Randogeddon.Core.ApiJson

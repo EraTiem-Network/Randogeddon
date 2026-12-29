@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.InternalApiMinecraftTest do
-  # The internal API's Minecraft routes (InternalApi.kt's /minecraft, /minecraft/{slot}/start and /stop,
-  # /minecraft/log), a slot's new password (/slots/{slot}/disconnect: its server connected again) and a session's
-  # deletion (its servers too), against a stand-in minecraft service
+  # The internal API's Minecraft routes (/minecraft, /minecraft/{slot}/start and /stop, /minecraft/log), a slot's new
+  # password (/slots/{slot}/disconnect: its server connected again) and a session's deletion (its servers too), against
+  # a stand-in minecraft service
   use ExUnit.Case, async: true
 
   import Plug.Conn
@@ -40,7 +40,7 @@ defmodule Randogeddon.Gateway.InternalApiMinecraftTest do
     assert call(options, :post, "/internal/sessions/brave-otter/minecraft/Erin-Dig/stop").status == 404
     conn = call(options, :get, "/internal/sessions/brave-otter/minecraft/log?since=3")
     assert {conn.status, JSON.decode!(conn.resp_body)} == {200, %{"logs" => %{}}}
-    # Without the switch's part, no session's slot can be disconnected
+    # Without `:slot_disconnect`, no session's slot can be disconnected
     assert call(options, :post, "/internal/sessions/brave-otter/slots/Erin-Dig/disconnect").status == 404
   end
 
@@ -122,7 +122,7 @@ defmodule Randogeddon.Gateway.InternalApiMinecraftTest do
     assert call(options, :post, "/internal/sessions/calm-heron/slots/Erin%20Dig/disconnect").status == 404
     commands = for {"POST", "/servers/brave-otter-p7/command", body} <- asked(), do: JSON.decode!(body)
     assert commands == [%{"line" => ~s(connect 127.0.0.1 39000 "new-pw")}]
-    # The deletion: its servers go too (the session itself is the switch's: without it, a 404)
+    # The deletion: its servers go too (the session itself is `:remove_session`'s: without it, a 404)
     assert call(options, :delete, "/internal/sessions/brave-otter").status == 404
     assert [{"DELETE", "/servers/brave-otter-p7", ""}] = asked()
   end

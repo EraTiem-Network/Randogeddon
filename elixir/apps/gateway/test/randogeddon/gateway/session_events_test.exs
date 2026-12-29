@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.SessionEventsTest do
-  # What the gateway hears on each game server and keeps (SessionEventsTest.kt): what is kept of a packet, the stops'
-  # order at a shutdown and at the start, and the listener's connection on the path of Randogeddon's own
+  # What the gateway hears on each game server and keeps: what is kept of a packet, the stops' order at a shutdown and
+  # at the start, and the listener's connection on the path of Randogeddon's own
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.ConnectionLimits

@@ -2,7 +2,7 @@ defmodule Randogeddon.Umbrella.MixProject do
   @moduledoc false
   use Mix.Project
 
-  # The project's version, for every app here (VERSION; the root build.gradle.kts has the same). Mix takes SemVer only:
+  # The project's version, for every app here (VERSION). Mix takes SemVer only:
   # a fourth part (a fix of a release, 0.26.2.1) goes into its build metadata (0.26.2+1); Randogeddon.Gateway.version/0
   # gives VERSION as it is written
   @version "VERSION"
@@ -32,11 +32,10 @@ defmodule Randogeddon.Umbrella.MixProject do
 
   # The gateway as a release of its own (`MIX_ENV=prod mix release gateway`: _build/prod/rel/gateway, which the image
   # copies to /app/gateway and starts as `bin/gateway start`), the tracker as a second one (`mix release tracker`,
-  # _build/prod/rel/tracker, /app/tracker in its image since 0.26.25), whose bin/randogeddon (rel/tracker) starts it or
-  # runs the host's commands beside it, as the Kotlin program did. Their
-  # environment (rel/env.sh.eex): no distribution, their temp under /tmp. The shared folders' helper and
-  # randogeddon.lua are in the gateway app's priv/ (the compiler step writes the helper there), the schema's migrations
-  # in the tracker app's (priv/repo/migrations, compiled when the tracker runs them)
+  # _build/prod/rel/tracker, /app/tracker in its image), whose bin/randogeddon (rel/tracker) starts it or runs the
+  # host's commands beside it. Their environment (rel/env.sh.eex): no distribution, their temp under /tmp. The shared
+  # folders' helper and randogeddon.lua are in the gateway app's priv/ (the compiler step writes the helper there), the
+  # schema's migrations in the tracker app's (priv/repo/migrations, compiled when the tracker runs them)
   defp releases do
     [
       gateway: [

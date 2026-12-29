@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.Apworlds.Changes do
   @moduledoc """
-  The APWorld library's changes (Apworlds.kt's `upload`, `ownerOf`, `tryWith`, `remove`, `change`), made by their
-  caller while it holds the library alone (`Randogeddon.Gateway.Apworlds.alone/2`).
+  The APWorld library's changes, made by their caller while it holds the library alone
+  (`Randogeddon.Gateway.Apworlds.alone/2`).
 
   An upload's files go in together (the release lists its games once for all of them). Each is named after the world
   inside it (Archipelago imports it by its file name, which must be the world's folder). A game the release brings
@@ -312,7 +312,7 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
     change.store.(dir)
   end
 
-  # Another file of the same game goes (a file already gone is fine, as Kotlin's deleteIfExists)
+  # Another file of the same game goes (a file already gone is fine)
   defp drop_replaced(_dir, nil), do: :ok
 
   defp drop_replaced(dir, replacing) do

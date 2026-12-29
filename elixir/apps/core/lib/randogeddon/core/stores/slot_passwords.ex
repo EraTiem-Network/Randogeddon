@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Stores.SlotPasswords do
   @moduledoc """
-  The game passwords of each seed's slots (SessionStores.kt's `SlotPasswordStore`). The gateway's role reads
-  `sessions` and `slot_passwords` (GatewayRole.kt): `passwords/1` and `locked/1`; the rest is the tracker's.
+  The game passwords of each seed's slots. The gateway's role reads `sessions` and `slot_passwords`: `passwords/1` and
+  `locked/1`; the rest is the tracker's.
   """
 
   alias Randogeddon.Core.Database

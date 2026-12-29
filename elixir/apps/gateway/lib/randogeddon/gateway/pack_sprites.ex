@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.PackSprites do
   @moduledoc """
-  A pack's item images on a few PNG sheets (PackSprites.kt): the gateway decodes no images, so a script of its own
+  A pack's item images on a few PNG sheets: the gateway decodes no images, so a script of its own
   (`archipelago/pack_sprites.py`, beside list_games.py in each Archipelago release's directory) makes them with
   Archipelago's Python and its Pillow, as Archipelago's user, reading the images straight from the pack's zip.
 
@@ -53,7 +53,7 @@ defmodule Randogeddon.Gateway.PackSprites do
   @typedoc "A sheet made: its PNG's bytes and its size in pixels."
   @type sheet :: %{bytes: binary(), width: non_neg_integer(), height: non_neg_integer()}
 
-  @typedoc "An image's place on a sheet (shared's `PackSprite`)."
+  @typedoc "An image's place on a sheet."
   @type sprite :: %{
           sheet: non_neg_integer(),
           x: non_neg_integer(),

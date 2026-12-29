@@ -1,22 +1,21 @@
 defmodule Randogeddon.Gateway.PackReader do
   @moduledoc """
-  A PopTracker pack read as data, by its documented format (PopTracker's doc/PACKS.md; PackReader.kt): its manifest,
-  its maps, its locations with where they are on the maps (`Randogeddon.Gateway.PackReader.Locations`), its layouts'
-  tabs (`Randogeddon.Gateway.PackReader.Tabs`) and its items (`Randogeddon.Gateway.PackItemsReader`). Nothing of it
-  runs: its Lua is only searched for the calls that name its maps, locations, layouts and items files, for its table
-  of Archipelago location IDs and for the numbers it assigns to names (`Randogeddon.Gateway.PackReader.Lua`). No code
-  of PopTracker is used.
+  A PopTracker pack read as data, by its documented format (PopTracker's doc/PACKS.md): its manifest, its maps, its
+  locations with where they are on the maps (`Randogeddon.Gateway.PackReader.Locations`), its layouts' tabs
+  (`Randogeddon.Gateway.PackReader.Tabs`) and its items (`Randogeddon.Gateway.PackItemsReader`). Nothing of it runs: its
+  Lua is only searched for the calls that name its maps, locations, layouts and items files, for its table of
+  Archipelago location IDs and for the numbers it assigns to names (`Randogeddon.Gateway.PackReader.Lua`). No code of
+  PopTracker is used.
 
-  `read_pack/1` reads an uploaded pack once (`Randogeddon.Gateway.PackZip`): a zip of at most 5000 files that unpack
-  to at most 512 MB, none of them leading out of it, with a `manifest.json` that names the pack (at its top, or in its
-  one folder: that folder is then its root). Its JSON (`.json`, `.jsonc`) and Lua files are kept (each up to 8 MB, up
-  to 64 MB in all: a larger one is noted and left out); of the rest only the paths. Its JSON files are parsed once,
-  there (`Randogeddon.Gateway.PackJson`): Kotlin parsed each the first time it was asked for, which an immutable
-  `t:contents/0` can't remember, so every one is parsed at once (64 MB at most); a file that doesn't parse is named in
-  the notes of the reading that looks at it, as in Kotlin.
+  `read_pack/1` reads an uploaded pack once (`Randogeddon.Gateway.PackZip`): a zip of at most 5000 files that unpack to
+  at most 512 MB, none of them leading out of it, with a `manifest.json` that names the pack (at its top, or in its one
+  folder: that folder is then its root). Its JSON (`.json`, `.jsonc`) and Lua files are kept (each up to 8 MB, up to 64
+  MB in all: a larger one is noted and left out); of the rest only the paths. Its JSON files are parsed once, all of
+  them there (`Randogeddon.Gateway.PackJson`); a file that doesn't parse is named in the notes of the reading that looks
+  at it.
 
-  `reader/0` is the version of what this reader takes of a pack (PackReader.kt's `PACK_READER`, kept in each prepared
-  pack: a pack an older one prepared is prepared again by itself, `Randogeddon.Gateway.TrackerPacks`):
+  `reader/0` is the version of what this reader takes of a pack (kept in each prepared pack: a pack an older one
+  prepared is prepared again by itself, `Randogeddon.Gateway.TrackerPacks`):
   1: `.jsonc` files read as JSON, numbers written as strings taken, a place's map found in other case.
   2: the ID table also as `Locations.MAPPING`.
   3: the ID table's keys also as a name the Lua assigns a number (`[BASE + 1]`), locations without a name taken, and
@@ -49,8 +48,7 @@ defmodule Randogeddon.Gateway.PackReader do
 
   defmodule PackError do
     @moduledoc """
-    A tracker pack that can't be taken, or a change to one that can't be made: what to tell the Administrator
-    (PackReader.kt's `TrackerPackProblem`).
+    A tracker pack that can't be taken, or a change to one that can't be made: what to tell the Administrator.
     """
     defexception [:message]
   end

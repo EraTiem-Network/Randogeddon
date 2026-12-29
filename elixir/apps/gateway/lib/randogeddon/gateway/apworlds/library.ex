@@ -1,10 +1,9 @@
 defmodule Randogeddon.Gateway.Apworlds.Library do
   @moduledoc """
-  The APWorld library's files and its Python (Apworlds.kt's `uploads`, `manualFiles`, `origin`, `sync`, `list`,
-  `readLocations`), done by the caller of `Randogeddon.Gateway.Apworlds`, which holds the library meanwhile: the
-  uploads of each release under `library/<release>/`, the files put by hand into the server's `custom_worlds/`
-  (`manual`, for every release), each release's own `custom_worlds/` made of exactly these, and its games listed by
-  `list_games.py` (next to serve.py) as Archipelago's user.
+  The APWorld library's files and its Python, done by the caller of `Randogeddon.Gateway.Apworlds`, which holds the
+  library meanwhile: the uploads of each release under `library/<release>/`, the files put by hand into the server's
+  `custom_worlds/` (`manual`, for every release), each release's own `custom_worlds/` made of exactly these, and its
+  games listed by `list_games.py` (next to serve.py) as Archipelago's user.
   """
 
   alias Randogeddon.Core.ApiJson

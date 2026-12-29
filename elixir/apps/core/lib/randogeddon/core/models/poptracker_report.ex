@@ -1,13 +1,13 @@
 defmodule Randogeddon.Core.Models.PopTrackerReport do
   @moduledoc """
-  The answer of `GET /internal/sessions/{id}/poptracker/{slot}` (shared's PackLogic.kt `PopTrackerReport`): what the
-  slot's PopTracker reported last. `status` (`PackLogicStatus`, by its name: `:running` is `"RUNNING"`, ...): the
-  sections, tabs and items only with `:running`; `pack` the ID of the pack it runs (`nil`: none runs); `sections` each
-  of the pack's sections by its code (`@Location path/Section`) as PopTracker gives it (`level`: its
-  `AccessibilityLevel`, `available`: its checks not done yet, `visible`), `tabs` the tab titles of the last burst of
-  switches, `reported_at` when it last reported its sections (epoch ms; `nil`: not yet), `items` each item of the pack's
-  item grid by its code (`PackItemState`: `icon`, `type`, `active`, `stage`, `count`, `badge`, `badge_color`) and
-  `items_at` when it reported them. Its samples: contract/gateway/poptracker_report*.json.
+  The answer of `GET /internal/sessions/{id}/poptracker/{slot}`: what the slot's PopTracker reported last. `status`
+  (`PackLogicStatus`, by its name: `:running` is `"RUNNING"`, ...): the sections, tabs and items only with `:running`;
+  `pack` the ID of the pack it runs (`nil`: none runs); `sections` each of the pack's sections by its code (`@Location
+  path/Section`) as PopTracker gives it (`level`: its `AccessibilityLevel`, `available`: its checks not done yet,
+  `visible`), `tabs` the tab titles of the last burst of switches, `reported_at` when it last reported its sections
+  (epoch ms; `nil`: not yet), `items` each item of the pack's item grid by its code (`PackItemState`: `icon`, `type`,
+  `active`, `stage`, `count`, `badge`, `badge_color`) and `items_at` when it reported them. Its samples:
+  contract/gateway/poptracker_report*.json.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -63,7 +63,7 @@ defmodule Randogeddon.Core.Models.PopTrackerReport do
           items_at: integer() | nil
         }
 
-  @doc "An item's state with shared's defaults (empty texts, `false`, 0) for what `fields` doesn't give."
+  @doc "An item's state with the defaults (empty texts, `false`, 0) for what `fields` doesn't give."
   @spec item_state(map() | keyword()) :: item_state()
   def item_state(fields) do
     Map.merge(%{icon: "", type: "", active: false, stage: 0, count: 0, badge: "", badge_color: ""}, Map.new(fields))

@@ -1,9 +1,9 @@
 -- Randogeddon: put in front of a tracker pack's own scripts/init.lua (renamed scripts/rg_pack_init.lua) in the copy the
--- gateway runs PopTracker on (PopTrackers.kt). It loads the pack as PopTracker would, then the sections the gateway read
--- of the pack (scripts/rg_sections.lua: RG_SECTIONS, each { code, { rule sets of its visibility } }), and prints on
--- stdout, whenever it changed (and at least every half minute, and again after each connection), one line
--- "RG-STATE {json}": per section [AccessibilityLevel, AvailableChestCount, visible 1/0]. Whenever the pack switches the
--- tab shown (Tracker:UiHint("ActivateTab", title)) it prints "RG-TAB <the title as a JSON string>".
+-- gateway runs PopTracker on. It loads the pack as PopTracker would, then the sections the gateway read of the pack
+-- (scripts/rg_sections.lua: RG_SECTIONS, each { code, { rule sets of its visibility } }), and prints on stdout,
+-- whenever it changed (and at least every half minute, and again after each connection), one line "RG-STATE {json}":
+-- per section [AccessibilityLevel, AvailableChestCount, visible 1/0]. Whenever the pack switches the tab shown
+-- (Tracker:UiHint("ActivateTab", title)) it prints "RG-TAB <the title as a JSON string>".
 --
 -- It also reports the items the pack's item grids name (scripts/rg_items.lua, written by the gateway as well: RG_ITEMS,
 -- their codes; a copy without it has no items part): each code is looked up once (Tracker:FindObjectForCode) and the

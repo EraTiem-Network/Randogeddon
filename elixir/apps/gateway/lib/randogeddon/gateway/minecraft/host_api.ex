@@ -2,10 +2,10 @@ defmodule Randogeddon.Gateway.Minecraft.HostApi do
   @moduledoc """
   The gateway's calls to the minecraft service's API (`archipelago/minecraft_host.py`, `MINECRAFT_API`): one request
   each on a connection of its own (Mint, HTTP/1.1, passive), with the service's own token (`Authorization: Bearer
-  <MINECRAFT_TOKEN>`, as Ktor's `bearerAuth`), and what it says of its servers (`HostServer`).
+  <MINECRAFT_TOKEN>`), and what it says of its servers (`HostServer`).
 
-  A request waits at most `timeout` ms (`request_timeout/0` by default: Ktor CIO's request timeout) for the whole
-  answer; an answer's body is read up to `max_body/0` bytes (Kotlin read any).
+  A request waits at most `timeout` ms (`request_timeout/0` by default) for the whole answer; an answer's body is read
+  up to `max_body/0` bytes.
   """
 
   alias Mint.HTTP
@@ -112,9 +112,8 @@ defmodule Randogeddon.Gateway.Minecraft.HostApi do
   defp collect([_other | rest], acc, ref), do: collect(rest, acc, ref)
 
   @doc """
-  The servers of `GET /servers`'s answer (`HostServers`), as Kotlin reads them: unknown keys ignored, the defaults
-  for what isn't there; `{:error, why}` for anything else (one server that doesn't read spoils the answer, as it
-  does Kotlin's).
+  The servers of `GET /servers`'s answer (`HostServers`): unknown keys ignored, the defaults for what isn't there;
+  `{:error, why}` for anything else (one server that doesn't read spoils the answer).
   """
   @spec servers(binary()) :: {:ok, [server()]} | {:error, String.t()}
   def servers(text) do
@@ -145,7 +144,7 @@ defmodule Randogeddon.Gateway.Minecraft.HostApi do
     end
   end
 
-  @doc "A status as Ktor's `HttpStatusCode` prints it: `409 Conflict`."
+  @doc "A status with its name: `409 Conflict`."
   @spec status_text(non_neg_integer()) :: String.t()
   def status_text(status) do
     "#{status} #{Plug.Conn.Status.reason_phrase(status)}"

@@ -1,9 +1,9 @@
 defmodule Randogeddon.Core.Models.ReleaseInfo do
   @moduledoc """
-  One Archipelago release of the gateway (shared's Apworlds.kt `ReleaseInfo`, with `GameInfo`, `GameSource` and
-  `FailedLoad`): its games (each with where it comes from: the release itself, an APWorld put on the server by hand,
-  one uploaded; its APWorld's file and its Python module, to find it in an error), the APWorlds that didn't load, and
-  `error` where the games couldn't be listed (Python failed). Part of `Randogeddon.Core.Models.ArchipelagoInfo`.
+  One Archipelago release of the gateway: its games (each with where it comes from: the release itself, an APWorld put
+  on the server by hand, one uploaded; its APWorld's file and its Python module, to find it in an error), the APWorlds
+  that didn't load, and `error` where the games couldn't be listed (Python failed). Part of
+  `Randogeddon.Core.Models.ArchipelagoInfo`.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -11,13 +11,13 @@ defmodule Randogeddon.Core.Models.ReleaseInfo do
   @enforce_keys [:version]
   defstruct [:version, games: [], failed: [], error: nil]
 
-  @typedoc "Where a game of a release comes from (shared's `GameSource`)."
+  @typedoc "Where a game of a release comes from."
   @type source :: :bundled | :manual | :uploaded
 
-  @typedoc "A game a release can generate and serve (shared's `GameInfo`)."
+  @typedoc "A game a release can generate and serve."
   @type game :: %{game: String.t(), source: source(), apworld: String.t() | nil, module: String.t() | nil}
 
-  @typedoc "An APWorld that didn't load, and why, as Archipelago says (shared's `FailedLoad`): `name` the game or file."
+  @typedoc "An APWorld that didn't load, and why, as Archipelago says: `name` the game or file."
   @type failed :: %{name: String.t(), reason: String.t()}
 
   @type t :: %__MODULE__{version: String.t(), games: [game()], failed: [failed()], error: String.t() | nil}

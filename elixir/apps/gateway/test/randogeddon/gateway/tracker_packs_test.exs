@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.TrackerPacksTest do
-  # The tracker packs' files under the data directory (TrackerPacksTest.kt): made-up packs and a made-up game's
-  # locations. Written through the shared folders' helper (Linux, built)
+  # The tracker packs' files under the data directory: made-up packs and a made-up game's locations. Written through the
+  # shared folders' helper (Linux, built)
   use ExUnit.Case, async: false
 
   import Randogeddon.Gateway.PackFiles

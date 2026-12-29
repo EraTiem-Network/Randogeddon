@@ -1,15 +1,15 @@
 defmodule Randogeddon.Gateway.UploadedSeeds do
   @moduledoc """
-  Seeds generated elsewhere (the Launcher's `AP_<seed>.zip`), uploaded to become a session's (UploadedSeeds.kt):
-  checked and written anew (`Randogeddon.Gateway.UploadedZip`), their multidata read with the release's own restricted
-  loader (`seed_info.py`, as Archipelago's user, bounded in time and memory), then kept under a token until the tracker
-  makes the session (`install/3`) or an hour has passed. At most 8 wait at once.
+  Seeds generated elsewhere (the Launcher's `AP_<seed>.zip`), uploaded to become a session's: checked and written anew
+  (`Randogeddon.Gateway.UploadedZip`), their multidata read with the release's own restricted loader (`seed_info.py`, as
+  Archipelago's user, bounded in time and memory), then kept under a token until the tracker makes the session
+  (`install/3`) or an hour has passed. At most 8 wait at once.
 
   This process keeps the tokens; the work of an upload (unpacking, seed_info.py) is done in the caller's process, after
   it reserved one of the 8 places (given back when it ends, also by a crash). What a gateway before this one left in
   `seed-uploads/` goes at the start: nobody has its tokens any more.
 
-  Nothing starts it yet: the switch's step wires it to the internal API (`Randogeddon.Gateway.InternalApi`'s `:seeds`).
+  `Randogeddon.Gateway.Running` starts it.
   """
 
   use GenServer
@@ -357,7 +357,7 @@ defmodule Randogeddon.Gateway.UploadedSeeds do
     end
   end
 
-  # seed_info.py's answer (UploadedSeeds.kt's `SeedRead`)
+  # seed_info.py's answer
   defp seed_read(text) do
     with {:ok, object} <- ApiJson.decode_object(text),
          {:ok, problem} <- ApiJson.optional_string(object, "problem"),

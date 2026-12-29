@@ -1,10 +1,10 @@
 defmodule Randogeddon.Core.ParsingTest do
-  # Numbers as Kotlin reads them, and Java's string hash: each as the Kotlin code defines it
+  # Numbers read strictly, and the string hash (Java's String.hashCode)
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Parsing
 
-  test "int_or_nil reads as Kotlin's toIntOrNull" do
+  test "int_or_nil reads a sign and digits within 32 bits, nothing else" do
     for {text, value} <- [
           {"0", 0},
           {"42", 42},
@@ -44,7 +44,7 @@ defmodule Randogeddon.Core.ParsingTest do
           {"", 0},
           {"a", 97},
           {"hello", 99_162_322},
-          # Java's well-known one that wraps to the lowest int
+          # The well-known one that wraps to the lowest number
           {"polygenelubricants", -2_147_483_648},
           {"brave-otter", 166_440_079},
           # A character outside the BMP counts as its two UTF-16 halves (0xD83D * 31 + 0xDE00)

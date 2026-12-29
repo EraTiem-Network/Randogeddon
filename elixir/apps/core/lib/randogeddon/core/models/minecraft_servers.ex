@@ -1,11 +1,11 @@
 defmodule Randogeddon.Core.Models.MinecraftServers do
   @moduledoc """
-  The answer of `GET /internal/sessions/{id}/minecraft` (shared's Minecraft.kt `MinecraftServers`): a session's hosted
-  Minecraft Dig slots and their servers (none: it has no such slot); `hosting`: the servers can run here (the minecraft
-  service is there and the operator accepted Mojang's EULA). Each server (`MinecraftServerView`): its `slot`, its
-  `status` (`MinecraftStatus`, by its serial name: `:asleep` is `"asleep"`, ...) `since` (epoch ms), the Minecraft
-  `players` on it now, `problem` (why it can't run), `direct` (Randogeddon runs its server, reached through the
-  bridge's tunnel). Its sample: contract/gateway/minecraft_servers.json.
+  The answer of `GET /internal/sessions/{id}/minecraft`: a session's hosted Minecraft Dig slots and their servers (none:
+  it has no such slot); `hosting`: the servers can run here (the minecraft service is there and the operator accepted
+  Mojang's EULA). Each server (`MinecraftServerView`): its `slot`, its `status` (`MinecraftStatus`, by its serial name:
+  `:asleep` is `"asleep"`, ...) `since` (epoch ms), the Minecraft `players` on it now, `problem` (why it can't run),
+  `direct` (Randogeddon runs its server, reached through the bridge's tunnel). Its sample:
+  contract/gateway/minecraft_servers.json.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -29,7 +29,7 @@ defmodule Randogeddon.Core.Models.MinecraftServers do
 
   @type t :: %__MODULE__{servers: [view()], hosting: boolean()}
 
-  @doc "A server's view with shared's defaults (no time, no players, no problem, not direct) for what isn't given."
+  @doc "A server's view with the defaults (no time, no players, no problem, not direct) for what isn't given."
   @spec view(String.t(), status(), map() | keyword()) :: view()
   def view(slot, status, fields \\ []) do
     defaults = %{since: nil, players: [], problem: nil, direct: false}

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Models.ApworldRemoval do
   @moduledoc """
-  `POST /internal/apworlds/remove` (shared's Apworlds.kt `ApworldRemoval`): uploaded files out of a release's library,
-  together. Its sample: contract/gateway/apworld_removal.json.
+  `POST /internal/apworlds/remove`: uploaded files out of a release's library, together. Its sample:
+  contract/gateway/apworld_removal.json.
   """
 
   alias Randogeddon.Core.ApiJson

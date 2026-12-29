@@ -1,21 +1,19 @@
 defmodule Randogeddon.Gateway.GameServer do
   @moduledoc """
-  One session's game server (GameServer.kt's `GameServer` and `GameServerConfig`): runs MultiServer (serve.py) on the
-  newest seed in the session's directory and keeps it running. A crashed server starts again after a growing pause
-  (`backoff`, doubling up to `max_backoff`; from the short one again after a run of twice that); after `give_up_after`
-  crashes in a row, each within `quick_crash` of its start, it isn't started again by itself (`:failed`); a save
-  serve.py can't read (its last line starts with `save_refused/0`, or a new copy `<save>.broken-<time>` is there) fails
-  it at once. A stop by an admin stays until the next start (`/exit` on its console, killed after `stop_timeout`); a
-  sleep ends it the same way as `:idle`, which a player's connection starts again. Its output goes into a buffer of the
-  last 10 000 lines (`Randogeddon.Gateway.LogBuffer`, for the panel) and the gateway's log; console lines go to its
-  standard input. Every line is cut to `Processes.max_log_line/0` as it is read and masked (`LogSecrets`, and this
-  start's room password wherever it stands).
+  One session's game server: runs MultiServer (serve.py) on the newest seed in the session's directory and keeps it
+  running. A crashed server starts again after a growing pause (`backoff`, doubling up to `max_backoff`; from the short
+  one again after a run of twice that); after `give_up_after` crashes in a row, each within `quick_crash` of its start,
+  it isn't started again by itself (`:failed`); a save serve.py can't read (its last line starts with `save_refused/0`,
+  or a new copy `<save>.broken-<time>` is there) fails it at once. A stop by an admin stays until the next start
+  (`/exit` on its console, killed after `stop_timeout`); a sleep ends it the same way as `:idle`, which a player's
+  connection starts again. Its output goes into a buffer of the last 10 000 lines (`Randogeddon.Gateway.LogBuffer`, for
+  the panel) and the gateway's log; console lines go to its standard input. Every line is cut to
+  `Processes.max_log_line/0` as it is read and masked (`LogSecrets`, and this start's room password wherever it stands).
 
-  **One process per session.** This GenServer is the Kotlin class's mutex: `start/2`, `stop/1`, `sleep/3` and
-  `command/2` are served one at a time, and while a game server is being ended they wait for that end (as Kotlin's
-  waited for its lock); `state/1`, `log/3` and `room_password/1` answer at once. What takes long (`prepare`, which runs
-  room_info.py; `launch`; the zygote's spawn; the game server's connection) runs in a task, so the panel's questions
-  are answered meanwhile. A stop while one of those runs ends it (Kotlin waited for a preparation to finish).
+  **One process per session.** `start/2`, `stop/1`, `sleep/3` and `command/2` are served one at a time, and while a game
+  server is being ended they wait for that end; `state/1`, `log/3` and `room_password/1` answer at once. What takes long
+  (`prepare`, which runs room_info.py; `launch`; the zygote's spawn; the game server's connection) runs in a task, so
+  the panel's questions are answered meanwhile. A stop while one of those runs ends it.
 
   **How a game server is started** (`spawner`):
 
@@ -32,12 +30,12 @@ defmodule Randogeddon.Gateway.GameServer do
       (`{:active, :once}`, `Randogeddon.Gateway.LineReader`); its end is its connection's close; its exit status is the
       zygote's word for it (`{:zygote_exit, ...}`), `nil` where none comes within 2 s (its zygote had ended). A guard
       (`Processes.guard/3`) ends its tree should this process end before it.
-    * `{:command, prefix}`: `prefix ++ argv` started as a port (`Processes.start/3`, as Kotlin's `startProcess`): the
-      tests' stand-ins for MultiServer, or `[python, "serve.py"]` as the Kotlin gateway runs it.
+    * `{:command, prefix}`: `prefix ++ argv` started as a port (`Processes.start/3`): the tests' stand-ins for
+      MultiServer, or `[python, "serve.py"]`.
 
   Ending a game server (`/exit` not answered in time) kills its process, its process group and every descendant
-  (`Processes.end_tree/1,3`, the gateway's `CAP_KILL`), as Kotlin's `endProcess`. Once its main process has ended,
-  what is left of its process group is ended too (Kotlin waited for the output's end, which such a leftover held open).
+  (`Processes.end_tree/1,3`, the gateway's `CAP_KILL`). Once its main process has ended, what is left of its process
+  group is ended too.
   """
 
   use GenServer
@@ -59,7 +57,7 @@ defmodule Randogeddon.Gateway.GameServer do
   # What serve.py's last line starts with when the save can't be read: it keeps the save as it is (and a copy,
   # <seed>.apsave.broken-<time>) and ends, not starting a new game over it
   @save_refused "[randogeddon-save] "
-  # The path of the WebSocket request of Randogeddon's own connections (shared's OWN_CONNECTION_PATH, serve.py's)
+  # The path of the WebSocket request of Randogeddon's own connections (serve.py's OWN_PATH)
   @own_connection_path "/randogeddon-own"
   # How long a forked game server has to connect to its socket
   @connect_timeout 30_000
@@ -317,7 +315,7 @@ defmodule Randogeddon.Gateway.GameServer do
 
   def terminate(_reason, _gs), do: :ok
 
-  # The calls served one at a time (Kotlin's mutex)
+  # The calls served one at a time
 
   defp locked({:start, only_idle}, _from, gs), do: {:reply, :ok, start_supervisor(gs, only_idle)}
 
@@ -413,7 +411,7 @@ defmodule Randogeddon.Gateway.GameServer do
     end
   end
 
-  # One turn of Kotlin's supervise(): waits for a seed, or starts the newest
+  # One turn: waits for a seed, or starts the newest
   defp step(gs) do
     dir = gs.config.data_dir
 
@@ -846,7 +844,7 @@ defmodule Randogeddon.Gateway.GameServer do
     :ok
   end
 
-  # Kotlin's supervise() after a run
+  # After a run
   defp after_run(gs, run, code) do
     refused = run.save_refused
 

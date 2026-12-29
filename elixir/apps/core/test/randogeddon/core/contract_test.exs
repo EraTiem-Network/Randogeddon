@@ -56,7 +56,7 @@ defmodule Randogeddon.Core.ContractTest do
       assert {:ok, value} = read.(text), name
       written = write.(value)
       assert JSON.decode!(written) == JSON.decode!(text), name
-      # Compact, as kotlinx.serialization writes it
+      # Compact
       assert written == JSON.encode!(JSON.decode!(written)), name
     end
   end
@@ -78,7 +78,7 @@ defmodule Randogeddon.Core.ContractTest do
     assert JSON.decode!(ApiError.to_json(error)) == %{"message" => "x", "args" => %{}}
   end
 
-  test "types are taken strictly, as Kotlin takes them" do
+  test "types are taken strictly" do
     assert {:error, "message: not a string"} = ApiError.from_json(~s({"message":1}))
     assert {:error, "message: missing"} = ApiError.from_json("{}")
     assert {:error, "message: missing"} = ApiError.from_json(~s({"message":null}))
@@ -90,7 +90,7 @@ defmodule Randogeddon.Core.ContractTest do
     assert {:error, "versions: not a list of strings"} = Versions.from_json(~s(["0.6.8", 1]))
   end
 
-  test "a generation's request: its defaults as shared's, the plando modules there are, each once" do
+  test "a generation's request: its defaults, the plando modules there are, each once" do
     assert {:ok, request} = GenerateRequest.from_json(~s({"yamls":[],"apVersion":"0.6.8"}))
 
     assert request == %GenerateRequest{
@@ -178,7 +178,7 @@ defmodule Randogeddon.Core.ContractTest do
     assert [%{from: "0.6.7", minimum_ap: "0.6.7", size: 123_456}, %{source: :manual, from: nil}] = info.apworlds
   end
 
-  test "an APWorld's source and a conflict are read strictly, with Kotlin's defaults" do
+  test "an APWorld's source and a conflict are read strictly, with their defaults" do
     release = ~s({"version":"0.6.8","games":[{"game":"X","source":"BUNDLED"}]})
     assert {:error, "releases: games: source: not a source"} = ArchipelagoInfo.from_json(~s({"releases":[#{release}]}))
 
@@ -234,7 +234,7 @@ defmodule Randogeddon.Core.ContractTest do
     assert %{"images/dash.png" => %{full_width: 32, sheet: 0}} = pack.items.sprites
   end
 
-  test "a tracker pack's models take Kotlin's defaults and types" do
+  test "a tracker pack's models take their defaults and types" do
     assert {:ok, %TrackerPackSetting{game: nil, variant: nil, in_use: false}} = TrackerPackSetting.from_json("{}")
     assert {:ok, %TrackerPackUpload{replace: false}} = TrackerPackUpload.from_json(~s({"fileName":"a","base64":""}))
     assert {:error, "fileName: missing"} = TrackerPackUpload.from_json(~s({"base64":""}))
@@ -285,7 +285,7 @@ defmodule Randogeddon.Core.ContractTest do
     end
   end
 
-  test "the logic's answers by slot, its chain and its defaults as Kotlin's" do
+  test "the logic's answers by slot, its chain and its defaults" do
     {:ok, answer} = @contract |> Path.join("logic_available_answer.json") |> File.read!() |> AvailableAnswer.from_json()
     assert answer.available == %{1 => 2, 2 => nil}
     assert %{1 => %{regions: [%{name: "Menu", locations: []} | _], links: [[0, 1], [1, 2]]}} = answer.maps
@@ -327,7 +327,7 @@ defmodule Randogeddon.Core.ContractTest do
     end
   end
 
-  test "PopTracker's report, its sections and items with their defaults as Kotlin's" do
+  test "PopTracker's report, its sections and items with their defaults" do
     {:ok, report} = @contract |> Path.join("poptracker_report.json") |> File.read!() |> PopTrackerReport.from_json()
     assert %PopTrackerReport{status: :running, pack: "meadow_pack-1.2.0", reported_at: 1_766_217_600_000} = report
     assert report.sections["@Kokiri Forest/Shop/"] == %{level: 5, available: 0, visible: false}
@@ -375,7 +375,7 @@ defmodule Randogeddon.Core.ContractTest do
     end
   end
 
-  test "the Minecraft servers and logs, with their defaults as Kotlin's" do
+  test "the Minecraft servers and logs, with their defaults" do
     {:ok, servers} = @contract |> Path.join("minecraft_servers.json") |> File.read!() |> MinecraftServers.from_json()
     assert %MinecraftServers{hosting: true, servers: [erin, bob]} = servers
     erin_fields = [since: 1_766_217_600_000, players: ["Erin"], direct: true]
@@ -462,7 +462,7 @@ defmodule Randogeddon.Core.ContractTest do
     written_as_sample("command_request.json", CommandRequest.to_json(request))
   end
 
-  # 0.26.17: the tracker's client reads them (GameServerClient.kt's `sessions`, `state`, `slotFiles`)
+  # 0.26.17: the tracker's client reads them
   test "the game servers' listing, a state alone and the slots' files are read back as the tracker reads them" do
     read = fn name -> File.read!(Path.join(@contract, name)) end
     {:ok, [brave, quiet]} = SessionServers.from_json(read.("session_servers.json"))

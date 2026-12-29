@@ -1,28 +1,26 @@
 defmodule Randogeddon.Gateway.Minecraft do
   @moduledoc """
-  The hosted Minecraft servers of the sessions' Minecraft Dig slots (Minecraft.kt), run by the minecraft service
+  The hosted Minecraft servers of the sessions' Minecraft Dig slots, run by the minecraft service
   (`archipelago/minecraft_host.py`) on the gateway's orders. A server starts when one of its slot's players joins
   (through the bridge's tunnel, `Randogeddon.Gateway.MinecraftTunnel`, `start/3`); it connects to Archipelago when its
-  first player is on it (`/connect` in its console, with the slot's password, through the gateway like any client);
-  it sleeps when no player has been on it for as long as the game servers wait (`idle_minutes`); its world stays while
-  it sleeps. A server's key is `<session>-p<number>` (lowercase), as the gateway makes it.
+  first player is on it (`/connect` in its console, with the slot's password, through the gateway like any client); it
+  sleeps when no player has been on it for as long as the game servers wait (`idle_minutes`); its world stays while it
+  sleeps. A server's key is `<session>-p<number>` (lowercase), as the gateway makes it.
 
-  A GenServer that owns an ETS table with what Kotlin kept in its maps (the service's last answer by key, when each
-  server last had a player, each seed's slots, why a start failed, when a session was last found not finished); the
-  calls (`servers/2`, `start/3`, ...) run in the caller's process on that table, as Kotlin's ran in the caller's
-  coroutine. Every `look_every` ms (3 s) it looks at the service's servers (`GET /servers`) in a process of its own,
-  the next look after the last one ended: a first player connects its server to Archipelago, a server whose session
-  is finished (ended or paused: its game server is stopped) is stopped, one without players for `idle_minutes` sleeps.
-  Nothing of it runs, and nothing is asked of the service, without its API and its token.
+  A GenServer that owns an ETS table (the service's last answer by key, when each server last had a player, each seed's
+  slots, why a start failed, when a session was last found not finished); the calls (`servers/2`, `start/3`, ...) run in
+  the caller's process on that table. Every `look_every` ms (3 s) it looks at the service's servers (`GET /servers`) in
+  a process of its own, the next look after the last one ended: a first player connects its server to Archipelago, a
+  server whose session is finished (ended or paused: its game server is stopped) is stopped, one without players for
+  `idle_minutes` sleeps. Nothing of it runs, and nothing is asked of the service, without its API and its token.
 
-  **Seams** (the options, the switch's: the sessions and the config): `api` (`MINECRAFT_API`, e.g.
-  `http://minecraft:8002`; empty: no Minecraft is hosted), `token` (`MINECRAFT_TOKEN`, never the internal one; empty:
-  nothing is asked of the service), `dirs` (the `Randogeddon.Gateway.SessionDirs`), `eula` (a function: Mojang's EULA
-  accepted, `MINECRAFT_EULA`), `passwords` (a function of a session's ID: its slot passwords by slot name),
-  `idle_minutes` (a function: how long the game servers wait), `rules` (a function of a session's ID: its hosted slots
-  and of them the ones hosted directly, `t:rules/0`; default none), `finished` (a function of a session's ID: it is
-  finished; default never). For the tests: `look_every` (ms; `nil`: no looks in the background), `timeout` (ms, each
-  request to the service), `name`.
+  **Seams** (the options): `api` (`MINECRAFT_API`, e.g. `http://minecraft:8002`; empty: no Minecraft is hosted), `token`
+  (`MINECRAFT_TOKEN`, never the internal one; empty: nothing is asked of the service), `dirs` (the
+  `Randogeddon.Gateway.SessionDirs`), `eula` (a function: Mojang's EULA accepted, `MINECRAFT_EULA`), `passwords` (a
+  function of a session's ID: its slot passwords by slot name), `idle_minutes` (a function: how long the game servers
+  wait), `rules` (a function of a session's ID: its hosted slots and of them the ones hosted directly, `t:rules/0`;
+  default none), `finished` (a function of a session's ID: it is finished; default never). For the tests: `look_every`
+  (ms; `nil`: no looks in the background), `timeout` (ms, each request to the service), `name`.
   """
 
   use GenServer
@@ -291,7 +289,7 @@ defmodule Randogeddon.Gateway.Minecraft do
 
   def address(server, id, slot), do: server |> handle() |> address(id, slot)
 
-  # As Kotlin takes it: after `://`, before the first `:`
+  # The host: after `://`, before the first `:`
   defp api_host(api) do
     after_scheme =
       case String.split(api, "://", parts: 2) do
@@ -420,7 +418,7 @@ defmodule Randogeddon.Gateway.Minecraft do
 
   def log(server, id, since), do: server |> handle() |> log(id, since)
 
-  # A log the service doesn't give (or that doesn't read: Kotlin's call failed then) is empty
+  # A log the service doesn't give (or that doesn't read) is empty
   defp slot_log(minecraft, key, since) do
     with true <- enabled?(minecraft),
          {:ok, status, body} when status in 200..299 <- request(minecraft, "GET", "/servers/#{key}/log?since=#{since}"),

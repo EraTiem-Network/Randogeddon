@@ -1,12 +1,12 @@
 defmodule Randogeddon.Gateway.ApworldZip do
   @moduledoc """
-  An APWorld as a file (Apworlds.kt's `apworldName`, `lookAt`, `apworldManifest` and their helpers): a library file's
-  name, an upload's one pass over its entries, a manifest (`archipelago.json`) read without loading the world.
+  An APWorld as a file: a library file's name, an upload's one pass over its entries, a manifest (`archipelago.json`)
+  read without loading the world.
 
-  Kotlin read an upload with `ZipInputStream` (its local headers, in their order); here the entries come from its
-  central directory (Erlang's `:zip.list_dir/1`, in that directory's order, which is the files' as every zip program
-  writes them), and each entry's data is inflated from its local header on, a piece at a time, every byte counted: a
-  zip made to keep a core busy is refused as it inflates (`max_unpacked/0`), never held whole.
+  An upload's entries come from its central directory (Erlang's `:zip.list_dir/1`, in that directory's order, which is
+  the files' as every zip program writes them), and each entry's data is inflated from its local header on, a piece at a
+  time, every byte counted: a zip made to keep a core busy is refused as it inflates (`max_unpacked/0`), never held
+  whole.
   """
 
   # The most an apworld may unpack to (its data packed well): more is no world, but a zip made to keep a core busy
@@ -18,8 +18,8 @@ defmodule Randogeddon.Gateway.ApworldZip do
 
   defmodule Manifest do
     @moduledoc """
-    What an APWorld's `archipelago.json` says about it (Archipelago 0.6 and newer, Apworlds.kt's `ApworldManifest`):
-    its game, its own version (`world_version`), the oldest release it needs (`minimum_ap_version`).
+    What an APWorld's `archipelago.json` says about it (Archipelago 0.6 and newer): its game, its own version
+    (`world_version`), the oldest release it needs (`minimum_ap_version`).
     """
 
     defstruct [:game, :version, :minimum_ap]
@@ -28,8 +28,7 @@ defmodule Randogeddon.Gateway.ApworldZip do
   end
 
   @typedoc """
-  What one pass over an upload found (Kotlin's `ApworldLook`): what's wrong with it (`nil`: nothing), its world
-  folder, its manifest.
+  What one pass over an upload found: what's wrong with it (`nil`: nothing), its world folder, its manifest.
   """
   @type look :: %{problem: String.t() | nil, world: String.t() | nil, manifest: Manifest.t() | nil}
 

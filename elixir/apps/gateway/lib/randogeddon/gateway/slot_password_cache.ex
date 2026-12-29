@@ -2,15 +2,15 @@ defmodule Randogeddon.Gateway.SlotPasswordCache do
   @moduledoc """
   The slot passwords of the seed MultiServer serves (named in its session's room.json, `Randogeddon.Gateway.RoomJson`)
   and the slots still locked, read with `read_passwords` and `read_locked` (the database's
-  `Randogeddon.Core.Stores.SlotPasswords` by default) at most every 10 s (SlotPasswordCache.kt). The tracker creates
-  them when it sees a new seed; until then the map is empty and every `Connect` is refused, and they are asked for
-  again at most once a second (`retry`). A new seed in room.json drops everything of the one before.
+  `Randogeddon.Core.Stores.SlotPasswords` by default) at most every 10 s. The tracker creates them when it sees a new
+  seed; until then the map is empty and every `Connect` is refused, and they are asked for again at most once a second
+  (`retry`). A new seed in room.json drops everything of the one before.
 
   The locks don't fail open: when they can't be read for a seed whose locks weren't read before, every slot counts as
   locked until they can. Once read, a failed read keeps what was read, for the passwords as for the locks.
 
-  One process per session: its calls are served one at a time (Kotlin's mutex), the database's reads among them. A
-  caller that gets no answer in time gets no passwords (`current/1`) and every slot locked (`locked/1`: `:all`).
+  One process per session: its calls are served one at a time, the database's reads among them. A caller that gets no
+  answer in time gets no passwords (`current/1`) and every slot locked (`locked/1`: `:all`).
   """
 
   use GenServer

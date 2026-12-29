@@ -1,13 +1,13 @@
 defmodule Randogeddon.Core.Models.PreparedPack do
   @moduledoc """
-  A tracker pack as the gateway keeps it in `trackerpacks/<id>/pack.json` (shared's TrackerPacks.kt `PreparedPack`):
-  what its manifest says, the game and variant it is set to, its maps with their images (`PreparedMap`: the file of
-  the pack's folder, its type, hash and size) and places, the counts, the notes, its tabs, each Archipelago location's
-  section and its item grid (`Randogeddon.Core.Models.PackItems`). The tracker reads it. Its sample is in
+  A tracker pack as the gateway keeps it in `trackerpacks/<id>/pack.json`: what its manifest says, the game and variant
+  it is set to, its maps with their images (`PreparedMap`: the file of the pack's folder, its type, hash and size) and
+  places, the counts, the notes, its tabs, each Archipelago location's section and its item grid
+  (`Randogeddon.Core.Models.PackItems`). The tracker reads it. Its sample is in
   contract/gateway/tracker_pack_prepared.json.
 
-  A map is a map with shared's `PreparedMap` fields (`image`, `type`, `hash`, `width`, `height` `nil` when it has no
-  image), its places `Randogeddon.Core.Models.PackParts.place()`.
+  A map is a `t:prepared_map/0` (`image`, `type`, `hash`, `width`, `height` `nil` when it has no image), its places
+  `Randogeddon.Core.Models.PackParts.place()`.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -39,7 +39,7 @@ defmodule Randogeddon.Core.Models.PreparedPack do
     items: nil
   ]
 
-  @typedoc "A map of the pack and its image in the pack's folder (shared's `PreparedMap`)."
+  @typedoc "A map of the pack and its image in the pack's folder."
   @type prepared_map :: %{
           name: String.t(),
           image: String.t() | nil,

@@ -2,8 +2,7 @@ defmodule Randogeddon.Gateway.PopTrackerEntry.Endpoint do
   @moduledoc """
   The forwarding entry's plug (`Randogeddon.Gateway.PopTrackerEntry`): a WebSocket request on `/poptracker/<key>`
   becomes a `Randogeddon.Gateway.PopTrackerEntry.Connection`; one whose peer isn't this host is upgraded all the same
-  and closed (1008, "Not here"), as Ktor's route did. Anything else is a 404 with nothing in it; a broken upgrade
-  request a 400.
+  and closed (1008, "Not here"). Anything else is a 404 with nothing in it; a broken upgrade request a 400.
   """
 
   @behaviour Plug

@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.ArchipelagoTest do
-  # The releases under AP_ROOT, sorted as Archipelago.kt sorts them
+  # The releases under AP_ROOT, newest first
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.Archipelago

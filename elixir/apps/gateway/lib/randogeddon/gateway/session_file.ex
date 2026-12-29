@@ -1,10 +1,9 @@
 defmodule Randogeddon.Gateway.SessionFile do
   @moduledoc """
-  A session's file to hand out as it is: on its own, or the entry `entry` of a seed zip (SeedFiles.kt's `SessionFile`).
-  Read in pieces (`copy_to/2`), so a large one is never whole in memory. Its directory is Archipelago's user's to write
-  too: a file on its own, and a seed zip, are read only as regular files, never through a link
-  (`Randogeddon.Gateway.SharedFolder`, `Randogeddon.Gateway.SeedZip`). A file on its own is read up to
-  `Randogeddon.Gateway.SeedFiles.max_spoiler_file/0`.
+  A session's file to hand out as it is: on its own, or the entry `entry` of a seed zip. Read in pieces (`copy_to/2`),
+  so a large one is never whole in memory. Its directory is Archipelago's user's to write too: a file on its own, and a
+  seed zip, are read only as regular files, never through a link (`Randogeddon.Gateway.SharedFolder`,
+  `Randogeddon.Gateway.SeedZip`). A file on its own is read up to `Randogeddon.Gateway.SeedFiles.max_spoiler_file/0`.
   """
 
   alias Randogeddon.Gateway.SeedFiles

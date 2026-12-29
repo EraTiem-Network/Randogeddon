@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.AddressRange do
   @moduledoc """
   An address, or a range of them in CIDR notation (`10.0.0.0/8`, `fd00::/8`, `203.0.113.7`): whose `X-Forwarded-For`
-  is believed (`TRUSTED_PROXIES`). Read as shared's Addresses.kt reads them (shared/src/jvmMain/.../Addresses.kt): only
-  literals, nothing is ever looked up.
+  is believed (`TRUSTED_PROXIES`). Only literals, nothing is ever looked up.
   """
 
   import Bitwise
@@ -15,8 +14,8 @@ defmodule Randogeddon.Core.AddressRange do
   @type t :: %__MODULE__{network: binary(), bits: non_neg_integer()}
 
   @doc """
-  The bytes of an address literal (an IPv4 address written as IPv6 is that IPv4 address); `nil` for anything else. As
-  Addresses.kt's `addressBytes`: an IPv4 part may have leading zeros (`010` is 10), at most three digits.
+  The bytes of an address literal (an IPv4 address written as IPv6 is that IPv4 address); `nil` for anything else. An
+  IPv4 part may have leading zeros (`010` is 10), at most three digits.
   """
   @spec address_bytes(String.t()) :: binary() | nil
   def address_bytes(address) when is_binary(address) do
@@ -60,8 +59,8 @@ defmodule Randogeddon.Core.AddressRange do
   end
 
   @doc """
-  The comma-separated addresses and ranges of `value` (`TRUSTED_PROXIES`); one that is neither stops the start, since
-  it would trust others than meant, or nobody (Addresses.kt's `trustedProxies`).
+  The comma-separated addresses and ranges of `value` (`TRUSTED_PROXIES`); one that is neither stops the start, since it
+  would trust others than meant, or nobody.
   """
   @spec trusted_proxies(String.t()) :: {:ok, [t()]} | {:error, String.t()}
   def trusted_proxies(value) when is_binary(value) do
@@ -85,7 +84,7 @@ defmodule Randogeddon.Core.AddressRange do
   The caller's address: the one the last proxy saw (the last of `forwarded_for`, the `X-Forwarded-For` headers' values,
   each possibly a comma-separated list) when `peer`, who connected, is one of the `trusted` proxies (or none are set:
   then every peer is believed), else `peer` itself: someone who reached the service past the proxy could write any
-  header (Addresses.kt's `clientAddress`).
+  header.
   """
   @spec client_address(String.t(), [String.t()], [t()]) :: String.t()
   def client_address(peer, forwarded_for, trusted) when is_binary(peer) and is_list(forwarded_for) do
@@ -104,7 +103,7 @@ defmodule Randogeddon.Core.AddressRange do
   @doc """
   What counts as one address for a limit: an IPv4 address itself, an IPv6 address's /64 (a provider hands out at least
   that much to one customer, who can pick any address in it); an IPv4 address written as IPv6 is that IPv4 address.
-  Anything else as it is, never looked up (Addresses.kt's `addressKey`).
+  Anything else as it is, never looked up.
   """
   @spec address_key(String.t()) :: String.t()
   def address_key(address) when is_binary(address) do
@@ -148,7 +147,7 @@ defmodule Randogeddon.Core.AddressRange do
     with true <- host != "" and String.match?(host, ~r/\A[0-9A-Fa-f:.]+\z/),
          {:ok, address} <- :inet.parse_ipv6strict_address(String.to_charlist(host)) do
       case address do
-        # Java's InetAddress gives an IPv4-mapped address (::ffff:a.b.c.d) as the IPv4 address itself
+        # An IPv4-mapped address (::ffff:a.b.c.d) is the IPv4 address itself
         {0, 0, 0, 0, 0, 0xFFFF, high, low} -> <<high::16, low::16>>
         {a, b, c, d, e, f, g, h} -> <<a::16, b::16, c::16, d::16, e::16, f::16, g::16, h::16>>
       end

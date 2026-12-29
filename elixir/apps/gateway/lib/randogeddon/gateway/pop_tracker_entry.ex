@@ -1,13 +1,13 @@
 defmodule Randogeddon.Gateway.PopTrackerEntry do
   @moduledoc """
-  The gateway's PopTrackers reach their slot's game server only through here, never by themselves (PopTrackerEntry.kt):
-  PopTracker would take the slot's password on its command line (`--ap-password`), which every process in the
-  container can read, and a pack's Lua could act on the game through its connection (send checks, say things, hint).
-  So each PopTracker connects to the gateway, on 127.0.0.1 alone, with its run's key in the path
-  (`ws://127.0.0.1:<port>/poptracker/<key>`: made for that run, one connection, forgotten when the run ends,
-  `Randogeddon.Gateway.PopTrackers`), and the gateway connects on to the game server as a tracker of the run's slot: it
-  puts the room's password into the `Connect` itself and passes on only what a tracker asks for (`tracker_frame/3`).
-  Nothing of it counts as a player: the game server sleeps as if it weren't there.
+  The gateway's PopTrackers reach their slot's game server only through here, never by themselves: PopTracker would take
+  the slot's password on its command line (`--ap-password`), which every process in the container can read, and a pack's
+  Lua could act on the game through its connection (send checks, say things, hint). So each PopTracker connects to the
+  gateway, on 127.0.0.1 alone, with its run's key in the path (`ws://127.0.0.1:<port>/poptracker/<key>`: made for that
+  run, one connection, forgotten when the run ends, `Randogeddon.Gateway.PopTrackers`), and the gateway connects on to
+  the game server as a tracker of the run's slot: it puts the room's password into the `Connect` itself and passes on
+  only what a tracker asks for (`tracker_frame/3`). Nothing of it counts as a player: the game server sleeps as if it
+  weren't there.
 
   A Bandit of its own (`bandit_options/3`, on 127.0.0.1) with `Randogeddon.Gateway.PopTrackerEntry.Endpoint` as its
   plug: a WebSocket request on `/poptracker/<key>` becomes a `Randogeddon.Gateway.PopTrackerEntry.Connection` (one
@@ -244,7 +244,7 @@ defmodule Randogeddon.Gateway.PopTrackerEntry do
     if own, do: [@own_tag | @tracker_tags], else: @tracker_tags
   end
 
-  # kotlinx's `intOrNull` of a primitive: its text as a whole number of Int's range
+  # A single value's text as a whole number of 32 bits
   defp int_of(value) do
     with text when is_binary(text) <- ProtocolJson.content(value),
          {number, ""} when number in -2_147_483_648..2_147_483_647 <- Integer.parse(text) do

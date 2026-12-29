@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Stores.LoginLinks do
   @moduledoc """
-  One-time login links (`randogeddon admins --login`), by the SHA-256 of their token (AccountStores.kt's
-  `LoginLinkStore`). A used one is gone at once, the expired ones go when the next is made.
+  One-time login links (`randogeddon admins --login`), by the SHA-256 of their token. A used one is gone at once, the
+  expired ones go when the next is made.
   """
 
   alias Randogeddon.Core.Database

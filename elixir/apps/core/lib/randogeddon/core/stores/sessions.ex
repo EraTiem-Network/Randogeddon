@@ -1,15 +1,14 @@
 defmodule Randogeddon.Core.Stores.Sessions do
   @moduledoc """
-  The sessions by their IDs (SessionStores.kt's `SessionStore`: `all`, `byId`, `idOf`; and `legacySessionId`). The
-  gateway's role reads `all` and `id_of`; `by_id` is the tracker's.
+  The sessions by their IDs (`all`, `byId`, `idOf`; and `legacySessionId`). The gateway's role reads `all` and `id_of`;
+  `by_id` is the tracker's.
   """
 
   alias Randogeddon.Core.Database
 
   defmodule SessionRecord do
     @moduledoc """
-    A session by its ID: its seed, when it was created and finished (UTC), its Archipelago release
-    (SessionStores.kt's `SessionRecord`).
+    A session by its ID: its seed, when it was created and finished (UTC), its Archipelago release.
     """
 
     @enforce_keys [:id, :seed_name, :created_at, :ap_version, :finished_at]
@@ -58,7 +57,7 @@ defmodule Randogeddon.Core.Stores.Sessions do
 
   @doc """
   The ID a session of `seed_name` gets when nothing names it otherwise (a seed from before Phase 4): `s-<seed>`, as
-  migration V6 gives them (SessionStores.kt's `legacySessionId`).
+  migration V6 gives them.
   """
   @spec legacy_session_id(String.t()) :: String.t()
   def legacy_session_id(seed_name) do

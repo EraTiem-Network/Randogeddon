@@ -1,9 +1,8 @@
 defmodule Randogeddon.Core.Models.LogLines do
   @moduledoc """
-  Lines of a log after an asked-for number (shared's GameServer.kt `LogLines` and `LogLine`): each with its number
-  `n` (counting up from 1), when it was added (`ts`, epoch milliseconds) and its `text`; `last` is the number to ask
-  with next time. A generation's log, a spoiler log's run, a game server's, a Minecraft server's. Its sample:
-  contract/gateway/log_lines.json.
+  Lines of a log after an asked-for number: each with its number `n` (counting up from 1), when it was added (`ts`,
+  epoch milliseconds) and its `text`; `last` is the number to ask with next time. A generation's log, a spoiler log's
+  run, a game server's, a Minecraft server's. Its sample: contract/gateway/log_lines.json.
   """
 
   alias Randogeddon.Core.ApiJson

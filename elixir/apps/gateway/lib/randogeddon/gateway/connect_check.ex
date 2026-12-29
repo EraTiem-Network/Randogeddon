@@ -1,8 +1,8 @@
 defmodule Randogeddon.Gateway.ConnectCheck do
   @moduledoc """
-  What happens to a frame a game client sent (ConnectCheck.kt): every frame is parsed completely
-  (`Randogeddon.Gateway.ProtocolJson`), never searched for "Connect": MultiServer's parser also decodes escapes like
-  `\\u0043onnect`, so a text search could be got around.
+  What happens to a frame a game client sent: every frame is parsed completely (`Randogeddon.Gateway.ProtocolJson`),
+  never searched for "Connect": MultiServer's parser also decodes escapes like `\\u0043onnect`, so a text search could
+  be got around.
 
   The verdicts (`t:verdict/0`):
 
@@ -32,9 +32,9 @@ defmodule Randogeddon.Gateway.ConnectCheck do
 
   defmodule Before do
     @moduledoc """
-    What a connection may still send before its `Connect` passed (ConnectCheck.kt's `BeforeConnect`): `packets_left`
-    in all, over every frame (a real client asks for the data package once, in one packet, then connects), and the
-    `frames` it sent so far (counted by the relay, whether the gateway answered them or MultiServer).
+    What a connection may still send before its `Connect` passed: `packets_left` in all, over every frame (a real client
+    asks for the data package once, in one packet, then connects), and the `frames` it sent so far (counted by the
+    relay, whether the gateway answered them or MultiServer).
     """
 
     defstruct packets_left: 32, frames: 0
@@ -87,8 +87,8 @@ defmodule Randogeddon.Gateway.ConnectCheck do
   def logged(:unknown), do: "no such slot"
 
   @doc """
-  Checks one text frame of a client (ConnectCheck.kt's `checkClientFrame`), with what the client may still send
-  (`before`; `nil` once its `Connect` passed) given back as it is after this frame.
+  Checks one text frame of a client, with what the client may still send (`before`; `nil` once its `Connect` passed)
+  given back as it is after this frame.
 
   Each `Connect` packet must carry the password of its `name` in `passwords` (asked for only when the frame has a
   `Connect`). A name without a password is refused here with InvalidSlot (a typo, as MultiServer would answer it):

@@ -1,8 +1,8 @@
 defmodule Randogeddon.Gateway.ImageHeaders do
   @moduledoc """
-  The kind and size of an image, read from its header by hand (ImageHeaders.kt's `imageInfo`): PNG (its IHDR), JPEG
-  (its first SOF), GIF (its logical screen), WebP (VP8, VP8L, VP8X). Told by the bytes, never by a file's name; `nil`:
-  none of these, or a header that doesn't hold together.
+  The kind and size of an image, read from its header by hand: PNG (its IHDR), JPEG (its first SOF), GIF (its logical
+  screen), WebP (VP8, VP8L, VP8X). Told by the bytes, never by a file's name; `nil`: none of these, or a header that
+  doesn't hold together.
   """
 
   defmodule ImageInfo do
@@ -18,7 +18,7 @@ defmodule Randogeddon.Gateway.ImageHeaders do
           }
   end
 
-  # Kotlin reads sizes as a signed 32-bit Int: a width or height with the top bit set is no image there
+  # Sizes are signed 32-bit numbers: a width or height with the top bit set is no image
   @max_size 0x7FFFFFFF
 
   @doc "The kind and size of the image in `bytes`; `nil`: not a PNG, JPEG, GIF or WebP, or a broken header."

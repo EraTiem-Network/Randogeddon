@@ -1,14 +1,14 @@
 defmodule Randogeddon.Core.Stores.LoginSessions do
   @moduledoc """
-  Logged-in browsers and bridge keys, by the SHA-256 of their token (AccountStores.kt's `LoginSessionStore`). `method`:
-  how the login was made (`password`, `oidc`, `link`, `bridge`).
+  Logged-in browsers and bridge keys, by the SHA-256 of their token. `method`: how the login was made (`password`,
+  `oidc`, `link`, `bridge`).
   """
 
   alias Randogeddon.Core.Database
   alias Randogeddon.Core.Stores.AccountRows
 
   defmodule LoginRow do
-    @moduledoc "A login as a list shows it: by the hash of its token (AccountStores.kt's `LoginRow`)."
+    @moduledoc "A login as a list shows it: by the hash of its token."
 
     @enforce_keys [:token_hash, :created_at, :expires_at, :last_used_at]
     defstruct [:token_hash, :created_at, :expires_at, :last_used_at]
@@ -24,7 +24,7 @@ defmodule Randogeddon.Core.Stores.LoginSessions do
   @insert "INSERT INTO login_sessions (token_hash, user_id, created_at, expires_at, method, provider_session) " <>
             "VALUES ($1, $2, $3, $4, $5, $6)"
   @alive "user_id = $1 AND method = $2 AND expires_at > $3"
-  # How often at most a login's use is noted (AccountStores.kt's `touch`: 5 minutes)
+  # How often at most a login's use is noted (5 minutes)
   @touch_every_ms 5 * 60 * 1000
 
   @doc """

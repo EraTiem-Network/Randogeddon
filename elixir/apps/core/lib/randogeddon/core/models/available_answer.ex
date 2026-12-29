@@ -1,13 +1,13 @@
 defmodule Randogeddon.Core.Models.AvailableAnswer do
   @moduledoc """
-  The answer of `POST /internal/sessions/{id}/logic/available` (shared's GameServer.kt `AvailableAnswer`), each map by
-  slot: how many of each asked slot's unchecked locations its logic reaches (`available`; `nil`: no answer for it),
-  which they are (`locations`, their IDs), the maps asked for (`maps`: a slot's `regions`, each a `name` and its
-  `locations`, its start first, and which of them connect, `links`: pairs of their places), which of each map's
-  regions its logic reaches (`regions`), for each blocked region the item IDs still to come of which one opens it
-  (`needs`: region place to item IDs), the asked slots whose rebuild doesn't fit the seed (`mismatches`, one line of
-  what didn't), and whether each slot's goal is in reach (`finishable`). The maps' keys are numbers here, strings in
-  the JSON, as kotlinx.serialization writes a `Map<Int, ...>`. Its sample: contract/gateway/logic_available_answer.json.
+  The answer of `POST /internal/sessions/{id}/logic/available`, each map by slot: how many of each asked slot's
+  unchecked locations its logic reaches (`available`; `nil`: no answer for it), which they are (`locations`, their IDs),
+  the maps asked for (`maps`: a slot's `regions`, each a `name` and its `locations`, its start first, and which of them
+  connect, `links`: pairs of their places), which of each map's regions its logic reaches (`regions`), for each blocked
+  region the item IDs still to come of which one opens it (`needs`: region place to item IDs), the asked slots whose
+  rebuild doesn't fit the seed (`mismatches`, one line of what didn't), and whether each slot's goal is in reach
+  (`finishable`). The maps' keys are numbers here, strings in the JSON. Its sample:
+  contract/gateway/logic_available_answer.json.
   """
 
   alias Randogeddon.Core.ApiJson

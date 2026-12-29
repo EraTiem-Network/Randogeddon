@@ -1,12 +1,10 @@
 defmodule Randogeddon.Gateway.SessionDirs do
   @moduledoc """
-  The sessions' files (SeedFiles.kt's `SessionDirs`): `sessions/<id>/` holds a session's seed, its save and room.json
-  for as long as the session exists, finished ones too. A deleted session's directory goes to `old/<id>-<time>/`, or is
-  deleted for good.
+  The sessions' files: `sessions/<id>/` holds a session's seed, its save and room.json for as long as the session
+  exists, finished ones too. A deleted session's directory goes to `old/<id>-<time>/`, or is deleted for good.
 
-  Where Kotlin answers `null` this answers `nil` or `:none` (nothing of the kind there), where it throws on a file that
-  can't be read `{:error, reason}`; a name that isn't a session's ID raises `ArgumentError` where Kotlin's `require`
-  does (`dir/2` and what takes it).
+  `nil` or `:none`: nothing of the kind there; `{:error, reason}`: a file that can't be read. A name that isn't a
+  session's ID raises `ArgumentError` (`dir/2` and what takes it).
   """
 
   require Logger
@@ -22,7 +20,7 @@ defmodule Randogeddon.Gateway.SessionDirs do
 
   @type t :: %__MODULE__{data_dir: Path.t()}
 
-  @typedoc "A file of the seed that belongs to a slot (shared's `SlotFile`): its name in the seed, its slot, its bytes."
+  @typedoc "A file of the seed that belongs to a slot: its name in the seed, its slot, its bytes."
   @type slot_file :: %{name: String.t(), slot: pos_integer(), size: non_neg_integer()}
 
   @doc "The sessions' files in the data directory `data_dir`."

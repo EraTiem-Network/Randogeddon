@@ -1,7 +1,6 @@
 defmodule Randogeddon.Core.Stores.CheatLog do
   @moduledoc """
-  Every cheat from the admin panel, per session, with the admin's name at the time (SessionStores.kt's
-  `CheatLogStore`). The tracker's alone.
+  Every cheat from the admin panel, per session, with the admin's name at the time. The tracker's alone.
   """
 
   alias Randogeddon.Core.Database
@@ -9,11 +8,10 @@ defmodule Randogeddon.Core.Stores.CheatLog do
 
   defmodule CheatEntry do
     @moduledoc """
-    One cheat of an admin (SessionStores.kt's `CheatEntry`): when (`at`, UTC), by whom (`admin`, and in which part:
-    `by_role`, `administrator`, `manager` or `support`), what (`action`), for which slot(s) and the item or location
-    (`value`), if the action has one. A cheat for several items or locations (since 0.24.18): `count` how many it took
-    in all (copies counted; 1 for any other cheat), `values` each of them as it is shown (empty for any other),
-    `value` the first few of those in one line.
+    One cheat of an admin: when (`at`, UTC), by whom (`admin`, and in which part: `by_role`, `administrator`, `manager`
+    or `support`), what (`action`), for which slot(s) and the item or location (`value`), if the action has one. A cheat
+    for several items or locations (since 0.24.18): `count` how many it took in all (copies counted; 1 for any other
+    cheat), `values` each of them as it is shown (empty for any other), `value` the first few of those in one line.
     """
 
     @enforce_keys [:at, :admin, :action, :slot_name, :value]
@@ -70,7 +68,7 @@ defmodule Randogeddon.Core.Stores.CheatLog do
     :ok
   end
 
-  # Java's `Char.isISOControl`: U+0000 to U+001F and U+007F to U+009F
+  # The control characters: U+0000 to U+001F and U+007F to U+009F
   defp without_controls(value), do: String.replace(value, ~r/[\x{0}-\x{1F}\x{7F}-\x{9F}]/u, "")
 
   @doc "`seed_name`'s cheats, the newest first, `limit` at most."

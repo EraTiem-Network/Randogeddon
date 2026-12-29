@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Stores.PasswordResets do
   @moduledoc """
-  The links of a forgotten password, by the SHA-256 of their token (AccountStores.kt's `PasswordResetStore`): one per
-  account (a new one replaces it), working until it runs out, and once: using it sets the password and takes it away.
+  The links of a forgotten password, by the SHA-256 of their token: one per account (a new one replaces it), working
+  until it runs out, and once: using it sets the password and takes it away.
   """
 
   alias Randogeddon.Core.Database

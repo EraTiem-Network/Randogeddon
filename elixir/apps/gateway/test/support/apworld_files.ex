@@ -1,9 +1,8 @@
 defmodule Randogeddon.Gateway.Test.ApworldFiles do
   @moduledoc """
-  Zips and images made by hand for the APWorld library's and the game icons' tests (Kotlin's made them with
-  `ZipOutputStream` and ImageIO): a zip of any entry names (also ones that lead out of it), a world with its manifest,
-  one that unpacks to more than a gigabyte (deflated as it is made, never whole in memory), and small PNG, JPEG, GIF
-  and WebP pictures whose headers and ends are as the real ones'.
+  Zips and images made by hand for the APWorld library's and the game icons' tests: a zip of any entry names (also ones
+  that lead out of it), a world with its manifest, one that unpacks to more than a gigabyte (deflated as it is made,
+  never whole in memory), and small PNG, JPEG, GIF and WebP pictures whose headers and ends are as the real ones'.
   """
 
   # A file name's flag: UTF-8

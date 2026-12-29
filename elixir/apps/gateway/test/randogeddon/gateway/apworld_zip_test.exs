@@ -1,6 +1,5 @@
 defmodule Randogeddon.Gateway.ApworldZipTest do
-  # An APWorld as a file: an upload's one pass, its library name, its manifest (ApworldsTest.kt's lookAt and
-  # apworldName cases, ApworldManifestTest.kt)
+  # An APWorld as a file: an upload's one pass, its library name, its manifest
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.ApworldZip

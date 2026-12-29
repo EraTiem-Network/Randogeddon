@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.ConnectCheckTest do
-  # Every frame of a game client checked before MultiServer sees it (ConnectCheckTest.kt)
+  # Every frame of a game client checked before MultiServer sees it
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.ConnectCheck

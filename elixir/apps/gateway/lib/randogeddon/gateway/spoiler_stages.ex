@@ -1,14 +1,13 @@
 defmodule Randogeddon.Gateway.SpoilerStages do
   @moduledoc """
-  The spoiler logs that are completed after their seeds (SpoilerStages.kt): a seed is generated with a spoiler without
-  playthrough (level 1) so its session starts at once; the gateway then generates it again with the same seed number
-  and inputs, only its spoiler (`--spoiler_only`), at level 2 (the playthrough) and 3 (the paths). Each session's
-  `generation/stages.json` says how far it is (`State`); its YAMLs lie next to it.
+  The spoiler logs that are completed after their seeds: a seed is generated with a spoiler without playthrough (level
+  1) so its session starts at once; the gateway then generates it again with the same seed number and inputs, only its
+  spoiler (`--spoiler_only`), at level 2 (the playthrough) and 3 (the paths). Each session's `generation/stages.json`
+  says how far it is (`State`); its YAMLs lie next to it.
 
   The session's directory is Archipelago's user's to write too: the file is read and written there through
-  `Randogeddon.Gateway.SharedFolder`, without following a link, and only as a regular file. Kotlin kept each state as
-  last read and read the file again only when it changed (its identity, time and size); here it is read at each look
-  (a few KB of JSON): the same answers, one parse more.
+  `Randogeddon.Gateway.SharedFolder`, without following a link, and only as a regular file. It is read at each look (a
+  few KB of JSON).
   """
 
   require Logger
@@ -18,10 +17,10 @@ defmodule Randogeddon.Gateway.SpoilerStages do
 
   defmodule State do
     @moduledoc """
-    How far a session's spoiler log is (SpoilerStages.kt's `State`): `seed` the seed number, `release` its Archipelago,
-    `level`, `apworlds` the APWorlds of its games by their SHA-256, `stopped` why it stays at its level (`nil`: it
-    goes on), `arguments` Generate.py's arguments for the seed's settings (its later levels' too). Written as `ApiJson`
-    writes it, so the Kotlin gateway reads the same file.
+    How far a session's spoiler log is: `seed` the seed number, `release` its Archipelago, `level`, `apworlds` the
+    APWorlds of its games by their SHA-256, `stopped` why it stays at its level (`nil`: it goes on), `arguments`
+    Generate.py's arguments for the seed's settings (its later levels' too). Written by `ApiJson`, in the form earlier
+    versions wrote too.
     """
 
     alias Randogeddon.Core.ApiJson

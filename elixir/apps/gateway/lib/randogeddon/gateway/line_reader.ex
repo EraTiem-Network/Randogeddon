@@ -1,10 +1,8 @@
 defmodule Randogeddon.Gateway.LineReader do
   @moduledoc """
-  A process's output cut into lines as it is read (Archipelago.kt's `cutLines`): lines end as Java's `readLine` ends
-  them (`\\n`, `\\r` or both), each is cut to `max` characters while it is read (a longer one is never held whole: at
-  most 4 bytes a character are kept), and an empty last line without its end is none. What isn't UTF-8 becomes U+FFFD,
-  as Kotlin's reader decodes it. Characters are Unicode code points (Kotlin counts UTF-16 units: a character beyond
-  the BMP is one here, two there).
+  A process's output cut into lines as it is read: lines end with `\\n`, `\\r` or both, each is cut to `max` characters
+  while it is read (a longer one is never held whole: at most 4 bytes a character are kept), and an empty last line
+  without its end is none. What isn't UTF-8 becomes U+FFFD. Characters are Unicode code points.
   """
 
   @enforce_keys [:max]

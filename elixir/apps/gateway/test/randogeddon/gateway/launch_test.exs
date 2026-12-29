@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.LaunchTest do
-  # One start of serve.py as Archipelago.kt's Launcher.launch makes it
+  # One start of serve.py: its arguments, its environment, its first lines
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.GameServer.Launch

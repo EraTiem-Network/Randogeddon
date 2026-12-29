@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.ConnectionLimitsTest do
-  # The connections not in a slot yet, counted (ConnectionLimitsTest.kt)
+  # The connections not in a slot yet, counted
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.ConnectionLimits

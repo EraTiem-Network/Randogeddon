@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.InternalApiApworldsTest do
-  # The internal API's routes of the APWorld library and the games' icons (InternalApi.kt's /archipelago, /apworlds,
-  # /gameicons), with the library running a shell script in place of list_games.py
+  # The internal API's routes of the APWorld library and the games' icons (/archipelago, /apworlds, /gameicons), with
+  # the library running a shell script in place of list_games.py
   use ExUnit.Case, async: true
 
   import Plug.Conn

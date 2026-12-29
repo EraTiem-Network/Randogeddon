@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.ProcessesTest do
   # Archipelago's processes started as the gateway's own user (the switch to theirs needs the image): their
-  # environment, their input, their output's lines, their end and their tree's (ProcessUserTest.kt and the process
-  # parts of Archipelago.kt). Not async: a test puts a secret into the gateway's environment
+  # environment, their input, their output's lines, their end and their tree's. Not async: a test puts a secret into the
+  # gateway's environment
   use ExUnit.Case, async: false
 
   alias Randogeddon.Gateway.Processes
@@ -51,7 +51,7 @@ defmodule Randogeddon.Gateway.ProcessesTest do
 
     assert env[~c"DB_PASSWORD"] == false
     # Kept by name: never unset, so as the gateway has them. On Linux by the name as written (`Home` isn't `HOME`, so
-    # it goes); on Windows in capitals, as Kotlin keeps them
+    # it goes); on Windows in capitals
     refute Map.has_key?(env, ~c"PATH")
 
     case :os.type() do

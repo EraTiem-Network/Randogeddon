@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.PackItemsReaderTest do
-  # A pack's items and item layouts read as data (PackItemsReaderTest.kt): made-up packs, built here
+  # A pack's items and item layouts read as data: made-up packs, built here
   use ExUnit.Case, async: true
 
   import Randogeddon.Gateway.PackFiles

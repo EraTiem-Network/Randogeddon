@@ -1,10 +1,9 @@
 defmodule Randogeddon.Core.Stores.SessionSetup do
   @moduledoc """
-  The sessions as the admin panel sets them up (SessionStores.kt's `SessionSetupStore`). The gateway reads
-  `launch_of/1` and `idle_rules/1`, from `sessions` and `session_hosted_slots` alone: its role reads nothing of the
-  accounts. The rest is the tracker's: a session created with its worlds, hosted and open slots, its slots' players
-  changed, a slot hosted or direct, kept running, the sessions each account created, a session's setup (`of/1`,
-  `all/0`) and its deletion.
+  The sessions as the admin panel sets them up. The gateway reads `launch_of/1` and `idle_rules/1`, from `sessions` and
+  `session_hosted_slots` alone: its role reads nothing of the accounts. The rest is the tracker's: a session created
+  with its worlds, hosted and open slots, its slots' players changed, a slot hosted or direct, kept running, the
+  sessions each account created, a session's setup (`of/1`, `all/0`) and its deletion.
 
   The accounts' and the sessions' IDs are text (`xxxxxxxx-…`); the times UTC without a zone (`NaiveDateTime`), a
   `DateTime` given is taken in UTC.
@@ -18,7 +17,7 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
   defmodule IdleRules do
     @moduledoc """
     Whether a session's game server may sleep without players (`keep_running`), its hosted slots (they don't count as
-    players) and of them the `direct` ones, whose Minecraft server the gateway runs (SessionStores.kt's `IdleRules`).
+    players) and of them the `direct` ones, whose Minecraft server the gateway runs.
     """
 
     @enforce_keys [:keep_running, :hosted]
@@ -29,8 +28,8 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
 
   defmodule RoleEntry do
     @moduledoc """
-    Someone's role in a session besides playing: `manager`, `support` or `watcher`, with their name in it; whether
-    their account is deleted, and an Administrator keeping them out (SessionStores.kt's `SessionRoleEntry`).
+    Someone's role in a session besides playing: `manager`, `support` or `watcher`, with their name in it; whether their
+    account is deleted, and an Administrator keeping them out.
     """
 
     alias Randogeddon.Core.Stores.Users.Block
@@ -49,15 +48,14 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
 
   defmodule Setup do
     @moduledoc """
-    A session as the admin panel set it up (SessionStores.kt's `SessionSetup`): the Archipelago version, the options
-    (JSON), and which users play which world (`worlds`: slot name => the names they have in this session, by name;
-    `members`: user ID => that name; `deleted`: the members whose account is deleted; `roles`: who else has a role in
-    it). Its `hosted` slots (games that run as a server of their own, played by no account), of them the `direct`
-    ones (whose Minecraft server Randogeddon runs itself); its `open` slots (played by every one of its players, or
-    for a hosted one theirs to join); who created it (`created_by`: it counts towards their limit while it runs);
-    whether its game server keeps running without players (`keep_running`). Each slot's names come by name; the
-    slots themselves are in no order (sort them where they are shown: by name without regard to case, then as they
-    are).
+    A session as the admin panel set it up: the Archipelago version, the options (JSON), and which users play which
+    world (`worlds`: slot name => the names they have in this session, by name; `members`: user ID => that name;
+    `deleted`: the members whose account is deleted; `roles`: who else has a role in it). Its `hosted` slots (games that
+    run as a server of their own, played by no account), of them the `direct` ones (whose Minecraft server Randogeddon
+    runs itself); its `open` slots (played by every one of its players, or for a hosted one theirs to join); who created
+    it (`created_by`: it counts towards their limit while it runs); whether its game server keeps running without
+    players (`keep_running`). Each slot's names come by name; the slots themselves are in no order (sort them where they
+    are shown: by name without regard to case, then as they are).
     """
 
     alias Randogeddon.Core.Stores.SessionSetup.RoleEntry

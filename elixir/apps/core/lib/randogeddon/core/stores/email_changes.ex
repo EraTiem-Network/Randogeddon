@@ -1,14 +1,13 @@
 defmodule Randogeddon.Core.Stores.EmailChanges do
   @moduledoc """
-  New e-mail addresses waiting for their confirmation, by the SHA-256 of their link's token; a user has at most one
-  (AccountStores.kt's `EmailChangeStore`).
+  New e-mail addresses waiting for their confirmation, by the SHA-256 of their link's token; a user has at most one.
   """
 
   alias Randogeddon.Core.Database
   alias Randogeddon.Core.Stores.AccountRows
 
   defmodule EmailChange do
-    @moduledoc "A new e-mail address of `user_id`, waiting for the link in a mail to it (AccountStores.kt's)."
+    @moduledoc "A new e-mail address of `user_id`, waiting for the link in a mail to it."
 
     @enforce_keys [:user_id, :email, :expires_at]
     defstruct [:user_id, :email, :expires_at]

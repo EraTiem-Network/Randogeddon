@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.SessionEvents do
   @moduledoc """
-  What happens on each running game server, heard by the gateway and written into the database (SessionEvents.kt;
-  `Randogeddon.Core.Stores.SessionEvents.append/4`, through the option `append`): the tracker reads it from there, so
+  What happens on each running game server, heard by the gateway and written into the database
+  (`Randogeddon.Core.Stores.SessionEvents.append/4`, through the option `append`): the tracker reads it from there, so
   nothing is lost while the tracker isn't connected (it restarts, or the player who wakes a sleeping session is in
   before it). The gateway is there whenever a game server runs: one connection each (a `Tracker` client, like the
   tracker's own, which MultiServer doesn't announce to the clients: `Randogeddon.Gateway.GameServer.own_url/1`), from

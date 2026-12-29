@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.AvailableRequest do
   @moduledoc """
-  Tracker to gateway: `POST /internal/sessions/{id}/logic/available` (shared's GameServer.kt `AvailableRequest`): the
-  asked `slots` (`AvailableSlot`), the slots whose map it wants too (`maps`) and the keys found (`locks`, `LocksFound`;
-  `nil`: the session has no locks). Its sample: contract/gateway/logic_available_request.json.
+  Tracker to gateway: `POST /internal/sessions/{id}/logic/available`: the asked `slots` (`AvailableSlot`), the slots
+  whose map it wants too (`maps`) and the keys found (`locks`, `LocksFound`; `nil`: the session has no locks). Its
+  sample: contract/gateway/logic_available_request.json.
   """
 
   alias Randogeddon.Core.ApiJson

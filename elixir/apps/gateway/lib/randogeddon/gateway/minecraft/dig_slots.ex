@@ -1,18 +1,16 @@
 defmodule Randogeddon.Gateway.Minecraft.DigSlots do
   @moduledoc """
-  The Minecraft Dig slots of a seed (Minecraft.kt's `digSlots`): its patches `AP_<seed>_P<n>_<slot>.apmcdig`, each a
-  zip with the slot's `data.json` (its settings and its connection), which the minecraft service gets to make the
-  slot's server.
+  The Minecraft Dig slots of a seed: its patches `AP_<seed>_P<n>_<slot>.apmcdig`, each a zip with the slot's `data.json`
+  (its settings and its connection), which the minecraft service gets to make the slot's server.
 
   The seed zip is read through `Randogeddon.Gateway.SeedZip` (never following a link Archipelago's user put there);
   of each patch at most `max_dig_patch/0` bytes are read, and in them its `data.json` is looked for entry by entry
-  (the local headers, as Kotlin's `ZipInputStream` reads a patch as it comes), inflated to at most `max_dig_data/0`
-  bytes. A patch that isn't a zip, one cut by the limit before its `data.json` ends, one whose `data.json` is longer,
-  is no slot (the others still are).
+  (by the local headers), inflated to at most `max_dig_data/0` bytes. A patch that isn't a zip, one cut by the limit
+  before its `data.json` ends, one whose `data.json` is longer, is no slot (the others still are).
 
-  Unlike `ZipInputStream`, an entry before `data.json` that has no sizes in its local header (a data descriptor
-  after its data, bit 3) ends the look: the patch is no slot. Python's `zipfile` writing to a file (Archipelago's
-  patches) puts the sizes into the header; a `data.json` without them is still read where it is deflated.
+  An entry before `data.json` that has no sizes in its local header (a data descriptor after its data, bit 3) ends the
+  look: the patch is no slot. Python's `zipfile` writing to a file (Archipelago's patches) puts the sizes into the
+  header; a `data.json` without them is still read where it is deflated.
   """
 
   import Bitwise

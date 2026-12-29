@@ -1,10 +1,9 @@
 defmodule Randogeddon.Gateway.Running do
   @moduledoc """
-  Everything the gateway runs once its database answers (Application.kt's `main` after the database), started in
-  Application.kt's order under one supervisor (rest for one: a part that fails is started again with everything
-  after it). The steps Kotlin does once in between (clearing the processes' temp, moving the files of before, the
-  APWorld library brought up to date, the open counts dropped, the game servers put to sleep) are children of their
-  own that do their work and are gone (`:ignore`):
+  Everything the gateway runs once its database answers, started in this order under one supervisor (rest for one: a
+  part that fails is started again with everything after it). The steps done once in between (clearing the processes'
+  temp, moving the files of before, the APWorld library brought up to date, the open counts dropped, the game servers
+  put to sleep) are children of their own that do their work and are gone (`:ignore`):
 
     1. the shared folders' helper (`Randogeddon.Gateway.SharedFolder`), the processes' temp cleared, the files of
        before moved (`Randogeddon.Gateway.SessionDirs.migrate/2`), the data directory given to Archipelago's user
@@ -18,11 +17,10 @@ defmodule Randogeddon.Gateway.Running do
        connections' limits
     6. every session's game server asleep, their `stop`s written; then the relay (`PORT`), the internal API
        (`INTERNAL_PORT`) and the PopTrackers' entry (127.0.0.1, only with PopTracker), the start logged
-    7. `Randogeddon.Gateway.Running.Stopper`, the last: at a stop the first to end, it does what Kotlin does at
-       `ApplicationStopping` (the logic and the PopTrackers ended, every game server saved and stopped, the last
-       events and counts written) while the rest still runs
+    7. `Randogeddon.Gateway.Running.Stopper`, the last: at a stop the first to end, while the rest still runs, the logic
+       and the PopTrackers are ended, every game server saved and stopped, the last events and counts written
 
-  Every process has its module's name; the wiring between them (Application.kt's lambdas) is here.
+  Every process has its module's name; the wiring between them is here.
   """
 
   use Supervisor
@@ -116,8 +114,8 @@ defmodule Randogeddon.Gateway.Running do
   defp listening_port(_error), do: nil
 
   @doc """
-  A session's rules for its sleep (Application.kt's `rulesOf`): kept running, its hosted slots, those hosted directly.
-  Unknown (the database didn't answer): it keeps running; no seed or no session: nothing kept.
+  A session's rules for its sleep: kept running, its hosted slots, those hosted directly. Unknown (the database didn't
+  answer): it keeps running; no seed or no session: nothing kept.
   """
   @spec rules_of(Session.t()) :: IdleRules.t()
   def rules_of(session) do
@@ -355,7 +353,7 @@ defmodule Randogeddon.Gateway.Running do
     error -> Logger.warning("Could not drop the open counts: #{Exception.message(error)}")
   end
 
-  # A session's game server (Application.kt's `create`)
+  # A session's game server
   defp game_server_options(context, id, dir, port) do
     game_server = context.config.game_server
     room = Path.join(dir, "room.json")

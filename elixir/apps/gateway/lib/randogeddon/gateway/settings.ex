@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.Settings do
   @moduledoc """
   How many game servers may run at once and when one sleeps (the Administrators' settings), read at most every 30 s;
-  the default when the database doesn't answer (Application.kt's two `Cached(30.seconds)`).
+  the default when the database doesn't answer.
   """
 
   alias Randogeddon.Core.Cached

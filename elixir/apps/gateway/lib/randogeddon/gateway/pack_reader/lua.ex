@@ -1,13 +1,13 @@
 defmodule Randogeddon.Gateway.PackReader.Lua do
   @moduledoc """
-  What a pack's Lua says, found by searching it, never running it (PackReader.kt's Lua parts): the files it names in
-  `Tracker:AddMaps("…")`, `AddLocations`, `AddLayouts` and `AddItems` (one string literal and nothing more: `"maps/" ..
-  name` is no file this reader can tell), its table of Archipelago location IDs (`LOCATION_MAPPING = { [7001] =
-  {"@Area/Location/Section"}, … }`, or `Locations.MAPPING` as Ship of Harkinian's pack names it) and the numbers it
-  assigns to names (`BASE_ID = 7000`), for that table's keys. Comments are taken out first (`-- …` to the line's end,
-  `--[[ … ]]`, `--[==[ … ]==]`), strings kept: a call or a table entry commented out isn't taken.
+  What a pack's Lua says, found by searching it, never running it: the files it names in `Tracker:AddMaps("…")`,
+  `AddLocations`, `AddLayouts` and `AddItems` (one string literal and nothing more: `"maps/" .. name` is no file this
+  reader can tell), its table of Archipelago location IDs (`LOCATION_MAPPING = { [7001] = {"@Area/Location/Section"}, …
+  }`, or `Locations.MAPPING` as Ship of Harkinian's pack names it) and the numbers it assigns to names (`BASE_ID =
+  7000`), for that table's keys. Comments are taken out first (`-- …` to the line's end, `--[[ … ]]`, `--[==[ … ]==]`),
+  strings kept: a call or a table entry commented out isn't taken.
 
-  Offsets are bytes here where Kotlin counted characters: the same places, every mark searched for being ASCII.
+  Offsets are bytes: every mark searched for is ASCII.
   """
 
   alias Randogeddon.Gateway.PackReader
@@ -50,8 +50,8 @@ defmodule Randogeddon.Gateway.PackReader.Lua do
     )
   end
 
-  # A name assigned at the start of a line (`local` before it or not), with what is assigned (to the line's end); a
-  # line ends at `\r\n` too, as Java's `$` takes it
+  # A name assigned at the start of a line (`local` before it or not), with what is assigned (to the line's end); a line
+  # ends at `\r\n` too
   defp assignment do
     Regex.compile!("(*ANYCRLF)(?m)^[ \\t]*(?:local[ \\t]+)?(#{@lua_name})[ \\t]*=(?!=)[ \\t]*(.*?)[ \\t;]*$")
   end
@@ -197,7 +197,7 @@ defmodule Randogeddon.Gateway.PackReader.Lua do
   defp integer(<<"0", x, hex::binary>>) when x in ~c"xX", do: parsed(Integer.parse(hex, 16))
   defp integer(text), do: parsed(Integer.parse(text))
 
-  # Kotlin's toLongOrNull: within a Long
+  # Within 64 bits
   defp parsed({number, ""}) when number <= 9_223_372_036_854_775_807, do: number
   defp parsed(_other), do: nil
 

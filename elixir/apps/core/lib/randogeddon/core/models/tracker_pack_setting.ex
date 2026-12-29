@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.Models.TrackerPackSetting do
   @moduledoc """
   `PUT /internal/trackerpacks/{pack}`: the game a pack is for (`nil`: none), its variant (`nil`: the one it has, else
-  its first) and whether a slot of that game gets it (shared's TrackerPacks.kt `TrackerPackSetting`). Its sample is
-  in contract/gateway/tracker_pack_setting.json.
+  its first) and whether a slot of that game gets it. Its sample is in contract/gateway/tracker_pack_setting.json.
   """
 
   alias Randogeddon.Core.ApiJson

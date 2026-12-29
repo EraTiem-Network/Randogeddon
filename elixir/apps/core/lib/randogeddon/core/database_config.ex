@@ -1,12 +1,12 @@
 defmodule Randogeddon.Core.DatabaseConfig do
   @moduledoc """
-  Where PostgreSQL is: `DB_URL`, `DB_USER`, `DB_PASSWORD` (Database.kt's `DatabaseConfig`). The password is never in
-  `inspect` (and so never in a log or a crash report of a process holding it).
+  Where PostgreSQL is: `DB_URL`, `DB_USER`, `DB_PASSWORD`. The password is never in `inspect` (and so never in a log or
+  a crash report of a process holding it).
 
-  `DB_URL` in the JDBC form the Kotlin programs take (`jdbc:postgresql://host:port/database?...`) or as a plain
-  `postgresql://` URL. One host only (PostgreSQL's JDBC driver takes several, Postgrex here doesn't). Of its parameters
-  `sslmode`, `ApplicationName` and `connectTimeout` are taken; any other is named in the start's log and left out. The
-  login is always `DB_USER` and `DB_PASSWORD`: one in the URL is left out too.
+  `DB_URL` as `jdbc:postgresql://host:port/database?...` (the form the servers' settings have) or as a plain
+  `postgresql://` URL. One host only. Of its parameters `sslmode`, `ApplicationName` and `connectTimeout` are taken; any
+  other is named in the start's log and left out. The login is always `DB_USER` and `DB_PASSWORD`: one in the URL is
+  left out too.
 
   `sslmode` as Postgrex can do it: `disable` and `allow` without TLS; `prefer` without TLS as well (Postgrex can't fall
   back from TLS to none: the start warns); `require` with TLS, the server's certificate not checked (as libpq);
@@ -22,7 +22,7 @@ defmodule Randogeddon.Core.DatabaseConfig do
   @type t :: %__MODULE__{url: String.t(), user: String.t(), password: String.t()}
 
   @ssl_modes ~w(disable allow prefer require verify-ca verify-full)
-  # A connection's setup within this, unless DB_URL says otherwise (Database.kt: the driver's connectTimeout)
+  # A connection's setup within this, unless DB_URL says otherwise (the driver's connectTimeout)
   @connect_timeout_seconds 10
 
   defmodule Connect do

@@ -1,22 +1,20 @@
 defmodule Randogeddon.Gateway.UploadedZip do
   @moduledoc """
-  An uploaded seed zip checked and written anew, entry by entry (UploadedSeeds.kt's `cleanSeedZip`): what is kept is
-  what was read here, whatever else the upload's directory says (two readers of a crafted zip needn't see the same).
-  The entries are read in their order from their local headers, as Java's `ZipInputStream` reads them: only files as
-  Archipelago names a seed's (`AP_…`, no folders), each name once (upper and lower case alike), one `.archipelago`, at
-  most one spoiler log (of at most 64 MB, `max_spoiler/0`), no more than 1000 files nor 512 MB unpacked, each counted
-  as it inflates; its CRC-32 and sizes as its header says. A zip that ends early (an upload that broke off) is refused
-  as one that isn't a seed's, also between two entries (its directory at the end is missing).
+  An uploaded seed zip checked and written anew, entry by entry: what is kept is what was read here, whatever else the
+  upload's directory says (two readers of a crafted zip needn't see the same). The entries are read in their order from
+  their local headers: only files as Archipelago names a seed's (`AP_…`, no folders), each name once (upper and lower
+  case alike), one `.archipelago`, at most one spoiler log (of at most 64 MB, `max_spoiler/0`), no more than 1000 files
+  nor 512 MB unpacked, each counted as it inflates; its CRC-32 and sizes as its header says. A zip that ends early (an
+  upload that broke off) is refused as one that isn't a seed's, also between two entries (its directory at the end is
+  missing).
 
   Written anew: each entry's data as it was read and checked here (stored as it came, deflated as it came: what
   inflated here to the checked bytes), under a header of the gateway's own (the name, its CRC-32 and sizes, nothing
-  else), then a central directory of those. Kotlin deflated each entry again; the bytes a reader gets are the same, and
-  a large seed isn't compressed twice.
+  else), then a central directory of those. Nothing is compressed a second time.
 
   An entry whose sizes follow its data (a data descriptor, as some zip programs write) takes its packed size from the
   zip's central directory, then is checked against the descriptor and what it inflated to: its data's end isn't
-  otherwise known before it is inflated (Erlang's zlib doesn't say where a stream ended). Only deflated ones, as
-  Java's reader allows.
+  otherwise known before it is inflated (Erlang's zlib doesn't say where a stream ended). Only deflated ones.
   """
 
   import Bitwise
@@ -35,8 +33,8 @@ defmodule Randogeddon.Gateway.UploadedZip do
   @utf8 0x0800
 
   @typedoc """
-  What a seed zip has (UploadedSeeds.kt's `SeedEntries`): its multidata's and spoiler log's names (in lower case, as
-  they were compared), and how many files for players.
+  What a seed zip has: its multidata's and spoiler log's names (in lower case, as they were compared), and how many
+  files for players.
   """
   @type entries :: %{multidata: String.t(), spoiler: String.t() | nil, files: non_neg_integer()}
 
@@ -57,7 +55,7 @@ defmodule Randogeddon.Gateway.UploadedZip do
   def max_spoiler, do: @max_spoiler
 
   # A file's name as a seed zip of Archipelago has them: AP_…, flat (no directory), nothing a file system reads
-  # otherwise (\p{Cntrl}: Java's ASCII control characters)
+  # otherwise (ASCII control characters)
   defp seed_file, do: ~r/\AAP_[^\/\\:*?"<>|\x00-\x1F\x7F]{1,200}\z/u
 
   @doc """

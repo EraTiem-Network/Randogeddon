@@ -1,7 +1,6 @@
 defmodule Randogeddon.Gateway.ProcessUserTest do
-  # Archipelago's processes as a user of their own: the command they start with, and what the gateway gives that user
-  # of the data directory (here the test's own group stands for theirs: the switch itself needs the image)
-  # (ProcessUserTest.kt)
+  # Archipelago's processes as a user of their own: the command they start with, and what the gateway gives that user of
+  # the data directory (here the test's own group stands for theirs: the switch itself needs the image)
   use ExUnit.Case, async: true
 
   import Bitwise

@@ -1,7 +1,6 @@
 defmodule Randogeddon.Core.Models.CommandRequest do
   @moduledoc """
-  `POST /internal/sessions/{id}/server/command`: a line for a game server's console, e.g. `/players` (shared's
-  GameServer.kt `CommandRequest`).
+  `POST /internal/sessions/{id}/server/command`: a line for a game server's console, e.g. `/players`.
   """
 
   alias Randogeddon.Core.ApiJson

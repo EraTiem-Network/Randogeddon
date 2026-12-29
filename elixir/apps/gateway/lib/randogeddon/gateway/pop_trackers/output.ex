@@ -1,10 +1,9 @@
 defmodule Randogeddon.Gateway.PopTrackers.Output do
   @moduledoc """
-  What a PopTracker wrote (PopTrackers.kt's `PopTrackerOutput`): how many lines and characters, how many of them our
-  Lua's (`RG-STATE`, `RG-ITEMS`, `RG-TAB`), and the last `output_lines/0` of the others, each cut and without the run's
-  key (`kept_line/2`). Only a failed run's is logged (`report/2`): a pack's own errors, PopTracker's own words on why
-  it ended, without the whole output in the log. Characters are Unicode code points (Kotlin counted UTF-16 units: a
-  character beyond the BMP is one here, two there).
+  What a PopTracker wrote: how many lines and characters, how many of them our Lua's (`RG-STATE`, `RG-ITEMS`, `RG-TAB`),
+  and the last `output_lines/0` of the others, each cut and without the run's key (`kept_line/2`). Only a failed run's
+  is logged (`report/2`): a pack's own errors, PopTracker's own words on why it ended, without the whole output in the
+  log. Characters are Unicode code points.
   """
 
   alias Randogeddon.Gateway.ConnectionLimits

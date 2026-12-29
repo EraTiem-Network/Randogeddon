@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.InternalApiTrackerPacksTest do
-  # The tracker packs' routes (InternalApi.kt's /internal/trackerpacks), on their own router: as InternalApi forwards
-  # to it (its options in `conn.private.internal_api`) and on its own (its `init/1`'s). The packs' files go through the
-  # shared folders' helper (Linux, built)
+  # The tracker packs' routes (/internal/trackerpacks), on their own router: as InternalApi forwards to it (its options
+  # in `conn.private.internal_api`) and on its own (its `init/1`'s). The packs' files go through the shared folders'
+  # helper (Linux, built)
   use ExUnit.Case, async: false
 
   import Plug.Conn

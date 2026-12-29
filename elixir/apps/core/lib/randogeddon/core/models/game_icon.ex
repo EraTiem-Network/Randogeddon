@@ -1,9 +1,9 @@
 defmodule Randogeddon.Core.Models.GameIcon do
   @moduledoc """
-  A game's icon as the gateway keeps it (shared's GameIcons.kt `GameIcon`): the game by its name as the sessions have
-  it, its file in `gameicons/` (`<hash>.<ending>`, named by the gateway, never by an upload), its media type told by
-  its first bytes, its size in pixels and bytes, the start of its SHA-256 (its version, for a browser's cache) and
-  when it was uploaded (epoch ms). The limits of an icon (shared's `GAME_ICON_*`, `GAME_NAME_MAX`) are here too.
+  A game's icon as the gateway keeps it: the game by its name as the sessions have it, its file in `gameicons/`
+  (`<hash>.<ending>`, named by the gateway, never by an upload), its media type told by its first bytes, its size in
+  pixels and bytes, the start of its SHA-256 (its version, for a browser's cache) and when it was uploaded (epoch ms).
+  The limits of an icon are here too.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -22,19 +22,19 @@ defmodule Randogeddon.Core.Models.GameIcon do
           uploaded_at: integer()
         }
 
-  @doc "The largest icon taken (bytes; shared's `GAME_ICON_MAX_BYTES`)."
+  @doc "The largest icon taken (bytes)."
   @spec max_bytes() :: pos_integer()
   def max_bytes, do: 4 * 1024 * 1024
 
-  @doc "An icon's largest edge in pixels (shared's `GAME_ICON_MAX_EDGE`)."
+  @doc "An icon's largest edge in pixels."
   @spec max_edge() :: pos_integer()
   def max_edge, do: 2048
 
-  @doc "An icon's smallest edge in pixels (shared's `GAME_ICON_MIN_EDGE`)."
+  @doc "An icon's smallest edge in pixels."
   @spec min_edge() :: pos_integer()
   def min_edge, do: 16
 
-  @doc "The longest game name (shared's `GAME_NAME_MAX`)."
+  @doc "The longest game name."
   @spec max_name() :: pos_integer()
   def max_name, do: 200
 
