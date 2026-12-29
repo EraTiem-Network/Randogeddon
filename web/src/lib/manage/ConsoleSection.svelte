@@ -1,7 +1,6 @@
 <!--
-  The game server's console (manage/Admin.kt's ConsoleSection): a command at a time (Send waits while one is sent),
-  Enter sends it too; up and down walk through the commands sent before; why the last one wasn't sent. The requests:
-  [actions] (actions.svelte.ts).
+  The game server's console: a command at a time (Send waits while one is sent), Enter sends it too; up and down walk
+  through the commands sent before; why the last one wasn't sent. The requests: [actions] (actions.svelte.ts).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

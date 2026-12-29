@@ -1,7 +1,6 @@
 <!--
-  A place's name (dashboard/PackMap.kt's PlaceText): its area above it, muted (a place without a name is called by its
-  area's last part), then its checks one a line, each with a dot in its state's colour; a note lists a dozen at the
-  most and how many more.
+  A place's name: its area above it, muted (a place without a name is called by its area's last part), then its checks
+  one a line, each with a dot in its state's colour; a note lists a dozen at the most and how many more.
 -->
 <script lang="ts">
   import type { PlaceNoteJs } from '#lib/shared.ts';

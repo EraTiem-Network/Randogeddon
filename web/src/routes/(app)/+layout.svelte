@@ -1,14 +1,14 @@
 <!--
-  The logged-in app's frame (app/App.kt's TrackerApp): who is logged in is asked first; without a login the login
-  shows (with its links: an invitation, the CLI's, a reset link, the provider's problem), with the server away a line
-  says so. Logged in: the headline, the top card and the page; the account's language, theme and font applied, and
-  the browser's time zone told to the account. The sessions' page may open the user's session by itself
-  (homeTarget); a login, invitation or reset link opened while logged in goes out of the address bar (its note stays).
-  The session the dashboard shows is followed here (its repository: one stream at a time, stopped when another or
-  none is shown), kept while the panel or *Your account* is open: the top card shows its summary. The pinned feed
-  floats over the dashboard (unless the feed is hidden there), the panel, a spoiler log and *Your account* with that
-  session's feed (FloatingFeed). The panel opened or closed asks for the sessions again. The games' uploaded icons
-  are asked for once someone is logged in (GameIcons) and forgotten at a logout.
+  The logged-in app's frame: who is logged in is asked first; without a login the login shows (with its links: an
+  invitation, the CLI's, a reset link, the provider's problem), with the server away a line says so. Logged in: the
+  headline, the top card and the page; the account's language, theme and font applied, and the browser's time zone told
+  to the account. The sessions' page may open the user's session by itself (homeTarget); a login, invitation or reset
+  link opened while logged in goes out of the address bar (its note stays). The session the dashboard shows is followed
+  here (its repository: one stream at a time, stopped when another or none is shown), kept while the panel or *Your
+  account* is open: the top card shows its summary. The pinned feed floats over the dashboard (unless the feed is hidden
+  there), the panel, a spoiler log and *Your account* with that session's feed (FloatingFeed). The panel opened or
+  closed asks for the sessions again. The games' uploaded icons are asked for once someone is logged in (GameIcons) and
+  forgotten at a logout.
 -->
 <script lang="ts">
   import { untrack, type Snippet } from 'svelte';
@@ -202,7 +202,7 @@
     });
   });
 
-  // A repository for each session shown, stopped when another one or none is (the old app's select)
+  // A repository for each session shown, stopped when another one or none is
   $effect(() => {
     const id = selected;
     if (id === null) {
@@ -224,8 +224,8 @@
   });
 
   const adminOpen = $derived(r.kind === 'manage' || (r.kind === 'spoiler' && r.fromAdmin));
-  // The panel may have created, finished or deleted one (in the old panel, for now): the sessions again once it opens
-  // or closes (the first list is asked for with the login anyway)
+  // The panel may have created, finished or deleted one: the sessions again once it opens or closes (the first list is
+  // asked for with the login anyway)
   let wasAdminOpen: boolean | null = null;
   $effect(() => {
     const open = adminOpen;

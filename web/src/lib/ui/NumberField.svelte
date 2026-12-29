@@ -1,8 +1,8 @@
 <!--
-  A field for a whole number from [min] to [max] (ui/Inputs.kt's NumberField): digits only, no more of them than [max]
-  has; an arrow up and down inside it (the mouse's: no stops of their own for Tab), the keyboard's arrow keys do the
-  same in the field. Empty, it shows [placeholder] (the number that applies without one of its own), which is also
-  where the arrows start from (none: [min]). [onchange]: what is typed, as it is; [onsubmit]: what Enter in it does.
+  A field for a whole number from [min] to [max]: digits only, no more of them than [max] has; an arrow up and down
+  inside it (the mouse's: no stops of their own for Tab), the keyboard's arrow keys do the same in the field. Empty, it
+  shows [placeholder] (the number that applies without one of its own), which is also where the arrows start from (none:
+  [min]). [onchange]: what is typed, as it is; [onsubmit]: what Enter in it does.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

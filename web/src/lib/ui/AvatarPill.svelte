@@ -1,7 +1,7 @@
 <!--
-  Someone as a pill (ui/Dialogs.kt's AvatarPill): their avatar ([initial] in [hue]), then [children] (their name, what
-  they are), on [background] with a 1 px [border] (none: without); a click, Enter or Space opens their panel
-  ([onclick]). [label]: who it is, for assistive tools.
+  Someone as a pill: their avatar ([initial] in [hue]), then [children] (their name, what they are), on [background]
+  with a 1 px [border] (none: without); a click, Enter or Space opens their panel ([onclick]). [label]: who it is, for
+  assistive tools.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

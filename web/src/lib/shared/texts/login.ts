@@ -2,9 +2,8 @@
 import type { AutoDelete } from '../codes.ts';
 
 /**
- * The login and its forms, before the app (the old web app had them in index.html's page.js, in its own words there):
- * the login with the two-factor code or its setup, the sign-up of an invitation, a new password from *Your account*,
- * a forgotten password and its link.
+ * The login and its forms, before the app: the login with the two-factor code or its setup, the sign-up of an
+ * invitation, a new password from *Your account*, a forgotten password and its link.
  */
 export const englishLogin = {
   nameOrEmail: 'Name or e-mail',

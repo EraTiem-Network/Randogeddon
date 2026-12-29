@@ -1,8 +1,7 @@
 <!--
-  The Blocked check's picture over the whole window, and in full screen (manage/BlockedSection.kt's dialog): what was
-  asked about above it with its buttons, the picture filling the height the rest leaves it ([children] lays it out).
-  Its own buttons take it back, as does Escape ([onclose]; from full screen the browser's Escape leaves full screen
-  first).
+  The Blocked check's picture over the whole window, and in full screen: what was asked about above it with its buttons,
+  the picture filling the height the rest leaves it ([children] lays it out). Its own buttons take it back, as does
+  Escape ([onclose]; from full screen the browser's Escape leaves full screen first).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

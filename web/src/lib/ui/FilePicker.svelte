@@ -1,8 +1,8 @@
 <!--
-  A file picker without a look of its own (app/Platform.kt's pickFiles): [pick] opens the dialog (the browser's own
-  that remembers each [kind]'s folder where it has one, else a hidden file input's, `<testid>` for the tests); each
-  file larger than [maxBytes] or unreadable is said ([onproblem]), the others read as text or as base64 ([binary]) go
-  to [onpicked]. [onstart]: files arrived, before either.
+  A file picker without a look of its own: [pick] opens the dialog (the browser's own that remembers each [kind]'s
+  folder where it has one, else a hidden file input's, `<testid>` for the tests); each file larger than [maxBytes] or
+  unreadable is said ([onproblem]), the others read as text or as base64 ([binary]) go to [onpicked]. [onstart]: files
+  arrived, before either.
 -->
 <script lang="ts">
   import { deliver, pickFiles, type PickedFile, type PickOptions, type PickProblem } from './files.ts';

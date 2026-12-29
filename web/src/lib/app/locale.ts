@@ -1,11 +1,10 @@
-// The language the app shows, as the old app sets it (app/Texts.kt's Languages, page.js' randogeddonTexts): its texts,
-// `<html lang>`, the `ap-language` cookie the server words its answers in (the forms' messages, the mails' language
-// before a login), and the language kept in this browser for the next visit.
+// The language the app shows: its texts, `<html lang>`, the `ap-language` cookie the server words its answers in (the
+// forms' messages, the mails' language before a login), and the language kept in this browser for the next visit.
 import { i18n } from '#lib/i18n.svelte.ts';
 import { browserLanguage, LANGUAGE_KEY, languageOf } from '#lib/language.ts';
 import { texts, type Lang } from '#lib/shared.ts';
 
-/** Shows the app in [lang]: its texts, the page's language and the server's cookie (page.js' apply). */
+/** Shows the app in [lang]: its texts, the page's language and the server's cookie. */
 export function showLanguage(lang: Lang) {
   i18n.lang = lang;
   i18n.t = texts(lang);
@@ -30,7 +29,7 @@ export function applyLanguage(code: string | null) {
   showLanguage(lang);
 }
 
-/** Chosen on the login page: kept for the next visit (page.js' choose). */
+/** Chosen on the login page: kept for the next visit. */
 export function chooseLanguage(lang: Lang) {
   keep(lang);
   showLanguage(lang);

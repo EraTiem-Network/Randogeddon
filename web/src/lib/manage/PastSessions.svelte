@@ -1,9 +1,9 @@
 <!--
-  The finished sessions, the newest first (manage/PastSessionsAdmin.kt): each with its state, when and by whom it
-  finished, how far it got and when it goes; a click shows its overview (how it went, what happens to it, who played),
-  and its spoiler log opens at once (it is finished); reopening while it can be, its auto-deletion (asked first) and
-  deleting it (asked first), each question in place of that session's buttons. One action at a time; why the last one
-  went wrong on top ([actions]). A phone (under 600 px): the line, then the buttons below it.
+  The finished sessions, the newest first: each with its state, when and by whom it finished, how far it got and when it
+  goes; a click shows its overview (how it went, what happens to it, who played), and its spoiler log opens at once (it
+  is finished); reopening while it can be, its auto-deletion (asked first) and deleting it (asked first), each question
+  in place of that session's buttons. One action at a time; why the last one went wrong on top ([actions]). A phone
+  (under 600 px): the line, then the buttons below it.
 -->
 <script lang="ts">
   import Fact from '#lib/dashboard/Fact.svelte';
@@ -174,7 +174,7 @@
     min-width: 0;
   }
 
-  /* The row takes what the buttons leave, its arrow just before them (the old row's weight) */
+  /* The row takes what the buttons leave, its arrow just before them */
   .title-row > :global(.hover-row) {
     flex: 1;
   }

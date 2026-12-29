@@ -1,13 +1,12 @@
 <!--
-  A long list in a box at most [maxHeight] high (`null`: as high as its place) that scrolls (ui/Windowed.kt's
-  WindowedColumn). Of [rows] (a range route's, loaded around what is shown) only the rows near what is shown are
-  drawn: the others count with their measured height, else the average one, so the scroll bar knows the whole list and
-  doesn't jump; a row not loaded yet says *Loading…*. Rows that come in on top move the list down by as many, unless it
-  is on top (it follows the newest). [items]: a list the page has whole instead, drawn whole; [windowed] (a long one: a
-  log, a sphere's steps): drawn as [rows] are, only near what is shown, its rows' heights kept by [key] (rows that come
-  in on top keep the ones shown where they are, unless it is on top). [empty]: shown instead of a list without rows.
-  The keys (Page up and down, Home, End, arrows) move it once it has the focus. [scrollToRow] shows a row on top (a
-  search's finding), [firstShown] says which row is.
+  A long list in a box at most [maxHeight] high (`null`: as high as its place) that scrolls. Of [rows] (a range route's,
+  loaded around what is shown) only the rows near what is shown are drawn: the others count with their measured height,
+  else the average one, so the scroll bar knows the whole list and doesn't jump; a row not loaded yet says *Loading…*.
+  Rows that come in on top move the list down by as many, unless it is on top (it follows the newest). [items]: a list
+  the page has whole instead, drawn whole; [windowed] (a long one: a log, a sphere's steps): drawn as [rows] are, only
+  near what is shown, its rows' heights kept by [key] (rows that come in on top keep the ones shown where they are,
+  unless it is on top). [empty]: shown instead of a list without rows. The keys (Page up and down, Home, End, arrows)
+  move it once it has the focus. [scrollToRow] shows a row on top (a search's finding), [firstShown] says which row is.
 -->
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
@@ -205,7 +204,7 @@
 {#if known && total === 0 && empty}
   {@render empty()}
 {:else}
-  <!-- Focusable for its keys, as the old app's lists are: a list that scrolls -->
+  <!-- Focusable for its keys: a list that scrolls -->
   <!-- svelte-ignore a11y_no_noninteractive_tabindex -->
   <div
     class="windowed"

@@ -48,9 +48,9 @@ function family(name: string): string {
 }
 
 /**
- * The fonts that show (Themes.fonts in the old app): the chosen one, or the theme's; a display font only in the
- * headings unless the choice says all text; drawn at its scale. Without a choice and without lib/shared's font facts
- * themes.css' `--font-theme` stays as it is.
+ * The fonts that show: the chosen one, or the theme's; a display font only in the headings unless the choice says all
+ * text; drawn at its scale. Without a choice and without lib/shared's font facts themes.css' `--font-theme` stays as it
+ * is.
  */
 function applyFonts() {
   // It names no font: themes.css' own (--font-theme) for all text

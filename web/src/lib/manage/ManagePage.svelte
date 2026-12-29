@@ -1,15 +1,14 @@
 <!--
-  The Session-Management panel (manage/Admin.kt's AdminView): the sessions the user manages (an Administrator: every
-  one), asked for every 15 s and after every action. In a frame on top the running session picked in the
-  switch ([picked], from the route; else the newest running one): its state with its game server, people, slots, the
-  sections that ask by themselves (the spoiler log's run, the logic, the Minecraft servers), its files and the logs;
-  for a session the user only supports, support's view. *New session* at the switch's right (SessionSwitch.kt's
-  AdminSwitch: marked while its page is open, drawing the eye while none is running) opens the new session's page
-  ([picked] `+new`, `#/manage/new`; the switch then shows none picked): the form, and once a session is made the
-  sessions asked for again and its page. Below the frame the finished ones (not the ones the user only supports), with
-  their actions; for an Administrator the *General* heading above them, and below them the Administrators' sections
-  (admin/AdminSections.svelte). [onpage] goes to another session (or the new session's page), [onspoiler] to a
-  spoiler log (`true`: its question answered here), [ondashboard] to a dashboard, [onback] back.
+  The Session-Management panel: the sessions the user manages (an Administrator: every one), asked for every 15 s and
+  after every action. In a frame on top the running session picked in the switch ([picked], from the route; else the
+  newest running one): its state with its game server, people, slots, the sections that ask by themselves (the spoiler
+  log's run, the logic, the Minecraft servers), its files and the logs; for a session the user only supports, support's
+  view. *New session* at the switch's right (marked while its page is open, drawing the eye while none is running) opens
+  the new session's page ([picked] `+new`, `#/manage/new`; the switch then shows none picked): the form, and once a
+  session is made the sessions asked for again and its page. Below the frame the finished ones (not the ones the user
+  only supports), with their actions; for an Administrator the *General* heading above them, and below them the
+  Administrators' sections (admin/AdminSections.svelte). [onpage] goes to another session (or the new session's page),
+  [onspoiler] to a spoiler log (`true`: its question answered here), [ondashboard] to a dashboard, [onback] back.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -206,7 +205,7 @@
     min-width: 0;
     padding: 14px;
     border-radius: var(--r-20);
-    /* Its border over the padding, as Compose's border is (it takes no room): 1 px less on each side otherwise */
+    /* Its border over the padding: it takes no room */
     box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--c-accent) 30%, transparent);
     background-color: color-mix(in srgb, var(--c-accent) 5%, transparent);
   }

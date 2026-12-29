@@ -1,11 +1,10 @@
 /*
- * The page's frame and the sizes every part shares, as the old app drew them (its ui/: Page.kt, Surfaces.kt,
- * Focus.kt; 1 dp there is 1 px here). Colours only from themes.css' `--c-*` (made from themes.ts): the theme and the
- * mode are `<html data-theme data-mode>` (theme-head.js).
+ * The page's frame and the sizes every part shares. Colours only from themes.css' `--c-*` (made from themes.ts): the
+ * theme and the mode are `<html data-theme data-mode>` (theme-head.js).
  */
 
-/* The default theme's font: the face the old app drew with, Compose for Web's own (Skiko's built-in Roboto Regular
-   2.137, Apache 2.0: fonts/licences/Roboto.txt). One weight, as there: bold and semibold are made from it. */
+/* The default theme's font: Roboto Regular 2.137 (Apache 2.0: fonts/licences/Roboto.txt). One weight: bold and
+   semibold are made from it. */
 @font-face {
   font-family: 'Roboto';
   src: url('fonts/roboto-regular.ttf') format('truetype');
@@ -43,7 +42,7 @@
   /* The focus ring: its width and its gap outside the thing focused */
   --ring: 2px;
   --ring-gap: 3px;
-  /* How long a new theme or mode takes to fade in (Theme.kt's THEME_FADE_MS) */
+  /* How long a new theme or mode takes to fade in */
   --fade: 300ms;
   /* The page's tint from the top, the accent's: 7 % on light pages, 6 % on dark ones */
   --page-tint: 7%;
@@ -74,8 +73,8 @@ body {
   font-family: var(--font-text);
   font-size: calc(14px * var(--font-text-scale));
   line-height: 1.4;
-  /* Page.kt: the page colour, the accent's tint on top of it from the top, fading out by the middle; the window's,
-     not the content's (the old page's column scrolls under it) */
+  /* The page colour, the accent's tint on top of it from the top, fading out by the middle; the window's, not the
+     content's (which scrolls over it) */
   background:
     linear-gradient(
         to bottom,
@@ -89,16 +88,15 @@ body {
     color var(--fade);
 }
 
-/* Compose trims the line height's extra room above a text's first line and below its last (LineHeightStyle's
-   Trim.Both, its default): a line of 14 px takes its font's own height, not 1.4 times 14 px, and only the room
-   between lines grows. The same here on what holds only text, as a Txt does: not on a box holding other boxes,
-   whose line would be cut to its text's height under a taller chip or picture (no weight, so a part can say
-   otherwise). */
+/* The line height's extra room is trimmed above a text's first line and below its last: a line of 14 px takes its
+   font's own height, not 1.4 times 14 px, and only the room between lines grows. Only on what holds nothing but text,
+   not on a box holding other boxes, whose line would be cut to its text's height under a taller chip or picture (no
+   weight, so a part can say otherwise). */
 :where(body *:not(:has(*))) {
   text-box: trim-both text;
 }
 
-/* The theme's colours fade in on a change, as the old app's palette does */
+/* The theme's colours fade in on a change */
 :where(.fades) {
   transition:
     background-color var(--fade),
@@ -124,7 +122,7 @@ body {
   animation-duration: 300ms;
 }
 
-/* The large lines (16 px and up) are headings: a display font shows only there (Fonts.kt's HEADING_FROM_SP) */
+/* The large lines (16 px and up) are headings: a display font shows only there */
 .heading {
   font-family: var(--font-heading);
 }
@@ -160,7 +158,7 @@ a {
   color: var(--c-accent);
 }
 
-/* The keyboard's focus (Tab), not a pointer's press: a ring in the accent colour, 3 px outside (Focus.kt) */
+/* The keyboard's focus (Tab), not a pointer's press: a ring in the accent colour, 3 px outside */
 :focus {
   outline: none;
 }
@@ -175,7 +173,7 @@ a {
   cursor: pointer;
 }
 
-/* Compose's own touch on a clickable thing: 10 % black while the pointer is on it or the keyboard's focus, 30 % while
+/* A clickable thing's answer: 10 % black while the pointer is on it or the keyboard's focus, 30 % while
    it is pressed; clipped to its shape */
 .press {
   position: relative;
@@ -214,7 +212,7 @@ a {
   border: 0;
 }
 
-/* Scrollbars as the old app's (Scrollbar.kt): thin, in the muted colour */
+/* Scrollbars: thin, in the muted colour */
 * {
   scrollbar-width: thin;
   scrollbar-color: color-mix(in srgb, var(--c-muted) 40%, transparent) transparent;
@@ -224,8 +222,8 @@ a {
   background: color-mix(in srgb, var(--c-accent) 30%, transparent);
 }
 
-/* A soft, rounded surface (Surfaces.kt's card): on light pages a light shadow and a border at 60 %, on dark ones the
-   border alone; the border inside its edge, as Compose draws it (it takes no room) */
+/* A soft, rounded surface: on light pages a light shadow and a border at 60 %, on dark ones the border alone; the
+   border inside its edge (it takes no room) */
 .card {
   border-radius: var(--r-16);
   background-color: var(--c-panel);

@@ -1,6 +1,6 @@
 <!--
-  A setting on its line (account/Settings.kt's Labelled): its [label] in a column of its own, 96 px, as tall as a
-  field, then the control (below it where the line has no room).
+  A setting on its line: its [label] in a column of its own, 96 px, as tall as a field, then the control (below it where
+  the line has no room).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

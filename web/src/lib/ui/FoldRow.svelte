@@ -1,6 +1,6 @@
 <!--
-  A row that folds what follows it open and shut (ui/Lists.kt's FoldRow): a chevron (pointing down while open, right
-  while shut) and the row's content, the whole row the button; [narrow]: less room at its sides.
+  A row that folds what follows it open and shut: a chevron (pointing down while open, right while shut) and the row's
+  content, the whole row the button; [narrow]: less room at its sides.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -55,7 +55,7 @@
     transform: none;
   }
 
-  /* Its parts 10 px apart, as the old row's */
+  /* Its parts 10 px apart */
   .content {
     display: flex;
     flex: 1;

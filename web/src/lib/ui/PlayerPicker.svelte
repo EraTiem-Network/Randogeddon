@@ -1,9 +1,8 @@
 <!--
-  Adds a player (manage/SlotRows.kt's PlayerPicker): a field with its [placeholder] that opens a list of the accounts
-  ([choices]; an invited one muted) with a search field on top; a typed address that no account has offers its
-  invitation instead ([oninvite]: the new account, or `null`), which is then picked. Which accounts match is the
-  library's (`playerPicker`). The keyboard: Enter or Space opens it, the arrow keys go from the search into the list
-  and through it, Enter picks, Escape closes it.
+  Adds a player: a field with its [placeholder] that opens a list of the accounts ([choices]; an invited one muted) with
+  a search field on top; a typed address that no account has offers its invitation instead ([oninvite]: the new account,
+  or `null`), which is then picked. Which accounts match is the library's (`playerPicker`). The keyboard: Enter or Space
+  opens it, the arrow keys go from the search into the list and through it, Enter picks, Escape closes it.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

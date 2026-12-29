@@ -1,4 +1,4 @@
-// The Administrators' sections on their own: what they show, check and send (ported from Kotlin's tests)
+// The Administrators' sections on their own: what they show, check and send
 import { describe, expect, it } from 'vitest';
 import { texts } from '../texts/index.ts';
 import {

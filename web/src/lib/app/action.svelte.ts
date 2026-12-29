@@ -1,5 +1,5 @@
-// One request at a time (the old app's rememberAction): a second click, or Enter, while one goes is dropped; what
-// went wrong is [problem] until the next one.
+// One request at a time: a second click, or Enter, while one goes is dropped; what went wrong is [problem] until the
+// next one.
 
 export class Action {
   busy = $state(false);

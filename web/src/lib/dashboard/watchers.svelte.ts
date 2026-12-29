@@ -1,8 +1,8 @@
-// The players' *Watchers* card on a session's dashboard (manage/People.kt's WatchersSection and ShareLinkPart): the
-// session's watchers and the accounts that can be added (asked for together), a watcher added (by account or a new
-// address: an invitation) or taken away (the list asked for again either way), and the session's share link: on or
-// off, a new one (shown once, to copy; it replaces the old one) or turned off. A new link or turning it off goes one
-// at a time: two clicks would make two links, the first one shown already dead. What the card says is lib/shared's.
+// The players' *Watchers* card on a session's dashboard: the session's watchers and the accounts that can be added
+// (asked for together), a watcher added (by account or a new address: an invitation) or taken away (the list asked for
+// again either way), and the session's share link: on or off, a new one (shown once, to copy; it replaces the old one)
+// or turned off. A new link or turning it off goes one at a time: two clicks would make two links, the first one shown
+// already dead. What the card says is lib/shared's.
 import { Action } from '#lib/app/action.svelte.ts';
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import {

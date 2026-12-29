@@ -1,4 +1,4 @@
-<!-- A slot in its colour (dashboard/Playthrough.kt's SlotTag): its name on its hue's tint, round ends, one line. -->
+<!-- A slot in its colour: its name on its hue's tint, round ends, one line. -->
 <script lang="ts">
   let { name, hue }: { name: string; hue: string } = $props();
 </script>

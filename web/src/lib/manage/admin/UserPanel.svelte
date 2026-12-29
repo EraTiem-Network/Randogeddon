@@ -1,9 +1,9 @@
 <!--
-  An account's information panel over the page (manage/AdminUsers.kt's UserPanel): everything about it, each with its
-  label (*n/a* for what it doesn't have), its ID to copy, the sessions it plays in (a click opens one's dashboard:
-  [ondashboard]), for an invited one its link sent again or to another address; then, never for an Administrator's
-  account, its own limit and what an Administrator does to it (UserActions.svelte). What happened on its line below.
-  [onchanged] after each change; the panel closes once it is deleted ([onclose]).
+  An account's information panel over the page: everything about it, each with its label (*n/a* for what it doesn't
+  have), its ID to copy, the sessions it plays in (a click opens one's dashboard: [ondashboard]), for an invited one its
+  link sent again or to another address; then, never for an Administrator's account, its own limit and what an
+  Administrator does to it (UserActions.svelte). What happened on its line below. [onchanged] after each change; the
+  panel closes once it is deleted ([onclose]).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

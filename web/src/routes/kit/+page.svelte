@@ -1,6 +1,6 @@
 <!--
-  `#/kit`: every part of the new app's kit and every icon, in the theme and the mode picked at the top (as on the old
-  watch page), to set beside the old app's look. A page for building the app: its headings are the parts' names.
+  `#/kit`: every part of the app's kit and every icon, in the theme and the mode picked at the top. A page for building
+  the app: its headings are the parts' names.
 -->
 <script lang="ts">
   import Appearance from '#lib/Appearance.svelte';

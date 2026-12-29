@@ -1,7 +1,6 @@
 <!--
-  An account's own limit of running sessions (manage/AdminUsers.kt's OwnLimit): empty, the default shows (and the
-  default for everyone applies); *Save* once it changed and fits 0 to 20 (Enter does the same), *Use the default*
-  where it has its own; why not below.
+  An account's own limit of running sessions: empty, the default shows (and the default for everyone applies); *Save*
+  once it changed and fits 0 to 20 (Enter does the same), *Use the default* where it has its own; why not below.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

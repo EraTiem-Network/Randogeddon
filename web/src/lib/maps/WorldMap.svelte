@@ -1,13 +1,13 @@
 <!--
-  A slot's generated map (dashboard/WorldMap.kt's WorldMap), laid out by lib/shared's `layoutMap` as a tree of parent
-  panels: its regions as boxes, what leads nowhere further as panels inside the box it is reached from, a tree from its
-  start in one quiet colour, each location a dot (checked, open, available now), its name on hover; filtered by mapState.
-  Where what opens a blocked region is known, a lock panel stands before it with those items' names, never where they
-  are. The connections besides the tree are curves in the accent colour while the pointer is on a panel; a click pins
-  them ([state]'s pins: another panel's instead, with Ctrl or Command both, empty space none); [all] draws every one
-  faintly. The hovered and the pinned panels' own lines of the tree stand out in the text's colour. Boxes, lines and
-  dots by SVG, the texts by the browser. A view onto it as tall as it at most (600 px in the panel, [large] all the room
-  there is), scrolled by its bars or by dragging it.
+  A slot's generated map, laid out by lib/shared's `layoutMap` as a tree of parent panels: its regions as boxes, what
+  leads nowhere further as panels inside the box it is reached from, a tree from its start in one quiet colour, each
+  location a dot (checked, open, available now), its name on hover; filtered by mapState. Where what opens a blocked
+  region is known, a lock panel stands before it with those items' names, never where they are. The connections besides
+  the tree are curves in the accent colour while the pointer is on a panel; a click pins them ([state]'s pins: another
+  panel's instead, with Ctrl or Command both, empty space none); [all] draws every one faintly. The hovered and the
+  pinned panels' own lines of the tree stand out in the text's colour. Boxes, lines and dots by SVG, the texts by the
+  browser. A view onto it as tall as it at most (600 px in the panel, [large] all the room there is), scrolled by its
+  bars or by dragging it.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

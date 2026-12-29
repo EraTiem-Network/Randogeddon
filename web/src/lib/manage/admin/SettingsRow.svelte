@@ -1,9 +1,9 @@
 <!--
-  The settings for everyone, a row of the users' card (manage/AdminUsers.kt's SessionsDefault): how many running
-  sessions of their own a user may have at once unless their account has its own number (0: only Administrators
-  create sessions), how many game servers may run at once (empty: no limit), a game server's minutes without a
-  player before it sleeps, how many live streams one address may hold (empty: no limit); *Save* once they changed and
-  fit, why one doesn't (a line each), what loading or saving said. [onloaded]: the sessions per user.
+  The settings for everyone, a row of the users' card: how many running sessions of their own a user may have at once
+  unless their account has its own number (0: only Administrators create sessions), how many game servers may run at
+  once (empty: no limit), a game server's minutes without a player before it sleeps, how many live streams one address
+  may hold (empty: no limit); *Save* once they changed and fit, why one doesn't (a line each), what loading or saving
+  said. [onloaded]: the sessions per user.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

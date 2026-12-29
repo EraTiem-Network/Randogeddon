@@ -1,7 +1,6 @@
 <!--
-  A tinted pill (ui/Surfaces.kt's Pill): [text] in [color] on its tint, with an optional icon before it; [mark]: a
-  second icon before that, the same size and colour, that says something about the number (where it comes from).
-  Without a text: the icon alone.
+  A tinted pill: [text] in [color] on its tint, with an optional icon before it; [mark]: a second icon before that, the
+  same size and colour, that says something about the number (where it comes from). Without a text: the icon alone.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

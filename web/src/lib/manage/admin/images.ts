@@ -1,6 +1,5 @@
-// A game icon's picture before its upload (manage/AdminGameIcons.kt with app/Platform.kt's imageSize and
-// compactImage): its size in pixels, and, where it is larger than the icons' edge, drawn smaller into a PNG of its own
-// (smooth edges on a small icon; a GIF's first frame), as the old app's Skia does. The browser's, or the tests'.
+// A game icon's picture before its upload: its size in pixels, and, where it is larger than the icons' edge, drawn
+// smaller into a PNG of its own (smooth edges on a small icon; a GIF's first frame). The browser's, or the tests'.
 
 export interface ImageTools {
   /** The size in pixels of the picture [base64]; `null`: it doesn't decode. */

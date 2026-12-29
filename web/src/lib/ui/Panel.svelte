@@ -1,6 +1,6 @@
 <!--
-  A card with an optional header row (ui/Surfaces.kt's Panel): its [title] (and [subtitle]), then [actions] on the
-  right, a divider below them; then [children].
+  A card with an optional header row: its [title] (and [subtitle]), then [actions] on the right, a divider below them;
+  then [children].
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

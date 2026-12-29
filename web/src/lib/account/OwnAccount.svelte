@@ -1,8 +1,8 @@
 <!--
-  The account's own name, password, two-factor login and address (account/OwnAccount.kt; not for an Administrator
-  with single sign-on, whose provider has them). The name: saved when it is changed and allowed (a rename shows in
-  the running sessions; [onrenamed]). The password: the login's form opens for it, so the password manager saves the
-  new one. The address: a new one is confirmed by a link mailed to it. Each form one request at a time.
+  The account's own name, password, two-factor login and address (not for an Administrator with single sign-on, whose
+  provider has them). The name: saved when it is changed and allowed (a rename shows in the running sessions;
+  [onrenamed]). The password: the login's form opens for it, so the password manager saves the new one. The address: a
+  new one is confirmed by a link mailed to it. Each form one request at a time.
 -->
 <script lang="ts">
   import { Action } from '#lib/app/action.svelte.ts';

@@ -1,8 +1,8 @@
 <!--
-  Randogeddon's mark and "RANDOGEDDON" in the brand's gradient beside it, one row centred above the top card
-  (dashboard/Header.kt's Headline): the mark about as tall as the letters' line, both growing with the heading font's
-  scale. Where the row is wider than the page (a phone), the mark and the word shrink together until it fits.
-  [onhome]: a click (or Enter) on either goes to the main page.
+  Randogeddon's mark and "RANDOGEDDON" in the brand's gradient beside it, one row centred above the top card: the mark
+  about as tall as the letters' line, both growing with the heading font's scale. Where the row is wider than the page
+  (a phone), the mark and the word shrink together until it fits. [onhome]: a click (or Enter) on either goes to the
+  main page.
 -->
 <script lang="ts">
   import Logo from '#lib/ui/Logo.svelte';
@@ -25,7 +25,7 @@
     return () => observer.disconnect();
   });
 
-  // The screen's pixels per CSS pixel (the glow is drawn in the screen's, as Compose does), again after a zoom or a
+  // The screen's pixels per CSS pixel (the glow is drawn in the screen's), again after a zoom or a
   // move to another screen (both resize the window)
   let dpr = $state(1);
   $effect(() => {
@@ -36,7 +36,7 @@
   });
 
   const fit = $derived(natural.width > 0 && width > 0 && natural.width > width ? width / natural.width : 1);
-  // The gradient runs corner to corner across the word (as Compose's linear gradient does): its angle is the diagonal's
+  // The gradient runs corner to corner across the word: its angle is the diagonal's
   const angle = $derived(word.width > 0 ? 90 + (Math.atan2(word.height, word.width) * 180) / Math.PI : 135);
 </script>
 
@@ -80,8 +80,8 @@
 </div>
 
 <style>
-  /* The row at its own height (not stretched to this one's: its height set from the row's measured itself down to
-     0 on a phone), the padding on top of the shrunk height (Header.kt's Box: padding, then the shrunk row) */
+  /* The row at its own height (not stretched to this one's: its height set from the row's measured itself down to 0 on
+     a phone), the padding on top of the shrunk height (padding, then the shrunk row) */
   .headline {
     display: flex;
     box-sizing: content-box;
@@ -120,7 +120,7 @@
     background-clip: text;
     -webkit-background-clip: text;
     color: transparent;
-    /* Compose's shadow is in the screen's pixels: an offset of 4 and a blur radius of 18 (a deviation of about 11),
+    /* The shadow is in the screen's pixels: an offset of 4 and a blur radius of 18 (a deviation of about 11),
        a third as wide on a phone's 3x screen as on a 1x one */
     filter: drop-shadow(0 calc(4px / var(--dpr)) calc(11px / var(--dpr)) var(--shadow));
     font-size: calc(34px * var(--font-heading-scale));

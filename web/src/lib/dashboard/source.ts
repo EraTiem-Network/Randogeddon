@@ -1,10 +1,10 @@
-// Where the dashboard's parts get a slot's detail and the long lists (the old app's SessionSource): a share link's
-// repository (watch/) or a session's for the logged-in user (session/).
+// Where the dashboard's parts get a slot's detail and the long lists: a share link's repository (watch/) or a session's
+// for the logged-in user (session/).
 import type { PackLogicJs, PackMapJs, PlayerDetailJs } from '#lib/shared.ts';
 
 /**
- * The game's maps of a slot from its tracker pack (api/TrackerRepository.kt's PackAnswer): found, none (its game has no
- * pack in use: not asked again), or failed (asked again while the map is shown).
+ * The game's maps of a slot from its tracker pack: found, none (its game has no pack in use: not asked again), or
+ * failed (asked again while the map is shown).
  */
 export type PackAnswer = { kind: 'found'; map: PackMapJs } | { kind: 'none' } | { kind: 'failed' };
 

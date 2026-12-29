@@ -1,9 +1,9 @@
-// The login and its forms, as the old app's page.js runs them (index.html's #login): the name and password, then the
-// authenticator's code, or an Administrator's two-factor setup and its recovery codes; the sign-up from an
-// invitation's link (#/invite/<token>); a forgotten password (the account, its address, the mail's link
-// #/reset/<token>, the new password); the host's CLI login link (#/login/<token>); the provider's way back without a
-// login (#/login-problem, its reason in a cookie). One form shows at a time, with its message. The links' tokens go
-// out of the address bar and the history at once; a password stays in its field only until it is sent.
+// The login and its forms: the name and password, then the authenticator's code, or an Administrator's two-factor setup
+// and its recovery codes; the sign-up from an invitation's link (#/invite/<token>); a forgotten password (the account,
+// its address, the mail's link #/reset/<token>, the new password); the host's CLI login link (#/login/<token>); the
+// provider's way back without a login (#/login-problem, its reason in a cookie). One form shows at a time, with its
+// message. The links' tokens go out of the address bar and the history at once; a password stays in its field only
+// until it is sent.
 import {
   codeBody,
   decodeForgotHint,
@@ -45,7 +45,7 @@ export interface LoginDeps {
   fetch: Fetcher;
   /** The URL's hash now. */
   hash: () => string;
-  /** `#/` in place of the hash, the history's entry replaced (page.js' leaveInvitation). */
+  /** `#/` in place of the hash, the history's entry replaced. */
   leaveLink: () => void;
   /** The page's cookies (`document.cookie`), and one set or cleared. */
   cookies: () => string;
@@ -57,7 +57,7 @@ export interface LoginDeps {
   texts: () => Texts;
 }
 
-/** A refusal as the forms say it (page.js' send): too many attempts, the server's words, else the status. */
+/** A refusal as the forms say it: too many attempts, the server's words, else the status. */
 export function refusal(t: Texts, answer: Answer): string {
   if (answer.status === 429) return t.login.tooMany;
   return serverMessage(answer.body) ?? t.login.failed(answer.status);

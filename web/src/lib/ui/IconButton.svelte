@@ -1,6 +1,6 @@
 <!--
-  A small square button with one of the drawn icons (ui/Icons.kt's IconButton): 34 px unless [size] says otherwise, the
-  icon about half of it (at most 16 px). [label]: what it does, for assistive tools, and its tip.
+  A small square button with one of the drawn icons: 34 px unless [size] says otherwise, the icon about half of it (at
+  most 16 px). [label]: what it does, for assistive tools, and its tip.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

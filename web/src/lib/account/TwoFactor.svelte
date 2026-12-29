@@ -1,7 +1,7 @@
 <!--
-  Two-factor login in *Your account* (account/TwoFactor.kt): off, *Set it up* (the QR code and the key, confirmed with
-  a first code); on, new recovery codes or off (not for Administrators), each with a code. The recovery codes show
-  once, right after, to be copied. Enter in a code's field presses its button.
+  Two-factor login in *Your account*: off, *Set it up* (the QR code and the key, confirmed with a first code); on, new
+  recovery codes or off (not for Administrators), each with a code. The recovery codes show once, right after, to be
+  copied. Enter in a code's field presses its button.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

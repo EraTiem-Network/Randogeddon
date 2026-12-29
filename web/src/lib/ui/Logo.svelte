@@ -1,6 +1,6 @@
 <!--
-  Randogeddon's mark (ui/Logo.kt): from 28 px up the full form (logo/mark.svg), below it the small one (a larger die, a
-  shorter fire). The same in every theme. Decoration beside the name: the name is what is read.
+  Randogeddon's mark: from 28 px up the full form (logo/mark.svg), below it the small one (a larger die, a shorter
+  fire). The same in every theme. Decoration beside the name: the name is what is read.
 -->
 <script lang="ts">
   import mark from '#lib/assets/mark.svg';

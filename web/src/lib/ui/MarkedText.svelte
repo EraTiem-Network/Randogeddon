@@ -1,6 +1,6 @@
 <!--
-  A line with what a search found in it marked (dashboard/SpoilerLog.kt's FullLog, ui/LogView.kt): each place of [marks]
-  ([length] characters) on the warning's colour, faint; on the current finding's line ([current]) on the accent's.
+  A line with what a search found in it marked: each place of [marks] ([length] characters) on the warning's colour,
+  faint; on the current finding's line ([current]) on the accent's.
 -->
 <script lang="ts">
   let { text, marks, length, current = false }: { text: string; marks: number[]; length: number; current?: boolean } =

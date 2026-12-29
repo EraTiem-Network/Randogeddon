@@ -1,10 +1,9 @@
-// A session for the logged-in user (api/TrackerRepository.kt with a session selected): its summary, first asked for
-// beside its live stream and then pushed by it, *Your connection* (where to connect, the user's slots and their
-// passwords) and the seed's files, a slot's detail and the long lists by ranges, the slot's choice of the logic
-// that counts its available checks, and its game's maps from its tracker pack with the pack's own logic. One
-// repository a session, stopped when the dashboard shows another or none.
+// A session for the logged-in user: its summary, first asked for beside its live stream and then pushed by it, *Your
+// connection* (where to connect, the user's slots and their passwords) and the seed's files, a slot's detail and the
+// long lists by ranges, the slot's choice of the logic that counts its available checks, and its game's maps from its
+// tracker pack with the pack's own logic. One repository a session, stopped when the dashboard shows another or none.
 //
-// The old rules: a dropped stream asks again who is logged in (an ended login shows the login), waits
+// A dropped stream asks again who is logged in (an ended login shows the login), waits
 // `retryDelay(failures)` and opens the stream alone again while someone is logged in; once it is open after a
 // failure, the connection and the files are loaded again (the tracker may have restarted with the seed's slots). A
 // summary is shown only where it replaces the one shown; one whose slots or end changed loads the connection and the

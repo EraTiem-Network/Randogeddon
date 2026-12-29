@@ -1,9 +1,8 @@
 <!--
-  A rounded square for a game (ui/Surfaces.kt's GameChip): its [initials] ("HK") in its [hue] (CSS) on that hue's tint;
-  a locked slot's in the locked colour. The games' uploaded icons are for those logged in (`api/gameicons`, the
-  frame's GameIcons): [game]'s icon fills the square where it has one ([dimmed]: grey and faded, a locked slot's),
-  its initials where it has none or the picture doesn't load. Where the page has no icons, as on a share link's page,
-  the initials stand in their place, as they do in the old app there.
+  A rounded square for a game: its [initials] ("HK") in its [hue] (CSS) on that hue's tint; a locked slot's in the
+  locked colour. The games' uploaded icons are for those logged in (`api/gameicons`, the frame's GameIcons): [game]'s
+  icon fills the square where it has one ([dimmed]: grey and faded, a locked slot's), its initials where it has none or
+  the picture doesn't load. Where the page has no icons, as on a share link's page, the initials stand in their place.
 -->
 <script lang="ts">
   import { gameIcons } from '#lib/app/gameicons.svelte.ts';

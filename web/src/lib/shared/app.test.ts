@@ -1,4 +1,4 @@
-// The routes, the requests, the login, the sessions' page and *Your account*, on their own (ported from Kotlin's tests)
+// The routes, the requests, the login, the sessions' page and *Your account*, on their own
 import { describe, expect, it } from 'vitest';
 import {
   type Account,

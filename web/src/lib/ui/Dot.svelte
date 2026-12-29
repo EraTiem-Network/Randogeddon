@@ -1,4 +1,4 @@
-<!-- A round dot of [color] (CSS), [size] px (ui/Surfaces.kt's Dot). -->
+<!-- A round dot of [color] (CSS), [size] px. -->
 <script lang="ts">
   let { color, size = 8 }: { color: string; size?: number } = $props();
 </script>

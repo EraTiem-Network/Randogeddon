@@ -1,5 +1,4 @@
-// The account's look applied in this browser (theme-head.js keeps and paints it), and what a logout forgets here
-// (the old app's Themes.apply, Themes.applyFont and resetLocalSettings).
+// The account's look applied in this browser (theme-head.js keeps and paints it), and what a logout forgets here.
 import { resetDashboardSettings } from '#lib/dashboard/settings.svelte.ts';
 import { resetMapSettings } from '#lib/maps/maps.svelte.ts';
 import { DEFAULT_THEME, forgottenSettings } from '#lib/shared.ts';

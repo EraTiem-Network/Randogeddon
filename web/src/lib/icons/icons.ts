@@ -1,9 +1,6 @@
-// The old app's icons (its ui/Icons.kt, drawn on a canvas there), as SVG: the same shapes in a box of 100 by 100
-// (Icons.kt draws in fractions of the width w; here w = 100), each line w/9 wide as there, in `currentColor`.
-// Converted by hand, shape by shape. The moon and the skull, cut out of one shape by another there (a path
-// difference), are one outline here.
+// The app's icons as SVG, drawn by hand in a box of 100 by 100, each line a ninth of it wide, in `currentColor`.
 
-/** Every icon's name, in Icons.kt's order. */
+/** Every icon's name. */
 export const ICON_NAMES = [
   'THEME', 'SUN', 'MOON', 'CLOSE', 'CHEVRON', 'LOCK', 'KEY', 'FLAG', 'FEED', 'BACK', 'LOGOUT', 'ADMIN', 'CHECK',
   'USER', 'STAR', 'BULB', 'GIFT', 'LINK', 'CLOCK', 'HOURGLASS', 'RELEASE', 'PAUSE', 'CIRCLE', 'SEARCH', 'TRAP',

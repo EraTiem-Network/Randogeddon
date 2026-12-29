@@ -1,7 +1,7 @@
 <!--
-  One theme to pick (account/Appearance.kt's ThemeCard): a small page in its colours as they show in the mode that
-  shows now: the brand on top, a panel with text, the item and state colours, its name; a check while it is chosen
-  (in the page's accent, 2 px). A radio of the group of all themes.
+  One theme to pick: a small page in its colours as they show in the mode that shows now: the brand on top, a panel with
+  text, the item and state colours, its name; a check while it is chosen (in the page's accent, 2 px). A radio of the
+  group of all themes.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

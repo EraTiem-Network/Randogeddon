@@ -1,5 +1,5 @@
 <!--
-  *Logs* (manage/Admin.kt's LogSection and PanelLogs.kt's LogTabs): the game server's log (its gateway's lines in the
+  *Logs*: the game server's log (its gateway's lines in the
   accent), then every section's that its viewer may read, as tabs; the chosen one below, newest on top, searchable
   (LogView).
 -->

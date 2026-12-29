@@ -1,7 +1,7 @@
 <!--
-  A slot of a person's card (dashboard/Players.kt's WorldRow): its game's chip (and a locked slot's badge below it),
-  the game, its hint points, finishable and state pills, its name, the time of its state and its connections, then its
-  numbers as pills and its two bars. A click opens the slot.
+  A slot of a person's card: its game's chip (and a locked slot's badge below it), the game, its hint points, finishable
+  and state pills, its name, the time of its state and its connections, then its numbers as pills and its two bars. A
+  click opens the slot.
 -->
 <script lang="ts">
   import type { WorldRowJs } from '#lib/shared.ts';

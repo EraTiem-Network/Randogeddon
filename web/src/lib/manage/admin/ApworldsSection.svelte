@@ -1,10 +1,10 @@
 <!--
-  The gateway's APWorlds (manage/AdminApworlds.kt's ApworldsSection and ReleaseBlock): its Archipelago releases as
-  pills (the one picked shows its games; the newest until then), then the games it can generate and serve, bundled
-  ones and custom ones (an uploaded APWorld's chip: its games and version, coloured by where it comes from), with the
-  upload, the removal (its files picked, asked once more) and a search on their heading's row, a toggle for each
-  source; the ones that didn't load; other releases' uploaded files to try with it. An upload's files as pills, what
-  would replace something asked first; what a try or a removal does, then what it said, until cleared.
+  The gateway's APWorlds: its Archipelago releases as pills (the one picked shows its games; the newest until then),
+  then the games it can generate and serve, bundled ones and custom ones (an uploaded APWorld's chip: its games and
+  version, coloured by where it comes from), with the upload, the removal (its files picked, asked once more) and a
+  search on their heading's row, a toggle for each source; the ones that didn't load; other releases' uploaded files to
+  try with it. An upload's files as pills, what would replace something asked first; what a try or a removal does, then
+  what it said, until cleared.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

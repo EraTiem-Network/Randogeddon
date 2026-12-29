@@ -1,8 +1,8 @@
 <!--
-  The spoiler log's run as the gateway completes it after the seed (manage/SpoilerRunSection.kt): its level, and how it
-  goes (working, paused, waiting, stopped and why); its log a tab of *Logs*. [base] `manage` or `support` (support's
-  view: the log here). A stopped run is tried again (after a fix) by its Session-Managers and Administrators; support
-  looks on. Complete (no run): no section.
+  The spoiler log's run as the gateway completes it after the seed: its level, and how it goes (working, paused,
+  waiting, stopped and why); its log a tab of *Logs*. [base] `manage` or `support` (support's view: the log here). A
+  stopped run is tried again (after a fix) by its Session-Managers and Administrators; support looks on. Complete (no
+  run): no section.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

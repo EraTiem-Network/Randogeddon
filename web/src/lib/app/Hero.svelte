@@ -1,10 +1,10 @@
 <!--
-  The top card (dashboard/Header.kt's Hero): light, on the brand's full gradient; dark, a dark card with the
-  gradient's glow. The heading is the session switch (more than one session of the user's: *All sessions* goes to the
-  sessions' page), else what there is to pick; the lines under it (a session shown: its seed, Archipelago's version,
-  its hint mode, or *Connecting…* until its summary is there; stacked, one a line). On the right the session's pills
-  (its spoiler log being completed, the game server's state, its logic's), the feed's button (on a dashboard), the
-  mode (light, dark, automatic, saved for the account), the panel (with the bubble where a new session starts),
+  The top card: light, on the brand's full gradient; dark, a dark card with the gradient's glow. The heading is the
+  session switch (more than one session of the user's: *All sessions* goes to the sessions' page), else what there is to
+  pick; the lines under it (a session shown: its seed, Archipelago's version, its hint mode, or *Connecting…* until its
+  summary is there; stacked, one a line). On the right the session's pills (its spoiler log being completed, the game
+  server's state, its logic's), the feed's button (on a dashboard), the mode (light, dark, automatic, saved for the
+  account), the panel (with the bubble where a new session starts),
   *Your account* and the logout; brighter while their page is open. Below, the session's progress: its number and
   bar. [stacked] (a phone): the buttons go below the heading, onto more lines where they don't fit.
 -->
@@ -60,7 +60,7 @@
 
   let width = $state(0);
   let height = $state(0);
-  // Compose's gradient runs corner to corner: its angle is the diagonal's
+  // The gradient runs corner to corner: its angle is the diagonal's
   const angle = $derived(width > 0 ? 90 + (Math.atan2(height, width) * 180) / Math.PI : 135);
 
   const ON = 'var(--on-hero)';
@@ -115,7 +115,7 @@
       {#if stacked}
         {#each lines as line, i (i)}<p class="line">{line}</p>{/each}
       {:else if lines.length > 0}
-        <!-- Its parts two spaces from the dot, as in the old app: kept, not collapsed -->
+        <!-- Its parts two spaces from the dot: kept, not collapsed -->
         <p class="line spaced">{lines.join('  ·  ')}</p>
       {/if}
     </div>

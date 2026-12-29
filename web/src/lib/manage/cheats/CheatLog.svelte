@@ -1,7 +1,7 @@
 <!--
-  The session's latest cheats under the cheats' form (manage/AdminCheats.kt): a divider, its title, then each cheat
-  in a line (at most two lines of text). A cheat for several with more than three of them opens below it on a click
-  to show all of them (a windowed list), and closes again; it stays open while the section is shown.
+  The session's latest cheats under the cheats' form: a divider, its title, then each cheat in a line (at most two lines
+  of text). A cheat for several with more than three of them opens below it on a click to show all of them (a windowed
+  list), and closes again; it stays open while the section is shown.
 -->
 <script lang="ts">
   import type { CheatLogLineJs, Texts } from '#lib/shared.ts';

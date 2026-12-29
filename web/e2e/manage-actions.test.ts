@@ -1,11 +1,11 @@
-// The Session-Management panel's actions (0.25.8) in a real browser against a made-up server, each as the old panel
-// sends it (method, path, body): a running session's (pause asked first, delete asked first, an Administrator's Keep
-// running), its game server's (start, stop and restart asked first) and its console's (with its history); people
-// given a part by name or address, another part, theirs taken; the share link; a slot's players, Open to all and
-// Hosted (asked once on, twice off), Save red and asked when someone loses it, an address invited from its picker;
-// the spoiler log's run tried again, the logic built again, the Minecraft servers' buttons (Host here an
-// Administrator's only); the finished sessions' reopen, auto-deletion and delete. A cancelled question sends nothing,
-// a button waits while its request goes, a refusal's words show; no errors.
+// The Session-Management panel's actions in a real browser against a made-up server, each with the request it sends
+// (method, path, body): a running session's (pause asked first, delete asked first, an Administrator's Keep running),
+// its game server's (start, stop and restart asked first) and its console's (with its history); people given a part by
+// name or address, another part, theirs taken; the share link; a slot's players, Open to all and Hosted (asked once on,
+// twice off), Save red and asked when someone loses it, an address invited from its picker; the spoiler log's run tried
+// again, the logic built again, the Minecraft servers' buttons (Host here an Administrator's only); the finished
+// sessions' reopen, auto-deletion and delete. A cancelled question sends nothing, a button waits while its request
+// goes, a refusal's words show; no errors.
 import { expect, test, type Page } from '@playwright/test';
 import { fixture, problems, serve, unexpected, type FakeServer } from './server.ts';
 

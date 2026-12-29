@@ -9,9 +9,8 @@ export default defineConfig({
   define: { __APP_VERSION__: JSON.stringify(readFileSync('../elixir/VERSION', 'utf8').trim()) },
   plugins: [
     /*
-     * The web app: static files the tracker serves at `/` (since 0.25.10, in the old app's place; `/next/` leads
-     * there). Hash routes (`/#/kit`), as the old app's `#/...` links, so the links the server writes into mails stay
-     * valid; one index.html, no server of its own.
+     * The web app: static files the tracker serves at `/` (`/next/` leads there). Hash routes (`/#/kit`), the form of
+     * the links the server writes into mails; one index.html, no server of its own.
      */
     sveltekit({
       preprocess: vitePreprocess(),

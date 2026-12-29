@@ -1,12 +1,11 @@
 <!--
-  What blocks a check of a running session (manage/BlockedSection.kt), for its Session-Managers, its support
-  ([support]) and Administrators: pick a slot (one with checks left) and one of its open checks, or one of its items
-  (Check | Item), and the session's logic tells which items it waits for, where they lie and what those wait for in
-  turn. The checks' names along the chain, every way, and a lookup resolved fully only with their ticks (kept in this
-  browser). The session's first lookup in this tab asks first; only while its logic runs. The answer as a picture
-  (BlockedPicture.svelte, the map's sizes: in the card, over the window, in full screen) or as the text chain
-  (Picture | Text, kept), with the summary under it; the checks kept in the picture can be released (asked first).
-  Its state: blocked.svelte.ts.
+  What blocks a check of a running session, for its Session-Managers, its support ([support]) and Administrators: pick a
+  slot (one with checks left) and one of its open checks, or one of its items (Check | Item), and the session's logic
+  tells which items it waits for, where they lie and what those wait for in turn. The checks' names along the chain,
+  every way, and a lookup resolved fully only with their ticks (kept in this browser). The session's first lookup in
+  this tab asks first; only while its logic runs. The answer as a picture (BlockedPicture.svelte, the map's sizes: in
+  the card, over the window, in full screen) or as the text chain (Picture | Text, kept), with the summary under it; the
+  checks kept in the picture can be released (asked first). Its state: blocked.svelte.ts.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -32,7 +31,7 @@
   import BlockedRow from './BlockedRow.svelte';
   import BlockedWindow from './BlockedWindow.svelte';
 
-  /** The old app's field height, and where the form goes one below the other. */
+  /** The fields' height, and where the form goes one below the other. */
   const CONTROL_HEIGHT = 34;
   const NARROW = 600;
 

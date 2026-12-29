@@ -1,4 +1,4 @@
-// The generated map as the page has it: its notes, its pins, what is under the pointer (ported from Kotlin's tests)
+// The generated map as the page has it: its notes, its pins, what is under the pointer
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

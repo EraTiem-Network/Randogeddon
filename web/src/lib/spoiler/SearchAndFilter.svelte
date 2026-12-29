@@ -1,6 +1,6 @@
 <!--
-  A list's search and its slot (ui/Lists.kt's SearchAndFilter): the search field (220 px, or the whole line's on a
-  phone: [wide]) and the slot's dropdown ([chosen]; [filters]: every slot first, its value empty).
+  A list's search and its slot: the search field (220 px, or the whole line's on a phone: [wide]) and the slot's
+  dropdown ([chosen]; [filters]: every slot first, its value empty).
 -->
 <script lang="ts">
   import type { OptionJs } from '#lib/shared.ts';

@@ -1,5 +1,4 @@
-// The Blocked check's picture: nothing on anything else, its lines beside everything; what is kept and shown (ported
-// from Kotlin's tests)
+// The Blocked check's picture: nothing on anything else, its lines beside everything; what is kept and shown
 import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { FrameView } from '../maps/frame.ts';
@@ -60,8 +59,7 @@ const columnsOf = (all: Rect[]) => [...Map.groupBy(all, ({ x }) => x).values()];
 const checksOf = ({ boxes }: Layout) => boxes.map(({ step }) => step.location);
 
 describe('the picture', () => {
-  // As it was while a build compared it with the Kotlin library it was moved from (0.26.30). A layout changed on
-  // purpose changes the digest
+  // Only a layout changed on purpose changes the digest
   it('is laid out as it was', () => {
     expect(createHash('sha256').update(JSON.stringify(LAYOUTS)).digest('hex').slice(0, 16)).toBe('92cee422b15ff53f');
   });

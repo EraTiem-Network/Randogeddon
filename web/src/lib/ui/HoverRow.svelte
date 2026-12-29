@@ -1,6 +1,6 @@
 <!--
-  A row that opens something (ui/Tips.kt's HoverRow): the panel's second colour under the pointer, a click, Enter or
-  Space does [onclick]. Its text can still be selected: a click that ends a selection in it opens nothing.
+  A row that opens something: the panel's second colour under the pointer, a click, Enter or Space does [onclick]. Its
+  text can still be selected: a click that ends a selection in it opens nothing.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

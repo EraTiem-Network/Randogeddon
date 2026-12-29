@@ -1,5 +1,5 @@
-// The events of the live state that are newer than a list loaded by ranges has, put on top of it as they come
-// (dashboard/Feed.kt's LiveEvents): those its filters show. Before the list's first answer: none (it has them).
+// The events of the live state that are newer than a list loaded by ranges has, put on top of it as they come: those
+// its filters show. Before the list's first answer: none (it has them).
 import { untrack } from 'svelte';
 import type { FeedEventJs, SummaryJs } from '#lib/shared.ts';
 import type { WindowedRows } from '#lib/ui/windowed.svelte.ts';

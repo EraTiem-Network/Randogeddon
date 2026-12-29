@@ -1,9 +1,9 @@
 <!--
-  The pack's item grid (dashboard/PackItemGrid.kt's PackItemGrid): a head line (the switch between its two layouts
-  where it has both; a line where the items aren't PopTracker's now: as it last saw them, or why nothing is known),
-  then the layout on its dark surface, centred, as large as fits its width up to [most] px a pack pixel. Each item drawn
-  as PopTracker says it looks now; its sheets loaded once a path (with the maps' images), the cells empty meanwhile.
-  The note of the cell under the pointer beside it, kept in the window.
+  The pack's item grid: a head line (the switch between its two layouts where it has both; a line where the items aren't
+  PopTracker's now: as it last saw them, or why nothing is known), then the layout on its dark surface, centred, as
+  large as fits its width up to [most] px a pack pixel. Each item drawn as PopTracker says it looks now; its sheets
+  loaded once a path (with the maps' images), the cells empty meanwhile. The note of the cell under the pointer beside
+  it, kept in the window.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

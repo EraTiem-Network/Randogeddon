@@ -1,8 +1,8 @@
 <!--
-  A compact dropdown (ui/Inputs.kt's Select): shows the selected option's label, lists all options in a popup below it
-  (with a search field on top when there are more than ten). [minHeight]: e.g. a form's field height; [maxLabel]: how
-  wide the selected label gets before it is cut. The keyboard: Enter or Space opens it, the arrow keys go through the
-  list, Enter takes one, Escape closes it.
+  A compact dropdown: shows the selected option's label, lists all options in a popup below it (with a search field on
+  top when there are more than ten). [minHeight]: e.g. a form's field height; [maxLabel]: how wide the selected label
+  gets before it is cut. The keyboard: Enter or Space opens it, the arrow keys go through the list, Enter takes one,
+  Escape closes it.
 -->
 <script lang="ts" generics="T">
   import Icon from '#lib/icons/Icon.svelte';

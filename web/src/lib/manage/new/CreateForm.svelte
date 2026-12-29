@@ -1,10 +1,10 @@
 <!--
-  The new session's form (manage/NewSession.kt's CreateSession): while it generates, the generation (Generating.svelte);
-  otherwise how the last one ended (cancelled, lost, or failed with why and its output, to read or download, and *Back
-  to the form*), then the YAMLs (picked, checked, removed: asked once more) or an Administrator's seed from elsewhere,
-  what was refused and what's wrong; once there are slots the players' step (the locks, how many start open, each
-  slot's row), the options, and *Generate and start* ([id]: the session's ID; it waits for [view]'s `canGenerate`), a
-  refusal below it. What it shows is lib/shared's ([view]); the state and the requests [session]'s.
+  The new session's form: while it generates, the generation (Generating.svelte); otherwise how the last one ended
+  (cancelled, lost, or failed with why and its output, to read or download, and *Back to the form*), then the YAMLs
+  (picked, checked, removed: asked once more) or an Administrator's seed from elsewhere, what was refused and what's
+  wrong; once there are slots the players' step (the locks, how many start open, each slot's row), the options, and
+  *Generate and start* ([id]: the session's ID; it waits for [view]'s `canGenerate`), a refusal below it. What it shows
+  is lib/shared's ([view]); the state and the requests [session]'s.
 -->
 <script lang="ts">
   import { download } from '#lib/app/download.ts';
@@ -454,8 +454,8 @@
     align-items: center;
   }
 
-  /* A check box's test hook as a flex box: as a block, its line (the page's 14 px at 1.4) made the box 4 px taller
-     than the check box in it, as the old app's Check is not */
+  /* A check box's test hook as a flex box: as a block, its line (the page's 14 px at 1.4) would make the box
+     4 px taller than the check box in it */
   .hook {
     display: flex;
   }

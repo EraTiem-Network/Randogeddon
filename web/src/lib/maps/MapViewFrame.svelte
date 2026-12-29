@@ -1,11 +1,10 @@
 <!--
-  The frame of a slot's Map tab (dashboard/MapViewFrame.kt), the same for its three views and both its sizes (the
-  panel, over the window): the views as tabs joined to it ([views]; `null`: none, the slot's game has no pack's map)
-  with [tail] at the row's end (the size buttons, the item grid's), a strip at its top ([strip]) for what belongs to
-  the view shown, the map ([children]: in the panel as tall as it makes itself, [large] over the window all the room
-  left), a strip at its foot ([foot]) with what the colours mean, then [line] (one line's room always, so nothing moves
-  as it changes) and [below]. The tabs are laid out at their own width first: where they don't fit beside [tail], with
-  less room at their sides (never wrapped).
+  The frame of a slot's Map tab, the same for its three views and both its sizes (the panel, over the window): the views
+  as tabs joined to it ([views]; `null`: none, the slot's game has no pack's map) with [tail] at the row's end (the size
+  buttons, the item grid's), a strip at its top ([strip]) for what belongs to the view shown, the map ([children]: in
+  the panel as tall as it makes itself, [large] over the window all the room left), a strip at its foot ([foot]) with
+  what the colours mean, then [line] (one line's room always, so nothing moves as it changes) and [below]. The tabs are
+  laid out at their own width first: where they don't fit beside [tail], with less room at their sides (never wrapped).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

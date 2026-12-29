@@ -1,8 +1,7 @@
 <!--
-  The session's people (manage/People.kt's PeopleSection, AddPerson): how many of each part; giving someone a part
-  (watcher, support or Session-Manager: its tip says what it may) by name or a new address (an invitation), what that
-  said; everyone as a pill (their name, their part in its colour; a click opens their panel: another part, or theirs
-  taken); and the share link (ShareLinkPart.svelte).
+  The session's people: how many of each part; giving someone a part (watcher, support or Session-Manager: its tip says
+  what it may) by name or a new address (an invitation), what that said; everyone as a pill (their name, their part in
+  its colour; a click opens their panel: another part, or theirs taken); and the share link (ShareLinkPart.svelte).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -21,7 +20,7 @@
   import { PeopleState } from './manage.svelte.ts';
   import PersonPanel from './PersonPanel.svelte';
 
-  /** The old app's field height (manage/Fields.kt's FIELD_HEIGHT). */
+  /** The fields' height. */
   const FIELD_HEIGHT = 34;
 
   let { app, id, now }: { app: Requester; id: string; now: number } = $props();

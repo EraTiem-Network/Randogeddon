@@ -1,7 +1,7 @@
 <!--
-  The login's frame (the old index.html's #login and page.css): over the whole page in its colour, one form card in
-  the middle, 340 px at most; its fields, hints, messages and buttons as there, in the browser's own font. The new
-  password from *Your account* opens in it too.
+  The login's frame: over the whole page in its colour, one form card in the middle, 340 px at most (its padding on
+  top); its fields, hints, messages and buttons in the browser's own font. The new password from *Your account* opens in
+  it too.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -37,7 +37,7 @@
     display: flex;
     flex-direction: column;
     gap: 12px;
-    /* The old page's 340 px are the content's: its padding comes on top (no border-box there) */
+    /* The 340 px are the content's: the padding comes on top */
     box-sizing: content-box;
     width: 100%;
     max-width: 340px;
@@ -49,7 +49,7 @@
     color: var(--c-text);
   }
 
-  /* No trimmed lines in here: the old page is the browser's own, not Compose's */
+  /* No trimmed lines (app.css) in here */
   .login-frame :global(*) {
     text-box: normal;
   }

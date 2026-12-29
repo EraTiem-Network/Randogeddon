@@ -1,6 +1,6 @@
 <!--
-  A monospace text on one line (ui/Surfaces.kt's Mono with oneLine): cut in the middle where it doesn't fit, so its
-  start and its end (a port, a file's ending) still show. 13 px unless [size] says otherwise.
+  A monospace text on one line: cut in the middle where it doesn't fit, so its start and its end (a port, a file's
+  ending) still show. 13 px unless [size] says otherwise.
 -->
 <script lang="ts">
   let { text, size = 13 }: { text: string; size?: number } = $props();

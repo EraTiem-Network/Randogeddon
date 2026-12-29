@@ -1,6 +1,6 @@
 <!--
-  The two bars (dashboard/Players.kt's Bars): the locations checked in its own world, and those of them that hold a
-  progression item ("…" and no bar until they are known), [height] px high, grey while [dimmed].
+  The two bars: the locations checked in its own world, and those of them that hold a progression item ("…" and no bar
+  until they are known), [height] px high, grey while [dimmed].
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

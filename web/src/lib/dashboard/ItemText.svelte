@@ -1,6 +1,5 @@
 <!--
-  An item's name (dashboard/Hints.kt's ItemText): semibold in its kind's colour; a key's in the key's colour, with the
-  key's icon before it.
+  An item's name: semibold in its kind's colour; a key's in the key's colour, with the key's icon before it.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

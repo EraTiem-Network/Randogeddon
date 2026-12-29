@@ -1,9 +1,9 @@
 <!--
-  The list with ticks of a cheat for several (manage/AdminCheats.kt's pickList): its search, how many are picked,
-  "available" (check a location from the slot: only its locations the logic reaches now; where the logic can't say,
-  why, not pressable), "all shown" and "none", a divider, then the rows the search shows (a windowed list about eight
-  rows high) or a note instead. A ticked item given more than once has its copies' "-" and "+". [narrow]: the search
-  above the buttons. Ticks no more than one cheat takes. As wide as the card.
+  The list with ticks of a cheat for several: its search, how many are picked, "available" (check a location from the
+  slot: only its locations the logic reaches now; where the logic can't say, why, not pressable), "all shown" and
+  "none", a divider, then the rows the search shows (a windowed list about eight rows high) or a note instead. A ticked
+  item given more than once has its copies' "-" and "+". [narrow]: the search above the buttons. Ticks no more than one
+  cheat takes. As wide as the card.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -16,7 +16,7 @@
   import { cheatLimitsShown } from './cheats.svelte.ts';
   import SwitchChip from './SwitchChip.svelte';
 
-  /** The old app's field height, the list's height, a row's height and the room kept for the list's scroll bar. */
+  /** The fields' height, the list's height, a row's height and the room kept for the list's scroll bar. */
   const CONTROL_HEIGHT = 34;
   const LIST_HEIGHT = 230;
   const ROW_HEIGHT = 28;

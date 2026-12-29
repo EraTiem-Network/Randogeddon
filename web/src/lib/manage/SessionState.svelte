@@ -1,13 +1,12 @@
 <!--
-  A session's *State and Control* (manage/RunningSession.kt's SessionSection and SessionSummary, Admin.kt's
-  ServerControls): how it stands (its first line set apart), how it ends or ended, and one line of actions: pause or
-  end it (asked first), end one that ends by itself now or not, reopen a finished one while it can be, delete it
-  (asked first), an Administrator's *Keep running* for its game server; on the right a finished one's auto-deletion
-  (asked first), its dashboard and its spoiler log (a running session's asks first: it spoils the seed). A question
-  shows in place of that line. Where the line doesn't fit (under 640 px), the links go on a line of their own. Below
-  it its game server: its state and uptime, what it runs, why it failed or can't be reached, start, stop and restart
-  (stop and restart asked first: every player is disconnected). A deleted session says so, without its game server.
-  The requests: [actions] (actions.svelte.ts).
+  A session's *State and Control*: how it stands (its first line set apart), how it ends or ended, and one line of
+  actions: pause or end it (asked first), end one that ends by itself now or not, reopen a finished one while it can be,
+  delete it (asked first), an Administrator's *Keep running* for its game server; on the right a finished one's
+  auto-deletion (asked first), its dashboard and its spoiler log (a running session's asks first: it spoils the seed). A
+  question shows in place of that line. Where the line doesn't fit (under 640 px), the links go on a line of their own.
+  Below it its game server: its state and uptime, what it runs, why it failed or can't be reached, start, stop and
+  restart (stop and restart asked first: every player is disconnected). A deleted session says so, without its game
+  server. The requests: [actions] (actions.svelte.ts).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

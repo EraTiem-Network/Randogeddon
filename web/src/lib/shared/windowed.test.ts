@@ -1,4 +1,4 @@
-// The long lists' rows on their own (ported from Kotlin's tests)
+// The long lists' rows on their own
 import { expect, it } from 'vitest';
 import { type RangeRequest, WindowedList } from './windowed.ts';
 

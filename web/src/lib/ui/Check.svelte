@@ -1,7 +1,7 @@
 <!--
-  A check box with its [label] (ui/Buttons.kt's Check): a click on either, or Space from the keyboard, turns it. [tip]:
-  an "i" beside it saying more. [controlled]: it shows [checked] as it is given, a click only says what was wanted
-  ([onchange]), as a Compose Check showing what is saved until it is saved otherwise.
+  A check box with its [label]: a click on either, or Space from the keyboard, turns it. [tip]: an "i" beside it saying
+  more. [controlled]: it shows [checked] as it is given, a click only says what was wanted ([onchange]), as for one
+  showing what is saved until it is saved otherwise.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

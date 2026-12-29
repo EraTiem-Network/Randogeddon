@@ -1,8 +1,7 @@
 <!--
-  The sessions' page (dashboard/PastSessions.kt's SessionPicker): the user's own sessions as cards, the running ones
-  first, then the finished, each group a section; one to three cards in a row (360 px at least, 16 apart). A card:
-  its title and state, its ID and dates, how far it got, the user's slots and who is online; a click opens it.
-  Without a session nothing shows (the top card says so).
+  The sessions' page: the user's own sessions as cards, the running ones first, then the finished, each group a section;
+  one to three cards in a row (360 px at least, 16 apart). A card: its title and state, its ID and dates, how far it
+  got, the user's slots and who is online; a click opens it. Without a session nothing shows (the top card says so).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

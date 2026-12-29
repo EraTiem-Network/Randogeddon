@@ -1,4 +1,4 @@
-<!-- A small text button, e.g. "Copy" (ui/Icons.kt's SmallButton): the accent's text on its tint, round ends. -->
+<!-- A small text button, e.g. "Copy": the accent's text on its tint, round ends. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 
@@ -8,7 +8,7 @@
 <button type="button" class="small-button press hand" {onclick}>{@render children()}</button>
 
 <style>
-  /* A block, not a flex box: the text's line trimmed above and below (app.css), as Compose's Txt is */
+  /* A block, not a flex box: the text's line trimmed above and below (app.css) */
   .small-button {
     display: inline-block;
     flex: none;

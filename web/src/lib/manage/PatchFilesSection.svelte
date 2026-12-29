@@ -1,7 +1,6 @@
 <!--
-  Every slot's files from the seed (manage/RunningSession.kt's PatchFilesSection): patches and mods, each with its
-  slot, its name and size, to download (e.g. for someone who can't log in); a name the path can't carry (`.`, `..`)
-  without a download.
+  Every slot's files from the seed: patches and mods, each with its slot, its name and size, to download (e.g. for
+  someone who can't log in); a name the path can't carry (`.`, `..`) without a download.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -81,7 +80,7 @@
     font-size: calc(12.5px * var(--font-text-scale));
   }
 
-  /* A download as a small button (ui/Icons.kt's SmallButton) that is a link */
+  /* A download as a small button that is a link */
   .small-button {
     display: inline-flex;
     flex: none;

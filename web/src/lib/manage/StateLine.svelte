@@ -1,6 +1,6 @@
 <!--
-  A section's state line (manage/SpoilerRunSection.kt's and LogicSection.kt's rows): a dot in its colour or an arc going
-  round while it works, the line in its colour, a pill after it.
+  A section's state line: a dot in its colour or an arc going round while it works, the line in its colour, a pill after
+  it.
 -->
 <script lang="ts">
   import type { StateLineJs } from '#lib/shared.ts';
@@ -28,7 +28,7 @@
     gap: 8px;
   }
 
-  /* As wide as its text, the pill right after it (the old rows have no weight on it); shrinks before the pill */
+  /* As wide as its text, the pill right after it; shrinks before the pill */
   .text {
     flex: 0 1 auto;
     min-width: 0;

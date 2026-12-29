@@ -1,7 +1,7 @@
 <!--
-  A button of a switch between pages (ui/Buttons.kt's PageButton: the panel's, the spoiler log's tabs); the page shown
-  is filled ([active]). [attention]: it breathes (a little bigger and brighter, and back), while it is the one thing to
-  do here. A tab to assistive tools; Tabs.svelte puts several in a row.
+  A button of a switch between pages (the panel's, the spoiler log's tabs); the page shown is filled ([active]).
+  [attention]: it breathes (a little bigger and brighter, and back), while it is the one thing to do here. A tab to
+  assistive tools; Tabs.svelte puts several in a row.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -40,8 +40,7 @@
 <style>
   .page-button {
     display: inline-flex;
-    /* Compose's text keeps to the top of its 34 px, on the font's own line (not 1.4): 34 px, its text where the old
-       one has it */
+    /* The text at the top of the 34 px, under the padding, not centred in what is left */
     align-items: flex-start;
     justify-content: center;
     flex: none;

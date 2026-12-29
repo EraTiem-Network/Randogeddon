@@ -1,14 +1,13 @@
 <!--
-  The Blocked check's answer as a picture in its frame (manage/BlockedPictureView.kt): slots as panels with their
-  game's icon and name, checks as boxes (green: reachable now; checked: muted with a check mark; not followed: dashed;
-  the check asked about with the accent's edge), items as pills in their classification's colour (the one asked about
-  stronger, with its count of copies still to come), lines with arrow heads between them, "one of" or "all of" where a
-  box's lines part. Laid out by lib/shared (its BlockedPicture), drawn here: shapes and lines by SVG, the texts
-  by the browser. The way of what the pointer is on stands out, the rest dimmed; a click keeps it ([pins], Ctrl or
-  Command adds another, empty space lets go). A drag moves it, the wheel or a pinch zooms it, the button in its corner
-  shows it whole again (faint while it is as shown first). [fill]: all the height it is given (over the window; a
-  smaller picture in its middle), else as tall as it needs within bounds. [away]: shown over the window meanwhile, the
-  frame alone.
+  The Blocked check's answer as a picture in its frame: slots as panels with their game's icon and name, checks as boxes
+  (green: reachable now; checked: muted with a check mark; not followed: dashed; the check asked about with the accent's
+  edge), items as pills in their classification's colour (the one asked about stronger, with its count of copies still
+  to come), lines with arrow heads between them, "one of" or "all of" where a box's lines part. Laid out by lib/shared
+  (its BlockedPicture), drawn here: shapes and lines by SVG, the texts by the browser. The way of what the pointer is on
+  stands out, the rest dimmed; a click keeps it ([pins], Ctrl or Command adds another, empty space lets go). A drag
+  moves it, the wheel or a pinch zooms it, the button in its corner shows it whole again (faint while it is as shown
+  first). [fill]: all the height it is given (over the window; a smaller picture in its middle), else as tall as it
+  needs within bounds. [away]: shown over the window meanwhile, the frame alone.
 -->
 <script lang="ts">
   import { gameIcons } from '#lib/app/gameicons.svelte.ts';
@@ -129,7 +128,7 @@
   // A drag moves it, two fingers zoom it at their middle; a press released within a few px of it is a click
   const pointers = new Map<number, { x: number; y: number }>();
   const dragging = new Set<number>();
-  /** How far a pointer moves before it drags (px), as Compose's touch slop. */
+  /** How far a pointer moves before it drags (px). */
   const SLOP = 3;
   /** Where the press that may be a click began on the page; `null`: none. */
   let press: { x: number; y: number } | null = null;

@@ -1,8 +1,8 @@
 <!--
-  The Administrators' sections below the finished sessions (manage/Admin.kt's AdminView): the accounts with the
-  settings for everyone, the APWorlds, the game icons, the tracker packs, the versions; nothing for anyone else (not
-  even a request). [onchanged]: the panel's list asked for again (an account invited or changed); [ondashboard]: a
-  session's dashboard (from an account's panel). [deps]: the panel's timers (an upload's pills going by themselves).
+  The Administrators' sections below the finished sessions: the accounts with the settings for everyone, the APWorlds,
+  the game icons, the tracker packs, the versions; nothing for anyone else (not even a request). [onchanged]: the
+  panel's list asked for again (an account invited or changed); [ondashboard]: a session's dashboard (from an account's
+  panel). [deps]: the panel's timers (an upload's pills going by themselves).
 -->
 <script lang="ts">
   import type { Requester } from '#lib/app/call.ts';

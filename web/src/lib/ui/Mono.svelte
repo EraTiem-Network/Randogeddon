@@ -1,4 +1,4 @@
-<!-- A text in the monospace font (ui/Surfaces.kt's Mono): a key, a code; 12.5 px in the text's colour. -->
+<!-- A text in the monospace font: a key, a code; 12.5 px in the text's colour. -->
 <script lang="ts">
   let { text, size = 12.5 }: { text: string; size?: number } = $props();
 </script>

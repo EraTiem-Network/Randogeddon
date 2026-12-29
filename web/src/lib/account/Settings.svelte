@@ -1,5 +1,5 @@
 <!--
-  *Your account* (`#/settings`, account/Settings.kt): back and the title; for an Administrator with single sign-on the
+  *Your account*: back and the title; for an Administrator with single sign-on the
   provider's account (where they change their name, password, address and second factor), else the account's own;
   the language (of the app and the mails; none chosen follows the browser), the appearance (mode, font and where it
   shows, the themes by group, applied at once and saved for the account), Randogeddon Bridge's keys, and when the
@@ -274,7 +274,7 @@
     line-height: 1.4;
   }
 
-  /* 260 px wide, as the old field (its label cut inside) */
+  /* 260 px wide, its label cut inside */
   .deletion {
     display: flex;
     width: 260px;

@@ -1,4 +1,4 @@
-// The spoiler log's page on its own (ported from Kotlin's tests)
+// The spoiler log's page on its own
 import { describe, expect, it } from 'vitest';
 import {
   decodeSpoiler,

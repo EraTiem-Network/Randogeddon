@@ -2,12 +2,12 @@ import { languageOf, type Lang } from './shared/language.ts';
 
 export { languageOf };
 
-/** The language last used in this browser (the old app's key: its login page and the app share it). */
+/** The key of the language last used in this browser (earlier versions' too). */
 export const LANGUAGE_KEY = 'ap-language';
 
 /**
- * The language the app is in, as the old app picks it before a login (its app/Texts.kt): the one last used in this
- * browser, else the browser's first, else English. The account's choice comes with the login (later pages).
+ * The language the app is in before a login: the one last used in this browser, else the browser's first, else
+ * English. The account's choice comes with the login.
  */
 export function pickLanguage(): Lang {
   let stored: string | null = null;

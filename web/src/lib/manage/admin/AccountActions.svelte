@@ -1,7 +1,7 @@
 <!--
-  What an Administrator does to an account (manage/AdminUsers.kt's AccountActions): a time-out (its time chosen) or a
-  suspension with a reason, or letting it in again; deleting it asks once more (a reason there too where it is kept
-  out). One at a time; a reason too long, or why it didn't go, below.
+  What an Administrator does to an account: a time-out (its time chosen) or a suspension with a reason, or letting it in
+  again; deleting it asks once more (a reason there too where it is kept out). One at a time; a reason too long, or why
+  it didn't go, below.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

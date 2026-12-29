@@ -1,9 +1,9 @@
 <!--
-  The feed itself (dashboard/Feed.kt's FeedBody): filtered by slot, by kind and by a search, its events by ranges from
-  the server (all it keeps, filtered there as a whole), new ones on top as they come; in a list at most 520 px high
-  below the rest ([position] `BELOW`), 640 px elsewhere, or filling its place ([fillHeight]: beside the players, the
-  pinned feed's window). A line's game icon where the game has one (the frame's GameIcons), its room kept on every
-  line once any slot's game has one, so the lines start alike.
+  The feed itself: filtered by slot, by kind and by a search, its events by ranges from the server (all it keeps,
+  filtered there as a whole), new ones on top as they come; in a list at most 520 px high below the rest ([position]
+  `BELOW`), 640 px elsewhere, or filling its place ([fillHeight]: beside the players, the pinned feed's window). A
+  line's game icon where the game has one (the frame's GameIcons), its room kept on every line once any slot's game has
+  one, so the lines start alike.
 -->
 <script lang="ts">
   import { gameIcons } from '#lib/app/gameicons.svelte.ts';
