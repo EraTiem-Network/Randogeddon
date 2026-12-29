@@ -19,6 +19,7 @@ defmodule Randogeddon.Tracker.Web.Streams do
   use Supervisor
 
   alias Randogeddon.Tracker.Web.Streams.Poller
+  alias Randogeddon.Tracker.Web.StreamsEnd
   alias Randogeddon.Tracker.Web.StreamSender
 
   @pubsub Randogeddon.Tracker.PubSub
@@ -97,12 +98,14 @@ defmodule Randogeddon.Tracker.Web.Streams do
   def follow(conn, id, version, json, still_allowed) do
     topic = topic(id)
     :ok = Phoenix.PubSub.subscribe(@pubsub, topic)
+    :ok = StreamsEnd.subscribe()
     :ok = watch(topic, version, self(), 3)
 
     try do
-      conn |> StreamSender.open(still_allowed) |> send_state(json) |> loop(topic, json)
+      conn |> StreamSender.open(still_allowed) |> send_state(json) |> StreamSender.looked() |> loop(topic, json)
     after
       :ok = Phoenix.PubSub.unsubscribe(@pubsub, topic)
+      :ok = StreamsEnd.unsubscribe()
     end
   end
 
@@ -113,6 +116,9 @@ defmodule Randogeddon.Tracker.Web.Streams do
       {:live_changed, ^topic} ->
         :ok = drain(topic)
         stream |> send_state(json) |> StreamSender.looked() |> loop(topic, json)
+
+      :streams_end ->
+        stream |> StreamSender.close() |> loop(topic, json)
     after
       @tick_ms -> stream |> StreamSender.looked() |> loop(topic, json)
     end

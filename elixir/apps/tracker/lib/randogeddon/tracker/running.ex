@@ -70,6 +70,7 @@ defmodule Randogeddon.Tracker.Running do
   alias Randogeddon.Tracker.Web.RateLimits
   alias Randogeddon.Tracker.Web.Site
   alias Randogeddon.Tracker.Web.Streams
+  alias Randogeddon.Tracker.Web.StreamsEnd
 
   @doc "Everything, for `config`."
   @spec start_link(Config.t()) :: Supervisor.on_start()
@@ -78,13 +79,17 @@ defmodule Randogeddon.Tracker.Running do
   @doc """
   The endpoint's configuration at the start, for `config`: Bandit at `PORT` on every address (as Ktor's Netty), its
   answers gzipped where a client takes it (Installs.kt's Compression: gzip only), the server started; the web app's
-  folder and whether the login cookie is secure (HTTPS only), for its plugs; the site (`Randogeddon.Tracker.Web.Site`)
+  folder and whether the login cookie is secure (HTTPS only), for its plugs; at the stop 5 s for the open answers; the site (`Randogeddon.Tracker.Web.Site`)
   with `context`, the accounts' (`nil`: none, the routes that need it aren't asked; a test).
   """
   @spec endpoint_options(Config.t(), Context.t() | nil, Directory.t()) :: keyword()
   def endpoint_options(%Config{} = config, context \\ nil, sessions \\ Directory.stored()) do
     [
-      http: [port: config.port, http_options: [response_encodings: ["gzip"]]],
+      http: [
+        port: config.port,
+        http_options: [response_encodings: ["gzip"]],
+        thousand_island_options: [shutdown_timeout: 5_000]
+      ],
       server: true,
       web_dir: config.web_dir,
       cookie_secure: config.cookie_secure,
@@ -189,6 +194,11 @@ defmodule Randogeddon.Tracker.Running do
     :ok = configure_endpoint(endpoint_options(config, context, sessions))
     accounts = accounts_children(config) ++ [RateLimits, ExpiredLogins]
     sessions = [Trackers | live_children(config)] ++ admin_children(config, context)
-    Supervisor.init(accounts ++ sessions ++ [Endpoint], strategy: :rest_for_one, max_restarts: 3, max_seconds: 10)
+
+    Supervisor.init(accounts ++ sessions ++ [Endpoint, StreamsEnd],
+      strategy: :rest_for_one,
+      max_restarts: 3,
+      max_seconds: 10
+    )
   end
 end

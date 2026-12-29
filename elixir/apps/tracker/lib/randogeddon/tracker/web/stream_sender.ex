@@ -6,10 +6,12 @@ defmodule Randogeddon.Tracker.Web.StreamSender do
   proxy would cut it), and every 30 s a look whether whoever follows it still may.
 
   A stream goes through its steps as `{:ok, stream}` while it is open and `{:closed, stream}` once it ended (the client
-  went, or its login no longer holds): each step takes it as the one before left it, and does nothing to a closed one.
+  went, its login no longer holds, or the tracker stops): each step takes it as the one before left it, and does nothing to a closed one.
   """
 
   import Plug.Conn
+
+  alias Randogeddon.Tracker.Web.StreamsEnd
 
   @keepalive_ms 15_000
   @login_check_ms 30_000
@@ -60,6 +62,7 @@ defmodule Randogeddon.Tracker.Web.StreamSender do
     now = now()
 
     cond do
+      StreamsEnd.ended?() -> {:closed, stream}
       now - stream.checked_at < @login_check_ms -> kept_alive(stream, now)
       stream.allowed.() -> kept_alive(%{stream | checked_at: now}, now)
       true -> {:closed, stream}
