@@ -75,8 +75,7 @@ defmodule Randogeddon.Tracker.Web.LiveRoutesTest do
     n = System.unique_integer([:positive])
     id = "otter-#{n}"
     data = Path.join(root, "data")
-    File.mkdir_p!(Path.join([data, "sessions", id]))
-    File.write!(Path.join([data, "sessions", id, "room.json"]), @room)
+    :ok = TestDatabase.keep_room(id, @room)
 
     env = %{
       "PORT" => "0",

@@ -10,6 +10,13 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.3
+**Improved**
+- Reaching the goal now counts towards the progress: 100 % means every check and the goal, for a slot, a player and the whole session. If the last goal is still missing, it says so instead of showing 100 % too early.
+
+**Behind the scenes**
+- A session's seed, spoiler log and YAMLs now live in the database, so every backup includes them. If one of these files gets lost or damaged on the server, it is restored by itself at the next start.
+
 ## 0.27.2
 **New**
 - The live feed shows the date wherever a new day begins, so you can tell yesterday's items from today's.

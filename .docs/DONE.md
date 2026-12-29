@@ -417,3 +417,5 @@ Known limits:
 - **0.27.2** *Complete* only with the goal (else online or idle: the owner's decision), the automatic release told by
   the release mode, dates in the feed, last check and connection, the session switch for Administrators; the changelog
   condensed
+- **0.27.3** A session's seed, spoiler log, YAMLs and `room.json` in the database, the folders their working copies; a
+  finished slot is one step of the percentages: 100 % are all checks and all goals (the owner's wish)

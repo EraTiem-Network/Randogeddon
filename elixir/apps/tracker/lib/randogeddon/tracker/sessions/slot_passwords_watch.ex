@@ -153,15 +153,13 @@ defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
   def handle_info(_message, state), do: {:noreply, state}
 
   defp look_at_all(state, passwords_due) do
+    state = %{state | rooms: RoomFiles.refresh(state.rooms)}
     state.sessions |> LiveSessions.all() |> Enum.reduce(state, &look_at(&2, &1, passwords_due))
   end
 
   defp look_at(state, live, passwords_due) do
-    {room, rooms} = RoomFiles.read(state.rooms, LiveSessions.room_json(state.config, live.id))
-    state = %{state | rooms: rooms}
-
-    case room do
-      %Room{seed_name: seed} when is_binary(seed) ->
+    case RoomFiles.room(state.rooms, live.id) do
+      %Room{seed_name: seed} = room when is_binary(seed) ->
         state = sync_if_changed(state, live, room)
         if passwords_due and not Map.has_key?(state.ready, seed), do: make(state, live, room), else: state
 

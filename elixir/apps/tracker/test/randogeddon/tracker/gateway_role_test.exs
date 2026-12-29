@@ -14,13 +14,15 @@ defmodule Randogeddon.Tracker.GatewayRoleTest do
 
   defp starting(statements, start), do: Enum.filter(statements, &String.starts_with?(&1, start))
 
-  test "it reads the sessions, the slot passwords and the settings, and writes only the session time and events", s do
+  test "it reads the sessions, the slot passwords and the settings, and writes only the session time, events and files",
+       s do
     statements = GatewayRole.statements(@role, s.verifier, %Current{})
     assert hd(statements) == "CREATE ROLE randogeddon_gateway"
 
     assert starting(statements, "GRANT") == [
              "GRANT USAGE ON SCHEMA public TO randogeddon_gateway",
              "GRANT SELECT ON sessions, session_hosted_slots, slot_passwords, app_settings TO randogeddon_gateway",
+             "GRANT SELECT, INSERT, UPDATE, DELETE ON session_files, session_file_parts TO randogeddon_gateway",
              "GRANT UPDATE (run_time_ms, counted_until) ON sessions TO randogeddon_gateway",
              # Never the ID: the table's own, always
              "GRANT INSERT (session, at_ms, kind, packet) ON session_events TO randogeddon_gateway"

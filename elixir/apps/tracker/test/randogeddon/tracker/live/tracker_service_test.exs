@@ -10,6 +10,7 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
   alias Randogeddon.Tracker.Live.TrackerService
   alias Randogeddon.Tracker.State.Feed
   alias Randogeddon.Tracker.State.Lines.CheatLine
+  alias Randogeddon.Tracker.State.Room
   alias Randogeddon.Tracker.Test.StandInMultiServer
 
   @moduletag :tmp_dir
@@ -21,14 +22,14 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
   defp connected_frame("Alice"), do: JSON.encode!([connected(1, [10], [11, 12, 13])])
   defp connected_frame("Bob"), do: JSON.encode!([connected(2, [], [20, 21])])
 
-  defp start(context, server_opts \\ [], tracker_opts \\ []) do
-    room_json = Path.join(context.tmp_dir, "room.json")
-    :ok = File.write(room_json, @room)
+  defp room, do: Room.parse(JSON.decode!(@room))
+
+  defp start(server_opts \\ [], tracker_opts \\ []) do
     server = start_supervised!({StandInMultiServer, [test: self(), connected: &connected_frame/1] ++ server_opts})
     url = TrackerService.server_url("127.0.0.1", StandInMultiServer.port(server))
 
     opts =
-      [session_id: "quiet-lake", room_json: room_json, server_url: fn -> url end, room_password: fn -> "harbour" end]
+      [session_id: "quiet-lake", room: &room/0, server_url: fn -> url end, room_password: fn -> "harbour" end]
       |> Keyword.merge(second_ms: 20, timeout: 5_000)
       |> Keyword.merge(tracker_opts)
 
@@ -79,8 +80,8 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
     end
   end
 
-  test "connects as the first slot, asks the room-wide information and connects the other slots", context do
-    tracker = start(context)
+  test "connects as the first slot, asks the room-wide information and connects the other slots" do
+    tracker = start()
 
     {alice, connect} = connection_of("Alice")
     assert connect["password"] == "harbour"
@@ -109,8 +110,8 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
     assert TrackerService.status(tracker) == %{last_error: nil, last_error_refused: false, connected_once: true}
   end
 
-  test "each connection's packets go to its slot", context do
-    tracker = start(context)
+  test "each connection's packets go to its slot" do
+    tracker = start()
     {alice, _connect} = connection_of("Alice")
     {bob, _connect} = connection_of("Bob")
 
@@ -122,8 +123,8 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
     refute TrackerService.read(tracker, &Map.has_key?(&1.players[1].missing, 11))
   end
 
-  test "connects again after its connection dropped, the other slots' too", context do
-    tracker = start(context)
+  test "connects again after its connection dropped, the other slots' too" do
+    tracker = start()
     {alice, _connect} = connection_of("Alice")
     {bob, _connect} = connection_of("Bob")
 
@@ -135,8 +136,8 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
     assert status_eventually(tracker, %{last_error: nil, connected_once: true})
   end
 
-  test "a slot's connection that dropped is connected again while the first one lasts", context do
-    _tracker = start(context)
+  test "a slot's connection that dropped is connected again while the first one lasts" do
+    _tracker = start()
     {alice, _connect} = connection_of("Alice")
     {bob, _connect} = connection_of("Bob")
 
@@ -147,26 +148,25 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
     assert Process.alive?(alice)
   end
 
-  test "a connection the game server refuses is noted for the dashboard", context do
-    tracker = start(context, refuse: true)
+  test "a connection the game server refuses is noted for the dashboard" do
+    tracker = start(refuse: true)
     _connection = connection_of("Alice")
 
     status_eventually(tracker, %{last_error: "InvalidSlot", last_error_refused: true, connected_once: false})
     refute TrackerService.read(tracker, & &1.connected)
   end
 
-  test "waits while the game server isn't running, and while its slots aren't known", context do
-    tracker = start(context, [], server_url: fn -> nil end)
+  test "waits while the game server isn't running, and while its slots aren't known" do
+    tracker = start([], server_url: fn -> nil end)
     status_eventually(tracker, %{last_error: "the game server isn't running", last_error_refused: false})
 
-    missing = Path.join(context.tmp_dir, "none.json")
-    opts = [session_id: "empty-lake", room_json: missing, server_url: fn -> "ws://127.0.0.1:1/" end]
+    opts = [session_id: "empty-lake", room: fn -> nil end, server_url: fn -> "ws://127.0.0.1:1/" end]
     other = start_supervised!({TrackerService, opts}, id: :other)
-    status_eventually(other, %{last_error: "no slots known yet (waiting for #{missing})"})
+    status_eventually(other, %{last_error: "no slots known yet (waiting for its room.json)"})
   end
 
-  test "the state is read and changed through it, a function that raises raises in its caller", context do
-    tracker = start(context, [], server_url: fn -> nil end)
+  test "the state is read and changed through it, a function that raises raises in its caller" do
+    tracker = start([], server_url: fn -> nil end)
 
     :ok = TrackerService.update(tracker, &%{&1 | hint_cost: 42})
     assert TrackerService.read(tracker, & &1.hint_cost) == 42
@@ -175,8 +175,8 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
     assert TrackerService.read(tracker, & &1.hint_cost) == 7
   end
 
-  test "without the session's events a cheat and a handout go straight into the state", context do
-    tracker = start(context, [], server_url: fn -> nil end)
+  test "without the session's events a cheat and a handout go straight into the state" do
+    tracker = start([], server_url: fn -> nil end)
     line = %CheatLine{message: "Ada gave Bob a Sword", action: :item, by: "Ada"}
 
     :ok = TrackerService.cheat(tracker, line)

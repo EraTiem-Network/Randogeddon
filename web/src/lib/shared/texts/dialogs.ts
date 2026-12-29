@@ -31,9 +31,9 @@ export const englishDialogs = {
   },
   recentActivity: 'Recent activity',
   nothingYet: 'Nothing yet.',
-  // The slot
-  slotHeading(game: string, checked: number, total: number, percent: string): string {
-    return `${game} · ${checked} / ${total} checks (${percent}%)`;
+  /** The slot's (`percent`: its checks and its goal; `null`: not known). */
+  slotHeading(game: string, checked: number, total: number, percent: string | null): string {
+    return `${game} · ${checked} / ${total} checks${percent === null ? '' : ` · ${percent}%`}`;
   },
   loading: 'Loading…',
   sessions: 'Sessions',
@@ -295,8 +295,8 @@ export const germanDialogs: DialogTexts = {
   },
   recentActivity: 'Letzte Aktivität',
   nothingYet: 'Noch nichts.',
-  slotHeading(game: string, checked: number, total: number, percent: string): string {
-    return `${game} · ${checked} / ${total} Checks (${percent} %)`;
+  slotHeading(game: string, checked: number, total: number, percent: string | null): string {
+    return `${game} · ${checked} / ${total} Checks${percent === null ? '' : ` · ${percent} %`}`;
   },
   loading: 'Lädt…',
   sessions: 'Sessions',

@@ -21,15 +21,16 @@ defmodule Randogeddon.Gateway.Logic do
   `blocked_item/3`): this process only says which run answers, so a long one (a chain resolved fully) holds up nobody
   else's.
 
-  Options (`start_link/1`): `ap_root`, `data_dir` (required), `python` (`python`), `spawner` (`{:zygote, zygote_of}`:
-  each run forked from its release's logic zygote, `zygote_of.(release)` giving that `Randogeddon.Gateway.Zygote` of
-  kind `:logic` or `nil`; `{:command, prefix}`: `prefix ++ ["logic_run.py" | arguments]` started as a port; the default
-  `{:command, [python]}`), `apworlds` (the APWorld library's seam, `Randogeddon.Gateway.Generator.Apworlds`: `holding/2`
-  and `file_of/2`; `Randogeddon.Gateway.Generator.NoApworlds` by default), `user` (Archipelago's; default the
-  application's `:process_user`), `temp_parent` (`ProcessTemp`'s), `socket_parent` (where a fork's socket is made: the
-  system's temporary directory), `at_once` (2), the times in ms: `answer_time` (60 s), `blocked_time` (`answer_time` +
-  30 s: the script's own 20 s and the slots' states), `full_blocked_time` (`blocked_time` + 280 s: the script's 300 s
-  for a chain resolved fully), `build_time` (30 min); `name`. `Randogeddon.Gateway.Running` starts it.
+  Options (`start_link/1`): `ap_root`, `data_dir` (required), `dirs` (the sessions' files), `python` (`python`),
+  `spawner` (`{:zygote, zygote_of}`: each run forked from its release's logic zygote, `zygote_of.(release)` giving that
+  `Randogeddon.Gateway.Zygote` of kind `:logic` or `nil`; `{:command, prefix}`: `prefix ++ ["logic_run.py" | arguments]`
+  started as a port; the default `{:command, [python]}`), `apworlds` (the APWorld library's seam,
+  `Randogeddon.Gateway.Generator.Apworlds`: `holding/2` and `file_of/2`; `Randogeddon.Gateway.Generator.NoApworlds` by
+  default), `user` (Archipelago's; default the application's `:process_user`), `temp_parent` (`ProcessTemp`'s),
+  `socket_parent` (where a fork's socket is made: the system's temporary directory), `at_once` (2), the times in ms:
+  `answer_time` (60 s), `blocked_time` (`answer_time` + 30 s: the script's own 20 s and the slots' states),
+  `full_blocked_time` (`blocked_time` + 280 s: the script's 300 s for a chain resolved fully), `build_time` (30 min);
+  `name`. `Randogeddon.Gateway.Running` starts it.
   """
 
   use GenServer
@@ -67,6 +68,7 @@ defmodule Randogeddon.Gateway.Logic do
   @type option ::
           {:ap_root, Path.t()}
           | {:data_dir, Path.t()}
+          | {:dirs, SessionDirs.t()}
           | {:python, String.t()}
           | {:spawner, spawner()}
           | {:apworlds, module()}
@@ -199,7 +201,7 @@ defmodule Randogeddon.Gateway.Logic do
     full_blocked = Keyword.get(opts, :full_blocked_time, blocked + 280_000)
 
     config = %{
-      dirs: SessionDirs.new(Keyword.fetch!(opts, :data_dir)),
+      dirs: Keyword.get_lazy(opts, :dirs, fn -> SessionDirs.new(Keyword.fetch!(opts, :data_dir)) end),
       ap_root: Keyword.fetch!(opts, :ap_root),
       spawner: Keyword.get(opts, :spawner, {:command, [python]}),
       apworlds: Keyword.get(opts, :apworlds, NoApworlds),

@@ -7,6 +7,20 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.3: A Session's Files in the Database
+Schema 33. The gateway's first start takes the files of `data/sessions/` over; the folders stay as working copies.
+
+Changed:
+- A session's seed, spoiler log, YAMLs and `room.json` are in the database (`session_files`, in parts of 1 MB), so in
+  every dump. The gateway keeps each as it writes it; at its start it puts back what a folder misses or has differently
+  and takes over what only the folder has. The saves are still only in the folder.
+- A deleted session that was to be kept keeps them there too, as `old/<id>-<time>`.
+- The tracker reads `room.json` from the database, not from the gateway's folder. The gateway's database role may write
+  these two tables.
+- A finished slot is one step more in the percentages of slots, players and sessions: 100 % are all checks and all
+  slots finished. A session with every check but not every goal is therefore paused, not ended, and can be reopened. A
+  released slot counts as finished.
+
 ### 0.27.2: Done Means the Goal, and When Someone Was Last There
 No schema change.
 

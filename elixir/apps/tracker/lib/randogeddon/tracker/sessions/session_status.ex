@@ -9,11 +9,11 @@ defmodule Randogeddon.Tracker.Sessions.SessionStatus do
 
   @type t :: :live | :finishing | :paused | :ended
 
-  @doc "Every check of every slot is done."
+  @doc "Every slot is finished with every check (`Randogeddon.Tracker.State.Output.progress/3`)."
   @spec completed?(number() | nil) :: boolean()
   def completed?(percent), do: (percent || 0.0) >= 100.0
 
-  @doc "The status of a session with `finish` (`nil`: none known) and its checks `percent` done."
+  @doc "The status of a session with `finish` (`nil`: none known) `percent` done."
   @spec status_of(FinishState.t() | nil, number()) :: t()
   def status_of(%FinishState{finished_at: nil, due_at: due_at}, _percent), do: if(due_at, do: :finishing, else: :live)
   def status_of(%FinishState{}, percent), do: if(completed?(percent), do: :ended, else: :paused)

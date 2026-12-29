@@ -13,17 +13,17 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   items, which the server sends to the slot's own connections only. A connection that ends is started again after
   1, 2, 4, then 5 s; the secondaries end with the primary.
 
-  Its history is those events: at its start the slots are set up from `room_json` and every event of the session is
+  Its history is those events: at its start the slots are set up from `room` and every event of the session is
   replayed onto the baseline (the history file of before, `history`, kept once in the database through `snapshots`),
   so nothing is lost while the tracker isn't running. A cheat's feed line and a key location handed out are written
   there too.
 
-  Its options: `session_id`, `room_json` (the game server's `room.json`), `history`, `events` (a module like
-  `Randogeddon.Core.Stores.SessionEvents`: `append/4`, `read_after/2`; `nil`: heard here only, nothing kept),
-  `snapshots` (like `Randogeddon.Core.Stores.SessionSnapshots`: `baseline/1`, `import_baseline/3`), `server_url` (a
-  function: where its MultiServer runs, `nil` while it doesn't; `server_url/2` makes it), `room_password` (a
-  function: the room password of its current start), `clock` (epoch ms), `name`, and for the tests `second_ms` (the
-  length of the waits' second) and `timeout` (a connection's handshake).
+  Its options: `session_id`, `room` (a function: its `Randogeddon.Tracker.State.Room`, `nil`: none yet), `history`,
+  `events` (a module like `Randogeddon.Core.Stores.SessionEvents`: `append/4`, `read_after/2`; `nil`: heard here only,
+  nothing kept), `snapshots` (like `Randogeddon.Core.Stores.SessionSnapshots`: `baseline/1`, `import_baseline/3`),
+  `server_url` (a function: where its MultiServer runs, `nil` while it doesn't; `server_url/2` makes it),
+  `room_password` (a function: the room password of its current start), `clock` (epoch ms), `name`, and for the tests
+  `second_ms` (the length of the waits' second) and `timeout` (a connection's handshake).
 
   All access to the state goes through `read/2`, `update/2` and `get_and_update/2`, one at a time: the connections and
   the web layer never see it half-updated. A function given there that raises raises in its caller.
@@ -54,7 +54,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
 
   defstruct [
     :session_id,
-    :room_json,
+    :room,
     :history,
     :events,
     :snapshots,
@@ -79,7 +79,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
 
   @type t :: %__MODULE__{
           session_id: String.t(),
-          room_json: Path.t(),
+          room: (-> Room.t() | nil),
           history: Path.t() | nil,
           events: module() | nil,
           snapshots: module() | nil,
@@ -174,7 +174,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
 
     tracker = %__MODULE__{
       session_id: Keyword.get(opts, :session_id, ""),
-      room_json: Keyword.fetch!(opts, :room_json),
+      room: Keyword.fetch!(opts, :room),
       history: Keyword.get(opts, :history),
       events: Keyword.get(opts, :events),
       snapshots: Keyword.get(opts, :snapshots),
@@ -263,7 +263,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   # The slots from `room.json` (the gateway writes it before each start of the game server), then the baseline
   defp prepare(t) do
     t =
-      case Room.read(t.room_json) do
+      case room(t) do
         nil -> t
         room -> put_state(t, &SessionState.prepare(&1, room))
       end
@@ -272,6 +272,14 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
       nil -> t
       text -> put_state(t, &(&1 |> Kept.load_saved(text) |> Kept.apply_saved()))
     end
+  end
+
+  defp room(t) do
+    t.room.()
+  rescue
+    error ->
+      Logger.warning("Could not read #{t.session_id}'s room.json: #{Exception.message(error)}")
+      nil
   end
 
   defp baseline(%__MODULE__{snapshots: nil}), do: nil
@@ -315,7 +323,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   end
 
   defp replay_room(t) do
-    case Room.read(t.room_json) do
+    case room(t) do
       nil -> t
       room -> put_state(t, &(&1 |> SessionState.prepare(room) |> Kept.apply_saved()))
     end
@@ -349,13 +357,13 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
 
     cond do
       url == nil -> waiting(t, "the game server isn't running")
-      name == nil -> waiting(t, "no slots known yet (waiting for #{t.room_json})")
+      name == nil -> waiting(t, "no slots known yet (waiting for its room.json)")
       true -> start_primary(t, name, url)
     end
   end
 
   defp first_slot_name(t) do
-    case Room.read(t.room_json) do
+    case room(t) do
       nil -> nil
       room -> room |> Room.players() |> Enum.map(& &1.name) |> List.first()
     end

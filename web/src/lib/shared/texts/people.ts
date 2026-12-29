@@ -195,9 +195,9 @@ export const germanPeople: PeopleTexts = {
 /** A share link's page: the dashboard without a login. */
 export const englishWatch = {
   linkGone: 'This link no longer works: it was turned off or replaced by a new one.',
-  /** `12.3 % of 1,234 checks done · watching, read-only`. */
+  /** `12.3 % done · 1,234 checks · watching, read-only`. */
   progress(percent: string, total: string): string {
-    return `${percent} % of ${total} checks done · watching, read-only`;
+    return `${percent} % done · ${total} checks · watching, read-only`;
   },
 };
 
@@ -206,6 +206,6 @@ export type WatchTexts = typeof englishWatch;
 export const germanWatch: WatchTexts = {
   linkGone: 'Dieser Link funktioniert nicht mehr: Er wurde ausgeschaltet oder durch einen neuen ersetzt.',
   progress(percent: string, total: string): string {
-    return `${percent} % von ${total} Checks erledigt · Zuschauer-Ansicht, nur lesend`;
+    return `${percent} % geschafft · ${total} Checks · Zuschauer-Ansicht, nur lesend`;
   },
 };

@@ -42,6 +42,7 @@ defmodule Randogeddon.Gateway.Generator do
   alias Randogeddon.Gateway.GenerationLog
   alias Randogeddon.Gateway.Generator.NoApworlds
   alias Randogeddon.Gateway.Generator.Run
+  alias Randogeddon.Gateway.KeptFiles
   alias Randogeddon.Gateway.LogBuffer
   alias Randogeddon.Gateway.Processes
   alias Randogeddon.Gateway.ProcessRun
@@ -56,13 +57,15 @@ defmodule Randogeddon.Gateway.Generator do
   @call_timeout 60_000
 
   @typedoc """
-  `start_link/1`'s options: `ap_root` and `data_dir` (required), `python` (`PYTHON`), `minutes` (how long one may
-  take, `GENERATION_MINUTES`: 60), `at_once` (default: the cores less one), `look_every` (ms, 5 s), `apworlds`, `user`
-  (Archipelago's; default the application's `:process_user`), `temp_parent` (`ProcessTemp`'s), `name`.
+  `start_link/1`'s options: `ap_root` and `data_dir` (required), `dirs` (the sessions' files), `python` (`PYTHON`),
+  `minutes` (how long one may take, `GENERATION_MINUTES`: 60), `at_once` (default: the cores less one), `look_every`
+  (ms, 5 s), `apworlds`, `user` (Archipelago's; default the application's `:process_user`), `temp_parent`
+  (`ProcessTemp`'s), `name`.
   """
   @type option ::
           {:ap_root, Path.t()}
           | {:data_dir, Path.t()}
+          | {:dirs, SessionDirs.t()}
           | {:python, String.t()}
           | {:minutes, pos_integer()}
           | {:at_once, pos_integer()}
@@ -150,7 +153,7 @@ defmodule Randogeddon.Gateway.Generator do
   def init(opts) do
     config = %{
       ap_root: Keyword.fetch!(opts, :ap_root),
-      dirs: SessionDirs.new(Keyword.fetch!(opts, :data_dir)),
+      dirs: Keyword.get_lazy(opts, :dirs, fn -> SessionDirs.new(Keyword.fetch!(opts, :data_dir)) end),
       python: Keyword.get(opts, :python, "python"),
       minutes: Keyword.get(opts, :minutes, 60),
       at_once: Keyword.get_lazy(opts, :at_once, fn -> Config.generations_at_once(0, System.schedulers_online()) end),
@@ -380,6 +383,7 @@ defmodule Randogeddon.Gateway.Generator do
     with true <- SessionIds.valid?(id),
          %{stopped: stopped, level: level} = stage when stopped != nil and level < 3 <- SpoilerStages.read(dirs, id),
          :ok <- SpoilerStages.save(dirs, id, %{stage | stopped: nil}) do
+      :ok = KeptFiles.keep(dirs, id, [SpoilerStages.path()])
       Logger.info("Spoiler log of #{id}: tried again from level #{level}")
       true
     else

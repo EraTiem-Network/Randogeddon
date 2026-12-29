@@ -277,12 +277,11 @@ describe("a slot's detail", () => {
     expect(detail({ available: null }).availableUnknown).toBe(true);
   });
 
-  it('is at 100% only once every check is done', () => {
-    const heading = (checked: number, total: number) =>
-      playerPanel(detail({ checked, total }), null, t, 0, true).heading;
-    expect(heading(1999, 2000)).toBe(t.dialogs.slotHeading('Game', 1999, 2000, '99.9'));
-    expect(heading(2000, 2000)).toBe(t.dialogs.slotHeading('Game', 2000, 2000, '100.0'));
-    expect(heading(0, 0)).toBe(t.dialogs.slotHeading('Game', 0, 0, '0.0'));
+  it("has the summary's percentage, which counts the goal too, and none without it", () => {
+    const slot = detail({ checked: 10, total: 10 });
+    const shown = summary({ players: [world(1, 'Link', 'Link', 90.9, 'online')] });
+    expect(playerPanel(slot, shown, t, 0, true).heading).toBe('Game · 10 / 10 checks · 90.9%');
+    expect(playerPanel(slot, null, t, 0, true).heading).toBe('Game · 10 / 10 checks');
   });
 });
 
@@ -502,9 +501,9 @@ describe('the top card', () => {
       endable: true,
     });
     expect(banner({ finishesAt: 1 }, 300_000, false)).toMatchObject({ line: t.finish.endsIn('0:00'), endable: false });
-    // Paused: not every check done; ended: all of them
+    // Paused: not everything done; ended: every check and goal
     expect(banner({ finishedAt: 9 }, 0)).toMatchObject({ title: t.finish.paused, endable: false });
-    expect(banner({ finishedAt: 9, totals: { ...base.totals, checked: 200 } }, 0)!.title).toBe(t.finish.ended);
+    expect(banner({ finishedAt: 9, totals: { ...base.totals, checked: 200, percent: 100 } }, 0)!.title).toBe(t.finish.ended);
   });
 });
 

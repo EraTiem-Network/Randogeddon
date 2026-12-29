@@ -77,7 +77,7 @@ test('the share link shows the session, its numbers, people, hints and feed', as
   await page.goto(`./#/watch/${TOKEN}`);
   const session = page.getByTestId('session');
   await expect(session).toContainText('Testrun');
-  await expect(session).toContainText('30.0 % of 200 checks done');
+  await expect(session).toContainText('30.0 % done · 200 checks');
   await expect(page.getByRole('heading', { name: 'Overview' })).toBeVisible();
   for (const name of ['Alice', 'Bob', 'Testplayer']) await expect(page.getByTestId(`person-${name}`)).toBeVisible();
   await expect(page.getByTestId('world-1')).toContainText('Hollow Knight');

@@ -14,7 +14,7 @@ defmodule Randogeddon.Tracker.MigrationsTest do
 
   @flyway Enum.to_list(1..31)
   # The tracker's own, after Flyway's
-  @since [32]
+  @since [32, 33]
   @latest List.last(@since)
 
   @own_tables "('flyway_schema_history', 'schema_migrations')"
