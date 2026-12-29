@@ -220,9 +220,8 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
     - 0.26.28.1 (2026-12-28, 0.26.28's publish stopped at the audit: Mint 1.12.1): Mint 1.12.2, done as 0.26.18.1;
       v0.26.28 stays a tag without images
     - 0.26.29, the Session-Management panel with its actions, the cheats, a new session, is done (DONE.md)
-    - [ ] 0.26.30: the maps, the item grid and the Blocked check with its picture; the web app without `shared-js`,
-      its download measured against 0.26.25's (554 KB of JavaScript compressed, 369 of them the file with Kotlin's;
-      both copies of the texts are in it from 0.26.26 on)
+    - 0.26.30, the maps, the item grid and the Blocked check with its picture, the web app without `shared-js`, is done
+      (DONE.md); only the tests that compare with it take it until the clean-up
 ## Phase 27: What Phase 24 Left (planned)
 
 *The user, 2026-12-15: the open points of Phase 25 moved here, unchanged ("Let's move all points for 25 open to

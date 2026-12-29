@@ -13,6 +13,15 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.30: The maps and the Blocked check in TypeScript
+No schema change. Nothing changes on the pages, which load less.
+
+Changed:
+- The web app works out a slot's maps, its pack's items and the Blocked check with its picture with TypeScript of its
+  own instead of Kotlin's: the last of five steps. The app takes nothing of Kotlin's any more; only its tests still
+  compare the two.
+- The app's JavaScript is 308 KB compressed instead of 606 (554 before the first step, in 0.26.25).
+
 ### 0.26.29: The Session-Management panel in TypeScript
 No schema change. Nothing changes on the pages.
 
