@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.SsoRefusedError do
   @moduledoc """
-  A login through the provider that didn't work (SingleSignOn.kt's `SsoRefused`): why, as a `Refusal`. The callback's
-  route turns it into the login page with the problem's words.
+  A login through the provider that didn't work: why, as a `Refusal`. The callback's route turns it into the login page
+  with the problem's words.
   """
 
   alias Randogeddon.Tracker.Accounts.Refusal

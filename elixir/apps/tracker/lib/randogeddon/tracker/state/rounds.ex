@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.State.Rounds do
   @moduledoc """
-  The small rules the live sessions use around the session's state, here so they are tested with it:
-  which slots the pack's own logic is asked about (LiveSessions.kt's `packAsks`), the key locations handed out one
-  by one (`handOut`, with Cheats.kt's console words), a logic warning without its reason (LogicReasons.kt), and the
-  checks a slot's panel lists (shared's `shownAvailable`, `checksOf`).
+  The small rules the live sessions use around the session's state, here so they are tested with it: which slots the
+  pack's own logic is asked about, the key locations handed out one by one by the console command, a logic warning
+  without its reason, and the checks a slot's panel lists.
   """
 
   alias Randogeddon.Tracker.State.PlayerText
@@ -42,7 +41,7 @@ defmodule Randogeddon.Tracker.State.Rounds do
     end)
   end
 
-  @doc "The console command that checks `location` of `slot` (Cheats.kt's `cheatCommand(LOCATION, ...)`)."
+  @doc "The console command that checks `location` of `slot`."
   @spec location_command(String.t(), String.t()) :: String.t()
   def location_command(slot, location), do: "/send_location #{console_word(slot)} #{console_word(location)}"
 

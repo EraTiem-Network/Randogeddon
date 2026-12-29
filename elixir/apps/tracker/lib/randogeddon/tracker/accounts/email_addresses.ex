@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.EmailAddresses do
   @moduledoc """
-  A rough check of an e-mail address (shared Accounts.kt's `EmailAddresses`); whether it works shows when the mail
-  arrives. No part of it has an `@` of its own, spaces, control characters, or what SMTP and headers split at.
+  A rough check of an e-mail address; whether it works shows when the mail arrives. No part of it has an `@` of its own,
+  spaces, control characters, or what SMTP and headers split at.
   """
 
   alias Randogeddon.Tracker.Accounts.Text

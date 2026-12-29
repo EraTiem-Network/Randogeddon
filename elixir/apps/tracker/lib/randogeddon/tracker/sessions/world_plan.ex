@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.WorldPlan do
   @moduledoc """
-  One slot of a session (shared's Sessions.kt `WorldPlan`): who plays it (`user_ids`, the accounts a new session is
-  created with; `users`, the names the panel shows of an existing one), whether it starts `locked` or that is left to
-  chance (`random`), the SyncLock it opens with (`sync_lock`, a number), its own number of `keys`, whether it is
-  `hosted` (its game runs as a server of its own), of these `direct` (Randogeddon runs its Minecraft server), and
-  `open` to all of the session's players.
+  One slot of a session: who plays it (`user_ids`, the accounts a new session is created with; `users`, the names the
+  panel shows of an existing one), whether it starts `locked` or that is left to chance (`random`), the SyncLock it
+  opens with (`sync_lock`, a number), its own number of `keys`, whether it is `hosted` (its game runs as a server of its
+  own), of these `direct` (Randogeddon runs its Minecraft server), and `open` to all of the session's players.
   """
 
   alias Randogeddon.Core.ApiJson

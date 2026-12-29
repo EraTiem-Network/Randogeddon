@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.State.LocksTest do
-  # SessionStateTest.kt, its last part: locked worlds (World Locks, Lockageddon) and their keys, the key locations
-  # handed out, a slot's last items of its pack, the logic's keys, play time and the state kept while running
+  # Locked worlds (World Locks, Lockageddon) and their keys, the key locations handed out, a slot's last items of its
+  # pack, the logic's keys, play time and the state kept while running
   use ExUnit.Case, async: true
 
   import Randogeddon.Tracker.StateFixtures

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.MailTexts do
   @moduledoc """
-  The mails Randogeddon sends (plain text), each one's subject and text, in English (`"en"`) and German (`"de"`), word
-  for word as shared MailTexts.kt has them (`EnglishMails`, `GermanMails`). Any other language reads English.
+  The mails Randogeddon sends (plain text), each one's subject and text, in English (`"en"`) and German (`"de"`). Any
+  other language reads English.
   """
 
   @type language :: String.t()

@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.State.SessionStateTest do
-  # SessionStateTest.kt, its first part: the slots, their counts and the two logics; recorded-shape packets of
-  # Archipelago 0.6.8 for two players (Alice, Bob) and an item link group (Randogeddon.Tracker.StateFixtures)
+  # The slots, their counts and the two logics; recorded-shape packets of Archipelago 0.6.8 for two players (Alice, Bob)
+  # and an item link group (Randogeddon.Tracker.StateFixtures)
   use ExUnit.Case, async: true
 
   import Randogeddon.Tracker.StateFixtures
@@ -391,7 +391,7 @@ defmodule Randogeddon.Tracker.State.SessionStateTest do
     assert Output.percent(5_000, 5_000) == 100.0
     assert Output.percent(1, 6) == 16.7
     assert Output.percent(0, 0) == 0.0
-    # Half to even, as Kotlin's round: 6.25 % is 6.2
+    # Half to even: 6.25 % is 6.2
     assert Output.percent(1, 16) == 6.2
   end
 

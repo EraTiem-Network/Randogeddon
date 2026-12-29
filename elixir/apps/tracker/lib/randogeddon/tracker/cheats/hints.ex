@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Cheats.Hints do
   @moduledoc """
-  Which copy a hint of the cheats names (Cheats.kt's `pickHint`, `pickKeyHint`, `keyHintPlacement`, `hintable`,
-  `unhinted`, `itemCopies`), out of the seed's placements and what is checked and hinted, each as the worlds' names
-  with a set of location names. Pure functions: the chance is the caller's (`chance`: a number below how many there
-  are).
+  Which copy a hint of the cheats names, out of the seed's placements and what is checked and hinted, each as the
+  worlds' names with a set of location names. Pure functions: the chance is the caller's (`chance`: a number below how
+  many there are).
   """
 
   alias Randogeddon.Tracker.Spoiler.Placements.Placement

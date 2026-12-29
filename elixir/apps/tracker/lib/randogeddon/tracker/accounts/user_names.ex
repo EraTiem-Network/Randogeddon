@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.UserNames do
   @moduledoc """
-  A user's name (the display name, and what they log in with besides their e-mail address; shared Accounts.kt's
-  `UserNames`): 3 to 32 characters, letters without accents, digits and the underscore. Unique among active accounts
-  without regard to case; the store checks that.
+  A user's name (the display name, and what they log in with besides their e-mail address): 3 to 32 characters, letters
+  without accents, digits and the underscore. Unique among active accounts without regard to case; the store checks
+  that.
   """
 
   alias Randogeddon.Tracker.Accounts.Refusal

@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.Spoiler.Playthrough do
   @moduledoc """
-  The spoiler log's playthrough, sphere by sphere (Spoilers.kt's `parseSpoiler`): the shortest way through the seed,
-  what each step makes reachable and needs. Archipelago writes it as `Playthrough:`, then `<n>: {`, one
-  `Location (Slot): Item (Slot)` a line, `}`. Without that section (the seed's own log, before its playthrough is
-  worked out; an older format) only the text is there. `Paths:` after it starts the paths to every item (the log's
-  third level). Pure functions.
+  The spoiler log's playthrough, sphere by sphere: the shortest way through the seed, what each step makes reachable and
+  needs. Archipelago writes it as `Playthrough:`, then `<n>: {`, one `Location (Slot): Item (Slot)` a line, `}`. Without
+  that section (the seed's own log, before its playthrough is worked out; an older format) only the text is there.
+  `Paths:` after it starts the paths to every item (the log's third level). Pure functions.
   """
 
   alias Randogeddon.Tracker.Spoiler.Lines

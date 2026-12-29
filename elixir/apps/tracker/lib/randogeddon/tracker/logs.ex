@@ -1,14 +1,13 @@
 defmodule Randogeddon.Tracker.Logs do
   @moduledoc """
-  Logging to stdout as the Kotlin tracker's logback.xml does: `2026-12-21 10:00:00.123 INFO  <module> - <message>`,
-  in UTC. The tracker's own modules (and the core's) at `LOG_LEVEL` (INFO by default, config/runtime.exs), the
-  libraries' at INFO. The same lines as the gateway's (`Randogeddon.Gateway.Logs`; the tracker doesn't depend on the
-  gateway's app, so the format is its own here).
+  Logging to stdout: `2026-12-21 10:00:00.123 INFO  <module> - <message>`, in UTC. The tracker's own modules (and the
+  core's) at `LOG_LEVEL` (INFO by default, config/runtime.exs), the libraries' at INFO. The same lines as the gateway's
+  (`Randogeddon.Gateway.Logs`; the tracker doesn't depend on the gateway's app, so the format is its own here).
   """
 
   alias Logger.Formatter
 
-  # The libraries whose lines stay at INFO whatever LOG_LEVEL says (logback.xml: io.ktor INFO, the root INFO)
+  # The libraries whose lines stay at INFO whatever LOG_LEVEL says
   @libraries [:bandit, :thousand_island, :plug, :phoenix, :db_connection, :postgrex, :ecto, :ecto_sql]
 
   @doc "The console's format and the levels, at the tracker's start."
@@ -23,7 +22,7 @@ defmodule Randogeddon.Tracker.Logs do
     Enum.each(@libraries, fn app -> _ = Logger.put_application_level(app, :info) end)
   end
 
-  @doc "One line: time (UTC), level as Logback names it (5 wide), module, message."
+  @doc "One line: time (UTC), level (5 wide), module, message."
   @spec format(Logger.level(), IO.chardata(), {:calendar.date(), {0..23, 0..59, 0..59, 0..999}}, keyword()) ::
           IO.chardata()
   def format(level, message, {date, time}, metadata) do

@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.MailLimits do
   @moduledoc """
-  Mails an account makes the server send (invitations, the confirmation of a new address; Limits.kt's `MailLimits`):
-  at most 10 in 10 minutes and 40 a day each, so nobody sends mail to strangers in the server's name at will. An Agent,
-  by its name (`server`); in memory.
+  Mails an account makes the server send (invitations, the confirmation of a new address): at most 10 in 10 minutes and
+  40 a day each, so nobody sends mail to strangers in the server's name at will. An Agent, by its name (`server`); in
+  memory.
   """
 
   use Agent

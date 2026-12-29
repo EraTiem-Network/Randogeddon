@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Accounts.Counts do
   @moduledoc """
-  How many times something happened for each key within a window (Limits.kt's `Counts`): a value, kept by the process
-  that counts (`LoginAttempts`, `MailLimits`); in memory, so a restart starts afresh. Times in milliseconds. At 10,000
-  keys the ones nothing recent is left of go, and the next tidying waits until twice as many as are left (many keys
-  that are all recent aren't looked through at every add).
+  How many times something happened for each key within a window: a value, kept by the process that counts
+  (`LoginAttempts`, `MailLimits`); in memory, so a restart starts afresh. Times in milliseconds. At 10,000 keys the ones
+  nothing recent is left of go, and the next tidying waits until twice as many as are left (many keys that are all
+  recent aren't looked through at every add).
   """
 
   @prune_from 10_000

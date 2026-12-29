@@ -1,14 +1,14 @@
 defmodule Randogeddon.Tracker.Web.Site do
   @moduledoc """
-  What the tracker's plugs and routes work with, in place of what Ktor's plugins and Koin give the Kotlin routes: the
-  settings, the accounts' context (`Randogeddon.Tracker.Accounts.Context`: the services' processes, the mails), how a
-  login is checked (`Randogeddon.Tracker.Web.LoginCheck`), whose a bridge key is (`BridgeKeys.user_of/3`), how the
-  login of a cookie of before ends (CrossSite.kt's `endLogin`) and the rate limits' process; the sessions (a
-  `Directory`: the live sessions' in the running tracker, `Randogeddon.Tracker.Sessions.LiveSessions.directory/1`),
-  the live sessions' process (their summaries and streams), those of the new sessions' creations, of finishing and
-  reopening them, of the new session form's pace, of the spoiler logs and of their searches' pace, of the data
-  directory's files (the tracker packs, the games' icons), of the packs' own logic and of the full Blocked lookups; and
-  how many share link streams an address may have open (the Administrators' setting).
+  What the tracker's plugs and routes work with: the settings, the accounts' context
+  (`Randogeddon.Tracker.Accounts.Context`: the services' processes, the mails), how a login is checked
+  (`Randogeddon.Tracker.Web.LoginCheck`), whose a bridge key is (`BridgeKeys.user_of/3`), how the login of a cookie of
+  before ends and the rate limits' process; the sessions (a `Directory`: the live sessions' in the running tracker,
+  `Randogeddon.Tracker.Sessions.LiveSessions.directory/1`), the live sessions' process (their summaries and streams),
+  those of the new sessions' creations, of finishing and reopening them, of the new session form's pace, of the spoiler
+  logs and of their searches' pace, of the data directory's files (the tracker packs, the games' icons), of the packs'
+  own logic and of the full Blocked lookups; and how many share link streams an address may have open (the
+  Administrators' setting).
 
   As a plug, the first of the endpoint's, it puts the site of the endpoint's configuration (`:site`,
   `Randogeddon.Tracker.Running`) into the request (`conn.private[:tracker_site]`), where the others take it

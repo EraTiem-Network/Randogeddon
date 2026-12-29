@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.TimeForTest do
-  # TimeForTest.kt. The zones come from a folder of TZif files (the application setting `:tracker, :zoneinfo`): here
+  # The zones come from a folder of TZif files (the application setting `:tracker, :zoneinfo`): here
   # one made by the test, so it doesn't depend on the image having tzdata
   use ExUnit.Case, async: false
 

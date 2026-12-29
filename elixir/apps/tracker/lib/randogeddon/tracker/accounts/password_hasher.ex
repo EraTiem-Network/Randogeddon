@@ -1,11 +1,11 @@
 defmodule Randogeddon.Tracker.Accounts.PasswordHasher do
   @moduledoc """
   Argon2id for the login passwords, stored in the PHC string format (`$argon2id$v=19$m=…,t=…,p=…$salt$hash`), so the
-  parameters can be raised later without breaking existing hashes (Passwords.kt's `PasswordHasher`).
+  parameters can be raised later without breaking existing hashes.
 
-  A hash of before (the Kotlin tracker's: 19 MiB, 2 iterations, 1 lane) verifies as it is: the numbers are read from the
-  string. A new hash can't have those numbers: argon2_elixir takes the memory as a power of two. It gets 16 MiB and 3
-  iterations (OWASP's 12 MiB/3 raised to the next power of two), 1 lane, a salt of 16 bytes and a hash of 32.
+  A hash earlier versions made (19 MiB, 2 iterations, 1 lane) verifies as it is: the numbers are read from the string. A
+  new hash can't have those numbers: argon2_elixir takes the memory as a power of two. It gets 16 MiB and 3 iterations
+  (OWASP's 12 MiB/3 raised to the next power of two), 1 lane, a salt of 16 bytes and a hash of 32.
   """
 
   alias Randogeddon.Tracker.Accounts.PasswordGenerator
@@ -56,7 +56,7 @@ defmodule Randogeddon.Tracker.Accounts.PasswordHasher do
 
   @doc """
   Whether `password` is the one of `phc`: Argon2id of version 19 only, with whole numbers for `m`, `t` and `p` and
-  base64 for the salt and the hash (as Kotlin checks them); anything else is `false`.
+  base64 for the salt and the hash; anything else is `false`.
   """
   @spec verify(String.t(), String.t()) :: boolean()
   def verify(password, phc) do

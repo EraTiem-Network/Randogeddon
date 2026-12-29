@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.KnownSessionTest do
-  # LiveSessionsTest.kt's `personIn` cases; who plays which slot, someone's part in a session and its Session-Managers;
+  # Who plays which slot (by account or by name), someone's part in a session and its Session-Managers;
   # what the directory answers the login guards and the accounts (without a database: a directory of the test's)
   use ExUnit.Case, async: true
 

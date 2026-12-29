@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Cheats.LockCheats do
   @moduledoc """
-  The cheats for a locked slot (Cheats.kt's `locked`, `runLock` and `keyHint`): its key's location checked (*Unlock*:
-  the key comes from that world, the lock says the server did it; without the placements the key given to the lock
-  slot), or hinted. Logged and shown under the locked slot, with where the key was. Without the spoiler log's
-  placements a hint can't say where a key is: refused, so no location is ever revealed.
+  The cheats for a locked slot: its key's location checked (*Unlock*: the key comes from that world, the lock says the
+  server did it; without the placements the key given to the lock slot), or hinted. Logged and shown under the locked
+  slot, with where the key was. Without the spoiler log's placements a hint can't say where a key is: refused, so no
+  location is ever revealed.
   """
 
   alias Randogeddon.Tracker.Cheats.Carrying

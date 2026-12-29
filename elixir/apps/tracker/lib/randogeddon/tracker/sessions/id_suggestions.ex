@@ -1,7 +1,6 @@
 defmodule Randogeddon.Tracker.Sessions.IdSuggestions do
   @moduledoc """
-  A free ID for the next session (SessionAdmin.kt's `suggestId`): two words that are easy to say (`brave-otter`,
-  `friday-chaos`).
+  A free ID for the next session: two words that are easy to say (`brave-otter`, `friday-chaos`).
   """
 
   alias Randogeddon.Tracker.Accounts.SecureRandom

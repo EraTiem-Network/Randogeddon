@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.LockPlans do
   @moduledoc """
-  The locks of a new session (SessionAdmin.kt's `planLocks`, `pickLocked`, `pickMixed`): which slots start locked, as
-  the form says or picked by chance, its SyncLocks and the keys; and which slots can be given to someone at all
-  (`require_givable!/2`). Refused with a `SessionProblemError` (400).
+  The locks of a new session: which slots start locked, as the form says or picked by chance, its SyncLocks and the
+  keys; and which slots can be given to someone at all (`require_givable!/2`). Refused with a `SessionProblemError`
+  (400).
 
   What is picked by chance comes from `chance`, a module with `int/1` (a number below a bound) and `shuffle/1`: the
   system's strong random source (`Randogeddon.Tracker.Accounts.SecureRandom`) unless a test gives its own.

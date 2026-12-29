@@ -1,11 +1,11 @@
 defmodule Randogeddon.Tracker.Web.LoginRoutes do
   @moduledoc """
-  The login (LoginRoutes.kt): `POST /api/login`, then for users with two-factor login `POST /api/login/code`, for an
-  Administrator without it (where a password login may act as one) `POST /api/login/setup` and `.../setup/confirm`;
-  `POST /api/logout`; a CLI login link, `POST /api/login/link`. With single sign-on: `GET /api/login/options`
-  (whether the login form shows its button, and the password reset), `GET /api/login/oidc` (to the provider) and
-  `.../callback` (back from it), its back-channel logout (`POST /api/login/oidc/backchannel`) and its webhooks
-  (`POST /api/login/oidc/deleted` and `.../updated`).
+  The login: `POST /api/login`, then for users with two-factor login `POST /api/login/code`, for an Administrator
+  without it (where a password login may act as one) `POST /api/login/setup` and `.../setup/confirm`; `POST
+  /api/logout`; a CLI login link, `POST /api/login/link`. With single sign-on: `GET /api/login/options` (whether the
+  login form shows its button, and the password reset), `GET /api/login/oidc` (to the provider) and `.../callback` (back
+  from it), its back-channel logout (`POST /api/login/oidc/backchannel`) and its webhooks (`POST
+  /api/login/oidc/deleted` and `.../updated`).
 
   The router puts them behind their rate limits (the provider's `:sso`, the rest `:login`, the logout none). A plug
   per action, as `Randogeddon.Tracker.Health`.

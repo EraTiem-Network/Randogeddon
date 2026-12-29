@@ -2,9 +2,9 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   @moduledoc """
   What a finished session's dashboard showed when it finished (its archive: the summary with every slot's details,
   `Randogeddon.Tracker.Sessions.SummaryJson`), kept in the database as the session's final snapshot
-  (`Randogeddon.Core.Stores.SessionSnapshots`), and all of them in memory, read at the start (Archives.kt). Reopening
-  makes it live again. Until 0.19.10 they were files in the tracker's state directory (`sessions/<id>/archive.json`,
-  next to the live tracker's history `tracker.json`): the start brings those in once and leaves them where they are.
+  (`Randogeddon.Core.Stores.SessionSnapshots`), and all of them in memory, read at the start. Reopening makes it live
+  again. Until 0.19.10 they were files in the tracker's state directory (`sessions/<id>/archive.json`, next to the live
+  tracker's history `tracker.json`): the start brings those in once and leaves them where they are.
 
   One process keeps them; anyone reads them without asking it (`read/2`, `pack_items/2`, `whole/2`): which sessions
   have one in its table, the archives themselves, which are big, without a copy (`Dashboards`); it reads them at its
@@ -12,8 +12,8 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   table's, `__MODULE__` by default), `state_dir`, `snapshots` (a module like `SessionSnapshots`: `finals/0`,
   `save_final/3`, `reopen/1`, `delete/1`; `nil`: no database, a test's).
 
-  Not here: moving the files of before 0.19.10 into `sessions/<id>/` (Archives.kt's `migrate`, for an installation
-  that skipped every release since): a tracker of before 0.19.10 has to be started once with a Kotlin release first.
+  Not here: moving the files of before 0.19.10 into `sessions/<id>/`. A tracker of before 0.19.10 has to be started once
+  with a release from 0.19.10 to 0.26.24 first.
   """
 
   use GenServer

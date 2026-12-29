@@ -1,18 +1,16 @@
 defmodule Randogeddon.Tracker.Sessions.SummaryJson do
   @moduledoc """
   What the live sessions serve, as JSON objects (`Randogeddon.Core.ApiJson`'s: the API's names, `nil` left out): a
-  session's summary (`Summary`), a slot's details (`PlayerDetail`) and a finished session's archive (shared's
-  `ArchivedSession`: the summary, every slot's details, who finished it, its slots' last pack items), and what
-  LiveSessions.kt, LogicReasons.kt and PackLogics.kt make of them before they go out: the kept summary with who is
-  online now (`with_presence/3`), the last available checks kept (`with_kept_available/2`), the people's accounts
-  (`with_accounts/2`), the logic's warnings without their reasons (`without_logic_reasons/1`), a share link's
-  (`public/1`), the pack's counts as the last known (`with_pack_not_live/1`), a kept dashboard without the pack counts
-  of a slot still locked (`without_locked_packs/1`).
+  session's summary (`Summary`), a slot's details (`PlayerDetail`) and a finished session's archive (the summary, every
+  slot's details, who finished it, its slots' last pack items), and what is made of them before they go out: the kept
+  summary with who is online now (`with_presence/3`), the last available checks kept (`with_kept_available/2`), the
+  people's accounts (`with_accounts/2`), the logic's warnings without their reasons (`without_logic_reasons/1`), a share
+  link's (`public/1`), the pack's counts as the last known (`with_pack_not_live/1`), a kept dashboard without the pack
+  counts of a slot still locked (`without_locked_packs/1`).
 
-  A live summary is made here from the state's (`Randogeddon.Tracker.State.ViewJson.summary/1`); an archive (and a
-  kept dashboard) is read from the database's JSON as it was written (`read_archived/1`): Kotlin decodes it into its
-  model and writes that again, here it is served as written, with only a slot status of before 0.19.11 (`playing`)
-  read as `online`.
+  A live summary is made here from the state's (`Randogeddon.Tracker.State.ViewJson.summary/1`); an archive (and a kept
+  dashboard) is read from the database's JSON as it was written (`read_archived/1`), with only a slot status of before
+  0.19.11 (`playing`) read as `online`.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -62,8 +60,8 @@ defmodule Randogeddon.Tracker.Sessions.SummaryJson do
   def archive_answer(archive), do: Map.put(archive, "packItems", %{})
 
   @doc """
-  The kept summary as it is now (LiveSessions.kt's `withPresence`): who is connected comes from the events the
-  tracker replayed (`presence`), the connection's state from the `live` summary.
+  The kept summary as it is now: who is connected comes from the events the tracker replayed (`presence`), the
+  connection's state from the `live` summary.
   """
   @spec with_presence(object(), object(), presence()) :: object()
   def with_presence(kept, live, presence) do
@@ -128,7 +126,7 @@ defmodule Randogeddon.Tracker.Sessions.SummaryJson do
     end
   end
 
-  @doc "Every slot's logic warning without its reason (an empty one is a warning without one): LogicReasons.kt."
+  @doc "Every slot's logic warning without its reason (an empty one is a warning without one)."
   @spec without_logic_reasons(object()) :: object()
   def without_logic_reasons(%{"players" => players} = summary) when is_list(players),
     do: %{summary | "players" => Enum.map(players, &without_logic_reason/1)}
@@ -153,8 +151,8 @@ defmodule Randogeddon.Tracker.Sessions.SummaryJson do
   end
 
   @doc """
-  The summary for a share link (LiveSessions.kt's `publicJson`): the people without their accounts, no connection
-  error (it names our hosts), the logic's warnings without their reasons, no word of a Session-Manager kept out.
+  The summary for a share link: the people without their accounts, no connection error (it names our hosts), the logic's
+  warnings without their reasons, no word of a Session-Manager kept out.
   """
   @spec public(object()) :: object()
   def public(summary) do
@@ -174,8 +172,8 @@ defmodule Randogeddon.Tracker.Sessions.SummaryJson do
   def with_pack_not_live(detail), do: detail
 
   @doc """
-  A kept dashboard (an archive's form) without a pack count for a slot its summary shows still locked: its count is
-  then the session's logic's, which is none for a locked slot (PackLogics.kt's `withoutLockedPacks`).
+  A kept dashboard (an archive's form) without a pack count for a slot its summary shows still locked: its count is then
+  the session's logic's, which is none for a locked slot.
   """
   @spec without_locked_packs(object()) :: object()
   def without_locked_packs(%{"summary" => summary, "details" => details} = archive) do

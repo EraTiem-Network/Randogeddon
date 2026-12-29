@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Web.LoginGuards do
   @moduledoc """
-  Who may reach a route (LoginGuards.kt), as plugs in the router's pipelines:
+  Who may reach a route, as plugs in the router's pipelines:
 
     * `:require_login`: a valid login cookie (401 `NOT_LOGGED_IN` otherwise, a bridge key set as the cookie too);
     * `:bridge_key`: a bridge key that hasn't ended or expired (`Authorization: Bearer …`; 401 `BRIDGE_KEY_GONE`);
@@ -25,9 +25,8 @@ defmodule Randogeddon.Tracker.Web.LoginGuards do
   alias Randogeddon.Tracker.Web.Site
 
   @typedoc """
-  The logged-in user of a request that passed (LoginGuards.kt's `LoggedIn`): `strong`, this login may act as an
-  Administrator (through single sign-on, or with two-factor login where `ADMIN_PASSWORD_LOGIN` allows it); never a
-  bridge key.
+  The logged-in user of a request that passed: `strong`, this login may act as an Administrator (through single sign-on,
+  or with two-factor login where `ADMIN_PASSWORD_LOGIN` allows it); never a bridge key.
   """
   @type logged_in :: %{user: User.t(), strong: boolean()}
 
@@ -42,8 +41,8 @@ defmodule Randogeddon.Tracker.Web.LoginGuards do
   def logged_in?(conn), do: Map.has_key?(conn.private, :logged_in)
 
   @doc """
-  Who a request acts as: the logged-in user, as an Administrator only with a login that may be one (LoginGuards.kt's
-  `actor`). The account's own settings go by `logged_in/1`.
+  Who a request acts as: the logged-in user, as an Administrator only with a login that may be one. The account's own
+  settings go by `logged_in/1`.
   """
   @spec actor(Conn.t()) :: User.t()
   def actor(conn) do

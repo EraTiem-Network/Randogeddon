@@ -1,7 +1,6 @@
 defmodule Randogeddon.Tracker.Web.BridgeTest do
-  # BridgeTest.kt's parts of this step: a bridge key reaches the bridge's routes and nothing else (in a router of the
-  # test's, as the Kotlin test's routes); the downloads, their checksums and which build is served for a name; how the
-  # user sees Randogeddon, for the bridge's page
+  # A bridge key reaches the bridge's routes and nothing else (in a router of the test's); the downloads, their
+  # checksums and which build is served for a name; how the user sees Randogeddon, for the bridge's page
   use ExUnit.Case, async: true
 
   import Plug.Conn, only: [put_req_header: 3, put_private: 3]

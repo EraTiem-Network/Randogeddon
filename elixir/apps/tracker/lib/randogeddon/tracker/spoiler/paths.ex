@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Spoiler.Paths do
   @moduledoc """
-  The playthrough's paths, from the spoiler log's `Paths:` line on (Spoilers.kt's `paths`): `Location (Slot)`, then a
-  line a step, indented, `Region -> Entrance` (`=>` before all but the first), and at last the region it lies in. Each
-  step's region, in order. The slot is one of the seed's (a name may have brackets of its own), else what the last
-  bracket holds. The paths end with the log, or at a line that isn't one of theirs.
+  The playthrough's paths, from the spoiler log's `Paths:` line on: `Location (Slot)`, then a line a step, indented,
+  `Region -> Entrance` (`=>` before all but the first), and at last the region it lies in. Each step's region, in order.
+  The slot is one of the seed's (a name may have brackets of its own), else what the last bracket holds. The paths end
+  with the log, or at a line that isn't one of theirs.
 
   Kept as one binary (`rows`: each path's location, slot and regions with their sizes before them), which goes from
   process to process by reference, and made into `PathEntry`s where they are asked for (`page/5`). Pure functions.

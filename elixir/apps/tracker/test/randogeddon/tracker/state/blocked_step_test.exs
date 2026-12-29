@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.State.BlockedStepTest do
-  # BlockedStepTest.kt: what blocks a check, as the tracker asks the logic and names its answer
-  # (Randogeddon.Tracker.StateFixtures' blocked session and answers)
+  # What blocks a check, as the tracker asks the logic and names its answer (Randogeddon.Tracker.StateFixtures' blocked
+  # session and answers)
   use ExUnit.Case, async: true
 
   import Randogeddon.Tracker.StateFixtures

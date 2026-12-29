@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Web.ApiCallTest do
-  # ApiCallTest.kt's parts of 0.26.17: an account's, a session's and the gateway's problems are answered, not failed;
-  # what the gateway's client said goes only to those who run the session. In a router of the test's own with the
-  # login guards and a login check of the test's (as LoginGuardsTest)
+  # An account's, a session's and the gateway's problems are answered, not failed; what the gateway's client said goes
+  # only to those who run the session. In a router of the test's own with the login guards and a login check of the
+  # test's (as LoginGuardsTest)
   use ExUnit.Case, async: true
 
   import Plug.Conn, only: [put_req_header: 3, put_private: 3]

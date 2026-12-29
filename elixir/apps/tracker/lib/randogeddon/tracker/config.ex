@@ -51,17 +51,16 @@ defmodule Randogeddon.Tracker.Config do
     "GATEWAY_DB_PASSWORD" => ""
   }
 
-  # What a setting that is on unless switched off takes as off (TrackerConfig.kt's `flag`), and what one that is off
-  # unless asked for takes as on (`optIn`)
+  # What a setting that is on unless switched off takes as off, and what one that is off unless asked for takes as on
   @off ["0", "false", "no", "off"]
   @on ["1", "true", "yes", "on"]
 
   defmodule Oidc do
     @moduledoc """
-    The OpenID Connect provider (Authentik) Administrators log in through (TrackerConfig.kt's `OidcConfig`): its issuer
-    (the discovery document at `<issuer>.well-known/openid-configuration`), this app's client, the group whose members
-    are Administrators, the name on the login button, the token of its deletion webhook (empty: none) and where people
-    change their account (`account/1`).
+    The OpenID Connect provider (Authentik) Administrators log in through: its issuer (the discovery document at
+    `<issuer>.well-known/openid-configuration`), this app's client, the group whose members are Administrators, the name
+    on the login button, the token of its deletion webhook (empty: none) and where people change their account
+    (`account/1`).
     """
 
     @derive {Inspect, except: [:client_secret, :deletion_token]}
@@ -165,9 +164,8 @@ defmodule Randogeddon.Tracker.Config do
   def defaults, do: @defaults
 
   @doc """
-  The settings from `env` (the process's environment). Why the start
-  stops else: a number that isn't one where Kotlin's `toInt()` stops (`PORT`, `SESSION_RETENTION_DAYS`,
-  `MAIL_PORT`), a trusted proxy that is no address, a `DB_URL` that can't be used.
+  The settings from `env` (the process's environment). Why the start stops else: a number that isn't one (`PORT`,
+  `SESSION_RETENTION_DAYS`, `MAIL_PORT`), a trusted proxy that is no address, a `DB_URL` that can't be used.
   """
   @spec from_env(%{optional(String.t()) => String.t()}) :: {:ok, t()} | {:error, String.t()}
   def from_env(env \\ System.get_env()) do

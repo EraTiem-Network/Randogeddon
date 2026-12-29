@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.Web.RateLimit do
   @moduledoc """
-  A rate limit in a route's pipeline (`plug RateLimit, :login`; Ktor's `rateLimit(…)` around routes): takes one request
-  of the client's count (`Randogeddon.Tracker.Web.RateLimits`, the site's process). A request past the limit is
-  answered 429 without a body and with `Retry-After` (whole seconds); one within it gets `X-RateLimit-Limit`,
-  `X-RateLimit-Remaining` and `X-RateLimit-Reset` (when the count starts again, in seconds since 1970), as Ktor
-  answers.
+  A rate limit in a route's pipeline (`plug RateLimit, :login`): takes one request of the client's count
+  (`Randogeddon.Tracker.Web.RateLimits`, the site's process). A request past the limit is answered 429 without a body
+  and with `Retry-After` (whole seconds); one within it gets `X-RateLimit-Limit`, `X-RateLimit-Remaining` and
+  `X-RateLimit-Reset` (when the count starts again, in seconds since 1970).
   """
 
   @behaviour Plug

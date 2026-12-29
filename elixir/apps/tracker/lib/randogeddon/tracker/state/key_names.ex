@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.State.KeyNames do
   @moduledoc """
-  How the keys of Lockageddon (and World Locks) are named on Randogeddon's pages (shared's KeyNames.kt): `Key to
-  Alice`; a game may have its own word (The Wind Waker's `Boat`), with its plural. The same table is `KEY_WORDS` in
+  How the keys of Lockageddon (and World Locks) are named on Randogeddon's pages: `Key to Alice`; a game may have its
+  own word (The Wind Waker's `Boat`), with its plural. The same table is `KEY_WORDS` in
   `apworlds/lockageddon/__init__.py`: change both together.
   """
 

@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.ExpiringMap do
   @moduledoc """
-  A map whose entries last `keep` milliseconds from when they were put (util/ExpiringMap.kt): one that old is gone for
-  `get/3` and `remove/3`, and the old ones are dropped whenever one is put (no timer runs). A value, kept by the
-  process that uses it; in memory, so a restart starts afresh.
+  A map whose entries last `keep` milliseconds from when they were put: one that old is gone for `get/3` and `remove/3`,
+  and the old ones are dropped whenever one is put (no timer runs). A value, kept by the process that uses it; in
+  memory, so a restart starts afresh.
   """
 
   @enforce_keys [:keep]

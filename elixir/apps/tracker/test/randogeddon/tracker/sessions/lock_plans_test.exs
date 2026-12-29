@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.LockPlansTest do
-  # The locks of a new session, as SessionAdminTest.kt has them; what is picked by chance from a seeded source.
+  # The locks of a new session; what is picked by chance from a seeded source.
 
   use ExUnit.Case, async: true
 

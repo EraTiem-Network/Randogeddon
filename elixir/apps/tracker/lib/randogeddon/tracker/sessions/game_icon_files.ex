@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.GameIconFiles do
   @moduledoc """
-  The games' icons the gateway keeps, read from its data directory (GameIcons.kt's `GameIconFiles`;
-  `gameicons/index.json`, mounted read-only), the index and each picture kept by
-  `Randogeddon.Tracker.Sessions.SharedFiles` until they change. A picture is found by its hash in the index and read by
-  the file name the index gives it, never by a name from a request.
+  The games' icons the gateway keeps, read from its data directory (`gameicons/index.json`, mounted read-only), the
+  index and each picture kept by `Randogeddon.Tracker.Sessions.SharedFiles` until they change. A picture is found by its
+  hash in the index and read by the file name the index gives it, never by a name from a request.
   """
 
   require Logger

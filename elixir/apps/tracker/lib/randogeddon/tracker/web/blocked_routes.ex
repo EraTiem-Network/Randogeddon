@@ -1,13 +1,13 @@
 defmodule Randogeddon.Tracker.Web.BlockedRoutes do
   @moduledoc """
-  What blocks a check (BlockedRoutes.kt), under a session's management but for its support too (`/api/sessions/{id}/
-  manage/blocked`; Session-Managers, support and Administrators): `GET …/blocked?slot=&location=&checks=`, the chain of
-  what blocks the slot's (its number) check (its name) as the session's logic works it out, by names, the checks' along
-  it only with `checks=true`; `GET …/blocked/item?slot=&item=&checks=`, where the slot's item still lies and what blocks
-  those checks; and `GET …/blocked/items?slot=`, the names of the items the slot can be asked about. 404 for no such
-  session, slot, check or item; 409 for a finished session, and where its logic doesn't run or gives no answer. Each
-  lookup of a check or an item goes to the tracker's log (who, the session, the slot, the check or item), nothing to the
-  live feed; the items' names say nothing about where anything lies and aren't logged.
+  What blocks a check, under a session's management but for its support too (`/api/sessions/{id}/manage/blocked`;
+  Session-Managers, support and Administrators): `GET …/blocked?slot=&location=&checks=`, the chain of what blocks the
+  slot's (its number) check (its name) as the session's logic works it out, by names, the checks' along it only with
+  `checks=true`; `GET …/blocked/item?slot=&item=&checks=`, where the slot's item still lies and what blocks those
+  checks; and `GET …/blocked/items?slot=`, the names of the items the slot can be asked about. 404 for no such session,
+  slot, check or item; 409 for a finished session, and where its logic doesn't run or gives no answer. Each lookup of a
+  check or an item goes to the tracker's log (who, the session, the slot, the check or item), nothing to the live feed;
+  the items' names say nothing about where anything lies and aren't logged.
 
   With `full=true` it is resolved fully, which can take minutes: one such lookup a session at a time
   (`Randogeddon.Tracker.Sessions.FullBlocked`). While it is worked out it is `202 Accepted` with how long so far and at
@@ -157,7 +157,7 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
     told
   end
 
-  @doc "A full lookup worked out for `seconds` so far, as shared's `BlockedWorking`."
+  @doc "A full lookup worked out for `seconds` so far, and how long it takes at most."
   @spec working(non_neg_integer()) :: %{optional(String.t()) => non_neg_integer()}
   def working(seconds), do: %{"seconds" => seconds, "most" => FullBlocked.most_seconds()}
 

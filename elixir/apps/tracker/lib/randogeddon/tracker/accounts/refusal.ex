@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.Refusal do
   @moduledoc """
-  A refusal (shared Problem.kt's `Refusal`): its problem, as an atom of `Problem`'s name in small letters
-  (`:name_taken` for `NAME_TAKEN`), with the values its words need by name (`args`, as text), and `detail`: what
-  another program said, shown as it is under the words. The words themselves (`ProblemTexts`, English and German) come
-  with the routes that answer with them.
+  A refusal: its problem, as an atom of `Problem`'s name in small letters (`:name_taken` for `NAME_TAKEN`), with the
+  values its words need by name (`args`, as text), and `detail`: what another program said, shown as it is under the
+  words. The words themselves: `Randogeddon.Tracker.Web.ProblemTexts`.
   """
 
   @enforce_keys [:problem]
@@ -13,7 +12,7 @@ defmodule Randogeddon.Tracker.Accounts.Refusal do
 
   @doc """
   `problem` with its values by name, e.g. `Refusal.of(:name_taken, name: name)`; a value is taken as text (`nil` as
-  `null`, as Kotlin's `toString` has it).
+  `null`).
   """
   @spec of(atom(), keyword() | map(), String.t() | nil) :: t()
   def of(problem, args \\ [], detail \\ nil) do

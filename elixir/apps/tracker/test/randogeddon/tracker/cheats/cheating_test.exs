@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Cheats.CheatingTest do
-  # A cheat from its request to its records (Cheats.kt's `run`), with a tracker that knows its slots, a spoiler log and
-  # a game server of the test's own, against a real PostgreSQL (without TEST_DATABASE_URL left out): which command goes,
-  # what is kept before it and only after it, what a refused one leaves (nothing), what a hint gives away.
-  # The processes have the application's names: not async
+  # A cheat from its request to its records, with a tracker that knows its slots, a spoiler log and a game server of the
+  # test's own, against a real PostgreSQL (without TEST_DATABASE_URL left out): which command goes, what is kept before
+  # it and only after it, what a refused one leaves (nothing), what a hint gives away. The processes have the
+  # application's names: not async
   use ExUnit.Case, async: false
 
   alias Plug.Conn

@@ -1,9 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.KnownSession do
   @moduledoc """
-  A session as the tracker knows it without its live state (LiveSessions.kt's `LiveSession`, the part of it that is
-  the database's): its ID, its row (`Sessions.SessionRecord`) and its setup (`SessionSetup.Setup`, `nil` for a seed
-  from before Phase 4 without one). Who plays it (`people/1`), someone's part in it (`role_of/2`, `person_of/2`) and
-  its Session-Managers (`managers/1`), as Kotlin works them out.
+  A session as the tracker knows it without its live state (what of it is the database's): its ID, its row
+  (`Sessions.SessionRecord`) and its setup (`SessionSetup.Setup`, `nil` for a seed from before Phase 4 without one). Who
+  plays it (`people/1`), someone's part in it (`role_of/2`, `person_of/2`) and its Session-Managers (`managers/1`).
 
   A session whose setup names no slots (a seed from before, or an archived one) has its people in its archive's
   summary (`archived_people`, which the live sessions take from `Randogeddon.Tracker.Sessions.Archives`); one the
@@ -37,10 +36,9 @@ defmodule Randogeddon.Tracker.Sessions.KnownSession do
   def new(%SessionRecord{} = record, setup), do: %__MODULE__{id: record.id, record: record, setup: setup}
 
   @doc """
-  Who plays which of its slots (LiveSessions.kt's `people`): the people by name, each one's slots by name, not the
-  hosted ones; then the slots everyone plays together (`Everyone`) and the hosted ones (`Hosted`), each as if one
-  person played them (no account can be called so). Without slots in its setup (or without a setup): the people its
-  archive names (`archived_people`).
+  Who plays which of its slots: the people by name, each one's slots by name, not the hosted ones; then the slots
+  everyone plays together (`Everyone`) and the hosted ones (`Hosted`), each as if one person played them (no account can
+  be called so). Without slots in its setup (or without a setup): the people its archive names (`archived_people`).
   """
   @spec people(t()) :: people()
   def people(%__MODULE__{setup: %Setup{} = setup} = session) do
@@ -50,8 +48,8 @@ defmodule Randogeddon.Tracker.Sessions.KnownSession do
   def people(%__MODULE__{archived_people: people}), do: people
 
   @doc """
-  The people an archive's summary (a JSON object) names, each with their slots by name (LiveSessions.kt's `people`
-  of a seed from before without a setup).
+  The people an archive's summary (a JSON object) names, each with their slots by name (for a seed from before, without
+  a setup).
   """
   @spec people_of_archive(map()) :: people()
   def people_of_archive(summary) do
@@ -86,7 +84,7 @@ defmodule Randogeddon.Tracker.Sessions.KnownSession do
   @spec slots_of(people(), String.t()) :: [String.t()]
   def slots_of(people, person), do: Enum.find_value(people, [], fn {name, slots} -> if name == person, do: slots end)
 
-  @doc "`user`'s part in it, by its code (LiveSessions.kt's `roleOf`): their role, else `player` if they play it."
+  @doc "`user`'s part in it, by its code: their role, else `player` if they play it."
   @spec role_of(t(), User.t()) :: String.t() | nil
   def role_of(%__MODULE__{} = session, %User{} = user) do
     case role_entry(session, user.id) do
@@ -108,17 +106,16 @@ defmodule Randogeddon.Tracker.Sessions.KnownSession do
 
   def managers(%__MODULE__{}), do: []
 
-  @doc "Who `user` is in it: the name they play it by; `nil`: not one of its players (LiveSessions.kt's `personOf`)."
+  @doc "Who `user` is in it: the name they play it by; `nil`: not one of its players."
   @spec person_of(t(), User.t()) :: String.t() | nil
   def person_of(%__MODULE__{} = session, %User{} = user) do
     person_in(session.setup, user, fn -> Enum.map(people(session), fn {name, _slots} -> name end) end)
   end
 
   @doc """
-  Who `user` is in a session of `setup` (LiveSessions.kt's `personIn`): the name they have in it, by their ID; `nil`:
-  not part of it. Only a seed from before (no setup, or one without the admin panel's options and without members) by
-  name, in any case, among its `people` (asked only then): in a session made in the admin panel nobody is a player by
-  their name alone.
+  Who `user` is in a session of `setup`: the name they have in it, by their ID; `nil`: not part of it. Only a seed from
+  before (no setup, or one without the admin panel's options and without members) by name, in any case, among its
+  `people` (asked only then): in a session made in the admin panel nobody is a player by their name alone.
   """
   @spec person_in(Setup.t() | nil, User.t(), (-> [String.t()])) :: String.t() | nil
   def person_in(%Setup{members: members, options: options}, %User{} = user, _people)

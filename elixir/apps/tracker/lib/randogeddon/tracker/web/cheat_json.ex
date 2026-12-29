@@ -1,15 +1,14 @@
 defmodule Randogeddon.Tracker.Web.CheatJson do
   @moduledoc """
-  The cheats' answers as `ApiJson` writes shared's models (Cheats.kt): the Kotlin properties' names, a `nil` left out,
-  every default written, enums by their serial names. Each gives the object as a map for
-  `Randogeddon.Tracker.Web.Answers.json/3`.
+  The cheats' answers as the web app reads them: names in camelCase, a `nil` left out, every default written, enums by
+  their serial names. Each gives the object as a map for `Randogeddon.Tracker.Web.Answers.json/3`.
   """
 
   alias Randogeddon.Core.ApiJson
   alias Randogeddon.Tracker.Cheats.Offers
   alias Randogeddon.Tracker.State.Views.CheatNames
 
-  @doc "`GET …/manage/cheat` and `…/support` (shared `CheatView`)."
+  @doc "`GET …/manage/cheat` and `…/support` (`CheatView`)."
   @spec view(Offers.view()) :: ApiJson.object()
   def view(view) do
     %{
@@ -43,7 +42,7 @@ defmodule Randogeddon.Tracker.Web.CheatJson do
     })
   end
 
-  @doc "`GET …/manage/cheat/names` and `…/support/names` (shared `CheatNames`)."
+  @doc "`GET …/manage/cheat/names` and `…/support/names` (`CheatNames`)."
   @spec names(CheatNames.t()) :: ApiJson.object()
   def names(%CheatNames{} = names) do
     ApiJson.compact(%{

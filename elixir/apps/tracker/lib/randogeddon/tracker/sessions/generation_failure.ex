@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Sessions.GenerationFailure do
   @moduledoc """
-  What to tell the admin when Generate.py made no seed (SessionAdmin.kt's `failure`, `worldLocksRefusal`): that it was
-  stopped for its time, World Locks' own refusal in plain words, else the games that may be the cause; then its
-  output, as the refusal's detail.
+  What to tell the admin when Generate.py made no seed: that it was stopped for its time, World Locks' own refusal in
+  plain words, else the games that may be the cause; then its output, as the refusal's detail.
   """
 
   alias Randogeddon.Core.Models.GenerateResult

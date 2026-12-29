@@ -1,13 +1,13 @@
 defmodule Randogeddon.Tracker.State.SessionState do
   @moduledoc """
-  The aggregated session, fed with the packets of the Archipelago network protocol (SessionState.kt): a pure value,
-  each change a new one. Its version counts every change (the web layer pushes a new summary when it changes). The
-  packets come decoded (`Randogeddon.Tracker.State.Model.decode/1`); the events kept of the game server come as
-  they are kept (`on_server_event/5`).
+  The aggregated session, fed with the packets of the Archipelago network protocol: a pure value, each change a new one.
+  Its version counts every change (the web layer pushes a new summary when it changes). The packets come decoded
+  (`Randogeddon.Tracker.State.Model.decode/1`); the events kept of the game server come as they are kept
+  (`on_server_event/5`).
 
-  The rest of what Kotlin's class does is in its companions: what the feed hears (`Feed`), names (`Names`), the
-  logics' questions and answers (`Logic`), what the cheats and the routes ask (`Queries`), the summary and a slot's
-  details (`Output`), the baseline kept (`Kept`). Sets are maps to `true` (`IdSet`); the feed is kept newest first.
+  Beside it: what the feed hears (`Feed`), names (`Names`), the logics' questions and answers (`Logic`), what the cheats
+  and the routes ask (`Queries`), the summary and a slot's details (`Output`), the baseline kept (`Kept`). Sets are maps
+  to `true` (`IdSet`); the feed is kept newest first.
   """
 
   require Logger
@@ -55,7 +55,7 @@ defmodule Randogeddon.Tracker.State.SessionState do
   end
 
   @enforce_keys [:clock, :started_at]
-  # As many fields as Kotlin's SessionState keeps (a map past 32 keys is a hash map: a state per session, no hot path)
+  # A map past 32 keys is a hash map: a state per session, no hot path
   # credo:disable-for-next-line Credo.Check.Warning.StructFieldAmount
   defstruct [
     :clock,

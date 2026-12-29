@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Cheats.Cheating do
   @moduledoc """
-  Cheats from the admin panel (Cheats.kt's `run`): items, checks, release and collect, and free hints if the session
-  allows them. They go to the session's server console; every one is logged with its admin's name and shown in the
-  live feed (`Randogeddon.Tracker.Cheats.Carrying`). A hint names one place: a location not hinted yet, or one copy of
-  an item that is neither checked nor hinted (with its location, or only the world it is in). Items and locations
-  also go several at once, logged and shown once.
+  Cheats from the admin panel: items, checks, release and collect, and free hints if the session allows them. They go to
+  the session's server console; every one is logged with its admin's name and shown in the live feed
+  (`Randogeddon.Tracker.Cheats.Carrying`). A hint names one place: a location not hinted yet, or one copy of an item
+  that is neither checked nor hinted (with its location, or only the world it is in). Items and locations also go
+  several at once, logged and shown once.
 
   A value is matched with its list (`KnownNames`: items, open locations, a world's incoming locations) and goes on as
   the list has it, a space at its end included. A location goes by its ID where the tracker knows it, else by name.

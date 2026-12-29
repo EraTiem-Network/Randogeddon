@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.State.FeedTest do
-  # SessionStateTest.kt, its second part: what the feed hears (the game server's messages, its events as the gateway
-  # keeps them, the links between games, the hints and the cheats) and the history kept over a restart
+  # What the feed hears (the game server's messages, its events as the gateway keeps them, the links between games, the
+  # hints and the cheats) and the history kept over a restart
   use ExUnit.Case, async: true
 
   import Randogeddon.Tracker.StateFixtures

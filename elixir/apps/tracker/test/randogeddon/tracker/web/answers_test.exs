@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Web.AnswersTest do
-  # A download's name as Ktor writes a header's value: in quotes only where a character would end it, those escaped
+  # A download's name in its header: in quotes only where a character would end it, those escaped
   use ExUnit.Case, async: true
 
   import Plug.Conn, only: [get_resp_header: 2]

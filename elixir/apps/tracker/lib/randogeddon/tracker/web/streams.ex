@@ -1,14 +1,13 @@
 defmodule Randogeddon.Tracker.Web.Streams do
   @moduledoc """
-  A session's live stream (Streams.kt): server-sent events of its summary, one (`event: state`) whenever it changes,
-  a keepalive comment while nothing does (every 15 s: an idle proxy would cut it), until the client goes or its login
-  (or share link) no longer holds, looked at every 30 s (`Randogeddon.Tracker.Web.StreamSender`).
+  A session's live stream: server-sent events of its summary, one (`event: state`) whenever it changes, a keepalive
+  comment while nothing does (every 15 s: an idle proxy would cut it), until the client goes or its login (or share
+  link) no longer holds, looked at every 30 s (`Randogeddon.Tracker.Web.StreamSender`).
 
-  Whether a session changed is one poller's per session (`Randogeddon.Tracker.Web.Streams.Poller`, Kotlin's
-  `changes`): it looks at its version every 750 ms while someone follows it (and 5 s after the last one went, so a
-  page that reloads finds it running) and tells its streams through `Phoenix.PubSub` (`pubsub/0`, topic
-  `live:<id>`): the work grows with the sessions watched, not with their viewers; a burst of changes (a release)
-  becomes one update.
+  Whether a session changed is one poller's per session (`Randogeddon.Tracker.Web.Streams.Poller`): it looks at its
+  version every 750 ms while someone follows it (and 5 s after the last one went, so a page that reloads finds it
+  running) and tells its streams through `Phoenix.PubSub` (`pubsub/0`, topic `live:<id>`): the work grows with the
+  sessions watched, not with their viewers; a burst of changes (a release) becomes one update.
 
   How many streams one account (or, for a share link's, one address) has open at once is counted (`counted/3`): 20
   per account; for an address as many as the Administrators set (0: no limit).
@@ -168,8 +167,8 @@ defmodule Randogeddon.Tracker.Web.Streams do
 
   defmodule Poller do
     @moduledoc """
-    One session's poller (LiveSessions.kt's `changes`): its version every 750 ms (`version`), a change told to its
-    streams (`{:live_changed, topic}` on the streams' PubSub); it stops 5 s after its last stream went.
+    One session's poller: its version every 750 ms (`version`), a change told to its streams (`{:live_changed, topic}`
+    on the streams' PubSub); it stops 5 s after its last stream went.
     """
 
     use GenServer, restart: :temporary

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Spoiler.LogsTest do
-  # The kept spoiler logs (Spoilers.kt's `Spoilers`) with a gateway of the test's own (Req's `plug:`): fetched once
-  # however many ask, each part worked out once, forgotten at a delete, read again at a higher level, nothing kept of a
-  # failure; and the searches' pacing (SpoilerTest.kt's last case; one that fails or whose request dies)
+  # The kept spoiler logs with a gateway of the test's own (Req's `plug:`): fetched once however many ask, each part
+  # worked out once, forgotten at a delete, read again at a higher level, nothing kept of a failure; and the searches'
+  # pacing (also after one that fails or whose request dies)
   use ExUnit.Case, async: true
 
   alias Plug.Conn

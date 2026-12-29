@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Sessions.PackLogicsTest do
-  # The pack's own logic as the web app gets it (PackLogicsTest.kt): made-up packs and made-up reports of the gateway,
-  # each answer kept for a second of the test's clock
+  # The pack's own logic as the web app gets it: made-up packs and made-up reports of the gateway, each answer kept for
+  # a second of the test's clock
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.PopTrackerReport

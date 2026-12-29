@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.GatewayRoleDatabaseTest do
-  # The gateway's database role in a real PostgreSQL (IntegrityTest.kt; without TEST_DATABASE_URL left out): made as
-  # the start makes it, what it may and may not do logged in as it, a second start beside a dump, what is missing made
-  # again, the roles it refuses, and one retired
+  # The gateway's database role in a real PostgreSQL (without TEST_DATABASE_URL left out): made as the start makes it,
+  # what it may and may not do logged in as it, a second start beside a dump, what is missing made again, the roles it
+  # refuses, and one retired
   use ExUnit.Case, async: false
 
   import ExUnit.CaptureLog

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.State.Output do
   @moduledoc """
-  What the session's state shows (SessionState.kt's output): the dashboard's summary (`summary/2`), a slot's details
-  (`player_detail/2`), the feed with its names (`render/2`), the hints, a slot's status and percentages.
+  What the session's state shows: the dashboard's summary (`summary/2`), a slot's details (`player_detail/2`), the feed
+  with its names (`render/2`), the hints, a slot's status and percentages.
   """
 
   alias Randogeddon.Tracker.State.Feed
@@ -416,8 +416,8 @@ defmodule Randogeddon.Tracker.State.Output do
   defp auto_release?(_released, _goal), do: false
 
   @doc """
-  `part` of `total` in percent, to a tenth (half to even, as Kotlin's `round`). 100 only when nothing is left:
-  4 998 of 5 000 is 99.9, not a rounded 100.0.
+  `part` of `total` in percent, to a tenth (half to even). 100 only when nothing is left: 4 998 of 5 000 is 99.9, not a
+  rounded 100.0.
   """
   @spec percent(integer(), integer()) :: float()
   def percent(_part, 0), do: 0.0

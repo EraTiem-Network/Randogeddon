@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Web.RequestLimits do
   @moduledoc """
-  No request brings more than its path may (Hardening.kt's `RequestLimits`, `bodyLimit` and `tooLarge`): refused by
-  its `Content-Length` before the body is read (413, `REQUEST_TOO_LARGE` with the limit), and one that names no length
-  but sends a body (chunked) as well, so the limit can't be gone around. Small by default (256 KB), more where files
-  come in. A plug of the endpoint, after the security headers.
+  No request brings more than its path may: refused by its `Content-Length` before the body is read (413,
+  `REQUEST_TOO_LARGE` with the limit), and one that names no length but sends a body (chunked) as well, so the limit
+  can't be gone around. Small by default (256 KB), more where files come in. A plug of the endpoint, after the security
+  headers.
   """
 
   @behaviour Plug

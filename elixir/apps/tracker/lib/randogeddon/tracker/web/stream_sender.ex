@@ -1,12 +1,13 @@
 defmodule Randogeddon.Tracker.Web.StreamSender do
   @moduledoc """
-  What every stream of the API does (Streams.kt's `StreamSender`), a session's summary's
-  (`Randogeddon.Tracker.Web.Streams`) and its game server's (`Randogeddon.Tracker.Web.ServerStream`): server-sent
-  events as a chunked response (`text/event-stream`), a keepalive comment while nothing was sent for 15 s (an idle
-  proxy would cut it), and every 30 s a look whether whoever follows it still may.
+  What every stream of the API does, a session's summary's (`Randogeddon.Tracker.Web.Streams`) and its game server's
+  (`Randogeddon.Tracker.Web.ServerStream`): server-sent events as a chunked response (`text/event-stream`), a keepalive
+  comment while nothing was sent for 15 s (an idle proxy would cut it), and every 30 s a look whether whoever follows it
+  still may.
 
   A stream goes through its steps as `{:ok, stream}` while it is open and `{:closed, stream}` once it ended (the client
-  went, its login no longer holds, or the tracker stops): each step takes it as the one before left it, and does nothing to a closed one.
+  went, its login no longer holds, or the tracker stops): each step takes it as the one before left it, and does
+  nothing to a closed one.
   """
 
   import Plug.Conn
@@ -43,7 +44,7 @@ defmodule Randogeddon.Tracker.Web.StreamSender do
 
   defp chunked(conn), do: conn |> put_resp_content_type("text/event-stream", nil) |> send_chunked(200)
 
-  @doc "Sends the event `name` with `data` (each of its lines a `data:` line, as Ktor writes them)."
+  @doc "Sends the event `name` with `data` (each of its lines a `data:` line)."
   @spec event(step(), String.t(), String.t()) :: step()
   def event(step, name, data) do
     lines = for line <- :binary.split(data, ["\r\n", "\n", "\r"], [:global]), do: ["data: ", line, "\n"]

@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.SecretBox do
   @moduledoc """
-  Encrypts the TOTP secrets (AES-256-GCM; Totp.kt's `SecretBox`, byte for byte: base64 of the 12-byte IV, the cipher
-  text and the 16-byte tag, without additional data): a database dump alone doesn't give anyone's second factor. The
-  key comes from `TOTP_KEY` (base64 of 32 bytes), or else from a key file the tracker makes once in its state
+  Encrypts the TOTP secrets (AES-256-GCM; base64 of the 12-byte IV, the cipher text and the 16-byte tag, without
+  additional data: the stored secrets are in this format): a database dump alone doesn't give anyone's second factor.
+  The key comes from `TOTP_KEY` (base64 of 32 bytes), or else from a key file the tracker makes once in its state
   directory.
   """
 

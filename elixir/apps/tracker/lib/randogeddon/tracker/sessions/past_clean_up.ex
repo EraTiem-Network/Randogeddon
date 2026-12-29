@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Sessions.PastCleanUp do
   @moduledoc """
-  The past sessions' clean-up (SessionAdmin.kt's `cleanUp`): once an hour (the first time at once) the finished
-  sessions whose time has come are deleted (`SessionAdmin.delete_due/2`).
+  The past sessions' clean-up: once an hour (the first time at once) the finished sessions whose time has come are
+  deleted (`SessionAdmin.delete_due/2`).
 
   Options: `admin` (a `SessionAdmin`, required), `name`, `every_ms` (an hour; 0: not at all, a test's).
   """

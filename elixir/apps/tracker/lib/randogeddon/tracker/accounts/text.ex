@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.Text do
   @moduledoc """
-  Lengths as the Kotlin tracker counts them: a `String`'s `length` is its UTF-16 code units (a character outside the
-  Basic Multilingual Plane, an emoji, counts twice), and the limits of names, passwords, reasons and addresses are
-  given in them.
+  Lengths in UTF-16 code units, as the browser counts them (a character outside the Basic Multilingual Plane, an emoji,
+  counts twice): the limits of names, passwords, reasons and addresses are given in them.
   """
 
   @doc "The length of `text` in UTF-16 code units."
@@ -14,7 +13,7 @@ defmodule Randogeddon.Tracker.Accounts.Text do
     end
   end
 
-  @doc "`text` cut to at most `most` UTF-16 code units (Kotlin's `take`; a character is not split)."
+  @doc "`text` cut to at most `most` UTF-16 code units (a character is not split)."
   @spec take(String.t(), non_neg_integer()) :: String.t()
   def take(text, most) do
     text

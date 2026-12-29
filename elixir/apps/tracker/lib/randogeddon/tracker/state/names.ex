@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.State.Names do
   @moduledoc """
-  How the session's state names what it knows (SessionState.kt's names): a slot by its alias (0 is the server), items
-  and locations in their owner's game (or Archipelago's), a key of the lock slot by the worlds it opens
-  (`KeyNames`), a world's lock and what is known of its key.
+  How the session's state names what it knows: a slot by its alias (0 is the server), items and locations in their
+  owner's game (or Archipelago's), a key of the lock slot by the worlds it opens (`KeyNames`), a world's lock and what
+  is known of its key.
   """
 
   alias Randogeddon.Tracker.State.IdSet

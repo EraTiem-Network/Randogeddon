@@ -1,13 +1,12 @@
 defmodule Randogeddon.Tracker.Sessions.GameServerClient do
   @moduledoc """
-  The gateway's internal API (gateway/.../InternalApi.kt, the Elixir gateway's `InternalApi`) for the tracker
-  (GameServerClient.kt), over Req: each session's game server (state, start/stop/restart, its log and console),
-  generating a session's seed, deleting its files, its spoiler log and its slots' files; the releases and the apworld
-  library; the tracker packs and the games' icons. The same paths, bodies and headers as Kotlin's: every request with
+  The gateway's internal API (`Randogeddon.Gateway.InternalApi`) for the tracker, over Req: each session's game server
+  (state, start/stop/restart, its log and console), generating a session's seed, deleting its files, its spoiler log and
+  its slots' files; the releases and the apworld library; the tracker packs and the games' icons. Every request with
   `Authorization: Bearer <INTERNAL_TOKEN>`, a body as `ApiJson` writes it (`content-type: application/json`), each
-  answer read as shared's model (the core's `Randogeddon.Core.Models`).
+  answer read as its model (the core's `Randogeddon.Core.Models`).
 
-  What can go wrong, as Kotlin throws it:
+  What can go wrong:
 
     * the gateway can't be reached, or answers what it shouldn't (or what can't be read):
       `GameServerUnavailableError` (502);
@@ -15,10 +14,10 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
       status and the gateway's own message as the refusal's detail;
     * a route it should have answers 404 (a gateway older than the tracker): `GatewayLacksRouteError`.
 
-  A timeout is Req's `receive_timeout` (Ktor's `requestTimeoutMillis` is the whole request's): 45 s, longer where the
-  gateway takes its time (a generation up to 4 hours, the library minutes, a fully resolved Blocked check 420 s),
-  shorter where it is only asked briefly (a slot's PopTracker, changed locks: 5 s). A client is a value
-  (`of/1`, `new/3`); `req_options` are added to every request (a test's `plug:`).
+  A timeout is Req's `receive_timeout`: 45 s, longer where the gateway takes its time (a generation up to 4 hours, the
+  library minutes, a fully resolved Blocked check 420 s), shorter where it is only asked briefly (a slot's PopTracker,
+  changed locks: 5 s). A client is a value (`of/1`, `new/3`); `req_options` are added to every request (a test's
+  `plug:`).
   """
 
   alias Randogeddon.Core.Models.ApiError
@@ -67,7 +66,7 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
   @typedoc "The gateway's internal API at `api` (no `/` at its end), with the internal `token`."
   @type t :: %__MODULE__{api: String.t(), token: String.t(), req_options: keyword()}
 
-  # How long the gateway is given (Kotlin's constants)
+  # How long the gateway is given
   @timeout_ms 45_000
   @versions_kept_ms 30_000
   @poptracker_timeout_ms 5_000
@@ -79,7 +78,7 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
   @library_timeout_ms 4 * 60_000
   @icon_timeout_ms 60_000
 
-  # Kotlin's `Char.isISOControl`: C0, DEL and C1
+  # Control characters: C0, DEL and C1
   @control ~r/[\x{0}-\x{1F}\x{7F}-\x{9F}]/u
 
   @doc "The tracker's client: `GAME_SERVER_API` with `INTERNAL_TOKEN`."
@@ -473,7 +472,7 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
     done?(request(client, :post, session(id, "/server/command"), options), [409])
   end
 
-  @doc "Whether `text` has a control character (Kotlin's `Char.isISOControl`: C0, DEL and C1)."
+  @doc "Whether `text` has a control character (C0, DEL and C1)."
   @spec control_characters?(String.t()) :: boolean()
   def control_characters?(text), do: Regex.match?(@control, text)
 
@@ -481,7 +480,7 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
 
   defp session(id, rest), do: "/internal/sessions/#{segment(id)}#{rest}"
 
-  # A path segment as Ktor's `encodeURLPathPart` writes it: everything but the unreserved characters escaped
+  # A path segment: everything but the unreserved characters escaped
   defp segment(text), do: URI.encode(text, &URI.char_unreserved?/1)
 
   # A JSON body (as `ApiJson` wrote it), with a timeout of its own
@@ -581,14 +580,14 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
     raise GameServerUnavailableError, status: 502, message: "The gateway answered #{status_text(status)}"
   end
 
-  # As Ktor writes a status: `404 Not Found`
+  # `404 Not Found`
   defp status_text(status) do
     "#{status} #{Plug.Conn.Status.reason_phrase(status)}"
   rescue
     ArgumentError -> Integer.to_string(status)
   end
 
-  # An answer as shared's model; one that can't be read is an answer the gateway shouldn't give
+  # An answer as its model; one that can't be read is an answer the gateway shouldn't give
   defp read!(body, read) do
     case read.(body) do
       {:ok, value} ->

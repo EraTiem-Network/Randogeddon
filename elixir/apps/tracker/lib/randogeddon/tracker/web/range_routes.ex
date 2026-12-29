@@ -1,14 +1,14 @@
 defmodule Randogeddon.Tracker.Web.RangeRoutes do
   @moduledoc """
-  The long lists by ranges (RangeRoutes.kt), under a session's routes, its members' (`/api/sessions/{id}`) and its share
-  link's (`/api/watch/{token}`, behind the watch rate limit: the same rows, none of which has an account's ID, nor why
-  a slot's logic doesn't fit): the feed's events (`…/events`, newest first, filtered by `slots` (their numbers,
-  separated by commas), `kind` and `q`), a slot's checks (`…/player/{slot}/checks?list=available|missing&q`) and items
+  The long lists by ranges, under a session's routes, its members' (`/api/sessions/{id}`) and its share link's
+  (`/api/watch/{token}`, behind the watch rate limit: the same rows, none of which has an account's ID, nor why a slot's
+  logic doesn't fit): the feed's events (`…/events`, newest first, filtered by `slots` (their numbers, separated by
+  commas), `kind` and `q`), a slot's checks (`…/player/{slot}/checks?list=available|missing&q`) and items
   (`…/player/{slot}/items?list=sent|received&q`). Each filters the whole list and answers `from` on, at most `count`
   rows, with the total (`Randogeddon.Tracker.Sessions.Ranges`).
 
-  As in Kotlin these answer a list they don't have, or a slot that isn't a number, with 400 and no body, and no such
-  session, share link or slot with 404 and no body.
+  They answer a list they don't have, or a slot that isn't a number, with 400 and no body, and no such session, share
+  link or slot with 404 and no body.
 
   The feed keeps at most 500 events: its tracker only puts the names in and hands them over; they are written as JSON,
   filtered and cut in the request's process, so the tracker isn't held up by a search.
@@ -98,7 +98,7 @@ defmodule Randogeddon.Tracker.Web.RangeRoutes do
     Answers.json(conn, page(key, length(found), from, rows))
   end
 
-  @doc "`rows` of a list of `total`, from `from` on, as shared's ranges (`EventRange`, ...); `key`: what they are."
+  @doc "`rows` of a list of `total`, from `from` on (`EventRange`, ...); `key`: what they are."
   @spec page(String.t(), non_neg_integer(), non_neg_integer(), [term()]) :: %{optional(String.t()) => term()}
   def page(key, total, from, rows), do: %{"total" => total, "from" => from, key => rows}
 

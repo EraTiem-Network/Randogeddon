@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.State.Kept do
   @moduledoc """
-  What is kept of a session's state as the baseline its events after it are replayed onto (SessionState.kt's
-  `SavedState`, `historyJson`, `keptJson`, `loadSaved`, `applySaved`): the tracker's history file of before (the
-  feed, the last activity, the connection logs) and, since 0.23.4, a running session's live snapshot (everything its
-  events make, up to `server_cursor`). JSON as Kotlin's, in both directions: a snapshot kept by either is read by
-  either.
+  What is kept of a session's state as the baseline its events after it are replayed onto: the tracker's history file of
+  before (the feed, the last activity, the connection logs) and, since 0.23.4, a running session's live snapshot
+  (everything its events make, up to `server_cursor`). JSON as earlier versions wrote it: the snapshots they kept are
+  read here.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -140,7 +139,7 @@ defmodule Randogeddon.Tracker.State.Kept do
     end
   end
 
-  @doc "A baseline from its JSON, as Kotlin reads its `SavedState`."
+  @doc "A baseline from its JSON."
   @spec read(String.t()) :: {:ok, saved()} | {:error, String.t()}
   def read(text) do
     with {:ok, o} <- ApiJson.decode_object(text),
@@ -166,7 +165,7 @@ defmodule Randogeddon.Tracker.State.Kept do
     end
   end
 
-  # Kotlin's `SavedState` has no defaults for these (`seedName` may be `null`, not missing)
+  # These have no defaults (`seedName` may be `null`, not missing)
   defp required(o, keys) do
     case Enum.find(keys, &(not Map.has_key?(o, &1))) do
       nil -> :ok
@@ -228,7 +227,7 @@ defmodule Randogeddon.Tracker.State.Kept do
     if Map.get(o, key) == nil, do: {:ok, nil}, else: by_slot_of(o, key, &long/1)
   end
 
-  # A `Map<Int, ...>` as kotlinx.serialization writes it: its keys as text
+  # A map by slot: its keys are the numbers as text
   defp by_slot_of(o, key, item) do
     with {:ok, map} <- ApiJson.map(o, key, %{}, item) do
       Enum.reduce_while(map, {:ok, %{}}, fn {slot, value}, {:ok, acc} -> slot_entry(acc, key, slot, value) end)

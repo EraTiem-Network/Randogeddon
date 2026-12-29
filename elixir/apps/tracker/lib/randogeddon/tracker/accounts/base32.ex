@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.Base32 do
   @moduledoc """
-  RFC 4648 base32 without padding: how authenticator apps take a secret typed in by hand (Totp.kt's `Base32`).
-  Decoding takes small letters, padding and spaces too.
+  RFC 4648 base32 without padding: how authenticator apps take a secret typed in by hand. Decoding takes small letters,
+  padding and spaces too.
   """
 
   @doc "`bytes` in base32, without padding."

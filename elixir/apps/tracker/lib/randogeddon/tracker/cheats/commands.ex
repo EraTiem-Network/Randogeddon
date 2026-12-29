@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Cheats.Commands do
   @moduledoc """
-  The game server's console commands of the cheats (Cheats.kt). A slot, an item or a location goes into the console as
-  someone named it, where a quote, a backslash or a line break could end the word or start another command: every name
-  goes through `console_word/1` or `console_text/1`, nothing else does. Pure functions.
+  The game server's console commands of the cheats. A slot, an item or a location goes into the console as someone named
+  it, where a quote, a backslash or a line break could end the word or start another command: every name goes through
+  `console_word/1` or `console_text/1`, nothing else does. Pure functions.
   """
 
   alias Randogeddon.Tracker.State.PlayerText

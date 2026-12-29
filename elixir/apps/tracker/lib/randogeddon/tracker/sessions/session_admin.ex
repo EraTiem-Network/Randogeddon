@@ -1,13 +1,13 @@
 defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
   @moduledoc """
-  The sessions' administration (SessionAdmin.kt), but for creating one (`Randogeddon.Tracker.Sessions.Creations`) and
-  its slots' changes (`Randogeddon.Tracker.Sessions.SlotChanges`): what the panel shows of the sessions someone
-  manages (`overview/2`), what a new one can use (`new_session/2`), one session's own page (`view/3`), deleting it
-  (`delete/3`), the auto-deletion of the finished ones (`delete_due/2`), keeping one, and letting one run without
-  players. Deleting keeps the accounts: they belong to people, who will play again.
+  The sessions' administration, but for creating one (`Randogeddon.Tracker.Sessions.Creations`) and its slots' changes
+  (`Randogeddon.Tracker.Sessions.SlotChanges`): what the panel shows of the sessions someone manages (`overview/2`),
+  what a new one can use (`new_session/2`), one session's own page (`view/3`), deleting it (`delete/3`), the
+  auto-deletion of the finished ones (`delete_due/2`), keeping one, and letting one run without players. Deleting keeps
+  the accounts: they belong to people, who will play again.
 
-  Each takes the panel's parts first (`t:t/0`, `Randogeddon.Tracker.Web.Site.admin/1` in a request). What it answers
-  are maps with the names of here; `Randogeddon.Tracker.Web.AdminJson` writes them as shared's models.
+  Each takes the panel's parts first (`t:t/0`, `Randogeddon.Tracker.Web.Site.admin/1` in a request). What it answers are
+  maps with the names of here; `Randogeddon.Tracker.Web.AdminJson` writes them as the API has them.
   """
 
   require Logger
@@ -54,7 +54,7 @@ defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
           forget_spoiler: (String.t() -> any())
         }
 
-  @typedoc "What the panel shows of the sessions someone manages (shared's `AdminOverview`)."
+  @typedoc "What the panel shows of the sessions someone manages (`AdminOverview`)."
   @type overview :: %{
           sessions: [PastSessions.entry()],
           ap_versions: [String.t()],
@@ -67,7 +67,7 @@ defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
           left: non_neg_integer() | nil
         }
 
-  @typedoc "What a new session can use (shared's `NewSessionView`)."
+  @typedoc "What a new session can use (`NewSessionView`)."
   @type new_session :: %{
           ap_versions: [String.t()],
           suggested_id: String.t(),
@@ -78,7 +78,7 @@ defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
           taken: [String.t()]
         }
 
-  @typedoc "One session as its page in the panel shows it (shared's `SessionInfo`)."
+  @typedoc "One session as its page in the panel shows it."
   @type info :: %{
           id: String.t(),
           seed_name: String.t(),
@@ -97,7 +97,7 @@ defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
           total: integer()
         }
 
-  @typedoc "A session's page (shared's `AdminSessionView`)."
+  @typedoc "A session's page."
   @type view :: %{session: info(), ap_versions: [String.t()], users: [String.t()], people: [UserRef.t()]}
 
   # ------------------------------------------------------------------------------------------------------ showing
@@ -296,7 +296,7 @@ defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
   @doc """
   Deletes the finished sessions whose time has come by `now` (`SESSION_RETENTION_DAYS` after they finished, or after
   their auto-deletion was enabled again), unless their auto-deletion is disabled. One that fails doesn't keep the
-  others (Kotlin's round ends there, and tries again an hour later).
+  others.
   """
   @spec delete_due(t(), DateTime.t()) :: :ok
   def delete_due(%__MODULE__{} = admin, now) do

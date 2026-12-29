@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.GenerationFailureTest do
-  # What the admin is told when Generate.py made no seed, as SessionAdminTest.kt has it.
+  # What the admin is told when Generate.py made no seed.
 
   use ExUnit.Case, async: true
 

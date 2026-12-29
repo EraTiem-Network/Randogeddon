@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.SingleSignOnTest do
-  # SingleSignOnTest.kt: who gets in through the provider, a new account's name, Administrators' logins, the webhook
+  # Who gets in through the provider, a new account's name, Administrators' logins, the webhook
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Stores.Users.User

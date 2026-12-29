@@ -1,12 +1,12 @@
 defmodule Randogeddon.Tracker.Sessions.SessionLifecycle do
   @moduledoc """
-  Finishing and reopening sessions (SessionLifecycle.kt). A session finishes by itself 2 minutes after every slot is
-  done (the panel shows the countdown and can cancel it), or by hand. Finishing freezes what the dashboard shows (the
-  archive), stops its tracker and its game server; the gateway then refuses to serve the seed. A finished session that
-  wasn't completed (100 %) can be reopened within 14 days, while a game server is free.
+  Finishing and reopening sessions. A session finishes by itself 2 minutes after every slot is done (the panel shows the
+  countdown and can cancel it), or by hand. Finishing freezes what the dashboard shows (the archive), stops its tracker
+  and its game server; the gateway then refuses to serve the seed. A finished session that wasn't completed (100 %) can
+  be reopened within 14 days, while a game server is free.
 
-  One process does it, one step after another (Kotlin's mutex): its watching, a look at every running session every
-  2 s, and what the panel asks (`finish_now/3`, `cancel/3`, `reopen/3`); a refused step is raised where it was asked.
+  One process does it, one step after another: its watching, a look at every running session every 2 s, and what the
+  panel asks (`finish_now/3`, `cancel/3`, `reopen/3`); a refused step is raised where it was asked.
 
   Options: `sessions` (the live sessions' name), `config`, `game_server` (the gateway's client, `config`'s by default),
   `name`, `every_ms` (2000; 0: only when told, `look/2`: a test's).

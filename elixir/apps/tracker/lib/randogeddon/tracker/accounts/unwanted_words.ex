@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.UnwantedWords do
   @moduledoc """
-  The words no user name and no session ID may contain (UnwantedWords.kt): swear words and slurs of 15 languages,
-  from the tracker's `priv/unwanted-words.txt` (a copy of the Kotlin tracker's, made by `scripts/unwanted_words.py`;
-  its sources and licence are in its head).
+  The words no user name and no session ID may contain: swear words and slurs of 17 languages, from the tracker's
+  `priv/unwanted-words.txt` (made by `scripts/unwanted_words.py`; its sources and licence are in its head).
 
   A name is taken apart at `_`, `-`, digits and where a capital follows a small letter (`Dark_Lord`, `darkLord`), and
   read once more with digits as the letters they stand in for (`sh1t`). It is refused if a part, or the whole without

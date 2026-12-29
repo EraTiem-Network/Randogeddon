@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatchTest do
-  # The slots the gateway keeps locked and how it is told, as SlotPasswordsTest.kt and WriteLocksTest.kt have it.
+  # The slots the gateway keeps locked and how it is told.
 
   use ExUnit.Case, async: true
 

@@ -1,7 +1,6 @@
 defmodule Randogeddon.Tracker.Web.AvailableByRouteTest do
   # Which logic counts a slot's available checks, through the real endpoint, against a real PostgreSQL (without
-  # TEST_DATABASE_URL left out) and a fake gateway (AvailableByRoutesTest.kt): who may choose, what is chosen, what is
-  # refused
+  # TEST_DATABASE_URL left out) and a fake gateway: who may choose, what is chosen, what is refused
   use ExUnit.Case, async: false
 
   import Randogeddon.Tracker.Test.EndpointHarness, only: [json: 1, request: 3, told: 1]

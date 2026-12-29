@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.LimitsTest do
-  # LimitsTest.kt: wrong logins, mails, the counts under them, how long a login lasts
+  # Wrong logins, mails, the counts under them, how long a login lasts
   use ExUnit.Case, async: true
 
   alias Ecto.UUID

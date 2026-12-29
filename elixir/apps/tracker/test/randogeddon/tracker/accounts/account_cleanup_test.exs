@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.AccountCleanupTest do
-  # AccountCleanupTest.kt: when an account is deleted by itself, and the cleanup's step for it
+  # When an account is deleted by itself, and the cleanup's step for it
   use ExUnit.Case, async: true
 
   alias Ecto.UUID

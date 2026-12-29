@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Spoiler.Logs do
   @moduledoc """
-  The spoiler logs of the sessions (Spoilers.kt's `Spoilers`), from the gateway (the seed's, or the one completed after
-  it), kept once read until the session is deleted (`forget/2`); read again when the gateway has completed a higher
-  level of it.
+  The spoiler logs of the sessions, from the gateway (the seed's, or the one completed after it), kept once read until
+  the session is deleted (`forget/2`); read again when the gateway has completed a higher level of it.
 
   How they are kept, and why: a big seed's log has hundreds of thousands of lines. Everything large is a binary (the
   text, where its lines are, its placements, its paths), and a binary of that size is shared between processes, not

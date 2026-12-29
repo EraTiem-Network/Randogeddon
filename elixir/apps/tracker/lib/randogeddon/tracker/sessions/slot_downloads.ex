@@ -1,11 +1,11 @@
 defmodule Randogeddon.Tracker.Sessions.SlotDownloads do
   @moduledoc """
-  The seed's files of the slots (patches, mods) as their players download them (SlotDownloads.kt): each player those of
-  their own slots (a slot played together: each of its players; a hosted slot they get: to patch the game whose server
-  they join) once the slot is open (a locked slot's wait for its key, like its password), Session-Managers and
-  Administrators every slot's; support and watchers none. For as long as the session exists, finished ones too. The
-  files come from the gateway, which reads them from the seed's zip; their slot numbers get their names from the
-  spoiler log, or else from the session's summary.
+  The seed's files of the slots (patches, mods) as their players download them: each player those of their own slots (a
+  slot played together: each of its players; a hosted slot they get: to patch the game whose server they join) once the
+  slot is open (a locked slot's wait for its key, like its password), Session-Managers and Administrators every slot's;
+  support and watchers none. For as long as the session exists, finished ones too. The files come from the gateway,
+  which reads them from the seed's zip; their slot numbers get their names from the spoiler log, or else from the
+  session's summary.
 
   A name asked for is only ever compared with the ones of the list someone may have (`file/4`): it is no path here, and
   the gateway is asked for a file of the list alone.
@@ -23,7 +23,7 @@ defmodule Randogeddon.Tracker.Sessions.SlotDownloads do
   @typedoc "What it asks: the gateway's client, the live sessions and the spoiler logs."
   @type source :: %{client: GameServerClient.t(), sessions: atom(), spoilers: atom()}
 
-  @typedoc "A slot's file (shared's `SlotFile`); `slot_name` and `game`: `nil` for a slot nobody knows the name of."
+  @typedoc "A slot's file (`SlotFile`); `slot_name` and `game`: `nil` for a slot nobody knows the name of."
   @type file :: %{
           name: String.t(),
           slot: integer(),

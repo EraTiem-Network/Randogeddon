@@ -1,18 +1,14 @@
 defmodule Randogeddon.Tracker.Web.ProblemTexts do
   @moduledoc """
-  The server's refusals, worded (shared ProblemTexts.kt, English and German): every problem the login, account,
-  password reset and bridge key routes and the accounts' services answer with, word for word as Kotlin's, its values
-  (`Refusal`'s `args`) put in by name (`{name}`; a value that is missing is empty, so a text never fails over it).
-
-  The sessions' people, share links and the gateway's answers are worded too (0.26.17), and the session admin's (new
-  sessions, their YAMLs, finishing and reopening, 0.26.20), the cheats' and the spoiler log's (0.26.21), the Blocked
-  check's and the games' icons' (0.26.23). A problem without words here is worded by its code.
+  The server's refusals, worded in English and German: every problem's words, its values (`Refusal`'s `args`) put in by
+  name (`{name}`; a value that is missing is empty, so a text never fails over it). A problem without words here is
+  worded by its code.
   """
 
   alias Randogeddon.Core.SessionIds
   alias Randogeddon.Tracker.Accounts.Refusal
 
-  # shared UserNames and PasswordRules
+  # The shortest and longest user name and password
   @name_min 3
   @name_max 32
   @password_min 12
@@ -100,7 +96,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     too_many_attempts: "Too many wrong attempts for this account: wait a few minutes",
     request_too_large: "The request is too large (at most {max})",
     too_many_keys: "At most {max} bridge keys at once: end one you no longer use (Your account)",
-    # The sessions' people, share links, game servers and gateway (0.26.17)
+    # The sessions' people, share links, game servers and gateway
     no_session: "No session {id}",
     servers_in_use: "All {capacity} game servers are in use; finish or stop a session first",
     players_with_slots: "Players are set through the slots",
@@ -118,9 +114,9 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     command_control: "A command is one line, without control characters",
     share_link_gone: "This link no longer works",
     too_fast: "Too many requests in a short time: wait a moment",
-    # A finished session's archive (0.26.19)
+    # A finished session's archive
     not_finished: "{id} isn't finished",
-    # The session admin (0.26.20): the IDs, the limits, a new session and its generation, finishing and reopening,
+    # The session admin: the IDs, the limits, a new session and its generation, finishing and reopening,
     # the settings, the APWorlds and tracker packs, the console, the player YAMLs
     id_too_short: "The session ID needs at least #{@id_min} characters",
     id_too_long: "The session ID can have at most #{@id_max} characters",
@@ -460,7 +456,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     game_icons_failed: "Die Spielsymbole sind fehlgeschlagen: siehe die Logs des Trackers und des Gateways"
   }
 
-  # A session's parts by their codes (shared PeopleTexts' `role`), for ONLY_ROLES
+  # A session's parts by their codes, for ONLY_ROLES
   @roles %{
     "en" => %{"player" => "Player", "manager" => "Session-Manager", "support" => "Support", "watcher" => "Watcher"},
     "de" => %{"player" => "Spieler", "manager" => "Session-Manager", "support" => "Support", "watcher" => "Zuschauer"}

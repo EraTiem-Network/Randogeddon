@@ -1,7 +1,6 @@
 defmodule Randogeddon.Tracker.Spoiler.SeedSlots do
   @moduledoc """
-  The slots of the seed, from the spoiler log's options part (Spoilers.kt's `seedSlots`): `Player <n>: <name>`, then
-  `Game: <game>`. Pure functions.
+  The slots of the seed, from the spoiler log's options part: `Player <n>: <name>`, then `Game: <game>`. Pure functions.
   """
 
   alias Randogeddon.Tracker.Spoiler.Lines

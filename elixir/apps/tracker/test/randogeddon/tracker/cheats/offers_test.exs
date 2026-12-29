@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Cheats.OffersTest do
-  # CheatsTest.kt's cases of the locations available now, or why the logic can't say, and how the names are written
+  # The locations available now, or why the logic can't say, and how the names are written
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.LogicProgress

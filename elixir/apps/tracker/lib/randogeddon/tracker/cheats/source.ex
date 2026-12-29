@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Cheats.Source do
   @moduledoc """
-  What the cheats work with: the gateway's client (the game servers' consoles), the live sessions, the spoiler logs,
-  and the chance that picks a hint's copy (`chance`: a number below the one given); and what they read of a session:
-  its tracker's state, and its placements from its spoiler log (none where the log can't be read: the cheats go on
-  without them, as Kotlin's).
+  What the cheats work with: the gateway's client (the game servers' consoles), the live sessions, the spoiler logs, and
+  the chance that picks a hint's copy (`chance`: a number below the one given); and what they read of a session: its
+  tracker's state, and its placements from its spoiler log (none where the log can't be read: the cheats go on without
+  them).
   """
 
   alias Randogeddon.Tracker.Accounts.SecureRandom

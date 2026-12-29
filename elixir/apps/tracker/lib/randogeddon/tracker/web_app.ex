@@ -1,21 +1,20 @@
 defmodule Randogeddon.Tracker.WebApp do
   @moduledoc """
-  The web app (web/, SvelteKit's static files) from `WEB_DIR` at `/`, as WebApp.kt serves it with Ktor's
-  `staticFiles`, `ConditionalHeaders` and `Compression`:
+  The web app (web/, SvelteKit's static files) from `WEB_DIR` at `/`:
 
-    * a path is a file of the folder (`index.html` for the folder itself or a folder below it); nothing outside it
-      (`..` stays inside, as Ktor's `combineSafe`), nothing but `GET`; no fallback to the page for other paths (the
-      app's own addresses are `#/…`, which never reach the server): what isn't there answers 404, empty;
+    * a path is a file of the folder (`index.html` for the folder itself or a folder below it); nothing outside it (`..`
+      stays inside), nothing but `GET`; no fallback to the page for other paths (the app's own addresses are `#/…`,
+      which never reach the server): what isn't there answers 404, empty;
     * its `_app/immutable/` files are named after their content and never change: a year in the browser
       (`max-age=31536000, public`); everything else (index.html, the service worker `sw.js`, the manifest, the icons,
       the themes' files) is revalidated (`no-cache`, by its `Last-Modified`: `If-Modified-Since` answers 304,
       `If-Unmodified-Since` 412), so a new build is picked up on the next load;
     * the `.br` and `.gz` files the image build wrote beside them go out as they are, to a browser that takes them
-      (Brotli first, then gzip, as Ktor's `preCompressed`), with `Vary: Accept-Encoding`; the others (a local build)
-      are gzipped per request by Bandit where the browser takes it;
+      (Brotli first, then gzip), with `Vary: Accept-Encoding`; the others (a local build) are gzipped per request by
+      Bandit where the browser takes it;
     * the content type by the file's ending, text with `charset=UTF-8`, the manifest as `application/manifest+json`;
-    * the themes' fonts at `/fonts/<file>` too, where the old app had them (Randogeddon Bridge fetches them there):
-      a file not in the build's own `fonts/` is looked for in `shared/fonts/` (revalidated as the rest);
+    * the themes' fonts at `/fonts/<file>` too, where Randogeddon Bridge fetches them: a file not in the build's own
+      `fonts/` is looked for in `shared/fonts/` (revalidated as the rest);
     * `/next` and everything below it (the app's address before 0.25.10: bookmarks, the links in Discord's changelog
       posts) lead to `/` (302).
 
@@ -26,7 +25,7 @@ defmodule Randogeddon.Tracker.WebApp do
 
   import Plug.Conn
 
-  # Ktor's preCompressed(BROTLI, GZIP): in this order, whatever the browser's order
+  # In this order, whatever the browser's order
   @compressed [{"br", ".br"}, {"gzip", ".gz"}]
   @year "max-age=31536000, public"
   @no_cache "no-cache"
@@ -65,7 +64,7 @@ defmodule Randogeddon.Tracker.WebApp do
 
   def serve(conn, _dir), do: not_found(conn)
 
-  # The path's segments decoded and normalized as Ktor's combineSafe does it: `.` dropped, `..` takes the segment
+  # The path's segments decoded and normalized: `.` dropped, `..` takes the segment
   # before it away (none at the start: it stays inside the folder). A segment that can't be decoded, or holds a NUL,
   # is no file
   defp segments(path_info) do
@@ -116,7 +115,7 @@ defmodule Randogeddon.Tracker.WebApp do
 
   defp font_fallback(conn, _dir, _segments), do: not_found(conn)
 
-  # The file (or its build's compressed form, which Ktor looks for first); :none when there is neither
+  # The file (or its build's compressed form, looked for first); :none when there is neither
   defp respond_file(conn, file, cache, compressed? \\ true) do
     encoding = if compressed?, do: compressed(conn, file)
 
@@ -200,7 +199,7 @@ defmodule Randogeddon.Tracker.WebApp do
     |> put_resp_header("last-modified", http_date(mtime))
   end
 
-  @doc "The content type of `file` by its ending, text with its charset (as Ktor's); the manifest as JSON's."
+  @doc "The content type of `file` by its ending, text with its charset; the manifest as JSON's."
   @spec content_type(Path.t()) :: String.t()
   def content_type(file) do
     case Path.extname(file) do
@@ -212,7 +211,7 @@ defmodule Randogeddon.Tracker.WebApp do
   defp with_charset("text/" <> _subtype = type), do: type <> "; charset=UTF-8"
   defp with_charset(type), do: type
 
-  # ConditionalHeaders with Ktor's LastModifiedVersion: not modified since a time it names (or after it), 304; a
+  # By the file's time: not modified since a time it names (or after it), 304; a
   # precondition of no change since a time before it, 412. A time that can't be read counts as none
   defp condition(conn, mtime) do
     cond do

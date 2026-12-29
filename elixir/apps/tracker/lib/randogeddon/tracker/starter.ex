@@ -110,7 +110,7 @@ defmodule Randogeddon.Tracker.Starter do
     end
   end
 
-  # Only a warning depends on it (runCatching in Installs.kt)
+  # Only a warning depends on it: failing to ask doesn't stop the start
   defp warn_if_superuser(config) do
     if Database.superuser?() do
       Logger.warning(

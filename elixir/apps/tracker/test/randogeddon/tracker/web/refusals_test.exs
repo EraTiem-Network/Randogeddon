@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Web.RefusalsTest do
-  # RefusalsTest.kt: a refusal is worded in the request's language with its code and values; ApiCallTest.kt's parts of
-  # this step: an account's problem is answered, not failed; wrong codes and passwords count per account
+  # A refusal is worded in the request's language with its code and values; an account's problem is answered, not
+  # failed; wrong codes and passwords count per account
   use ExUnit.Case, async: true
 
   import Plug.Conn, only: [put_req_header: 3]

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.Preferences do
   @moduledoc """
-  What an account chooses to read the app in, by the codes stored with it (shared Language.kt, Themes.kt, Fonts.kt):
-  its language, theme and mode, font and where the font shows.
+  What an account chooses to read the app in, by the codes stored with it: its language, theme and mode, font and where
+  the font shows.
   """
 
   @languages ["en", "de"]

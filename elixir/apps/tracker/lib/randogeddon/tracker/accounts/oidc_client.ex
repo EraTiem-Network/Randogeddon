@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Accounts.OidcClient do
   @moduledoc """
-  The OpenID Connect provider (Authentik), by its discovery document (Oidc.kt's `OidcClient`), over Req: the link a
-  login starts with (authorization code with PKCE), and the code exchanged for a checked ID token; a back-channel
-  logout token checked. The discovery document and the keys are kept for an hour; an unknown key fetches them again
-  (the provider rotated it), at most once a minute (anyone can send a token with a key of their own to the back-channel
-  logout). They are fetched by this process, one at a time; the token exchange runs in the caller.
+  The OpenID Connect provider (Authentik), by its discovery document, over Req: the link a login starts with
+  (authorization code with PKCE), and the code exchanged for a checked ID token; a back-channel logout token checked.
+  The discovery document and the keys are kept for an hour; an unknown key fetches them again (the provider rotated it),
+  at most once a minute (anyone can send a token with a key of their own to the back-channel logout). They are fetched
+  by this process, one at a time; the token exchange runs in the caller.
 
   A refused token or answer raises `OidcError`; a provider that can't be reached `OidcClient.UnreachableError`
   (the login page says so).

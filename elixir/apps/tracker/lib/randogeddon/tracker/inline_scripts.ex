@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.InlineScripts do
   @moduledoc """
   The web app's content policy (`Randogeddon.Tracker.SecurityHeaders.page_policy/1`) with the inline scripts of its
-  index.html allowed by their hashes (WebApp.kt's `InlineScripts`): SvelteKit's build starts the page with one, and no
-  hash is written by hand. Read the first time it is asked for, and again when the file has changed since (its time
-  and size: a new local build under a running tracker); no file, no hash.
+  index.html allowed by their hashes: SvelteKit's build starts the page with one, and no hash is written by hand. Read
+  the first time it is asked for, and again when the file has changed since (its time and size: a new local build under
+  a running tracker); no file, no hash.
 
   What was read is kept by the file's path (`:persistent_term`, written only when the file changed).
   """
@@ -45,7 +45,7 @@ defmodule Randogeddon.Tracker.InlineScripts do
     |> Enum.uniq()
   end
 
-  # The file's time and size (both nil for a file that isn't there), as WebApp.kt compares them
+  # The file's time and size (both nil for a file that isn't there)
   defp stamp(file) do
     case File.stat(file, time: :posix) do
       {:ok, %File.Stat{type: :regular, mtime: mtime, size: size}} -> {mtime, size}

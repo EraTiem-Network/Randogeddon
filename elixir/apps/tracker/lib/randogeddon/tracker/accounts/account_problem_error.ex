@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.AccountProblemError do
   @moduledoc """
-  An account step refused (AccountService.kt's `AccountProblem`): the HTTP status to answer with (as a number) and why
-  (`Refusal`). Raised by the services as Kotlin throws it; the routes turn it into their answer.
+  An account step refused: the HTTP status to answer with (as a number) and why (`Refusal`). Raised by the services; the
+  routes turn it into their answer.
   """
 
   alias Randogeddon.Tracker.Accounts.Refusal

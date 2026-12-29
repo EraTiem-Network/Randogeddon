@@ -1,11 +1,11 @@
 defmodule Randogeddon.Tracker.Web.ManageRoutes do
   @moduledoc """
-  A session's management (AdminRoutes.kt's `manageRoutes`, under `/api/sessions/{id}/manage`, for its Session-Managers
-  and Administrators): its page and its deletion; finishing it, its countdown, reopening it, keeping it; its spoiler
-  log's completion, its logic (its log only for Administrators); its slots' players, someone new invited; its hosted
-  Minecraft servers (hosted here, and their log: only Administrators); its game server: state, start, stop and restart,
-  its console, and its stream. Every action is logged with the name of who did it. A path's `{id}` that can't be a
-  session's, or of none, is `NO_SESSION` (404). A plug per action, as `Randogeddon.Tracker.Health`.
+  A session's management (under `/api/sessions/{id}/manage`, for its Session-Managers and Administrators): its page and
+  its deletion; finishing it, its countdown, reopening it, keeping it; its spoiler log's completion, its logic (its log
+  only for Administrators); its slots' players, someone new invited; its hosted Minecraft servers (hosted here, and
+  their log: only Administrators); its game server: state, start, stop and restart, its console, and its stream. Every
+  action is logged with the name of who did it. A path's `{id}` that can't be a session's, or of none, is `NO_SESSION`
+  (404). A plug per action, as `Randogeddon.Tracker.Health`.
 
   Not here: the cheats (`Randogeddon.Tracker.Web.CheatRoutes`) and what blocks a check
   (`Randogeddon.Tracker.Web.BlockedRoutes`, for its support too).

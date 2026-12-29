@@ -1,10 +1,9 @@
 defmodule Randogeddon.Tracker.Web.ServerStream do
   @moduledoc """
-  A session's game server as the panel follows it (AdminRoutes.kt's `serverStream`): its state whenever it changes
-  (`event: state`), its new log lines (`event: log`), both asked of the gateway every 750 ms, and once that the gateway
-  can't be reached (`event: unreachable`, with what its client said: the stream is only for those who run the session);
-  a keepalive while there is nothing, and its end once the follower may not any more
-  (`Randogeddon.Tracker.Web.StreamSender`).
+  A session's game server as the panel follows it: its state whenever it changes (`event: state`), its new log lines
+  (`event: log`), both asked of the gateway every 750 ms, and once that the gateway can't be reached (`event:
+  unreachable`, with what its client said: the stream is only for those who run the session); a keepalive while there is
+  nothing, and its end once the follower may not any more (`Randogeddon.Tracker.Web.StreamSender`).
   """
 
   alias Randogeddon.Core.Models.LogLines

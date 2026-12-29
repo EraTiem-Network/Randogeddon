@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Spoiler.LogTest do
-  # SpoilerTest.kt's cases of the parser, the pages and the search, against the start of a real spoiler log of the demo
-  # (Archipelago 0.6.8, shortened: test/support/spoiler-sample.txt); how a list is filtered and paged (PastRoutes.kt),
-  # and a big seed's log
+  # The parser, the pages and the search, against the start of a real spoiler log of the demo
+  # (Archipelago 0.6.8, shortened: test/support/spoiler-sample.txt); how a list is filtered and paged, and a big seed's
+  # log
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Spoiler.Lines
@@ -28,7 +28,7 @@ defmodule Randogeddon.Tracker.Spoiler.LogTest do
   defp entries(playthrough), do: Enum.map(playthrough.spheres, & &1.entries)
   defp numbers(playthrough), do: Enum.map(playthrough.spheres, & &1.number)
 
-  test "the text by its lines, as Kotlin splits them" do
+  test "the text by its lines, ended by CR LF, LF or CR" do
     lines = Lines.new("a\r\n\nb\rc\n")
     assert lines.count == 5
     assert Lines.slice(lines, 0, 10) == ["a", "", "b", "c", ""]

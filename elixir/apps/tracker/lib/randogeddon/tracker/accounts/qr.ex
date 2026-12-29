@@ -1,9 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.Qr do
   @moduledoc """
-  A QR code of a text (Totp.kt's `qr`): as SVG (a quiet zone of 4 modules around it, as scanners expect) and as rows of
-  `0`/`1` without the quiet zone (for the web app to draw). Error correction M, as Kotlin's; eqrcode picks the
-  version and the mask by its own rules, so the modules can differ from the Kotlin tracker's code of the same text
-  (both scan the same).
+  A QR code of a text: as SVG (a quiet zone of 4 modules around it, as scanners expect) and as rows of `0`/`1` without
+  the quiet zone (for the web app to draw). Error correction M.
   """
 
   @enforce_keys [:svg, :rows]

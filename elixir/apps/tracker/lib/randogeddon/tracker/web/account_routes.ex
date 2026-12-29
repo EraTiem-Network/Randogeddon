@@ -1,13 +1,13 @@
 defmodule Randogeddon.Tracker.Web.AccountRoutes do
   @moduledoc """
-  The accounts' own routes (AccountRoutes.kt):
+  The accounts' own routes:
 
-    * without a login (`signupRoutes`, rate-limited as the login, as a token could be guessed there too): what an
-      invitation link shows (`GET /api/invitations/{token}`), signing up with it (`POST /api/signup`, which logs the new
-      user in), the link of a confirmation mail to a new address (`POST /api/email/confirm`);
-    * the logged-in user's own account (`accountRoutes`, under `/api/account`): the view, the name, the password, the
-      address, the language, theme, time zone, font and deletion period; two-factor login (`/2fa/…`, rate-limited, as
-      each takes a code); Randogeddon Bridge's keys (`/bridge-keys`).
+    * without a login (rate-limited as the login, as a token could be guessed there too): what an invitation link shows
+      (`GET /api/invitations/{token}`), signing up with it (`POST /api/signup`, which logs the new user in), the link of
+      a confirmation mail to a new address (`POST /api/email/confirm`);
+    * the logged-in user's own account (under `/api/account`): the view, the name, the password, the address, the
+      language, theme, time zone, font and deletion period; two-factor login (`/2fa/…`, rate-limited, as each takes a
+      code); Randogeddon Bridge's keys (`/bridge-keys`).
 
   Wrong codes and wrong current passwords count towards the account's login attempts (as at the login: `counted_try/4`).
   A plug per action, as `Randogeddon.Tracker.Health`.

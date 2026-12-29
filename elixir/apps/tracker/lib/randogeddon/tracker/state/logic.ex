@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.State.Logic do
   @moduledoc """
-  The two logics that count a slot's available checks, as the session's state asks and hears them (SessionState.kt):
-  the session's own (the gateway's logic: what to ask it, `on_available/5` its answer, the chain of what blocks a
-  check by names) and the pack's (PopTracker's: the open checks to judge, `on_pack_count/3` its judgement, a slot's
-  last known items), and which of them counts a slot (`available_by_of/2`: the slot's choice where both know it).
+  The two logics that count a slot's available checks, as the session's state asks and hears them: the session's own
+  (the gateway's logic: what to ask it, `on_available/5` its answer, the chain of what blocks a check by names) and the
+  pack's (PopTracker's: the open checks to judge, `on_pack_count/3` its judgement, a slot's last known items), and which
+  of them counts a slot (`available_by_of/2`: the slot's choice where both know it).
   """
 
   alias Randogeddon.Core.Models.AvailableAnswer
@@ -247,7 +247,7 @@ defmodule Randogeddon.Tracker.State.Logic do
 
   defp pack_counted(s, _p, _count), do: s
 
-  # Its locations by name (a name of several: the last one, as Kotlin's `associateBy`)
+  # Its locations by name (a name of several: the last one)
   defp location_ids_by_name(s, p) do
     (IdSet.to_list(p.missing) ++ IdSet.to_list(p.checked))
     |> Map.new(&{Names.location_name(s, &1, p.slot), &1})

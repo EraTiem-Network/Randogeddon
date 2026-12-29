@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Web.NewSessionRoutes do
   @moduledoc """
-  A new session (SessionRoleRoutes.kt's `newSessionRoutes`, for everyone logged in): the sessions they manage
-  (`GET /api/manage`), what a new one can use, its ID and its YAMLs checked, an Administrator's seed generated
-  elsewhere, its creation (`POST /api/sessions`: checked now, 202, and made in the background), how far that is, its
-  log, and cancelling it; its creator becomes its Session-Manager. Each user goes at the pace of the form for what is
-  the gateway's work (`Randogeddon.Tracker.Web.Pace`; 429 `TOO_FAST`). Someone new invited to it is
+  A new session (for everyone logged in): the sessions they manage (`GET /api/manage`), what a new one can use, its ID
+  and its YAMLs checked, an Administrator's seed generated elsewhere, its creation (`POST /api/sessions`: checked now,
+  202, and made in the background), how far that is, its log, and cancelling it; its creator becomes its
+  Session-Manager. Each user goes at the pace of the form for what is the gateway's work
+  (`Randogeddon.Tracker.Web.Pace`; 429 `TOO_FAST`). Someone new invited to it is
   `Randogeddon.Tracker.Web.SessionRoleRoutes`' `:invite`. A plug per action, as `Randogeddon.Tracker.Health`.
   """
 
@@ -46,7 +46,7 @@ defmodule Randogeddon.Tracker.Web.NewSessionRoutes do
 
   @doc """
   Refuses (403, `problem`) a call that doesn't act as an Administrator; before its body is read, so nobody else gets a
-  large upload taken in (LoginGuards.kt's `onlyAdministrators`).
+  large upload taken in.
   """
   @spec only_administrators!(Plug.Conn.t(), atom()) :: :ok
   def only_administrators!(conn, problem \\ :only_administrators) do

@@ -1,12 +1,11 @@
 defmodule Randogeddon.Tracker.Web.LoginCheck do
   @moduledoc """
-  What the login guards ask about a login (Accounts.kt's `LoginCheck`): whose a cookie's token is, why a user's login
-  can't act as an Administrator, whether they see a session and their part in it. Functions, so a test gives its own
-  (as Kotlin's tests give an object of their own).
+  What the login guards ask about a login: whose a cookie's token is, why a user's login can't act as an Administrator,
+  whether they see a session and their part in it. Functions, so a test gives its own.
 
-  Which sessions a user sees and their part in each are the sessions' (`Randogeddon.Tracker.Sessions.Directory`,
-  `LoginService`'s `maySee`/`roleIn`): the live sessions' in the running tracker. A check built by hand without them
-  (a test's) has an Administrator see every session and nobody a part in one.
+  Which sessions a user sees and their part in each are the sessions' (`Randogeddon.Tracker.Sessions.Directory`): the
+  live sessions' in the running tracker. A check built by hand without them (a test's) has an Administrator see every
+  session and nobody a part in one.
   """
 
   alias Randogeddon.Core.Stores.Users.User

@@ -1,5 +1,4 @@
 defmodule Randogeddon.Tracker.Accounts.UnwantedWordsTest do
-  # UnwantedWordsTest.kt
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Accounts.AccountRules

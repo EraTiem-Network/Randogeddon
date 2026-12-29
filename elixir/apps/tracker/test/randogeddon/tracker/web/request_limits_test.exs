@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Web.RequestLimitsTest do
-  # HardeningTest.kt's request limits (its security headers: SecurityHeadersTest): a request larger than its path may
+  # The request limits (the security headers: SecurityHeadersTest): a request larger than its path may
   # be is refused before it is read, a body without a length doesn't get around it, the paths' limits
   use ExUnit.Case, async: true
 

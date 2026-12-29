@@ -1,6 +1,5 @@
 defmodule Randogeddon.Tracker.Web.CookiesTest do
-  # LoginProblemTest.kt, LoginReturnTest.kt: the login problem's cookie, where a provider's login goes back to; and the
-  # cookies as Ktor writes and reads them
+  # The login problem's cookie, where a provider's login goes back to; and how the cookies are written and read
   use ExUnit.Case, async: true
 
   import Plug.Conn, only: [put_req_header: 3]

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.RecoveryCodes do
   @moduledoc """
-  One-time codes for a lost authenticator (Totp.kt's `RecoveryCodes`): 10 of `xxxx-xxxx` (about 41 bits each), shown
-  once, stored as a keyed hash (`SecretBox.mac/3`).
+  One-time codes for a lost authenticator: 10 of `xxxx-xxxx` (about 41 bits each), shown once, stored as a keyed hash
+  (`SecretBox.mac/3`).
   """
 
   alias Randogeddon.Tracker.Accounts.SecureRandom

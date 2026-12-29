@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Sessions.RoomFilesTest do
-  # The sessions' room.json files, read again only once they changed, as RoomFilesTest.kt has it.
+  # The sessions' room.json files, read again only once they changed.
 
   use ExUnit.Case, async: true
 

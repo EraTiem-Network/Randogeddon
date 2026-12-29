@@ -1,11 +1,9 @@
 defmodule Randogeddon.Tracker.Web.Requests do
   @moduledoc """
   The bodies the login, account, password reset, admin user and session people routes take, and the choice of a slot's
-  logic, read as `ApiJson` reads shared's models (Login.kt, Accounts.kt, Users.kt, SessionPeople.kt, Summary.kt's
-  `AvailableByChoice`): unknown keys ignored, a nullable property
-  missing or `null` is `nil`, one with a default takes it when missing, and the types strictly (no `null` for what
-  isn't nullable, an enum only by one of its names). Each gives a map with the properties by their names here
-  (`auto_delete` for `autoDelete`).
+  logic, read by `ApiJson`: unknown keys ignored, a nullable property missing or `null` is `nil`, one with a default
+  takes it when missing, and the types strictly (no `null` for what isn't nullable, an enum only by one of its names).
+  Each gives a map with the properties by their names here (`auto_delete` for `autoDelete`).
   """
 
   alias Randogeddon.Core.ApiJson
@@ -26,23 +24,23 @@ defmodule Randogeddon.Tracker.Web.Requests do
           | {:enum, [String.t()], :required | String.t()}
           | {:optional_enum, [String.t()]}
 
-  @doc "`POST /api/login` (shared `LoginRequest`)."
+  @doc "`POST /api/login`."
   @spec login(object()) :: result()
   def login(object), do: fields(object, username: {"username", :string}, password: {"password", :string})
 
-  @doc "`POST /api/login/code` and the account's two-factor steps (shared `CodeRequest`)."
+  @doc "`POST /api/login/code` and the account's two-factor steps."
   @spec code(object()) :: result()
   def code(object), do: fields(object, code: {"code", :string}, pending: {"pending", :optional_string})
 
-  @doc "`POST /api/login/setup` (shared `PendingRequest`)."
+  @doc "`POST /api/login/setup`."
   @spec pending(object()) :: result()
   def pending(object), do: fields(object, pending: {"pending", :string})
 
-  @doc "`POST /api/login/link` (shared `LinkLoginRequest`), `POST /api/email/confirm` (shared `TokenRequest`)."
+  @doc "`POST /api/login/link`, `POST /api/email/confirm`."
   @spec token(object()) :: result()
   def token(object), do: fields(object, token: {"token", :string})
 
-  @doc "`POST /api/signup` (shared `SignupRequest`)."
+  @doc "`POST /api/signup`."
   @spec signup(object()) :: result()
   def signup(object) do
     fields(object,
@@ -53,23 +51,23 @@ defmodule Randogeddon.Tracker.Web.Requests do
     )
   end
 
-  @doc "A new address (shared `EmailRequest`)."
+  @doc "A new address."
   @spec email(object()) :: result()
   def email(object), do: fields(object, email: {"email", :string})
 
-  @doc "`PUT /api/account/name` (shared `NameRequest`)."
+  @doc "`PUT /api/account/name`."
   @spec name(object()) :: result()
   def name(object), do: fields(object, name: {"name", :string})
 
-  @doc "`PUT /api/account/password` (shared `PasswordChangeRequest`)."
+  @doc "`PUT /api/account/password`."
   @spec password_change(object()) :: result()
   def password_change(object), do: fields(object, current: {"current", :string}, password: {"password", :string})
 
-  @doc "`PUT /api/account/language` (shared `LanguageRequest`): `nil` follows the browser."
+  @doc "`PUT /api/account/language`: `nil` follows the browser."
   @spec language(object()) :: result()
   def language(object), do: fields(object, language: {"language", {:optional_enum, Preferences.languages()}})
 
-  @doc "`PUT /api/account/theme` (shared `ThemeRequest`)."
+  @doc "`PUT /api/account/theme`."
   @spec theme(object()) :: result()
   def theme(object) do
     fields(object,
@@ -78,11 +76,11 @@ defmodule Randogeddon.Tracker.Web.Requests do
     )
   end
 
-  @doc "`PUT /api/account/time-zone` (shared `TimeZoneRequest`)."
+  @doc "`PUT /api/account/time-zone`."
   @spec time_zone(object()) :: result()
   def time_zone(object), do: fields(object, zone: {"zone", :string})
 
-  @doc "`PUT /api/account/font` (shared `FontRequest`)."
+  @doc "`PUT /api/account/font`."
   @spec font(object()) :: result()
   def font(object) do
     fields(object,
@@ -91,31 +89,31 @@ defmodule Randogeddon.Tracker.Web.Requests do
     )
   end
 
-  @doc "`PUT /api/account/auto-delete` (shared `AutoDeleteRequest`)."
+  @doc "`PUT /api/account/auto-delete`."
   @spec auto_delete(object()) :: result()
   def auto_delete(object), do: fields(object, auto_delete: {"autoDelete", {:enum, AutoDelete.codes(), :required}})
 
-  @doc "`POST /api/login/forgot` (shared `ForgotRequest`)."
+  @doc "`POST /api/login/forgot`."
   @spec forgot(object()) :: result()
   def forgot(object), do: fields(object, account: {"account", :string})
 
-  @doc "`POST /api/login/forgot/send` (shared `ForgotSendRequest`)."
+  @doc "`POST /api/login/forgot/send`."
   @spec forgot_send(object()) :: result()
   def forgot_send(object), do: fields(object, account: {"account", :string}, email: {"email", :string})
 
-  @doc "`POST /api/login/reset` (shared `ResetRequest`)."
+  @doc "`POST /api/login/reset`."
   @spec reset(object()) :: result()
   def reset(object), do: fields(object, token: {"token", :string}, password: {"password", :string})
 
-  @doc "`POST /api/admin/users` (shared `InviteRequest`)."
+  @doc "`POST /api/admin/users`."
   @spec invite(object()) :: result()
   def invite(object), do: fields(object, email: {"email", :string}, suggested_name: {"suggestedName", :optional_string})
 
-  @doc "`PUT /api/admin/users/{user}/session-limit` (shared `SessionLimitRequest`): `nil` is the default again."
+  @doc "`PUT /api/admin/users/{user}/session-limit`: `nil` is the default again."
   @spec session_limit(object()) :: result()
   def session_limit(object), do: fields(object, limit: {"limit", :optional_int})
 
-  @doc "`POST /api/admin/users/{user}/block` and `.../delete` (shared `AccountActionRequest`)."
+  @doc "`POST /api/admin/users/{user}/block` and `.../delete`."
   @spec account_action(object()) :: result()
   def account_action(object) do
     fields(object,
@@ -124,7 +122,7 @@ defmodule Randogeddon.Tracker.Web.Requests do
     )
   end
 
-  @doc "`POST /api/sessions/{id}/people` (shared `AddPersonRequest`): a role by its code, an account or an address."
+  @doc "`POST /api/sessions/{id}/people`: a role by its code, an account or an address."
   @spec add_person(object()) :: result()
   def add_person(object) do
     fields(object,
@@ -135,11 +133,11 @@ defmodule Randogeddon.Tracker.Web.Requests do
     )
   end
 
-  @doc "`PUT /api/sessions/{id}/people/{user}` (shared `RoleRequest`)."
+  @doc "`PUT /api/sessions/{id}/people/{user}`."
   @spec role(object()) :: result()
   def role(object), do: fields(object, role: {"role", {:enum, SessionPeople.roles(), :required}})
 
-  @doc "`POST /api/sessions/{id}/watchers` (shared `WatcherRequest`): an account or an address."
+  @doc "`POST /api/sessions/{id}/watchers`: an account or an address."
   @spec watcher(object()) :: result()
   def watcher(object) do
     fields(object,
@@ -149,7 +147,7 @@ defmodule Randogeddon.Tracker.Web.Requests do
     )
   end
 
-  @doc "`PUT /api/sessions/{id}/player/{slot}/available-by` (shared `AvailableByChoice`): `PACK` or `OURS`."
+  @doc "`PUT /api/sessions/{id}/player/{slot}/available-by`: `PACK` or `OURS`."
   @spec available_by(object()) :: result()
   def available_by(object), do: fields(object, by: {"by", {:enum, ["PACK", "OURS"], :required}})
 

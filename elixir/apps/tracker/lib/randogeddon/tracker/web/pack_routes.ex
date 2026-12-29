@@ -1,15 +1,14 @@
 defmodule Randogeddon.Tracker.Web.PackRoutes do
   @moduledoc """
-  A slot's map from the tracker pack in use for its game (TrackerPackRoutes.kt), under a session's routes, for its
-  members: the map with the pack's item layouts (`GET …/player/{slot}/pack`; 404, `NO_TRACKER_PACK`, when its game has
-  none), that map's images (`…/pack/maps/{n}`) and the item image sheets (`…/pack/items/{n}`), each by its index only,
-  and the pack's own logic for the slot from the gateway's PopTracker (`…/pack/logic`): for a finished session as for a
-  game server that doesn't run; for a slot still locked `SLOT_LOCKED`, the gateway not asked. With `?items=true` the
-  logic comes with the items' states: a running PopTracker's now, else the slot's last known ones (none for a slot still
-  locked).
+  A slot's map from the tracker pack in use for its game, under a session's routes, for its members: the map with the
+  pack's item layouts (`GET …/player/{slot}/pack`; 404, `NO_TRACKER_PACK`, when its game has none), that map's images
+  (`…/pack/maps/{n}`) and the item image sheets (`…/pack/items/{n}`), each by its index only, and the pack's own logic
+  for the slot from the gateway's PopTracker (`…/pack/logic`): for a finished session as for a game server that doesn't
+  run; for a slot still locked `SLOT_LOCKED`, the gateway not asked. With `?items=true` the logic comes with the items'
+  states: a running PopTracker's now, else the slot's last known ones (none for a slot still locked).
 
-  As in Kotlin a slot (or an image) that isn't a number is answered with 400 and no body, no such session or slot with
-  404 and no body; the share link has none of these routes.
+  A slot (or an image) that isn't a number is answered with 400 and no body, no such session or slot with 404 and no
+  body; the share link has none of these routes.
   """
 
   @behaviour Plug

@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.ExpiredLogins do
   @moduledoc """
   Every 6 hours (the first time at once) the logins that ran out (`LoginService.clean_up/0`) and the password reset
-  links that did (`PasswordResets.clean_up/0`) go from the database (Installs.kt's `logins.cleanUp` and
-  `passwordResets.cleanUp` loops). A failed run is logged and tried again at the next.
+  links that did (`PasswordResets.clean_up/0`) go from the database. A failed run is logged and tried again at the next.
   """
 
   use GenServer

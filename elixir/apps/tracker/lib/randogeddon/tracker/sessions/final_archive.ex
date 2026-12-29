@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.FinalArchive do
   @moduledoc """
-  What a session's dashboard shows for good once it is finished (SessionLifecycle.kt's `finish`, the archive): its live
-  summary and its slots' details with nobody playing on. The session time and the connections still open end at the
-  finish, nobody is online, the pack counts are the last known; each slot's last pack items are its final inventory.
+  What a session's dashboard shows for good once it is finished (its archive): its live summary and its slots' details
+  with nobody playing on. The session time and the connections still open end at the finish, nobody is online, the pack
+  counts are the last known; each slot's last pack items are its final inventory.
   """
 
   alias Randogeddon.Core.Models.PopTrackerReport

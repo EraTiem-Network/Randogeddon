@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Web.RateLimitsTest do
-  # Installs.kt's rate limits as Ktor counts them: per name and client address, a fixed count from the first request
-  # until its minute is over; the plug's answers (429 with Retry-After, the X-RateLimit headers)
+  # The rate limits: per name and client address, a fixed count from the first request until its minute is over; the
+  # plug's answers (429 with Retry-After, the X-RateLimit headers)
   use ExUnit.Case, async: true
 
   import Plug.Conn, only: [get_resp_header: 2, put_private: 3, put_req_header: 3]

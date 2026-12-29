@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.State.Room do
   @moduledoc """
-  A session's `room.json`, written by the archipelago container on startup (RoomFile.kt's `Room`): its seed and its
-  slots (a player's world, a lock slot, or a group). Read only as a regular file, never through a link, and not one
-  larger than 4 MiB: Archipelago's processes can write the directory it is in. (The gateway reads the same file with
-  its own `RoomJson`; the tracker can't use the gateway's code.)
+  A session's `room.json`, written by the archipelago container on startup: its seed and its slots (a player's world, a
+  lock slot, or a group). Read only as a regular file, never through a link, and not one larger than 4 MiB:
+  Archipelago's processes can write the directory it is in. (The gateway reads the same file with its own `RoomJson`;
+  the tracker can't use the gateway's code.)
   """
 
   alias Randogeddon.Tracker.State.Model
@@ -41,8 +41,8 @@ defmodule Randogeddon.Tracker.State.Room do
   end
 
   @doc """
-  The room of a `room.json`'s content; `nil` for a slot that isn't an object (as Kotlin, which reads every entry as
-  one). A slot without a number or a name is left out.
+  The room of a `room.json`'s content; `nil` if one of its slots isn't an object. A slot without a number or a name is
+  left out.
   """
   @spec parse(map()) :: t() | nil
   def parse(%{} = json) do

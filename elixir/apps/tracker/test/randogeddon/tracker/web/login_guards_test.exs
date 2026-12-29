@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Web.LoginGuardsTest do
-  # RequireLoginTest.kt: the login guards in a router of their own (as the Kotlin test's routes), with a login check of
-  # the test's (`LoginCheck`'s functions); the handlers say who got through
+  # The login guards in a router of their own, with a login check of the test's (`LoginCheck`'s functions); the handlers
+  # say who got through
   use ExUnit.Case, async: true
 
   import Plug.Conn, only: [put_req_header: 3, put_private: 3]

@@ -1,12 +1,12 @@
 defmodule Randogeddon.Tracker.Sessions.FullBlocked do
   @moduledoc """
-  The sessions' full lookups of what blocks a check or where an item lies (FullBlocked.kt): one at a time per session,
-  known by what it asks (`t:question/0`). Such a lookup can take minutes, so whoever asks gets where it stands and asks
-  again (`ask/4`) until the answer is there. The first to find it done gets it, whatever was checked or received while
-  it was worked out (in a session being played that is always something); from then on it is kept for 2 minutes for the
-  same question in the state it was first given for (after a release, a check or an item it is asked anew), and a new
-  question replaces it at once. While one is worked out the session's other questions to its logic are held back
-  (`running?/2`): the logic answers one question at a time.
+  The sessions' full lookups of what blocks a check or where an item lies: one at a time per session, known by what it
+  asks (`t:question/0`). Such a lookup can take minutes, so whoever asks gets where it stands and asks again (`ask/4`)
+  until the answer is there. The first to find it done gets it, whatever was checked or received while it was worked out
+  (in a session being played that is always something); from then on it is kept for 2 minutes for the same question in
+  the state it was first given for (after a release, a check or an item it is asked anew), and a new question replaces
+  it at once. While one is worked out the session's other questions to its logic are held back (`running?/2`): the logic
+  answers one question at a time.
 
   A lookup is a process of its own: it has the logic asked in another (whose answer goes straight into this process's
   table, ETS) and looks every 2 s whether the session and its logic are still there; when not, or when its session ends

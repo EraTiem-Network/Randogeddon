@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Web.PackRoutesTest do
   # A slot's map from its game's tracker pack and the pack's own logic, through the real endpoint, against a real
-  # PostgreSQL (without TEST_DATABASE_URL left out) and a fake gateway (TrackerPackRoutesTest.kt): made-up packs written
-  # as the gateway writes them. How long an answer of the gateway is kept is
-  # Randogeddon.Tracker.Sessions.PackLogicsTest's (its clock)
+  # PostgreSQL (without TEST_DATABASE_URL left out) and a fake gateway: made-up packs written as the gateway writes
+  # them. How long an answer of the gateway is kept is Randogeddon.Tracker.Sessions.PackLogicsTest's (its clock)
   use ExUnit.Case, async: false
 
   import Plug.Conn, only: [get_resp_header: 2]

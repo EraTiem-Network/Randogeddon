@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Cheats.Offers do
   @moduledoc """
-  What the cheats' page shows (Cheats.kt's `view` and `names`): the slots to cheat for with the session's cheats so far
-  and its locked slots, and what one slot can be given: its items, its open locations, those of other worlds that hold
-  an item for it, what a hint can name still, what is available now.
+  What the cheats' page shows: the slots to cheat for with the session's cheats so far and its locked slots, and what
+  one slot can be given: its items, its open locations, those of other worlds that hold an item for it, what a hint can
+  name still, what is available now.
   """
 
   alias Randogeddon.Core.Models.LogicProgress
@@ -21,7 +21,7 @@ defmodule Randogeddon.Tracker.Cheats.Offers do
   alias Randogeddon.Tracker.State.Views.AvailableNow
   alias Randogeddon.Tracker.State.Views.CheatNames
 
-  @typedoc "One cheat as logged (shared's `CheatLogEntry`); `action` by its serial name."
+  @typedoc "One cheat as logged; `action` by its serial name."
   @type entry :: %{
           ts: integer(),
           admin: String.t(),
@@ -32,7 +32,7 @@ defmodule Randogeddon.Tracker.Cheats.Offers do
           values: [String.t()]
         }
 
-  @typedoc "What the cheats' page shows (shared's `CheatView`)."
+  @typedoc "What the cheats' page shows (`CheatView`)."
   @type view :: %{
           slots: [String.t()],
           done: boolean(),

@@ -32,9 +32,9 @@ end
 
 defmodule Randogeddon.Tracker.Cheats.Picks do
   @moduledoc """
-  A cheat for several items or locations (`CheatRequest`'s `picks`; Cheats.kt's `bySlotNumber`, `picksBySlot`,
-  `planPicks`, `sendPicks`): its slots by the names the game server knows, every pick looked at before any is carried
-  out, then the console commands one after the other. Pure functions but for `send`, which the caller gives.
+  A cheat for several items or locations (`CheatRequest`'s `picks`): its slots by the names the game server knows, every
+  pick looked at before any is carried out, then the console commands one after the other. Pure functions but for
+  `send`, which the caller gives.
   """
 
   alias Randogeddon.Tracker.Cheats.CheatPick
@@ -48,7 +48,7 @@ defmodule Randogeddon.Tracker.Cheats.Picks do
   alias Randogeddon.Tracker.State.Views.CheatNames
   alias Randogeddon.Tracker.State.Views.FeedEvent
 
-  # shared's MAX_CHEAT_PICKS and MAX_CHEAT_COPIES
+  # The most items or locations of one cheat, and the most copies of an item
   @max_picks 500
   @max_copies 99
 
@@ -106,7 +106,7 @@ defmodule Randogeddon.Tracker.Cheats.Picks do
   def check_action!(action) when action in @actions, do: :ok
   def check_action!(action), do: SessionProblemError.raise!(400, :cheat_picks_action, action: name(action))
 
-  @doc "A cheat's action as shared's enum names it (`HINT_LOCATION`), for a refusal and the cheat log."
+  @doc "A cheat's action by its name in capitals (`HINT_LOCATION`), for a refusal and the cheat log."
   @spec name(FeedEvent.cheat_action()) :: String.t()
   def name(action), do: action |> Atom.to_string() |> String.upcase()
 

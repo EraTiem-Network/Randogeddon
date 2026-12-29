@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.Accounts.OidcTest do
-  # OidcTest.kt: ID tokens and back-channel logout tokens checked, the keys, PKCE, the discovery document
+  # ID tokens and back-channel logout tokens checked, the keys, PKCE, the discovery document
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Accounts.Oidc

@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.State.PlayerText do
   @moduledoc """
-  A text a player wrote (a chat line, an alias, what their client says of a death or a trap) as the feed shows it
-  (PlayerText.kt): one line (line breaks become a space), without control or direction-changing characters, so it
-  can't look like another line or like another slot's words; trimmed and cut. Lengths count as Kotlin's do: in UTF-16
-  units, a character outside the BMP (an emoji) counts two and is never cut in half.
+  A text a player wrote (a chat line, an alias, what their client says of a death or a trap) as the feed shows it: one
+  line (line breaks become a space), without control or direction-changing characters, so it can't look like another
+  line or like another slot's words; trimmed and cut. Lengths count in UTF-16 units, as the browser's: a character
+  outside the BMP (an emoji) counts two and is never cut in half.
   """
 
   # The Arabic letter mark, the left-to-right and right-to-left marks, the embeddings and overrides, the isolates
@@ -36,17 +36,17 @@ defmodule Randogeddon.Tracker.State.PlayerText do
     text |> String.to_charlist() |> Enum.any?(&(control?(&1) or direction?(&1) or line_break?(&1)))
   end
 
-  @doc "Whether `char` (a code point) is an ISO control character (Kotlin's `isISOControl`)."
+  @doc "Whether `char` (a code point) is an ISO control character."
   @spec control?(non_neg_integer()) :: boolean()
   def control?(char), do: char <= 0x1F or (char >= 0x7F and char <= 0x9F)
 
-  @doc "`text` without its ISO control characters (Cheats.kt's `consoleText`)."
+  @doc "`text` without its ISO control characters."
   @spec without_controls(String.t()) :: String.t()
   def without_controls(text) do
     text |> String.to_charlist() |> Enum.reject(&control?/1) |> List.to_string()
   end
 
-  @doc "How long `text` is for Kotlin (UTF-16 units)."
+  @doc "How long `text` is in UTF-16 units."
   @spec length16(String.t()) :: non_neg_integer()
   def length16(text), do: text |> String.to_charlist() |> Enum.reduce(0, &(&2 + units(&1)))
 

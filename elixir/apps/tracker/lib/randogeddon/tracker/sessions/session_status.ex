@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.SessionStatus do
   @moduledoc """
-  Where a session is (shared's `SessionStatus`, PastSessions.kt's `statusOf` and `completed`): running (`:live`),
-  about to end by itself because every slot is done (`:finishing`), or finished: paused before it was complete
-  (`:paused`), ended after (`:ended`). The sessions' list shows it (`Randogeddon.Tracker.Sessions.PastSessions`).
+  Where a session is (`SessionStatus`): running (`:live`), about to end by itself because every slot is done
+  (`:finishing`), or finished: paused before it was complete (`:paused`), ended after (`:ended`). The sessions' list
+  shows it (`Randogeddon.Tracker.Sessions.PastSessions`).
   """
 
   alias Randogeddon.Core.Stores.SessionFinish.FinishState

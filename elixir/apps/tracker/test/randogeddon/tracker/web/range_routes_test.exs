@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Web.RangeRoutesTest do
   # The long lists by ranges through the real endpoint, against a real PostgreSQL (without TEST_DATABASE_URL left out)
-  # and a fake gateway (RangeRoutesTest.kt's cases, over a dashboard kept from before the tracker's start; then a live
-  # state's and a finished session's): who may, by the share link too, what isn't there
+  # and a fake gateway (over a dashboard kept from before the tracker's start, a live state's and a finished
+  # session's): who may, by the share link too, what isn't there
   use ExUnit.Case, async: false
 
   import Randogeddon.Tracker.Test.EndpointHarness, only: [json: 1, request: 2, request: 3]

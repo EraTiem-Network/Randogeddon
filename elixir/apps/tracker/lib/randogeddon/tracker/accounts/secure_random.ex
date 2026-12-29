@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Accounts.SecureRandom do
   @moduledoc """
-  Picks by the system's strong random source (`:crypto`), as Kotlin's `secureRandom` (util/Crypto.kt) does it: a
-  number below a bound without the modulo's bias, a character of a text, a list shuffled.
+  Picks by the system's strong random source (`:crypto`): a number below a bound without the modulo's bias, a character
+  of a text, a list shuffled.
   """
 
   import Bitwise

@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.SessionOptions do
   @moduledoc """
-  A session's options, set when it is created (shared's Sessions.kt `SessionOptions`): its game server's (hints, points,
-  who may release), its locks' (how many slots start open, the keys, the lock slot's own settings) and its
-  generation's (the plando modules, the balancing, race mode). Kept with the session as JSON, every field of it
-  written, its defaults too: the gateway reads its part of it.
+  A session's options, set when it is created: its game server's (hints, points, who may release), its locks' (how many
+  slots start open, the keys, the lock slot's own settings) and its generation's (the plando modules, the balancing,
+  race mode). Kept with the session as JSON, every field of it written, its defaults too: the gateway reads its part of
+  it.
   """
 
   alias Randogeddon.Core.ApiJson

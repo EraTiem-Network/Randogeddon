@@ -1,9 +1,9 @@
 defmodule Randogeddon.Tracker.Sessions.RoomFiles do
   @moduledoc """
   The sessions' room.json files (`Randogeddon.Tracker.State.Room`), each read again only once it changed (the gateway
-  writes it when the session's game server starts), not at every look (Accounts.kt's `RoomFiles`): by its path, with
-  the file's time (whole seconds here, so its inode too: the gateway puts a new file in its place) and size when it was
-  read. A value, kept by the process that looks.
+  writes it when the session's game server starts), not at every look: by its path, with the file's time (whole seconds
+  here, so its inode too: the gateway puts a new file in its place) and size when it was read. A value, kept by the
+  process that looks.
   """
 
   alias Randogeddon.Tracker.State.Room

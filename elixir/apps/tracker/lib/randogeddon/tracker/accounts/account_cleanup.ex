@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Accounts.AccountCleanup do
   @moduledoc """
-  The automatic deletion of accounts (AccountCleanup.kt): when an account is due (`deletes_at/2`), what to do with it
-  now (`cleanup_step/2`), and a process that warns and deletes the accounts whose time has come every 6 hours (the
-  expired logins and password reset links go by `ExpiredLogins`, started with the tracker).
+  The automatic deletion of accounts: when an account is due (`deletes_at/2`), what to do with it now
+  (`cleanup_step/2`), and a process that warns and deletes the accounts whose time has come every 6 hours (the expired
+  logins and password reset links go by `ExpiredLogins`, started with the tracker).
 
   The process (`run_once/2` is what it does) refreshes the live sessions first (`Context`'s `refresh_sessions`), so
   the tracker starts it after them (`Randogeddon.Tracker.Running`).

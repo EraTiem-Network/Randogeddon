@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Cheats.KnownNames do
   @moduledoc """
-  A list of names (a game's items, a slot's open locations) to look a cheat's value up in (Cheats.kt's `knownName`),
-  read once for however many values: a cheat takes 500 at once, a game has thousands of names. Pure functions.
+  A list of names (a game's items, a slot's open locations) to look a cheat's value up in, read once for however many
+  values: a cheat takes 500 at once, a game has thousands of names. Pure functions.
   """
 
   alias Randogeddon.Tracker.State.IdSet

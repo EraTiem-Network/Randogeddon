@@ -1,14 +1,13 @@
 defmodule Randogeddon.Tracker.Web.BridgeInfo do
   @moduledoc """
-  What `GET /bridge/info` answers (shared Bridge.kt's `BridgeInfo`, BridgeRoutes.kt): the bridge offered, and how the
-  user sees Randogeddon, so the bridge's page looks the same: their theme's two palettes as CSS colours by name, their
-  mode and language and the font they read it in; and their name, so a bridge's regular check of its key is this one
-  call.
+  What `GET /bridge/info` answers: the bridge offered, and how the user sees Randogeddon, so the bridge's page looks the
+  same: their theme's two palettes as CSS colours by name, their mode and language and the font they read it in; and
+  their name, so a bridge's regular check of its key is this one call.
 
   The themes' looks are `priv/bridge-looks.json`, read when this is compiled: per theme `light` and `dark` (the colours
   the bridge's page uses: `#rrggbb`, `#rrggbbaa` where one is translucent) and `font` (`null`: none of its own;
-  `display`: made for headings; `bold`: it has a bold file; `scale`: how large it is drawn). They are the web
-  app's (web/src/lib/shared/themes.ts): a test there holds the file to them, as one of the Kotlin server does to its.
+  `display`: made for headings; `bold`: it has a bold file; `scale`: how large it is drawn). They are the web app's
+  (web/src/lib/shared/themes.ts): a test there holds the file to them.
   """
 
   alias Randogeddon.Core.Stores.Users.User
@@ -45,9 +44,9 @@ defmodule Randogeddon.Tracker.Web.BridgeInfo do
   defp put(json, key, value), do: Map.put(json, key, value)
 
   @doc """
-  The font of the account's `choice` with `theme` (`FontChoice.font`, `bridgeFont`): the original for `original`
-  (`nil`), a theme's for its code, else the font `theme` brings itself (`nil`: none); its files among the web app's,
-  and whether it is for the headings only (by the font, or the account's `scope`).
+  The font of the account's `choice` with `theme`: the original for `original` (`nil`), a theme's for its code, else the
+  font `theme` brings itself (`nil`: none); its files among the web app's, and whether it is for the headings only (by
+  the font, or the account's `scope`).
   """
   @spec font(String.t(), String.t() | nil, String.t()) :: map() | nil
   def font(theme, choice, scope) do

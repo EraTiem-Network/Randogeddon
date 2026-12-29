@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Live.TrackerService do
   @moduledoc """
   Follows a session's room through the Archipelago network protocol and feeds its state
-  (`Randogeddon.Tracker.State.SessionState`), one process per session (TrackerService.kt); started under
+  (`Randogeddon.Tracker.State.SessionState`), one process per session; started under
   `Randogeddon.Tracker.Live.Trackers`.
 
   One *primary* connection (`Randogeddon.Tracker.Live.Connection`, tag `Tracker`) gets the room-wide information:
@@ -45,7 +45,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   alias Randogeddon.Tracker.State.SessionState
 
   # Where the tracker's connections reach MultiServer itself (not the gateway's relay): MultiServer tells the clients
-  # nothing of their joining or leaving there (shared's OWN_CONNECTION_PATH)
+  # nothing of their joining or leaving there (the gateway's `GameServer` has the same path)
   @own_connection_path "/randogeddon-own"
   @max_backoff 5
   @no_server_retry 5
@@ -462,7 +462,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
     end
   end
 
-  # A packet that can't be taken is passed over (Kotlin's ended the connection)
+  # A packet that can't be taken is passed over
   defp dispatch(t, slot, primary, packet) do
     put_state(t, &on_packet(&1, slot, {primary, primary and t.events == nil}, packet))
   rescue

@@ -1,6 +1,5 @@
 defmodule Randogeddon.Tracker.SecurityHeadersTest do
-  # The headers every answer carries, as HardeningTest.kt checks them (the request bodies' limits come with the routes
-  # that take bodies)
+  # The headers every answer carries (the request bodies' limits: RequestLimitsTest)
   use ExUnit.Case, async: true
 
   import Plug.Conn
@@ -54,7 +53,7 @@ defmodule Randogeddon.Tracker.SecurityHeadersTest do
     assert header(answer("/bridge/info"), "cache-control") == "no-store"
   end
 
-  test "the policy as Kotlin's writes it" do
+  test "the page's policy without an inline script" do
     assert SecurityHeaders.page_policy([]) ==
              "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; " <>
                "font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " <>

@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Sessions.SessionRequests do
   @moduledoc """
-  What the session admin's pages send (shared's Sessions.kt): YAMLs to look at (`InspectRequest`), a new session
-  (`CreateSessionRequest`), a slot's players (`SlotPlayersRequest`), and the requests of one value (`KeepRequest`,
-  `KeepRunningRequest`, Minecraft.kt's `MinecraftDirectRequest`). Each is read from its decoded JSON object as
+  What the session admin's pages send: YAMLs to look at (`InspectRequest`), a new session (`CreateSessionRequest`), a
+  slot's players (`SlotPlayersRequest`), and the requests of one value. Each is read from its decoded JSON object as
   `ApiJson` does: unknown keys ignored, the types strictly.
   """
 

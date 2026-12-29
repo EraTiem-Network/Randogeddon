@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.GatewayRoleTest do
-  # GatewayRoleTest.kt: the statements that give the gateway's database role exactly its rights, and its password's
-  # SCRAM verifier (against a real PostgreSQL: gateway_role_database_test.exs)
+  # The statements that give the gateway's database role exactly its rights, and its password's SCRAM verifier (against
+  # a real PostgreSQL: gateway_role_database_test.exs)
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.GatewayRole
@@ -80,7 +80,7 @@ defmodule Randogeddon.Tracker.GatewayRoleTest do
   end
 
   test "the verifier is SCRAM-SHA-256's, as another implementation makes it" do
-    # Python's hashlib.pbkdf2_hmac and hmac, by RFC 7677's steps (GatewayRoleTest.kt's)
+    # Python's hashlib.pbkdf2_hmac and hmac, by RFC 7677's steps
     assert GatewayRole.scram_verifier("pencil", :binary.list_to_bin(Enum.to_list(0..15))) ==
              "SCRAM-SHA-256$4096:AAECAwQFBgcICQoLDA0ODw==$zHCdol2044/ZyWzPLi7oxApCkamKw9Z+E4U/QApd/5Y=:" <>
                "dd5peBOitVnLNFu7VmwP+HiDaaw4OUCv396eVCWhYiE="

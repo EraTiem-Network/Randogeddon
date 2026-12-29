@@ -1,10 +1,10 @@
 defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
-  # LiveSessionsTest.kt, and the live sessions against a fake gateway (Req's `plug:`) and a stand-in MultiServer: the
-  # running session gets a tracker, the finished one (with its archive) doesn't, one the gateway hasn't got and with
-  # no archive isn't followed; the summary shows the session's own fields and changes with its state, and its poller
-  # carries the change through the streams' PubSub. The stores are the test's (no database). Who plays what by their
-  # account or by name (personIn): known_session_test.exs; which slots the pack's logic is asked about (packAsks):
-  # locks_test.exs. The trackers, archives and streams are the application's names: not async
+  # The live sessions against a fake gateway (Req's `plug:`) and a stand-in MultiServer: the running session gets a
+  # tracker, the finished one (with its archive) doesn't, one the gateway hasn't got and with no archive isn't followed;
+  # the summary shows the session's own fields and changes with its state, and its poller carries the change through the
+  # streams' PubSub. The stores are the test's (no database). Who plays what by their account or by name:
+  # known_session_test.exs; which slots the pack's logic is asked about: locks_test.exs. The trackers, archives and
+  # streams are the application's names: not async
   use ExUnit.Case, async: false
 
   import Randogeddon.Tracker.StateFixtures, only: [connected: 3]

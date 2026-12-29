@@ -1,11 +1,10 @@
 defmodule Randogeddon.Tracker.State.Views do
   @moduledoc """
-  What the session's state gives the web app, field by field as shared's models have them (Summary.kt,
-  BlockedCheck.kt, Cheats.kt): the dashboard's summary with its slots, people, totals, feed lines and hints, a slot's
-  details with its map, the chain of what blocks a check by names. Enums as atoms (an event's type `:item`, a slot's
-  status `:not_started`, the logic that counts `:pack`/`:ours`); the blocked chain's as shared's names (`"BLOCKED"`),
-  as the core's `BlockedCheck` has them. Times in milliseconds since 1970. Written as JSON with the API's names by
-  `Randogeddon.Tracker.State.ViewJson`.
+  What the session's state gives the web app: the dashboard's summary with its slots, people, totals, feed lines and
+  hints, a slot's details with its map, the chain of what blocks a check by names. Enums as atoms (an event's type
+  `:item`, a slot's status `:not_started`, the logic that counts `:pack`/`:ours`); the blocked chain's by name
+  (`"BLOCKED"`), as the core's `BlockedCheck` has them. Times in milliseconds since 1970. Written as JSON with the API's
+  names by `Randogeddon.Tracker.State.ViewJson`.
   """
 
   defmodule ConnectionSession do
@@ -267,7 +266,7 @@ defmodule Randogeddon.Tracker.State.Views do
     @moduledoc "A world's card on the dashboard (`PlayerSummary`)."
 
     @enforce_keys [:slot, :name, :game, :checked, :total, :percent, :status, :online, :items_received]
-    # The shared model's fields, as the web app reads them (a map past 32 keys is a hash map: built per change)
+    # The fields the web app reads (a map past 32 keys is a hash map: built per change)
     # credo:disable-for-next-line Credo.Check.Warning.StructFieldAmount
     defstruct [
       :slot,
@@ -610,11 +609,11 @@ defmodule Randogeddon.Tracker.State.Views do
 
   defmodule CheatNames do
     @moduledoc """
-    For the cheats (shared's `CheatNames`): every item of the slot's game and its locations not checked yet, sorted
-    (the state's part: `Randogeddon.Tracker.State.Queries.cheat_names/2`); the rest is the cheats'
-    (`Randogeddon.Tracker.Cheats.Offers`): `incoming`, the open locations of other worlds that hold an item for the
-    slot (`placements_known`: whether the spoiler log places anything), what a hint can name still, how many copies
-    of each item the seed places for the slot, and its locations available now, or why the logic can't say.
+    For the cheats (`CheatNames`): every item of the slot's game and its locations not checked yet, sorted (the state's
+    part: `Randogeddon.Tracker.State.Queries.cheat_names/2`); the rest is the cheats'
+    (`Randogeddon.Tracker.Cheats.Offers`): `incoming`, the open locations of other worlds that hold an item for the slot
+    (`placements_known`: whether the spoiler log places anything), what a hint can name still, how many copies of each
+    item the seed places for the slot, and its locations available now, or why the logic can't say.
     """
 
     defstruct items: [],
@@ -650,9 +649,9 @@ defmodule Randogeddon.Tracker.State.Views do
 
   defmodule AvailableNow do
     @moduledoc """
-    A slot's unchecked locations available now, by their names, as each of the two logics last said
-    (SessionState.kt's `AvailableNow`): `pack` its pack's where that is its count (`nil`: the session's logic counts),
-    `ours` the session's logic's (`nil`: it has no count for the slot), `asked`: the session's logic was asked about it.
+    A slot's unchecked locations available now, by their names, as each of the two logics last said: `pack` its pack's
+    where that is its count (`nil`: the session's logic counts), `ours` the session's logic's (`nil`: it has no count
+    for the slot), `asked`: the session's logic was asked about it.
     """
 
     @enforce_keys [:pack, :ours, :asked]

@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Web.ClientAddresses do
   @moduledoc """
-  The address a request came from (Proxies.kt's `clientAddress` and `clientKey`, Installs.kt's `ClientAddresses`):
-  the one the last proxy saw (the last of `X-Forwarded-For`) when the peer that connected is one of the trusted
-  proxies (`TRUSTED_PROXIES`; none set: every peer is believed), else the peer itself
+  The address a request came from: the one the last proxy saw (the last of `X-Forwarded-For`) when the peer that
+  connected is one of the trusted proxies (`TRUSTED_PROXIES`; none set: every peer is believed), else the peer itself
   (`Randogeddon.Core.AddressRange.client_address/3`). What the rate limits, the login attempts and the password resets'
   mails count by is its key (`key/1`: an IPv6 address's /64).
 
