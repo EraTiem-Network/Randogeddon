@@ -2,7 +2,7 @@
 // a few seconds and lets it go by itself, the item grid's states are kept through answers without them, the Follow
 // toggle shows once the pack's logic was seen; the pack's logic is asked for every 3 seconds (15 without an answer),
 // not while the page is hidden, and no more once stopped; the browser's choices and their reset; the map's size with
-// the page's full screen. The answers are the e2e tests' fixtures, decoded by the library.
+// the page's full screen. The answers are the e2e tests' fixtures, decoded by lib/shared.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';

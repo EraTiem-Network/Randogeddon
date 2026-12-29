@@ -1,6 +1,6 @@
 <!--
   Every other hash of the logged-in app (`#/settings`, `#/<session>`, `#/manage…`, `#/invite/<token>`,
-  `#/email/<token>`, `#/reset/<token>`, `#/login/<token>`, `#/login-problem`): shared's Route reads it, as the old
+  `#/email/<token>`, `#/reset/<token>`, `#/login/<token>`, `#/login-problem`): lib/shared's Route reads it, as the old
   app does, so each old link opens the same page.
 -->
 <script lang="ts">

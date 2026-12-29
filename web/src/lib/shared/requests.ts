@@ -31,3 +31,8 @@ export function retryDelay(failures: number): number {
   const doubled = 2_000 * 2 ** Math.min(Math.max(failures - 1, 0), 4);
   return Math.min(30_000, doubled) + Math.floor(Math.random() * 1_000);
 }
+
+/** A path as the server gives it (without a `/` before it), from the origin. */
+export function fromOrigin(path: string): string {
+  return path.startsWith('/') || path.includes('://') ? path : `/${path}`;
+}

@@ -11,7 +11,10 @@ type Fn = (...args: unknown[]) => unknown;
 export const theirs = kotlin as unknown as Record<string, Fn>;
 export const ours = app as unknown as Record<string, Fn>;
 
-export const TEXTS = LANGUAGES.map((lang) => app.texts(lang));
+/** Each language's texts, with the Kotlin library's behind them for its own functions. */
+export const TEXTS = LANGUAGES.map(
+  (lang) => Object.create(kotlin.texts(lang) as object, Object.getOwnPropertyDescriptors(app.texts(lang))) as app.Texts,
+);
 export const NOW = 1_795_000_000_000;
 
 /** What an object's methods are called with (by their names), for comparing what they say. */
@@ -163,3 +166,65 @@ export function* spoilt(value: unknown): Generator<unknown> {
   }
   yield { ...value, added: 'by a newer server' };
 }
+
+/** The same but for the last bits of its numbers, also those in an SVG path: Kotlin's `Float` has fewer. */
+export function near(a: unknown, b: unknown): boolean {
+  if (typeof a === 'number' && typeof b === 'number') return Math.abs(a - b) <= 2e-3 + 1e-6 * Math.abs(a) || a === b;
+  if (typeof a === 'string' && typeof b === 'string') {
+    if (a === b || !/^M-?\d/.test(a)) return a === b;
+    const [x, y] = [a, b].map((path) => ({
+      shape: path.replace(/-?\d+(\.\d+)?/g, '#'),
+      numbers: (path.match(/-?\d+(\.\d+)?/g) ?? []).map(Number),
+    }));
+    return x!.shape === y!.shape && x!.numbers.every((n, i) => Math.abs(n - y!.numbers[i]!) < 0.011);
+  }
+  if (typeof a !== 'object' || typeof b !== 'object' || a === null || b === null) return a === b;
+  const [names, others] = [Object.keys(a), Object.keys(b)];
+  return names.length === others.length && names.every((name) => near((a as Any)[name], (b as Any)[name]));
+}
+type Any = Record<string, unknown>;
+
+/** What one side made and what the other did: given to a function, each side has its own. */
+export class Two {
+  constructor(
+    readonly theirs: unknown,
+    readonly ours: unknown,
+  ) {}
+}
+export const NONE = new Two(null, null);
+
+type Side = 'theirs' | 'ours';
+export type Methods = Record<string, (...args: unknown[]) => unknown>;
+export const of = (args: unknown[], side: Side) => args.map((arg) => (arg instanceof Two ? arg[side] : arg));
+
+export function compared(a: unknown, b: unknown, said: string): Two {
+  const [x, y] = both(a, b);
+  if (!near(x, y)) expect(y, said).toEqual(x);
+  return new Two(a ?? null, b ?? null);
+}
+
+export const worded = (args: unknown[]) =>
+  args.map((arg) =>
+    arg instanceof Two || (typeof arg === 'object' && !Array.isArray(arg)) ? '…' : `${arg}`.slice(0, 300),
+  );
+
+/** Both sides' `name`, saying the same. */
+export function say(name: string, ...args: unknown[]): Two {
+  const said = `${name}(${worded(args).join(', ')})`;
+  return compared(theirs[name]!(...of(args, 'theirs')), ours[name]!(...of(args, 'ours')), said);
+}
+
+/** The same method of both. */
+export function call(on: Two, name: string, ...args: unknown[]): Two {
+  const a = (on.theirs as Methods)[name]!(...of(args, 'theirs'));
+  const b = (on.ours as Methods)[name]!(...of(args, 'ours'));
+  return compared(a, b, `.${name}(${worded(args).join(', ')})`);
+}
+
+/** `json` as both read it, which they do. */
+export function read(name: string, json: unknown, ...before: unknown[]): Two {
+  const two = say(name, ...before, JSON.stringify(json));
+  expect(two.theirs, name).not.toBeNull();
+  return two;
+}
+

@@ -3,7 +3,7 @@
   game's icon and name, checks as boxes (green: reachable now; checked: muted with a check mark; not followed: dashed;
   the check asked about with the accent's edge), items as pills in their classification's colour (the one asked about
   stronger, with its count of copies still to come), lines with arrow heads between them, "one of" or "all of" where a
-  box's lines part. Laid out by the library (shared's BlockedPicture), drawn here: shapes and lines by SVG, the texts
+  box's lines part. Laid out by lib/shared (its BlockedPicture), drawn here: shapes and lines by SVG, the texts
   by the browser. The way of what the pointer is on stands out, the rest dimmed; a click keeps it ([pins], Ctrl or
   Command adds another, empty space lets go). A drag moves it, the wheel or a pinch zooms it, the button in its corner
   shows it whole again (faint while it is as shown first). [fill]: all the height it is given (over the window; a

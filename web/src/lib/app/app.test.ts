@@ -1,7 +1,7 @@
 // Who is logged in, with a made-up server: logged in (their sessions, asked again every 30 seconds while the page
 // shows), the login (401 forgets this browser's settings, 403 says why), the server away (asked again after 5
 // seconds), an ended login noticed by any request, and the logout (once taken, or the login still valid). The
-// answers are the e2e tests' fixtures, decoded by the library.
+// answers are the e2e tests' fixtures, decoded by lib/shared.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

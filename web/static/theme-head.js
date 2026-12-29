@@ -175,7 +175,7 @@
       change();
     },
     /**
-     * The theme codes the app knows (`themes()` of `@randogeddon/shared`): a stored theme that isn't one of them shows
+     * The theme codes the app knows (`themes()` of lib/shared): a stored theme that isn't one of them shows
      * as the default theme, as the old app does (without storing it: the old app may know it).
      */
     known: function (ids) {

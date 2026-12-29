@@ -3,7 +3,7 @@
   (*Save* once something changed, red and asked first when someone loses it: a new password); *Hosted* switched at once
   (on asked once, off twice: a directly hosted Minecraft server stops), showing what is saved until it is; a player
   picked from the accounts or invited by address (the account then known here: [oninvited]). A slot named `.` or `..`
-  can't be named in a request's path: nothing changes it. What it shows and asks is the library's (`editor`); the
+  can't be named in a request's path: nothing changes it. What it shows and asks is lib/shared's (`editor`); the
   requests: actions.svelte.ts's SlotSaving ([onsaved] after a save that went through). One per slot as saved ({#key}
   around it).
 -->

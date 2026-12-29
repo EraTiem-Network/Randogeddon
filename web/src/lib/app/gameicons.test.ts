@@ -1,6 +1,6 @@
 // The games' uploaded icons with a made-up server: asked for once (not while asked already), again only after an
 // asking that failed, a game's path from the origin, the feed's room for them, forgotten at a logout (an answer to
-// the asking before it dropped). The answer is the e2e tests' fixture, decoded by the library.
+// the asking before it dropped). The answer is the e2e tests' fixture, decoded by lib/shared.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vitest';

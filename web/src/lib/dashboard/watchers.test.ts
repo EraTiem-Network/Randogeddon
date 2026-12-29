@@ -1,7 +1,7 @@
 // The players' Watchers card with a made-up server: the watchers and the accounts to add asked for together (and
 // why not), a watcher added (the list asked for again) or refused, one taken away (a refusal kept), the share link's
 // state, a new link's address shown once, turning it off (the address gone), one at a time. The answers are the e2e
-// tests' fixtures, decoded by the library.
+// tests' fixtures, decoded by lib/shared.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeAll, describe, expect, it } from 'vitest';

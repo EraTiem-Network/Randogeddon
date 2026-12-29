@@ -1,5 +1,5 @@
 <!--
-  A pill the library worked out (shared's PillView): its text, colour and icon, what it means as its tip. A warning
+  A pill lib/shared worked out (its PillView): its text, colour and icon, what it means as its tip. A warning
   (the logic's rebuild doesn't fit the seed, dashboard/Players.kt's MismatchPill) is framed in the warning's colour,
   its sign first, its tip wide (the reason can be long).
 -->

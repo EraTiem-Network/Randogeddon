@@ -6,7 +6,7 @@
 // again every 2 s while the tracker works it out (`202`) and the choice is still the same; the checks kept in the
 // picture released in one cheat (more in several), the lookup asked again once the tracker knows the last one checked.
 // The session's first lookup in this tab asks first. The ticks, the switch and the view are kept in this browser under
-// the old app's keys. Paths, answers, the picture and the words are the library's (shared's web/manage/Blocked.kt and the rest).
+// the old app's keys. Paths, answers, the picture and the words are lib/shared's.
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import { t } from '#lib/i18n.svelte.ts';
 import { browserFullScreen, MapSizing, type FullScreen } from '#lib/maps/maps.svelte.ts';

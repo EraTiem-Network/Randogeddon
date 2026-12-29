@@ -1,5 +1,5 @@
 <!--
-  A round avatar with a name's initial (ui/Surfaces.kt's Avatar): in the name's [hue] (CSS, from the library: the same
+  A round avatar with a name's initial (ui/Surfaces.kt's Avatar): in the name's [hue] (CSS, from lib/shared: the same
   for the same name), fading to 70 % across; [size] px. Decoration beside the name, which is what is read.
 -->
 <script lang="ts">

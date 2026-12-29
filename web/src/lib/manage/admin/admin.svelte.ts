@@ -6,7 +6,7 @@
 // release's, their removal; the game icons with their upload (a picture compacted in the browser first) and removal;
 // the tracker packs with their upload (one that is there asked first), their game, variant and use, their deletion.
 // One action at a time per card (a second click while one goes is dropped); what each said, as the old one says it.
-// Bodies, answers and words are the library's (shared's web/manage/admin/).
+// Bodies, answers and words are lib/shared's.
 import { Action } from '#lib/app/action.svelte.ts';
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import { t } from '#lib/i18n.svelte.ts';
@@ -67,7 +67,7 @@ export interface Said {
   text: string;
 }
 
-/** How an uploaded file stands (shared's UploadState, by its name). */
+/** How an uploaded file stands (lib/shared's UploadState, by its name). */
 export type UploadState = 'WAITING' | 'CHECKING' | 'ASKING' | 'ADDED' | 'SKIPPED' | 'FAILED';
 
 /** An uploaded file's pill: its name, how it stands, its own words (its tip; `null`: the state's). */

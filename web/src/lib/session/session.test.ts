@@ -2,7 +2,7 @@
 // connection and the files, which summary is shown, the connection loaded again when the seed's slots or its end
 // change, a dropped stream (the login asked again, a wait, the stream alone opened anew, the connection loaded again
 // once it is back; none while nobody is logged in), the long lists, the slot's available-by choice, its pack map and
-// the pack's logic. The answers are the e2e tests' fixtures, decoded by the library.
+// the pack's logic. The answers are the e2e tests' fixtures, decoded by lib/shared.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { beforeEach, describe, expect, it } from 'vitest';

@@ -1,7 +1,7 @@
 <!--
   The session's hosted Minecraft servers (manage/MinecraftSection.kt): each slot's server, how it runs (an arc while it
   starts, a dot else) and who plays on it, or that it isn't hosted here; its log a tab of *Logs* (an Administrator's,
-  for the ones hosted here). Its buttons (the library's): *Don't host here* (its server stops), *Host here* (an
+  for the ones hosted here). Its buttons (lib/shared's): *Don't host here* (its server stops), *Host here* (an
   Administrator's only), *Start* or *Stop* while hosted here; one at a time, why the last one went wrong under the
   server. None: no section.
 -->

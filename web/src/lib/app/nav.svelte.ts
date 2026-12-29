@@ -1,6 +1,6 @@
 // Where the page is: the URL's hash (`#/settings`), as the old app follows it (back, forward and links move it too),
 // and a way to go elsewhere, as a new entry of the history or in place of the one there. SvelteKit's hash router
-// follows the same changes to draw the page; the hash read here is what shared's Route makes the route of.
+// follows the same changes to draw the page; the hash read here is what lib/shared's Route makes the route of.
 import { goto } from '$app/navigation';
 import { parseRoute, type RouteJs } from '#lib/shared.ts';
 

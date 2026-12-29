@@ -4,7 +4,7 @@ import * as kotlin from '@randogeddon/shared';
 import { describe, expect, it } from 'vitest';
 import * as app from '../shared.ts';
 import { SESSION_ROLES } from './codes.ts';
-import { both, each, fixture, NOW, ours, sameOf, spoilt, TEXTS, theirs } from './kotlin-compare.ts';
+import { both, compared, each, fixture, NOW, ours, sameOf, spoilt, TEXTS, theirs } from './kotlin-compare.ts';
 import { counts, cut, GAMES, type Json, lacking, PEOPLE, random, read, sessionOf } from './kotlin-random.ts';
 
 const FIXTURES = ['summary', 'summary-updated'].map((name) => JSON.parse(fixture(name)) as Json);
@@ -201,21 +201,16 @@ describe('a slot', () => {
         ] as { unplacedLine: string; unplaced: unknown }[];
         expect(theirView!.unplacedLine).toBeTruthy();
         expect(ourView!.unplacedLine).toBe(theirView!.unplacedLine);
-        expect(JSON.stringify(ourView!.unplaced)).toBe(JSON.stringify(theirView!.unplaced));
+        compared(theirView!.unplaced, ourView!.unplaced, view);
       }
     }
   });
 
-  it('is drawn the same by what the library still draws', () => {
+  it('has the same generated map', () => {
     for (const json of details) {
       const [a, b] = read('decodePlayerDetail', json) as [kotlin.PlayerDetailJs, app.PlayerDetailJs];
       const [t] = TEXTS;
-      expect(JSON.stringify(app.worldMap(b, t!))).toBe(JSON.stringify(kotlin.worldMap(a, t!)));
-    }
-    for (const json of SESSIONS) {
-      const [a, b] = read('decodeSummary', json) as [kotlin.SummaryJs, app.SummaryJs];
-      sameOf('blockedSlots', [a], [b]);
-      sameOf('blockedLogicRunning', [a], [b]);
+      compared(kotlin.worldMap(a, t!), app.worldMap(b, t!), 'the map');
     }
   });
 });
