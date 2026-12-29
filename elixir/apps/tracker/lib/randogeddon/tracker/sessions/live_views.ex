@@ -154,7 +154,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
       error: error,
       people: LiveSession.people(live),
       point_hints: options.point_hints,
-      auto_hints: options.auto_hints
+      auto_hints: options.auto_hints,
+      release_mode: options.release_mode
     ]
 
     {summary, presence, connected} =
