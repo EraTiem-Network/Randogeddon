@@ -317,7 +317,8 @@ and one for the German changelog, and a webhook of that channel (channel setting
 (each post's ID: the last number of the post's link). Discord is told when live is updated (since 0.24.19; 0.24.18
 posted when a version was published): once the server runs a release and passed the switch's check (a full deploy
 and `--switch`; never `--publish`, `--rollback` or an edge commit), `deploy.sh` posts the sections of
-`discord/CHANGELOG.en.md` and `discord/CHANGELOG.de.md` into them: for each language every version up to the one
+`.docs/discord/CHANGELOG.en.md` and `.docs/discord/CHANGELOG.de.md` into them: for each language every
+version up to the one
 live now runs that wasn't posted there yet, oldest first, a message each (live may skip versions). What was posted
 last is kept a language in `~/.config/randogeddon/discord-posted` (`DISCORD_CHANGELOG_STATE`; lines like
 `de=0.24.18`); without it only the version switched to is posted. It never makes a post of its own. Without the

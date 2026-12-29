@@ -200,7 +200,7 @@ with `SHA256SUMS` signed) and makes a GitHub release with its CHANGELOG part (be
 files). `--dry-run` shows what it would do.
 
 Every version's PR also writes its short summary for Discord, in English and in German: a section `## <version>` in
-`discord/CHANGELOG.en.md` and in `discord/CHANGELOG.de.md` (how, at each file's head; with its heading 2000
+`.docs/discord/CHANGELOG.en.md` and in `.docs/discord/CHANGELOG.de.md` (how, at each file's head; with its heading 2000
 characters at most). A release checks both before it publishes anything (`scripts/discord-changelog.sh <version>
 --check`, run by `publish-bridge.sh`); they are posted, each as one message into its language's forum post, when the
 live server is switched to the version (since 0.24.19: `scripts/discord-changelog.sh --live <version>`, run by
