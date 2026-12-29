@@ -4,7 +4,7 @@
 #   ./scripts/measure.sh --build [viewers] [seconds]  also a build of the three images from nothing and one without
 #                                                      changes. BuildKit's whole cache is cleared first: every
 #                                                      project's on this machine, not only this one's
-# The first screen is measured in Microsoft's Playwright image (PLAYWRIGHT_IMAGE), by its digest; its Python package is
+# The first screen is measured in Microsoft's Playwright image (PLAYWRIGHT_IMAGE), by its tag; its Python package is
 # installed from PyPI at each run (PLAYWRIGHT_VERSION, the release of the image's tag)
 # Prints a Markdown report: the page's files as sent (plain, gzip, Brotli), the images and what is in them, the
 # containers' memory and CPU idle and with the viewers' live streams open, the API's answer times, and how long the

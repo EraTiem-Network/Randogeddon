@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Looks what the project ships up in the OSV database of known vulnerabilities (osv-scanner, pinned, in Docker):
+# Looks what the project ships up in the OSV database of known vulnerabilities (osv-scanner, in Docker):
 #   - the bridge's Go modules (bridge/go.mod), and with govulncheck (pinned) its code with them and Go's standard library,
 #   - the web app's npm packages (web/package-lock.json: SvelteKit, Vite and the rest, the build's tools as well),
 #   - the Elixir server's Hex packages (elixir/mix.lock: the tracker's and the gateway's releases, the checks' tools as

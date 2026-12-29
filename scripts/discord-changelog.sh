@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Posts the short changelog into Discord: for each language a version's section of discord/CHANGELOG.<language>.md as
-# one message into that language's forum post (a thread of a Discord forum channel), through a webhook of the forum
-# channel; run in WSL from the repository. Discord is told when live is updated: deploy.sh runs the --live form once
-# the server runs a release and passed the switch's check (a full deploy and --switch); publish-bridge.sh only runs
-# --check, before a release is published.
+# Posts the short changelog into Discord: for each language a version's section of .docs/discord/CHANGELOG.<language>.md
+# as one message into that language's forum post (a thread of a Discord forum channel), through a webhook of the forum
+# channel; run in WSL from the repository. Discord is told when live is updated: deploy.sh runs the --live form once the
+# server runs a release and passed the switch's check (a full deploy and --switch); publish-bridge.sh only runs --check,
+# before a release is published.
 #   ./scripts/discord-changelog.sh --live <version> [--dry-run] [de|en ...]
 #   ./scripts/discord-changelog.sh <version> [--check | --dry-run] [de|en ...]
 # --live: for each language every version with a section in its file that is newer than the last one posted in that
@@ -24,7 +24,7 @@
 #   Without it nothing is checked or posted (exit 0).
 # - DISCORD_CHANGELOG_POST_DE, DISCORD_CHANGELOG_POST_EN: each language's forum post, its thread ID (digits); a
 #   language without one is left out.
-# - DISCORD_CHANGELOG_DIR (default discord) and DISCORD_CHANGELOG_STATE: where the files and the state file are.
+# - DISCORD_CHANGELOG_DIR (default .docs/discord) and DISCORD_CHANGELOG_STATE: where the files and the state file are.
 # The forum channel's webhook and the two forum posts are made once in Discord by hand; this script never makes a post.
 # The files: what comes before the first line starting with "## " is the file's own note, never posted; a version's
 # section runs from the line "## <version>" to the next line starting with "## ", newest first. The message is the line
@@ -67,7 +67,7 @@ if [[ -r "$settings" ]]; then source "$settings"; fi
 for name in "${!given[@]}"; do printf -v "$name" '%s' "${given[$name]}"; done
 webhook="${DISCORD_CHANGELOG_WEBHOOK:-}"
 declare -A posts=([de]="${DISCORD_CHANGELOG_POST_DE:-}" [en]="${DISCORD_CHANGELOG_POST_EN:-}")
-dir="${DISCORD_CHANGELOG_DIR:-discord}"
+dir="${DISCORD_CHANGELOG_DIR:-.docs/discord}"
 state="${DISCORD_CHANGELOG_STATE:-$HOME/.config/randogeddon/discord-posted}"
 
 [[ -n "$webhook" ]] || { echo "No DISCORD_CHANGELOG_WEBHOOK: the changelog isn't posted to Discord"; exit 0; }

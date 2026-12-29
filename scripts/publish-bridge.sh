@@ -11,10 +11,10 @@
 # - A GitHub release v<version> (gh, logged in, needed for every version), its notes the version's section of
 #   CHANGELOG.md (without one nothing is published); left alone if it exists. From 1.0.0 on a release with the same
 #   files; before, a pre-release without files.
-# The version's short changelog for Discord (discord/CHANGELOG.<de|en>.md) is checked with the notes before anything is
-# published (scripts/discord-changelog.sh <version> --check, its settings DISCORD_CHANGELOG_*; without the webhook
-# nothing to check), and never posted here: Discord is told when live runs the version (deploy.sh, a full deploy or
-# --switch, with ./scripts/discord-changelog.sh --live <version>).
+# The version's short changelog for Discord (.docs/discord/CHANGELOG.<de|en>.md) is checked with the notes before
+# anything is published (scripts/discord-changelog.sh <version> --check, its settings DISCORD_CHANGELOG_*; without the
+# webhook nothing to check), and never posted here: Discord is told when live runs the version (deploy.sh, a full deploy
+# or --switch, with ./scripts/discord-changelog.sh --live <version>).
 # A file already in Artifact Keeper is compared with this build's: another build's stops the publishing.
 # --dry-run: says what would be uploaded and created, and does neither.
 # --check: only the checks (deploy.sh, before it pushes a release's images).
