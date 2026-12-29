@@ -33,9 +33,9 @@ defmodule Randogeddon.Core.ContractTest do
     "seed_info.json" => {&SeedInfo.from_json/1, &SeedInfo.to_json/1}
   }
 
-  # The APWorld library's, the game icons', the tracker packs', the logic's, PopTracker's, the Minecraft servers' and
+  # The APWorld library's, the tracker packs', the logic's, PopTracker's, the Minecraft servers' and
   # the sessions' samples have tests of their own below
-  @own_tests ~w(apworld archipelago game_icon tracker_pack logic poptracker minecraft session_server slot_files
+  @own_tests ~w(apworld archipelago tracker_pack logic poptracker minecraft session_server slot_files
                 command_request)
 
   test "every sample has its model and every model its sample" do
@@ -123,17 +123,14 @@ defmodule Randogeddon.Core.ContractTest do
     assert {:error, "last: not a number"} = LogLines.from_json(~s({"lines":[],"last":9223372036854775808}))
   end
 
-  # 0.26.7: the APWorld library's and the game icons' samples (contract/gateway/apworld*, archipelago*, game_icon*),
-  # left out of "every sample has its model" above
+  # The APWorld library's samples (contract/gateway/apworld*, archipelago*), left out of "every sample has its model"
+  # above
   alias Randogeddon.Core.Models.ApworldRemoval
   alias Randogeddon.Core.Models.ApworldResults
   alias Randogeddon.Core.Models.ApworldTry
   alias Randogeddon.Core.Models.ApworldUpload
   alias Randogeddon.Core.Models.ArchipelagoInfo
   alias Randogeddon.Core.Models.GameIconIndex
-  alias Randogeddon.Core.Models.GameIconRemoval
-  alias Randogeddon.Core.Models.GameIconResult
-  alias Randogeddon.Core.Models.GameIconUpload
 
   @apworld_round_trips %{
     "archipelago_info.json" => {&ArchipelagoInfo.from_json/1, &ArchipelagoInfo.to_json/1},
@@ -141,17 +138,13 @@ defmodule Randogeddon.Core.ContractTest do
     "apworld_results.json" => {&ApworldResults.from_json/1, &ApworldResults.to_json/1},
     "apworld_result.json" => {&ApworldResults.result_from_json/1, &ApworldResults.result_json/1},
     "apworld_removal.json" => {&ApworldRemoval.from_json/1, &ApworldRemoval.to_json/1},
-    "apworld_try.json" => {&ApworldTry.from_json/1, &ApworldTry.to_json/1},
-    "game_icon_index.json" => {&GameIconIndex.from_json/1, &GameIconIndex.to_json/1},
-    "game_icon_upload.json" => {&GameIconUpload.from_json/1, &GameIconUpload.to_json/1},
-    "game_icon_removal.json" => {&GameIconRemoval.from_json/1, &GameIconRemoval.to_json/1},
-    "game_icon_result.json" => {&GameIconResult.from_json/1, &GameIconResult.to_json/1}
+    "apworld_try.json" => {&ApworldTry.from_json/1, &ApworldTry.to_json/1}
   }
 
-  test "the APWorld library's and the game icons' samples each have their model" do
+  test "the APWorld library's samples each have their model" do
     files =
       @contract
-      |> Path.join("{apworld,archipelago,game_icon}*.json")
+      |> Path.join("{apworld,archipelago}*.json")
       |> Path.wildcard()
       |> Enum.map(&Path.basename/1)
       |> MapSet.new()
@@ -159,7 +152,7 @@ defmodule Randogeddon.Core.ContractTest do
     assert files == @apworld_round_trips |> Map.keys() |> MapSet.new()
   end
 
-  test "the APWorld library's and the game icons' samples read into their models and write back the same" do
+  test "the APWorld library's samples read into their models and write back the same" do
     for {name, {read, write}} <- @apworld_round_trips do
       text = File.read!(Path.join(@contract, name))
       assert {:ok, value} = read.(text), name
