@@ -30,7 +30,7 @@ defmodule Randogeddon.Core.Database do
     "SELECT session_id, slot_name, direct FROM session_hosted_slots LIMIT 0",
     "SELECT session_id, slot_name, password, locked FROM slot_passwords LIMIT 0",
     "SELECT key, value FROM app_settings LIMIT 0",
-    "SELECT session, name, size, hash FROM session_files LIMIT 0",
+    "SELECT session, name, size, hash, modified FROM session_files LIMIT 0",
     "SELECT session, name, part, bytes FROM session_file_parts LIMIT 0"
   ]
 
