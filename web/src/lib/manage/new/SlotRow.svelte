@@ -1,11 +1,10 @@
 <!--
-  One slot of the new session (manage/SlotRows.kt's WorldRow): its game's chip, its name with its game and file, its
-  lock switch (with the locks on, not a SyncLock's), *Open to all* and *Hosted* (on asked once more: its players go);
-  with the locks on its SyncLock and (locked) its own keys on a line below; an Administrator's hosted Minecraft Dig
-  slot's *Host here*; the lines that say what hosted and open mean; its players as chips with the picker (not while
-  open to all), an address invited from it, why that failed. On a narrow page the name has its line and the controls a
-  line below it, the switch without its word. What it shows is the library's ([row]); every change goes to
-  [session]'s form.
+  One slot of the new session: its game's chip, its name with its game and file, its lock switch (with the locks on, not
+  a SyncLock's), *Open to all* and *Hosted* (on asked once more: its players go); with the locks on its SyncLock and
+  (locked) its own keys on a line below; an Administrator's hosted Minecraft Dig slot's *Host here*; the lines that say
+  what hosted and open mean; its players as chips with the picker (not while open to all), an address invited from it,
+  why that failed. On a narrow page the name has its line and the controls a line below it, the switch without its word.
+  What it shows is lib/shared's ([row]); every change goes to [session]'s form.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -19,7 +18,7 @@
   import LockSwitch from './LockSwitch.svelte';
   import type { NewSession } from './newsession.svelte.ts';
 
-  /** Below this page width, the controls go on a line of their own (ui/Surfaces.kt's NARROW). */
+  /** Below this page width, the controls go on a line of their own. */
   const NARROW = 600;
 
   let { row, session }: { row: SlotRowJs; session: NewSession } = $props();
@@ -214,8 +213,7 @@
   .line {
     color: var(--c-muted);
     font-size: calc(11.5px * var(--font-text-scale));
-    /* The browser rounds this line's trimmed height up a pixel more than Compose does (14 against 13 px at 11.5 px):
-       the slot's line was 1 px taller than the old one's */
+    /* The browser rounds this line's trimmed height up (14 px at 11.5 px): that pixel off the slot's line again */
     margin-bottom: -1px;
   }
 

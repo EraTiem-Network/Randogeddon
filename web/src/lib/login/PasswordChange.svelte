@@ -1,7 +1,7 @@
 <!--
-  A new password, from *Your account* (the old index.html's password form): the current one, the new one twice, so the
-  password manager saves it; the account's name in a hidden field for it. [onclose]: changed or not. The other
-  logins end; this one stays. What was typed goes with the form.
+  A new password, from *Your account*: the current one, the new one twice, so the password manager saves it; the
+  account's name in a hidden field for it. [onclose]: changed or not. The other logins end; this one stays. What was
+  typed goes with the form.
 -->
 <script lang="ts">
   import { tick } from 'svelte';

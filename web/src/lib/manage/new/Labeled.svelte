@@ -1,8 +1,7 @@
 <!--
-  An option of the new session's form under its label (manage/Fields.kt's Labeled and LabeledNumber): the label in
-  muted text, its tip (with what each choice means), then the field, all as high as a field so the rows line up. With
-  [number] the field is a whole number of 0 to 999 (empty, it keeps the last one; [onnumber] each one typed);
-  otherwise [children] (a dropdown, or nothing).
+  An option of the new session's form under its label: the label in muted text, its tip (with what each choice means),
+  then the field, all as high as a field so the rows line up. With [number] the field is a whole number of 0 to 999
+  (empty, it keeps the last one; [onnumber] each one typed); otherwise [children] (a dropdown, or nothing).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

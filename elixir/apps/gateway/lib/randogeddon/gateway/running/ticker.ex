@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.Running.Ticker do
   @moduledoc """
-  The gateway's two clocks (Application.kt's two loops): every 30 s the time of each running game server is counted
+  The gateway's two clocks: every 30 s the time of each running game server is counted
   (`Randogeddon.Core.Stores.SessionTime.tick/3`, under the seed's name from its room.json); every minute the game
   servers nobody played on for the Administrators' time go to sleep (`Randogeddon.Gateway.Sessions.sweep/3`, with each
   session's rules: `Randogeddon.Gateway.Running.rules_of/1`), and a logic whose game server ended that long ago ends

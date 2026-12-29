@@ -1,7 +1,7 @@
 <!--
-  Where every item of the seed lies (dashboard/SpoilerViews.kt's SpoilerPlacementsView): a row a location as the
-  playthrough has them (whose item, the item, the slot and location it lies at; checked ones marked), narrowed to a
-  slot (its items, and what lies in its world) and searched, a range at a time from the tracker (windowed).
+  Where every item of the seed lies: a row a location as the playthrough has them (whose item, the item, the slot and
+  location it lies at; checked ones marked), narrowed to a slot (its items, and what lies in its world) and searched, a
+  range at a time from the tracker (windowed).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -65,7 +65,7 @@
 </Section>
 
 <style>
-  /* As the old SearchAndFilter in the section's column: the search, the slot's dropdown below it at its own width */
+  /* On a narrow page: the search, the slot's dropdown below it at its own width */
   .narrow-search {
     display: flex;
     flex-direction: column;

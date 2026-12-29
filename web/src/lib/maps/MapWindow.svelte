@@ -1,7 +1,7 @@
 <!--
-  A slot's map over the whole window, and in full screen (dashboard/PlayerDialog.kt's map dialog): the slot's game,
-  name and heading above it, the mismatch banner where its logic doesn't fit its seed, then the map at [size]; its own
-  buttons take it back, as does Escape (from full screen the browser's Escape leaves full screen first).
+  A slot's map over the whole window, and in full screen: the slot's game, name and heading above it, the mismatch
+  banner where its logic doesn't fit its seed, then the map at [size]; its own buttons take it back, as does Escape
+  (from full screen the browser's Escape leaves full screen first).
 -->
 <script lang="ts">
   import WarningBanner from '#lib/dashboard/WarningBanner.svelte';

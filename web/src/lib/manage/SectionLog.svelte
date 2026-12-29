@@ -1,7 +1,6 @@
 <!--
-  A section's log (manage/PanelLogs.kt's SectionLog): a tab of the panel's *Logs* ([logs]), or else shown here
-  (support's view has no *Logs*). Only made while its viewer may read it, so nobody gets a tab they can't open; its tab
-  goes with it.
+  A section's log: a tab of the panel's *Logs* ([logs]), or else shown here (support's view has no *Logs*). Only made
+  while its viewer may read it, so nobody gets a tab they can't open; its tab goes with it.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

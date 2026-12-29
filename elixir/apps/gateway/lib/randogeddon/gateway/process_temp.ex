@@ -1,12 +1,11 @@
 defmodule Randogeddon.Gateway.ProcessTemp do
   @moduledoc """
-  The temporary directories of Archipelago's processes (Archipelago.kt's `processTempDir` and `clearProcessTemp`):
-  the players' YAMLs and Generate.py's output, a script's answer file. Each is new, under the gateway's own parent
-  (`default_parent/0`: `randogeddon` in the system's temporary directory, as `java.io.tmpdir` there), Archipelago's
-  user's to read and write (`ProcessUser.share/2`), what is made in it too; the parent it only passes through. The
-  parent must be the gateway's own directory, not a link: the system's temporary directory is everybody's to write
-  into. A directory is removed by its caller after its process (`remove/1`), without following a link that user put
-  there (`SharedFolder.delete_tree/1`).
+  The temporary directories of Archipelago's processes: the players' YAMLs and Generate.py's output, a script's answer
+  file. Each is new, under the gateway's own parent (`default_parent/0`: `randogeddon` in the system's temporary
+  directory), Archipelago's user's to read and write (`ProcessUser.share/2`), what is made in it too; the parent it only
+  passes through. The parent must be the gateway's own directory, not a link: the system's temporary directory is
+  everybody's to write into. A directory is removed by its caller after its process (`remove/1`), without following a
+  link that user put there (`SharedFolder.delete_tree/1`).
 
   Options (`option/0`): `parent` (`default_parent/0`, also where it is `nil`), `user` (Archipelago's; default the
   application's `:process_user`: `nil`, the gateway's own, makes no change of group).

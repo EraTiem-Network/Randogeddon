@@ -1,5 +1,5 @@
 defmodule Randogeddon.Core.CachedTest do
-  # The settings' 30 s cache (Cached.kt), on a clock of the test's
+  # The settings' 30 s cache, on a clock of the test's
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Cached

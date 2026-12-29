@@ -1,10 +1,9 @@
 <!--
-  A dialog (ui/Dialogs.kt's DialogCard in Compose's Dialog): a card at most [maxWidth] wide and as high as the window,
-  16 px from its edges, its [title] in a row on top with the close button, a divider, then [children]. Escape or a
-  click beside the card closes it ([onclose]). The keyboard starts in it: the card takes the focus when it opens
-  (unseen), so Tab goes on to its first button or field; it stays in the dialog while it is open. [head]: the row's
-  own start in place of the title (a person's avatar and name); [back]: shown inside another view, the button goes
-  back to it instead of closing.
+  A dialog: a card at most [maxWidth] wide and as high as the window, 16 px from its edges, its [title] in a row on top
+  with the close button, a divider, then [children]. Escape or a click beside the card closes it ([onclose]). The
+  keyboard starts in it: the card takes the focus when it opens (unseen), so Tab goes on to its first button or field;
+  it stays in the dialog while it is open. [head]: the row's own start in place of the title (a person's avatar and
+  name); [back]: shown inside another view, the button goes back to it instead of closing.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -103,7 +102,7 @@
   }
 
   .dialog::backdrop {
-    /* Compose's scrim behind its dialogs */
+    /* The page dimmed behind it */
     background: rgb(0 0 0 / 32%);
   }
 

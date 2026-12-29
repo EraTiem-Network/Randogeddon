@@ -1,0 +1,7 @@
+{
+  "message": "The name Ada is taken",
+  "code": "NAME_TAKEN",
+  "args": {
+    "name": "Ada"
+  }
+}

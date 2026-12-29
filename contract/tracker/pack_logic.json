@@ -1,0 +1,24 @@
+{
+  "status": "RUNNING",
+  "levels": {
+    "Crossroads": "REACHABLE",
+    "Greenpath": "SEQUENCE_BREAK"
+  },
+  "hidden": [
+    "Greenpath"
+  ],
+  "map": "Cave",
+  "reportedAt": 1766221260000,
+  "items": {
+    "cloak": {
+      "icon": "images/cloak.png",
+      "type": "toggle",
+      "active": true,
+      "stage": 0,
+      "count": 0,
+      "badge": "",
+      "badgeColor": ""
+    }
+  },
+  "itemsAt": 1766221200000
+}

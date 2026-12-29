@@ -1,13 +1,11 @@
-// The Session-Management panel's data, read-only (manage/Admin.kt, RunningSession.kt, People.kt, SlotsSection.kt,
-// SpoilerRunSection.kt, LogicSection.kt, MinecraftSection.kt, PanelLogs.kt; api/AdminRepository.kt, Polling.kt), as the
-// old app loads it: the sessions every 15 s (`api/manage`), a session's game server over its stream (`state`, `log`,
-// `unreachable`; the browser's EventSource opens it again by itself) kept in the panel's cache while it is open (a
-// switch back shows the last state at once), the session's own view (kept there too), its people, its files, and the
-// sections that ask by themselves: the spoiler log's run, the logic, the Minecraft servers (every 3 s, rarely without
-// one), their logs as they grow. A wait goes on while the page is hidden until it shows again (pollWait). What the
-// panel shows is the library's (shared's web/manage/Panel.kt). Since 0.25.8 the sections' own actions too, as the old
-// ones: a person's part given or taken, the spoiler log's run tried again, the logic built again, a Minecraft server
-// hosted, started or stopped (the session's own: actions.svelte.ts).
+// The Session-Management panel's data: the sessions every 15 s (`api/manage`), a session's game server over its stream
+// (`state`, `log`, `unreachable`; the browser's EventSource opens it again by itself) kept in the panel's cache while
+// it is open (a switch back shows the last state at once), the session's own view (kept there too), its people, its
+// files, and the sections that ask by themselves: the spoiler log's run, the logic, the Minecraft servers (every 3 s,
+// rarely without one), their logs as they grow. A wait goes on while the page is hidden until it shows again
+// (pollWait). What the panel shows is lib/shared's. And the sections' own actions: a person's part given or taken, the
+// spoiler log's run tried again, the logic built again, a Minecraft server hosted, started or stopped (the session's
+// own: actions.svelte.ts).
 import { untrack } from 'svelte';
 import { SvelteMap } from 'svelte/reactivity';
 import { Action } from '#lib/app/action.svelte.ts';
@@ -218,7 +216,7 @@ export class ManageCache {
   }
 }
 
-/** A request whose answer only says whether it went through: why not, or `null` (the old app's `post`). */
+/** A request whose answer only says whether it went through: why not, or `null`. */
 export async function send(
   app: Requester,
   method: string,
@@ -256,7 +254,7 @@ export class PeopleState {
     if (choices.ok) this.choices = decodeWatcherChoices(choices.body) ?? this.choices;
   }
 
-  /** Gives someone a part ([body]: the library's `personAdd`); its problem, or `null` (the list asked for again). */
+  /** Gives someone a part ([body]: lib/shared's `personAdd`); its problem, or `null` (the list asked for again). */
   async add(body: string): Promise<string | null> {
     const problem = await send(this.app, 'POST', managePath(this.id, 'people'), body);
     if (problem === null) await this.load();
@@ -476,8 +474,8 @@ export interface PanelLog {
 }
 
 /**
- * The logs of a session's sections (manage/PanelLogs.kt's PanelLogs), by key: each section puts its own here (only one
- * its viewer may read; gone with the section), and *Logs* shows them as tabs instead of a log in every section.
+ * The logs of a session's sections, by key: each section puts its own here (only one its viewer may read; gone with the
+ * section), and *Logs* shows them as tabs instead of a log in every section.
  */
 export class PanelLogs {
   private readonly logs = new SvelteMap<string, PanelLog>();

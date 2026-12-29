@@ -1,17 +1,16 @@
 defmodule Randogeddon.Gateway.PackJson do
   @moduledoc """
-  PopTracker's JSON as a pack writes it (PackReader.kt's `PackJson`: kotlinx.serialization with `allowComments`,
-  `allowTrailingComma` and `isLenient`): comments (`//` to the line's end, `/* */`) and a trailing comma in a list or an
-  object are read, and so is a key or a value written without quotes. Elixir's own `JSON` takes none of these, so the
-  pack's files are read by this small parser of its own.
+  PopTracker's JSON as a pack writes it, read leniently: comments (`//` to the line's end, `/* */`) and a trailing comma
+  in a list or an object are read, and so is a key or a value written without quotes. Elixir's own `JSON` takes none of
+  these, so the pack's files are read by this small parser of its own.
 
-  The values keep what kotlinx.serialization's `JsonElement` tells apart: a string (a binary), a value written without
-  quotes (`{:lit, text}`: a number, `true`, `false` or a lenient word, as its text: a number's `content` is what the
-  pack wrote), `null` (`nil`), a list, and an object (`{:obj, pairs}`, its keys in the file's order; a key written
-  twice has its last value at its first place, as a `LinkedHashMap` keeps it). Nothing of it is ever run.
+  The values: a string (a binary), a value written without quotes (`{:lit, text}`: a number, `true`, `false` or a
+  lenient word, as its text: a number's `content` is what the pack wrote), `null` (`nil`), a list, and an object
+  (`{:obj, pairs}`, its keys in the file's order; a key written twice has its last value at its first place). Nothing of
+  it is ever run.
 
-  A file that doesn't parse is `{:error, why}`, `why` naming the offset as kotlinx.serialization does. Lists and
-  objects nest at most 512 deep (a deeper file doesn't parse: no stack to run out of).
+  A file that doesn't parse is `{:error, why}`, `why` naming the offset. Lists and objects nest at most 512 deep (a
+  deeper file doesn't parse: no stack to run out of).
   """
 
   @typedoc "A value of a pack's JSON."
@@ -20,7 +19,7 @@ defmodule Randogeddon.Gateway.PackJson do
   @max_depth 512
   # What ends a value written without quotes
   @delimiters ~c" \t\n\r,:[]{}\""
-  # A number as Kotlin's `toDoubleOrNull` takes one (Java's floating literal: a type suffix is allowed)
+  # A number with a decimal point, an exponent or a type suffix (`f`, `d`), if any
   @double ~r/\A([+-]?)(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?[fFdD]?\z/
 
   @doc "`text` parsed; why not, with its offset, for one that isn't PopTracker's JSON."
@@ -69,8 +68,7 @@ defmodule Randogeddon.Gateway.PackJson do
   def list(_value), do: []
 
   @doc """
-  A short text of an object (PackReader.kt's `text`): a string only, trimmed, at most 200 characters; `nil` for
-  anything else or an empty one.
+  A short text of an object: a string only, trimmed, at most 200 characters; `nil` for anything else or an empty one.
   """
   @spec text(value(), String.t()) :: String.t() | nil
   def text(object, key) do
@@ -91,8 +89,7 @@ defmodule Randogeddon.Gateway.PackJson do
   end
 
   @doc """
-  A value's text as kotlinx.serialization's `JsonPrimitive.content` gives it: a string's, a value without quotes as
-  written, `null` as `\"null\"`; `nil` for a list or an object.
+  A value's text: a string's, a value without quotes as written, `null` as `\"null\"`; `nil` for a list or an object.
   """
   @spec content(value()) :: String.t() | nil
   def content(text) when is_binary(text), do: text
@@ -104,7 +101,7 @@ defmodule Randogeddon.Gateway.PackJson do
   @spec string?(value()) :: boolean()
   def string?(value), do: is_binary(value)
 
-  @doc "A text as Kotlin's `toDoubleOrNull` reads it (finite numbers only); `nil` for one that isn't a number."
+  @doc "A text as a number (finite ones only; `f` or `d` may follow it); `nil` for one that isn't a number."
   @spec to_double(String.t()) :: float() | nil
   def to_double(text) do
     case Regex.run(@double, text, capture: :all_but_first) do
@@ -127,8 +124,8 @@ defmodule Randogeddon.Gateway.PackJson do
   end
 
   @doc """
-  A whole number as kotlinx.serialization's `intOrNull` reads a value written without quotes: an `Int`'s digits only
-  (no `3.0`); `nil` for a string or anything else.
+  A whole number of 32 bits, written without quotes and with digits only (no `3.0`); `nil` for a string or anything
+  else.
   """
   @spec int(value()) :: integer() | nil
   def int({:lit, text}) do
@@ -140,7 +137,7 @@ defmodule Randogeddon.Gateway.PackJson do
 
   def int(_value), do: nil
 
-  @doc "A number rounded as Kotlin's `roundToInt` rounds it: half up, within an `Int`."
+  @doc "A number rounded half up, within 32 bits."
   @spec round_int(float()) :: integer()
   def round_int(number) when is_float(number) do
     rounded = Float.floor(number + 0.5)

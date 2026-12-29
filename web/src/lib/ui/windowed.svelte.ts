@@ -1,6 +1,5 @@
-// A long list's rows from a range route (ui/Windowed.kt's WindowedRows), kept by the library's WindowedListJs (shared's
-// WindowedList): loaded around what is shown, dropped far from it. Made anew for each filter; WindowedColumn.svelte
-// shows them and asks for what it shows.
+// A long list's rows from a range route, kept by lib/shared's WindowedListJs: loaded around what is shown, dropped far
+// from it. Made anew for each filter; WindowedColumn.svelte shows them and asks for what it shows.
 import { WindowedListJs, type RangeRequestJs } from '#lib/shared.ts';
 
 /** A range route's answer: [rows] from [from] of [total] in all. */

@@ -1,0 +1,34 @@
+{
+  "worlds": [
+    {
+      "fileName": "ada-hk.yaml",
+      "name": "Ada-HK",
+      "game": "Hollow Knight"
+    },
+    {
+      "fileName": "bob.yaml",
+      "name": "Bob-SM64",
+      "game": "Super Mario 64"
+    }
+  ],
+  "problems": [
+    {
+      "message": "notes.yaml: not a player YAML",
+      "code": "YAML_NOT_PLAYER",
+      "args": {
+        "file": "notes.yaml"
+      }
+    },
+    {
+      "message": "No APWorld for Super Mario 64 in Archipelago 0.6.8: upload it under APWorlds",
+      "code": "NO_APWORLD",
+      "args": {
+        "game": "Super Mario 64",
+        "version": "0.6.8"
+      }
+    }
+  ],
+  "invalid": [
+    "notes.yaml"
+  ]
+}

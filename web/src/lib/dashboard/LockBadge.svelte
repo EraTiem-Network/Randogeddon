@@ -1,7 +1,7 @@
 <!--
-  A locked slot's badge under its game's chip (dashboard/Players.kt's LockBadge): a key once its key was found, a lock
-  until then, on that colour's tint. What it means (who found the key, where it was hinted, which key it waits for)
-  shows on hover, or on a tap (its own: the tap doesn't open the slot); again or anywhere else closes it.
+  A locked slot's badge under its game's chip: a key once its key was found, a lock until then, on that colour's tint.
+  What it means (who found the key, where it was hinted, which key it waits for) shows on hover, or on a tap (its own:
+  the tap doesn't open the slot); again or anywhere else closes it.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
@@ -38,7 +38,7 @@
     showPopup(tip, () => open);
     const at = anchor;
     const popup = tip;
-    // 22 px below its top, as the old badge's popup
+    // 22 px below its top
     const place = () => placePopup(at, popup, 22 - at.offsetHeight);
     place();
     return onLayoutChange(place);

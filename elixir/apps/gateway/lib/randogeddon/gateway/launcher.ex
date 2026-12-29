@@ -1,10 +1,10 @@
 defmodule Randogeddon.Gateway.Launcher do
   @moduledoc """
-  A session's game server's start (Archipelago.kt's `Launcher`): `prepare/4` writes its room.json before each start
-  (`Randogeddon.Gateway.RoomInfo`), `launch/4` makes the start itself (`Randogeddon.Gateway.GameServer.Launch.serve/4`)
-  on the release and with the options the session was made with (`Randogeddon.Core.Stores.SessionSetup.launch_of/1`,
-  by the seed's name in room.json): the newest release where the session names none, `SessionOptions`' defaults for
-  what isn't set. A release the gateway doesn't have (any more) is why it can't start.
+  A session's game server's start: `prepare/4` writes its room.json before each start (`Randogeddon.Gateway.RoomInfo`),
+  `launch/4` makes the start itself (`Randogeddon.Gateway.GameServer.Launch.serve/4`) on the release and with the
+  options the session was made with (`Randogeddon.Core.Stores.SessionSetup.launch_of/1`, by the seed's name in
+  room.json): the newest release where the session names none, `SessionOptions`' defaults for what isn't set. A release
+  the gateway doesn't have (any more) is why it can't start.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -107,7 +107,7 @@ defmodule Randogeddon.Gateway.Launcher do
   defp value(object, json, :boolean), do: ApiJson.boolean(object, json, :required)
   defp value(object, json, :string), do: ApiJson.string(object, json, :required)
 
-  # A number below 0 as 0 (Kotlin passed it on to MultiServer as it was)
+  # A number below 0 as 0
   defp value(object, json, :integer) do
     case ApiJson.integer(object, json, :required) do
       {:ok, number} -> {:ok, max(number, 0)}

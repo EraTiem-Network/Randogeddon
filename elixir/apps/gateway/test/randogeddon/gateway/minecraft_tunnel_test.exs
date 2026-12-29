@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.MinecraftTunnelTest do
-  # Randogeddon Bridge's tunnel to a Minecraft Dig slot's server (MinecraftTunnelTest.kt): the packets as Minecraft has
-  # them, the handshake, the answers while the server sleeps, the tunnel's path and key; then whole tunnels through the
-  # relay's Bandit, with a stand-in minecraft service and a stand-in Minecraft server (a TCP socket of the test's)
+  # Randogeddon Bridge's tunnel to a Minecraft Dig slot's server: the packets as Minecraft has them, the handshake, the
+  # answers while the server sleeps, the tunnel's path and key; then whole tunnels through the relay's Bandit, with a
+  # stand-in minecraft service and a stand-in Minecraft server (a TCP socket of the test's)
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.TunnelKeys

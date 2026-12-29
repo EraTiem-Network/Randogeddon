@@ -1,8 +1,8 @@
 defmodule Randogeddon.Gateway.Relay.Session do
   @moduledoc """
   What the relay needs of the session a game client connects to: the seam between the relay and the sessions' game
-  servers (Application.kt's arguments to `serve`). The relay's `route` gives one for each connection
-  (`Randogeddon.Gateway.Relay`); its functions run in the connection's process (`upstream` in a task of it).
+  servers. The relay's `route` gives one for each connection (`Randogeddon.Gateway.Relay`); its functions run in the
+  connection's process (`upstream` in a task of it).
 
     * `upstream` - wakes the session's game server if it sleeps, waits until it accepts clients, and gives the URL a
       player's connection takes (`Randogeddon.Gateway.GameServer.player_url/1`: no path, so MultiServer tells the

@@ -1,6 +1,6 @@
-// The pack's item grid's drawing (dashboard/PackItemGrid.kt): its fixed colours (dark in every theme: packs draw their
-// icons for PopTracker's dark window), what every node of the tree draws from, and an item image through its colour
-// matrix (shared's `PackLayer.matrix`, 4 rows of 5 on 0..255), worked out once a sprite and matrix.
+// The pack's item grid's drawing: its fixed colours (dark in every theme: packs draw their icons for PopTracker's dark
+// window), what every node of the tree draws from, and an item image through its colour matrix (lib/shared's
+// `PackLayer.matrix`, 4 rows of 5 on 0..255), worked out once a sprite and matrix.
 import type { ItemStatesJs, PackItemsJs } from '#lib/shared.ts';
 import type { SlotMapState } from './maps.svelte.ts';
 

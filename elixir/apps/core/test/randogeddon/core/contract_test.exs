@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.ContractTest do
-  # The contract with shared's Kotlin models: each file in contract/gateway/ (at the repository's root) is a sample of
-  # one model as `ApiJson` encodes it. Here each is read into its model and written back to the same JSON; shared's
-  # GatewayContractTest.kt encodes its sample objects and compares them with the same files. A later step adds its
-  # models' samples to both
+  # The contract between the gateway and the tracker: each file in contract/gateway/ (at the repository's root) is a
+  # sample of one model as it is on the wire. Here each is read into its model and written back to the same JSON. The
+  # web app's tests hold their made-up server to the same files (web/src/lib/shared/contract.test.ts)
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.ApiError
@@ -34,9 +33,10 @@ defmodule Randogeddon.Core.ContractTest do
     "seed_info.json" => {&SeedInfo.from_json/1, &SeedInfo.to_json/1}
   }
 
-  # The APWorld library's, the game icons', the tracker packs', the logic's, PopTracker's and the Minecraft servers'
-  # samples have tests of their own below
-  @own_tests ~w(apworld archipelago game_icon tracker_pack logic poptracker minecraft)
+  # The APWorld library's, the game icons', the tracker packs', the logic's, PopTracker's, the Minecraft servers' and
+  # the sessions' samples have tests of their own below
+  @own_tests ~w(apworld archipelago game_icon tracker_pack logic poptracker minecraft session_server slot_files
+                command_request)
 
   test "every sample has its model and every model its sample" do
     files =
@@ -56,7 +56,7 @@ defmodule Randogeddon.Core.ContractTest do
       assert {:ok, value} = read.(text), name
       written = write.(value)
       assert JSON.decode!(written) == JSON.decode!(text), name
-      # Compact, as kotlinx.serialization writes it
+      # Compact
       assert written == JSON.encode!(JSON.decode!(written)), name
     end
   end
@@ -78,7 +78,7 @@ defmodule Randogeddon.Core.ContractTest do
     assert JSON.decode!(ApiError.to_json(error)) == %{"message" => "x", "args" => %{}}
   end
 
-  test "types are taken strictly, as Kotlin takes them" do
+  test "types are taken strictly" do
     assert {:error, "message: not a string"} = ApiError.from_json(~s({"message":1}))
     assert {:error, "message: missing"} = ApiError.from_json("{}")
     assert {:error, "message: missing"} = ApiError.from_json(~s({"message":null}))
@@ -90,7 +90,7 @@ defmodule Randogeddon.Core.ContractTest do
     assert {:error, "versions: not a list of strings"} = Versions.from_json(~s(["0.6.8", 1]))
   end
 
-  test "a generation's request: its defaults as shared's, the plando modules there are, each once" do
+  test "a generation's request: its defaults, the plando modules there are, each once" do
     assert {:ok, request} = GenerateRequest.from_json(~s({"yamls":[],"apVersion":"0.6.8"}))
 
     assert request == %GenerateRequest{
@@ -178,7 +178,7 @@ defmodule Randogeddon.Core.ContractTest do
     assert [%{from: "0.6.7", minimum_ap: "0.6.7", size: 123_456}, %{source: :manual, from: nil}] = info.apworlds
   end
 
-  test "an APWorld's source and a conflict are read strictly, with Kotlin's defaults" do
+  test "an APWorld's source and a conflict are read strictly, with their defaults" do
     release = ~s({"version":"0.6.8","games":[{"game":"X","source":"BUNDLED"}]})
     assert {:error, "releases: games: source: not a source"} = ArchipelagoInfo.from_json(~s({"releases":[#{release}]}))
 
@@ -234,7 +234,7 @@ defmodule Randogeddon.Core.ContractTest do
     assert %{"images/dash.png" => %{full_width: 32, sheet: 0}} = pack.items.sprites
   end
 
-  test "a tracker pack's models take Kotlin's defaults and types" do
+  test "a tracker pack's models take their defaults and types" do
     assert {:ok, %TrackerPackSetting{game: nil, variant: nil, in_use: false}} = TrackerPackSetting.from_json("{}")
     assert {:ok, %TrackerPackUpload{replace: false}} = TrackerPackUpload.from_json(~s({"fileName":"a","base64":""}))
     assert {:error, "fileName: missing"} = TrackerPackUpload.from_json(~s({"base64":""}))
@@ -285,7 +285,7 @@ defmodule Randogeddon.Core.ContractTest do
     end
   end
 
-  test "the logic's answers by slot, its chain and its defaults as Kotlin's" do
+  test "the logic's answers by slot, its chain and its defaults" do
     {:ok, answer} = @contract |> Path.join("logic_available_answer.json") |> File.read!() |> AvailableAnswer.from_json()
     assert answer.available == %{1 => 2, 2 => nil}
     assert %{1 => %{regions: [%{name: "Menu", locations: []} | _], links: [[0, 1], [1, 2]]}} = answer.maps
@@ -327,7 +327,7 @@ defmodule Randogeddon.Core.ContractTest do
     end
   end
 
-  test "PopTracker's report, its sections and items with their defaults as Kotlin's" do
+  test "PopTracker's report, its sections and items with their defaults" do
     {:ok, report} = @contract |> Path.join("poptracker_report.json") |> File.read!() |> PopTrackerReport.from_json()
     assert %PopTrackerReport{status: :running, pack: "meadow_pack-1.2.0", reported_at: 1_766_217_600_000} = report
     assert report.sections["@Kokiri Forest/Shop/"] == %{level: 5, available: 0, visible: false}
@@ -375,7 +375,7 @@ defmodule Randogeddon.Core.ContractTest do
     end
   end
 
-  test "the Minecraft servers and logs, with their defaults as Kotlin's" do
+  test "the Minecraft servers and logs, with their defaults" do
     {:ok, servers} = @contract |> Path.join("minecraft_servers.json") |> File.read!() |> MinecraftServers.from_json()
     assert %MinecraftServers{hosting: true, servers: [erin, bob]} = servers
     erin_fields = [since: 1_766_217_600_000, players: ["Erin"], direct: true]
@@ -393,5 +393,100 @@ defmodule Randogeddon.Core.ContractTest do
     assert logs.logs["Bob-Dig"] == %{lines: [], last: 0}
     assert %{lines: [%{n: 3}], last: 3} = logs.logs["Erin-Dig"]
     assert JSON.decode!(MinecraftLogs.to_json(%MinecraftLogs{})) == %{"logs" => %{}}
+  end
+
+  # 0.26.13: the sessions' game servers (GET /internal/sessions, a state alone: its /server), their slots' files (its
+  # /files) and a console line (its /server/command): contract/gateway/session_server*, slot_files*, command_request*,
+  # left out of "every sample has its model" above. The gateway only writes the game servers and the files (the
+  # tracker reads them): their samples are compared with what it writes; the console line it reads and writes back
+  alias Randogeddon.Core.Models.CommandRequest
+  alias Randogeddon.Core.Models.SessionServers
+  alias Randogeddon.Core.Models.SlotFiles
+
+  @session_samples ~w(session_servers.json session_server_state.json slot_files.json command_request.json)
+
+  defp written_as_sample(name, written) do
+    text = File.read!(Path.join(@contract, name))
+    assert JSON.decode!(written) == JSON.decode!(text), name
+    assert written == JSON.encode!(JSON.decode!(written)), name
+  end
+
+  test "the sessions' samples each have their model" do
+    files =
+      @contract
+      |> Path.join("{session_server,slot_files,command_request}*.json")
+      |> Path.wildcard()
+      |> Enum.map(&Path.basename/1)
+
+    assert MapSet.new(files) == MapSet.new(@session_samples)
+  end
+
+  test "the game servers' listing and a state alone are written as their samples" do
+    running = %{status: :running, seed: "AP_12345.zip", since: 1_766_217_600_000, last_exit_code: 1, restarts: 2}
+
+    servers = [
+      %{
+        id: "brave-otter",
+        state: running,
+        port: 40_001,
+        spoiler: %SpoilerProgress{level: 2, running: 3, cpu: 98},
+        logic: %LogicProgress{status: :running, since: 1_766_217_600_000},
+        room_password: "0123456789abcdef"
+      },
+      %{
+        id: "quiet-fox",
+        state: %{status: :idle, seed: nil, since: nil, last_exit_code: nil, restarts: 0},
+        port: nil,
+        spoiler: nil,
+        logic: nil,
+        room_password: nil
+      }
+    ]
+
+    written_as_sample("session_servers.json", SessionServers.to_json(servers))
+
+    failed = %{status: :failed, seed: "AP_12345.zip", since: nil, last_exit_code: 3, restarts: 0}
+    written_as_sample("session_server_state.json", SessionServers.state_to_json(failed))
+  end
+
+  test "the slots' files are written as their sample, a console line read and written back" do
+    files = [
+      %{name: "AP_12345_P1_Alice.apz", slot: 1, size: 1234},
+      %{name: "AP_12345_P2_Bob.aplttp", slot: 2, size: 0}
+    ]
+
+    written_as_sample("slot_files.json", SlotFiles.to_json(files))
+
+    text = File.read!(Path.join(@contract, "command_request.json"))
+    assert {:ok, %CommandRequest{line: "/players"} = request} = CommandRequest.from_json(text)
+    written_as_sample("command_request.json", CommandRequest.to_json(request))
+  end
+
+  # 0.26.17: the tracker's client reads them
+  test "the game servers' listing, a state alone and the slots' files are read back as the tracker reads them" do
+    read = fn name -> File.read!(Path.join(@contract, name)) end
+    {:ok, [brave, quiet]} = SessionServers.from_json(read.("session_servers.json"))
+    assert %{id: "brave-otter", port: 40_001, room_password: "0123456789abcdef"} = brave
+    running = %{status: :running, seed: "AP_12345.zip", since: 1_766_217_600_000, last_exit_code: 1, restarts: 2}
+    assert brave.state == running
+    assert brave.spoiler == %SpoilerProgress{level: 2, running: 3, cpu: 98}
+    assert brave.logic == %LogicProgress{status: :running, since: 1_766_217_600_000}
+    assert %{id: "quiet-fox", port: nil, spoiler: nil, logic: nil, room_password: nil} = quiet
+    assert quiet.state == %{status: :idle, seed: nil, since: nil, last_exit_code: nil, restarts: 0}
+    written_as_sample("session_servers.json", SessionServers.to_json([brave, quiet]))
+
+    {:ok, failed} = SessionServers.state_from_json(read.("session_server_state.json"))
+    assert failed == %{status: :failed, seed: "AP_12345.zip", since: nil, last_exit_code: 3, restarts: 0}
+    assert {:ok, []} = SessionServers.from_json("{}")
+    assert {:error, _status} = SessionServers.state_from_json(~s({"status":"sleeping"}))
+
+    {:ok, files} = SlotFiles.from_json(read.("slot_files.json"))
+
+    assert files == [
+             %{name: "AP_12345_P1_Alice.apz", slot: 1, size: 1234},
+             %{name: "AP_12345_P2_Bob.aplttp", slot: 2, size: 0}
+           ]
+
+    assert {:ok, [%{size: 0}]} = SlotFiles.from_json(~s({"files":[{"name":"a","slot":1}]}))
   end
 end

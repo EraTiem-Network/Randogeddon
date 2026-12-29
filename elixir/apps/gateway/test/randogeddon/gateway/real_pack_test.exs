@@ -1,13 +1,13 @@
 defmodule Randogeddon.Gateway.RealPackTest do
-  # A real PopTracker pack read as the gateway reads one (RealPackTest.kt): for trying the reader on a pack an
-  # Administrator uploaded, which is never in the repository (nothing of a real pack is). Runs only with the
-  # environment variable REAL_PACK set to the pack's zip (`REAL_PACK=/path/to/pack.zip mix test
-  # apps/gateway/test/randogeddon/gateway/real_pack_test.exs`), else it is skipped. Its report goes to the test's
-  # output: per variant the maps (image, size, square size, places), the locations and sections read, the ID table,
-  # what of it names no section and its keys' names without a number, the tabs with their maps, the item grid in counts
-  # and the notes. The game's real locations aren't at hand here: a stand-in table of the pack's own ID table's IDs
-  # (`L<id>` each) tries the way by ID from end to end. With REAL_PACK_RUN set to a folder, the copy PopTracker
-  # would run on (`PackRunCopy.write/6`) of the first variant is written there too, to try with PopTracker itself
+  # A real PopTracker pack read as the gateway reads one: for trying the reader on a pack an Administrator uploaded,
+  # which is never in the repository (nothing of a real pack is). Runs only with the environment variable REAL_PACK set
+  # to the pack's zip (`REAL_PACK=/path/to/pack.zip mix test apps/gateway/test/randogeddon/gateway/real_pack_test.exs`),
+  # else it is skipped. Its report goes to the test's output: per variant the maps (image, size, square size, places),
+  # the locations and sections read, the ID table, what of it names no section and its keys' names without a number, the
+  # tabs with their maps, the item grid in counts and the notes. The game's real locations aren't at hand here: a
+  # stand-in table of the pack's own ID table's IDs (`L<id>` each) tries the way by ID from end to end. With
+  # REAL_PACK_RUN set to a folder, the copy PopTracker would run on (`PackRunCopy.write/6`) of the first variant is
+  # written there too, to try with PopTracker itself
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.PackItems

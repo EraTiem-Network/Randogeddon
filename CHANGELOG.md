@@ -6,12 +6,338 @@ Versions follow [Semantic Versioning](https://semver.org/). While in development
 it the release, and the merge is tagged `v<version>`. Each release also publishes Randogeddon Bridge's builds to
 Artifact Keeper (`pkg.example.org`, `randogeddon-bridge/<version>/`) and is a GitHub release with its part of this file
 as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds. Since 0.24.18 each version has a
-short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), which goes into the
-Discord forum's two changelog posts when the live server is updated to it.
+short summary in English and in German (`.docs/discord/`), which goes into the Discord forum's two changelog posts with
+the release.
 
 ## Phase 26: Rewrite the Server
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
+
+### 0.26.32: A Quick Stop, an Emergency Login
+No schema change.
+
+Added:
+- The link of `randogeddon admins --login <person>` lets an Administrator act as one, for a day, also with single
+  sign-on, where the command refused to make one: the way in when Authentik is away. Only the host's shell makes one,
+  there only for who is an Administrator already; it works once, for 15 minutes, and each use is a warning in the
+  tracker's log. Passwords and bridge keys still never do.
+
+Fixed:
+- The tracker's stop ends the live streams itself. It waited for them until Docker killed it after 30 s, so every
+  update took that much longer while someone was watching. The pages connect again by themselves.
+- The tracker packs' help said that a pack's own logic is never used; it is, since 0.24.8.
+
+Changed:
+- Comments no longer point at the Kotlin source that is gone. They say what holds now, shorter.
+
+### 0.26.31: Without Kotlin
+No schema change. Nothing changes on the pages or for the game servers.
+
+Removed:
+- The Kotlin tracker and gateway, their database code, the shared Kotlin library with its JavaScript build, the native
+  images' setup and Gradle: about 109,000 lines, which only the tests still used. Building needs no JDK, no Maven mirror
+  and no Gradle init script any more (`RANDOGEDDON_MAVEN`, `RANDOGEDDON_MAVEN_NAME` and `GRADLE_INIT_SCRIPT` have no
+  effect and can go from `.env` and `deploy.env`).
+
+Changed:
+- `kotlin.Dockerfile` is the `Dockerfile`, the images' start scripts are in `docker/`, and `elixir/VERSION` is the only
+  place of the version.
+- The stores' tests make their databases with the tracker's own migrations. Flyway's SQL files are kept only for the
+  test that a database from before 0.26.25 is taken over.
+- The browser tests' made-up answers are held to the samples of what the server really sends (`contract/`), in place of
+  the Kotlin library.
+
+### 0.26.30: The maps and the Blocked check in TypeScript
+No schema change. Nothing changes on the pages, which load less.
+
+Changed:
+- The web app works out a slot's maps, its pack's items and the Blocked check with its picture with TypeScript of its
+  own instead of Kotlin's: the last of five steps. The app takes nothing of Kotlin's any more; only its tests still
+  compare the two.
+- The app's JavaScript is 308 KB compressed instead of 606 (554 before the first step, in 0.26.25).
+
+### 0.26.29: The Session-Management panel in TypeScript
+No schema change. Nothing changes on the pages.
+
+Changed:
+- The web app works out the Session-Management panel with its actions, the cheats and a new session with TypeScript of
+  its own instead of Kotlin's: the fourth of five steps, after which the web app builds without Kotlin.
+- While both exist, the web app's tests change both sides' forms the same way, step by step at random, and compare what
+  each shows and sends.
+
+### 0.26.28.1: Mint 1.12.2
+No schema change. 0.26.28 was tagged but not published: the release's audit found a new advisory in the Elixir
+server's Hex packages.
+
+Fixed:
+- Mint 1.12.2 in the gateway's and the tracker's Elixir apps (EEF-CVE-2026-155482, medium: a malicious server's endless
+  `content-length` could keep the asking side's processor busy).
+
+### 0.26.28: A session's dashboard and the spoiler log in TypeScript
+No schema change. Nothing changes on the pages.
+
+Changed:
+- The web app works out a session's dashboard, the Watch page, the feed, its long lists, the Watchers, *Your connection*
+  and the spoiler log's page with TypeScript of its own instead of Kotlin's: the third of five steps, after which the
+  web app builds without Kotlin.
+- While both exist, the web app's tests show both the same sessions, made up at random, and compare what each says.
+
+### 0.26.27: The login, the account and the Administrators' sections in TypeScript
+No schema change. Nothing changes on the pages.
+
+Changed:
+- The web app's links, login, sessions' page, *Your account* and Administrators' sections (users, settings, versions,
+  APWorlds, game icons, tracker packs) read the server's answers, check what is typed and make their requests with
+  TypeScript of its own instead of Kotlin's: the second of five steps, after which the web app builds without Kotlin.
+- While both exist, the web app's tests call both with the same: answers whole and with each field spoilt, everything
+  that can be typed into a form, every kind of link.
+
+### 0.26.26: The web app's texts and themes in TypeScript
+No schema change. Nothing changes on the pages.
+
+Changed:
+- The web app's texts in English and German, its themes with their fonts and colours, and how it writes numbers and
+  times are TypeScript of its own (`web/src/lib/shared/`) instead of Kotlin's (`shared/`): the first of five steps,
+  after which the web app builds without Kotlin.
+- While both exist, the web app's tests compare every text, called with every kind of value, and the themes'
+  stylesheets with Kotlin's.
+- The web app's download is about 38 KB larger until the last of these steps (586 KB of JavaScript compressed instead
+  of 548): both copies of the texts are in it.
+- The themes' fonts are in `web/static/shared/fonts/`; building the web app needs Node.js 22.18 or newer.
+
+### 0.26.25: The tracker's image is the Elixir one
+No schema change: the Elixir tracker takes over the database the Kotlin one left (version 31), and a rollback to
+0.26.24 works on it.
+
+Changed:
+- The tracker's image holds the Elixir tracker (324 MB, the Kotlin one's 348 MB). Its settings, its API, its database
+  and the host's commands (`docker compose exec tracker randogeddon …`) stay the same; everyone stays logged in.
+- The images build without GraalVM: no 8 GB of RAM needed any more. `NATIVE_MARCH`, `NATIVE_MAX_HEAP` and
+  `NATIVE_OPTIMIZATION` are gone from `.env`.
+- `scripts/deploy.sh` reads the schema's version from the Elixir tracker's table.
+- The tracker needs more memory than before, about 350 MB instead of about 150 with two running sessions; it answers
+  as fast (`.docs/MEASUREMENTS.md`).
+
+Fixed, in the Elixir tracker (found in a rehearsal on a copy of real data):
+- Every question and every watcher copied whole sessions with the dashboard kept of them: up to 1.3 GB of memory and
+  30 ms for each answer with long sessions.
+- Someone with no part in a session was told on its people's, management's and support's routes that only certain roles
+  may do this, not that they have no part in it.
+
+### 0.26.24: The Elixir tracker's last missing parts: the bridge's info, the host's commands, the gateway's role
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker:
+- `GET /bridge/info` (`BridgeRoutes.kt`): the bridge offered and how its user sees Randogeddon (the theme's palettes,
+  mode, language, font). The themes' colours and fonts are data now (`priv/bridge-looks.json`), which a test of the
+  Kotlin server holds to `shared/`.
+- The host's commands (`Cli.kt`): `randogeddon admins`, `logins`, `sessions` and `slots`, with the release's own
+  `bin/randogeddon`; without a command it starts the tracker, as the Kotlin program does.
+- The gateway's database role (`GatewayRole.kt`): made or brought back to exactly its rights at each start, taken back
+  without a password; never the tracker's own login, a superuser or the tables' owner.
+
+Fixed, in the build:
+- A changed sample in `contract/tracker/` alone didn't run the Kotlin contract test again (it wasn't among the test's
+  inputs, so Gradle could take an old result).
+
+### 0.26.23: The Elixir tracker's Blocked check, tracker packs and game icons
+No schema change. On live only the fix below changes something (the tracker stays the Kotlin one).
+
+Fixed, in both trackers:
+- A game's icon above about 190 KB was refused as too large although the panel takes up to 4 MB: the upload had no
+  limit of its own, so the one for small requests (256 KB) counted.
+
+Added, in the Elixir tracker (the last big routes a dashboard and the panel ask for):
+- The Blocked check (`BlockedRoutes.kt`, `FullBlocked.kt`): what blocks a check, where an item still lies, and either
+  resolved fully in the background, one at a time per session, its answer kept 2 minutes.
+- The tracker packs (`TrackerPackRoutes.kt`, `PackLogics.kt`): a slot's maps, item grids and images, and the pack's own
+  logic from the gateway's PopTracker, asked once however many look at the slot.
+- The games' icons (`GameIconRoutes.kt`): shown, uploaded and removed; without the gateway the panel says why.
+- The packs' files, images and icons are kept once in memory for everyone and go after 10 minutes unused.
+- 9 contract samples of these answers, checked by the Kotlin and the Elixir side.
+
+### 0.26.22: The Elixir tracker's first full demo, and what the dashboard missed in it
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the demo's dashboard was incomplete without them):
+- The long lists by ranges (`RangeRoutes.kt`): the live feed's events with their filters, a slot's checks and items,
+  for a session's members and its share link.
+- The connection with the slots' passwords (`SlotPasswords.of`), also for the bridge, and the bridge's sessions; the
+  seed's files of the slots (`SlotDownloads.kt`).
+- Which logic counts a slot's available checks (`AvailableByRoutes.kt`).
+- 7 contract samples of these answers, checked by the Kotlin and the Elixir side.
+
+Changed, in the Elixir tracker:
+- Less memory: an open live stream gives back what sending an update took (about 5.5 MB for each viewer), and the
+  connections and watching processes do so between their rounds. With 30 viewers on 4 cores 199 MB instead of 264 MB
+  (Kotlin: 132 MB).
+
+### 0.26.21: The Elixir tracker's spoiler log, cheats and support
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the last step of the live state):
+- The spoiler log (`Spoilers.kt`): the playthrough with its checked steps, the seed's settings, its placements and
+  paths filtered and paged, the log by pages and searched. Before a session is finished only Administrators, its
+  Session-Managers and its support read it. A log is kept once and shared, not copied, however long it is.
+- The cheats (`Cheats.kt`): items, locations, hints, release and collect, the locked slots' keys, several items or
+  locations at once, each in the cheat log and the live feed; what a slot can be given, and what is available now.
+- The support's help (`Support.kt`): the same without release and collect, hints always, and how the spoiler log is
+  completed.
+- 11 contract samples of the cheats and the spoiler log, checked by the Kotlin and the Elixir side.
+
+### 0.26.20: The Elixir tracker's session admin
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the third step of the live state, without the cheats and the support):
+- A new session (`SessionAdmin.kt`, `PlayerYamls.kt`): its ID and its YAMLs checked, an Administrator's seed generated
+  elsewhere, its creation in the background with its progress, its log and its cancelling, then its slots, passwords
+  and game server.
+- A session's management: its page, finishing it by hand or 2 minutes after every slot is done, reopening, keeping and
+  deleting it, a slot given to others (with a new password for whoever lost it), the spoiler log's and the logic's
+  runs, the hosted Minecraft servers, the game server with its console and its live stream.
+- The admin panel's sessions, versions, settings, apworlds and tracker packs; the list of one's own sessions.
+- What waited for the live sessions: the accounts' clean-up every 6 hours, the finished sessions' every hour, the slot
+  passwords and locks kept in step with the gateway, new passwords for the slots of an account that is kept out.
+- A reader for the players' YAMLs of our own (Elixir has none that fits): what it doesn't know it refuses, never
+  guesses. It reads all of Archipelago 0.6.8's option templates and the demo's YAMLs as Archipelago's own reader does.
+- 21 contract samples of the administration, checked by the Kotlin and the Elixir side.
+
+### 0.26.19.1: Compressed toward the game server again
+No schema change.
+
+Fixed:
+- Players were told at every join that their client doesn't support compressed connections. Archipelago's server meant
+  the gateway's own connection to it, which the Elixir gateway (since 0.26.12 on live) no longer compressed; it does
+  again, at zlib's quickest level.
+
+### 0.26.19: The Elixir tracker's live sessions
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the second of three steps of the live state):
+- The live sessions (`LiveSessions.kt`): the gateway's sessions and the finished ones with an archive, read every
+  10 s; each running one gets its tracker, a finished one's stops. With them the game servers' sleep, the logic's and
+  the tracker packs' rounds, the handouts of Lockageddon, and each dashboard kept for the next start.
+- The archives of finished sessions (`Archives.kt`), and with them the people of an archived session.
+- A session's dashboard for its members (its summary, a slot's details, the archive) and by its share link, both also
+  as a live stream (`Streams.kt`): one look per session however many watch, 20 streams at once per account, for a share
+  link as many per address as the Administrators set.
+- A contract sample of an archived session, checked by the Kotlin and the Elixir side.
+
+Fixed:
+- A gateway test that failed now and then on a busy machine.
+
+### 0.26.18.1: Plug 1.21.0
+No schema change. 0.26.18 was tagged but not published: the release's audit found a new advisory in the Elixir
+server's Hex packages.
+
+Fixed:
+- Plug 1.21.0 in the gateway's and the tracker's Elixir apps (EEF-CVE-2026-155471, low: `Plug.Upload` wrote uploaded
+  files readable by the machine's other users while the request ran).
+
+Changed:
+- WSL's Gradle home for the release builds is the Windows one (`~/.gradle` links to the Windows `GRADLE_USER_HOME`).
+
+### 0.26.18: The Elixir tracker's session state and connection
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the first of three steps of the live state; nothing starts it yet):
+- A session's state (`Model.kt`, `SessionState.kt`): slots, checks, items, hints, the feed, the locks and handouts of
+  Lockageddon, the Blocked step's questions, the dashboard's summary and a player's detail, as plain functions over
+  Archipelago's packets; Kotlin's `SessionStateTest` and `BlockedStepTest` ported in full.
+- The tracker's own connection to a session's game server (`TrackerService.kt`): one process per session, its
+  Archipelago client (room info, connect, the data package, scouts and notifications, one connection per slot), its
+  reconnects, the session's events followed and kept, the saved state read back at its start; tested against a
+  stand-in Archipelago server.
+- Contract samples of the dashboard's summary and a player's detail, checked by the Kotlin and the Elixir side.
+
+### 0.26.17.1: docutils 0.23.1
+No schema change. 0.26.17 was tagged but not published: the release's audit found three new advisories in
+Archipelago's Python packages in the gateway's image.
+
+Fixed:
+- docutils 0.23.1 in the gateway's image (two advisories of 0.23.0: TeX injection in its LaTeX writer, unescaped alt
+  text in its HTML writers).
+
+Changed:
+- Pillow 13.0.0's advisory (ImageMath's integer division can stop the process) is ignored until Pillow has a fix:
+  nothing in the image calls ImageMath (`osv-scanner.toml`, until 2027-02-22).
+
+### 0.26.17: The Elixir tracker's sessions and their people
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker (the part of the sessions that needs no live state; the session admin comes with it):
+- The session stores the core lacked (`SessionStores.kt`: session roles, share links, the cheat log, snapshots) and
+  what the tracker needs of the others (setup, finish, time, events, slot passwords).
+- The tracker's client for the gateway (`GameServerClient.kt`: every call, with its timeouts and refusals), the game
+  server limit and the session limit.
+- A session's people (`SessionPeople.kt`): Session-Managers, Support and Watchers given, changed and taken, the last
+  Session-Manager kept; the session roles in the login (who may see a session, someone's part in it, the sessions an
+  account manages); the share links; their routes (`SessionRoleRoutes.kt`) with the problems' texts.
+- Contract samples of the session people's and share links' bodies, checked by the Kotlin and the Elixir side.
+
+### 0.26.16: The Elixir tracker's login and account routes
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one).
+
+Added, in the Elixir tracker:
+- The login and account routes as the Kotlin tracker has them (`LoginRoutes.kt`, `AccountRoutes.kt`,
+  `PasswordResetRoutes.kt`, the administrators' account routes, `/api/me`, the bridge keys' routes and the bridge's
+  downloads): the same paths, status codes, cookies and JSON.
+- The request guards: the client's address behind trusted proxies, the cross-site guard, the request size limits,
+  the login requirement and the session cookie, the administrators' routes, the rate limits, the refusals with the
+  problems' texts in English and German. Session roles are a seam until the sessions' step.
+- The expired logins and password resets cleared at the start and every 6 hours.
+- Contract samples of the tracker's API (`contract/tracker/`: the login, the account, two-factor, invitations,
+  refusals, bridge keys, an administrator's view of an account), checked by the Kotlin and the Elixir side.
+
+### 0.26.15: The Elixir tracker's accounts
+No schema change. Nothing changes in the images or on live (the tracker stays the Kotlin one); the gateway and tests'
+build stages install `make` for the tracker's Argon2.
+
+Added, in the Elixir tracker (no routes yet: they come in 0.26.16):
+- The accounts' stores (`AccountStores.kt`: accounts, invitations, email changes, login sessions and links, two-factor,
+  password resets) in the core.
+- The accounts' services of `account/`: passwords (Argon2id), the login and its rules (kept out, administrators'
+  logins), two-factor login (TOTP, recovery codes, the secrets encrypted as Kotlin does), invitations, sign-up,
+  account settings, password resets, mail (SMTP with STARTTLS, TLS or none), the limits, the account cleanup, unwanted
+  words, bridge keys, single sign-on (OpenID Connect: discovery, PKCE, ID and logout tokens checked) and the
+  two-factor setup's QR code. New packages: argon2_elixir, Req, eqrcode.
+- Password hashes work both ways: the Kotlin tracker's (m=19456, t=2) verify in Elixir, and the Elixir tracker's
+  (m=16384, t=3: argon2_elixir takes the memory as a power of two) in Kotlin; tested on both sides.
+
+### 0.26.14: The Elixir tracker's foundation
+No schema change. Nothing changes in the images or on live: the tracker stays the Kotlin one until its switch. The
+Elixir tracker is built beside it, step by step, as the gateway was.
+
+Added, in the Elixir tracker (`elixir/apps/tracker`, a release of its own beside the gateway's):
+- Its start (Phoenix without LiveView, on Bandit) and every setting of `TrackerConfig.kt` with its default.
+- The schema by Ecto migrations, numbered as Flyway's (1 to 31): a new database gets them all; a database Flyway made
+  is handed over once (Ecto's migrations up to Flyway's version marked as run, nothing executed; Flyway's table left
+  as it is); a failed Flyway migration or a version past the tracker's own stops the start. Tested: the Ecto
+  migrations give the same schema as the Flyway files.
+- `/healthz` and the web app's files as `WebApp.kt` serves them (pre-compressed files, the security headers, the
+  app's fallback page).
+
+Changed:
+- The core waits for a database's login on its own (`Database.await_login/1`): the tracker migrates before any table
+  is there.
+
+### 0.26.13: Moving base images, a quiet database wait
+No schema change.
+
+Changed:
+- Every base image is taken by a moving tag alone, without a digest: the Dockerfile's frontend
+  (`docker/dockerfile:1`), GraalVM (`native-image-community:25`, the Kotlin toolchain's JDK), Go (`golang:latest`),
+  Node (`node:lts-slim`), the tracker's and the web stage's Debian (`debian:stable-slim`, now Debian 13), mailpit and
+  the audit's osv-scanner (`latest`). The measurement's Playwright image keeps its release tag (its Python package
+  must be the same release), without the digest. `scripts/base-images.sh` is gone: there is no pin left to compare.
+- The gateway's start waits for the database without errors in its log: until the tracker has given the gateway's
+  role its password, the pool's connections are refused (28P01), which DBConnection logged as an error each time.
+  Now the wait says once, at info level, what it waits for; if it runs out, its error names the reason (before, only
+  the pool's "connection not available"); after the wait, a refused connection is an error again.
+
+Added:
+- Contract samples for the sessions' game servers (`SessionServers`, `GameServerState`), a session's slot files
+  (`SlotFiles`) and a command to a game server (`CommandRequest`), checked by the Kotlin and the Elixir side.
 
 ### 0.26.12: A smaller gateway image
 No schema change. The gateway image is about 220 MB smaller (802 MB, 0.26.11's 1024 MB); what it does stays the same.

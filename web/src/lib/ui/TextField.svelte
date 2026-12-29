@@ -1,7 +1,7 @@
 <!--
-  A one-line text field (ui/Inputs.kt's FilterField): its border in the accent colour while it has the focus (a click
-  into it as well as Tab). [clearable] (a search): an × at its end empties it while there is something in it (the
-  mouse's; from the keyboard, select all and delete). [onsubmit]: what Enter in it does.
+  A one-line text field: its border in the accent colour while it has the focus (a click into it as well as Tab).
+  [clearable] (a search): an × at its end empties it while there is something in it (the mouse's; from the keyboard,
+  select all and delete). [onsubmit]: what Enter in it does.
 -->
 <script lang="ts">
   import type { HTMLInputAttributes } from 'svelte/elements';
@@ -100,7 +100,7 @@
     color: var(--c-text);
     caret-color: var(--c-accent);
     font-size: calc(13px * var(--font-text-scale));
-    /* The font's own line, as Compose's field has it (no line height of its own): 29 px with its padding, not 32 */
+    /* The font's own line: 29 px with its padding, not 32 */
     line-height: normal;
   }
 

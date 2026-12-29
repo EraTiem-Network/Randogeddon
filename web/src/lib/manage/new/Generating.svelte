@@ -1,9 +1,9 @@
 <!--
-  A new session while it generates (manage/NewSession.kt's busy form, GenerationViews.kt): nothing of the form (there
-  is nothing to change now), just the session's ID, the four steps (the ones done with a check mark, the one it is at
-  in the accent), about how far, the stage with *Cancel generation*, that it isn't stuck (how long it has run, counted
-  each second, and what it does: working, waiting for its turn, no response), that it goes on in the background, why
-  the cancel failed, and Generate.py's output as it comes. What it shows is the library's (`generationView`).
+  A new session while it generates: nothing of the form (there is nothing to change now), just the session's ID, the
+  four steps (the ones done with a check mark, the one it is at in the accent), about how far, the stage with *Cancel
+  generation*, that it isn't stuck (how long it has run, counted each second, and what it does: working, waiting for its
+  turn, no response), that it goes on in the background, why the cancel failed, and Generate.py's output as it comes.
+  What it shows is lib/shared's (`generationView`).
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

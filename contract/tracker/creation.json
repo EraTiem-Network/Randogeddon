@@ -1,0 +1,11 @@
+{
+  "id": "brave-otter",
+  "state": "running",
+  "progress": {
+    "stage": "FILLING",
+    "percent": 38,
+    "cpu": 97
+  },
+  "creator": "Ada",
+  "startedAt": 1766217600000
+}

@@ -1,0 +1,77 @@
+{
+  "session": {
+    "id": "brave-otter",
+    "seedName": "12345678901234567890",
+    "apVersion": "0.6.8",
+    "createdAt": 1766131200000,
+    "options": {
+      "pointHints": true,
+      "autoHints": true,
+      "hintCost": 10,
+      "locationCheckPoints": 1,
+      "releaseMode": "auto",
+      "collectMode": "auto",
+      "remainingMode": "goal",
+      "countdownMode": "auto",
+      "earlyKeys": false,
+      "openByChance": false,
+      "locksProgressionBalancing": 50,
+      "locksAccessibility": "full",
+      "keysMin": 1,
+      "keysMax": 1,
+      "cheatHints": false,
+      "plando": [
+        "bosses",
+        "connections",
+        "texts"
+      ],
+      "skipBalancing": false,
+      "race": false
+    },
+    "worlds": [
+      {
+        "name": "Ada-HK",
+        "users": [
+          "Ada"
+        ],
+        "userIds": [
+          "0b3c7f8e-5a1d-4c2b-9e6f-1a2b3c4d5e6f"
+        ],
+        "locked": false,
+        "random": false,
+        "hosted": false,
+        "direct": false,
+        "open": false
+      },
+      {
+        "name": "Dig",
+        "users": [],
+        "userIds": [],
+        "locked": false,
+        "random": false,
+        "hosted": true,
+        "direct": true,
+        "open": true
+      }
+    ],
+    "finishesAt": 1766221320000,
+    "keep": false,
+    "keepRunning": true,
+    "percent": 25.0,
+    "checked": 1,
+    "total": 4
+  },
+  "apVersions": [
+    "0.6.8"
+  ],
+  "users": [
+    "Ada",
+    "Bob"
+  ],
+  "people": [
+    {
+      "id": "7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6",
+      "name": "Bob"
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 <!--
-  Randogeddon Bridge's keys (account/BridgeKeys.kt, made under *Your connection*): each with when it was made, last
-  used and until when it works, and *End*. Only shown if there are any (or they couldn't be loaded).
+  Randogeddon Bridge's keys (made under *Your connection*): each with when it was made, last used and until when it
+  works, and *End*. Only shown if there are any (or they couldn't be loaded).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

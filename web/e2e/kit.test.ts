@@ -1,5 +1,5 @@
 // The kit page (#/kit) in a real browser: it loads without an error, and the theme and the mode it picks change the
-// page's colours and hold after a reload, kept as the old app keeps them (ap-theme). A question takes the focus (Enter
+// page's colours and hold after a reload, kept in the browser (ap-theme). A question takes the focus (Enter
 // says yes, Escape cancels) in front of a check that shows what is saved; the player picker picks and invites.
 import { expect, test, type Page } from '@playwright/test';
 

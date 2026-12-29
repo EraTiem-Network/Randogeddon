@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.SpoilerStagesTest do
-  # The spoiler logs completed after their seeds (SpoilerStagesTest.kt, SpoilerRetryTest.kt)
+  # The spoiler logs completed after their seeds
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.Generator
@@ -26,7 +26,7 @@ defmodule Randogeddon.Gateway.SpoilerStagesTest do
     assert SpoilerStages.placements_of(String.replace(seed, "\n", "\r\n")) == SpoilerStages.placements_of(seed)
   end
 
-  test "a state is written as the Kotlin gateway reads it" do
+  test "a state is written and read back, what it lacks by its defaults" do
     state = %State{seed: 9_007_199_254_740_993, release: "0.6.8", level: 2, apworlds: %{"a.apworld" => "ab"}}
     json = State.to_json(state)
     assert JSON.decode!(json)["seed"] == 9_007_199_254_740_993

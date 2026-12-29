@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.SeedUpload do
   @moduledoc """
   `POST /internal/seeds`: a seed generated elsewhere, the `AP_<seed>.zip` of Archipelago's Launcher (or Generate.py),
-  base64 (shared's Seeds.kt `SeedUpload`); `ap_version` the release that serves it, `nil`: the gateway's newest. Its
-  sample: contract/gateway/seed_upload.json.
+  base64; `ap_version` the release that serves it, `nil`: the gateway's newest. Its sample:
+  contract/gateway/seed_upload.json.
   """
 
   alias Randogeddon.Core.ApiJson

@@ -1,17 +1,16 @@
 defmodule Randogeddon.Gateway.Logic do
   @moduledoc """
-  Each session's logic (Logic.kt): its seed's worlds generated again up to the fill (`logic_run.py`, with the seed's
-  number and inputs, as for its spoiler log), kept running to answer how many of each slot's locations its items
-  reach now (the available checks), the map's regions, what a blocked region needs, whether its goal is in reach,
-  what blocks a check and where an item lies. Only for seeds generated here since 0.19.3 (their inputs are kept:
-  `SpoilerStages`); not for races or seeds from elsewhere.
+  Each session's logic: its seed's worlds generated again up to the fill (`logic_run.py`, with the seed's number and
+  inputs, as for its spoiler log), kept running to answer how many of each slot's locations its items reach now (the
+  available checks), the map's regions, what a blocked region needs, whether its goal is in reach, what blocks a check
+  and where an item lies. Only for seeds generated here since 0.19.3 (their inputs are kept: `SpoilerStages`); not for
+  races or seeds from elsewhere.
 
-  **When it runs** (the switch's, which has the sessions and their game servers): it starts with the session's game
-  server (`server_running/2`, a game server's `on_running`) and ends as long after that one ended as the game servers
-  wait before they sleep, at least 10 minutes (`server_ended/2`, a game server's `on_ended`; `sweep/2` every minute
-  with the idle minutes, as Application.kt). A failed build stays failed until it is built again (`rebuild/2`, also
-  from the panel); a deleted session's logic is stopped and its log forgotten (`stop/2`, `forget/2`), the gateway's
-  end ends them all.
+  **When it runs**: it starts with the session's game server (`server_running/2`, a game server's `on_running`) and ends
+  as long after that one ended as the game servers wait before they sleep, at least 10 minutes (`server_ended/2`, a game
+  server's `on_ended`; `sweep/2` every minute with the idle minutes). A failed build stays failed until it is built
+  again (`rebuild/2`, also from the panel); a deleted session's logic is stopped and its log forgotten (`stop/2`,
+  `forget/2`), the gateway's end ends them all.
 
   **This process** keeps each session's run (`Randogeddon.Gateway.Logic.Run`, one process each, linked here), its
   progress (`progress/2`, for the session listing), its log (the last 5 000 lines, `log/3`, kept across rebuilds until
@@ -24,14 +23,13 @@ defmodule Randogeddon.Gateway.Logic do
 
   Options (`start_link/1`): `ap_root`, `data_dir` (required), `python` (`python`), `spawner` (`{:zygote, zygote_of}`:
   each run forked from its release's logic zygote, `zygote_of.(release)` giving that `Randogeddon.Gateway.Zygote` of
-  kind `:logic` or `nil`; `{:command, prefix}`: `prefix ++ ["logic_run.py" | arguments]` started as Kotlin does; the
-  default `{:command, [python]}`), `apworlds` (the APWorld library's seam, `Randogeddon.Gateway.Generator.Apworlds`:
-  `holding/2` and `file_of/2`; `Randogeddon.Gateway.Generator.NoApworlds` by default), `user` (Archipelago's; default
-  the application's `:process_user`), `temp_parent` (`ProcessTemp`'s), `socket_parent` (where a fork's socket is
-  made: the system's temporary directory), `at_once` (2), the times in ms: `answer_time` (60 s), `blocked_time`
-  (`answer_time` + 30 s: the script's own 20 s and the slots' states), `full_blocked_time` (`blocked_time` + 280 s:
-  the script's 300 s for a chain resolved fully), `build_time` (30 min); `name`. Nothing starts it yet: the switch's
-  step wires it (and the internal API's `:logic`).
+  kind `:logic` or `nil`; `{:command, prefix}`: `prefix ++ ["logic_run.py" | arguments]` started as a port; the default
+  `{:command, [python]}`), `apworlds` (the APWorld library's seam, `Randogeddon.Gateway.Generator.Apworlds`: `holding/2`
+  and `file_of/2`; `Randogeddon.Gateway.Generator.NoApworlds` by default), `user` (Archipelago's; default the
+  application's `:process_user`), `temp_parent` (`ProcessTemp`'s), `socket_parent` (where a fork's socket is made: the
+  system's temporary directory), `at_once` (2), the times in ms: `answer_time` (60 s), `blocked_time` (`answer_time` +
+  30 s: the script's own 20 s and the slots' states), `full_blocked_time` (`blocked_time` + 280 s: the script's 300 s
+  for a chain resolved fully), `build_time` (30 min); `name`. `Randogeddon.Gateway.Running` starts it.
   """
 
   use GenServer

@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.TrackerPackInfo do
   @moduledoc """
-  A tracker pack as the Administrators' list shows it (shared's TrackerPacks.kt `TrackerPackInfo`): what its manifest
-  says, its variants, the game and variant it is set to, the game suggested for it, the counts of its maps and places
-  and item cells, the notes of reading it. Its sample is in contract/gateway/tracker_pack_list.json (a list's pack).
+  A tracker pack as the Administrators' list shows it: what its manifest says, its variants, the game and variant it is
+  set to, the game suggested for it, the counts of its maps and places and item cells, the notes of reading it. Its
+  sample is in contract/gateway/tracker_pack_list.json (a list's pack).
   """
 
   alias Randogeddon.Core.ApiJson

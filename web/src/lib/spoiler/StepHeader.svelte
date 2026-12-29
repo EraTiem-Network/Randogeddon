@@ -1,6 +1,5 @@
 <!--
-  The steps' table's columns (dashboard/Playthrough.kt's StepHeader): whose item, the item, the slot and the check it
-  lies at.
+  The steps' table's columns: whose item, the item, the slot and the check it lies at.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

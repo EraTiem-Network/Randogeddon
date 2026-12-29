@@ -1,0 +1,25 @@
+{
+  "id": "7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6",
+  "name": "Bob",
+  "email": "bob@example.org",
+  "state": "active",
+  "administrator": false,
+  "sessions": [
+    "brave-otter"
+  ],
+  "createdAt": 1766217600000,
+  "block": {
+    "since": 1766304000000,
+    "until": 1766390400000,
+    "reason": "Spoilers in the chat",
+    "by": "Ada"
+  },
+  "sessionLimit": 2,
+  "sessionsRunning": 1,
+  "autoDelete": "1y",
+  "deletesAt": 1797753600000,
+  "password": true,
+  "singleSignOn": false,
+  "twoFactor": true,
+  "language": "en"
+}

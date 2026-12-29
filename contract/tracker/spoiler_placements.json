@@ -1,0 +1,20 @@
+{
+  "total": 728,
+  "from": 200,
+  "placements": [
+    {
+      "location": "King's Pass",
+      "finder": "Ada-HK",
+      "item": "Power Star",
+      "receiver": "Bob-SM64",
+      "checked": true
+    },
+    {
+      "location": "Star 1",
+      "finder": "Bob-SM64",
+      "item": "Mothwing Cloak",
+      "receiver": "Ada-HK",
+      "checked": false
+    }
+  ]
+}

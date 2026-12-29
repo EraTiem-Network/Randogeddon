@@ -1,6 +1,6 @@
 <!--
-  Generate.py's output (manage/GenerationViews.kt's GenerationLog): its heading, then the log newest on top with its
-  search, 320 px high; what ran and the gateway's own notes stand out (the library marks them: `generationLog`).
+  Generate.py's output: its heading, then the log newest on top with its search, 320 px high; what ran and the gateway's
+  own notes stand out (lib/shared marks them: `generationLog`).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

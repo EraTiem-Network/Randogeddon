@@ -1,4 +1,4 @@
-<!-- A section's card in *Your account* (account/Settings.kt): its parts in a column, 16 px in, 10 apart. -->
+<!-- A section's card in *Your account*: its parts in a column, 16 px in, 10 apart. -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
 

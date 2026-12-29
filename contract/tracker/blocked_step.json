@@ -1,0 +1,45 @@
+{
+  "slot": 1,
+  "slotName": "Ada-HK",
+  "game": "Hollow Knight",
+  "location": "Greenpath",
+  "state": "BLOCKED",
+  "by": "ANY",
+  "needs": [
+    {
+      "item": "Mothwing Cloak",
+      "flags": 1,
+      "playerName": "Ada-HK",
+      "at": [
+        {
+          "slot": 2,
+          "slotName": "Bob-SM64",
+          "game": "Super Mario 64",
+          "state": "UNKNOWN",
+          "needs": [],
+          "more": 0,
+          "enough": true,
+          "note": "DEPTH",
+          "ref": 2,
+          "again": false
+        },
+        {
+          "slot": 1,
+          "slotName": "Ada-HK",
+          "game": "Hollow Knight",
+          "state": "REACHABLE",
+          "needs": [],
+          "more": 0,
+          "enough": true,
+          "ref": 3,
+          "again": true
+        }
+      ],
+      "copies": 3
+    }
+  ],
+  "more": 1,
+  "enough": false,
+  "ref": 1,
+  "again": false
+}

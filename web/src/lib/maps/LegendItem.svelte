@@ -1,6 +1,6 @@
 <!--
-  One of a map's legend's states (dashboard/MapViewFrame.kt's LegendItem): its mark (a dot in its colour, or a lock for
-  the generated map's regions not reached now), its name muted and how many of the map's checks are in it.
+  One of a map's legend's states: its mark (a dot in its colour, or a lock for the generated map's regions not reached
+  now), its name muted and how many of the map's checks are in it.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

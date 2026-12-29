@@ -1,7 +1,7 @@
 <!--
   A node of a pack's item layout at [scale] (px a pack pixel), its margin included, and below it its children where
-  shared places them (`packChildrenOf`; dashboard/PackItemGrid.kt's ItemNode): a grid's or an item's cells, a text, a
-  group's header, a tabs node's strip (the only thing on the grid to click; its tab chosen kept by its [path]).
+  lib/shared places them: a grid's or an item's cells, a text, a group's header, a tabs node's strip (the only thing on
+  the grid to click; its tab chosen kept by its [path]).
 -->
 <script lang="ts">
   import type { ItemNodeJs } from '#lib/shared.ts';

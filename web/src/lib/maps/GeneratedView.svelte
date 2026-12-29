@@ -1,9 +1,9 @@
 <!--
-  The *Generated* view of a slot's Map tab in the map's frame (dashboard/WorldMap.kt's GeneratedView): the slot's
-  generated map ([world]; `null`: none known, the frame says so) with the button for all the connections besides the
-  tree and the filter in the frame's top strip and what its colours mean in its foot; [views] the views' tabs on the
-  frame (`null`: none, the slot's game has no pack's map, as on a share link); [line] under it; [tail] the size
-  buttons. The pinned panels are the slot's [state]'s, the panel's and the window's.
+  The *Generated* view of a slot's Map tab in the map's frame: the slot's generated map ([world]; `null`: none known,
+  the frame says so) with the button for all the connections besides the tree and the filter in the frame's top strip
+  and what its colours mean in its foot; [views] the views' tabs on the frame (`null`: none, the slot's game has no
+  pack's map, as on a share link); [line] under it; [tail] the size buttons. The pinned panels are the slot's [state]'s,
+  the panel's and the window's.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

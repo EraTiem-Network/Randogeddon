@@ -1,16 +1,15 @@
 defmodule Randogeddon.Gateway.PackItemsReader.Tree do
   @moduledoc """
-  One tree of a layout as item nodes (PackItemsReader.kt's `TreeBuilder`, `Randogeddon.Core.Models.PackItems`):
-  `build/4` takes its root and turns the item content below it into nodes, the codes of its cells numbered in the
-  order found (mapped onto the pack's list afterwards: `remap/3`). With `skip_map_tabs` a tab whose content holds a
-  `map` node is left out (its items belong to the map view).
+  One tree of a layout as item nodes: `build/4` takes its root and turns the item content below it into nodes, the codes
+  of its cells numbered in the order found (mapped onto the pack's list afterwards: `remap/3`). With `skip_map_tabs` a
+  tab whose content holds a `map` node is left out (its items belong to the map view).
 
   `itemgrid` is a GRID, `item` an ITEM, `array` a ROW or COLUMN, `dock` nested ROWs and COLUMNs, `container` and
   `canvas` their content, `group` a GROUP, `tabbed` TABS, `layout` the layout its `key` names (not one it is inside of
   already), `text` a TEXT; a map, the recent pins and anything else nothing, as is a node without an item cell below
   it. At most 40 levels deep; a tree of more than 20 000 nodes or 5 000 cells is left out (`over`).
 
-  Kotlin's builder was an object changed in place; here its state is a map passed along and returned.
+  The builder's state is a map passed along and returned.
   """
 
   alias Randogeddon.Core.Models.PackItems

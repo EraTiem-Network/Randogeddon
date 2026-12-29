@@ -58,7 +58,7 @@ BROKEN_KEPT = 3
 SAVE_PROBLEM = "[randogeddon-save] "
 SAVE_PROBLEM_EXIT = 3
 # The path of the WebSocket request of Randogeddon's own connections (the gateway and the tracker know the same one:
-# OWN_CONNECTION_PATH in shared/.../GameServer.kt)
+# @own_connection_path in the gateway's game_server.ex and the tracker's tracker_service.ex)
 OWN_PATH = "/randogeddon-own"
 # What MultiServer tells everyone of one client (the type of its PrintJSON) that isn't told of Randogeddon's own
 OWN_NOTICES = ("Join", "Part", "TagsChanged")

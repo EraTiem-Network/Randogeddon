@@ -1,7 +1,7 @@
 // Winres turns an .ico file into a COFF object holding it as the icon of a Windows executable: a .syso file, which
 // the Go linker takes into a build of the package it lies in when its name fits the build's system and architecture
 // (rsrc_windows_amd64.syso, rsrc_windows_arm64.syso; other builds ignore it by that name). The image's stage bridge
-// (kotlin.Dockerfile) runs it before the builds; it isn't committed (.gitignore). Standard library only: no tool is
+// (Dockerfile) runs it before the builds; it isn't committed (.gitignore). Standard library only: no tool is
 // downloaded, no CGO, and Go's own linker reads the result (internal linking, as every bridge build is linked).
 //
 //	go run ./winres winres/randogeddon.ico amd64 rsrc_windows_amd64.syso

@@ -1,6 +1,6 @@
 <!--
-  The session's slots (manage/SlotsSection.kt), for its Session-Managers and Administrators: one at a time, picked in
-  the heading (*Edit slot:*), in its editor (SlotEditor.svelte: who plays it, or, hosted, gets it; *Open to all*,
+  The session's slots, for its Session-Managers and Administrators: one at a time, picked in the heading (*Edit slot:*),
+  in its editor (SlotEditor.svelte: who plays it, or, hosted, gets it; *Open to all*,
   *Hosted*; someone new invited by address). After a save its view is asked for again ([onsaved]). None (no seed yet):
   no section.
 -->

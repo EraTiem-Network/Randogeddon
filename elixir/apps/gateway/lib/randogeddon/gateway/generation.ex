@@ -1,9 +1,7 @@
 defmodule Randogeddon.Gateway.Generation do
   @moduledoc """
-  What a generation is made of, without running it (Archipelago.kt's `generatorArguments`, `lockageddonYaml`,
-  `hasLocks`, `generationProgress`, `killedHint` and the Generator's file names and log lines, Apworlds.kt's
-  `suspects`): Generate.py's arguments for a request's settings, the Lockageddon slot's YAML, how far a line of its
-  output says it is, and the games a failed one may blame.
+  What a generation is made of, without running it: Generate.py's arguments for a request's settings, the Lockageddon
+  slot's YAML, how far a line of its output says it is, and the games a failed one may blame.
   """
 
   alias Randogeddon.Core.Models.GenerateRequest
@@ -32,7 +30,7 @@ defmodule Randogeddon.Gateway.Generation do
 
   @killed " (killed: probably out of memory; fewer generations at once need less: GENERATIONS_AT_ONCE)"
 
-  # Inline, not in module attributes: a compiled regex can't be kept in one on OTP 28. Digits as Java's \d: ASCII
+  # Inline, not in module attributes: a compiled regex can't be kept in one on OTP 28. Digits: ASCII
   defp fill_step, do: ~r/Current fill step \(.+\) at ([0-9]+)\/([0-9]+) items placed/
   defp output_files, do: ~r/Generating output files \(([0-9]+)\/([0-9]+)\)/
 
@@ -90,7 +88,7 @@ defmodule Randogeddon.Gateway.Generation do
 
   defp names(list), do: "[" <> Enum.map_join(list, ", ", &yaml_string/1) <> "]"
 
-  # A string as YAML flow text: a JSON string, as Kotlin's JsonPrimitive writes it
+  # A string as YAML flow text: a JSON string
   defp yaml_string(text), do: JSON.encode!(text)
 
   @doc """

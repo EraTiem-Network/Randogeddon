@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.InternalApiGenerationTest do
   # The internal API's routes of the generation and the uploaded seeds, with the generator and the uploaded seeds'
-  # keeper running shell scripts in place of Generate.py and seed_info.py (InternalApi.kt's /generate, /seed, /seeds)
+  # keeper running shell scripts in place of Generate.py and seed_info.py (/generate, /seed, /seeds)
   use ExUnit.Case, async: true
 
   import Plug.Conn

@@ -1,13 +1,12 @@
 // Loaded in app.html's head, after the theme stylesheets and before the first paint. A file of its own (not inline):
 // the page's content policy only runs scripts from here.
 //
-// The theme and the mode, as the old app keeps them in this browser (its ui/Theme.kt), so a choice made in one app
-// holds in the other: `ap-theme` = `<theme>:<mode>` (the theme by its code, e.g. `xbox-series`; the mode `light`,
-// `dark` or `auto`; an older bare `light` or `dark` is the default theme in that mode), and `ap-font` =
-// `<choice>:<scope>` (the choice empty for the theme's own font). Sets `<html data-theme data-mode>` (themes.css'
-// selectors: the theme's code, the mode light or dark, automatic resolved by the device's setting and following it),
-// `data-font` and `data-font-scope`, the browser's `color-scheme` and its bar colour. The app reads and changes it all
-// through `window.randogeddonTheme`.
+// The theme and the mode as this browser keeps them (as earlier versions wrote them, so their choices hold): `ap-theme`
+// = `<theme>:<mode>` (the theme by its code, e.g. `xbox-series`; the mode `light`, `dark` or `auto`; an older bare
+// `light` or `dark` is the default theme in that mode), and `ap-font` = `<choice>:<scope>` (the choice empty for the
+// theme's own font). Sets `<html data-theme data-mode>` (themes.css' selectors: the theme's code, the mode light or
+// dark, automatic resolved by the device's setting and following it), `data-font` and `data-font-scope`, the browser's
+// `color-scheme` and its bar colour. The app reads and changes it all through `window.randogeddonTheme`.
 (function (window) {
   'use strict';
   var THEME_KEY = 'ap-theme';
@@ -15,7 +14,7 @@
   var DEFAULT_THEME = 'randogeddon';
   var MODES = ['light', 'dark', 'auto'];
   var SCOPES = ['auto', 'all', 'headings'];
-  // A theme's code as Theme.kt stores it: at most 16 characters
+  // A theme's code: at most 16 characters
   var CODE = /^[a-z0-9-]{1,16}$/;
 
   /** `{ theme, mode }` of a stored `ap-theme` (`null` or anything unreadable: the default theme, automatic). */
@@ -97,11 +96,11 @@
   }
 
   /**
-   * A change of the theme, the mode or the font, shown as one cross-fade of the whole page (a view transition, the
-   * old app's palette fade as one picture), not as every element's own colour fade: on a large session's dashboard
-   * some 800 elements faded at once and dropped frames all the way. `theme-change` holds their fades off meanwhile
-   * (app.css). Without view transitions or with reduced motion: painted at once, the elements' fades as before. A
-   * change while one waits for its picture joins it (a login sets the theme and the font one after the other).
+   * A change of the theme, the mode or the font, shown as one cross-fade of the whole page (a view transition), not as
+   * every element's own colour fade: on a large session's dashboard some 800 elements faded at once and dropped frames
+   * all the way. `theme-change` holds their fades off meanwhile (app.css). Without view transitions or with reduced
+   * motion: painted at once, the elements' fades as before. A change while one waits for its picture joins it (a login
+   * sets the theme and the font one after the other).
    */
   function change() {
     var document = window.document;
@@ -140,7 +139,7 @@
     if (media.addEventListener) media.addEventListener('change', follow);
     else if (media.addListener) media.addListener(follow);
   }
-  // A choice made in another tab (this app's or the old one's)
+  // A choice made in another tab
   if (window.addEventListener) {
     window.addEventListener('storage', function (event) {
       if (event.key !== THEME_KEY && event.key !== FONT_KEY && event.key !== null) return;
@@ -156,7 +155,7 @@
     resolveMode: resolveMode,
     /** The theme (its code), the mode as chosen and as it shows, the font's choice and scope. */
     get: current,
-    /** Applies [theme] (its code) and [mode] and keeps them in this browser, as the old app does. */
+    /** Applies [theme] (its code) and [mode] and keeps them in this browser. */
     set: function (theme, mode) {
       state = {
         theme: CODE.test(theme) ? theme : DEFAULT_THEME,
@@ -175,8 +174,8 @@
       change();
     },
     /**
-     * The theme codes the app knows (`themes()` of `@randogeddon/shared`): a stored theme that isn't one of them shows
-     * as the default theme, as the old app does (without storing it: the old app may know it).
+     * The theme codes the app knows (`themes()` of lib/shared): a stored theme that isn't one of them shows
+     * as the default theme, without storing that (another version of the app may know it).
      */
     known: function (ids) {
       if (ids.indexOf(state.theme) < 0) {

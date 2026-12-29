@@ -1,16 +1,15 @@
 defmodule Randogeddon.Gateway.Archipelago do
   @moduledoc """
   The Archipelago releases the gateway has: one directory each under `AP_ROOT` with a MultiServer.py (e.g.
-  /opt/archipelago/0.6.8), as the Kotlin gateway's Archipelago.kt lists them. A session runs on the release it was
-  generated with.
+  /opt/archipelago/0.6.8). A session runs on the release it was generated with.
   """
 
   alias Randogeddon.Core.Parsing
   alias Randogeddon.Gateway.ConnectionLimits
 
   @doc """
-  The releases under `root`, newest first; none when `root` is no directory. Equal versions keep the listing's order,
-  as Kotlin's stable sort does. A directory that can't be read fails, as it does there.
+  The releases under `root`, newest first; none when `root` is no directory. Equal versions keep the listing's order. A
+  directory that can't be read fails.
   """
   @spec versions(Path.t()) :: [String.t()]
   def versions(root) do
@@ -24,7 +23,7 @@ defmodule Randogeddon.Gateway.Archipelago do
     end
   end
 
-  @doc "The newest release under `root`; `:error` when there is none (Archipelago.kt's `newest`)."
+  @doc "The newest release under `root`; `:error` when there is none."
   @spec newest(Path.t()) :: {:ok, String.t()} | :error
   def newest(root) do
     case versions(root) do
@@ -35,7 +34,7 @@ defmodule Randogeddon.Gateway.Archipelago do
 
   @doc """
   The directory of release `version` under `root`, only for one of `versions/1` (its name becomes a path: `..` or
-  `0.6.8/../0.6.8` is none); else why not, as Archipelago.kt's `home` says it (`not_installed/2`).
+  `0.6.8/../0.6.8` is none); else why not (`not_installed/2`).
   """
   @spec home(Path.t(), String.t()) :: {:ok, Path.t()} | {:error, String.t()}
   def home(root, version) do
@@ -52,7 +51,7 @@ defmodule Randogeddon.Gateway.Archipelago do
 
   @doc """
   0.6.10 after 0.6.9: compares the numbers between `.` and `-`, not the text; a part that isn't one counts as 0, a
-  missing one too (Archipelago.kt's `compareVersions`).
+  missing one too.
   """
   @spec compare_versions(String.t(), String.t()) :: :lt | :eq | :gt
   def compare_versions(a, b), do: compare_parts(numbers(a), numbers(b))

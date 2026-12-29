@@ -1,0 +1,35 @@
+{
+  "general": [
+    {
+      "name": "Filling Algorithm",
+      "value": "balanced"
+    }
+  ],
+  "slots": [
+    {
+      "number": 1,
+      "name": "Ada-HK",
+      "game": "Hollow Knight",
+      "options": [
+        {
+          "name": "Death Link",
+          "value": "No"
+        }
+      ]
+    },
+    {
+      "number": 2,
+      "name": "Bob-SM64",
+      "options": []
+    }
+  ],
+  "sections": [
+    {
+      "title": "Shop Prices",
+      "lines": [
+        "Sly_1 (Ada-HK): Geo (Ada-HK) costing 3 Geo"
+      ],
+      "more": true
+    }
+  ]
+}

@@ -1,12 +1,12 @@
 <!--
-  A new session (manage/NewSession.kt's NewSessionSection): in a card under its heading (how many game servers there
-  are), a session just created (its game server starts; the slots that start locked) until *Done*; unless it
-  generates, what stops a new one (every game server in use, the user's own limit reached) or how many more the user
-  may create, and the session's ID (a free one suggested to start with, kept for this form; typed as a subdomain
-  allows; checked as it is typed, by the server a moment after the last key; Enter generates as the form's button
-  does, while it may); then the form (CreateForm.svelte), once the panel's [overview] is there. A session made:
-  [oncreated] with its ID (the panel asks for its sessions again and shows it). Only an [administrator] gets a seed
-  from elsewhere and a Minecraft server run here, and is told to upload a missing APWorld rather than to ask for one.
+  A new session: in a card under its heading (how many game servers there are), a session just created (its game server
+  starts; the slots that start locked) until *Done*; unless it generates, what stops a new one (every game server in
+  use, the user's own limit reached) or how many more the user may create, and the session's ID (a free one suggested to
+  start with, kept for this form; typed as a subdomain allows; checked as it is typed, by the server a moment after the
+  last key; Enter generates as the form's button does, while it may); then the form (CreateForm.svelte), once the
+  panel's [overview] is there. A session made: [oncreated] with its ID (the panel asks for its sessions again and shows
+  it). Only an [administrator] gets a seed from elsewhere and a Minecraft server run here, and is told to upload a
+  missing APWorld rather than to ask for one.
 -->
 <script lang="ts">
   import { tick, untrack } from 'svelte';
@@ -185,8 +185,8 @@
     line-height: 1.4;
   }
 
-  /* The label, its tip and the field on one line, as the old app's row: at a phone's width the field takes what is
-     left (220 px at most) instead of going below its label */
+  /* The label, its tip and the field on one line: at a phone's width the field takes what is left (220 px at most)
+     instead of going below its label */
   .id-line {
     display: flex;
     align-items: center;

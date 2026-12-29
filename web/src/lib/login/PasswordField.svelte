@@ -1,5 +1,5 @@
 <!--
-  A password field with its eye inside it at the right (page.js' reveal): a real button, reached by Tab and named for
+  A password field with its eye inside it at the right: a real button, reached by Tab and named for
   screen readers, shows what was typed (the eye struck through then). Hidden by default, and again whenever [hides]
   moves (a form sent, another one opened). The field keeps its label's words as its name, not the eye's.
 -->

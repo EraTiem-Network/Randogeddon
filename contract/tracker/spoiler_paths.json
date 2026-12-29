@@ -1,0 +1,14 @@
+{
+  "total": 1,
+  "from": 0,
+  "paths": [
+    {
+      "location": "Star 1",
+      "slot": "Bob-SM64",
+      "regions": [
+        "Menu",
+        "Bob-omb Battlefield"
+      ]
+    }
+  ]
+}

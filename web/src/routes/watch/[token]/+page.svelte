@@ -1,9 +1,9 @@
 <!--
-  `#/watch/<token>`: the page of a share link (dashboard/Watch.kt's WatchApp), the session's dashboard read-only and
-  without a login (for a stream): the headline and the theme picker, the top card (the session, its progress, the
-  live state), the Overview's tiles, the players, the hints and the live feed below them; a person's and a slot's
-  panel on a click. Live: the summary first, then the stream, followed again after each drop while the link works.
-  A token that can't be one goes to the first page.
+  `#/watch/<token>`: the page of a share link, the session's dashboard read-only and without a login (for a stream): the
+  headline and the theme picker, the top card (the session, its progress, the live state), the Overview's tiles, the
+  players, the hints and the live feed below them; a person's and a slot's panel on a click. Live: the summary first,
+  then the stream, followed again after each drop while the link works. A token that can't be one goes to the first
+  page.
 -->
 <script lang="ts">
   import { page } from '$app/state';

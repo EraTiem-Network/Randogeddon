@@ -1,10 +1,9 @@
 <!--
-  A dropdown whose options have a line under their name (ui/Inputs.kt's SearchableSelect; an option's [chip]: its
-  game's chip before it, in the field too, as the old one's `chip`): with
-  [heading] its label is a heading of that size in [headingColor] with a chevron beside it (the top card's session
-  switch), else a field. The list in a popup below it, a search field on top when there are more than ten (it finds
-  the names and the lines). [placeholder]: shown while nothing of the list is selected. The keyboard as in Select.
-  A field [width] px wide and at least [minHeight] px high where given (the old one's modifier and `minHeight`).
+  A dropdown whose options have a line under their name (an option's [chip]: its game's chip before it, in the field
+  too): with [heading] its label is a heading of that size in [headingColor] with a chevron beside it (the top card's
+  session switch), else a field. The list in a popup below it, a search field on top when there are more than ten (it
+  finds the names and the lines). [placeholder]: shown while nothing of the list is selected. The keyboard as in Select.
+  A field [width] px wide and at least [minHeight] px high where given.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

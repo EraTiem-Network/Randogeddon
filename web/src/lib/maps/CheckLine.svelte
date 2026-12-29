@@ -1,6 +1,6 @@
 <!--
-  A check with a dot in its state's colour by the view's logic (dashboard/PackMap.kt's CheckLine), a word after it
-  muted (a sequence break, one to inspect); a checked one muted, with what it held and for whom where that is known.
+  A check with a dot in its state's colour by the view's logic, a word after it muted (a sequence break, one to
+  inspect); a checked one muted, with what it held and for whom where that is known.
 -->
 <script lang="ts">
   import type { CheckLineJs } from '#lib/shared.ts';

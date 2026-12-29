@@ -1,5 +1,5 @@
 defmodule Randogeddon.Core.DatabaseConfigTest do
-  # DB_URL in the JDBC form the Kotlin programs take, or a plain postgresql:// URL, as Postgrex's options
+  # DB_URL as jdbc:postgresql://... or a plain postgresql:// URL, as Postgrex's options
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Database

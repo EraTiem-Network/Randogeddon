@@ -1,5 +1,5 @@
-// The app installable as the old one was, at the same addresses (a phone or desktop that installed the old dashboard
-// opens this one): the manifest with its fields and icons, the page's head (the manifest, the bar's colour by the
+// The app installable, at the addresses earlier versions had (a phone or desktop that installed one of them opens
+// this one): the manifest with its fields and icons, the page's head (the manifest, the bar's colour by the
 // device's mode and then the theme's, the home-screen tags, the touch icon), /sw.js served, registered by the page
 // with the scope / and keeping the app's own files (not the API), and the page opening offline from them. The other
 // tests block service workers (playwright.config.ts); these allow them where the worker is the test.
@@ -8,7 +8,7 @@ import { problems, serve, unexpected } from './server.ts';
 
 const ICONS = ['icons/icon-192.png', 'icons/icon-512.png', 'icons/icon-maskable-512.png'];
 
-test('serves the manifest with the old app’s fields and its icons', async ({ request }) => {
+test('serves the manifest with its fields and its icons', async ({ request }) => {
   const response = await request.get('manifest.webmanifest');
   expect(response.status()).toBe(200);
   const manifest = await response.json();
@@ -21,7 +21,7 @@ test('serves the manifest with the old app’s fields and its icons', async ({ r
     background_color: '#07070c',
     theme_color: '#7c5cff',
   });
-  // No `id`: the app's identity is its start_url, as the old manifest's was
+  // No `id`: the app's identity is its start_url, as for the ones installed from earlier versions
   expect(manifest.id).toBeUndefined();
   expect(manifest.icons.map((icon: { src: string }) => icon.src)).toEqual(ICONS);
   expect(manifest.icons[2].purpose).toBe('maskable');
@@ -37,7 +37,7 @@ test('serves the manifest with the old app’s fields and its icons', async ({ r
   }
 });
 
-test('has the old page’s head tags', async ({ page }) => {
+test('has the head tags of an installable app', async ({ page }) => {
   const errors = problems(page);
   await serve(page, (s) => (s.loggedIn = false));
   await page.goto('./');

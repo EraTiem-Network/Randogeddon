@@ -1,0 +1,9 @@
+{
+  "action": "hint",
+  "slot": "Bobby",
+  "value": "Power Star",
+  "pick": "next",
+  "detail": "location",
+  "number": 2,
+  "picks": []
+}

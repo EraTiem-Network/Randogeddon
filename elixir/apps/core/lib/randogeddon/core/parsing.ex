@@ -1,14 +1,13 @@
 defmodule Randogeddon.Core.Parsing do
   @moduledoc """
-  Numbers read from text as Kotlin's `toIntOrNull` and `toLongOrNull` read them, which the Kotlin gateway uses for its
-  settings and the releases' names: an optional sign and digits, nothing else (no spaces, no `_`), and nothing that
-  doesn't fit into 32 (or 64) bits. `Integer.parse/1` takes more than that. And Java's `String.hashCode()`, which the
-  Kotlin stores lock by (SessionStores.kt).
+  Numbers read from text (the settings, the releases' names): an optional sign and digits, nothing else (no spaces, no
+  `_`), and nothing that doesn't fit into 32 (or 64) bits. `Integer.parse/1` takes more than that. And the string hash
+  the event store locks by.
   """
 
   import Bitwise
 
-  @doc "`text` as a number that fits into `bits` signed bits; `nil` for anything else (Kotlin's `toIntOrNull`)."
+  @doc "`text` as a number that fits into `bits` signed bits; `nil` for anything else."
   @spec int_or_nil(String.t() | nil, pos_integer()) :: integer() | nil
   def int_or_nil(text, bits \\ 32)
 
@@ -22,11 +21,11 @@ defmodule Randogeddon.Core.Parsing do
 
   def int_or_nil(_text, _bits), do: nil
 
-  @doc "As `int_or_nil/2` for 64 bits (Kotlin's `toLongOrNull`)."
+  @doc "As `int_or_nil/2` for 64 bits."
   @spec long_or_nil(String.t() | nil) :: integer() | nil
   def long_or_nil(text), do: int_or_nil(text, 64)
 
-  @doc "`text` as Kotlin's `toInt()` reads it, else why the start stops, with the setting's `name`."
+  @doc "`text` as a 32-bit number, else why the start stops, with the setting's `name`."
   @spec strict_int(String.t(), String.t()) :: {:ok, integer()} | {:error, String.t()}
   def strict_int(text, name) do
     case int_or_nil(text) do

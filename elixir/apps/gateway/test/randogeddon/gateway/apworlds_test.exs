@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.ApworldsTest do
-  # The APWorld library with `sh` as Python and a list_games.py that lists one game per APWorld in custom_worlds/
-  # (ApworldsTest.kt's Library), and the holds a generation and a change take
+  # The APWorld library with `sh` as Python and a list_games.py that lists one game per APWorld in custom_worlds/, and
+  # the holds a generation and a change take
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.ApworldRemoval

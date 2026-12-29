@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.MinecraftTest do
-  # The hosted Minecraft servers (MinecraftTest.kt): a seed's Minecraft Dig slots from its patches, whether a session is
-  # finished, the servers' keys, and the calls to the minecraft service (a stand-in on a free port): its own token, a
-  # slot's password only for a server the gateway hosts, what a look at its servers does
+  # The hosted Minecraft servers: a seed's Minecraft Dig slots from its patches, whether a session is finished, the
+  # servers' keys, and the calls to the minecraft service (a stand-in on a free port): its own token, a slot's password
+  # only for a server the gateway hosts, what a look at its servers does
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.Minecraft

@@ -1,7 +1,6 @@
 defmodule Randogeddon.Gateway.PopTrackerEntryTest do
-  # The gateway's PopTrackers' way to their game server, over real sockets (PopTrackerEntryTest.kt): a stand-in
-  # PopTracker (a WebSocket client with its run's key) through the gateway's entry to a stand-in MultiServer that
-  # takes everyone in
+  # The gateway's PopTrackers' way to their game server, over real sockets: a stand-in PopTracker (a WebSocket client
+  # with its run's key) through the gateway's entry to a stand-in MultiServer that takes everyone in
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.Config

@@ -1,0 +1,18 @@
+{
+  "icons": [
+    {
+      "game": "Hollow Knight",
+      "file": "0123456789abcdef0123456789abcdef.png",
+      "type": "image/png",
+      "width": 16,
+      "height": 16,
+      "size": 512,
+      "hash": "0123456789abcdef0123456789abcdef",
+      "uploadedAt": 1766217600000
+    }
+  ],
+  "missing": [
+    "Super Mario 64"
+  ],
+  "problem": "The gateway can't be reached"
+}

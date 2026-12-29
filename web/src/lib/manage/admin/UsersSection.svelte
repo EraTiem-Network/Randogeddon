@@ -1,8 +1,8 @@
 <!--
-  The accounts (manage/AdminUsers.kt's UsersAdmin): an invitation by address with a suggested name (one at a time;
-  what it said below), the settings for everyone, then every account as a pill in a box that scrolls once there are
-  many; a click opens the account's panel over the page ([ondashboard]: a session of theirs). [onchanged]: the panel's
-  list asked for again (the new session's form gets the new accounts).
+  The accounts: an invitation by address with a suggested name (one at a time; what it said below), the settings for
+  everyone, then every account as a pill in a box that scrolls once there are many; a click opens the account's panel
+  over the page ([ondashboard]: a session of theirs). [onchanged]: the panel's list asked for again (the new session's
+  form gets the new accounts).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

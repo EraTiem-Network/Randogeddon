@@ -1,280 +1,312 @@
-// What the app takes from `@randogeddon/shared` (:shared compiled to JavaScript by the Gradle module shared-js): the
-// one place for texts, themes and their logic. Read here, in one place, into the shapes the app uses, so a change of
-// the library's shape is a change of this file only.
-import * as shared from '@randogeddon/shared';
-import type { ThemeMode } from './theme-head.ts';
+// What the app takes from its library in `shared/`: the one place for texts, themes and their logic
+import { THEMES, type Theme } from './shared/codes.ts';
+import type { Lang } from './shared/language.ts';
+import { texts, type Texts } from './shared/texts/index.ts';
+import { LOOKS, ORIGINAL_FONT_FAMILY } from './shared/themes.ts';
 
-/** A language Randogeddon speaks (Language.kt). */
-export type Lang = 'en' | 'de';
+export type { Lang } from './shared/language.ts';
+export type { Theme, TimeOut } from './shared/codes.ts';
+export { DEFAULT_THEME, nextMode } from './shared/themes.ts';
+
+/** This build's version (elixir/VERSION, by vite.config.ts). */
+export const version: string = __APP_VERSION__;
 
 /** A theme as the pickers show it. */
 export interface ThemeInfo {
   /** Its code: its id in themes.css and in `ap-theme`. */
-  id: string;
+  id: Theme;
   /** Its name in English and in German. */
   name: Record<Lang, string>;
-  /** Its font's family (`null`: the original's). */
-  family: string | null;
+  /** Its font's family (the default theme's: the original's). */
+  family: string;
   /** A display font (a pixel font): headings only, unless the account says otherwise. */
   display: boolean;
   /** How large its font is drawn against the original at the same size. */
   scale: number;
 }
 
-// The library as this file reads it: loosely, every field checked where it is used
-type Loose = Record<string, unknown>;
-const lib = shared as unknown as Loose;
+const themeInfos: ThemeInfo[] = THEMES.map((id) => {
+  const font = LOOKS[id].font;
+  return {
+    id,
+    name: { en: texts('en').account.theme(id), de: texts('de').account.theme(id) },
+    family: font?.family ?? ORIGINAL_FONT_FAMILY,
+    display: font?.display ?? false,
+    scale: font?.scale ?? 1,
+  };
+});
 
-function call(name: string, ...args: unknown[]): unknown {
-  const fn = lib[name];
-  if (typeof fn !== 'function') throw new Error(`@randogeddon/shared has no ${name}()`);
-  return (fn as (...a: unknown[]) => unknown)(...args);
-}
-
-function text(value: unknown): string | null {
-  return typeof value === 'string' ? value : null;
-}
-
-/** Shared's version: the app's (Kotlin exports a top-level property of an ES module as an object with `get()`). */
-export const version: string = (() => {
-  const v = lib.version as unknown;
-  if (typeof v === 'string') return v;
-  const get = (v as { get?: unknown } | undefined)?.get;
-  return typeof get === 'function' ? (text(get.call(v)) ?? '') : '';
-})();
-
-/** Every theme, in the order they are offered in (Theme.kt's). */
+/** Every theme, in the order they are offered in. */
 export function themes(): ThemeInfo[] {
-  const list = call('themes');
-  return Array.from(list as ArrayLike<Loose>, (theme) => {
-    const names = (theme.name ?? theme.names ?? {}) as Loose;
-    const id = text(theme.id) ?? text(theme.code) ?? '';
-    return {
-      id,
-      name: {
-        en: text(theme.nameEn) ?? text(names.en) ?? id,
-        de: text(theme.nameDe) ?? text(names.de) ?? id,
-      },
-      family: text(theme.fontFamily) ?? text(theme.family) ?? null,
-      display: theme.fontDisplay === true || theme.display === true,
-      scale: typeof theme.fontScale === 'number' ? theme.fontScale : typeof theme.scale === 'number' ? theme.scale : 1,
-    };
-  });
+  return themeInfos;
 }
 
-/** The next mode for the mode button: light, dark, automatic, light, … */
-export function nextMode(mode: ThemeMode): ThemeMode {
-  const next = call('nextMode', mode);
-  return next === 'light' || next === 'dark' || next === 'auto' ? next : 'auto';
-}
+export { texts };
+export type { Texts };
 
-/**
- * The texts the app shows, in [lang]: Texts.kt's groups and members by their names (`t.account.modeLabel`,
- * `t.account.mode('dark')`), with the language's numbers and times (`t.number(n)`, `t.clock(ms)`). The library's own
- * type (TextsJs.kt): a text the Kotlin side doesn't export yet doesn't compile here.
- */
-export type Texts = shared.TextsJs;
+/** The words of the panel's parts, by the names the parts know them by. */
+export const adminTexts = (t: Texts) => t;
+export const blockedTexts = (t: Texts) => t.sessionAdmin;
+export const cheatTexts = (t: Texts) => t.cheats;
+export const newSessionTips = (t: Texts) => t.tips;
+export const newSessionTexts = (t: Texts) => ({
+  ...t.sessionAdmin,
+  /** A slot's lock by its code. */
+  lock(code: string): string {
+    const words = t.sessionAdmin;
+    return code === 'random' ? words.lockChance : code === 'locked' ? words.lockLocked : words.lockOpen;
+  },
+});
 
-export function texts(lang: Lang): Texts {
-  return shared.texts(lang);
-}
-
-// The share link's page (Watch.kt, Windowed.kt): the summary and a slot's detail decoded by the library, and what the
-// page shows worked out there; the page only draws it
+// Requests, routes, the login, the sessions' page, *Your account* and the Administrators' sections: the app's own
+export { pathSegment, rangePath, retryDelay } from './shared/requests.ts';
+export { watchToken, dashboardHash, loginLink, loginProblemLink, panelHash, parseRoute } from './shared/routes.ts';
+export type { Route as RouteJs } from './shared/routes.ts';
+export { hue } from './shared/colours.ts';
+export { compactSize, decodeGameIcons } from './shared/game-chips.ts';
+export type { GameIcons as GameIconsJs } from './shared/game-chips.ts';
 export {
-  decodeCheckRange,
-  decodeEventRange,
-  decodePlayerDetail,
-  decodeReceivedItemRange,
-  decodeSentItemRange,
-  decodeSummary,
-  feedKinds,
-  feedLine,
-  gridColumns,
-  hintRows,
-  hintStates,
-  hintWorlds,
-  liveEvents,
-  masonry,
-  masonryColumns,
-  pathSegment,
-  peopleCards,
-  personPanel,
-  playerPanel,
-  rangePath,
-  retryDelay,
-  statTiles,
-  watchToken,
-  WindowedListJs,
-} from '@randogeddon/shared';
-
+  errorDetail as adminErrorDetail,
+  errorText,
+  loginEnded,
+  passwordRefused,
+  serverMessage,
+} from './shared/refusals.ts';
+export { emailReady } from './shared/names.ts';
+export type { Option as OptionJs } from './shared/option.ts';
+export {
+  decodeMe,
+  decodeSessions,
+  hero,
+  homeTarget,
+  knownSession,
+  panelTarget,
+  pickerColumns,
+  sessionGroups,
+  toSessions,
+} from './shared/home.ts';
 export type {
-  BarsJs,
-  ConnectionJs,
-  EventRangeJs,
-  FactJs,
-  FeedEventJs,
-  FeedLineJs,
-  HintRowJs,
-  ItemJs,
-  LockJs,
-  OpenHintJs,
-  OptionJs,
-  PartJs,
-  PersonCardJs,
-  PersonPanelJs,
-  PersonWorldJs,
-  PillJs,
-  PlayerDetailJs,
-  PlayerPanelJs,
-  RangeRequestJs,
-  SummaryJs,
-  TileJs,
-  WorldRowJs,
-} from '@randogeddon/shared';
-
-// The login, the top card, the sessions' page and *Your account* (App.kt): the server's answers decoded and the
-// requests' bodies encoded by the library, the routes read by shared's Router, and what the pages show worked out
-// there
+  Hero as HeroJs,
+  Me as MeJs,
+  SessionCard as SessionCardJs,
+  SessionEntry as SessionEntryJs,
+  SessionGroup as SessionGroupJs,
+  SwitchOption as SwitchOptionJs,
+} from './shared/home.ts';
 export {
   accountMaxLength,
-  autoDeleteBody,
-  autoDeleteChoices,
   codeBody,
-  dashboardHash,
-  decodeAccount,
-  decodeBridgeKeys,
   decodeConfirmedEmail,
   decodeForgotHint,
   decodeInvitation,
   decodeLoginOptions,
   decodeLoginStep,
-  decodeMe,
   decodeRecoveryCodes,
   decodeResetName,
-  decodeSessions,
   decodeTotpSetup,
-  defaultTheme,
+  forgotBody,
+  forgotSendBody,
+  linkBody,
+  loginBody,
+  nameMaxLength,
+  nameMinLength,
+  passwordMinLength,
+  pendingBody,
+  resetBody,
+  signupBody,
+  signupDeleteChoices,
+  tokenBody,
+} from './shared/login.ts';
+export type {
+  Invitation as InvitationJs,
+  LoginOptions as LoginOptionsJs,
+  LoginStep as LoginStepJs,
+  TotpSetup as TotpSetupJs,
+} from './shared/login.ts';
+export {
+  autoDeleteBody,
+  autoDeleteChoices,
+  decodeAccount,
+  decodeBridgeKeys,
   deletionLine,
   emailBody,
-  emailReady,
-  errorText,
   fontBody,
   fontChoices,
   fontScopeOffered,
-  forgotBody,
-  forgotSendBody,
   forgottenSettings,
-  hero,
-  homeTarget,
-  knownSession,
   languageBody,
   languageChoices,
   languages,
-  linkBody,
-  loginBody,
-  loginEnded,
-  loginLink,
-  loginProblemLink,
   nameBody,
-  nameMaxLength,
-  nameMinLength,
   nameProblem,
   nameReady,
-  panelHash,
-  panelTarget,
-  parseRoute,
   passwordChangeBody,
-  passwordMinLength,
-  passwordRefused,
-  pendingBody,
-  pickerColumns,
-  resetBody,
-  serverMessage,
-  sessionGroups,
-  signupBody,
-  signupDeleteChoices,
   themeBody,
   themeGroups,
   themeSwatch,
   timeZoneBody,
   timeZoneToTell,
-  toSessions,
-  tokenBody,
-} from '@randogeddon/shared';
-
+} from './shared/account.ts';
 export type {
-  AccountJs,
-  BridgeKeyJs,
-  HeroJs,
-  InvitationJs,
-  LoginOptionsJs,
-  LoginStepJs,
-  MeJs,
-  RouteJs,
-  SessionCardJs,
-  SessionEntryJs,
-  SessionGroupJs,
-  SwatchJs,
-  SwitchOptionJs,
-  ThemeGroupJs,
-  TotpSetupJs,
-} from '@randogeddon/shared';
+  Account as AccountJs,
+  BridgeKey as BridgeKeyJs,
+  Swatch as SwatchJs,
+  ThemeCards as ThemeGroupJs,
+} from './shared/account.ts';
+export { adminLimits, adminPickProblem, adminWithDetail } from './shared/admin/common.ts';
+export type {
+  AdminFact as AdminFactJs,
+  AdminLimits as AdminLimitsJs,
+  AdminOutcome as AdminOutcomeJs,
+  AdminPill as AdminPillJs,
+} from './shared/admin/common.ts';
+export {
+  accountActionBody,
+  addressReady,
+  adminUserPath,
+  decodeAdminUser,
+  decodeAdminUsers,
+  decodeAppSettings,
+  decodeVersions,
+  defaultTimeOut,
+  inviteForm,
+  ownLimitForm,
+  reasonProblem,
+  sessionLimitBody,
+  settingsForm,
+  timeOutChoices,
+  userEmailBody,
+  userInviteBody,
+  usersSubtitle,
+  versionLines,
+} from './shared/admin/users.ts';
+export type {
+  AdminUser as AdminUserJs,
+  AppSettings as AppSettingsJs,
+  InviteForm as InviteFormJs,
+  LimitForm as LimitFormJs,
+  SettingsForm as SettingsFormJs,
+  Versions as VersionsJs,
+} from './shared/admin/users.ts';
+export {
+  adminUploadPillColor,
+  adminUploadPillTip,
+  apworldParts,
+  apworldRemovalBody,
+  apworldUploadBody,
+  decodeApworldResult,
+  decodeApworldResults,
+  decodeArchipelagoInfo,
+  releaseView,
+} from './shared/admin/apworlds.ts';
+export type {
+  ApworldChip as ApworldChipJs,
+  ApworldResult as ApworldResultJs,
+  ArchipelagoInfo as ArchipelagoInfoJs,
+  OtherApworld as OtherApworldJs,
+  ReleasePill as ReleasePillJs,
+  ReleaseView as ReleaseViewJs,
+} from './shared/admin/apworlds.ts';
+export {
+  decodeGameIconList,
+  decodeTrackerPackList,
+  decodeTrackerPackResult,
+  gameIconOutcome,
+  gameIconRemovalBody,
+  gameIconRemoved,
+  gameIconUploadBody,
+  trackerPackPath,
+  trackerPackUploadBody,
+} from './shared/admin/packs.ts';
+export type {
+  GameIconList as GameIconListJs,
+  GameIconRow as GameIconRowJs,
+  PackCard as PackCardJs,
+  PackLine as PackLineJs,
+  TrackerPack as TrackerPackJs,
+  TrackerPackList as TrackerPackListJs,
+  TrackerPackResult as TrackerPackResultJs,
+} from './shared/admin/packs.ts';
 
-// A session's dashboard for the logged-in user (Session.kt): the top card's summary, the notices and the finish
-// banner, *Your connection* with Randogeddon Bridge, the feed's place and the layout, the pinned feed's place, the
-// games' icons, the available-by choice
+// A session's dashboard and the Watch page, their long lists, the watchers' card and the spoiler log: the app's own too
+export { decodeSummary } from './shared/dashboard/summary.ts';
+export type { Summary as SummaryJs } from './shared/dashboard/summary.ts';
+export type { Fact as FactJs, Part as PartJs, Pill as PillJs } from './shared/dashboard/parts.ts';
+export type { Bars as BarsJs } from './shared/dashboard/progress.ts';
+export { gridColumns, masonry, masonryColumns, statTiles } from './shared/dashboard/overview.ts';
+export type { Tile as TileJs } from './shared/dashboard/overview.ts';
+export { peopleCards, personPanel } from './shared/dashboard/people.ts';
+export type {
+  Lock as LockJs,
+  PersonCard as PersonCardJs,
+  PersonPanel as PersonPanelJs,
+  PersonWorld as PersonWorldJs,
+  WorldRow as WorldRowJs,
+} from './shared/dashboard/people.ts';
 export {
   availableByBody,
-  bridgeTip,
-  bridgeView,
-  connectionCard,
+  decodeCheckRange,
+  decodePlayerDetail,
+  decodeReceivedItemRange,
+  decodeSentItemRange,
+  playerPanel,
+} from './shared/dashboard/player.ts';
+export type {
+  Connection as ConnectionJs,
+  Item as ItemJs,
+  PlayerDetail as PlayerDetailJs,
+  PlayerPanel as PlayerPanelJs,
+} from './shared/dashboard/player.ts';
+export { hintRows, hintStates, hintWorlds } from './shared/dashboard/hints.ts';
+export type { HintRow as HintRowJs, OpenHint as OpenHintJs } from './shared/dashboard/hints.ts';
+export { decodeEventRange, feedKinds, feedLine, liveEvents } from './shared/dashboard/feed.ts';
+export type { FeedEvent as FeedEventJs, FeedLine as FeedLineJs } from './shared/dashboard/feed.ts';
+export { dashboardNotices, finishBanner, finishPath, heroConnecting, heroSummary } from './shared/dashboard/header.ts';
+export type {
+  FinishBanner as FinishBannerJs,
+  HeroPill as HeroPillJs,
+  HeroSummary as HeroSummaryJs,
+} from './shared/dashboard/header.ts';
+export {
   dashboardLayout,
-  dashboardNotices,
-  decodeBridgeDownloads,
-  decodeBridgeKey,
-  decodeConnection,
-  decodeGameIcons,
-  decodeSlotFiles,
   feedAtSetting,
   feedDocked,
   feedPosition,
   feedPositions,
-  finishBanner,
-  finishPath,
   floatingFeedOn,
   floatingPlace,
-  heroConnecting,
-  heroSummary,
-  spoilerHash,
-} from '@randogeddon/shared';
-
+} from './shared/dashboard/layout.ts';
 export type {
-  BridgeDownloadsJs,
-  BridgeRowJs,
-  BridgeViewJs,
-  ConnectionCardJs,
-  ConnectionSlotJs,
-  DashboardLayoutJs,
-  FinishBannerJs,
-  FloatingPlaceJs,
-  GameIconsJs,
-  HeroPillJs,
-  HeroSummaryJs,
-  LinkJs,
-  NewBridgeKeyJs,
-  SessionConnectionJs,
-  SlotFileJs,
-  SlotFilesJs,
-  TipPartJs,
-} from '@randogeddon/shared';
-
-// The players' Watchers card on a session's dashboard (Watchers.kt): its watchers, adding and taking them away, the
-// share link
+  DashboardLayout as DashboardLayoutJs,
+  FloatingPlace as FloatingPlaceJs,
+} from './shared/dashboard/layout.ts';
+export {
+  bridgeTip,
+  bridgeView,
+  connectionCard,
+  decodeBridgeDownloads,
+  decodeBridgeKey,
+  decodeConnection,
+  decodeSlotFiles,
+} from './shared/dashboard/connection.ts';
+export type {
+  BridgeDownloads as BridgeDownloadsJs,
+  BridgeRow as BridgeRowJs,
+  BridgeView as BridgeViewJs,
+  ConnectionCard as ConnectionCardJs,
+  ConnectionSlot as ConnectionSlotJs,
+  Link as LinkJs,
+  NewBridgeKey as NewBridgeKeyJs,
+  SessionConnection as SessionConnectionJs,
+  SlotFile as SlotFileJs,
+  SlotFiles as SlotFilesJs,
+  TipPart as TipPartJs,
+} from './shared/dashboard/connection.ts';
 export {
   decodeShareLink,
   decodeWatcherChoices,
   decodeWatchers,
+  personAdded,
   shareLinkUnknown,
   shareLinkUrl,
   watcherAdd,
@@ -283,93 +315,16 @@ export {
   watcherRoleTip,
   watchersPath,
   watchersSubtitle,
-} from '@randogeddon/shared';
-
+} from './shared/dashboard/watchers.ts';
 export type {
-  ShareLinkJs,
-  WatcherAddJs,
-  WatcherChoicesJs,
-  WatcherJs,
-  WatchersJs,
-} from '@randogeddon/shared';
-
-// A slot's maps in its panel (Maps.kt): the pack's maps and its logic decoded by the library, the views, the colours,
-// the frame's zoom, the generated map's layout and the item grid worked out there; the maps only draw it
-export {
-  decodePackLogic,
-  decodePackMap,
-  fitView,
-  FrameViewJs,
-  followMap,
-  generatedLine,
-  gridShown,
-  itemFitScale,
-  itemGridMeasures,
-  itemGridWith,
-  itemsLine,
-  keepInFrame,
-  keptLogic,
-  keptUntil,
-  leastZoom,
-  logicAsked,
-  logicPollMs,
-  mapChoiceSettings,
-  mapChoices,
-  mapClick,
-  mapFilters,
-  mapInspectColour,
-  mapSizeLarger,
-  mapSizeSmaller,
-  mapViews,
-  mostZoom,
-  notePlace,
-  packMeasures,
-  packView,
-  panBy,
-  panelFrameHeight,
-  squareDark,
-  squareLight,
-  stripFit,
-  viewTabsNarrow,
-  wheelZoom,
-  worldMap,
-  worldMeasures,
-  zoomAt,
-  zoomIn,
-  zoomOut,
-} from '@randogeddon/shared';
-
-export type {
-  CellJs,
-  CheckLineJs,
-  GridCellJs,
-  ItemNodeJs,
-  ItemNoteJs,
-  ItemRectJs,
-  ItemStatesJs,
-  LayerJs,
-  LegendItemJs,
-  MapChoicesJs,
-  PackLogicJs,
-  PackMapJs,
-  PackMapViewJs,
-  PackItemsJs,
-  PackViewJs,
-  PaintJs,
-  PlaceJs,
-  PlaceNoteJs,
-  PlacedNodeJs,
-  SettingJs,
-  SpriteJs,
-  SquarePartJs,
-  StripFitJs,
-  ViewTabJs,
-  WorldMapJs,
-  WorldNodeJs,
-  WorldNoteJs,
-} from '@randogeddon/shared';
-
-// A session's spoiler log page (0.25.7): Spoiler.kt
+  ShareLink as ShareLinkJs,
+  Watcher as WatcherJs,
+  WatcherAdd as WatcherAddJs,
+  WatcherChoices as WatcherChoicesJs,
+  Watchers as WatchersJs,
+} from './shared/dashboard/watchers.ts';
+export { WindowedList as WindowedListJs } from './shared/windowed.ts';
+export type { RangeRequest as RangeRequestJs } from './shared/windowed.ts';
 export {
   decodeSpoiler,
   decodeSpoilerFindings,
@@ -381,6 +336,7 @@ export {
   panelSpoilerHash,
   spoilerBack,
   spoilerFindings,
+  spoilerHash,
   spoilerLimits,
   spoilerLinesPath,
   spoilerListPath,
@@ -392,119 +348,214 @@ export {
   spoilerSlotFilters,
   spoilerSubtitleLine,
   stepFinding,
-} from '@randogeddon/shared';
-
+} from './shared/spoiler.ts';
 export type {
-  PlaythroughJs,
-  SearchCountJs,
-  ShownSphereJs,
-  SpherePillJs,
-  SpoilerFindingsJs,
-  SpoilerJs,
-  SpoilerLimitsJs,
-  SpoilerLinesJs,
-  SpoilerOptionJs,
-  SpoilerPathJs,
-  SpoilerPathsJs,
-  SpoilerPlacementsJs,
-  SpoilerSectionJs,
-  SpoilerSettingsJs,
-  SpoilerSlotJs,
-  SpoilerStepJs,
-  SpoilerTabJs,
-} from '@randogeddon/shared';
+  Playthrough as PlaythroughJs,
+  SearchCount as SearchCountJs,
+  ShownSphere as ShownSphereJs,
+  SpherePill as SpherePillJs,
+  Spoiler as SpoilerJs,
+  SpoilerFindings as SpoilerFindingsJs,
+  SpoilerLimits as SpoilerLimitsJs,
+  SpoilerOption as SpoilerOptionJs,
+  SpoilerPath as SpoilerPathJs,
+  SpoilerSection as SpoilerSectionJs,
+  SpoilerSettings as SpoilerSettingsJs,
+  SpoilerSlot as SpoilerSlotJs,
+  SpoilerStep as SpoilerStepJs,
+  SpoilerTab as SpoilerTabJs,
+} from './shared/spoiler.ts';
 
-// The Session-Management panel, read-only (0.25.7): Manage.kt
+// The Session-Management panel with its actions, the cheats and a new session: the app's own as well
+export { managePath, panelLimits } from './shared/manage/common.ts';
+export { decodeAdminOverview, managePage, newPage, overviewServer } from './shared/manage/overview.ts';
+export type { AdminOverview as AdminOverviewJs, ManageEntry as ManageEntryJs } from './shared/manage/overview.ts';
+export type { GameServerState as GameServerStateJs } from './shared/manage/models.ts';
 export {
   adminSessionDetails,
-  decodeAdminOverview,
   decodeAdminSession,
-  decodeGameServerState,
-  decodeLogicState,
-  decodeManagePeople,
-  decodeMinecraft,
-  decodeSpoilerRun,
-  emptyLog,
-  emptyMinecraftLogs,
-  logicMismatchWarning,
-  logMarks,
-  managePage,
-  managePath,
-  managePeopleSubtitle,
-  overviewServer,
-  panelLimits,
-  patchFiles,
-  patchFilesSubtitle,
-  serverView,
-} from '@randogeddon/shared';
-
-export type {
-  AdminOverviewJs,
-  AdminSessionJs,
-  GameServerStateJs,
-  LabelledJs,
-  LogicStateJs,
-  LogJs,
-  LogLineJs,
-  ManageEntryJs,
-  ManagePeopleJs,
-  ManagePersonJs,
-  MinecraftJs,
-  MinecraftLogsJs,
-  MinecraftRowJs,
-  NamedJs,
-  PanelLimitsJs,
-  PartPanelJs,
-  PartSlotJs,
-  PatchFileJs,
-  ServerViewJs,
-  SlotPlanJs,
-  SlotPlayerJs,
-  SpoilerRunJs,
-  StateLineJs,
-} from '@randogeddon/shared';
-
-// The Session-Management panel's actions (0.25.8): Manage.kt's, worked out by shared's web/manage/Actions.kt
-export {
-  commandBody,
-  decodeUserRef,
-  decodeUserRefs,
-  givenRoles,
-  hue,
-  inviteBody,
   keepBody,
   keepRunningBody,
   keepRunningPath,
-  personAdd,
-  personAdded,
-  personPath,
+  spoilerQuestion,
+} from './shared/manage/session.ts';
+export type { AdminSession as AdminSessionJs } from './shared/manage/session.ts';
+export {
+  decodeUserRef,
+  decodeUserRefs,
+  inviteBody,
+  inviteBody as newInviteBody,
   playerPicker,
-  roleBody,
-  serverControls,
-  serverQuestion,
   slotBody,
   slotLosesQuestion,
   slotPath,
-  spoilerQuestion,
-} from '@randogeddon/shared';
-
+} from './shared/manage/slots.ts';
+export type { SlotPlan as SlotPlanJs } from './shared/manage/slots.ts';
+export type { UserRef as UserRefJs } from './shared/option.ts';
+export { emptyLog, emptyMinecraftLogs, logMarks } from './shared/manage/logs.ts';
+export type { Log as LogJs, MinecraftLogs as MinecraftLogsJs } from './shared/manage/logs.ts';
+export {
+  commandBody,
+  decodeGameServerState,
+  serverControls,
+  serverQuestion,
+  serverView,
+} from './shared/manage/game-server.ts';
+export {
+  decodeManagePeople,
+  givenRoles,
+  managePeopleSubtitle,
+  personAdd,
+  personPath,
+  roleBody,
+} from './shared/manage/people.ts';
+export type { ManagePeople as ManagePeopleJs, PartPanel as PartPanelJs } from './shared/manage/people.ts';
+export {
+  decodeLogicState,
+  decodeMinecraft,
+  decodeSpoilerRun,
+  logicMismatchWarning,
+  patchFiles,
+  patchFilesSubtitle,
+} from './shared/manage/sections.ts';
 export type {
-  KeepChoiceJs,
-  MinecraftButtonJs,
-  PartChoicesJs,
-  PartRoleJs,
-  PersonAddJs,
-  PickerJs,
-  QuestionJs,
-  RoleChoiceJs,
-  ServerControlsJs,
-  SessionControlsJs,
-  SlotChipJs,
-  SlotEditJs,
-  UserRefJs,
-} from '@randogeddon/shared';
+  LogicState as LogicStateJs,
+  Minecraft as MinecraftJs,
+  MinecraftButton as MinecraftButtonJs,
+  SpoilerRun as SpoilerRunJs,
+  StateLine as StateLineJs,
+} from './shared/manage/sections.ts';
+export {
+  cheatForm,
+  cheatFormView,
+  cheatLimits,
+  cheatLog,
+  cheatNamesPath,
+  cheatPath,
+  cheatSend,
+  cheatServerKey,
+  decodeCheatNames,
+  decodeCheatView,
+} from './shared/manage/cheats.ts';
+export type {
+  CheatForm as CheatFormJs,
+  CheatFormView as CheatFormViewJs,
+  CheatLogLine as CheatLogLineJs,
+  CheatNames as CheatNamesJs,
+  CheatView as CheatViewJs,
+  PickRow as PickRowJs,
+} from './shared/manage/cheats.ts';
+export { adminPickProblem as pickProblem } from './shared/admin/common.ts';
+export { idCheckPath, sessionIdChosen, sessionIdProblem, sessionIdTyped } from './shared/manage/session-ids.ts';
+export {
+  hostedQuestion,
+  newSessionForm,
+  newSessionLimits,
+  removeQuestion,
+  seedBody,
+  seedPath,
+  yamlsTooLarge,
+} from './shared/manage/new-session.ts';
+export type { NewSessionForm as NewSessionFormJs } from './shared/manage/new-session.ts';
+export { newSessionHead, newSessionView } from './shared/manage/new-session-view.ts';
+export type {
+  NewSessionView as NewSessionViewJs,
+  SlotRow as SlotRowJs,
+} from './shared/manage/new-session-view.ts';
+export {
+  createdLines,
+  creationLogFile,
+  creationLogPath,
+  creationPath,
+  decodeCreation,
+  generationLog,
+  generationView,
+  quietSince,
+  refusal,
+  withGenerationPart,
+} from './shared/manage/generation.ts';
+export type { Creation as CreationJs, Progress as ProgressJs } from './shared/manage/generation.ts';
 
-// The cheats and the Blocked check (0.25.8)
+// A slot's maps: the views and what is kept of them, the frame, the pack's maps and items, the generated map
+export {
+  decodePackLogic,
+  followMap,
+  generatedLine,
+  gridShown,
+  itemGridWith,
+  itemsLine,
+  keptLogic,
+  keptUntil,
+  logicAsked,
+  logicPollMs,
+  mapChoices,
+  mapChoiceSettings,
+  mapFilters,
+  mapSizeLarger,
+  mapSizeSmaller,
+  mapViews,
+} from './shared/maps/views.ts';
+export type {
+  PackLogic as PackLogicJs,
+  ViewTab as ViewTabJs,
+} from './shared/maps/views.ts';
+export {
+  fitView,
+  FrameView as FrameViewJs,
+  FrameView as PictureViewJs,
+  keepInFrame,
+  leastZoom,
+  mapClick,
+  mostZoom,
+  notePlace,
+  panBy,
+  panelFrameHeight,
+  stripFit,
+  viewTabsNarrow,
+  wheelZoom,
+  zoomAt,
+  zoomIn,
+  zoomOut,
+} from './shared/maps/frame.ts';
+export {
+  mapInspectColour,
+  squareDark,
+  squareLight,
+} from './shared/maps/states.ts';
+export type {
+  LegendItem as LegendItemJs,
+} from './shared/maps/states.ts';
+export {
+  decodePackMap,
+  packView,
+} from './shared/maps/pack.ts';
+export type {
+  CheckLine as CheckLineJs,
+  PackMap as PackMapJs,
+  PackMapView as PackMapViewJs,
+  PackView as PackViewJs,
+  PlaceNote as PlaceNoteJs,
+} from './shared/maps/pack.ts';
+export {
+  itemFitScale,
+  itemGridMeasures,
+} from './shared/maps/items.ts';
+export type {
+  ItemNode as ItemNodeJs,
+  ItemStates as ItemStatesJs,
+  PackItems as PackItemsJs,
+} from './shared/maps/items.ts';
+export {
+  worldMeasures,
+} from './shared/maps/layout.ts';
+export {
+  worldMap,
+} from './shared/maps/world.ts';
+export type {
+  WorldMap as WorldMapJs,
+} from './shared/maps/world.ts';
+
+// The Blocked check
 export {
   blockedDetailPath,
   blockedItemPath,
@@ -516,189 +567,24 @@ export {
   blockedReleaseOutcome,
   blockedReleaseQuestion,
   blockedSlots,
-  blockedTexts,
-  cheatForm,
-  cheatFormView,
-  cheatLimits,
-  cheatLog,
-  cheatNamesPath,
-  cheatPath,
-  cheatSend,
-  cheatServerKey,
-  cheatTexts,
   decodeBlockedItems,
   decodeBlockedReply,
-  decodeCheatNames,
-  decodeCheatView,
   decodeOpenChecks,
-  pictureMeasures,
-  PictureViewJs,
   releaseParts,
-} from '@randogeddon/shared';
+} from './shared/blocked/blocked.ts';
 export type {
-  BlockedAnswerJs,
-  BlockedLimitsJs,
-  BlockedLineJs,
-  BlockedPartJs,
-  BlockedPictureJs,
-  BlockedReplyJs,
-  BlockedSlotJs,
-  BlockedTextsJs,
-  CheatFormJs,
-  CheatFormViewJs,
-  CheatLimitsJs,
-  CheatLogLineJs,
-  CheatNamesJs,
-  CheatSendJs,
-  CheatTextsJs,
-  CheatViewJs,
-  PickRowJs,
-  PictureBoxJs,
-  PictureCheckJs,
-  PictureItemJs,
-  PictureMeasuresJs,
-  PicturePanelJs,
-  PicturePathsJs,
-  PictureSpotJs,
-  PictureStartJs,
-  PictureTextJs,
-  PictureWayJs,
-  PictureWordsJs,
-  ReleaseOutcomeJs,
-  ReleasePartJs,
-} from '@randogeddon/shared';
-
-// A new session's page (0.25.9): NewSession.kt, worked out by shared's web/manage/newsession/
+  BlockedAnswer as BlockedAnswerJs,
+  BlockedReply as BlockedReplyJs,
+  BlockedSlot as BlockedSlotJs,
+} from './shared/blocked/blocked.ts';
+export type {
+  BlockedLine as BlockedLineJs,
+} from './shared/blocked/lines.ts';
 export {
-  createdLines,
-  creationLogFile,
-  creationLogPath,
-  creationPath,
-  decodeCreation,
-  generationLog,
-  generationView,
-  hostedQuestion,
-  idCheckPath,
-  newInviteBody,
-  newPage,
-  newSessionForm,
-  newSessionHead,
-  newSessionLimits,
-  newSessionTexts,
-  newSessionTips,
-  newSessionView,
-  pickProblem,
-  quietSince,
-  refusal,
-  removeQuestion,
-  seedBody,
-  seedPath,
-  sessionIdChosen,
-  sessionIdProblem,
-  sessionIdTyped,
-  withGenerationPart,
-  yamlsTooLarge,
-} from '@randogeddon/shared';
+  pictureMeasures,
+} from './shared/blocked/picture.ts';
 export type {
-  CheckViewJs,
-  CreationJs,
-  GenerationPartJs,
-  GenerationViewJs,
-  InspectedJs,
-  KeyChoiceJs,
-  LockSwitchViewJs,
-  MeaningJs,
-  NewSessionFormJs,
-  NewSessionHeadJs,
-  NewSessionLimitsJs,
-  NewSessionTextsJs,
-  NewSessionTipsJs,
-  NewSessionViewJs,
-  NumberViewJs,
-  OpenBarViewJs,
-  ProgressJs,
-  RefusalJs,
-  SeedViewJs,
-  SelectViewJs,
-  SlotRowJs,
-  StepJs,
-  SyncChoiceJs,
-  YamlChipJs,
-} from '@randogeddon/shared';
-
-// The Administrators' sections (0.25.9)
-export {
-  accountActionBody,
-  addressReady,
-  adminErrorDetail,
-  adminLimits,
-  adminPickProblem,
-  adminTexts,
-  adminUploadPillColor,
-  adminUploadPillTip,
-  adminUserPath,
-  adminWithDetail,
-  apworldParts,
-  apworldRemovalBody,
-  apworldUploadBody,
-  compactSize,
-  decodeAdminUser,
-  decodeAdminUsers,
-  decodeAppSettings,
-  decodeApworldResult,
-  decodeApworldResults,
-  decodeArchipelagoInfo,
-  decodeGameIconList,
-  decodeTrackerPackList,
-  decodeTrackerPackResult,
-  decodeVersions,
-  defaultTimeOut,
-  gameIconOutcome,
-  gameIconRemovalBody,
-  gameIconRemoved,
-  gameIconUploadBody,
-  inviteForm,
-  ownLimitForm,
-  reasonProblem,
-  releaseView,
-  sessionLimitBody,
-  settingsForm,
-  timeOutChoices,
-  trackerPackPath,
-  trackerPackUploadBody,
-  userEmailBody,
-  userInviteBody,
-  usersSubtitle,
-  versionLines,
-} from '@randogeddon/shared';
-export type {
-  AdminFactJs,
-  AdminLimitsJs,
-  AdminOutcomeJs,
-  AdminPillJs,
-  AdminTextsJs,
-  AdminTipsJs,
-  AdminUserJs,
-  AppSettingsJs,
-  ApworldChipJs,
-  ApworldResultJs,
-  ApworldTextsJs,
-  ArchipelagoInfoJs,
-  GameIconListJs,
-  GameIconRowJs,
-  GameIconTextsJs,
-  InviteFormJs,
-  LimitFormJs,
-  OtherApworldJs,
-  PackCardJs,
-  PackLineJs,
-  ReleasePillJs,
-  ReleaseViewJs,
-  SettingsFormJs,
-  TrackerPackJs,
-  TrackerPackListJs,
-  TrackerPackResultJs,
-  TrackerPackTextsJs,
-  UserAdminTextsJs,
-  VersionsJs,
-} from '@randogeddon/shared';
+  BlockedPicture as BlockedPictureJs,
+  PictureCheck as PictureCheckJs,
+  PictureSpot as PictureSpotJs,
+} from './shared/blocked/picture.ts';

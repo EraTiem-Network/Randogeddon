@@ -1,7 +1,6 @@
 defmodule Randogeddon.Gateway.PopTrackersTest do
-  # The PopTrackers of the slots (PopTrackersTest.kt): their lines read, the pack's run copy, and runs of stand-in
-  # PopTrackers (shell scripts printing what PopTracker would, again and again, until they are ended), on a clock of
-  # the test's
+  # The PopTrackers of the slots: their lines read, the pack's run copy, and runs of stand-in PopTrackers (shell scripts
+  # printing what PopTracker would, again and again, until they are ended), on a clock of the test's
   use ExUnit.Case, async: true
 
   import Randogeddon.Gateway.PackFiles
@@ -16,9 +15,6 @@ defmodule Randogeddon.Gateway.PopTrackersTest do
 
   @moduletag :tmp_dir
   @moduletag :capture_log
-
-  # The Kotlin gateway's Lua file, where the repository is at hand (not in the image's test stage)
-  @kotlin_lua Path.expand("../../../../../../gateway/src/main/resources/poptracker/randogeddon.lua", __DIR__)
 
   defp section(level, available, visible), do: %{level: level, available: available, visible: visible}
   defp item(fields), do: PopTrackerReport.item_state(fields)
@@ -238,12 +234,6 @@ defmodule Randogeddon.Gateway.PopTrackersTest do
     refute Regex.match?(~r/\bitem\s*\.\s*\w|\bitem\s*\[/, code), "an item's property read past read()"
     assert code =~ ~s{print("RG-ITEMS "}, "no RG-ITEMS line"
     assert code =~ ~s{LoadScript("scripts/rg_items.lua")}, "rg_items.lua isn't loaded"
-  end
-
-  @tag skip: if(File.regular?(@kotlin_lua), do: false, else: "the Kotlin gateway's randogeddon.lua isn't at hand")
-  test "our Lua file is the Kotlin gateway's" do
-    kotlin = @kotlin_lua |> File.read!() |> String.replace("\r\n", "\n")
-    assert File.read!(PackRunCopy.our_lua_path()) == kotlin
   end
 
   test "the tabs a pack switches to come in bursts, the last one kept in its order" do

@@ -1,5 +1,5 @@
-// The Session-Management panel's Administrator sections (0.25.9) in a real browser against a made-up server, each as
-// the old panel sends it (method, path, body): only for an Administrator (nobody else sees them or asks for them),
+// The Session-Management panel's Administrator sections in a real browser against a made-up server, each with
+// the request it sends (method, path, body): only for an Administrator (nobody else sees them or asks for them),
 // below the *General* heading; an invitation; an account's panel (its time-out with a reason and a chosen time, letting
 // it in, its own limit and the default again, its deletion asked first, an invited one's link again or to another
 // address, a session of theirs opening its dashboard); the settings for everyone (saved once changed, waiting while
@@ -67,7 +67,7 @@ test('nothing of it for someone who is no Administrator, not even a request', as
   expect(unexpected(errors)).toEqual([]);
 });
 
-test("an Administrator's sections below the General heading, in the old panel's order", async ({ page }) => {
+test("an Administrator's sections below the General heading, in their order", async ({ page }) => {
   const errors = problems(page);
   await open(page);
   await expect(page.getByTestId('admin-general')).toHaveText('General');

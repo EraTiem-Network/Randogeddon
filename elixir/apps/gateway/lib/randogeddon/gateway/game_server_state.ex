@@ -1,8 +1,8 @@
 defmodule Randogeddon.Gateway.GameServerState do
   @moduledoc """
-  A session's game server (MultiServer, run by the gateway) as the admin panel shows it (shared's GameServer.kt:
-  `GameServerState`, `GameServerStatus`, `SAVE_UNREADABLE_EXIT`, `saveUnreadable`). The statuses by their names in
-  the API (`status_name/1`):
+  A session's game server (MultiServer, run by the gateway) as the admin panel shows it (`GameServerState`,
+  `GameServerStatus`, `SAVE_UNREADABLE_EXIT`, `saveUnreadable`). The statuses by their names in the API
+  (`status_name/1`):
 
     * `:no_seed` - no seed in the data directory yet
     * `:starting`, `:running`
@@ -47,7 +47,7 @@ defmodule Randogeddon.Gateway.GameServerState do
   def save_unreadable?(%__MODULE__{status: status, last_exit_code: code}),
     do: status == :failed and code == @save_unreadable_exit
 
-  @doc "The status's name in the API (shared's `@SerialName`)."
+  @doc "The status's name in the API."
   @spec status_name(status()) :: String.t()
   def status_name(status) when is_atom(status), do: Atom.to_string(status)
 end

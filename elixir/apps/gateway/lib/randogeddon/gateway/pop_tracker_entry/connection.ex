@@ -1,8 +1,8 @@
 defmodule Randogeddon.Gateway.PopTrackerEntry.Connection do
   @moduledoc """
-  One PopTracker's connection with its run's key (PopTrackerEntry.kt's `popTrackerEntry`): a `WebSock` handler, one
-  process per PopTracker (Bandit's), which also owns its connection to the game server (`Randogeddon.Gateway.WsClient`,
-  Mint, opened in `init/1`: the game server runs on this host).
+  One PopTracker's connection with its run's key: a `WebSock` handler, one process per PopTracker (Bandit's), which also
+  owns its connection to the game server (`Randogeddon.Gateway.WsClient`, Mint, opened in `init/1`: the game server runs
+  on this host).
 
   Refused where no run has the key, or its connection came in already (1008, "Unknown key"); the game server not
   running, closed at once (1013, "The game server doesn't run"). Else forwarded to the session's game server as a
@@ -30,7 +30,7 @@ defmodule Randogeddon.Gateway.PopTrackerEntry.Connection do
   @try_again_later 1013
   @ended "Connection ended"
 
-  # Close codes by Ktor's names (`CloseReason.Codes`), for the log
+  # The close codes' names, for the log
   @close_names %{
     1000 => "NORMAL",
     1001 => "GOING_AWAY",

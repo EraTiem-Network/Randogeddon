@@ -1,8 +1,8 @@
 defmodule Randogeddon.Gateway.SeedZip do
   @moduledoc """
-  A seed zip's entries, read in pieces through `Randogeddon.Gateway.SharedFolder` (Kotlin's `ZipFile` in SeedFiles.kt):
-  its central directory for the list, one entry's bytes as they are inflated, never the whole entry (a slot's mod, a
-  spoiler log of dozens of MB) nor the archive in memory, nothing unpacked to disk.
+  A seed zip's entries, read in pieces through `Randogeddon.Gateway.SharedFolder`: its central directory for the list,
+  one entry's bytes as they are inflated, never the whole entry (a slot's mod, a spoiler log of dozens of MB) nor the
+  archive in memory, nothing unpacked to disk.
 
   Not Erlang's `:zip`: it reads an entry only whole (`zip_get/2`, `foldl/3`), and it opens the archive by its path,
   following a link Archipelago's user put there (or waiting on a FIFO). Here the archive is the regular file the helper

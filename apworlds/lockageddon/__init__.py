@@ -29,8 +29,8 @@ MAX_KEYS = 128
 KEY_ITEM_BASE = 7_500_000
 KEY_LOCATION_BASE = 7_600_000
 KEY_NAMES = [f"Lockageddon Key {n}" for n in range(1, MAX_KEYS + 1)]
-# A game's own word for its keys (shared/.../KeyNames.kt has the same table): a key to the worlds of one such game is
-# named "<word> <n>" instead of "Lockageddon Key <n>". Each further word is the owner's to give.
+# A game's own word for its keys (the tracker's state/key_names.ex has the same table): a key to the worlds of one such
+# game is named "<word> <n>" instead of "Lockageddon Key <n>". Each further word is the owner's to give.
 KEY_WORDS = {"The Wind Waker": "Boat"}
 WORD_ITEM_STEP = 1000
 LOCATION_NAMES = [f"Key Location {n}" for n in range(1, MAX_KEYS + 1)]

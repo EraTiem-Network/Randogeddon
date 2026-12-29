@@ -1,9 +1,9 @@
 defmodule Randogeddon.Gateway.LogicTest do
-  # Each session's logic with a shell script as logic_run.py (and `sh` as the interpreter; LogicTest.kt): a session
-  # whose name says so is never built, the others are and answer each question, the first one late; one answers what
-  # blocks a check (check 11 and item 101 after 1.5 s: longer than the usual wait here, not than the full one). The
-  # real APWorld library, registered under its name: the logic holds it while it builds. And the internal API's logic
-  # routes and a session's deletion with it
+  # Each session's logic with a shell script as logic_run.py (and `sh` as the interpreter): a session whose name says so
+  # is never built, the others are and answer each question, the first one late; one answers what blocks a check (check
+  # 11 and item 101 after 1.5 s: longer than the usual wait here, not than the full one). The real APWorld library,
+  # registered under its name: the logic holds it while it builds. And the internal API's logic routes and a session's
+  # deletion with it
   use ExUnit.Case, async: false
 
   import Plug.Conn

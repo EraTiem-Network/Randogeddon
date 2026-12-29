@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.InternalApiPopTrackerTest do
-  # The internal API's route of a slot's PopTracker report (InternalApi.kt's /poptracker/{slot}): its slot number, its
-  # 404 for no session or player's slot, its JSON
+  # The internal API's route of a slot's PopTracker report (/poptracker/{slot}): its slot number, its 404 for no session
+  # or player's slot, its JSON
   use ExUnit.Case, async: true
 
   import Plug.Conn

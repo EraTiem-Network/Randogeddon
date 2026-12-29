@@ -1,8 +1,7 @@
 defmodule Randogeddon.Gateway.Config do
   @moduledoc """
-  The gateway's settings: every value of the Kotlin gateway's application.yaml, from the same environment variables
-  with the same defaults (gateway/src/main/resources/application.yaml, read by `GatewayConfig.from` in Application.kt),
-  checked as it checks them. A variable that is set counts, also when empty; else application.yaml's default.
+  The gateway's settings, from environment variables, each with a default (`@defaults`) and checked. A variable that
+  is set counts, also when empty; else its default.
 
   The secrets (`INTERNAL_TOKEN`, `DB_PASSWORD`, `MINECRAFT_TOKEN`) are never in `inspect`, so never in a log line or a
   crash report.
@@ -14,7 +13,7 @@ defmodule Randogeddon.Gateway.Config do
 
   @own_user "Archipelago's processes run as the gateway's own user (no AP_RUN_AS): they could read its secrets"
 
-  # application.yaml's defaults, by environment variable
+  # The defaults, by environment variable
   @defaults %{
     "PORT" => "38281",
     "BASE_DOMAIN" => "",
@@ -42,7 +41,7 @@ defmodule Randogeddon.Gateway.Config do
   }
 
   defmodule PopTracker do
-    @moduledoc "The packs' own logic from PopTracker (PopTrackers.kt's `PopTrackerConfig`); its program empty: none."
+    @moduledoc "The packs' own logic from PopTracker; its program empty: none."
 
     defstruct binary: "", at_once: 8, idle_millis: 600_000, fps: 4, port: 0
 
@@ -57,8 +56,8 @@ defmodule Randogeddon.Gateway.Config do
 
   defmodule GameServer do
     @moduledoc """
-    Where Archipelago is and how its processes run (Application.kt's `GameServerSettings`). `run_as` as `AP_RUN_AS` is
-    set (`process_user/1` is the name it gives).
+    Where Archipelago is and how its processes run. `run_as` as `AP_RUN_AS` is set (`process_user/1` is the name it
+    gives).
     """
 
     @derive {Inspect, except: [:minecraft_token]}
@@ -119,14 +118,14 @@ defmodule Randogeddon.Gateway.Config do
           notes: [note()]
         }
 
-  @doc "Every environment variable read, with application.yaml's default (for the test that none is forgotten)."
+  @doc "Every environment variable read, with its default (for the test that none is forgotten)."
   @spec defaults() :: %{optional(String.t()) => String.t()}
   def defaults, do: @defaults
 
   @doc """
-  The settings from `env` (the process's environment), as `GatewayConfig.from` reads application.yaml, with `cores`
-  for how many generations run at once. Why the start stops else: a number that isn't one where Kotlin's `toInt()`
-  stops, a trusted proxy that is no address, a `DB_URL` that can't be used.
+  The settings from `env` (the process's environment), with `cores`
+  for how many generations run at once. Why the start stops else: a number that isn't one, a trusted proxy that is no
+  address, a `DB_URL` that can't be used.
   """
   @spec from_env(%{optional(String.t()) => String.t()}, pos_integer()) :: {:ok, t()} | {:error, String.t()}
   def from_env(env \\ System.get_env(), cores \\ System.schedulers_online()) do
@@ -168,14 +167,13 @@ defmodule Randogeddon.Gateway.Config do
   end
 
   @doc """
-  How many Generate.py run at once: as configured (at most 32), else one less than the cores, at least one
-  (Archipelago.kt's `generationsAtOnce`).
+  How many Generate.py run at once: as configured (at most 32), else one less than the cores, at least one.
   """
   @spec generations_at_once(integer(), pos_integer()) :: pos_integer()
   def generations_at_once(configured, _cores) when configured > 0, do: min(configured, 32)
   def generations_at_once(_configured, cores), do: max(cores - 1, 1)
 
-  @doc "The user Archipelago's processes run as; `nil`: the gateway's own (ProcessUser.kt's `from`)."
+  @doc "The user Archipelago's processes run as; `nil`: the gateway's own."
   @spec process_user(GameServer.t()) :: String.t() | nil
   def process_user(%GameServer{run_as: run_as}) do
     case String.trim(run_as) do
@@ -184,7 +182,7 @@ defmodule Randogeddon.Gateway.Config do
     end
   end
 
-  @doc "What the start logs about the settings, as Application.kt's `main` does, in its order."
+  @doc "What the start logs about the settings, in order."
   @spec start_notes(t(), %{optional(String.t()) => String.t()}) :: [note()]
   def start_notes(%__MODULE__{} = config, env \\ System.get_env()) do
     {:ok, connect} = DatabaseConfig.connect(config.database)
@@ -198,7 +196,7 @@ defmodule Randogeddon.Gateway.Config do
     ])
   end
 
-  # `!admin` is gone (0.23.2.1): remote commands go through the admin panel's console alone (Application.kt)
+  # `!admin` is gone (0.23.2.1): remote commands go through the admin panel's console alone
   defp admin_password_notes(env) do
     if String.trim(Map.get(env, "AP_ADMIN_PASSWORD", "")) == "" do
       []
@@ -207,7 +205,7 @@ defmodule Randogeddon.Gateway.Config do
     end
   end
 
-  # Archipelago's Python (APWorld code, third-party) as a user of its own, in the image (Application.kt)
+  # Archipelago's Python (APWorld code, third-party) as a user of its own, in the image
   defp process_user_notes(game_server) do
     case process_user(game_server) do
       nil -> [{:warning, @own_user}]
@@ -238,8 +236,7 @@ defmodule Randogeddon.Gateway.Config do
     end
   end
 
-  # Never the internal token: that one controls the gateway, this one only the minecraft service (Application.kt). The
-  # Kotlin gateway drops it without a word; here the start says so
+  # Never the internal token: that one controls the gateway, this one only the minecraft service; the start says so
   defp minecraft_token(token, internal_token) do
     token = String.trim(token)
 
@@ -250,7 +247,7 @@ defmodule Randogeddon.Gateway.Config do
     end
   end
 
-  # Each kept to its range: at least one, at least a minute, 1 to 30 frames, a port (Application.kt)
+  # Each kept to its range: at least one, at least a minute, 1 to 30 frames, a port
   defp pop_tracker(value) do
     %PopTracker{
       binary: String.trim(value.("POPTRACKER")),

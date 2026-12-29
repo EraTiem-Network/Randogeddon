@@ -1,7 +1,7 @@
 <!--
-  The session's logic (manage/LogicSection.kt): how it stands (starting, running, stopped, failed and why), the slots
-  whose rebuild doesn't fit the seed, and its log as a tab of *Logs* (an Administrator's only). A session that can have
-  none: no section. *Build again* (not while it is being built) for its Session-Managers and Administrators.
+  The session's logic: how it stands (starting, running, stopped, failed and why), the slots whose rebuild doesn't fit
+  the seed, and its log as a tab of *Logs* (an Administrator's only). A session that can have none: no section. *Build
+  again* (not while it is being built) for its Session-Managers and Administrators.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

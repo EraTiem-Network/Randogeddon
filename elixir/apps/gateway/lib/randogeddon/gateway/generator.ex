@@ -1,15 +1,13 @@
 defmodule Randogeddon.Gateway.Generator do
   @moduledoc """
-  Generates seeds with Archipelago's Generate.py (Archipelago.kt's `Generator`): the uploaded YAMLs, plus a
-  Lockageddon slot for the slots that start locked. The new seed goes into its session's directory, which must not
-  have one yet. When it fails, the games that may be the cause come with the log. Each one's whole output is kept a
-  while (`log/4`, `log_text/2`: the last 20 000 lines, an hour after its end); one can be cancelled (`cancel/2`), also
-  while it waits for its turn.
+  Generates seeds with Archipelago's Generate.py: the uploaded YAMLs, plus a Lockageddon slot for the slots that start
+  locked. The new seed goes into its session's directory, which must not have one yet. When it fails, the games that may
+  be the cause come with the log. Each one's whole output is kept a while (`log/4`, `log_text/2`: the last 20 000 lines,
+  an hour after its end); one can be cancelled (`cancel/2`), also while it waits for its turn.
 
   **Places.** At most `at_once` Generate.py run together (`GENERATIONS_AT_ONCE`, `Config.generations_at_once/2`): new
   sessions' seeds and the spoiler logs' later levels. A session generates once at a time (a second request is a
-  conflict). Who waits for a place waits in the order they came (Kotlin looked for a place every 200 ms, in no
-  order); a cancel ends the wait at once.
+  conflict). Who waits for a place waits in the order they came; a cancel ends the wait at once.
 
   **The spoiler logs** (`Randogeddon.Gateway.SpoilerStages`): a seed is generated with a spoiler log without its
   playthrough, so its session starts at once; every `look_every` ms the generator looks for one to complete (level 2,
@@ -28,8 +26,7 @@ defmodule Randogeddon.Gateway.Generator do
   a module of the behaviour `Randogeddon.Gateway.Generator.Apworlds` (`Randogeddon.Gateway.Generator.NoApworlds` by
   default: no library).
 
-  Nothing starts it yet: the switch's step wires it to the internal API (`Randogeddon.Gateway.InternalApi`'s
-  `:generator`).
+  `Randogeddon.Gateway.Running` starts it.
   """
 
   use GenServer

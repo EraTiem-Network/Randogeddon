@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.Models.GameIconIndex do
   @moduledoc """
-  `gameicons/index.json`, and the gateway's answer to the icons' list and a removal (shared's GameIcons.kt
-  `GameIconIndex`): every icon (`Randogeddon.Core.Models.GameIcon`), by game. Its sample:
-  contract/gateway/game_icon_index.json.
+  `gameicons/index.json`, and the gateway's answer to the icons' list and a removal: every icon
+  (`Randogeddon.Core.Models.GameIcon`), by game. Its sample: contract/gateway/game_icon_index.json.
   """
 
   alias Randogeddon.Core.ApiJson

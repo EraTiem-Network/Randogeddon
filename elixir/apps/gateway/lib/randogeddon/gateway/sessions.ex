@@ -1,19 +1,19 @@
 defmodule Randogeddon.Gateway.Sessions do
   @moduledoc """
-  The game servers of every session with a seed (Sessions.kt), one MultiServer each, on a port of its own. Only so
-  many run at once as `limit` says (the Administrators' setting; 0: no limit). One nobody plays on goes to sleep
-  (`sweep/3`) and starts again when a player connects (`wake/3`).
+  The game servers of every session with a seed, one MultiServer each, on a port of its own. Only so many run at once as
+  `limit` says (the Administrators' setting; 0: no limit). One nobody plays on goes to sleep (`sweep/3`) and starts
+  again when a player connects (`wake/3`).
 
   **A session** (`Randogeddon.Gateway.Sessions.Session`) is three processes under a dynamic supervisor of its own,
   each named in a registry by the session's ID: its `Randogeddon.Gateway.GameServer` (made with the options
-  `game_server` gives: Kotlin's `create`), its `Randogeddon.Gateway.SlotPasswordCache` (`passwords` gives its options,
-  from its room.json) and its game clients in a slot (`Randogeddon.Gateway.Relay.SlotClients`). What changes while it
-  runs (its port, its players, since when nobody plays) is in an ETS table named as this process, read by anyone and
-  written here or by a player's connection (its count): a look at a session never waits for a start.
+  `game_server` gives), its `Randogeddon.Gateway.SlotPasswordCache` (`passwords` gives its options, from its room.json)
+  and its game clients in a slot (`Randogeddon.Gateway.Relay.SlotClients`). What changes while it runs (its port, its
+  players, since when nobody plays) is in an ETS table named as this process, read by anyone and written here or by a
+  player's connection (its count): a look at a session never waits for a start.
 
-  **This process** is Kotlin's mutex: a start (`start/3`, also a player's `wake/3`) and making a session's processes
-  are served one at a time, so the limit and the ports are counted right. A stop, a sleep and the questions to a game
-  server go to that game server itself (it serves them one at a time).
+  **This process** serves a start (`start/3`, also a player's `wake/3`) and the making of a session's processes one at a
+  time, so the limit and the ports are counted right. A stop, a sleep and the questions to a game server go to that game
+  server itself (it serves them one at a time).
 
   Options (`start_link/1`): `dirs` (the `Randogeddon.Gateway.SessionDirs`, required), `game_server` (a session's ID,
   its directory and a function giving its port, which is set before each start, to its game server's options, without
@@ -100,8 +100,8 @@ defmodule Randogeddon.Gateway.Sessions do
   end
 
   @doc """
-  A port for a game server to listen on (Sessions.kt's `freePort`): `last` (the one it had) if nothing else listens
-  there, else one the system gives out; never one of `taken` (those of the others running).
+  A port for a game server to listen on: `last` (the one it had) if nothing else listens there, else one the system
+  gives out; never one of `taken` (those of the others running).
   """
   @spec free_port(pos_integer() | nil, Enumerable.t()) :: pos_integer()
   def free_port(last, taken) do
@@ -127,8 +127,8 @@ defmodule Randogeddon.Gateway.Sessions do
   end
 
   @doc """
-  Whether a game server goes to sleep (Sessions.kt's `sleepsNow`): it runs, nobody plays, it has for `idle_ms` at
-  least `idle_minutes` (0: never), and an Administrator doesn't keep it running.
+  Whether a game server goes to sleep: it runs, nobody plays, it has for `idle_ms` at least `idle_minutes` (0: never),
+  and an Administrator doesn't keep it running.
   """
   @spec sleeps_now?(GameServerState.status(), non_neg_integer(), integer(), integer(), boolean()) :: boolean()
   def sleeps_now?(status, players, idle_ms, idle_minutes, keep_running) do
@@ -136,7 +136,7 @@ defmodule Randogeddon.Gateway.Sessions do
       idle_ms >= idle_minutes * 60_000
   end
 
-  @doc "What decides a sleep where nothing is known of the session (Kotlin's `SleepRules()`): nothing kept."
+  @doc "What decides a sleep where nothing is known of the session: nothing kept."
   @spec no_rules() :: IdleRules.t()
   def no_rules, do: %IdleRules{keep_running: false, hosted: MapSet.new(), direct: MapSet.new()}
 

@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.LogicJson do
   @moduledoc """
   What the logic's models (`AvailableRequest`, `AvailableAnswer`, `BlockedRequest`, `BlockedCheck`, ...) read alike:
-  a list's numbers as kotlinx.serialization takes an `Int` or a `Long` (strictly: no string, no `1.0`), and a
-  `Map<Int, ...>`'s keys (written as strings) read back into numbers.
+  a list's whole numbers of 32 (`int`) or 64 bits (`long`), taken strictly (no string, no `1.0`), and a map's number
+  keys, strings in the JSON.
   """
 
   @int_limit Bitwise.bsl(1, 31)
@@ -37,7 +37,7 @@ defmodule Randogeddon.Core.Models.LogicJson do
     end
   end
 
-  @doc "A map read with string keys (`ApiJson.map/4`) with each key as an `Int`, as kotlinx.serialization reads one."
+  @doc "A map read with string keys (`ApiJson.map/4`) with each key as an `Int`."
   @spec int_keys({:ok, %{optional(String.t()) => value}} | {:error, String.t()}, String.t()) ::
           {:ok, %{optional(integer()) => value}} | {:error, String.t()}
         when value: term()
@@ -61,7 +61,7 @@ defmodule Randogeddon.Core.Models.LogicJson do
     end
   end
 
-  @doc "A map with `Int` keys as kotlinx.serialization writes one: each key as a string."
+  @doc "A map with `Int` keys as JSON has it: each key as a string."
   @spec string_keys(%{optional(integer()) => value}, (value -> term())) :: %{optional(String.t()) => term()}
         when value: term()
   def string_keys(map, write \\ & &1), do: Map.new(map, fn {key, value} -> {Integer.to_string(key), write.(value)} end)

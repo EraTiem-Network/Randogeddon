@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.InternalApiTest do
-  # The internal API's frame: the token as InternalAuthTest.kt checks it, the answers' form, the two routes
+  # The internal API's frame: the token, the answers' form, the two routes
   use ExUnit.Case, async: true
 
   import Plug.Conn
@@ -54,7 +54,7 @@ defmodule Randogeddon.Gateway.InternalApiTest do
     conn = call(options, :get, "/internal/version", "Bearer s3cret")
     assert {conn.status, conn.resp_body} == {200, "0.26.2"}
     assert get_resp_header(conn, "content-type") == ["text/plain; charset=utf-8"]
-    # As InternalApi.kt takes it: the header with `Bearer ` removed, so the token alone gets through too
+    # The header with `Bearer ` removed counts, so the token alone gets through too
     assert call(options, :get, "/internal/version", "s3cret").status == 200
   end
 

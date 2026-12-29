@@ -1,0 +1,33 @@
+{
+  "sessions": [
+    {
+      "id": "brave-otter",
+      "state": {
+        "status": "running",
+        "seed": "AP_12345.zip",
+        "since": 1766217600000,
+        "lastExitCode": 1,
+        "restarts": 2
+      },
+      "port": 40001,
+      "spoiler": {
+        "level": 2,
+        "running": 3,
+        "cpu": 98,
+        "paused": false
+      },
+      "logic": {
+        "status": "running",
+        "since": 1766217600000
+      },
+      "roomPassword": "0123456789abcdef"
+    },
+    {
+      "id": "quiet-fox",
+      "state": {
+        "status": "idle",
+        "restarts": 0
+      }
+    }
+  ]
+}

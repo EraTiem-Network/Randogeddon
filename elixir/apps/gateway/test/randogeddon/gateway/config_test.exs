@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.ConfigTest do
-  # The settings as application.yaml and Application.kt read them: the defaults, the environment, the checks
+  # The settings as they are read: the defaults, the environment, the checks
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.AddressRange
@@ -11,7 +11,7 @@ defmodule Randogeddon.Gateway.ConfigTest do
     config
   end
 
-  test "the defaults are application.yaml's" do
+  test "the defaults, without any variable" do
     config = config!(%{})
     assert {config.port, config.base_domain, config.internal_port, config.internal_token} == {38_281, "", 8001, ""}
     assert config.trusted_proxies == []

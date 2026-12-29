@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.ImageHeadersTest do
-  # An image's kind and size from its header (PackReaderTest.kt's "an image's kind and size come from its header")
+  # An image's kind and size from its header
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.ImageHeaders

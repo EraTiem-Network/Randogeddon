@@ -1,8 +1,8 @@
 <!--
-  An upload's files as pills (manage/AdminApworlds.kt's UploadPills): each in its state's colour, its bar creeping
-  towards 90 % while it is checked (an upload of several MB, then Archipelago's check: 30 s, slowing down), at 90 %
-  while it waits for an answer, full once it is done; a check once added, a cross where it failed. Its tip: what came
-  back (as wide as the window allows), else what it waits for.
+  An upload's files as pills: each in its state's colour, its bar creeping towards 90 % while it is checked (an upload
+  of several MB, then Archipelago's check: 30 s, slowing down), at 90 % while it waits for an answer, full once it is
+  done; a check once added, a cross where it failed. Its tip: what came back (as wide as the window allows), else what
+  it waits for.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

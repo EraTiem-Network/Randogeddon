@@ -1,0 +1,19 @@
+{
+  "items": [
+    "Geo"
+  ],
+  "locations": [
+    "Crossroads"
+  ],
+  "incoming": [],
+  "placementsKnown": false,
+  "hintLocations": [
+    "Crossroads"
+  ],
+  "hintItems": [
+    "Geo"
+  ],
+  "slotHintItems": [],
+  "itemCopies": {},
+  "availableUnknown": "logic_starting"
+}

@@ -1,5 +1,5 @@
-// A request whose answer the page shows (the old app's `call`): taken (2xx, its text), or what went wrong in the
-// language shown: a refusal as the app words it (by its code, else the server's words), no answer at all, a status.
+// A request whose answer the page shows: taken (2xx, its text), or what went wrong in the language shown: a refusal as
+// the app words it (by its code, else the server's words), no answer at all, a status.
 import { t } from '#lib/i18n.svelte.ts';
 import { errorText } from '#lib/shared.ts';
 import type { Answer } from './http.ts';

@@ -1,19 +1,9 @@
-# The build context of kotlin.Dockerfile: only what its stages copy (the Gradle build, kotlin-js-store/, the web app
-# in web/, bridge/, archipelago/, apworlds/, the Elixir server in elixir/ with the contract samples in contract/).
+# The build context of the Dockerfile: only what its stages copy (the Elixir server in elixir/ with the contract samples
+# in contract/, the web app in web/, bridge/, archipelago/, apworlds/, the images' start scripts in docker/).
 # Everything else stays out (.env, .git, data/, output/, demo/, the documents), even for a COPY that would take more
 # than it names
 *
-!gradlew
-!settings.gradle.kts
-!build.gradle.kts
-!gradle.properties
-!gradle/
-!kotlin-js-store/
-!shared/
-!shared-js/
-!database/
-!server/
-!gateway/
+!docker/
 !web/
 !bridge/
 !archipelago/
@@ -21,12 +11,8 @@
 !elixir/
 !contract/
 # What builds, IDEs and Python leave inside those (a git-ignored file isn't in a commit, so it must not reach an image
-# either); a source package named build stays in, as in .gitignore
+# either)
 **/build/
-!**/src/main/**/build/
-!**/src/test/**/build/
-**/.gradle/
-**/.kotlin/
 **/.idea/
 **/*.iml
 **/__pycache__/

@@ -1,0 +1,95 @@
+{
+  "pack": "Hallownest Map Pack",
+  "version": "1.2.0",
+  "maps": [
+    {
+      "name": "Overworld",
+      "image": "api/sessions/brave-otter/player/1/pack/maps/0",
+      "width": 64,
+      "height": 48,
+      "size": 20,
+      "border": 2,
+      "places": [
+        {
+          "name": "Old Well",
+          "area": "Overworld",
+          "x": 10,
+          "y": 20,
+          "size": 20,
+          "checks": [
+            "Crossroads"
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Cave",
+      "size": 16,
+      "border": 0,
+      "places": []
+    }
+  ],
+  "unplaced": [
+    "Greenpath"
+  ],
+  "items": {
+    "compact": {
+      "kind": "GRID",
+      "children": [],
+      "rows": [
+        [
+          0,
+          -1
+        ]
+      ],
+      "item": -1,
+      "width": 32,
+      "height": 32,
+      "gapX": 5,
+      "gapY": 5,
+      "margin": [],
+      "align": 0,
+      "imageH": -1,
+      "imageV": -1
+    },
+    "items": [
+      {
+        "code": "cloak",
+        "name": "Mothwing Cloak",
+        "type": "toggle",
+        "base": -1,
+        "stages": [],
+        "allowDisabled": true,
+        "max": -1,
+        "overlayAlign": 1,
+        "overlaySize": 11,
+        "overlayBackground": "",
+        "imageWidth": 0,
+        "imageHeight": 0
+      }
+    ],
+    "sheets": [
+      {
+        "file": "api/sessions/brave-otter/player/1/pack/items/0",
+        "type": "image/png",
+        "hash": "fedcba9876543210",
+        "width": 32,
+        "height": 32
+      }
+    ],
+    "sprites": {
+      "images/cloak.png": {
+        "sheet": 0,
+        "x": 0,
+        "y": 0,
+        "width": 32,
+        "height": 32,
+        "fullWidth": 64,
+        "fullHeight": 64
+      }
+    },
+    "disabled": [
+      "grey"
+    ]
+  }
+}

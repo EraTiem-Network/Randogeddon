@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.PackReader.Tabs do
   @moduledoc """
-  The tabs of a variant's layouts and the maps of the variant each one shows (PackReader.kt's `tabsOf`): what the
-  pack's Lua names when it switches the tab shown (`Tracker:UiHint("ActivateTab", title)`).
+  The tabs of a variant's layouts and the maps of the variant each one shows: what the pack's Lua names when it switches
+  the tab shown (`Tracker:UiHint("ActivateTab", title)`).
 
   Its layouts files are the ones its Lua names in `Tracker:AddLayouts("…")`, else the JSON files that look like one
   (`layouts_in/1`); a layout's name a later file has again is that file's (PopTracker replaces it). A tab is a `tabbed`
@@ -19,7 +19,7 @@ defmodule Randogeddon.Gateway.PackReader.Tabs do
   @max_depth 128
   @max_nodes 100_000
 
-  @typedoc "A tab of the pack's layouts and the maps shown below it (shared's `PackTab`)."
+  @typedoc "A tab of the pack's layouts and the maps shown below it."
   @type tab :: %{title: String.t(), maps: [String.t()]}
 
   @doc """

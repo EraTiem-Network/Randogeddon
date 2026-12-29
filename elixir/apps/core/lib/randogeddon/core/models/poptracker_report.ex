@@ -1,13 +1,13 @@
 defmodule Randogeddon.Core.Models.PopTrackerReport do
   @moduledoc """
-  The answer of `GET /internal/sessions/{id}/poptracker/{slot}` (shared's PackLogic.kt `PopTrackerReport`): what the
-  slot's PopTracker reported last. `status` (`PackLogicStatus`, by its name: `:running` is `"RUNNING"`, ...): the
-  sections, tabs and items only with `:running`; `pack` the ID of the pack it runs (`nil`: none runs); `sections` each
-  of the pack's sections by its code (`@Location path/Section`) as PopTracker gives it (`level`: its
-  `AccessibilityLevel`, `available`: its checks not done yet, `visible`), `tabs` the tab titles of the last burst of
-  switches, `reported_at` when it last reported its sections (epoch ms; `nil`: not yet), `items` each item of the pack's
-  item grid by its code (`PackItemState`: `icon`, `type`, `active`, `stage`, `count`, `badge`, `badge_color`) and
-  `items_at` when it reported them. Its samples: contract/gateway/poptracker_report*.json.
+  The answer of `GET /internal/sessions/{id}/poptracker/{slot}`: what the slot's PopTracker reported last. `status`
+  (`PackLogicStatus`, by its name: `:running` is `"RUNNING"`, ...): the sections, tabs and items only with `:running`;
+  `pack` the ID of the pack it runs (`nil`: none runs); `sections` each of the pack's sections by its code (`@Location
+  path/Section`) as PopTracker gives it (`level`: its `AccessibilityLevel`, `available`: its checks not done yet,
+  `visible`), `tabs` the tab titles of the last burst of switches, `reported_at` when it last reported its sections
+  (epoch ms; `nil`: not yet), `items` each item of the pack's item grid by its code (`PackItemState`: `icon`, `type`,
+  `active`, `stage`, `count`, `badge`, `badge_color`) and `items_at` when it reported them. Its samples:
+  contract/gateway/poptracker_report*.json.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -63,7 +63,7 @@ defmodule Randogeddon.Core.Models.PopTrackerReport do
           items_at: integer() | nil
         }
 
-  @doc "An item's state with shared's defaults (empty texts, `false`, 0) for what `fields` doesn't give."
+  @doc "An item's state with the defaults (empty texts, `false`, 0) for what `fields` doesn't give."
   @spec item_state(map() | keyword()) :: item_state()
   def item_state(fields) do
     Map.merge(%{icon: "", type: "", active: false, stage: 0, count: 0, badge: "", badge_color: ""}, Map.new(fields))
@@ -71,8 +71,12 @@ defmodule Randogeddon.Core.Models.PopTrackerReport do
 
   @doc "As `ApiJson` writes it: `nil` left out, the defaults written."
   @spec to_json(t()) :: String.t()
-  def to_json(%__MODULE__{} = report) do
-    ApiJson.encode_object(%{
+  def to_json(%__MODULE__{} = report), do: report |> fields() |> ApiJson.encode_object()
+
+  @doc "Its fields as an object, for a model that holds it (the tracker's kept state)."
+  @spec fields(t()) :: ApiJson.object()
+  def fields(%__MODULE__{} = report) do
+    ApiJson.compact(%{
       "status" => Map.fetch!(@statuses, report.status),
       "pack" => report.pack,
       "sections" => Map.new(report.sections, fn {code, section} -> {code, section_fields(section)} end),
@@ -102,7 +106,13 @@ defmodule Randogeddon.Core.Models.PopTrackerReport do
   @doc "As `ApiJson` reads it: only a status there is."
   @spec from_json(String.t()) :: {:ok, t()} | {:error, String.t()}
   def from_json(text) do
-    with {:ok, object} <- ApiJson.decode_object(text),
+    with {:ok, object} <- ApiJson.decode_object(text), do: from_object(object)
+  end
+
+  @doc "From its JSON object, already read (one in a model that holds it)."
+  @spec from_object(term()) :: {:ok, t()} | {:error, String.t()}
+  def from_object(value) do
+    with {:ok, object} <- ApiJson.object(value),
          {:ok, name} <- ApiJson.string(object, "status", :required),
          {:ok, status} <- status_of(name),
          {:ok, pack} <- ApiJson.optional_string(object, "pack"),

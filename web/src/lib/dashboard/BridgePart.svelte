@@ -1,9 +1,9 @@
 <!--
-  Randogeddon Bridge in *Your connection* (dashboard/Connection.kt's BridgePart): its heading with its "i" (what it is,
-  what it does, how to use it, starting it on each system), the fold button; open, *Create key*, the new key (shown
-  once, hidden like a password until shown, until it is closed) and the downloads (once the server offers them), a row
-  per system, with what to check them by: the checksums, their signature and key, and the key's fingerprint as this
-  build knows it. Folded or open is kept in this browser (settings.svelte.ts).
+  Randogeddon Bridge in *Your connection*: its heading with its "i" (what it is, what it does, how to use it, starting
+  it on each system), the fold button; open, *Create key*, the new key (shown once, hidden like a password until shown,
+  until it is closed) and the downloads (once the server offers them), a row per system, with what to check them by: the
+  checksums, their signature and key, and the key's fingerprint as this build knows it. Folded or open is kept in this
+  browser (settings.svelte.ts).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -230,7 +230,7 @@
     line-height: 1.4;
   }
 
-  /* A block, not a flex box: the text's line trimmed above and below (app.css), as Compose's Txt is */
+  /* A block, not a flex box: the text's line trimmed above and below (app.css) */
   .small-button {
     display: inline-block;
     flex: none;

@@ -1,11 +1,18 @@
 <!--
-  What an Administrator does to an account (manage/AdminUsers.kt's AccountActions): a time-out (its time chosen) or a
-  suspension with a reason, or letting it in again; deleting it asks once more (a reason there too where it is kept
-  out). One at a time; a reason too long, or why it didn't go, below.
+  What an Administrator does to an account: a time-out (its time chosen) or a suspension with a reason, or letting it in
+  again; deleting it asks once more (a reason there too where it is kept out). One at a time; a reason too long, or why
+  it didn't go, below.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
-  import { adminTexts, defaultTimeOut, reasonProblem, timeOutChoices, type AdminUserJs } from '#lib/shared.ts';
+  import {
+    type AdminUserJs,
+    adminTexts,
+    defaultTimeOut,
+    reasonProblem,
+    type TimeOut,
+    timeOutChoices,
+  } from '#lib/shared.ts';
   import Button from '#lib/ui/Button.svelte';
   import InfoTip from '#lib/ui/InfoTip.svelte';
   import Select from '#lib/ui/Select.svelte';
@@ -16,7 +23,7 @@
   let { user, actions }: { user: AdminUserJs; actions: UserActions } = $props();
 
   let reason = $state('');
-  let time = $state(defaultTimeOut());
+  let time = $state<string>(defaultTimeOut());
   let deleting = $state(false);
 
   const u = $derived(adminTexts(t()).users);
@@ -53,7 +60,7 @@
           options={Array.from(timeOutChoices(t()), (option) => ({ value: option.value, label: option.label }))}
           selected={time}
           onselect={(value) => (time = value)}
-          label={u.timeOut(time)}
+          label={u.timeOut(time as TimeOut)}
           minHeight={34}
           testid="admin-time-out-choice"
         />

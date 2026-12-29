@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Updates the live server from this working tree, run in WSL from the repository:
-#   ./scripts/deploy.sh             build the native images, push them to the registry tagged with the version (the
+#   ./scripts/deploy.sh             build the images, push them to the registry tagged with the version (the
 #                                   commit tagged v<version>), or else with the commit; dump the database, switch the
 #                                   server to the new (fixed) tag, check that it runs; only then the moving tag
 #                                   (`latest`, or `edge`) and a release's bridge and GitHub release
@@ -19,14 +19,14 @@
 #
 # The server holds only what runs (.docs/OPERATIONS.md, "The live server"); this script copies its compose files there
 # (kept per version in /srv/randogeddon/releases/<tag>/, for a rollback), and the backup script and its systemd units.
-# Needs: `docker login` to the registry (a token that may push), the Gradle init script for the build, and an SSH alias
+# Needs: `docker login` to the registry (a token that may push) and an SSH alias
 # DEPLOY_SSH (default randogeddon-live) for the server, e.g. in ~/.ssh/config:
 #   Host randogeddon-live
 #     HostName <the server's address>
 #     User randogeddon
 #     ProxyJump <a host in front of it, if any>
-# The registry and the mirrors are this machine's settings, not the repository's: IMAGES, RANDOGEDDON_MAVEN (and
-# RANDOGEDDON_MAVEN_NAME) and BRIDGE_REGISTRY from the environment or from ~/.config/randogeddon/deploy.env (DEPLOY_SETTINGS), lines like
+# The registry and the mirrors are this machine's settings, not the repository's: IMAGES and BRIDGE_REGISTRY from
+# the environment or from ~/.config/randogeddon/deploy.env (DEPLOY_SETTINGS), lines like
 #   IMAGES=registry.example.org/randogeddon
 # So are DISCORD_CHANGELOG_WEBHOOK, DISCORD_CHANGELOG_POST_DE and DISCORD_CHANGELOG_POST_EN: Discord is told when live
 # is updated. Once the server runs a release and passed the switch's check (a full deploy and --switch; never
@@ -42,7 +42,6 @@ if [[ -r "$settings" ]]; then set -a; source "$settings"; set +a; fi
 IMAGES="${IMAGES:?set IMAGES (the registry and path of the images, e.g. registry.example.org/randogeddon) in $settings}"
 # It goes to the server as an argument and into its .env: a registry's name and path, nothing else
 [[ "$IMAGES" =~ ^[A-Za-z0-9._:/-]+$ ]] || { echo "IMAGES isn't a registry's name and path ('$IMAGES'): see $settings"; exit 1; }
-export RANDOGEDDON_MAVEN="${RANDOGEDDON_MAVEN:-}" RANDOGEDDON_MAVEN_NAME="${RANDOGEDDON_MAVEN_NAME:-}"
 DEPLOY_SSH="${DEPLOY_SSH:-randogeddon-live}"
 AP_VERSION="$(sed -n 's/.*AP_VERSION:-\([0-9.]*\)}.*/\1/p' docker-compose.yml | head -1)"
 [[ -n "$AP_VERSION" ]] || { echo "No Archipelago version (AP_VERSION's default) in docker-compose.yml"; exit 1; }
@@ -366,7 +365,8 @@ for service in gateway minecraft; do
   [[ "$now" == running/* && "$now" == "${seen[$service]}" ]] \
     || { compose logs --tail 30 "$service"; fail "The $service started again or stopped within 15 seconds (status/restarts: ${seen[$service]}, then $now; its log above)"; }
 done
-schema="$(compose exec -T postgres psql -U randogeddon -d randogeddon -tAc 'select max(version::int) from flyway_schema_history' || true)"
+sql() { compose exec -T postgres psql -X -U randogeddon -d randogeddon -tAc "$1" || true; }
+schema="$(sql 'select max(version) from schema_migrations')"
 echo "Running: tracker and minecraft $tag, gateway $gateway_tag; schema version ${schema:-unknown}"
 
 # Passed: the last good version now; the good one before it is kept for a rollback (after a rollback to that one,
@@ -411,8 +411,8 @@ minecraft="$(sed -nE 's/^ *image: \$\{MINECRAFT_IMAGE:-randogeddon-([a-z0-9._-]+
 [[ -n "$minecraft" ]] || { echo "docker-compose.yml names no minecraft image (image: \${MINECRAFT_IMAGE:-randogeddon-<name>}:...)"; exit 1; }
 # A release (the commit tagged v<version>, see .docs/DEVELOPMENT.md, versions) goes out under its version and `latest`, anything else
 # under its commit (the gateway's with the Archipelago release in front) and `edge`. The server runs the fixed tag.
-version="$(sed -n 's/^version = "\(.*\)"/\1/p' build.gradle.kts)"
-[[ "$version" =~ ^[0-9]+(\.[0-9]+)*(-SNAPSHOT)?$ ]] || { echo "No version in build.gradle.kts that this script can read ('$version')"; exit 1; }
+version="$(tr -d '[:space:]' < elixir/VERSION)"
+[[ "$version" =~ ^[0-9]+(\.[0-9]+)*(-SNAPSHOT)?$ ]] || { echo "No version in elixir/VERSION that this script can read ('$version')"; exit 1; }
 if [[ "$(git rev-parse -q --verify "refs/tags/v$version^{commit}" || true)" == "$(git rev-parse HEAD)" ]]; then
   # A release is what its tag's signature vouches for: made by a key whose (primary) fingerprint the tagged commit's
   # release-signers names, checked against this machine's keyring (the signers' public keys: gpg --import). The
@@ -442,29 +442,17 @@ if [[ -n "$build" ]]; then
 echo "== Building $tag"
 # What is built is this checkout with the compose file's defaults: the checkout's .env isn't read (--env-file
 # /dev/null), the image names and tags are set here (the images are built under the registry's names, so nothing older
-# can be tagged and pushed in their place), and the Archipelago version is the compose file's. A release is built for
-# every CPU the server may have and fully optimised
-for name in NATIVE_MARCH NATIVE_OPTIMIZATION; do
-  if [[ -n "${!name:-}" && "$moving" == latest ]]; then
-    echo "$name is set (${!name}): a release is built with the compose file's default; not building v$version"
-    exit 1
-  elif [[ -n "${!name:-}" ]]; then
-    echo "$name=${!name} for this build"
-  fi
-done
+# can be tagged and pushed in their place), and the Archipelago version is the compose file's
 export COMPOSE_FILE=docker-compose.yml BUILDX_BAKE_ENTITLEMENTS_FS=0 BRIDGE_VERSION="$version"
-# A release from a Gradle cache only releases write, and without Gradle's build cache: from its own sources
-release_args=()
-[[ "$moving" != latest ]] || release_args=(--build-arg GRADLE_CACHE_ID=gradle-release --build-arg GRADLE_NO_BUILD_CACHE=1)
 compose_build() {
   env -u AP_VERSION -u AP_COMMIT POSTGRES_PASSWORD=build INTERNAL_TOKEN=build TRACKER_IMAGE="$IMAGES/tracker" \
     GATEWAY_IMAGE="$IMAGES/gateway" MINECRAFT_IMAGE="$IMAGES/$minecraft" IMAGE_TAG="$tag" GATEWAY_TAG="$gateway_tag" \
-    docker compose --env-file /dev/null build ${release_args[@]+"${release_args[@]}"} "$@"
+    docker compose --env-file /dev/null build "$@"
 }
 # The bridge's checksums are signed with this machine's key, if it has one (ssh-keygen -t ed25519 -N "" -f <file>;
 # its public half is bridge/signing-key.pub); a release's must be
 signing_key="${BRIDGE_SIGNING_KEY:-$HOME/.config/randogeddon/bridge-signing-key}"
-# The key's public half (no secret; empty: no key): the build's signing step is cached by it (kotlin.Dockerfile)
+# The key's public half (no secret; empty: no key): the build's signing step is cached by it (Dockerfile)
 signing_key_id=""
 if [[ -r "$signing_key" ]]; then
   export BRIDGE_SIGNING_KEY="$signing_key"
@@ -479,8 +467,6 @@ if [[ "$moving" == latest ]]; then
     exit 1
   fi
 fi
-# One after the other: the tracker's native-image compile takes several GB at its peak (the gateway is an Elixir
-# release since 0.26.11)
 compose_build --build-arg BRIDGE_SIGNING_KEY_ID="$signing_key_id" tracker
 compose_build gateway
 compose_build minecraft

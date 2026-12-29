@@ -1,4 +1,4 @@
-// The login's forms with a made-up server, as page.js runs them: a login with and without the second factor, a wrong
+// The login's forms with a made-up server: a login with and without the second factor, a wrong
 // password, an Administrator's setup and its recovery codes, the sign-up from an invitation, a forgotten password and
 // the reset link, the CLI's login link, the provider's problem from its cookie; what each sends, and that a password
 // doesn't stay once it is sent.

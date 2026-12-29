@@ -1,7 +1,6 @@
 defmodule Randogeddon.Gateway.PopTrackerReportsTest do
-  # What the gateway answers for a slot's PopTracker (PopTrackerReportsTest.kt): a session's room.json, its game
-  # server running or not (the sessions' seam: Kotlin's test ran game servers of shell scripts, which belong to the
-  # switch's step here), a made-up pack, and a stand-in PopTracker. The packs are written through the shared folders'
+  # What the gateway answers for a slot's PopTracker: a session's room.json, its game server running or not (given by
+  # the sessions' seam), a made-up pack, and a stand-in PopTracker. The packs are written through the shared folders'
   # helper (Linux, built)
   use ExUnit.Case, async: false
 

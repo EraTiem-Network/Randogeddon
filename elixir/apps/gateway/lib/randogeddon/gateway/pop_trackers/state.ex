@@ -1,16 +1,14 @@
 defmodule Randogeddon.Gateway.PopTrackers.State do
   @moduledoc """
-  What a PopTracker reported last (PopTrackers.kt's `PopTrackerState` and `readPopTrackerLine`): its sections by code
-  (`@Location/Section`) and when (`updated`; 0: not yet), the pack's files it loaded, the tab titles of its last burst
-  of switches (`tabs`, in their order; `tab_at`: the last), and the items its item grids name by code, those it found
-  (`items`), and when it reported them (`items_at`; 0: not yet).
+  What a PopTracker reported last: its sections by code (`@Location/Section`) and when (`updated`; 0: not yet), the
+  pack's files it loaded, the tab titles of its last burst of switches (`tabs`, in their order; `tab_at`: the last), and
+  the items its item grids name by code, those it found (`items`), and when it reported them (`items_at`; 0: not yet).
 
   Our Lua (`priv/poptracker/randogeddon.lua`) prints three kinds of lines: `RG-STATE {json}` (per section
   `[AccessibilityLevel, AvailableChestCount, visible 1/0]`), `RG-ITEMS {json}` (per code `[Type, Active 1/0,
   CurrentStage, AcquiredCount, Icon, BadgeText, BadgeTextColor]`) and `RG-TAB "title"`; PopTracker itself says which
   of the pack's files it loads. Their JSON is read as the pack reader reads a pack's (`Randogeddon.Gateway.PackJson`,
-  lenient), as Kotlin read it with `PackJson`. Texts are cut by code points (Kotlin cut UTF-16 units: the same but for
-  characters beyond the BMP).
+  lenient). Texts are cut by code points.
   """
 
   alias Randogeddon.Core.Models.PopTrackerReport
@@ -151,8 +149,7 @@ defmodule Randogeddon.Gateway.PopTrackers.State do
     end
   end
 
-  # A section's numbers: three at least, every one a whole number (kotlinx.serialization's `intOrNull`, which reads a
-  # string's content too)
+  # A section's numbers: three at least, every one a whole number (a string of digits too)
   defp section(code, values) when is_list(values) do
     case Enum.map(values, &int_content/1) do
       [level, available, visible | _more] = numbers ->

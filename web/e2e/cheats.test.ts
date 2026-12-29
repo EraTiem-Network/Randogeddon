@@ -1,8 +1,7 @@
-// The cheats in the Session-Management panel (0.25.8; manage/AdminCheats.kt) in a real browser against a made-up
-// server: a cheat for several items asked about first (cancel sends nothing), busy while it goes, sent as the old one
-// sends it; a hint for one location at once, its refusal's words; "available" narrows the locations; a lock cheat names
-// its key; the log opens a cheat for several; support's own (their path, no hints, their spoiler log's button asking
-// first); no errors.
+// The cheats in the Session-Management panel in a real browser against a made-up server: a cheat for several items
+// asked about first (cancel sends nothing), busy while it goes; a hint for one location at once, its refusal's words;
+// "available" narrows the locations; a lock cheat names its key; the log opens a cheat for several; support's own
+// (their path, no hints, their spoiler log's button asking first); no errors.
 import { expect, test } from '@playwright/test';
 import { serve, unexpected, problems } from './server.ts';
 import { cheatsAndBlocked } from './server-blocked.ts';
@@ -11,7 +10,7 @@ const CHEAT = '/api/sessions/Testrun/manage/cheat';
 
 const hash = (url: string) => new URL(url).hash;
 
-test('gives several items after asking, busy while they go, as the old panel sends them', async ({ page }) => {
+test('gives several items after asking, busy while they go', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
   await page.goto('./#/manage');

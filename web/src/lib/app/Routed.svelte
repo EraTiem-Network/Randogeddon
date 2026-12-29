@@ -1,8 +1,7 @@
 <!--
-  The logged-in page under the top card, by the route shared's Route reads from the hash (app/App.kt's TrackerApp):
-  the sessions' page, *Your account*, an address's confirmation; an invitation's or a reset link opened while logged
-  in (what it needs is done logged out); a session the list doesn't have; a session's dashboard, its spoiler log; the
-  Session-Management panel (read-only for now: changes are made in the old one).
+  The logged-in page under the top card, by the route lib/shared's Route reads from the hash: the sessions' page, *Your
+  account*, an address's confirmation; an invitation's or a reset link opened while logged in (what it needs is done
+  logged out); a session the list doesn't have; a session's dashboard, its spoiler log; the Session-Management panel.
 -->
 <script lang="ts">
   import ConfirmEmail from '#lib/account/ConfirmEmail.svelte';

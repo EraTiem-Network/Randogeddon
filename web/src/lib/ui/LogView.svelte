@@ -1,9 +1,9 @@
 <!--
-  A log as it grows (ui/LogView.kt): the newest line on top, as a windowed list [height] px high (only the lines near
-  what is shown are drawn). Shown on top, new lines come in on top; scrolled down, the lines stay where they are while
-  more come. The search (in what is here) counts the lines found, and its arrows, or Enter and Shift+Enter, go from one
-  to the next, wherever it is; what is found is marked. [accentGateway]: the gateway's own lines in the accent's
-  colour (the game server's log). [empty]: said while it has no line.
+  A log as it grows: the newest line on top, as a windowed list [height] px high (only the lines near what is shown are
+  drawn). Shown on top, new lines come in on top; scrolled down, the lines stay where they are while more come. The
+  search (in what is here) counts the lines found, and its arrows, or Enter and Shift+Enter, go from one to the next,
+  wherever it is; what is found is marked. [accentGateway]: the gateway's own lines in the accent's colour (the game
+  server's log). [empty]: said while it has no line.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';

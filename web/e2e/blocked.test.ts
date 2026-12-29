@@ -1,8 +1,8 @@
-// The Blocked check in the Session-Management panel (0.25.8; manage/BlockedSection.kt, BlockedPictureView.kt) in a
-// real browser against a made-up server: the session's first lookup asked first (cancel asks nothing), the answer as
-// a picture and as text, a box kept by a click, its check released after a question (cancel sends nothing; busy while
-// it goes; sent as the old panel sends it), the lookup asked again; the picture over the window and back; a full
-// lookup with its time, a refusal's words; an item asked about; support's on their path; no errors.
+// The Blocked check in the Session-Management panel in a real browser against a made-up server: the session's first
+// lookup asked first (cancel asks nothing), the answer as a picture and as text, a box kept by a click, its check
+// released after a question (cancel sends nothing; busy while it goes), the lookup asked again; the picture over the
+// window and back; a full lookup with its time, a refusal's words; an item asked about; support's on their path; no
+// errors.
 import { expect, test, type Page } from '@playwright/test';
 import { problems, serve, unexpected, type FakeServer } from './server.ts';
 import { cheatsAndBlocked } from './server-blocked.ts';

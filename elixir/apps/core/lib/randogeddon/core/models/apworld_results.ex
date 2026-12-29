@@ -1,9 +1,8 @@
 defmodule Randogeddon.Core.Models.ApworldResults do
   @moduledoc """
-  What an APWorld upload (or a try) did (shared's Apworlds.kt `ApworldResults`, `ApworldResult`, `ApworldConflict`):
-  one result per file, in their order: the games the file adds, or why it didn't load (`error`); or, with `conflict`,
-  that it would replace something and wasn't added (sent again with `replace`, it is): a file of the same name in the
-  library (`same_file`), and/or the uploaded `other_file` of its `game`. Its sample:
+  What an APWorld upload (or a try) did: one result per file, in their order: the games the file adds, or why it didn't
+  load (`error`); or, with `conflict`, that it would replace something and wasn't added (sent again with `replace`, it
+  is): a file of the same name in the library (`same_file`), and/or the uploaded `other_file` of its `game`. Its sample:
   contract/gateway/apworld_results.json.
   """
 
@@ -12,10 +11,10 @@ defmodule Randogeddon.Core.Models.ApworldResults do
   @enforce_keys [:results]
   defstruct [:results]
 
-  @typedoc "What an upload would replace (shared's `ApworldConflict`)."
+  @typedoc "What an upload would replace."
   @type conflict :: %{same_file: boolean(), game: String.t() | nil, other_file: String.t() | nil}
 
-  @typedoc "One file's result (shared's `ApworldResult`)."
+  @typedoc "One file's result."
   @type result :: %{
           file: String.t(),
           games: [String.t()],

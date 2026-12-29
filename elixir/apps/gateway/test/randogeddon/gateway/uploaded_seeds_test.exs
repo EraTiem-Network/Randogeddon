@@ -1,7 +1,6 @@
 defmodule Randogeddon.Gateway.UploadedSeedsTest do
-  # Uploaded seeds: the zip checked and written anew, seed_info.py's answer (a stand-in) checked (UploadedSeedsTest.kt).
-  # The zips are made here as Java's ZipOutputStream makes them (deflated, their sizes after the data), and as other
-  # zip programs do (sizes in the header, stored)
+  # Uploaded seeds: the zip checked and written anew, seed_info.py's answer (a stand-in) checked. The zips are made here
+  # with the sizes after the data (deflated) and with them in the header (stored), as zip programs do either
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.SeedUpload
@@ -11,8 +10,7 @@ defmodule Randogeddon.Gateway.UploadedSeedsTest do
 
   @moduletag :tmp_dir
 
-  # A zip of `files` ({name, content}): deflated with a data descriptor (as Java writes one), or `stored` with its
-  # sizes in the header
+  # A zip of `files` ({name, content}): deflated with a data descriptor, or `stored` with its sizes in the header
   defp zip(files, opts \\ []) do
     descriptor = not Keyword.get(opts, :stored, false)
 

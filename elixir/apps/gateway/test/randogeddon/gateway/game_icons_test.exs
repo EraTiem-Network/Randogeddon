@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.GameIconsTest do
-  # The games' icons (GameIconsTest.kt), with pictures made by hand (Kotlin's were ImageIO's)
+  # The games' icons, with pictures made by hand
   use ExUnit.Case, async: true
 
   import Bitwise

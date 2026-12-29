@@ -1,6 +1,6 @@
 <!--
-  A few ways side by side in one frame, the one in use filled (dashboard/PackMap.kt's SegmentedChoice): on the
-  accent's tint, the one in use on the accent. [small]: lower and narrower (the map's strip).
+  A few ways side by side in one frame, the one in use filled: on the accent's tint, the one in use on the accent.
+  [small]: lower and narrower (the map's strip).
 -->
 <script lang="ts" generics="T">
   let {

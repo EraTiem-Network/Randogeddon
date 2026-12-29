@@ -1,10 +1,10 @@
 defmodule Randogeddon.Gateway.MinecraftTunnel do
   @moduledoc """
-  Randogeddon Bridge's tunnel to a Minecraft Dig slot's server (MinecraftTunnel.kt): a WebSocket on the players' port
-  (`…/minecraft/<slot>`, after the session's path if it has one) whose binary messages carry a Minecraft client's
-  bytes. Only the slot's tunnel key (`Randogeddon.Core.TunnelKeys`, made from its password, in the
-  `X-Randogeddon-Tunnel-Key` header) lets it in, while the slot is hosted directly and not locked (`admit/2`); it
-  starts no game server (the Minecraft server's own connection does).
+  Randogeddon Bridge's tunnel to a Minecraft Dig slot's server: a WebSocket on the players' port (`…/minecraft/<slot>`,
+  after the session's path if it has one) whose binary messages carry a Minecraft client's bytes. Only the slot's tunnel
+  key (`Randogeddon.Core.TunnelKeys`, made from its password, in the `X-Randogeddon-Tunnel-Key` header) lets it in,
+  while the slot is hosted directly and not locked (`admit/2`); it starts no game server (the Minecraft server's own
+  connection does).
 
   Only its first packets are read here (`Randogeddon.Gateway.MinecraftTunnel.Connection`): the server list's look is
   answered while the server sleeps or starts (nothing starts for it); a join starts the server and is held, the client
@@ -17,8 +17,8 @@ defmodule Randogeddon.Gateway.MinecraftTunnel do
 
   **Seams**: the relay (`Randogeddon.Gateway.Relay`, its option `minecraft_tunnel`) hands each tunnel's request to a
   function; `admit/2` is that function with its options: `minecraft` (the `Randogeddon.Gateway.Minecraft`),
-  `base_domain`, and `session` (the switch's: a session's ID to `t:session/0`, its slot passwords, locked slots and
-  directly hosted slots, each a function; `nil`: no such session running). The timings for the tests.
+  `base_domain`, and `session` (a session's ID to `t:session/0`, its slot passwords, locked slots and directly hosted
+  slots, each a function; `nil`: no such session running). The timings for the tests.
   """
 
   import Bitwise
@@ -62,7 +62,7 @@ defmodule Randogeddon.Gateway.MinecraftTunnel do
           address: String.t()
         }
 
-  @typedoc "A running session as the tunnel needs it (the switch's)."
+  @typedoc "A running session as the tunnel needs it."
   @type session :: %{
           id: String.t(),
           passwords: (-> %{optional(String.t()) => String.t()}),
@@ -127,9 +127,8 @@ defmodule Randogeddon.Gateway.MinecraftTunnel do
   end
 
   @doc """
-  Whether a tunnel's `request` is let in (Application.kt's part for it): `{:ok, tunnel}`, or the close code and reason
-  it gets (1013 "No Minecraft server here": no such session running, or no Minecraft hosted; 1008: a wrong key, a
-  locked slot, one not hosted here).
+  Whether a tunnel's `request` is let in: `{:ok, tunnel}`, or the close code and reason it gets (1013 "No Minecraft
+  server here": no such session running, or no Minecraft hosted; 1008: a wrong key, a locked slot, one not hosted here).
   """
   @spec admit(request(), options()) :: {:ok, tunnel()} | {:refused, non_neg_integer(), String.t()}
   def admit(request, options) do

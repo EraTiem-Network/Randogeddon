@@ -1,7 +1,6 @@
 <!--
-  A failed generation, or a refused form (manage/GenerationViews.kt's GenerationError): why (the suspected games) in
-  the trap colour; with another program's output ([detail], Generate.py's) that below it in monospace, or else the
-  words themselves in monospace.
+  A failed generation, or a refused form: why (the suspected games) in the trap colour; with another program's output
+  ([detail], Generate.py's) that below it in monospace, or else the words themselves in monospace.
 -->
 <script lang="ts">
   let { message, detail = null }: { message: string; detail?: string | null } = $props();

@@ -1,13 +1,12 @@
 <!--
-  A session's dashboard for the logged-in user (app/App.kt's TrackerApp at a dashboard): the notices (its game server
-  asleep, the tracker unable to follow it, a Session-Manager away), the finish banner, the Overview's tiles beside
-  *Your connection* where the page is wide enough (else the connection above them), the players, the hints and the
-  live feed: beside players and hints (right or left, as tall as they are together, at least 420 px) on a wide page,
-  else right after the players or at the very end; hidden by its button or the top card's, pinned by its pin (a
-  window over the pages then, FloatingFeed in the frame; all kept in this browser). Last, for the session's players,
-  its watchers and its share link (WatchersSection). A person's and a slot's panel on a click. The session's live
-  data is the frame's repository (session.svelte.ts): nothing shows until its summary is there (the top card says
-  *Connecting…*). Where it stands is shared's `dashboardLayout`.
+  A session's dashboard for the logged-in user: the notices (its game server asleep, the tracker unable to follow it, a
+  Session-Manager away), the finish banner, the Overview's tiles beside *Your connection* where the page is wide enough
+  (else the connection above them), the players, the hints and the live feed: beside players and hints (right or left,
+  as tall as they are together, at least 420 px) on a wide page, else right after the players or at the very end; hidden
+  by its button or the top card's, pinned by its pin (a window over the pages then, FloatingFeed in the frame; all kept
+  in this browser). Last, for the session's players, its watchers and its share link (WatchersSection). A person's and a
+  slot's panel on a click. The session's live data is the frame's repository (session.svelte.ts): nothing shows until
+  its summary is there (the top card says *Connecting…*). Where it stands is lib/shared's `dashboardLayout`.
 -->
 <script lang="ts">
   import { Action } from '#lib/app/action.svelte.ts';

@@ -1,0 +1,10 @@
+{
+  "yamls": [
+    {
+      "fileName": "ada-hk.yaml",
+      "content": "name: Ada-HK\ngame: Hollow Knight\n"
+    }
+  ],
+  "apVersion": "0.6.8",
+  "locks": true
+}

@@ -1,7 +1,7 @@
 <!--
-  A QR code from its rows of `0` and `1` (account/TwoFactor.kt's QrCode): black on white with a quiet zone of four
-  cells, in every theme (a scanner needs the contrast), [size] px square with round corners. Drawn here, no picture
-  loaded; each row's dark runs as one rectangle.
+  A QR code from its rows of `0` and `1`: black on white with a quiet zone of four cells, in every theme (a scanner
+  needs the contrast), [size] px square with round corners. Drawn here, no picture loaded; each row's dark runs as one
+  rectangle.
 -->
 <script lang="ts">
   let { rows, size = 200, label }: { rows: string[]; size?: number; label: string } = $props();

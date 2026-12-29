@@ -1,5 +1,5 @@
 defmodule Randogeddon.Gateway.LineReaderTest do
-  # A process's lines cut as they are read, ended as Java's readLine ends them (LogBufferTest.kt)
+  # A process's lines cut as they are read, ended by \n, \r or both
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.LineReader

@@ -1,7 +1,7 @@
 <!--
-  One step (dashboard/Playthrough.kt's StepRow and StepCard): Slot · Item @ Slot · Check, the check's mark where it is
-  checked already (the column stays for the others); sphere 0's have no check (there from the start). Every other one
-  ([odd]) shaded. [narrow] (a phone): two lines, Slot · Item and below it @ Slot · Check.
+  One step: Slot · Item @ Slot · Check, the check's mark where it is checked already (the column stays for the others);
+  sphere 0's have no check (there from the start). Every other one ([odd]) shaded. [narrow] (a phone): two lines, Slot ·
+  Item and below it @ Slot · Check.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
@@ -89,7 +89,7 @@
     line-height: 1.4;
   }
 
-  /* Compose's weight shares the room with the padding in it: the padding inside, so CSS doesn't count it first */
+  /* The columns share the room evenly: the padding is inside, so CSS doesn't count it first */
   .grow {
     flex: 1 1 0;
     min-width: 0;

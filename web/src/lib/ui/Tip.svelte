@@ -1,9 +1,8 @@
 <!--
-  A tip shown on what it wraps (a button, a dropdown), as the old app's Tip (ui/Tips.kt): once the pointer rests on it
-  for a moment, below it; it stays while the pointer is on it or on the tip, and a moment after. A click hides it until
-  the pointer comes back. On a touch screen a long press shows it; a tap anywhere closes it. The keyboard's focus on
-  what it wraps (Tab) shows it at once, until the focus leaves or Enter or Space presses it. [wide]: as wide as the
-  window allows (a long message).
+  A tip shown on what it wraps (a button, a dropdown): once the pointer rests on it for a moment, below it; it stays
+  while the pointer is on it or on the tip, and a moment after. A click hides it until the pointer comes back. On a
+  touch screen a long press shows it; a tap anywhere closes it. The keyboard's focus on what it wraps (Tab) shows it at
+  once, until the focus leaves or Enter or Space presses it. [wide]: as wide as the window allows (a long message).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';

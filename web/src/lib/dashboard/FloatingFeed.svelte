@@ -1,9 +1,9 @@
 <!--
-  The pinned live feed (dashboard/Feed.kt's FloatingFeed): a window over the page on the dashboard (in place of its
-  feed in the layout) and the views beside it (the panel, a spoiler log, *Your account*), at the window's bottom right
-  until it is moved by its head, folded to its head and unfolded again, and back in its place on the dashboard with
-  its pin taken off ([onunpin]). It keeps inside the window; where it was moved to, whether it is folded, kept in this
-  browser as the old app keeps them (settings.svelte.ts). Its place is shared's `floatingPlace`.
+  The pinned live feed: a window over the page on the dashboard (in place of its feed in the layout) and the views
+  beside it (the panel, a spoiler log, *Your account*), at the window's bottom right until it is moved by its head,
+  folded to its head and unfolded again, and back in its place on the dashboard with its pin taken off ([onunpin]). It
+  keeps inside the window; where it was moved to, whether it is folded, kept in this browser
+  (settings.svelte.ts). Its place is lib/shared's `floatingPlace`.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -19,7 +19,7 @@
     onunpin,
   }: { summary: SummaryJs; repository: SessionSource; onunpin: () => void } = $props();
 
-  /** The window's room without its scroll bars (the old app's whole canvas). */
+  /** The window's room without its scroll bars. */
   let windowWidth = $state(0);
   let windowHeight = $state(0);
   /** Its head's height (what is left of it folded). */

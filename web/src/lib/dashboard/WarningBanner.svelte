@@ -1,6 +1,6 @@
 <!--
-  A warning nobody overlooks (dashboard/Players.kt's WarningBanner): in the warning's colour with its sign, [text] on
-  as many lines as it needs; e.g. that a slot's available checks and its map may be wrong, above them.
+  A warning nobody overlooks: in the warning's colour with its sign, [text] on as many lines as it needs; e.g. that a
+  slot's available checks and its map may be wrong, above them.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

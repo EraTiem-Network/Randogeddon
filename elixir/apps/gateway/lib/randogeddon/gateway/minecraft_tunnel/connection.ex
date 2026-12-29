@@ -1,19 +1,18 @@
 defmodule Randogeddon.Gateway.MinecraftTunnel.Connection do
   @moduledoc """
-  One tunnel of Randogeddon Bridge's for a Minecraft Dig slot (MinecraftTunnel.kt's `minecraftTunnel` and `pass`): a
-  `WebSock` handler, one process per tunnel (Bandit's), which also owns its TCP connection to the Minecraft server.
+  One tunnel of Randogeddon Bridge's for a Minecraft Dig slot: a `WebSock` handler, one process per tunnel (Bandit's),
+  which also owns its TCP connection to the Minecraft server.
 
-  Kotlin read the client's first packets one after the other; here they are taken from the binary messages as they
-  come, in phases: the handshake; for the server list's look (state 1) the status request, answered with the server's
-  state while it doesn't run, then the ping within `status_wait` (answered too); for a join (state 2) the login start,
-  then the start of the server, the wait (`keep_waiting` requests every `keep_waiting` ms, looked every `look_every`
-  ms, at most `start_wait`), the client's answers to those requests (each a login plugin response, dropped); then the
-  server takes over (`:passing`): the held packets and what came after them first, then every byte both ways until
-  either side ends. Each end closes the tunnel with 1000 and no reason, as Kotlin's `finally` did.
+  The client's first packets are taken from the binary messages as they come, in phases: the handshake; for the server
+  list's look (state 1) the status request, answered with the server's state while it doesn't run, then the ping within
+  `status_wait` (answered too); for a join (state 2) the login start, then the start of the server, the wait
+  (`keep_waiting` requests every `keep_waiting` ms, looked every `look_every` ms, at most `start_wait`), the client's
+  answers to those requests (each a login plugin response, dropped); then the server takes over (`:passing`): the held
+  packets and what came after them first, then every byte both ways until either side ends. Each end closes the tunnel
+  with 1000 and no reason.
 
-  A text message before the server took over ends the tunnel (Kotlin read binary frames only), one after it is passed
-  over. Before the server takes over at most `max_held/0` bytes wait to be read (Kotlin held what its channel held);
-  more ends the tunnel. The tunnel is pinged as the relay's clients are.
+  A text message before the server took over ends the tunnel, one after it is passed over. Before the server takes over
+  at most `max_held/0` bytes wait to be read; more ends the tunnel. The tunnel is pinged as the relay's clients are.
   """
 
   @behaviour WebSock

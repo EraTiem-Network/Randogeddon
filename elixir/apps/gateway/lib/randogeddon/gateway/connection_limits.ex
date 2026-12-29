@@ -1,13 +1,13 @@
 defmodule Randogeddon.Gateway.ConnectionLimits do
   @moduledoc """
-  Counts the game clients' connections that aren't in a slot yet against their `Limits` (ConnectionLimits.kt): one
-  count for the whole gateway, and one per address (`Randogeddon.Core.AddressRange.address_key/1`: an IPv6 /64 as
-  one). Anyone on the internet reaches the gateway, and each connection opens one to MultiServer, so the ones that
-  haven't shown a slot's password are kept short and few.
+  Counts the game clients' connections that aren't in a slot yet against their `Limits`: one count for the whole
+  gateway, and one per address (`Randogeddon.Core.AddressRange.address_key/1`: an IPv6 /64 as one). Anyone on the
+  internet reaches the gateway, and each connection opens one to MultiServer, so the ones that haven't shown a slot's
+  password are kept short and few.
 
   A connection's place is a ticket (`enter/2`): it no longer counts once its `Connect` passed (`joined/2`), and is
   given back with `leave/2`, or when the process that entered ends (it is watched: a connection that crashed doesn't
-  keep its place, where Kotlin relied on its `finally`).
+  keep its place).
   """
 
   use GenServer
@@ -20,7 +20,7 @@ defmodule Randogeddon.Gateway.ConnectionLimits do
 
   defmodule Limits do
     @moduledoc """
-    What a game client may take of the gateway before it is in a slot (ConnectionLimits.kt's `Limits`):
+    What a game client may take of the gateway before it is in a slot:
 
       * `waiting` - connections not in a slot yet, of everyone; the ones in a slot aren't limited
       * `per_address` - of those, from one address (an IPv6 /64 as one): so a few addresses can't take every place.

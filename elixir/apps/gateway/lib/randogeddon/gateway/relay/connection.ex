@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.Relay.Connection do
   @moduledoc """
-  One game client's connection (Relay.kt's `serve`, `lobby` and `relay`): a `WebSock` handler, one process per
-  client (Bandit's), which also owns its connection to MultiServer (`Randogeddon.Gateway.WsClient`, Mint).
+  One game client's connection: a `WebSock` handler, one process per client (Bandit's), which also owns its connection
+  to MultiServer (`Randogeddon.Gateway.WsClient`, Mint).
 
   1. **Its place** among the connections not in a slot yet (`Randogeddon.Gateway.ConnectionLimits`); none free: closed
      ("try again in a moment"). From its arrival it has `connect_within` until its `Connect` passed, its frames and
@@ -18,15 +18,14 @@ defmodule Randogeddon.Gateway.Relay.Connection do
      filed under the slot (`Randogeddon.Gateway.Relay.SlotClients`), and the session hears of it (`joined`).
   4. **The end**: whichever side ends first ends the other. A client taken off its slot is closed with the reason.
 
-  Close codes as Ktor's: 1013 (try again later: no place, no `Connect` in time, no game server, a connection that
-  ended), 1008 (too many frames before the `Connect`, taken off the slot), 1003 (not the Archipelago protocol, a binary
-  frame), 1009 (a message too large); 1000 when MultiServer ended the connection.
+  Close codes: 1013 (try again later: no place, no `Connect` in time, no game server, a connection that ended), 1008
+  (too many frames before the `Connect`, taken off the slot), 1003 (not the Archipelago protocol, a binary frame), 1009
+  (a message too large); 1000 when MultiServer ended the connection.
 
   **Sizes.** A client's message is at most 1 MiB on the wire (Bandit's `max_frame_size`). A compressed one is unpacked
   by Bandit before this handler sees it, bounded only by wire × ratio (`Randogeddon.Gateway.Relay.max_inflate_ratio/0`,
   25): about 25 MiB at most, Bandit closing with 1009 beyond that; this handler then closes anything over 1 MiB
-  unpacked with 1009. The user chose this over a lower wire limit, to keep Kotlin's 1 MiB for clients that don't
-  compress (see `Randogeddon.Gateway.Relay`).
+  unpacked with 1009. Why not a lower wire limit: `Randogeddon.Gateway.Relay`.
   """
 
   @behaviour WebSock
@@ -293,7 +292,7 @@ defmodule Randogeddon.Gateway.Relay.Connection do
 
   defp open_upstream(upstream, parent) do
     case upstream.() do
-      {:ok, url} -> handed_over(WsClient.connect(url), parent)
+      {:ok, url} -> handed_over(WsClient.connect(url, compress: true), parent)
       {:error, reason} -> {:no_server, reason}
     end
   rescue

@@ -1,11 +1,11 @@
 defmodule Randogeddon.Gateway.PackItemsReader do
   @moduledoc """
-  A pack's items and item layouts read as data (reader 5, PackItemsReader.kt): its items files
-  (`Tracker:AddItems("…")`, else the JSON files that look like one) and its layouts' two item views, the broadcast
-  layout (`tracker_broadcast`) and the item content of its main one, as trees of nodes
-  (`Randogeddon.Gateway.PackItemsReader.Tree`); the items their cells name and the images to put on sheets
-  (`Randogeddon.Gateway.PackSprites`). How PopTracker lays them out is taken from its documentation and its source's
-  behaviour (`layoutnode`, `trackerview`, `dock`): no code of it is used. Nothing of the pack runs.
+  A pack's items and item layouts read as data (reader 5): its items files (`Tracker:AddItems("…")`, else the JSON files
+  that look like one) and its layouts' two item views, the broadcast layout (`tracker_broadcast`) and the item content
+  of its main one, as trees of nodes (`Randogeddon.Gateway.PackItemsReader.Tree`); the items their cells name and the
+  images to put on sheets (`Randogeddon.Gateway.PackSprites`). How PopTracker lays them out is taken from its
+  documentation and its source's behaviour (`layoutnode`, `trackerview`, `dock`): no code of it is used. Nothing of the
+  pack runs.
   """
 
   alias Randogeddon.Core.Models.PackItems
@@ -61,9 +61,8 @@ defmodule Randogeddon.Gateway.PackItemsReader do
   def max_item_pixels, do: @max_item_pixels
 
   @doc """
-  The key an item image has in a pack's sprites (shared's `packImageKey`): `path` as the pack writes it, trimmed, with
-  `/` for `\\`, without a leading `./` or `/`, in lower case (packs name a file with a leading `/` or in another
-  letter case than its own).
+  The key an item image has in a pack's sprites: `path` as the pack writes it, trimmed, with `/` for `\\`, without a
+  leading `./` or `/`, in lower case (packs name a file with a leading `/` or in another letter case than its own).
   """
   @spec image_key(String.t()) :: String.t()
   def image_key(path), do: path |> String.trim() |> String.replace("\\", "/") |> strip_lead() |> String.downcase()

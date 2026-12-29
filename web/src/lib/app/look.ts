@@ -1,8 +1,7 @@
-// The account's look applied in this browser (theme-head.js keeps and paints it), and what a logout forgets here
-// (the old app's Themes.apply, Themes.applyFont and resetLocalSettings).
+// The account's look applied in this browser (theme-head.js keeps and paints it), and what a logout forgets here.
 import { resetDashboardSettings } from '#lib/dashboard/settings.svelte.ts';
 import { resetMapSettings } from '#lib/maps/maps.svelte.ts';
-import { forgottenSettings, defaultTheme } from '#lib/shared.ts';
+import { DEFAULT_THEME, forgottenSettings } from '#lib/shared.ts';
 import type { FontScope, ThemeMode } from '#lib/theme-head.ts';
 import { resetLanguage } from './locale.ts';
 
@@ -12,7 +11,7 @@ const SCOPES: FontScope[] = ['auto', 'all', 'headings'];
 /** The theme and mode by their codes; `null`: the default theme, automatic. */
 export function applyTheme(theme: string | null, mode: string | null) {
   const shown = MODES.find((m) => m === mode) ?? 'auto';
-  window.randogeddonTheme?.set(theme ?? defaultTheme(), shown);
+  window.randogeddonTheme?.set(theme ?? DEFAULT_THEME, shown);
 }
 
 /** The font choice (`null`: the theme's) and where it shows. */

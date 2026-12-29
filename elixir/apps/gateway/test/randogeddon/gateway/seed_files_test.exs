@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.SeedFilesTest do
   # A session's files by their names, its newest seed, the copies of a save serve.py couldn't read and the seed's name
-  # in room.json (SeedFiles.kt; the broken saves as GameServerTest.kt prunes them)
+  # in room.json
   use ExUnit.Case, async: true
 
   alias Randogeddon.Gateway.SeedFiles

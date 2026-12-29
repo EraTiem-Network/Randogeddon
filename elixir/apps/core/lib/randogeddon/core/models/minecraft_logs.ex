@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.MinecraftLogs do
   @moduledoc """
-  The answer of `GET /internal/sessions/{id}/minecraft/log?since=` (shared's Minecraft.kt `MinecraftLogs`): each
-  Minecraft Dig slot's server log, its lines numbered above `since`, by slot (`Randogeddon.Core.Models.LogLines`). Its
-  sample: contract/gateway/minecraft_logs.json.
+  The answer of `GET /internal/sessions/{id}/minecraft/log?since=`: each Minecraft Dig slot's server log, its lines
+  numbered above `since`, by slot (`Randogeddon.Core.Models.LogLines`). Its sample:
+  contract/gateway/minecraft_logs.json.
   """
 
   alias Randogeddon.Core.ApiJson

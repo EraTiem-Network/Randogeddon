@@ -1,8 +1,8 @@
 <!--
-  The Overview's tiles (dashboard/Overview.kt's Stats): in rows of as many columns of at least 160 px as fit, the rows
-  as even as can be (3 + 3 rather than 5 + 1), a row's tiles as tall as its tallest. Each tile: its icon on its
-  colour's tint, its label, its value (what it says as its tip, where it has one), then its line, or its parts as
-  pills one below the other. [fillHeight]: the rows share the height it is given (beside *Your connection*).
+  The Overview's tiles: in rows of as many columns of at least 160 px as fit, the rows as even as can be (3 + 3 rather
+  than 5 + 1), a row's tiles as tall as its tallest. Each tile: its icon on its colour's tint, its label, its value
+  (what it says as its tip, where it has one), then its line, or its parts as pills one below the other. [fillHeight]:
+  the rows share the height it is given (beside *Your connection*).
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';

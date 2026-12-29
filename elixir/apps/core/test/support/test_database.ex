@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.TestDatabase do
   @moduledoc """
-  The stores' tests' database. For a run, a fresh database gets the migrations in the order of
-  database/src/main/resources/db/migration/index.txt (as the tracker's Flyway applies them, each in a transaction of
-  its own), and the gateway's role with exactly the rights GatewayRole.kt gives it; the stores are tested connected AS
+  The stores' tests' database. For a run, a fresh database gets the schema's migrations (the tracker's Ecto ones, as
+  its start runs them), and the gateway's role with exactly the rights the tracker gives it
+  (`Randogeddon.Tracker.GatewayRole`); the stores are tested connected AS
   that role, so a missing grant fails, and one too many shows. Both are dropped after the run.
 
   TEST_DATABASE_URL: a superuser's URL (`postgresql://<user>:<password>@<host>:<port>/postgres`).
@@ -10,9 +10,11 @@ defmodule Randogeddon.Core.TestDatabase do
 
   alias Postgrex.SimpleConnection
   alias Randogeddon.Core.DatabaseConfig
+  alias Randogeddon.Core.Repo
   alias Randogeddon.Core.TestDatabase.Script
 
-  @migrations Path.expand("../../../../../database/src/main/resources/db/migration", __DIR__)
+  @migrations Path.expand("../../../tracker/priv/repo/migrations", __DIR__)
+  @loaded {__MODULE__, :migrations}
 
   @enforce_keys [:name, :role, :password]
   defstruct [:name, :role, :password]
@@ -30,15 +32,8 @@ defmodule Randogeddon.Core.TestDatabase do
     password = 16 |> :crypto.strong_rand_bytes() |> Base.encode16(case: :lower)
     database = %__MODULE__{name: "rg_gateway_test_#{tag}", role: "rg_gateway_test_#{tag}", password: password}
     _ = admin(fn conn -> Postgrex.query!(conn, ~s(CREATE DATABASE "#{database.name}"), []) end)
-    {:ok, script} = SimpleConnection.start_link(Script, [], superuser_options(database.name))
-
-    try do
-      Enum.each(migrations(), fn file -> run!(script, File.read!(file)) end)
-      run!(script, Enum.join(gateway_role_statements(database.role, database.password), ";\n"))
-    after
-      GenServer.stop(script)
-    end
-
+    :ok = apply_migrations(database.name)
+    :ok = run_script(database.name, Enum.join(gateway_role_statements(database.role, database.password), ";\n"))
     database
   end
 
@@ -52,6 +47,72 @@ defmodule Randogeddon.Core.TestDatabase do
       end)
 
     :ok
+  end
+
+  @doc """
+  A new, empty database for this run (`rg_<prefix>_test_<tag>`, owned by the superuser), its name; nothing in it, for
+  a test that makes the schema itself (the tracker's migrations).
+  """
+  @spec create_empty(String.t()) :: String.t()
+  def create_empty(prefix) do
+    tag = 4 |> :crypto.strong_rand_bytes() |> Base.encode16(case: :lower)
+    name = "rg_#{prefix}_test_#{tag}"
+    _ = admin(fn conn -> Postgrex.query!(conn, ~s(CREATE DATABASE "#{name}"), []) end)
+    name
+  end
+
+  @doc "The database `name`, gone (made by `create_empty/1`)."
+  @spec drop_database(String.t()) :: :ok
+  def drop_database(name) do
+    _ = admin(fn conn -> Postgrex.query!(conn, "DROP DATABASE IF EXISTS \"#{name}\" WITH (FORCE)", []) end)
+    :ok
+  end
+
+  @doc """
+  The schema's migrations run on the database `name`: the tracker's (apps/tracker/priv/repo/migrations), by Ecto's
+  migrator on a pool of their own.
+  """
+  @spec apply_migrations(String.t()) :: :ok
+  def apply_migrations(name) do
+    options = Keyword.merge(superuser_options(name), pool_size: 2, timeout: :infinity, log: false)
+    {:ok, pool} = Repo.start_link(name: nil, connect: options)
+    previous = Repo.put_dynamic_repo(pool)
+
+    try do
+      [_first | _more] = Ecto.Migrator.run(Repo, migrations(), :up, all: true, log: false, dynamic_repo: pool)
+      :ok
+    after
+      _ = Repo.put_dynamic_repo(previous)
+      Supervisor.stop(pool)
+    end
+  end
+
+  # The migrations as `{version, module}`, their files loaded once a run: again for each database would only redefine
+  # their modules, with a warning for each
+  defp migrations do
+    with nil <- :persistent_term.get(@loaded, nil) do
+      loaded =
+        for file <- @migrations |> Path.join("*.exs") |> Path.wildcard() do
+          {version, "_" <> _name} = Integer.parse(Path.basename(file))
+          [{module, _code}] = Code.compile_file(file)
+          {version, module}
+        end
+
+      :ok = :persistent_term.put(@loaded, loaded)
+      loaded
+    end
+  end
+
+  @doc "`sql` (several statements, DO blocks too) run on the database `name` as the superuser, in one transaction."
+  @spec run_script(String.t(), String.t()) :: :ok
+  def run_script(name, sql) do
+    {:ok, script} = SimpleConnection.start_link(Script, [], superuser_options(name))
+
+    try do
+      run!(script, sql)
+    after
+      GenServer.stop(script)
+    end
   end
 
   @doc "The superuser's connection options to `database` (the tables' owner, as the tracker is)."
@@ -70,22 +131,22 @@ defmodule Randogeddon.Core.TestDatabase do
     %DatabaseConfig{url: url, user: database.role, password: database.password}
   end
 
-  @doc "The migrations in the order of index.txt (MigrationIndex.kt: one file name per line, `#` a comment)."
-  @spec migrations() :: [Path.t()]
-  def migrations do
-    @migrations
-    |> Path.join("index.txt")
-    |> File.read!()
-    |> String.split(["\r\n", "\n"])
-    |> Enum.map(&String.trim/1)
-    |> Enum.reject(&(&1 == "" or String.starts_with?(&1, "#")))
-    |> Enum.map(&Path.join(@migrations, &1))
+  @doc """
+  The tables' owner's login to the database `name` (the superuser's, as the tracker owns them: the accounts' stores
+  are the tracker's alone), as DB_URL, DB_USER and DB_PASSWORD give it.
+  """
+  @spec owner_config(String.t()) :: DatabaseConfig.t()
+  def owner_config(name) do
+    uri = URI.parse(url())
+    options = superuser_options(name)
+    url = "postgresql://#{host(uri.host)}:#{uri.port || 5432}/#{name}"
+    %DatabaseConfig{url: url, user: options[:username], password: options[:password]}
   end
 
   @doc """
-  GatewayRole.kt's `statements` for a role that isn't there yet: a login with at most 6 connections, reading the four
+  The tracker's statements (`Randogeddon.Tracker.GatewayRole`) for a role that isn't there yet: a login with at most 6 connections, reading the four
   tables, updating sessions' two time columns, adding session_events' four columns of its own kinds (the policy). The
-  password is given as it is here (the Kotlin code gives its SCRAM verifier: PostgreSQL stores that).
+  password is given as it is here (the tracker gives its SCRAM verifier: PostgreSQL stores that).
   """
   @spec gateway_role_statements(String.t(), String.t()) :: [String.t()]
   def gateway_role_statements(role, password) do
@@ -116,8 +177,7 @@ defmodule Randogeddon.Core.TestDatabase do
     end
   end
 
-  # One script in one simple query: several statements (and DO blocks) at once, in one transaction, as Flyway runs a
-  # migration
+  # One script in one simple query: several statements (and DO blocks) at once, in one transaction
   defp run!(script, sql) do
     case SimpleConnection.call(script, {:query, sql}, 60_000) do
       %Postgrex.Error{} = error -> raise error

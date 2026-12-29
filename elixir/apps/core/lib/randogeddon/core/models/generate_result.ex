@@ -1,9 +1,8 @@
 defmodule Randogeddon.Core.Models.GenerateResult do
   @moduledoc """
-  The answer of `POST /internal/sessions/{id}/generate` (shared's Sessions.kt `GenerateResult`, with Apworlds.kt's
-  `Suspect`): the generated seed (now the session's), or why it failed: the last lines of Generate.py's output and the
-  games that may be the cause; `stopped_after_minutes` when it took too long, `cancelled` when it was cancelled. Its
-  samples: contract/gateway/generate_result*.json.
+  The answer of `POST /internal/sessions/{id}/generate`: the generated seed (now the session's), or why it failed: the
+  last lines of Generate.py's output and the games that may be the cause; `stopped_after_minutes` when it took too long,
+  `cancelled` when it was cancelled. Its samples: contract/gateway/generate_result*.json.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -17,8 +16,8 @@ defmodule Randogeddon.Core.Models.GenerateResult do
             cancelled: false
 
   @typedoc """
-  A game that may be the cause of a failed generation, and why (shared's `Suspect`): its APWorld's file and the
-  release it was copied from, where it has them.
+  A game that may be the cause of a failed generation, and why: its APWorld's file and the release it was copied from,
+  where it has them.
   """
   @type suspect :: %{game: String.t(), reason: String.t(), apworld: String.t() | nil, from: String.t() | nil}
 

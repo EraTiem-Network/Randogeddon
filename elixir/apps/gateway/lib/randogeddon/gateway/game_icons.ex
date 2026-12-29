@@ -1,19 +1,18 @@
 defmodule Randogeddon.Gateway.GameIcons do
   @moduledoc """
-  The games' icons, uploaded in the admin panel (GameIcons.kt), under `dir` (`gameicons/` of the data directory):
-  each in a file named by the gateway after its content's hash (`<hash>.<ending>`, nothing from the upload), and
-  `index.json` (a `Randogeddon.Core.Models.GameIconIndex`) naming each game's. An icon is taken only as a PNG, JPEG,
-  GIF or WebP told by its bytes (`Randogeddon.Gateway.ImageHeaders`: never an SVG, which could carry scripts, nor
-  anything else under an image's name), whole (`complete?/2`), of at most `GameIcon.max_bytes/0` and
-  `GameIcon.min_edge/0` to `GameIcon.max_edge/0` pixels each way. Every file is written beside its place first and
-  moved there then (`Randogeddon.Gateway.SharedFolder`), so the tracker reads the one before or this one.
+  The games' icons, uploaded in the admin panel, under `dir` (`gameicons/` of the data directory): each in a file named
+  by the gateway after its content's hash (`<hash>.<ending>`, nothing from the upload), and `index.json` (a
+  `Randogeddon.Core.Models.GameIconIndex`) naming each game's. An icon is taken only as a PNG, JPEG, GIF or WebP told by
+  its bytes (`Randogeddon.Gateway.ImageHeaders`: never an SVG, which could carry scripts, nor anything else under an
+  image's name), whole (`complete?/2`), of at most `GameIcon.max_bytes/0` and `GameIcon.min_edge/0` to
+  `GameIcon.max_edge/0` pixels each way. Every file is written beside its place first and moved there then
+  (`Randogeddon.Gateway.SharedFolder`), so the tracker reads the one before or this one.
 
-  This process makes the changes, one at a time (Kotlin's mutex); the list is read in it too. A change refused is
-  `{:error, {:refused, why}}` (the internal API's 400), a folder that can't be read or written `{:error, {:failed,
-  why}}` (its 500, logged).
+  This process makes the changes, one at a time; the list is read in it too. A change refused is `{:error, {:refused,
+  why}}` (the internal API's 400), a folder that can't be read or written `{:error, {:failed, why}}` (its 500, logged).
 
-  Options (`start_link/1`): `dir` (required), `clock` (ms, for the tests), `name`. Nothing starts it yet: the switch's
-  step wires it (`Randogeddon.Gateway.InternalApi`'s `:game_icons`), with `prepare/1` at the gateway's start.
+  Options (`start_link/1`): `dir` (required), `clock` (ms, for the tests), `name`. `Randogeddon.Gateway.Running` starts
+  it, with `prepare/1`.
   """
 
   use GenServer
@@ -87,7 +86,7 @@ defmodule Randogeddon.Gateway.GameIcons do
     {:reply, failing(fn -> drop(state.dir, removal) end), state}
   end
 
-  # A folder that can't be made, read or written is a failure with its cause, logged (Kotlin's 500)
+  # A folder that can't be made, read or written is a failure with its cause, logged
   defp failing(fun) do
     fun.()
   rescue
@@ -233,7 +232,7 @@ defmodule Randogeddon.Gateway.GameIcons do
   end
 
   defp drop_unused(dir, file, index) do
-    # A picture that can't go just stays, unused (Kotlin's runCatching)
+    # A picture that can't go just stays, unused
     _ = if not Enum.any?(index.icons, &(&1.file == file)), do: SharedFolder.delete(dir, file)
     :ok
   end
@@ -273,7 +272,7 @@ defmodule Randogeddon.Gateway.GameIcons do
     end
   end
 
-  # Its length as Kotlin counts it (UTF-16 units)
+  # Its length in UTF-16 units
   defp utf16_length(text), do: text |> :unicode.characters_to_binary(:utf8, :utf16) |> byte_size() |> div(2)
 
   @doc "`bytes` as `game`'s icon: checked, and named by its hash; or the reason it isn't taken."

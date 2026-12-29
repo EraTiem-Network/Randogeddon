@@ -1,5 +1,5 @@
 defmodule Randogeddon.Core.AddressRangeTest do
-  # Addresses and ranges as shared's Addresses.kt reads them (AddressesTest.kt's cases among them)
+  # Addresses and ranges, and the client's address behind trusted proxies
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.AddressRange

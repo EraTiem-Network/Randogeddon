@@ -1,0 +1,35 @@
+{
+  "items": [
+    "Geo",
+    "Mothwing Cloak"
+  ],
+  "locations": [
+    "Crossroads",
+    "Greenpath"
+  ],
+  "incoming": [
+    {
+      "location": "Star 1",
+      "world": "Bob-SM64",
+      "item": "Mothwing Cloak"
+    }
+  ],
+  "placementsKnown": true,
+  "hintLocations": [
+    "Greenpath"
+  ],
+  "hintItems": [
+    "Geo",
+    "Mothwing Cloak"
+  ],
+  "slotHintItems": [
+    "Geo"
+  ],
+  "itemCopies": {
+    "Geo": 12,
+    "Mothwing Cloak": 1
+  },
+  "availableLocations": [
+    "Crossroads"
+  ]
+}

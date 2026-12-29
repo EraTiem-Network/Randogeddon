@@ -1,0 +1,18 @@
+{
+  "apVersions": [
+    "0.6.8"
+  ],
+  "suggestedId": "brave-otter",
+  "people": [
+    {
+      "id": "7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6",
+      "name": "Bob"
+    }
+  ],
+  "left": 1,
+  "capacity": 8,
+  "running": 2,
+  "taken": [
+    "calm-fox"
+  ]
+}

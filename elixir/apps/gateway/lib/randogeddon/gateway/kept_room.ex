@@ -1,18 +1,17 @@
 defmodule Randogeddon.Gateway.KeptRoom do
   @moduledoc """
-  What a game client needs of a session's game server before it joins, kept in its folder (`sessions/<id>/kept/`)
-  while the server runs, so the gateway can answer the client itself while the server sleeps and wake it only for a
-  `Connect` with a slot's password (KeptRoom.kt): the `RoomInfo` MultiServer sends every new connection, and the data
-  package of every game of the room (what `GetDataPackage` is answered from). Kept per seed (the seed file's name):
-  what was kept for another seed is dropped. Read when a client needs it, never held: a data package is megabytes.
+  What a game client needs of a session's game server before it joins, kept in its folder (`sessions/<id>/kept/`) while
+  the server runs, so the gateway can answer the client itself while the server sleeps and wake it only for a `Connect`
+  with a slot's password: the `RoomInfo` MultiServer sends every new connection, and the data package of every game of
+  the room (what `GetDataPackage` is answered from). Kept per seed (the seed file's name): what was kept for another
+  seed is dropped. Read when a client needs it, never held: a data package is megabytes.
 
   The session's directory is Archipelago's user's to write too: what is kept is read and written there without
-  following a link (`Randogeddon.Gateway.SharedFolder`), under the folder's name. Its files are the Kotlin gateway's:
-  `room-info.json` (the seed, the `RoomInfo`, each game's file), written last, and `game-<n>.json`, each a game's data
-  package. Kept anew, they are written beside the ones of before (`kept.new`), which they then replace at once.
+  following a link (`Randogeddon.Gateway.SharedFolder`), under the folder's name. Its files: `room-info.json` (the seed,
+  the `RoomInfo`, each game's file), written last, and `game-<n>.json`, each a game's data package. Kept anew, they are
+  written beside the ones of before (`kept.new`), which they then replace at once.
 
-  Kotlin read at most 4 data package answers at once (a semaphore); here the shared folders' helper serves its
-  requests one at a time anyway, so the reads queue there.
+  The data packages are read one at a time: the shared folders' helper serves its requests so.
   """
 
   require Logger

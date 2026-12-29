@@ -1,7 +1,7 @@
 <!--
-  The Hints section (dashboard/Hints.kt's Hints): filtered by person, by slot and by state (the open ones first), as a
-  table (for, item, check, in slot, state) or, narrow ([compact]), each hint in two lines. What the states mean is the
-  "i" in the table's head, or beside the filters where there is none. At most 600 px high, it scrolls.
+  The Hints section: filtered by person, by slot and by state (the open ones first), as a table (for, item, check, in
+  slot, state) or, narrow ([compact]), each hint in two lines. What the states mean is the "i" in the table's head, or
+  beside the filters where there is none. At most 600 px high, it scrolls.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

@@ -3,13 +3,13 @@
 // Minecraft servers, the files, the logs' tabs newest first with their search); as an Administrator (the logs only they
 // may read); another session by the switch; the game server given up with why; support's view; the finished sessions
 // with their overview and spoiler log; a running session's spoiler log asked first; to the panel and back without
-// loading the app again. Its actions (0.25.8; manage-actions.test.ts): none here unless clicked; no errors.
+// loading the app again. Its actions (manage-actions.test.ts): none here unless clicked; no errors.
 import { expect, test } from '@playwright/test';
 import { fixture, problems, serve, unexpected } from './server.ts';
 
 const hash = (url: string) => new URL(url).hash;
 
-test('says nothing of the old panel, and has no new session yet', async ({ page }) => {
+test('changes nothing by itself, and has no new session for who may not create one', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page);
   await page.goto('./#/manage');
@@ -161,7 +161,7 @@ test('lists the finished sessions with their overview and spoiler log', async ({
   await expect(past.first()).toContainText('Lastweekrun');
   await past.first().getByRole('button', { name: 'Lastweekrun' }).click();
   const overview = page.getByTestId('past-overview');
-  // The percentage in the dialog's head, as the old one has it
+  // The percentage in the dialog's head
   await expect(page.getByRole('dialog')).toContainText('64.0%');
   await expect(overview).toContainText('Alice');
   await expect(overview).toContainText('Bob');

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.PackFiles do
   @moduledoc """
-  Made-up tracker packs for the tests (PackReaderTest.kt's `zip`, `png`): a zip built here in memory, byte by byte
-  (its names as given, also ones that lead out of it), and an image's header.
+  Made-up tracker packs for the tests: a zip built here in memory, byte by byte (its names as given, also ones that lead
+  out of it), and an image's header.
   """
 
   @doc """
@@ -56,7 +56,7 @@ defmodule Randogeddon.Gateway.PackFiles do
       0::32, "IEND", 0xAE, 0x42, 0x60, 0x82>>
   end
 
-  @doc "A made-up pack's manifest, with comments and trailing commas (PackReaderTest.kt's)."
+  @doc "A made-up pack's manifest, with comments and trailing commas."
   @spec manifest() :: String.t()
   def manifest do
     """

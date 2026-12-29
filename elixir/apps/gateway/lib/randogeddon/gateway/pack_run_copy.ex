@@ -1,18 +1,16 @@
 defmodule Randogeddon.Gateway.PackRunCopy do
   @moduledoc """
-  The copy of a tracker pack PopTracker runs on (PopTrackers.kt's `runCopy`, `sectionsLua`, `itemsLua`): every file of
-  the pack's zip below its root, the pack's `scripts/init.lua` (its variant's and the root's) renamed
-  `scripts/rg_pack_init.lua` with ours in its place (`priv/poptracker/randogeddon.lua`, a copy of the Kotlin gateway's
-  `poptracker/randogeddon.lua`, kept the same by a test), the pack's sections with their visibility rules
-  (`scripts/rg_sections.lua`) and the codes of the items to report (`scripts/rg_items.lua`) beside it, and the manifest
-  without its `versions_url` (PopTracker would ask the internet for updates, and where its host isn't one PopTracker
-  trusts, ask on its console first, without end), read as the pack reader reads it: a byte order mark before it taken
-  away. The zip was checked at its upload (its size, its entries, no path out of it); an entry leading out is skipped
-  even so.
+  The copy of a tracker pack PopTracker runs on: every file of the pack's zip below its root, the pack's
+  `scripts/init.lua` (its variant's and the root's) renamed `scripts/rg_pack_init.lua` with ours in its place
+  (`priv/poptracker/randogeddon.lua`), the pack's sections with their visibility rules (`scripts/rg_sections.lua`) and
+  the codes of the items to report (`scripts/rg_items.lua`) beside it, and the manifest without its `versions_url`
+  (PopTracker would ask the internet for updates, and where its host isn't one PopTracker trusts, ask on its console
+  first, without end), read as the pack reader reads it: a byte order mark before it taken away. The zip was checked at
+  its upload (its size, its entries, no path out of it); an entry leading out is skipped even so.
 
   `Randogeddon.Gateway.TrackerPacks.run_copy/3` writes one per pack, variant and preparation; `revision/0` is in its
-  folder's name (PopTrackers.kt's `RUN_COPY`): a copy an earlier revision wrote is written anew once.
-  2: the manifest without its `versions_url` also where it starts with a byte order mark.
+  folder's name: a copy an earlier revision wrote is written anew once. 2: the manifest without its `versions_url` also
+  where it starts with a byte order mark.
   """
 
   alias Randogeddon.Gateway.PackJson
@@ -152,8 +150,7 @@ defmodule Randogeddon.Gateway.PackRunCopy do
 
   defp versions_url?({key, _value}), do: key == "versions_url"
 
-  # A pack's JSON written back compact, as kotlinx.serialization's `JsonElement.toString` writes it: a value the pack
-  # wrote without quotes as it was written
+  # A pack's JSON written back compact: a value the pack wrote without quotes as it was written
   defp encode({:obj, pairs}) do
     ["{", Enum.map_intersperse(pairs, ",", fn {key, value} -> [JSON.encode!(key), ":", encode(value)] end), "}"]
   end

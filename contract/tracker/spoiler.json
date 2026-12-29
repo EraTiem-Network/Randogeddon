@@ -1,0 +1,31 @@
+{
+  "seedName": "12345678901234567890",
+  "spheres": [
+    {
+      "number": 0,
+      "entries": [
+        "Lantern (Ada-HK)"
+      ],
+      "checked": [
+        false
+      ]
+    },
+    {
+      "number": 1,
+      "entries": [
+        "King's Pass (Ada-HK): Power Star (Bob-SM64)"
+      ],
+      "checked": [
+        true
+      ]
+    }
+  ],
+  "lines": 4321,
+  "unreduced": true,
+  "pathsFrom": 4000,
+  "slots": [
+    "Ada-HK",
+    "Bob-SM64"
+  ],
+  "placements": 728
+}

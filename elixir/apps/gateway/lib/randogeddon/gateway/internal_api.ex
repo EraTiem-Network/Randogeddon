@@ -1,37 +1,35 @@
 defmodule Randogeddon.Gateway.InternalApi do
   @moduledoc """
-  The tracker's control of the gateway on `INTERNAL_PORT` (InternalApi.kt): every call carries
-  `Authorization: Bearer <INTERNAL_TOKEN>`; with no token configured, nothing gets through. Never published or routed
-  by Traefik: only the tracker reaches it, inside the compose network.
+  The tracker's control of the gateway on `INTERNAL_PORT`: every call carries `Authorization: Bearer <INTERNAL_TOKEN>`;
+  with no token configured, nothing gets through. Never published or routed by Traefik: only the tracker reaches it,
+  inside the compose network.
 
-  A refused token is a 401 with nothing in it, before any route is looked at (InternalAuthTest.kt): on every path of
-  this port, also one that has no route (Ktor answered that one with 404 before checking the token). As InternalApi.kt
-  takes the header (`removePrefix("Bearer ")`), a header that is the token alone gets through as well. The token is
-  compared in constant time.
+  A refused token is a 401 with nothing in it, before any route is looked at: on every path of this port, also one that
+  has no route. A header that is the token alone (without `Bearer `) gets through as well. The token is compared in
+  constant time.
 
   A refusal with its reason is `ApiError` JSON (`api_error/3`); what has no route, or another method, is its status
-  alone; a failing route a 500 with nothing in it, its cause in the log (as Ktor without StatusPages).
+  alone; a failing route a 500 with nothing in it, its cause in the log.
 
   Options (the router's `init/1`): `:token` and `:version` (each a function giving it: a function's value isn't in a
   crash report), `:versions` (a function listing the Archipelago releases, newest first), `:generator` (the
   `Randogeddon.Gateway.Generator`), `:seeds` (the `Randogeddon.Gateway.UploadedSeeds`), `:session_added` (a function
-  told the ID of a session that got its seed, as `Sessions.added` in InternalApi.kt: its game server is to wait for a
-  start; the switch's step gives it), `:apworlds` (the `Randogeddon.Gateway.Apworlds`), `:game_icons` (the
-  `Randogeddon.Gateway.GameIcons`), `:logic` (the `Randogeddon.Gateway.Logic`), `:remove_session` (a function given a
-  session's ID and whether to purge it, which stops its game server and moves its files away, `true` where there was
-  one: `Sessions.remove` in InternalApi.kt's deletion, the switch's; without it a deletion answers 404 after its logic
-  and spoiler run are ended), `:poptracker_reports` (the options of `Randogeddon.Gateway.PopTrackerReports.report/4`,
-  the switch's: its sessions' rooms and game servers; without them every slot's PopTracker report is a 404),
-  `:minecraft` (the `Randogeddon.Gateway.Minecraft`; without it no Minecraft is hosted: no servers, a start refused,
-  a stop a 404, no logs), `:slot_disconnect` (a function given a session's ID and a slot whose password is new, which
-  reads the session's passwords again and closes the slot's connections, the switch's: how many it closed, `nil`
-  where there is no such session; without it every such call is a 404), `:sessions` (the name of the
-  `Randogeddon.Gateway.Sessions`: the game servers' list, state, control, log and console, the locks read again;
-  without it no session is known), `:dirs` (the `Randogeddon.Gateway.SessionDirs`: a session's spoiler log and its
-  slots' files).
+  told the ID of a session that got its seed: its game server is to wait for a start), `:apworlds` (the
+  `Randogeddon.Gateway.Apworlds`), `:game_icons` (the `Randogeddon.Gateway.GameIcons`), `:logic` (the
+  `Randogeddon.Gateway.Logic`), `:remove_session` (a function given a session's ID and whether to purge it, which stops
+  its game server and moves its files away, `true` where there was one; without it a deletion answers 404 after its
+  logic and spoiler run are ended), `:poptracker_reports` (the options of
+  `Randogeddon.Gateway.PopTrackerReports.report/4`: its sessions' rooms and game servers; without them every slot's
+  PopTracker report is a 404), `:minecraft` (the `Randogeddon.Gateway.Minecraft`; without it no Minecraft is hosted: no
+  servers, a start refused, a stop a 404, no logs), `:slot_disconnect` (a function given a session's ID and a slot whose
+  password is new, which reads the session's passwords again and closes the slot's connections: how many it closed,
+  `nil` where there is no such session; without it every such call is a 404), `:sessions` (the name of the
+  `Randogeddon.Gateway.Sessions`: the game servers' list, state, control, log and console, the locks read again; without
+  it no session is known), `:dirs` (the `Randogeddon.Gateway.SessionDirs`: a session's spoiler log and its slots'
+  files).
 
   A body is read up to 128 MiB (an uploaded seed of 64 MB comes as base64): more is a 413 with nothing in it. One that
-  isn't the route's JSON is a 400 with why (Ktor's `receive` answered a 400 too).
+  isn't the route's JSON is a 400 with why.
   """
 
   # The options `init/1` got, for the plugs: in `conn.assigns.internal_api` (Plug.Builder's `copy_opts_to_assign`)
@@ -306,8 +304,8 @@ defmodule Randogeddon.Gateway.InternalApi do
   end
 
   # Someone was taken off a slot (its password is new): the new one read at once, the slot's connections closed (they
-  # connect again with the new one), its hosted Minecraft server connected again (the switch's `:slot_disconnect`:
-  # without it, or without the session, a 404)
+  # connect again with the new one), its hosted Minecraft server connected again (`:slot_disconnect`: without it, or
+  # without the session, a 404)
   post "/internal/sessions/:id/slots/:slot/disconnect" do
     with {:ok, id} <- session_id(conn, id) do
       disconnect(conn, id, slot)
@@ -528,7 +526,7 @@ defmodule Randogeddon.Gateway.InternalApi do
     Plug.Crypto.secure_compare(String.replace_prefix(header, "Bearer ", ""), token)
   end
 
-  @doc "A refusal with its reason, as the Kotlin gateway sends one: `ApiError(message)` with the status."
+  @doc "A refusal with its reason: `ApiError(message)` with the status."
   @spec api_error(Plug.Conn.t(), Plug.Conn.status(), String.t()) :: Plug.Conn.t()
   def api_error(conn, status, message), do: send_json(conn, status, ApiError.to_json(%ApiError{message: message}))
 
@@ -586,7 +584,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   defp generated(conn, _id, {:error, {:conflict, why}}), do: api_error(conn, 409, why)
   defp generated(_conn, id, {:error, {:failed, why}}), do: raise("Generating #{id} failed: #{why}")
 
-  # A slot's PopTracker report (the switch's step gives the reports' options: without them, no session is known)
+  # A slot's PopTracker report (without the reports' options no session is known)
   defp pop_tracker(conn, id, slot, background) do
     report =
       case option(conn, :poptracker_reports) do
@@ -600,8 +598,8 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
-  # A slot's new password (the switch's: the session's passwords read again, the slot's connections closed, how many),
-  # then its Minecraft server connected again with it
+  # A slot's new password (the session's passwords read again, the slot's connections closed, how many), then its
+  # Minecraft server connected again with it
   defp disconnect(conn, id, slot) do
     closed =
       case option(conn, :slot_disconnect) do
@@ -625,7 +623,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   defp no_logic_answer(conn, id), do: api_error(conn, 404, "No logic's answer for session #{id}")
 
   # A session's deletion: its spoiler run and its logic end, its logic's log is forgotten, then the session itself
-  # goes (the switch's: its game server, its files); 404 where there was none
+  # goes (its game server, its files); 404 where there was none
   defp remove_session(conn, id, purge) do
     generator = option(conn, :generator)
     _ = generator && Generator.drop_spoiler(generator, id)
@@ -694,7 +692,7 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
-  # Its game server is to wait for a start (the switch's step: the sessions)
+  # Its game server is to wait for a start
   defp added(conn, id) do
     case option(conn, :session_added) do
       nil -> :ok
@@ -756,6 +754,6 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
-  # JSON as `ApiJson` writes it, as Ktor sends it (UTF-8)
+  # JSON as `ApiJson` writes it
   defp send_json(conn, status, json), do: conn |> put_resp_content_type("application/json") |> send_resp(status, json)
 end

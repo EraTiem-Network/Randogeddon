@@ -1,8 +1,8 @@
 <!--
-  A question before something is done, in place of the buttons (manage/Fields.kt's Confirm): its words, Yes (red if
-  [danger]) and Cancel. It takes the focus when it appears (unseen, and not a stop of Tab's after that), so Enter says
-  yes and Escape cancels while it or one of its buttons has the focus (Enter on its Cancel is that button's). Where the
-  line is too narrow, the buttons go below the question. [testid] marks it, `<testid>-yes` its Yes.
+  A question before something is done, in place of the buttons: its words, Yes (red if [danger]) and Cancel. It takes
+  the focus when it appears (unseen, and not a stop of Tab's after that), so Enter says yes and Escape cancels while it
+  or one of its buttons has the focus (Enter on its Cancel is that button's). Where the line is too narrow, the buttons
+  go below the question. [testid] marks it, `<testid>-yes` its Yes.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

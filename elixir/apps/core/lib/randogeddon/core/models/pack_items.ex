@@ -1,26 +1,25 @@
 defmodule Randogeddon.Core.Models.PackItems do
   @moduledoc """
-  A tracker pack's item grid (shared's PackItems.kt `PackItems`, with `PackItemNode`, `PackItem`, `PackSheet` and
-  `PackSprite`): its broadcast layout (`compact`) and the item content of its main one (`all`) as trees of nodes, the
-  items their cells name, the sheets their images are on and each image's place there (by its key, shared's
-  `packImageKey`), and what `@disabled` stands for. Kept in a prepared pack's `pack.json`
-  (`Randogeddon.Core.Models.PreparedPack`), which the tracker reads. Its sample is in contract/gateway/
+  A tracker pack's item grid: its broadcast layout (`compact`) and the item content of its main one (`all`) as trees of
+  nodes, the items their cells name, the sheets their images are on and each image's place there (by its key,
+  `Randogeddon.Gateway.PackItemsReader.image_key/1`), and what `@disabled` stands for. Kept in a prepared pack's
+  `pack.json` (`Randogeddon.Core.Models.PreparedPack`), which the tracker reads. Its sample is in contract/gateway/
   tracker_pack_prepared.json.
 
-  A node is a map with every field of shared's `PackItemNode` (`node/2` fills the defaults): its `kind` (`:row`,
-  `:column`, `:group`, `:tabs`, `:grid`, `:item`, `:text`; in JSON the Kotlin enum's names), its children, its title,
-  a grid's rows (indexes into `items`, -1 a blank cell), an item's index, a cell's size, a grid's gaps, its margin, a
-  grid's alignment and the image's in its cell.
+  A node is a map with every field (`new_node/2` fills the defaults): its `kind` (`:row`, `:column`, `:group`, `:tabs`,
+  `:grid`, `:item`, `:text`; in JSON in capitals), its children, its title, a grid's rows (indexes into `items`, -1 a
+  blank cell), an item's index, a cell's size, a grid's gaps, its margin, a grid's alignment and the image's in its
+  cell.
   """
 
   alias Randogeddon.Core.ApiJson
 
   defstruct compact: nil, all: nil, items: [], sheets: [], sprites: %{}, disabled: ["grey"]
 
-  @typedoc "What a node is (shared's `PackNodeKind`)."
+  @typedoc "What a node is."
   @type kind :: :row | :column | :group | :tabs | :grid | :item | :text
 
-  @typedoc "A node of an item layout (shared's `PackItemNode`)."
+  @typedoc "A node of an item layout."
   @type item_node :: %{
           kind: kind(),
           children: [item_node()],
@@ -37,7 +36,7 @@ defmodule Randogeddon.Core.Models.PackItems do
           image_v: integer()
         }
 
-  @typedoc "An item the cells name (shared's `PackItem`)."
+  @typedoc "An item the cells name."
   @type item :: %{
           code: String.t(),
           name: String.t(),
@@ -53,10 +52,10 @@ defmodule Randogeddon.Core.Models.PackItems do
           image_height: integer()
         }
 
-  @typedoc "A sheet of item images (shared's `PackSheet`)."
+  @typedoc "A sheet of item images."
   @type sheet :: %{file: String.t(), type: String.t(), hash: String.t(), width: integer(), height: integer()}
 
-  @typedoc "An image's place on a sheet (shared's `PackSprite`)."
+  @typedoc "An image's place on a sheet."
   @type sprite :: %{
           sheet: integer(),
           x: integer(),
@@ -145,15 +144,15 @@ defmodule Randogeddon.Core.Models.PackItems do
     {"fullHeight", :full_height, :required}
   ]
 
-  @doc "A node of `kind` with `fields`, the others as shared's defaults have them."
+  @doc "A node of `kind` with `fields`, the others with their defaults."
   @spec new_node(kind(), map() | keyword()) :: item_node()
   def new_node(kind, fields \\ %{}), do: @node_defaults |> Map.merge(Map.new(fields)) |> Map.put(:kind, kind)
 
-  @doc "An item of `code` with `fields`, the others as shared's defaults have them."
+  @doc "An item of `code` with `fields`, the others with their defaults."
   @spec new_item(String.t(), map() | keyword()) :: item()
   def new_item(code, fields \\ %{}), do: @item_defaults |> Map.merge(Map.new(fields)) |> Map.put(:code, code)
 
-  @doc "How many item cells (not blank) `node` has, all its tabs' included (shared's `packItemCellCount`)."
+  @doc "How many item cells (not blank) `node` has, all its tabs' included."
   @spec cell_count(item_node() | nil) :: non_neg_integer()
   def cell_count(nil), do: 0
   def cell_count(%{kind: :grid} = node), do: node.rows |> List.flatten() |> Enum.count(&(&1 >= 0))

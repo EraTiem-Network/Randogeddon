@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Cached do
   @moduledoc """
-  What a loader gives, asked again once it is older than its age (the Kotlin gateway's Cached.kt): a setting the
-  tracker changes, read at most every 30 s. One load at a time: callers meanwhile wait for its value. A load that
-  fails isn't kept; its caller gets the failure, the next caller loads again.
+  What a loader gives, asked again once it is older than its age: a setting the tracker changes, read at most every 30
+  s. One load at a time: callers meanwhile wait for its value. A load that fails isn't kept; its caller gets the
+  failure, the next caller loads again.
   """
 
   use GenServer
@@ -57,7 +57,7 @@ defmodule Randogeddon.Core.Cached do
     end
   end
 
-  # The time is taken after the load, as Cached.kt marks it
+  # The time is taken after the load
   defp load(state) do
     value = state.load.()
     {:reply, {:ok, value}, %{state | value: {state.clock.(), value}}}

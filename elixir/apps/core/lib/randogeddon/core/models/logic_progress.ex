@@ -1,10 +1,9 @@
 defmodule Randogeddon.Core.Models.LogicProgress do
   @moduledoc """
-  A session's logic (shared's GameServer.kt `LogicProgress` and `LogicStatus`, in the session listing): its `status`
-  (`:starting` while it is built, `:running` while it answers, `:stopped` when it doesn't run: it starts with the game
-  server, `:failed` after a failed build or its end: it stays so until it is built again), `since` when it got there
-  (epoch milliseconds) and the `problem` of a failed one. Written as the enum's `@SerialName`s (`"starting"`, ...).
-  Its sample: contract/gateway/logic_progress.json.
+  A session's logic, in the session listing: its `status` (`:starting` while it is built, `:running` while it answers,
+  `:stopped` when it doesn't run: it starts with the game server, `:failed` after a failed build or its end: it stays so
+  until it is built again), `since` when it got there (epoch milliseconds) and the `problem` of a failed one. The status
+  is written in lower case (`"starting"`, ...). Its sample: contract/gateway/logic_progress.json.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -36,7 +35,13 @@ defmodule Randogeddon.Core.Models.LogicProgress do
   @doc "As `ApiJson` reads it: only a status there is."
   @spec from_json(String.t()) :: {:ok, t()} | {:error, String.t()}
   def from_json(text) do
-    with {:ok, object} <- ApiJson.decode_object(text),
+    with {:ok, object} <- ApiJson.decode_object(text), do: from_object(object)
+  end
+
+  @doc "From its JSON object, already read (one in the session listing that holds it)."
+  @spec from_object(term()) :: {:ok, t()} | {:error, String.t()}
+  def from_object(value) do
+    with {:ok, object} <- ApiJson.object(value),
          {:ok, name} <- ApiJson.string(object, "status", :required),
          {:ok, status} <- status_of(name),
          {:ok, since} <- ApiJson.optional_integer(object, "since", 64),

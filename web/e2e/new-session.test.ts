@@ -1,12 +1,11 @@
-// A new session (0.25.9; manage/NewSession.kt, GenerationViews.kt, SessionSwitch.kt's New session) in a real browser
-// against a made-up server: the switch's button opens #/manage/new (marked, no session picked; it draws the eye while
-// none runs); the ID suggested, typed as a subdomain allows, a taken one and one the server refuses said; YAMLs
-// uploaded (the plain file dialog) and checked as the old panel sends them, one that isn't a player YAML refused, a
-// game without an APWorld waiting (a non-Administrator asked to ask an Administrator); all removed after a question
-// (cancel sends nothing); players picked and invited, Hosted asked first, the locks checked again with the YAMLs; the
-// session generated (its body as the old panel's, the steps, the stage, then the sessions asked for again and its
-// page); a refused, a failed (its log, back to the form) and a cancelled generation; one running after a reload; an
-// Administrator's seed from elsewhere, refused and taken; no errors.
+// A new session in a real browser against a made-up server: the switch's button opens #/manage/new (marked, no session
+// picked; it draws the eye while none runs); the ID suggested, typed as a subdomain allows, a taken one and one the
+// server refuses said; YAMLs uploaded (the plain file dialog) and checked, one that isn't a player YAML refused, a game
+// without an APWorld waiting (a non-Administrator asked to ask an Administrator); all removed after a question (cancel
+// sends nothing); players picked and invited, Hosted asked first, the locks checked again with the YAMLs; the session
+// generated (its body, the steps, the stage, then the sessions asked for again and its page); a refused, a failed (its
+// log, back to the form) and a cancelled generation; one running after a reload; an Administrator's seed from
+// elsewhere, refused and taken; no errors.
 import { expect, test, type Page } from '@playwright/test';
 import { fixture, problems, serve, unexpected, type FakeServer } from './server.ts';
 import { newSessionFake, newSessionRoutes } from './server-new.ts';
@@ -87,13 +86,13 @@ test('draws the eye while no session runs, not on its own page', async ({ page }
   await expect(page.getByTestId('none-running')).toBeVisible();
   const button = page.getByTestId('new-session-button').getByRole('tab');
   await expect(button).toHaveClass(/attention/);
-  // It breathes (as the old app's): still, under reduced motion, for the click
+  // It breathes: still, under reduced motion, for the click
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await button.click();
   await expect(button).not.toHaveClass(/attention/);
 });
 
-test("keeps the ID's field beside its label at a phone's width, as the old app's row", async ({ page }) => {
+test("keeps the ID's field beside its label at a phone's width", async ({ page }) => {
   const errors = problems(page);
   await page.setViewportSize({ width: 390, height: 900 });
   await open(page);
@@ -223,7 +222,7 @@ test('players picked and invited, Hosted asked first, the locks checked with the
   expect(unexpected(errors)).toEqual([]);
 });
 
-test('generates as the old panel sends it, shows how far, then the session', async ({ page }) => {
+test('generates, shows how far, then the session', async ({ page }) => {
   const errors = problems(page);
   const server = await open(page, (s) => (newSessionFake(s).ending = 'running'));
   await filled(page);

@@ -1,4 +1,4 @@
-<!-- [pills] in a row that wraps, 4 px apart (a FlowRow of pills in the old app). -->
+<!-- [pills] in a row that wraps, 4 px apart. -->
 <script lang="ts">
   import type { PillJs } from '#lib/shared.ts';
   import PillView from './PillView.svelte';

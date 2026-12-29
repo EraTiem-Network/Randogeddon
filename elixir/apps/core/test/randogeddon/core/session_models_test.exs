@@ -1,6 +1,6 @@
 defmodule Randogeddon.Core.SessionModelsTest do
-  # The sessions' game servers, their slots' files and a console line as shared's GameServer.kt and Connection.kt write
-  # and read them (ApiJson: nulls left out, defaults written)
+  # The sessions' game servers, their slots' files and a console line as JSON and back (nulls left out, defaults
+  # written)
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.CommandRequest

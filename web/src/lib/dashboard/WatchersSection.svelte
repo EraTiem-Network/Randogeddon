@@ -1,8 +1,7 @@
 <!--
-  The players' *Watchers* card at the end of a session's dashboard (manage/People.kt's WatchersSection; support helps
-  in the panel): who watches the session with them, adding watchers (by name, or a new address: an invitation) and
-  taking them away (after a question), and the session's share link (ShareLinkPart.svelte). Its state:
-  watchers.svelte.ts.
+  The players' *Watchers* card at the end of a session's dashboard (support helps in the panel): who watches the session
+  with them, adding watchers (by name, or a new address: an invitation) and taking them away (after a question), and the
+  session's share link (ShareLinkPart.svelte). Its state: watchers.svelte.ts.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -21,7 +20,7 @@
   import ShareLinkPart from './ShareLinkPart.svelte';
   import { WatchersState } from './watchers.svelte.ts';
 
-  /** The old app's field height (manage/Fields.kt's FIELD_HEIGHT). */
+  /** The fields' height. */
   const FIELD_HEIGHT = 34;
 
   let { app, id }: { app: Requester; id: string } = $props();

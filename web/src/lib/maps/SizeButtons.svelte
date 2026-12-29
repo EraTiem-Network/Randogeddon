@@ -1,6 +1,5 @@
 <!--
-  A map's size buttons (dashboard/PackMap.kt's SizeButtons): a step larger (its panel, the window, full screen) and a
-  step back, 30 px each.
+  A map's size buttons: a step larger (its panel, the window, full screen) and a step back, 30 px each.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

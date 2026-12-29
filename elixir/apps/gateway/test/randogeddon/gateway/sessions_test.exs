@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.SessionsTest do
-  # The sessions' game servers (SessionsTest.kt): their ports, the limit, sleeping and waking. The game servers are a
-  # shell script in place of MultiServer, started as ports (it says it listens on the port it got, takes console lines
-  # and ends on /exit); their seeds are looked up through the shared folders' helper, as in the gateway
+  # The sessions' game servers: their ports, the limit, sleeping and waking. The game servers are a shell script in
+  # place of MultiServer, started as ports (it says it listens on the port it got, takes console lines and ends on
+  # /exit); their seeds are looked up through the shared folders' helper, as in the gateway
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Stores.SessionSetup.IdleRules

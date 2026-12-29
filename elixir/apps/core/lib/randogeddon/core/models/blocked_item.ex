@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.BlockedItem do
   @moduledoc """
-  An item a blocked check waits for (shared's BlockedCheck.kt `BlockedItem`): `item` (its ID) of the slot `player`,
-  still to come; `at`: the checks that hold a copy of it not found yet, each followed on
-  (`Randogeddon.Core.Models.BlockedCheck`); `copies`: how many such checks there are in all.
+  An item a blocked check waits for: `item` (its ID) of the slot `player`, still to come; `at`: the checks that hold a
+  copy of it not found yet, each followed on (`Randogeddon.Core.Models.BlockedCheck`); `copies`: how many such checks
+  there are in all.
   """
 
   alias Randogeddon.Core.ApiJson

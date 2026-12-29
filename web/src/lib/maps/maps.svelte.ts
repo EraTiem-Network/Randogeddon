@@ -1,9 +1,8 @@
-// A slot's maps' state (the old app's dashboard/PackMap.kt's MapSource and SlotMapState, WorldMap.kt's MapSizing,
-// PlayerDialog.kt's polling): what the browser keeps of the Map tab, one choice of each for all slots; what a slot's
+// A slot's maps' state: what the browser keeps of the Map tab, one choice of each for all slots; what a slot's
 // map keeps while its panel is open, for the panel and the map over the window alike (the pack's answer, the pack's
 // own logic and the one the map shows, the map chosen, the filter, each map's zoom, the pins, the item grid's states
 // and tabs); the map's size with the page's full screen; asking for the pack's logic every few seconds, paused while
-// the page is hidden. The rules are shared's (`web/PackMapViews.kt`, `web/MapDraw.kt`), through the library.
+// the page is hidden. The rules are lib/shared's (maps/).
 import type { PackAnswer } from '#lib/dashboard/source.ts';
 import {
   keptLogic,
@@ -81,7 +80,7 @@ function kept(none = false): MapChoiceValues {
 }
 
 /**
- * What a slot's Map tab shows, one choice of each for all slots (the old MapSource): its view (the pack's logic by
+ * What a slot's Map tab shows, one choice of each for all slots: its view (the pack's logic by
  * default); whether the pack's map follows the one the pack shows and is kept whole in its frame (auto-fit); where the
  * pack has an item grid, whether it shows beside the large map and in its compact layout; whether the generated map
  * draws all its connections besides the tree at once. A logout forgets them (look.ts).
@@ -131,7 +130,7 @@ export function resetMapSettings() {
   Object.assign(mapSettings, kept(true));
 }
 
-/** [ms], or, if the page is hidden meanwhile, until it shows again (the old app's pollWait); [stop] ends it at once. */
+/** [ms], or, if the page is hidden meanwhile, until it shows again; [stop] ends it at once. */
 export function pollWait(deps: MapDeps, ms: number, stop: AbortSignal): Promise<void> {
   return new Promise((resolve) => {
     let stopWatching: () => void = () => {};
@@ -297,7 +296,7 @@ export const browserFullScreen: FullScreen = {
 };
 
 /**
- * A map's size (`PANEL`, `WINDOW`, `FULL_SCREEN`) with the page's full screen going along (the old MapSizing): [change]
+ * A map's size (`PANEL`, `WINDOW`, `FULL_SCREEN`) with the page's full screen going along: [change]
  * takes the page into full screen and out of it on the way to and from `FULL_SCREEN` (the browser allows the way in
  * only from a click). Esc leaves full screen past the page: the size is over the window then. [dispose] (the view
  * goes) leaves full screen.

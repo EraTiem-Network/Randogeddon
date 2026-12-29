@@ -1,0 +1,14 @@
+{
+  "name": "Ada",
+  "administrator": true,
+  "manages": [
+    "brave-otter"
+  ],
+  "language": "de",
+  "theme": "ocean",
+  "themeMode": "dark",
+  "font": "original",
+  "fontScope": "all",
+  "createsSessions": true,
+  "timeZone": "Europe/Berlin"
+}

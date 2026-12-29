@@ -1,0 +1,5 @@
+{
+  "message": "Zu viele falsche Versuche für dieses Konto: Warte ein paar Minuten",
+  "code": "TOO_MANY_ATTEMPTS",
+  "args": {}
+}

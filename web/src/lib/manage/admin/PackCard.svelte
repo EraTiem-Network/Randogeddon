@@ -1,8 +1,8 @@
 <!--
-  One tracker pack (manage/AdminTrackerPacks.kt's PackCard): its name and version (and its zip's size), its game and
-  variant as choices (the suggested game shown until one is set: it counts as chosen once the pack is switched on),
-  its use, what its maps place of the game's checks, how many items its item grid has, its notes, its deletion (asked
-  once more). The rows wrap on a narrow page. [enabled]: nothing else goes on.
+  One tracker pack: its name and version (and its zip's size), its game and variant as choices (the suggested game shown
+  until one is set: it counts as chosen once the pack is switched on), its use, what its maps place of the game's
+  checks, how many items its item grid has, its notes, its deletion (asked once more). The rows wrap on a narrow page.
+  [enabled]: nothing else goes on.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';

@@ -1,0 +1,13 @@
+{
+  "id": "brave-otter",
+  "state": "done",
+  "created": {
+    "id": "brave-otter",
+    "seedName": "12345678901234567890",
+    "locked": [
+      "Bob-SM64"
+    ]
+  },
+  "creator": "Ada",
+  "startedAt": 1766217600000
+}

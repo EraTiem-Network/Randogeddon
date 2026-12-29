@@ -1,10 +1,9 @@
 defmodule Randogeddon.Gateway.Generator.Run do
   @moduledoc """
-  What a generation and a spoiler log's background run do, each in a task of `Randogeddon.Gateway.Generator`'s
-  (Archipelago.kt's `Generator.generateNow`, `run`, `completeOne` and `runSpoiler`). A task owns its Generate.py's port
-  (`Randogeddon.Gateway.ProcessRun`) and tells the generator what happens as it happens (casts: its log's lines, its
-  progress, its process once started); the generator ends or holds it through `ProcessRun.end_run/2` and
-  `ProcessRun.pause/2`.
+  What a generation and a spoiler log's background run do, each in a task of `Randogeddon.Gateway.Generator`'s. A task
+  owns its Generate.py's port (`Randogeddon.Gateway.ProcessRun`) and tells the generator what happens as it happens
+  (casts: its log's lines, its progress, its process once started); the generator ends or holds it through
+  `ProcessRun.end_run/2` and `ProcessRun.pause/2`.
 
   The folders Generate.py writes into (a temporary one, the session's) are Archipelago's user's to write too: each file
   is written new and read only as a regular file, never through a link put there
@@ -406,7 +405,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
     end
   end
 
-  # 63 random bits: a Long that isn't negative, as Kotlin's `nextLong() ushr 1`
+  # 63 random bits: a 64-bit number that isn't negative
   defp seed_number do
     <<_sign::1, number::63>> = :crypto.strong_rand_bytes(8)
     number
@@ -421,7 +420,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
 
   defp line(ctx, text), do: GenServer.cast(ctx.server, {:line, ctx.key, ctx.ref, text})
 
-  # A step that must be done: its failure ends the generation (raised, as Kotlin's exceptions)
+  # A step that must be done: its failure ends the generation (raised)
   defp done!(:ok), do: :ok
   defp done!({:error, reason}), do: fail(reason)
 

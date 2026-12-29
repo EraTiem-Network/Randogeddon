@@ -1,9 +1,9 @@
 defmodule Randogeddon.Gateway.RoomJson do
   @moduledoc """
   A session's room.json (written before each start), parsed again only when it changed: its modification time or its
-  size (SlotPasswordCache.kt's `RoomJson`). It names the seed (not its file name: what the tracker and the database
-  know it by), the slot the gateway's listener connects as, and the slots. Its session's directory is Archipelago's
-  user's to write too: only a regular file is read, never a link's target (`Randogeddon.Gateway.SharedFolder`).
+  size. It names the seed (not its file name: what the tracker and the database know it by), the slot the gateway's
+  listener connects as, and the slots. Its session's directory is Archipelago's user's to write too: only a regular file
+  is read, never a link's target (`Randogeddon.Gateway.SharedFolder`).
 
   A value, not a process: each look gives the room.json back with what it parsed, for the next look (the owner, e.g.
   `Randogeddon.Gateway.SlotPasswordCache`, keeps it).
@@ -114,7 +114,7 @@ defmodule Randogeddon.Gateway.RoomJson do
   @doc "The first player's slot (type 1, the lowest number) of a room.json's content; `nil`: none."
   @spec first_slot_of(map()) :: String.t() | nil
   def first_slot_of(%{"slots" => slots}) when is_list(slots) do
-    # As Kotlin, which reads every entry as an object: one that isn't makes it none
+    # One entry that isn't an object makes it none
     if Enum.all?(slots, &is_map/1) do
       slots
       |> Enum.filter(&(content(&1["type"]) == "1"))
@@ -128,7 +128,7 @@ defmodule Randogeddon.Gateway.RoomJson do
 
   def first_slot_of(_json), do: nil
 
-  # A primitive's text, as kotlinx's `content`: a number as its text
+  # A single value's text: a number as its text
   defp content(value) when is_binary(value), do: value
   defp content(value) when is_integer(value), do: Integer.to_string(value)
   defp content(value) when is_float(value), do: Float.to_string(value)

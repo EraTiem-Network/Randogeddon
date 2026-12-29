@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.Models.ApiError do
   @moduledoc """
-  An answer that isn't data: why something was refused (shared's Api.kt `ApiError`). The gateway sends `message` alone;
-  `code` is one of shared's `Problem` names (Problem.kt), kept as text here until the gateway sends one. Its sample:
-  contract/gateway/api_error*.json.
+  An answer that isn't data: why something was refused. The gateway sends `message` alone; `code` (a problem's name, as
+  the web app's `PROBLEMS`) is only read. Its sample: contract/gateway/api_error*.json.
   """
 
   alias Randogeddon.Core.ApiJson

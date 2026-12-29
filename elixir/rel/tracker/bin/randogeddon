@@ -1,0 +1,7 @@
+#!/bin/sh
+# The tracker's program in its image (on the PATH as `randogeddon`): without a command the tracker itself, with one of
+# the host's commands (Randogeddon.Tracker.Cli) that one, beside the running tracker:
+#   docker compose exec tracker randogeddon admins
+bin="$(dirname "$(readlink -f "$0")")"
+if [ $# -eq 0 ]; then exec "$bin/tracker" start; fi
+exec "$bin/tracker" eval 'Randogeddon.Tracker.Cli.main(System.argv())' "$@"
