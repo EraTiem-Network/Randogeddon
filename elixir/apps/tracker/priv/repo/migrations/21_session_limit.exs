@@ -2,7 +2,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V21SessionLimit do
   # V21__session_limit.sql: the limit of running sessions per user (Phase 15): an account's own number (null: the
   # default, the setting `sessions_per_user`), and who created a session, which is what counts towards it now (not
   # who manages it).
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute("ALTER TABLE users ADD COLUMN session_limit integer")

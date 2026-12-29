@@ -11,6 +11,10 @@ point, however long: Discord keeps every line break. With its heading (`## Rando
 most 2000 characters, Discord's limit for a message; a release stops before it publishes anything where one is
 longer or missing.
 
+## 0.26.31
+**Hinter den Kulissen**
+- Der letzte Code des alten Servers ist weg: Seit dem Wechsel auf den neuen Server war er nur noch da, um beide zu vergleichen. Randogeddon lässt sich jetzt einfacher und schneller bauen, für euch sieht nichts anders aus und funktioniert nichts anders.
+
 ## 0.26.30
 **Verbessert**
 - Das Dashboard lädt schneller: Sein Code ist beim Herunterladen nur noch gut halb so groß wie bisher.

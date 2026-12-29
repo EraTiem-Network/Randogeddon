@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Repo.Migrations.V11SingleSignOn do
   # V11__single_sign_on.sql: single sign-on (Phase 8): Administrators log in through Authentik (OIDC). An account is
   # linked to its Authentik user by the ID token's `sub`, the first time by its verified e-mail address.
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute("ALTER TABLE users ADD COLUMN oidc_subject varchar(255) UNIQUE")

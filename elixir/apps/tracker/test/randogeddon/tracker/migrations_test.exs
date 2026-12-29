@@ -5,6 +5,7 @@ defmodule Randogeddon.Tracker.MigrationsTest do
   use ExUnit.Case, async: false
 
   alias Randogeddon.Core.TestDatabase
+  alias Randogeddon.Tracker.Flyway
   alias Randogeddon.Tracker.Migrations
   alias Randogeddon.Tracker.Migrations.Result
 
@@ -97,7 +98,7 @@ defmodule Randogeddon.Tracker.MigrationsTest do
   setup_all do
     flyway = TestDatabase.create_empty("tracker_flyway")
     on_exit(fn -> TestDatabase.drop_database(flyway) end)
-    :ok = TestDatabase.apply_migrations(flyway)
+    :ok = Flyway.apply_files(flyway)
     %{flyway_catalog: catalog(flyway)}
   end
 
@@ -171,13 +172,7 @@ defmodule Randogeddon.Tracker.MigrationsTest do
     known = Migrations.known_versions(Migrations.path())
     assert known == Enum.to_list(1..31)
 
-    flyway =
-      Enum.map(TestDatabase.migrations(), fn file ->
-        [version, _name] = file |> Path.basename() |> String.trim_leading("V") |> String.split("__", parts: 2)
-        String.to_integer(version)
-      end)
-
-    assert flyway == known
+    assert Enum.map(Flyway.files(), &Flyway.version/1) == known
   end
 
   test "a new database gets every migration, and the same schema as Flyway's files give", context do
@@ -202,7 +197,7 @@ defmodule Randogeddon.Tracker.MigrationsTest do
 
   test "a database Flyway made is handed over without running anything", context do
     name = new_database("tracker_handover")
-    :ok = TestDatabase.apply_migrations(name)
+    :ok = Flyway.apply_files(name)
     flyway_history(name, Enum.to_list(1..31))
     # A row of its own: a migration that ran again would fail or add one more
     :ok = TestDatabase.run_script(name, "INSERT INTO app_settings (key, value) VALUES ('handed_over', 'yes')")
@@ -211,7 +206,7 @@ defmodule Randogeddon.Tracker.MigrationsTest do
     assert ecto_versions(name) == Enum.to_list(1..31)
     assert Map.delete(catalog(name), :settings) == Map.delete(context.flyway_catalog, :settings)
     assert query(name, "SELECT value FROM app_settings WHERE key = 'handed_over'") == [["yes"]]
-    # Flyway's history is left as it was (deploy.sh reads it)
+    # Flyway's history is left as it was (the database's own record)
     assert query(name, "SELECT count(*) FROM flyway_schema_history") == [[31]]
 
     # Once: the next start finds Ecto's table
@@ -238,8 +233,7 @@ defmodule Randogeddon.Tracker.MigrationsTest do
 
   test "two trackers starting at once on a Flyway database: one hands over and migrates, the other waits", context do
     name = new_database("tracker_concurrent")
-    files = TestDatabase.migrations()
-    Enum.each(Enum.take(files, 30), fn file -> :ok = TestDatabase.run_script(name, File.read!(file)) end)
+    :ok = Flyway.apply_files(name, Enum.take(Flyway.files(), 30))
     flyway_history(name, Enum.to_list(1..30))
 
     results =

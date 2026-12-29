@@ -1,9 +1,9 @@
 defmodule Randogeddon.Gateway do
   @moduledoc """
-  The gateway, rewritten in Elixir (Phase 26), beside the Kotlin gateway in gateway/ until a later version switches the
-  image. So far its foundation: the settings (`Randogeddon.Gateway.Config`), the database waited for at the start
-  (`Randogeddon.Gateway.Starter`), the Administrators' settings cached (`Randogeddon.Gateway.Settings`) and the internal
-  API's frame (`Randogeddon.Gateway.InternalApi`).
+  The gateway: the game host. Its settings (`Randogeddon.Gateway.Config`), its start, which waits for the database
+  (`Randogeddon.Gateway.Starter`), then everything that runs (`Randogeddon.Gateway.Running`): the internal API for the
+  tracker (`Randogeddon.Gateway.InternalApi`), the sessions with their game servers, and the game clients' entry to
+  them (`Randogeddon.Gateway.Relay`).
   """
 
   # elixir/VERSION as it is written (Mix's own version is its SemVer form: elixir/mix.exs)
@@ -12,8 +12,8 @@ defmodule Randogeddon.Gateway do
   @version @version_file |> File.read!() |> String.trim()
 
   @doc """
-  This build's version (the panel shows it), as the Kotlin gateway's `RandogeddonVersion.VERSION`: the image that runs
-  it sets `RANDOGEDDON_VERSION`; without it (a checkout, the tests) elixir/VERSION as it is written.
+  This build's version (the panel shows it): the image that runs it sets `RANDOGEDDON_VERSION`; without it
+  (a checkout, the tests) elixir/VERSION as it is written.
   """
   @spec version() :: String.t()
   def version do

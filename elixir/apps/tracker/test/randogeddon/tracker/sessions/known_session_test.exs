@@ -66,7 +66,7 @@ defmodule Randogeddon.Tracker.Sessions.KnownSessionTest do
 
     assert KnownSession.slots_of(people, "Adam") == ["Couch", "Zed-HK"]
     assert KnownSession.slots_of(people, "Nobody") == []
-    # Without slots in its setup: the archive's people (a later step), none here
+    # Without slots in its setup: the archive's people, none here
     assert KnownSession.people(session("quiet-fox", setup_of("{}"))) == []
     assert KnownSession.people(session("old-heron", nil)) == []
   end

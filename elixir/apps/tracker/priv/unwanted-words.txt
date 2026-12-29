@@ -1,4 +1,4 @@
-# The words no user name and no session ID may contain; how they are matched: UnwantedWords.kt.
+# The words no user name and no session ID may contain; how they are matched: unwanted_words.ex.
 # Made by scripts/unwanted_words.py: don't edit by hand, change its OURS and ALLOWED and run it again.
 # From, changed (fit for names, ordinary words taken out, some added), in cs, da, de, en, es, fi, fr, hu, id, it, nl, no, pl, pt, ro, sv, tr:
 # - List of Dirty, Naughty, Obscene, and Otherwise Bad Words (LDNOOBW), CC BY 4.0:

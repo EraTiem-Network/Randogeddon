@@ -3,7 +3,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V30PasswordResets do
   # one. Only the SHA-256 of its token is stored; it works once (the row goes when it is used) and for minutes, and an
   # account has at most one (a new mail replaces it). The gateway's role gets nothing here (GatewayRole names what it
   # reads).
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute(~S"""

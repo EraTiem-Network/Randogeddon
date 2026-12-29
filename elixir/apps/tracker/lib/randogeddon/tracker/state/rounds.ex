@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.State.Rounds do
   @moduledoc """
-  The small rules the live sessions (a later step) use around the session's state, here so they are tested with it:
+  The small rules the live sessions use around the session's state, here so they are tested with it:
   which slots the pack's own logic is asked about (LiveSessions.kt's `packAsks`), the key locations handed out one
   by one (`handOut`, with Cheats.kt's console words), a logic warning without its reason (LogicReasons.kt), and the
   checks a slot's panel lists (shared's `shownAvailable`, `checksOf`).

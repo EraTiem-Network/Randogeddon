@@ -2,7 +2,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V7AccountsOfPeople do
   # V7__accounts_of_people.sql: accounts belong to people (Phase 5): they are invited by e-mail and choose their name
   # and password themselves. An invited user has neither until they sign up (signed_up_at); the unique index on the
   # name ignores NULL.
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute("ALTER TABLE users ALTER COLUMN name DROP NOT NULL")

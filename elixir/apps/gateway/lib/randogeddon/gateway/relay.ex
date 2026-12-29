@@ -11,7 +11,7 @@ defmodule Randogeddon.Gateway.Relay do
   (the functions the relay calls: the upstream URL, which wakes a sleeping game server; the passwords, the locks, the
   room password, the kept room, the slot's clients), or why there is none (the client is closed with it, "try again
   later"). `session_id_of/3` is Application.kt's way from host and path to the session's ID. The gateway's sessions
-  (a later step) give the route; the tests give stand-ins.
+  give the route; the tests give stand-ins.
 
   **Minecraft tunnels.** A WebSocket request on `…/minecraft/<slot>` (after the session's path, if it has one) is
   Randogeddon Bridge's tunnel to a Minecraft Dig slot's server, not a game client: the option `minecraft_tunnel`

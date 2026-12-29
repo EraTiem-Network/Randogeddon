@@ -2,7 +2,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V15HostedSlots do
   # V15__hosted_slots.sql: hosted slots (Phase 13): games that run as a server of their own, which their players join
   # with their games; no account plays such a slot from Archipelago's side (its Session-Managers set the game's server
   # up with its connection)
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute(~S"""

@@ -2,7 +2,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V6SessionIds do
   # V6__session_ids.sql: several sessions at once (Phase 4): each has an ID, its address for game clients
   # (<id>.<domain>) and in the dashboard's links. Sessions from before get "s-<seed>" (seed names are digits; an ID
   # starts with a letter).
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS public_id varchar(40)")

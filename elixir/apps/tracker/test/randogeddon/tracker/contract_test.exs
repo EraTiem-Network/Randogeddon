@@ -1,13 +1,12 @@
 defmodule Randogeddon.Tracker.ContractTest do
-  # The contract with shared's Kotlin models for the tracker's API: each file in contract/tracker/ (at the repository's
-  # root) is a sample of one model as `ApiJson` encodes it. Here a request's sample is read as its route reads it
+  # The contract of the tracker's API: each file in contract/tracker/ (at the repository's
+  # root) is a sample of one model as it is on the wire. Here a request's sample is read as its route reads it
   # (`Randogeddon.Tracker.Web.Requests`, the session admin's by `Randogeddon.Tracker.Sessions.SessionRequests`), an
   # answer's written from its value as its route writes it (`Randogeddon.Tracker.Web.ViewJson`, `AdminJson`,
   # `CheatJson`, `SpoilerJson`, `RangeRoutes`, `ConnectionRoutes`, `BlockedRoutes`, `GameIconRoutes`, `Refusals`; the
   # session state's views by `Randogeddon.Tracker.State.ViewJson`, the packs' by
-  # `Randogeddon.Tracker.Sessions.PackViews`) and compared with the file; shared's TrackerContractTest.kt encodes its
-  # sample objects, compares them with the same files and reads them back.
-  # A later step adds its models' samples to both
+  # `Randogeddon.Tracker.Sessions.PackViews`) and compared with the file. The web app's tests hold their
+  # made-up server to the same files (web/src/lib/shared/contract.test.ts)
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.ApiError

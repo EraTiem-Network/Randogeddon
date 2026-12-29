@@ -1,8 +1,7 @@
 defmodule Randogeddon.Core.ContractTest do
-  # The contract with shared's Kotlin models: each file in contract/gateway/ (at the repository's root) is a sample of
-  # one model as `ApiJson` encodes it. Here each is read into its model and written back to the same JSON; shared's
-  # GatewayContractTest.kt encodes its sample objects and compares them with the same files. A later step adds its
-  # models' samples to both
+  # The contract between the gateway and the tracker: each file in contract/gateway/ (at the repository's root) is a
+  # sample of one model as it is on the wire. Here each is read into its model and written back to the same JSON. The
+  # web app's tests hold their made-up server to the same files (web/src/lib/shared/contract.test.ts)
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.Models.ApiError

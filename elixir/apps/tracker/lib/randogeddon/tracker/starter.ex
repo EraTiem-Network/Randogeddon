@@ -1,13 +1,11 @@
 defmodule Randogeddon.Tracker.Starter do
   @moduledoc """
-  The tracker's start after its settings (Installs.kt's database, made before anything else): waits for the database
+  The tracker's start after its settings (the database, made before anything else): waits for the database
   login (up to 2 minutes), migrates the schema (`Randogeddon.Tracker.Migrations`: a new database made, one of
   Flyway's handed over once, what's new added), says whether its login is a superuser, then starts everything else
   beside itself (`Randogeddon.Tracker.Running`). A database that isn't ready in time or a schema that can't be
-  migrated ends the tracker with an error, as the Kotlin tracker's start fails then (the container is started again).
-
-  The Kotlin tracker doesn't wait for the login (its Flyway fails at once when the database isn't there yet): here it
-  waits as the gateway does (`Randogeddon.Core.Database.await_login/1`), quietly.
+  migrated ends the tracker with an error (the container is started again). It waits for the login as the gateway does
+  (`Randogeddon.Core.Database.await_login/1`), quietly.
 
   After the migrations (the tables are there) the gateway's own database role is made or brought back to its rights
   (`Randogeddon.Tracker.GatewayRole`, with GATEWAY_DB_USER and GATEWAY_DB_PASSWORD); one that can't be ends the tracker

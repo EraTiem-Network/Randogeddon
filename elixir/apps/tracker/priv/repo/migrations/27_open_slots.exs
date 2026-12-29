@@ -3,7 +3,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V27OpenSlots do
   # password for each), or a hosted slot every player of it gets (its patch files, the bridge's tunnel; never its
   # password). A hosted slot not open goes only to the players named for it (session_worlds). Every slot hosted so
   # far was open to all
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute(~S"""

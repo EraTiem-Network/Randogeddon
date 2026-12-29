@@ -4531,3 +4531,22 @@ The user, 2026-12-29: "start 0.26.30", the last step of `shared/` to TypeScript.
   rounded up, Kotlin rounded it down)
 - [ ] For an answer that lists one check twice for one item (the server never does) Kotlin's picture failed; this one
   draws the check once
+
+### 0.26.31 (built on 2026-12-29)
+The user, 2026-12-29: "start 0.26.31", the clean-up at the end of Phase 26.
+- [x] The Kotlin tracker, gateway and `database/`, the native build, `shared/`, `shared-js/` and Gradle are deleted (about
+  109,000 lines); they stay in Git up to `v0.26.30`
+- [x] Moved before: the start scripts to `docker/`, `kotlin.Dockerfile` to `Dockerfile`, Flyway's SQL files to the
+  tracker's test fixtures (only for the test that a database Flyway made is taken over). `elixir/VERSION` is the only
+  place of the version
+- [x] The Elixir tests' databases are made with the tracker's own migrations, their modules loaded once a run
+- [x] `scripts/` (audit, demo, deploy, measure), the compose file and the documents without Gradle, the Maven mirror and
+  its init script
+- [x] What only Kotlin's tests checked: the browser tests' made-up answers are what the server sends. Now each of the 68
+  with a sample in `contract/` is held to it (`contract.test.ts`; two answers of one field have none). Eight fields the
+  server has are in no sample and listed in the test, looked up in the server's code
+- [x] The layouts compared with Kotlin's at each build until now (64 generated maps, 94 Blocked check pictures) are held to
+  a digest of themselves; a changed order of the picture's lines, made on purpose, is found by it
+- [x] Gradle's step was 61 of the 128 seconds in which 0.26.30's tracker image was built for its check (with a filled
+  cache); the images are as large as before (321, 803 and 671 MB)
+- [ ] About 1,200 comments still name the Kotlin source a part was rewritten from (DEVELOPMENT.md says how to find it)

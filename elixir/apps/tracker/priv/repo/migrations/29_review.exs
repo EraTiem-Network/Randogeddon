@@ -2,7 +2,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V29Review do
   # V29__review.sql: the database's review (Phase 23, 0.23.4). Short locks on small tables; whatever a new constraint
   # would refuse is removed first, in this same transaction. (Three statements' lines wrapped here, where the file's
   # were longer than 120 characters: the same SQL.)
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     # A session's events and snapshot belong to it: deleted with it (one statement), never written for a session that
