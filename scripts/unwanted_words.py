@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Makes server/src/main/resources/unwanted-words.txt: the words no user name and no session ID may contain.
+"""Makes elixir/apps/tracker/priv/unwanted-words.txt: the words no user name and no session ID may contain.
 
     python3 scripts/unwanted_words.py            # downloads what it needs into output/unwanted-words/, then writes
     python3 scripts/unwanted_words.py <folder>   # the same, with <folder> as the download folder (kept between runs)
@@ -25,7 +25,7 @@ Then OURS adds words; SHORT_KEPT and ALLOWED take out more (shorter than 5 lette
 
 In the file a word stands plain (it matches a whole part of a name, and inside a longer word if it has 7 letters or
 more), with * (inside a longer word whatever its length) or with = (only as a whole part). How they are matched:
-UnwantedWords.kt.
+unwanted_words.ex.
 """
 import json
 import pathlib
@@ -34,7 +34,7 @@ import unicodedata
 import urllib.request
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
-TARGET = ROOT / "server/src/main/resources/unwanted-words.txt"
+TARGET = ROOT / "elixir/apps/tracker/priv/unwanted-words.txt"
 LANGUAGES = ["cs", "da", "de", "en", "es", "fi", "fr", "hu", "id", "it", "nl", "no", "pl", "pt", "ro", "sv", "tr"]
 
 LDNOOBW = "https://raw.githubusercontent.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words/master/{}"
@@ -204,7 +204,7 @@ def main() -> int:
 
     lines = sorted(("*" if w in inside else "=" if w in whole else "") + w for w in words)
     header = [
-        "# The words no user name and no session ID may contain; how they are matched: UnwantedWords.kt.",
+        "# The words no user name and no session ID may contain; how they are matched: unwanted_words.ex.",
         "# Made by scripts/unwanted_words.py: don't edit by hand, change its OURS and ALLOWED and run it again.",
         "# From, changed (fit for names, ordinary words taken out, some added), in " + ", ".join(LANGUAGES) + ":",
         "# - List of Dirty, Naughty, Obscene, and Otherwise Bad Words (LDNOOBW), CC BY 4.0:",

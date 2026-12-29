@@ -11,9 +11,9 @@
 # The images are built here. Lighter, for looking at a change to the web app alone:
 #   DEMO_IMAGES=<version or commit> ./scripts/demo.sh
 # takes that version's published images (from IMAGES, as scripts/deploy.sh has it; an edge build by its 12-digit
-# commit) and builds only the web app, here with Gradle (shared's library: a JDK) and npm (Node), and
-# mounts it over the tracker's. Right only while the tracker and the gateway are as that version has them (0.25.10 and
-# later: the web app at /, docker-compose.web.yml). The stack keeps the database: going between
+# commit) and builds only the web app, here with npm (Node), and mounts it over the tracker's. Right only
+# while the tracker and the gateway are as that version has them (0.25.10 and later: the web app at /,
+# docker-compose.web.yml). The stack keeps the database: going between
 # DEMO_IMAGES and a local build may need `docker compose down -v` first (a tracker older than the database's schema
 # doesn't start).
 #
@@ -27,7 +27,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml
-# Lets the build read the Gradle init script outside the build context without asking (see .docs/OPERATIONS.md, setup)
+# Lets the build read the bridge's signing key (BRIDGE_SIGNING_KEY, a file) outside the build context
+# without asking (see .docs/OPERATIONS.md, setup)
 export BUILDX_BAKE_ENTITLEMENTS_FS=0
 # A local demo needs no secret database password or internal token; a real .env sets its own
 if [[ -z "${POSTGRES_PASSWORD:-}" ]] && ! grep -qs '^POSTGRES_PASSWORD=.' .env; then export POSTGRES_PASSWORD=demo; fi
@@ -58,8 +59,6 @@ if [[ -n "${DEMO_IMAGES:-}" ]]; then
   if [[ "$DEMO_IMAGES" =~ ^[0-9a-f]{12}$ ]]; then GATEWAY_TAG="$AP_VERSION-$DEMO_IMAGES"; fi
   export COMPOSE_FILE="$COMPOSE_FILE:docker-compose.web.yml"
   docker compose pull -q tracker gateway minecraft
-  ./gradlew -q :shared-js:assembleWeb
-  ./gradlew -q --stop >/dev/null 2>&1 || true
   (cd web && npm ci --ignore-scripts --no-audit --no-fund && npm run build)
   image="$GATEWAY_IMAGE:$GATEWAY_TAG"
 else
