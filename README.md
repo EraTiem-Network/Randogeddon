@@ -42,10 +42,10 @@ flowchart TB
 |---|---|
 | `elixir/` (`apps/tracker`) | The tracker (Elixir, Phoenix): logins, the API, the dashboard's live data, the host commands (`randogeddon …`) |
 | `elixir/` (`apps/gateway`) | The game host (Elixir): generates seeds, runs one MultiServer per running session (asleep without players), relays each game client and checks its slot password |
-| `web/`, `shared-js/` | The dashboard (SvelteKit, TypeScript), installable as an app, and `shared/` as the JavaScript library its tests compare it with, with the themes' fonts |
+| `web/` | The dashboard (SvelteKit, TypeScript), installable as an app: its pages, rules, texts and themes |
 | `bridge/` | Randogeddon Bridge (Go): for game clients without TLS, and the tunnel to a hosted Minecraft server |
-| `database/`, `shared/` | The PostgreSQL schema (Flyway) and the API's types, shared by the others |
-| `server/`, `gateway/` | The Kotlin tracker and gateway the Elixir ones replaced: only tested, they go once live has run well without them |
+| `contract/` | Samples of what the gateway and the tracker send and take, which the tests of both and of the dashboard are held to |
+| `docker/` | The start scripts of the gateway's and the Minecraft servers' images |
 | `archipelago/`, `apworlds/` | Archipelago's wrappers (hint switches, spoiler and logic runs, the Minecraft host) and our World Locks APWorld |
 | `demo/`, `scripts/` | Example sessions with simulated players; deploying, the demo, measuring, the audit |
 
@@ -126,15 +126,15 @@ The command line, the Minecraft tunnel and how it stays safe: [the bridge](.docs
 
 ```sh
 ./scripts/demo.sh                                    # the stack locally, two sessions played by simulated players
-./gradlew :shared:jvmTest :server:test :gateway:test :database:test  # unit tests (also run in the Docker build)
-./gradlew :shared-js:assembleWeb && cd web && npm ci && npm run build   # the web app (web/build, served at /)
-cd bridge && go test -race ./...                     # the bridge
+(cd elixir && mix deps.get && mix test)              # the gateway and the tracker (also run in the Docker build)
+(cd web && npm ci && npm test && npm run build)      # the web app (web/build, served at /; also there)
+(cd bridge && go test -race ./...)                   # the bridge
 ```
 
-Gradle 9.8.2, Kotlin 2.4, JDK 25; the images build on Linux, on Windows in WSL. A version is
-`0.<phase>.<step>`: a PR's branch builds `-SNAPSHOT`, its merge is the release and gets the tag `v<version>`. Every text
-is typed Kotlin in English and German (`shared/…/i18n/`). A new migration goes into `index.txt` beside it. Local
-testing, measuring, the audit and the API: [development](.docs/DEVELOPMENT.md).
+Elixir 1.20 on Erlang/OTP 29, Node's current LTS, Go; the images build on Linux, on Windows in WSL. A version is
+`0.<phase>.<step>` (`elixir/VERSION`): a PR's branch builds `-SNAPSHOT`, its merge is the release and gets the tag
+`v<version>`. Every text of the dashboard is typed TypeScript in English and German (`web/src/lib/shared/texts/`).
+Local testing, measuring, the audit and the API: [development](.docs/DEVELOPMENT.md).
 
 ## Built with
 
@@ -144,11 +144,10 @@ Randogeddon stands on these, each under its own license:
 |---|---|
 | Games | [Archipelago](https://github.com/ArchipelagoMW/Archipelago) (`MultiServer`, `Generate.py`, its worlds); for Minecraft Dig [Minecraft Forge](https://minecraftforge.net) and the [Minecraft AP Randomizer](https://github.com/jacobmix/Minecraft_AP_Randomizer) mod, on [Eclipse Temurin](https://adoptium.net) 17 |
 | Tracker and gateway | [Elixir](https://elixir-lang.org) on [Erlang/OTP](https://www.erlang.org), [Phoenix](https://www.phoenixframework.org), [Bandit](https://github.com/mtrudel/bandit), [Ecto](https://github.com/elixir-ecto/ecto) with [Postgrex](https://github.com/elixir-ecto/postgrex), [Req](https://github.com/wojtekmach/req), [Mint](https://github.com/elixir-mint/mint), [argon2_elixir](https://github.com/riverrun/argon2_elixir) |
-| The Kotlin ones (going) and the shared model | [Kotlin](https://kotlinlang.org), [Ktor](https://ktor.io), [kotlinx.coroutines](https://github.com/Kotlin/kotlinx.coroutines) and [kotlinx.serialization](https://github.com/Kotlin/kotlinx.serialization), [kaml](https://github.com/charleskorn/kaml), [Koin](https://insert-koin.io), [Exposed](https://github.com/JetBrains/Exposed), [Flyway](https://github.com/flyway/flyway), [HikariCP](https://github.com/brettwooldridge/HikariCP), the [PostgreSQL JDBC driver](https://jdbc.postgresql.org), [Bouncy Castle](https://www.bouncycastle.org) (Argon2id), [QR Code generator](https://github.com/nayuki/QR-Code-generator) (the two-factor setup), [SLF4J](https://www.slf4j.org) and [Logback](https://logback.qos.ch); native images with [GraalVM](https://www.graalvm.org) Community |
-| Dashboard | [SvelteKit](https://svelte.dev/docs/kit) and [Svelte](https://svelte.dev), [TypeScript](https://www.typescriptlang.org), [Vite](https://vite.dev), [Vitest](https://vitest.dev), on [Node.js](https://nodejs.org) to build; `shared/` through [Kotlin/JS](https://kotlinlang.org/docs/js-overview.html); its fonts from [Google Fonts](https://fonts.google.com) and others (SIL OFL 1.1, Roboto and Roboto Slab Apache 2.0; each licence in `web/static/shared/fonts/licences/` and `web/static/fonts/licences/`) |
+| Dashboard | [SvelteKit](https://svelte.dev/docs/kit) and [Svelte](https://svelte.dev), [TypeScript](https://www.typescriptlang.org), [Vite](https://vite.dev), [Vitest](https://vitest.dev), on [Node.js](https://nodejs.org) to build; its fonts from [Google Fonts](https://fonts.google.com) and others (SIL OFL 1.1, Roboto and Roboto Slab Apache 2.0; each licence in `web/static/shared/fonts/licences/` and `web/static/fonts/licences/`) |
 | Randogeddon Bridge | [Go](https://go.dev), [coder/websocket](https://github.com/coder/websocket), [x/term](https://pkg.go.dev/golang.org/x/term) |
 | Running | [Docker](https://www.docker.com) and Compose, [PostgreSQL](https://www.postgresql.org), [Python](https://www.python.org), [Traefik](https://traefik.io) in front, optionally [Authentik](https://goauthentik.io) for the Administrators' single sign-on; Artifact Keeper as the registry |
-| Building and checking | [Gradle](https://gradle.org), [Brotli](https://github.com/google/brotli), [Testcontainers](https://testcontainers.com), [osv-scanner](https://github.com/google/osv-scanner) (the dependencies' known flaws), [hadolint](https://github.com/hadolint/hadolint), [Playwright](https://playwright.dev) (the first screen's timing, the web app's browser tests), [Mailpit](https://github.com/axllent/mailpit) (mails in the local stack), [Mermaid](https://mermaid.js.org) (the diagrams) |
+| Building and checking | [Credo](https://github.com/rrrene/credo) and [Dialyxir](https://github.com/jeremyjh/dialyxir), [Brotli](https://github.com/google/brotli), [osv-scanner](https://github.com/google/osv-scanner) (the dependencies' known flaws), [hadolint](https://github.com/hadolint/hadolint), [Playwright](https://playwright.dev) (the first screen's timing, the web app's browser tests), [Mailpit](https://github.com/axllent/mailpit) (mails in the local stack), [Mermaid](https://mermaid.js.org) (the diagrams) |
 | Unwanted names | the word lists [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words) (CC BY 4.0), [BadWords](https://github.com/FlacSy/badwords) (MIT), [Google Profanity Words](https://github.com/coffee-and-fun/google-profanity-words) (MIT), cleaned with [FrequencyWords](https://github.com/hermitdave/FrequencyWords) |
 
 ## License

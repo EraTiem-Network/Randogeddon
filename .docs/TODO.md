@@ -185,11 +185,10 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
       0.26.25, the switch's image and its rehearsal on a copy of live's data, is done (DONE.md).
       The switch on live (the user, 2026-12-27: "yes, switch live to 0.26.25") is done.
       **`shared/` to TypeScript** (below), 0.26.26 to 0.26.30, before the clean-up
-      **0.26.31, the clean-up**, once live has run well on the Elixir tracker: the Kotlin tracker, gateway and
-      `database/`, the native build, `shared/`, `shared-js/` and Gradle go. To be moved before: the gateway's and
-      Minecraft's start scripts (`gateway/*.sh`), the SQL migrations and the two `application.yaml` Elixir's tests
-      read; `scripts/` (audit, demo, deploy, fonts), the image and the documents without Gradle. Then Phase 26 into
-      `main`
+      0.26.31, the clean-up (the user, 2026-12-29: "start 0.26.31"), is done (DONE.md). Then Phase 26 into `main`, on
+      the user's word
+  - [ ] The comments that name the Kotlin source a part was rewritten from ("as `SessionAdmin.kt` does", "shared's …",
+    about 1,200 lines in `elixir/` and `web/`): say what holds now, or drop them, best with the next change to each file
   - [ ] Base images by a moving tag alone (the user, 2026-12-20: "you still know I want :latest or better :stable,
     :latest-stable, or simmilar for images?"; asked tag plus digest or tag alone: "Moving tag alone"): no
     `@sha256:` digests and no exact or dated tags in the FROM lines. The Elixir stage takes it from 0.26.2 on
@@ -211,7 +210,7 @@ build the app": first, before what Phase 24 left (Phase 27 now). Done points mov
     good: "2"). Only the web app still takes it (texts, models, themes, layouts), all through `web/src/lib/shared.ts`:
     each version moves an area behind that file, the pages stay as they are. While both exist, tests compare the
     TypeScript's answers with the Kotlin library's on the same inputs; the Kotlin tests are ported with their area.
-    `shared/` itself stays whole until the clean-up (the Kotlin servers' tests need it)
+    `shared/` itself stays whole until the clean-up (the Kotlin servers' tests need it), which was 0.26.31
     - 0.26.26, the texts, the themes and fonts with their CSS and the version, is done (DONE.md)
     - 0.26.27, the login, the account, Home, the routes, the Administrators' sections with their models, is done
       (DONE.md)
@@ -594,10 +593,8 @@ Phase 26 (the user, 2026-12-18).*
       good: whether it still comes (`BLOB_GC_ENABLED` is in its compose file where that is kept since
       2026-11-28, as on its server since 2026-11-22)
 - [ ] Standing chores since 0.23.7: the audit before a phase's release (`scripts/base-images.sh` is gone since
-      0.26.13: every base image comes by a moving tag);
-      `gradle/verification-metadata.xml` at each dependency change; the tooling lock at a Kotlin update; the
-      Python lock at an Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23 (orjson's on
-      2027-01-31). Since 0.25.2 postgres and eclipse-temurin follow their moving labels (the user, 2026-12-15), since
+      0.26.13: every base image comes by a moving tag); the Python lock at an
+      Archipelago update; `osv-scanner.toml`'s entries run out on 2027-02-23 (orjson's on 2027-01-31). Since 0.25.2 postgres and eclipse-temurin follow their moving labels (the user, 2026-12-15), since
       0.26.13 every other base image too; a tag is fixed again only if one ever breaks something
 - [ ] The project's home is its own forge, no longer GitHub (the user on 2026-11-28: "only forge from now and
       yes everything needs to be migrated to forge especially releases"). Branches, pull requests and tags go

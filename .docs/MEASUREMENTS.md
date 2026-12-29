@@ -13,8 +13,8 @@ are in Git's history (`.docs/MEASUREMENTS.md` before Phase 22) and the CHANGELOG
 | after a comment only | 63 s |
 | nothing changed | 3 s |
 
-The image build keeps Gradle's task results, the native images and Binaryen's optimisation (the old app's wasm) in its
-cache mount.
+The image build then kept Gradle's task results, the native images and Binaryen's optimisation (the old app's wasm) in
+its cache mount; without Gradle since 0.26.31.
 
 ## The old app's page files (0.18.4)
 

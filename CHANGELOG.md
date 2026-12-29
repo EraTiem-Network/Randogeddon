@@ -13,6 +13,23 @@ Discord forum's two changelog posts when the live server is updated to it.
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
 
+### 0.26.31: Without Kotlin
+No schema change. Nothing changes on the pages or for the game servers.
+
+Removed:
+- The Kotlin tracker and gateway, their database code, the shared Kotlin library with its JavaScript build, the native
+  images' setup and Gradle: about 109,000 lines, which only the tests still used. Building needs no JDK, no Maven mirror
+  and no Gradle init script any more (`RANDOGEDDON_MAVEN`, `RANDOGEDDON_MAVEN_NAME` and `GRADLE_INIT_SCRIPT` have no
+  effect and can go from `.env` and `deploy.env`).
+
+Changed:
+- `kotlin.Dockerfile` is the `Dockerfile`, the images' start scripts are in `docker/`, and `elixir/VERSION` is the only
+  place of the version.
+- The stores' tests make their databases with the tracker's own migrations. Flyway's SQL files are kept only for the
+  test that a database from before 0.26.25 is taken over.
+- The browser tests' made-up answers are held to the samples of what the server really sends (`contract/`), in place of
+  the Kotlin library.
+
 ### 0.26.30: The maps and the Blocked check in TypeScript
 No schema change. Nothing changes on the pages, which load less.
 

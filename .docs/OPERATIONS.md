@@ -10,27 +10,20 @@ cp .env.example .env     # the comments in it say what each setting is
 docker compose build     # BuildKit (docker buildx)
 ```
 
-- Gradle's libraries come from Maven Central, the Gradle plugin portal and Google, or a mirror of them
-  (`RANDOGEDDON_MAVEN`; its login from your Gradle init script, found by URL or by `RANDOGEDDON_MAVEN_NAME`). The
-  init script is passed into the build as a secret (`GRADLE_INIT_SCRIPT`, default `~/.gradle/init.gradle.kts`),
-  never into an image; `BUILDX_BAKE_ENTITLEMENTS_FS=0` spares the build's question for it.
 - Too little memory on the server: build elsewhere, then
   `docker save randogeddon-tracker:latest randogeddon-gateway:0.6.8 randogeddon-minecraft-dig-1.19.4-archipelago:latest | ssh you@server docker load`
   (the gateway's tag is the Archipelago release).
-- Without a Maven mirror: `GRADLE_INIT_SCRIPT=/dev/null` (the file the setting names must exist).
 - Before the first start: `install -d -o 1000 -g 1000 data minecraft` (the gateway's and the minecraft service's
   folders, both uid 1000's; Docker would make them root's).
-- **What a build takes is pinned by content**, but for the images: the base images, the Dockerfile's frontend,
-  mailpit and the audit's scanner come by moving tags alone, without digests (the user's rule, 2026-12-20; all of
-  them since 0.26.13; a tag keeps a version only where the build needs that line, as `postgres:18-alpine`); the
-  measurement's Playwright image by its release tag (its Python package must be the same release); Archipelago's
-  Python packages by
+- **What a build takes is pinned by content**, but for the images: the base images, the Dockerfile's frontend, mailpit
+  and the audit's scanner come by moving tags alone, without digests (the user's rule, 2026-12-20; all of them since
+  0.26.13; a tag keeps a version only where the build needs that line, as `postgres:18-alpine`); the measurement's
+  Playwright image by its release tag (its Python package must be the same release); Archipelago's Python packages by
   `archipelago/requirements-<AP_VERSION>.lock` (hashes; `.git.txt`: the two packages that only come from a git
-  repository, by commit; `.newer.lock`: what is kept newer than Archipelago's own pin, the CA bundle); Gradle's
-  libraries and plugins by `gradle/verification-metadata.xml`, its wrapper by `distributionSha256Sum`; the web
-  build's npm tooling by `kotlin-js-store/`; the new web app's npm packages by `web/package-lock.json` (each with its
-  hash; `npm ci`). A build stops when one of them doesn't fit.
-  The base images come by moving tags alone (since 0.26.13): each build takes what its tag points at then.
+  repository, by commit; `.newer.lock`: what is kept newer than Archipelago's own pin, the CA bundle); the web app's npm
+  packages by `web/package-lock.json` (`npm ci`), the Elixir server's Hex packages by `elixir/mix.lock` and the bridge's
+  Go modules by `bridge/go.sum` (each with its hash). A build stops when one of them doesn't fit. The base images come
+  by moving tags alone (since 0.26.13): each build takes what its tag points at then.
 - **The tracker's image serves the web app** (SvelteKit, `/app/web`, `WEB_DIR`) at `/` (from 0.25.10; before, the
   old Compose app had `/` and the new one was built at `/next/`, which now leads to `/`). Its content policy allows
   its start script by hash (see DEVELOPMENT.md); its `_app/immutable/` files are kept a year, the rest is
@@ -178,11 +171,11 @@ http:
   room's password, which PopTracker never sees: no slot's password is on any command line. Only what a tracker reads
   passes; a pack's checks, chat, data storage writes, bounces and status updates are dropped (`PopTracker for <session>/<slot>:
   <kind> not passed on`, once per kind and connection). It counts as no player and adds nothing to the feed.
-- **Randogeddon's own connections to a game server (since 0.24.14):** the tracker's per slot, the gateway's listener
-  and room capture and each PopTracker's reach MultiServer on the WebSocket path `/randogeddon-own`
-  (`OWN_CONNECTION_PATH` in `shared/.../GameServer.kt` and `OWN_PATH` in `archipelago/serve.py`: the two must stay
-  the same). `serve.py` leaves out MultiServer's Join, Part and TagsChanged texts for those connections; the game
-  server's log still has each one, as `Notice (all), not sent (a connection of Randogeddon's own): ...`. The relay
+- **Randogeddon's own connections to a game server (since 0.24.14):** the tracker's per slot, the gateway's listener and
+  room capture and each PopTracker's reach MultiServer on the WebSocket path `/randogeddon-own` (`@own_connection_path`
+  in the gateway's `game_server.ex` and the tracker's `tracker_service.ex`, `OWN_PATH` in `archipelago/serve.py`: they
+  must stay the same). `serve.py` leaves out MultiServer's Join, Part and TagsChanged texts for those connections; the
+  game server's log still has each one, as `Notice (all), not sent (a connection of Randogeddon's own): ...`. The relay
   connects players without a path, so they are announced as ever; a connection whose path can't be read is announced
   too.
 - **A PopTracker that fails (since 0.24.14):** `docker compose logs gateway | grep 'PopTracker for <session>/<slot>'`
@@ -271,7 +264,7 @@ outside this repository.
 `scripts/deploy.sh` keeps the image settings in its `.env`: `TRACKER_IMAGE`, `GATEWAY_IMAGE`, `MINECRAFT_IMAGE`,
 `IMAGE_TAG` and `GATEWAY_TAG` (the running version; for an `edge` build the commit), `GOOD_IMAGE_TAG` and
 `GOOD_GATEWAY_TAG` (the last version that passed the switch's check), `PREVIOUS_IMAGE_TAG` and
-`PREVIOUS_GATEWAY_TAG` (the good one before that); `GRADLE_INIT_SCRIPT=/dev/null`. The server is logged in to the
+`PREVIOUS_GATEWAY_TAG` (the good one before that). The server is logged in to the
 registry with a read-only token. With `.env` at mode 600, `docker compose` by hand there needs `sudo`.
 
 ## Deploying
@@ -288,12 +281,12 @@ unchecked:
 ./scripts/deploy.sh --rollback  # back to the last good version (code only: a migration that ran needs its dump)
 ```
 
-- **A release is built** from the checkout alone (its `.env` isn't read), from a Gradle cache only releases write,
-  and needs its section in `CHANGELOG.md`. Then `scripts/audit.sh` looks at what was just built: a finding in the project's own dependencies (Go, JVM and
-  Kotlin, Python) stops the release before anything is pushed, as does an audit that couldn't run. A finding that
-  is known and accepted goes into `osv-scanner.toml` with its reason and a date; `SKIP_AUDIT=1` passes one release.
-  The images' operating system packages are reported (a line each, the full lists in the folder the audit names)
-  and stop nothing: they are the base images', and the next build takes newer ones.
+- **A release is built** from the checkout alone (its `.env` isn't read) and needs its section in `CHANGELOG.md`. Then
+  `scripts/audit.sh` looks at what was just built: a finding in the project's own dependencies (Go, npm, Hex, Python)
+  stops the release before anything is pushed, as does an audit that couldn't run. A finding that is known and accepted
+  goes into `osv-scanner.toml` with its reason and a date; `SKIP_AUDIT=1` passes one release. The images' operating
+  system packages are reported (a line each, the full lists in the folder the audit names) and stop nothing: they are
+  the base images', and the next build takes newer ones.
 - **The switch on the server**, in this order: the images pulled; the tracker and the gateway stopped; the
   database dumped; the version's compose files and `.env` put in place; started; checked (the tracker's `/healthz`,
   the gateway's and the minecraft service's ports, neither starting again within 15 seconds). The dashboard and
@@ -307,7 +300,7 @@ unchecked:
   until its two files are put there: `git show <tag>:docker-compose.yml`). The minecraft folder goes back to where
   that version mounts it.
 
-Needed once on the PC: `~/.config/randogeddon/deploy.env` with `IMAGES` (the registry's path), `RANDOGEDDON_MAVEN` and
+Needed once on the PC: `~/.config/randogeddon/deploy.env` with `IMAGES` (the registry's path) and
 `BRIDGE_REGISTRY`; `docker login` with a token that may push; an SSH alias (`DEPLOY_SSH`, default `randogeddon-live`);
 for the bridge, `~/.config/randogeddon/bridge-publish.token` (mode 0600) and the signing key
 `~/.config/randogeddon/bridge-signing-key` (without a passphrase, the key of `bridge/signing-key.pub`; keep a copy:
