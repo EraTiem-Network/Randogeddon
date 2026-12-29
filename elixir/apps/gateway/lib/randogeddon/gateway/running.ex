@@ -363,11 +363,14 @@ defmodule Randogeddon.Gateway.Running do
 
     [
       data_dir: dir,
-      launch: fn seed -> Launcher.launch(seed, room, port.(), launcher) end,
+      launch: fn seed ->
+        with :ok <- KeptFiles.ready(context.dirs, id), do: Launcher.launch(seed, room, port.(), launcher)
+      end,
       prepare: fn seed -> prepare_room(context, id, seed, room, launcher) end,
       refuse: &refused/1,
       on_running: fn seed -> running(id, dir, room, port.(), seed) end,
-      on_ended: fn _seed -> ended(id, room) end,
+      on_ended: fn _seed -> ended(context.dirs, id, room) end,
+      keep: fn -> KeptFiles.keep_save(context.dirs, id) end,
       spawner: {:zygote, fn launch -> Zygotes.whereis(@zygotes, launch.release, :game_servers) end},
       user: context.user
     ]
@@ -408,14 +411,14 @@ defmodule Randogeddon.Gateway.Running do
   end
 
   # It ended (it sleeps, stops or crashed): counted, nobody is connected any more, its logic and its PopTrackers end
-  # (they never keep it running)
-  defp ended(id, room) do
+  # (they never keep it running); its save kept, here so it is before a deletion of its session goes on
+  defp ended(dirs, id, room) do
     seed_name = room_seed(room)
     _ = seed_name && count(fn -> SessionTime.stopped(seed_name) end)
     :ok = SessionEvents.ended(@events, id)
     _ = Logic.server_ended(@logic, id)
     _ = PopTrackers.stop_session(@pop_trackers, id)
-    :ok
+    KeptFiles.keep_save(dirs, id)
   end
 
   defp room_seed(room) do

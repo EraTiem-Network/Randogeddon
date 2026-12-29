@@ -80,9 +80,10 @@ defmodule Randogeddon.Gateway.GameServer do
   `Launch`, required: `{:ok, launch}` or `{:error, why}`; may fail, e.g. for an Archipelago version the gateway
   doesn't have), `prepare` (before each start: writes room.json), `refuse` (why a seed must not be served, `nil`: it
   may; asked before every start), `on_running` and `on_ended` (the seed's file name: it accepts clients now; it ended
-  after it had been running), `spawner` (required), `socket_parent`, `user` (Archipelago's, for the socket's group;
+  after it had been running), `keep` (every `keep_every` while it accepts clients, in a task that is over before
+  `on_ended`: keeps the save), `spawner` (required), `socket_parent`, `user` (Archipelago's, for the socket's group;
   default the application's `:process_user`), the times in ms (`seed_poll` 15 s, `backoff` 1 s, `max_backoff` 30 s,
-  `quick_crash` 60 s, `stop_timeout` 10 s), `give_up_after` (5) and `name`.
+  `quick_crash` 60 s, `stop_timeout` 10 s, `keep_every` 5 min), `give_up_after` (5) and `name`.
   """
   @type option ::
           {:data_dir, Path.t()}
@@ -91,6 +92,8 @@ defmodule Randogeddon.Gateway.GameServer do
           | {:refuse, (Path.t() -> String.t() | nil)}
           | {:on_running, (String.t() -> any())}
           | {:on_ended, (String.t() -> any())}
+          | {:keep, (-> any())}
+          | {:keep_every, pos_integer()}
           | {:spawner, spawner()}
           | {:socket_parent, Path.t()}
           | {:user, ProcessUser.t() | nil}
@@ -121,7 +124,9 @@ defmodule Randogeddon.Gateway.GameServer do
     # The calls waiting for that end, in order
     queue: :queue.new(),
     # Ends the zygote said before its spawn's answer came: os_pid => status
-    exits: %{}
+    exits: %{},
+    # The task that keeps the save, while it does
+    keeper: nil
   ]
 
   @type t :: %__MODULE__{}
@@ -218,6 +223,8 @@ defmodule Randogeddon.Gateway.GameServer do
       refuse: Keyword.get(opts, :refuse, fn _seed -> nil end),
       on_running: Keyword.get(opts, :on_running, fn _seed -> :ok end),
       on_ended: Keyword.get(opts, :on_ended, fn _seed -> :ok end),
+      keep: Keyword.get(opts, :keep, fn -> :ok end),
+      keep_every: Keyword.get(opts, :keep_every, 300_000),
       spawner: Keyword.fetch!(opts, :spawner),
       socket_parent: Keyword.get_lazy(opts, :socket_parent, fn -> System.tmp_dir() || "/tmp" end),
       user: Keyword.get_lazy(opts, :user, fn -> Application.get_env(:gateway, :process_user) end),
@@ -302,6 +309,24 @@ defmodule Randogeddon.Gateway.GameServer do
     gs = note(gs, "The game server didn't end within #{duration(gs.config.stop_timeout)}; killing it")
     {:noreply, gs |> kill_run() |> maybe_finish()}
   end
+
+  def handle_info({:keep, run_ref}, %__MODULE__{run: %{ref: run_ref}, keeper: nil} = gs) do
+    _ = keep_later(gs)
+    {:noreply, %{gs | keeper: Task.async(fn -> attempt(gs.config.keep) end)}}
+  end
+
+  def handle_info({:keep, run_ref}, %__MODULE__{run: %{ref: run_ref}} = gs) do
+    _ = keep_later(gs)
+    {:noreply, gs}
+  end
+
+  def handle_info({ref, _kept}, %__MODULE__{keeper: %Task{ref: ref}} = gs) do
+    Process.demonitor(ref, [:flush])
+    {:noreply, %{gs | keeper: nil}}
+  end
+
+  def handle_info({:DOWN, ref, :process, _pid, _reason}, %__MODULE__{keeper: %Task{ref: ref}} = gs),
+    do: {:noreply, %{gs | keeper: nil}}
 
   def handle_info(_message, gs), do: {:noreply, gs}
 
@@ -447,6 +472,7 @@ defmodule Randogeddon.Gateway.GameServer do
     task = Task.async(fn -> prepare_and_launch(config, seed) end)
 
     run = %{
+      ref: make_ref(),
       seed: seed,
       name: Path.basename(seed),
       started: System.monotonic_time(:millisecond),
@@ -778,8 +804,12 @@ defmodule Randogeddon.Gateway.GameServer do
   defp running(gs) do
     gs = put_state(gs, status: :running)
     _ = gs.state.seed && callback(gs.config.on_running, gs.state.seed)
+    _ = keep_later(gs)
     gs
   end
+
+  # A timer left over from a run before is ignored by its ref
+  defp keep_later(gs), do: Process.send_after(self(), {:keep, gs.run.ref}, gs.config.keep_every)
 
   defp console_closed(gs) do
     gs |> flush_reader() |> put_run(socket: nil, closed: true) |> maybe_finish()
@@ -824,7 +854,8 @@ defmodule Randogeddon.Gateway.GameServer do
   # of it, however it ended, then the stop or sleep that waited for it, or the supervision, goes on
   defp finish_run(%__MODULE__{run: run} = gs, code) do
     release_run(run)
-    gs = %{close_console(gs) | run: nil}
+    _ = gs.keeper && Task.shutdown(gs.keeper, :brutal_kill)
+    gs = %{close_console(gs) | run: nil, keeper: nil}
     _ = gs.state.status == :running and callback(gs.config.on_ended, run.name)
 
     cond do

@@ -1,6 +1,7 @@
 defmodule Randogeddon.Gateway.KeptFilesTest do
   # The sessions' files in a real PostgreSQL, as the gateway's own role (without TEST_DATABASE_URL left out): kept in
-  # parts, put back where the folder lost or changed them, taken over from a folder of before, gone with their session
+  # parts, put back where the folder lost or changed them, taken over from a folder of before, gone with their session.
+  # Of the save the newer one counts, and never a damaged one
   use ExUnit.Case, async: false
 
   import ExUnit.CaptureLog, only: [capture_log: 1]
@@ -53,11 +54,29 @@ defmodule Randogeddon.Gateway.KeptFilesTest do
     }
 
     Enum.each(files, fn {name, bytes} -> File.write!(Path.join(dir, name), bytes) end)
-    File.write!(Path.join(dir, "AP_1.apsave"), "a save")
+    save(dir, "first", 0)
     %{dirs: dirs, dir: dir, files: files}
   end
 
-  defp in_database(id), do: Map.new(SessionFiles.of(id), fn {name, _file} -> {name, SessionFiles.read(id, name)} end)
+  @save "AP_1.apsave"
+
+  # MultiServer's save: zlib's, written `minutes` after a fixed time (in the past, as what the gateway writes is newer)
+  defp save(dir, what, minutes) do
+    path = Path.join(dir, @save)
+    File.write!(path, :zlib.compress(what))
+    File.touch!(path, 1_700_000_000 + minutes * 60)
+  end
+
+  defp saved(bytes) when is_binary(bytes), do: :zlib.uncompress(bytes)
+  defp saved(nil), do: nil
+  defp save_in_folder(dir), do: dir |> Path.join(@save) |> File.read!() |> saved()
+  defp save_in_database, do: @id |> SessionFiles.read(@save) |> saved()
+
+  # Without the save
+  defp in_database(id) do
+    for {name, %{modified: nil}} <- SessionFiles.of(id), into: %{}, do: {name, SessionFiles.read(id, name)}
+  end
+
   defp in_folder(dir, files), do: Map.new(files, fn {name, _bytes} -> {name, File.read!(Path.join(dir, name))} end)
 
   test "every file but the save is kept, whole and with its hash; one of them anew", s do
@@ -66,7 +85,7 @@ defmodule Randogeddon.Gateway.KeptFilesTest do
 
     for {name, bytes} <- s.files do
       hash = :sha256 |> :crypto.hash(bytes) |> Base.encode16(case: :lower)
-      assert SessionFiles.of(@id)[name] == %{size: byte_size(bytes), hash: hash}
+      assert SessionFiles.of(@id)[name] == %{size: byte_size(bytes), hash: hash, modified: nil}
     end
 
     before = SessionFiles.hashes("room.json")
@@ -84,25 +103,96 @@ defmodule Randogeddon.Gateway.KeptFilesTest do
     assert in_database(@id) == s.files
   end
 
-  test "a folder of before is taken over at the start, once and without its save", s do
+  test "a folder of before is taken over at the start, once, its save too", s do
     :ok = KeptFiles.sync(s.dirs)
     assert in_database(@id) == s.files
+    assert save_in_database() == "first"
     refute capture_log(fn -> KeptFiles.sync(s.dirs) end) =~ @id
   end
 
-  test "the start puts back what is missing or was changed, and leaves the save", s do
-    :ok = KeptFiles.keep(s.dirs, @id)
+  test "the start puts back what is missing or was changed", s do
+    :ok = KeptFiles.sync(s.dirs)
     File.write!(Path.join(s.dir, "AP_1.zip"), "changed")
     File.rm_rf!(Path.join(s.dir, "generation"))
     :ok = KeptFiles.sync(s.dirs)
     assert in_folder(s.dir, s.files) == s.files
-    assert File.read!(Path.join(s.dir, "AP_1.apsave")) == "a save"
+    assert save_in_folder(s.dir) == "first"
 
     # The whole data directory is gone (a new machine with the database restored)
     File.rm_rf!(Path.dirname(s.dir))
     :ok = KeptFiles.sync(s.dirs)
     assert in_folder(s.dir, s.files) == s.files
+    assert save_in_folder(s.dir) == "first"
     assert SessionDirs.ids(s.dirs) == [@id]
+  end
+
+  test "a save is kept once it changed, and not again", s do
+    :ok = KeptFiles.keep(s.dirs, @id)
+    :ok = KeptFiles.keep_save(s.dirs, @id)
+    assert save_in_database() == "first"
+    kept = SessionFiles.of(@id)[@save]
+    assert kept.modified == 1_700_000_000_000_000_000
+
+    # The same time and size: not read again
+    File.write!(Path.join(s.dir, @save), String.duplicate("x", kept.size))
+    File.touch!(Path.join(s.dir, @save), 1_700_000_000)
+    refute capture_log(fn -> KeptFiles.keep_save(s.dirs, @id) end) =~ @id
+
+    save(s.dir, "second", 1)
+    :ok = KeptFiles.keep_save(s.dirs, @id)
+    assert save_in_database() == "second"
+    assert in_database(@id) == s.files
+  end
+
+  test "a save that is cut off, empty or none doesn't replace the one kept", s do
+    :ok = KeptFiles.keep(s.dirs, @id)
+    save(s.dir, String.duplicate("a long game ", 1000), 0)
+    :ok = KeptFiles.keep_save(s.dirs, @id)
+    whole = File.read!(Path.join(s.dir, @save))
+
+    for bad <- [binary_part(whole, 0, byte_size(whole) - 3), "", "no save"] do
+      File.write!(Path.join(s.dir, @save), bad)
+      assert capture_log(fn -> KeptFiles.keep_save(s.dirs, @id) end) =~ "cut off or damaged"
+      # Not started over either: serve.py refuses it
+      assert KeptFiles.ready(s.dirs, @id) == :ok
+      assert File.read!(Path.join(s.dir, @save)) == bad
+      assert SessionFiles.read(@id, @save) == whole
+    end
+  end
+
+  test "before a start the newer save counts; an older one of the folder is set aside", s do
+    :ok = KeptFiles.keep(s.dirs, @id)
+    :ok = KeptFiles.ready(s.dirs, @id)
+    assert save_in_database() == "first"
+
+    save(s.dir, "played on", 5)
+    :ok = KeptFiles.ready(s.dirs, @id)
+    assert save_in_database() == "played on"
+
+    save(s.dir, "from a backup", 2)
+    :ok = KeptFiles.ready(s.dirs, @id)
+    assert save_in_folder(s.dir) == "played on"
+    assert s.dir |> Path.join(@save <> ".older") |> File.read!() |> saved() == "from a backup"
+    assert save_in_database() == "played on"
+
+    File.rm!(Path.join(s.dir, @save))
+    :ok = KeptFiles.ready(s.dirs, @id)
+    assert save_in_folder(s.dir) == "played on"
+  end
+
+  test "no save anywhere is a new game; one that can't be written back stops the start", s do
+    :ok = KeptFiles.keep(s.dirs, @id)
+    File.rm!(Path.join(s.dir, @save))
+    assert KeptFiles.ready(s.dirs, @id) == :ok
+    refute File.exists?(Path.join(s.dir, @save))
+
+    save(s.dir, "first", 0)
+    :ok = KeptFiles.keep_save(s.dirs, @id)
+    File.rm!(Path.join(s.dir, @save))
+    # A folder in its place can't be replaced by a file
+    File.mkdir_p!(Path.join([s.dir, @save, "in the way"]))
+    assert {:error, why} = KeptFiles.ready(s.dirs, @id)
+    assert why =~ "can't be compared"
   end
 
   test "a file that couldn't be kept is taken at the next start, a second seed isn't", s do

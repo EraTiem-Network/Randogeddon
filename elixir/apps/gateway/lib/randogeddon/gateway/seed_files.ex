@@ -81,12 +81,17 @@ defmodule Randogeddon.Gateway.SeedFiles do
   @doc """
   Whether `name` is a file of MultiServer's save: the save (`<seed>.apsave`), the copy of its last readable one
   serve.py makes at each start (`.apsave.bak`), a save it couldn't read (`.apsave.broken-<time>`, a few), and a save
-  cut off while it was written (`.apsave.tmp`, left by a kill). They go with their session.
+  cut off while it was written (`.apsave.tmp`, left by a kill), and one older than the database's, set aside
+  (`.apsave.older`, `Randogeddon.Gateway.KeptFiles`). They go with their session.
   """
   @spec save_file?(String.t()) :: boolean()
   def save_file?(name) do
-    String.ends_with?(name, [".apsave", ".apsave.bak", ".apsave.tmp"]) or broken_save?(name)
+    String.ends_with?(name, [".apsave", ".apsave.bak", ".apsave.tmp", ".apsave.older"]) or broken_save?(name)
   end
+
+  @doc "The name of MultiServer's save of `seed` (a path or a name)."
+  @spec save_of(String.t()) :: String.t()
+  def save_of(seed), do: Path.rootname(Path.basename(seed)) <> ".apsave"
 
   # A copy serve.py keeps of a save it couldn't read: the game server doesn't start over it
   defp broken_save?(name), do: String.match?(name, ~r/\A.+\.apsave\.broken-[^\/\\]+\z/)
