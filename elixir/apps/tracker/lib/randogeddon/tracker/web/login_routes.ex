@@ -15,6 +15,8 @@ defmodule Randogeddon.Tracker.Web.LoginRoutes do
 
   import Plug.Conn
 
+  require Logger
+
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Tracker.Accounts.LoginAttempts
   alias Randogeddon.Tracker.Accounts.LoginService
@@ -119,8 +121,12 @@ defmodule Randogeddon.Tracker.Web.LoginRoutes do
   defp answer(:link, conn, _context) do
     Answers.with_body(conn, &Requests.token/1, fn conn, request ->
       case SingleSignOn.use_link(request.token) do
-        nil -> wrong_try(conn, 401, :link_gone)
-        user -> conn |> log_in(user, LoginService.method(:link)) |> Answers.no_content()
+        nil ->
+          wrong_try(conn, 401, :link_gone)
+
+        user ->
+          Logger.warning("#{user.name} logged in by a link of the host's CLI")
+          conn |> log_in(user, LoginService.method(:link)) |> Answers.no_content()
       end
     end)
   end

@@ -168,13 +168,15 @@ sessions, which run as before.
   two-factor on end the account's other logins.
 - **Through Authentik** (`OIDC_*`, see `.env.example`): members of `OIDC_ADMIN_GROUP` (default
   `randogeddon-administrators`) are the Administrators, linked by their verified address; only a login through
-  Authentik counts, for a day. In Authentik:
+  Authentik counts, or by the emergency link below, each for a day. In Authentik:
   - an OAuth2/OpenID provider: confidential, redirect `https://<BASE_DOMAIN>/api/login/oidc/callback`, scopes
     `openid email profile`, back-channel logout `https://<BASE_DOMAIN>/api/login/oidc/backchannel`;
   - its application bound to the group, with a second factor required;
   - webhooks `POST /api/login/oidc/updated` and `…/deleted`, both with `OIDC_DELETION_TOKEN` in their header.
 
-  An account goes when Authentik deletes it. While Authentik can't be reached nobody administrates; sessions run on.
+  An account goes when Authentik deletes it. Sessions run on while it can't be reached.
+  **Emergency link:** `docker compose exec tracker randogeddon admins --login <person>` prints a login link for an
+  Administrator (once, 15 minutes); each use is in the tracker's log.
 
 ## The live server
 
