@@ -18,15 +18,6 @@ decisions that are not made yet.
 
 The server is in Elixir, the web app's shared code in TypeScript, Kotlin is gone (0.26.31).
 
-- [ ] Comments that name the Kotlin source of a part ("as `SessionAdmin.kt` does", "shared's …"; about 1,200 lines in
-  `elixir/` and `web/`): say what holds now or drop them, best with the next change to each file
-- [ ] The tracker's stop waits for the live streams (0.8 s without viewers; with 6 connected not within 60 s, just after
-  they left 41 s): on live every switch runs into the 30 s of `stop_grace_period` and ends with a kill. The dashboards
-  are kept in the first second, nothing is lost. End the streams at the stop
-- [ ] The tracker packs' ⓘ text (`texts/tracker-packs.ts`) says a pack's own logic is never used: wrong since 0.24.8
-- [ ] `randogeddon admins --login` is described (`.env.example`, `cli.ex`) as the Administrators' way in when Authentik
-  is away, but such a login doesn't act as an Administrator (`login_service.ex`)
-    - Open: correct the texts, or let the link do it
 - [ ] Merge Phase 26 into `main`, on the owner's word
 
 ## Phase 27: What Phase 24 Left (planned)

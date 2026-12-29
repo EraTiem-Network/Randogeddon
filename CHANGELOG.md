@@ -6,12 +6,29 @@ Versions follow [Semantic Versioning](https://semver.org/). While in development
 it the release, and the merge is tagged `v<version>`. Each release also publishes Randogeddon Bridge's builds to
 Artifact Keeper (`pkg.example.org`, `randogeddon-bridge/<version>/`) and is a GitHub release with its part of this file
 as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the bridge's builds. Since 0.24.18 each version has a
-short summary in English and in German (`discord/CHANGELOG.en.md`, `discord/CHANGELOG.de.md`), which goes into the
-Discord forum's two changelog posts when the live server is updated to it.
+short summary in English and in German (`.docs/discord/`), which goes into the Discord forum's two changelog posts with
+the release.
 
 ## Phase 26: Rewrite the Server
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.
+
+### 0.26.32: A Quick Stop, an Emergency Login
+No schema change.
+
+Added:
+- The link of `randogeddon admins --login <person>` lets an Administrator act as one, for a day, also with single
+  sign-on, where the command refused to make one: the way in when Authentik is away. Only the host's shell makes one,
+  there only for who is an Administrator already; it works once, for 15 minutes, and each use is a warning in the
+  tracker's log. Passwords and bridge keys still never do.
+
+Fixed:
+- The tracker's stop ends the live streams itself. It waited for them until Docker killed it after 30 s, so every
+  update took that much longer while someone was watching. The pages connect again by themselves.
+- The tracker packs' help said that a pack's own logic is never used; it is, since 0.24.8.
+
+Changed:
+- Comments no longer point at the Kotlin source that is gone. They say what holds now, shorter.
 
 ### 0.26.31: Without Kotlin
 No schema change. Nothing changes on the pages or for the game servers.

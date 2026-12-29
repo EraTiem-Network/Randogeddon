@@ -49,8 +49,6 @@ cd elixir && TEST_DATABASE_URL=<url> mix test   # with the parts that need a Pos
 
 - **Settings** are environment variables, all with their defaults in the two `config.ex`
   (`elixir/apps/*/lib/randogeddon/*/`).
-- **Kotlin names in comments** (`SessionAdmin.kt`, "shared's …"): the old sources, in Git up to 0.26.30:
-  `git show v0.26.30:<path>` (`git ls-tree -r --name-only v0.26.30 | grep <file>` finds the path).
 - `./scripts/audit.sh [--images <tracker> <gateway> <minecraft>]` (default: the local build's images) looks up our
   dependencies (Go, npm, Hex, Python) and the images' system packages (reported only). Exit 0: nothing in our
   dependencies, 1: a finding, 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. Run it when a dependency
