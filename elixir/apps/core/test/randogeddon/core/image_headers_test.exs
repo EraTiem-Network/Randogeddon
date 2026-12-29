@@ -1,14 +1,14 @@
-defmodule Randogeddon.Gateway.ImageHeadersTest do
+defmodule Randogeddon.Core.ImageHeadersTest do
   # An image's kind and size from its header
   use ExUnit.Case, async: true
 
-  alias Randogeddon.Gateway.ImageHeaders
-  alias Randogeddon.Gateway.ImageHeaders.ImageInfo
-  alias Randogeddon.Gateway.Test.ApworldFiles
+  alias Randogeddon.Core.ImageHeaders
+  alias Randogeddon.Core.ImageHeaders.ImageInfo
+  alias Randogeddon.Core.TestImages
 
   test "an image's kind and size come from its header" do
     png = %ImageInfo{type: "image/png", ending: "png", width: 640, height: 480}
-    assert ImageHeaders.info(ApworldFiles.png(640, 480)) == png
+    assert ImageHeaders.info(TestImages.png(640, 480)) == png
 
     jpeg =
       <<0xFF, 0xD8, 0xFF, 0xE0, 0x00, 0x10, "JFIF", 0, 1, 1, 0, 0, 1, 0, 1, 0, 0>> <>
@@ -27,15 +27,15 @@ defmodule Randogeddon.Gateway.ImageHeadersTest do
     assert ImageHeaders.info(vp8l) == webp
     vp8 = "RIFF" <> <<30, 0, 0, 0>> <> "WEBPVP8 " <> <<10, 0, 0, 0, 0, 0, 0, 0x9D, 0x01, 0x2A, 0x80, 0x02, 0xE0, 0x01>>
     assert ImageHeaders.info(vp8) == webp
-    assert ImageHeaders.info(ApworldFiles.webp(100, 50)) == %{webp | width: 100, height: 50}
-    assert %ImageInfo{type: "image/gif", width: 16, height: 20} = ImageHeaders.info(ApworldFiles.gif(16, 20))
-    assert %ImageInfo{type: "image/jpeg", width: 32, height: 24} = ImageHeaders.info(ApworldFiles.jpeg(32, 24))
+    assert ImageHeaders.info(TestImages.webp(100, 50)) == %{webp | width: 100, height: 50}
+    assert %ImageInfo{type: "image/gif", width: 16, height: 20} = ImageHeaders.info(TestImages.gif(16, 20))
+    assert %ImageInfo{type: "image/jpeg", width: 32, height: 24} = ImageHeaders.info(TestImages.jpeg(32, 24))
   end
 
   test "its name says nothing; neither do other bytes, a header cut short, or a size of nothing" do
     assert ImageHeaders.info(~s(<svg xmlns="http://www.w3.org/2000/svg"/>)) == nil
-    assert ImageHeaders.info(binary_part(ApworldFiles.png(640, 480), 0, 18)) == nil
-    assert ImageHeaders.info(ApworldFiles.png(0, 480)) == nil
+    assert ImageHeaders.info(binary_part(TestImages.png(640, 480), 0, 18)) == nil
+    assert ImageHeaders.info(TestImages.png(0, 480)) == nil
     assert ImageHeaders.info(<<0xFF, 0xD8, 0xFF, 0xD9>>) == nil
     assert ImageHeaders.info(<<>>) == nil
     assert ImageHeaders.info("GIF87a" <> <<0, 0, 5, 0>>) == nil

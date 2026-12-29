@@ -273,20 +273,14 @@ docker compose up -d                        # makes the owners and rights again
 - `GATEWAY_DB_USER` must be the name the dump was made with (a policy names it). A dump from before 0.23.4 also needs
   the roles that own its tables.
 - **Not in a dump, back them up too:** `TOTP_KEY` (or the key file in the state volume) and `data/` (seeds, saves,
-  uploaded APWorlds, tracker packs, `data/gameicons/`).
+  uploaded APWorlds, tracker packs).
 - On a new server: `docker compose up -d postgres` first, then from `run --rm database-roles` on.
 
 ## Game icons
 
-The admin panel's *Game icons* need the tracker and the gateway of the same version: deploy both. To check:
-
-- The gateway's log at its start: `Game icons in /data/gameicons (randogeddon rwxr-x---): <n> icons`; an error there
-  names the folder's owner and rights. By hand: `ls -ldn data/gameicons` shows uid 1000 and `drwxr-x---`, else
-  `sudo chown -R 1000 data/gameicons && sudo chmod 750 data/gameicons`.
-- A red line in the panel says why it fails. *… is older than the tracker*: the gateway's image wasn't deployed
-  (`docker compose images gateway tracker`). *The game icons failed*: the cause is below it and in both logs
-  (`docker compose logs tracker | grep -i "game icon"`).
-- An upload and a removal work, also after `docker compose restart gateway tracker`.
+They are in the database (table `game_icons`), so in every dump. The tracker's first start with 0.27.1 takes those of
+`data/gameicons` over and logs it (`Game icons: 26 of 26 taken from …`); the folder isn't used after that and can go
+once the panel shows them.
 
 ## Updating Archipelago
 

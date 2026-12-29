@@ -2,7 +2,7 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
   @moduledoc """
   The gateway's internal API (`Randogeddon.Gateway.InternalApi`) for the tracker, over Req: each session's game server
   (state, start/stop/restart, its log and console), generating a session's seed, deleting its files, its spoiler log and
-  its slots' files; the releases and the apworld library; the tracker packs and the games' icons. Every request with
+  its slots' files; the releases and the apworld library; the tracker packs. Every request with
   `Authorization: Bearer <INTERNAL_TOKEN>`, a body as `ApiJson` writes it (`content-type: application/json`), each
   answer read as its model (the core's `Randogeddon.Core.Models`).
 
@@ -10,7 +10,7 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
 
     * the gateway can't be reached, or answers what it shouldn't (or what can't be read):
       `GameServerUnavailableError` (502);
-    * a start without a free game server, a library change or an icon it refuses: `SessionProblemError` with its
+    * a start without a free game server, a library change it refuses: `SessionProblemError` with its
       status and the gateway's own message as the refusal's detail;
     * a route it should have answers 404 (a gateway older than the tracker): `GatewayLacksRouteError`.
 
@@ -33,10 +33,6 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
   alias Randogeddon.Core.Models.BlockedItemRequest
   alias Randogeddon.Core.Models.BlockedRequest
   alias Randogeddon.Core.Models.CommandRequest
-  alias Randogeddon.Core.Models.GameIconIndex
-  alias Randogeddon.Core.Models.GameIconRemoval
-  alias Randogeddon.Core.Models.GameIconResult
-  alias Randogeddon.Core.Models.GameIconUpload
   alias Randogeddon.Core.Models.GenerateRequest
   alias Randogeddon.Core.Models.GenerateResult
   alias Randogeddon.Core.Models.GenerationProgress
@@ -76,7 +72,6 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
   @generate_timeout_ms 4 * 60 * 60_000
   @seed_timeout_ms 5 * 60_000
   @library_timeout_ms 4 * 60_000
-  @icon_timeout_ms 60_000
 
   # Control characters: C0, DEL and C1
   @control ~r/[\x{0}-\x{1F}\x{7F}-\x{9F}]/u
@@ -408,41 +403,9 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
 
   defp tracker_pack(id), do: "/internal/trackerpacks/#{segment(id)}"
 
-  @doc "The games' icons, as the gateway keeps them."
-  @spec game_icons(t()) :: GameIconIndex.t()
-  def game_icons(client) do
-    client |> game_icon_call(:get, "/internal/gameicons", []) |> read!(&GameIconIndex.from_json/1)
-  end
-
-  @doc "A game's icon taken in (new or replacing its one), or why not."
-  @spec upload_game_icon(t(), GameIconUpload.t()) :: GameIconResult.t()
-  def upload_game_icon(client, %GameIconUpload{} = upload) do
-    options = json(GameIconUpload.to_json(upload), @icon_timeout_ms)
-    client |> game_icon_call(:post, "/internal/gameicons", options) |> read!(&GameIconResult.from_json/1)
-  end
-
-  @doc "A game's icon removed; the icons after (a game without one: a refusal)."
-  @spec remove_game_icon(t(), GameIconRemoval.t()) :: GameIconIndex.t()
-  def remove_game_icon(client, %GameIconRemoval{} = removal) do
-    options = json(GameIconRemoval.to_json(removal), @icon_timeout_ms)
-    client |> game_icon_call(:post, "/internal/gameicons/remove", options) |> read!(&GameIconIndex.from_json/1)
-  end
-
-  # A 404 is a gateway without the route, a 400 its refusal with the reason, any other failure a 502 with the status
-  defp game_icon_call(client, method, path, options) do
-    response = request(client, method, path, options)
-
-    cond do
-      success?(response) -> response.body
-      response.status == 404 -> raise GatewayLacksRouteError, path: path
-      response.status == 400 -> refused!(response)
-      true -> answered!(502, response)
-    end
-  end
-
   # ---------------------------------------------------------------------------------------------- session files
 
-  @doc "Stops session `id`'s game server; its files go to the gateway's `old/`, or for good (`purge`)."
+  @doc "Stops session `id`'s game server; its files go for good (`purge`), or to the gateway's `old/`."
   @spec delete(t(), String.t(), boolean()) :: boolean()
   def delete(client, id, purge) do
     done?(request(client, :delete, session(id, if(purge, do: "?purge=true", else: ""))), [404])

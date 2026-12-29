@@ -14,7 +14,7 @@ decisions that are not made yet.
     - Passwords typed into game clients: only printable ASCII without spaces, quotes or backslashes (some games have
       no copy and paste, and config files must not break).
 
-## Phase 27: What Phase 24 Left (planned)
+## Phase 27: What Phase 24 Left (in progress)
 
 ### Operation and releases
 
@@ -24,12 +24,21 @@ decisions that are not made yet.
   the tag first, which the forge's push mirror brings: wait for it or say that it is missing. Until then the forge's
   release is made by hand. With it: `deploy.sh`'s wording, `DEVELOPMENT.md`, `OPERATIONS.md`
     - Decided: the forge is the project's home; GitHub stays as its mirror, nothing is pushed there by hand
-- [ ] **Folders or database** (wish: everything in the database if possible): list all that is stored in folders, then
-  decide with the owner for each: `data/` (the sessions' seeds, saves and `room.json`, `old/`, APWorlds, tracker
-  packs, game icons, seed uploads, PopTracker's folder), `minecraft/`'s worlds, the tracker's state volume with the
-  TOTP key
-    - To weigh: MultiServer, Generate.py, PopTracker and Forge need files (written out for a run and taken back);
-      dumps and backups grow (606 MB in `data/`, 450 MB of it packs); the key must not lie beside what it encrypts
+- [ ] **Everything in the database** (decided 2026-12-29): the database holds it, folders are only working copies made
+  from it, for the programs that need files (MultiServer, Generate.py, PopTracker). Outside stay the Minecraft worlds
+  and the TOTP key, which must not lie beside what it encrypts. On live now: `data/` 606 MB (packs 450, 260 of it their
+  zips and the rest unpacked from them; APWorlds 91; `old/` 49; sessions 16; icons 1), the database 38 MB
+    - [ ] A session's files: its seed, spoiler log and YAMLs, `room.json` (the tracker reads it from the database)
+    - [ ] The saves: into the database when a game server stops and every few minutes while it runs; the newer one wins
+      at a start
+    - [ ] `old/`: the 19 deleted sessions there were deleted before *keep* counted: ask before they go for good
+    - [ ] APWorlds and tracker packs, in parts of 1 MB; only what was uploaded, the unpacked images are made from it
+    - [ ] `data/gameicons` on live can go once the panel there shows the icons from the database, and the tracker's
+      take-over (`GameIcons.import_files/1`, the setting `game_icons_imported`) in a later version
+    - [ ] The dumps: the large files in a dump of their own, made only when they changed, so the daily one stays small
+      (3 MB, 34 kept); a restore tried with both
+    - [ ] The tracker without `data/` and without its state volume (on live there is no key file in it, only an empty
+      `sessions/` of before 0.19.10)
 - [ ] `osv-scanner.toml`: orjson's entries end on 2027-01-31, Pillow's on 2027-02-22, setuptools' on 2027-02-23. By
   then look for a fixed version that Archipelago takes, else set a new date with the owner
 - [ ] Standing chores: the audit before a phase's release; the Python lock at an Archipelago update. Decided: base

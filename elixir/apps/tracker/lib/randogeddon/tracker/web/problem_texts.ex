@@ -226,10 +226,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     blocked_full_busy: "A full lookup of this session is still being worked out: try again when it is done",
     game_icon_too_large: "Larger than 4 MB",
     no_game_icon: "No icon for this game",
-    gateway_too_old:
-      "The gateway ({gateway}) doesn't have this yet: it is older than the tracker ({tracker}). " <>
-        "Deploy the gateway's image of the tracker's version.",
-    game_icons_failed: "The game icons failed: see the tracker's and the gateway's logs"
+    game_icons_failed: "The game icons failed: see the tracker's log"
   }
 
   @german %{
@@ -450,10 +447,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
         "wenn sie fertig ist",
     game_icon_too_large: "Größer als 4 MB",
     no_game_icon: "Kein Symbol für dieses Spiel",
-    gateway_too_old:
-      "Das Gateway ({gateway}) kann das noch nicht: es ist älter als der Tracker ({tracker}). " <>
-        "Das Image des Gateways in der Version des Trackers bereitstellen.",
-    game_icons_failed: "Die Spielsymbole sind fehlgeschlagen: siehe die Logs des Trackers und des Gateways"
+    game_icons_failed: "Die Spielsymbole sind fehlgeschlagen: siehe das Log des Trackers"
   }
 
   # A session's parts by their codes, for ONLY_ROLES

@@ -60,10 +60,6 @@ defmodule Randogeddon.Tracker.Web.RefusalsTest do
     assert ProblemTexts.text("en", Refusal.of(:name_taken)) == "The name  is taken"
     assert ProblemTexts.text("en", Refusal.of(:some_later_problem)) == "SOME_LATER_PROBLEM"
 
-    assert ProblemTexts.text("de", Refusal.of(:gateway_too_old, gateway: "0.24.5", tracker: "0.26.23")) ==
-             "Das Gateway (0.24.5) kann das noch nicht: es ist älter als der Tracker (0.26.23). " <>
-               "Das Image des Gateways in der Version des Trackers bereitstellen."
-
     # The cheat a refusal names, in words
     assert ProblemTexts.text("en", Refusal.of(:support_cant, action: "RELEASE")) ==
              "Support can give items, check locations and give hints, but not: Release"

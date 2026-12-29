@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Models.GameIconUpload do
   @moduledoc """
-  `POST /internal/gameicons`: game `game`'s icon (an image, base64), new or replacing the one it has. Answered by
-  `Randogeddon.Core.Models.GameIconResult`. Its sample: contract/gateway/game_icon_upload.json.
+  `POST /api/admin/gameicons`: game `game`'s icon (an image, base64), new or replacing the one it has. Answered by
+  `Randogeddon.Core.Models.GameIconResult`. Its sample: contract/tracker/game_icon_upload.json.
   """
 
   alias Randogeddon.Core.ApiJson

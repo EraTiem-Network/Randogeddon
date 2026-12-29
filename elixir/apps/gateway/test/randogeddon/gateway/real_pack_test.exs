@@ -10,8 +10,8 @@ defmodule Randogeddon.Gateway.RealPackTest do
   # written there too, to try with PopTracker itself
   use ExUnit.Case, async: true
 
+  alias Randogeddon.Core.ImageHeaders
   alias Randogeddon.Core.Models.PackItems
-  alias Randogeddon.Gateway.ImageHeaders
   alias Randogeddon.Gateway.PackItemsReader
   alias Randogeddon.Gateway.PackReader
   alias Randogeddon.Gateway.PackReader.Lua

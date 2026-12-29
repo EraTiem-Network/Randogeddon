@@ -64,7 +64,6 @@
   {#snippet actions()}<InfoTip text={g.tip} />{/snippet}
   <div class="card icons" data-testid="admin-game-icons">
     {#if icons.problem}<p class="line trap">{icons.problem}</p>{/if}
-    {#if icons.list?.problem != null}<p class="line trap">{icons.list.problem}</p>{/if}
     {#if icons.busy !== null}<p class="line muted" data-testid="admin-game-icons-busy">{icons.busy}</p>{/if}
     {#if icons.outcome}
       <p class="line" class:ok={icons.outcome.ok} class:trap={!icons.outcome.ok} data-testid="admin-game-icons-said">

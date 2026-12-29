@@ -407,3 +407,10 @@ Known limits:
 - An installation from before 0.19.10 has to be started once with a Kotlin release first
 - Of a pack with more than 4,000 items only the first 4,000 are kept
 - Without the spoiler log's placements an item hint is Archipelago's own, which names every copy with its location
+
+## Phase 27: What Phase 24 Left (in progress)
+
+*What is stored moves into the database; then what else was left open.*
+
+- **0.27.1** The games' icons in the database, the tracker's own; a deleted session's files stay only where its
+  auto-deletion is disabled (the owner's decision)

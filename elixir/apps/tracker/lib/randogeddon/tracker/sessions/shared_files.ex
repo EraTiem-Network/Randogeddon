@@ -1,8 +1,8 @@
 defmodule Randogeddon.Tracker.Sessions.SharedFiles do
   @moduledoc """
   The files of the data directory the routes serve again and again (the tracker packs with their images,
-  `Randogeddon.Tracker.Sessions.PackFiles`; the games' icons, `Randogeddon.Tracker.Sessions.GameIconFiles`), read once
-  for everyone and again only once they changed (by their modification time, size and inode).
+  `Randogeddon.Tracker.Sessions.PackFiles`), read once for everyone and again only once they changed (by their
+  modification time, size and inode).
 
   How they are kept, and why: a map's image has megabytes, and a prepared pack is a big value of which most questions
   need a small part. So what a file gives is kept in parts (`read`: the file's bytes to its parts by name), each a row

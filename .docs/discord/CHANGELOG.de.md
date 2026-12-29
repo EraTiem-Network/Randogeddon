@@ -7,6 +7,13 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.1
+**Verbessert**
+- Löschen heißt jetzt wirklich löschen: Mit einer Session verschwinden auch ihr Seed und ihr Spielstand, selbst wenn sie gerade noch lief. Wollt ihr die Dateien behalten, schaltet vorher ihr automatisches Löschen aus. Was passiert, steht in der Rückfrage vor dem Löschen.
+
+**Hinter den Kulissen**
+- Die Spielsymbole liegen jetzt in der Datenbank und sind damit in jeder Sicherung dabei. In den nächsten Versionen zieht noch mehr dorthin um.
+
 ## 0.26.32
 **Verbessert**
 - Updates von Randogeddon gehen schneller: Hat gerade jemand eine Session verfolgt, war die Website bisher rund eine halbe Minute länger weg als nötig.

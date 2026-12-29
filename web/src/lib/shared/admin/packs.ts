@@ -34,14 +34,11 @@ export interface GameIconList {
   icons: GameIconRow[];
   /** The sessions' games that have none. */
   missing: GameIconRow[];
-  /** The gateway couldn't be asked. */
-  problem: string | null;
 }
 
 const gameIconList = object({
   icons: or(list(gameIcon), []),
   missing: or(list(string), []),
-  problem: nullable(string),
 });
 
 export function decodeGameIconList(t: Texts, json: string): GameIconList | null {
@@ -52,7 +49,6 @@ export function decodeGameIconList(t: Texts, json: string): GameIconList | null 
         iconRow(game, t.gameIcons.sized(width, height, t.fileSize(size))),
       ),
       missing: answer.missing.map((game) => iconRow(game, null)),
-      problem: answer.problem,
     }
   );
 }

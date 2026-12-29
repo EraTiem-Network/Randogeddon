@@ -1,8 +1,8 @@
 defmodule Randogeddon.Core.Models.GameIcon do
   @moduledoc """
-  A game's icon as the gateway keeps it: the game by its name as the sessions have it, its file in `gameicons/`
-  (`<hash>.<ending>`, named by the gateway, never by an upload), its media type told by its first bytes, its size in
-  pixels and bytes, the start of its SHA-256 (its version, for a browser's cache) and when it was uploaded (epoch ms).
+  A game's icon without its picture: the game by its name as the sessions have it, its file's name (`<hash>.<ending>`,
+  never an upload's), its media type told by its first bytes, its size in pixels and bytes, the start of its SHA-256
+  (its version, for a browser's cache) and when it was uploaded (epoch ms).
   The limits of an icon are here too.
   """
 

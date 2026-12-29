@@ -20,8 +20,10 @@ export function keepChoice({ sessionAdmin: s }: Texts, keep: boolean): KeepChoic
     : { label: s.disableAutoDeletion, question: question(s.confirmDisable, s.yesDisable, false) };
 }
 
-export function deleteFinishedQuestion({ sessionAdmin: s }: Texts): Question {
-  return question(s.confirmDeleteFinished, s.yesDelete);
+/** A session whose auto-deletion is disabled leaves its files behind; any other goes for good. */
+export function deleteQuestion({ sessionAdmin: s }: Texts, finished: boolean, keep: boolean): Question {
+  const gone = finished ? s.confirmDeleteFinished : s.confirmDeleteRunning;
+  return question(keep ? s.confirmDeleteKept : gone, s.yesDelete);
 }
 
 /** When a finished session is deleted by itself, or that it isn't; `null`: not known. */
@@ -69,7 +71,7 @@ function sessionControls(t: Texts, session: SessionData, now: number, administra
     finish: running ? (complete ? s.endSession : s.pauseSession) : null,
     finishTip: running ? (complete ? t.tips.end : t.tips.pause) : null,
     finishQuestion: complete ? question(s.confirmEnd, s.yesEnd) : question(s.confirmPause, s.yesPause),
-    deleteQuestion: finished ? deleteFinishedQuestion(t) : question(s.confirmDeleteRunning, s.yesDelete),
+    deleteQuestion: deleteQuestion(t, finished, session.keep),
     keep: finished ? keepChoice(t, session.keep) : null,
     keepRunning: !finished && administrator ? session.keepRunning : null,
   };

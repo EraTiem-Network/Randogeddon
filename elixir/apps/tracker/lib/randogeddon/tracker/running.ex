@@ -14,7 +14,7 @@ defmodule Randogeddon.Tracker.Running do
     * the live sessions followed, with the PubSub of their streams: the PubSub (`Randogeddon.Tracker.PubSub`), the
       streams' pollers and counts (`Randogeddon.Tracker.Web.Streams`), the finished sessions' archives
       (`Randogeddon.Tracker.Sessions.Archives`, read at their start), the files of the data directory served to everyone
-      (`Randogeddon.Tracker.Sessions.SharedFiles`: the tracker packs, the games' icons), the packs' own logic
+      (`Randogeddon.Tracker.Sessions.SharedFiles`: the tracker packs), the packs' own logic
       (`Randogeddon.Tracker.Sessions.PackLogics`), the full Blocked lookups (`Randogeddon.Tracker.Sessions.FullBlocked`)
       and the live sessions (`Randogeddon.Tracker.Sessions.LiveSessions`: at their start they list the gateway and start
       the trackers of the running sessions; every 10 s again, with their background rounds; at a stop every dashboard
@@ -98,7 +98,7 @@ defmodule Randogeddon.Tracker.Running do
 
   @doc """
   The live sessions' processes for `config`, in this order: the streams' PubSub and pollers, the archives, what the live
-  sessions' rounds and the routes ask for everyone (the tracker packs' and the icons' files, the gateway's PopTrackers,
+  sessions' rounds and the routes ask for everyone (the tracker packs' files, the gateway's PopTrackers,
   the full Blocked lookups), the live sessions themselves (with the database's stores, the session events and snapshots
   for their trackers).
   """

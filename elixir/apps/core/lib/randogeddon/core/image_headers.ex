@@ -1,4 +1,4 @@
-defmodule Randogeddon.Gateway.ImageHeaders do
+defmodule Randogeddon.Core.ImageHeaders do
   @moduledoc """
   The kind and size of an image, read from its header by hand: PNG (its IHDR), JPEG (its first SOF), GIF (its logical
   screen), WebP (VP8, VP8L, VP8X). Told by the bytes, never by a file's name; `nil`: none of these, or a header that

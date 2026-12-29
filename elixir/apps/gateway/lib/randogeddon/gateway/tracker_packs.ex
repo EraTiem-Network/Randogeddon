@@ -26,6 +26,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
 
   require Logger
 
+  alias Randogeddon.Core.ImageHeaders
   alias Randogeddon.Core.Models.PackItems
   alias Randogeddon.Core.Models.PreparedPack
   alias Randogeddon.Core.Models.TrackerPackInfo
@@ -34,7 +35,6 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   alias Randogeddon.Core.Models.TrackerPackSetting
   alias Randogeddon.Core.Models.TrackerPackUpload
   alias Randogeddon.Gateway.ConnectionLimits
-  alias Randogeddon.Gateway.ImageHeaders
   alias Randogeddon.Gateway.PackItemsReader
   alias Randogeddon.Gateway.PackReader
   alias Randogeddon.Gateway.PackReader.PackError

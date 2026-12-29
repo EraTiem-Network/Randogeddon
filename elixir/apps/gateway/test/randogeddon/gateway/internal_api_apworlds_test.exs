@@ -1,6 +1,6 @@
 defmodule Randogeddon.Gateway.InternalApiApworldsTest do
-  # The internal API's routes of the APWorld library and the games' icons (/archipelago, /apworlds, /gameicons), with
-  # the library running a shell script in place of list_games.py
+  # The internal API's routes of the APWorld library (/archipelago, /apworlds), the library
+  # running a shell script in place of list_games.py
   use ExUnit.Case, async: true
 
   import Plug.Conn
@@ -8,7 +8,6 @@ defmodule Randogeddon.Gateway.InternalApiApworldsTest do
 
   alias Randogeddon.Gateway.Apworlds
   alias Randogeddon.Gateway.Archipelago
-  alias Randogeddon.Gateway.GameIcons
   alias Randogeddon.Gateway.InternalApi
   alias Randogeddon.Gateway.Test.ApworldFiles
 
@@ -45,19 +44,15 @@ defmodule Randogeddon.Gateway.InternalApiApworldsTest do
          temp_parent: Path.join(tmp, "temp")}
       )
 
-    icons_dir = Path.join(data, "gameicons")
-    icons = start_supervised!({GameIcons, dir: icons_dir, clock: fn -> 1_000 end})
-
     options =
       InternalApi.init(
         token: fn -> "s3cret" end,
         version: fn -> "0.26.7" end,
         versions: fn -> Archipelago.versions(root) end,
-        apworlds: library,
-        game_icons: icons
+        apworlds: library
       )
 
-    %{options: options, icons_dir: icons_dir}
+    %{options: options}
   end
 
   defp call(options, method, path, body \\ nil) do
@@ -107,32 +102,5 @@ defmodule Randogeddon.Gateway.InternalApiApworldsTest do
     assert {wrong.status, get_resp_header(wrong, "allow")} == {405, ["POST"]}
 
     assert call(options, :post, "/internal/archipelago").status == 405
-    assert get_resp_header(call(options, :delete, "/internal/gameicons"), "allow") == ["GET, POST"]
-  end
-
-  test "the games' icons: the list, an upload, a removal", %{options: options} do
-    assert json(call(options, :get, "/internal/gameicons")) == %{"icons" => []}
-    png = Base.encode64(ApworldFiles.png(32, 32))
-    uploaded = call(options, :post, "/internal/gameicons", JSON.encode!(%{"game" => "Celeste", "base64" => png}))
-    assert uploaded.status == 200
-    assert [%{"game" => "Celeste", "type" => "image/png", "uploadedAt" => 1_000}] = json(uploaded)["icons"]
-    refute Map.has_key?(json(uploaded), "error")
-
-    svg = call(options, :post, "/internal/gameicons", ~s({"game":"Ori","base64":"PHN2Zz4="}))
-    assert {svg.status, json(svg)["error"]} == {200, "It is no PNG, JPEG, GIF or WebP image"}
-    assert [%{"game" => "Celeste"}] = json(svg)["icons"]
-
-    removed = call(options, :post, "/internal/gameicons/remove", ~s({"game":"Celeste"}))
-    assert {removed.status, json(removed)} == {200, %{"icons" => []}}
-    again = call(options, :post, "/internal/gameicons/remove", ~s({"game":"Celeste"}))
-    assert {again.status, json(again)["message"]} == {400, "Celeste has no icon"}
-  end
-
-  test "a folder of icons that can't be read is a 500 with its cause", %{options: options, icons_dir: dir} do
-    File.mkdir_p!(Path.dirname(dir))
-    File.write!(dir, "a file where the folder should be")
-    failed = call(options, :get, "/internal/gameicons")
-    assert failed.status == 500
-    assert json(failed)["message"] =~ "The gateway's game icons failed: "
   end
 end
