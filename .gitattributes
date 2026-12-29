@@ -4,31 +4,23 @@
 # everything the images take as it is (the Python, the apworlds, the bridge's key) and the files that become files in
 # a container (the compose files' configs)
 *.sh text eol=lf
-gradlew text eol=lf
 scripts/randogeddon-backup.* text eol=lf
-kotlin.Dockerfile text eol=lf
+Dockerfile text eol=lf
 .dockerignore text eol=lf
 docker-compose*.yml text eol=lf
 .env.example text eol=lf
 archipelago/** text eol=lf
 apworlds/** text eol=lf
 bridge/** text eol=lf
-kotlin-js-store/** text eol=lf
-# The new web app (web/, SvelteKit) and shared's JavaScript library (shared-js/): LF as the tools there write it, but
-# Kotlin, its build scripts and Markdown, which take the platform's line ends as everywhere else (CRLF on Windows)
+# The web app (web/, SvelteKit): LF as the tools there write it, but Markdown, which takes the platform's line ends as
+# everywhere else (CRLF on Windows)
 web/** text eol=lf
-shared-js/** text eol=lf
 web/**/*.md text !eol
-shared-js/**/*.kt text !eol
-shared-js/**/*.kts text !eol
-shared-js/**/*.md text !eol
-# The Elixir server (elixir/) and the API's contract samples (contract/, read by the Elixir and the Kotlin tests):
+# The Elixir server (elixir/) and the API's contract samples (contract/, read by the server's and the web app's tests):
 # LF, but the Markdown in elixir/, which takes the platform's line ends as everywhere else
 elixir/** text eol=lf
 elixir/**/*.md text !eol
 contract/** text eol=lf
-*.bat text eol=crlf
-*.jar binary
 *.png binary
 *.ttf binary
 *.woff2 binary
