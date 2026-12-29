@@ -28,7 +28,8 @@ decisions that are not made yet.
   from it, for the programs that need files (MultiServer, Generate.py, PopTracker). Outside stay the Minecraft worlds
   and the TOTP key, which must not lie beside what it encrypts. On live now: `data/` 606 MB (packs 450, 260 of it their
   zips and the rest unpacked from them; APWorlds 91; `old/` 49; sessions 16; icons 1), the database 38 MB
-    - [ ] A session's files: its seed, spoiler log and YAMLs, `room.json` (the tracker reads it from the database)
+    - [ ] Next (0.27.3): a session's files: its seed, spoiler log and YAMLs, `room.json` (the tracker reads it from
+      the database)
     - [ ] The saves: into the database when a game server stops and every few minutes while it runs; the newer one wins
       at a start
     - [ ] `old/`: the 19 deleted sessions there were deleted before *keep* counted: ask before they go for good
@@ -65,14 +66,6 @@ decisions that are not made yet.
 
 ### Sessions, slots and the feed
 
-- [ ] **"Complete" only with the goal:** a slot with every check done but no goal shows as complete: `status_of`
-  (`state/output.ex`) puts `:complete` before `:goal`, and `PlayerSummary.done?` counts it as done (the goals' count,
-  "finishable"). The session's own end already waits for the goal or a release
-    - Open: what such a slot shows instead (online or idle with "all checks done", or a status of its own), and
-      whether it counts as done anywhere
-- [ ] **Minecraft Dig shown as released without a release:** a slot is released when a `Release` print came for it,
-  unless within 5 s after its goal (`@auto_release_ms`). So something asked for a release, or the goal wasn't seen.
-  Look at the session's feed and the game server's log around it
 - [ ] Hosted Minecraft Dig: a connected Dig server doesn't seem to keep its session's game server awake (players had
   to reconnect); and it should stop after a number of minutes without players that an Administrator sets, 5 by default
   (today the game servers' time)
@@ -82,13 +75,8 @@ decisions that are not made yet.
 - [ ] The running session's whole history, for an animation of its run at the end (asked, nothing ordered): the
   database has every event (no hints), but they are deleted with the session, which isn't marked to be kept. Before it
   ends: keep it or export its events
-- [ ] **A date line in the live feed** where the date changes between two events
-- [ ] **Last activity as time ago:** a slot: last check and last connection; a player: last connection (today only the
-  last check of a slot that is online, idle or at its goal)
 - [ ] The dashboard's players: sort by the player's name, the slot's name, the player's progress, the slot's progress,
   last activity (today player, progress, activity); a button to pin oneself to the top
-- [ ] **A session dropdown on the dashboard** for an Administrator or user who may see more than one session (watching
-  counts); with only one nothing changes. The top card has a session switch: check with the owner whether that is it
 - [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols; also
   in the Overview's panel of the items transported (can be one PR)
 - [ ] The spoiler page's *Everything*: whether a check is checked (placements carry a mark: ask what is missing), and

@@ -7,6 +7,21 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.2
+**Neu**
+- Im Live-Feed steht jetzt das Datum, sobald ein neuer Tag beginnt. So seht ihr auf einen Blick, was heute kam und was schon gestern.
+- Bei jedem Slot steht, wie lange der letzte Check her ist und wann zuletzt jemand verbunden war. Auf der Karte eines Spielers seht ihr, wann er zuletzt online war.
+- Administratoren wechseln direkt oben in der Karte zwischen allen Sessions, auch wenn sie selbst nur in einer mitspielen.
+
+**Verbessert**
+- „Komplett“ heißt jetzt auch wirklich fertig: Wer alle Checks erledigt, aber sein Ziel noch nicht erreicht hat, zählt nicht mehr als fertig.
+
+**Behoben**
+- Große Spiele wie Minecraft Dig standen manchmal als „freigegeben“ da, obwohl niemand etwas freigegeben hatte. Sie hatten einfach ihr Ziel erreicht und erscheinen jetzt als komplett.
+
+**Hinter den Kulissen**
+- Das ausführliche Changelog ist kräftig gekürzt und damit viel schneller gelesen.
+
 ## 0.27.1
 **Verbessert**
 - Löschen heißt jetzt wirklich löschen: Mit einer Session verschwinden auch ihr Seed und ihr Spielstand, selbst wenn sie gerade noch lief. Wollt ihr die Dateien behalten, schaltet vorher ihr automatisches Löschen aus. Was passiert, steht in der Rückfrage vor dem Löschen.

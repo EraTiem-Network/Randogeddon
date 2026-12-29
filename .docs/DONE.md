@@ -414,3 +414,6 @@ Known limits:
 
 - **0.27.1** The games' icons in the database, the tracker's own; a deleted session's files stay only where its
   auto-deletion is disabled (the owner's decision)
+- **0.27.2** *Complete* only with the goal (else online or idle: the owner's decision), the automatic release told by
+  the release mode, dates in the feed, last check and connection, the session switch for Administrators; the changelog
+  condensed
