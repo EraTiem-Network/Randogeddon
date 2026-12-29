@@ -59,6 +59,8 @@ defmodule Randogeddon.Tracker.GatewayRoleDatabaseTest do
     assert as(s, "it's a pässword", "SELECT public_id FROM sessions") == [["calm-otter"]]
     assert as(s, "it's a pässword", "UPDATE sessions SET run_time_ms = 5 WHERE public_id = 'calm-otter'") == nil
     assert as(s, "it's a pässword", event("start")) == nil
+    file = "INSERT INTO session_files (session, name, size, hash) VALUES ('calm-otter', 'room.json', 0, '')"
+    assert as(s, "it's a pässword", file) == nil
 
     for sql <- [
           "SELECT name FROM users",
