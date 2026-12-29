@@ -34,6 +34,7 @@
         {:else}
           <span class="name heading">{person.shownName}</span>
         {/if}
+        {#if person.lastOnline}<span class="seen" data-testid="last-online">{person.lastOnline}</span>{/if}
         <Pills pills={person.pills} />
       </div>
       <span class="percent heading">{person.percent}</span>
@@ -103,6 +104,12 @@
 
   .name.deleted {
     color: var(--c-muted);
+  }
+
+  .seen {
+    color: var(--c-muted);
+    font-size: calc(11.5px * var(--font-text-scale));
+    line-height: 1.4;
   }
 
   .percent {

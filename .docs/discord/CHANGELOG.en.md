@@ -10,6 +10,21 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.2
+**New**
+- The live feed shows the date wherever a new day begins, so you can tell yesterday's items from today's.
+- Every slot now tells you how long ago its last check was and when somebody was last connected. A player's card shows when they were last online.
+- Administrators can switch between all sessions right in the top card, even if they only play in one of them.
+
+**Improved**
+- "Complete" now really means finished: a slot that has done every check but hasn't reached its goal yet is no longer counted as finished.
+
+**Fixed**
+- Large games such as Minecraft Dig could show as "released" although nobody had released them: they had simply reached their goal. They now show as complete.
+
+**Behind the scenes**
+- We condensed the full changelog, so it is much quicker to read.
+
 ## 0.27.1
 **Improved**
 - Deleting a session now really deletes it: its seed and save go with it, also if it was still running. If you want to keep a session's files, disable its auto-deletion before you delete it. The question before deleting tells you which of the two happens.

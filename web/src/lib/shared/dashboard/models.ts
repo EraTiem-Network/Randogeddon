@@ -132,6 +132,8 @@ const slot = object({
   /** Connected in finished sessions; the running one is since `onlineSince`. */
   playTimeMs: or(integer, 0),
   onlineSince: nullable(integer),
+  /** When its last game client left; `null`: one is there, or none ever was. */
+  lastOnlineAt: nullable(integer),
   firstCheckAt: nullable(integer),
   goalAt: nullable(integer),
   releasedAt: nullable(integer),

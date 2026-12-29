@@ -1,7 +1,8 @@
-// The events of the live state that are newer than a list loaded by ranges has, put on top of it as they come: those
+// The feed's lists. The events of the live state that are newer than a list loaded by ranges has, put on top of it as they come: those
 // its filters show. Before the list's first answer: none (it has them).
 import { untrack } from 'svelte';
-import type { FeedEventJs, SummaryJs } from '#lib/shared.ts';
+import { t } from '#lib/i18n.svelte.ts';
+import { feedDay, type FeedEventJs, type SummaryJs } from '#lib/shared.ts';
 import type { WindowedRows } from '#lib/ui/windowed.svelte.ts';
 
 /**
@@ -32,4 +33,10 @@ export function followLive(
       current.insert(newer(s, after));
     });
   });
+}
+
+/** The date above `event`, the list's row `index`, where another day begins; none while the row above isn't loaded. */
+export function dayAbove(rows: WindowedRows<FeedEventJs>, event: FeedEventJs, index: number): string | null {
+  const newer = index === 0 ? null : rows.row(index - 1);
+  return newer === undefined ? null : feedDay(event, newer, Date.now(), t());
 }

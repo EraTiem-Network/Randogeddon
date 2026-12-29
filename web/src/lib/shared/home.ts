@@ -84,21 +84,28 @@ function own(sessions: SessionEntry[]): SessionEntry[] {
   return sessions.filter((session) => session.myRole !== null);
 }
 
+/** The user's own, then the others they see (an Administrator). */
+function ownFirst(sessions: SessionEntry[]): SessionEntry[] {
+  return [...own(sessions), ...sessions.filter((session) => session.myRole === null)];
+}
+
 /**
- * The session the sessions' page opens by itself: the user's only one, always; `arriving` (the first page after loading
- * it or the login), their only running one with a slot of theirs. `null`: the page lists them.
+ * The session the sessions' page opens by itself: the only one they see, always; `arriving` (the first page after
+ * loading it or the login), their only one, or their only running one with a slot of theirs. `null`: the page lists
+ * them.
  */
 export function homeTarget(sessions: SessionEntry[], arriving: boolean): string | null {
+  if (sessions.length === 1) return own(sessions)[0]?.id ?? null;
+  if (!arriving) return null;
   const mine = own(sessions);
   if (mine.length === 1) return mine[0]!.id;
-  if (!arriving) return null;
   const played = sessions.filter((session) => session.mySlots.length > 0 && session.running);
   return played.length === 1 ? played[0]!.id : null;
 }
 
-/** Where "back to the sessions" goes, by its words: for someone with one session, that one. */
+/** Where "back to the sessions" goes, by its words: for someone who sees one session, that one. */
 export function toSessions(t: Texts, sessions: SessionEntry[]): string {
-  return own(sessions).length === 1 ? t.common.yourSession : t.common.allYourSessions;
+  return sessions.length === 1 ? t.common.yourSession : t.common.allYourSessions;
 }
 
 /** The session is one of the list's. */
@@ -120,7 +127,7 @@ export interface Hero {
   /** The heading without a switch, and the switch's placeholder. */
   heading: string;
   placeholder: string;
-  /** All sessions first, then each of the user's (and the one shown). */
+  /** All sessions first, then the user's, then the others they see (an Administrator). */
   options: SwitchOption[];
   /** The line under the heading; `null`: none. */
   line: string | null;
@@ -136,11 +143,10 @@ export function hero(
   shown: string | null,
   isHome: boolean,
 ): Hero {
-  // An Administrator may watch one that isn't theirs
-  const switchable = (sessions ?? []).filter((session) => session.myRole !== null || session.id === shown);
+  const switchable = ownFirst(sessions ?? []);
   const none = switchable.length === 0;
   return {
-    switches: own(switchable).length > 1,
+    switches: switchable.length > 1,
     heading: shown ?? (none ? t.frame.noSession : t.frame.pickASession),
     placeholder: t.frame.pickASession,
     options: [
@@ -218,13 +224,13 @@ export interface SessionGroup {
   cards: SessionCard[];
 }
 
-/** The sessions' page: the user's own sessions, the running ones, then the finished; only groups with some. */
+/** The sessions' page: the running sessions, then the finished, the user's own first; only groups with some. */
 export function sessionGroups(sessions: SessionEntry[], t: Texts): SessionGroup[] {
   const s = t.sessions;
   const group = (title: string, subtitle: string, running: boolean) => ({
     title,
     subtitle,
-    cards: own(sessions)
+    cards: ownFirst(sessions)
       .filter((session) => session.running === running)
       .map((session) => sessionCard(t, session)),
   });

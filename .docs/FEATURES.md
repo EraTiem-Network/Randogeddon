@@ -193,12 +193,13 @@ connection*. A tracker that is a web page doesn't need it: give it the session's
 
 - **Your connection:** server, slot and password to copy, the patch files, the bridge with its keys.
 - **Overview:** tiles for finished, slots, unlocked, hints, items, links (deaths, traps), play time and session.
-- **Players:** a card per player with their slots: state, last check, received, sent and available items, deaths,
-  traps, checks and progression checks; sorted by name, progress or activity. *Finishable* (a hollow flag): the slot's
-  goal is in reach with what it has now.
+- **Players:** a card per player with their slots: state, last check and connection, received, sent and available
+  items, deaths, traps, checks and progression checks; sorted by name, progress or activity. *Complete*: the slot's
+  goal and every check. *Finishable* (a hollow flag): its goal is in reach with what it has now.
+- **Session switch:** in the top card, for whoever sees more than one session.
 - **Panels:** a player's, and a slot's with *Checks*, *Map*, *Transported items* and *Connections*.
-- **Live feed:** the last 500 events; beside the players, below, or pinned as a window over every page. **Hints:** all
-  of them. Both can be filtered.
+- **Live feed:** the last 500 events, with a date where another day begins; beside the players, below, or pinned as a
+  window over every page. **Hints:** all of them. Both can be filtered.
 - **Watchers:** players add watchers and make the share link.
 - **Never shown:** how many progression items are meant for a slot.
 - **Appearance:** themes in light, dark or automatic, and a font. **Languages:** English and German. Both are kept with

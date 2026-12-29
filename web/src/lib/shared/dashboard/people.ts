@@ -106,23 +106,25 @@ function hintBubble(t: Texts, { hintPoints, hintCost, status }: SlotData, byPoin
   return hintCost === 0 ? d.hintsFree : d.hintsForPoints(Math.trunc(hintPoints / hintCost), hintPoints);
 }
 
-/** The time beside a slot's state: since it was done, and its last check; `null`: nothing to say. */
-function stateTime(t: Texts, slot: SlotData, now: number): string | null {
-  const ago = (at: number | null) => (at === null ? null : t.ago(at, now));
-  const lastCheck = slot.lastCheckAt === null ? null : t.dashboard.lastCheck(t.ago(slot.lastCheckAt, now));
-  switch (slot.status) {
-    case 'complete':
-      return ago(slot.completedAt);
-    case 'released':
-      return ago(slot.releasedAt);
-    case 'goal':
-      return [ago(slot.goalAt), lastCheck].filter((said) => said !== null).join(' · ') || null;
-    case 'idle':
-    case 'online':
-      return lastCheck;
-    default:
-      return null;
-  }
+/** The time beside a slot's state: since it was done; `null`: it isn't. */
+function stateTime(t: Texts, { status, completedAt, goalAt, releasedAt }: SlotData, now: number): string | null {
+  const at = { complete: completedAt, goal: goalAt, released: releasedAt }[status as string] ?? null;
+  return at === null ? null : t.ago(at, now);
+}
+
+/** A slot's last check (its own: not once a release may have made it) and, offline, its last connection. */
+function lastSeen(t: Texts, { status, lastCheckAt, lastOnlineAt }: SlotData, now: number): string | null {
+  const own = status !== 'complete' && status !== 'released' && status !== 'locked';
+  const said: string[] = [];
+  if (own && lastCheckAt !== null) said.push(t.dashboard.lastCheck(t.ago(lastCheckAt, now)));
+  if (lastOnlineAt !== null) said.push(t.dashboard.lastOnline(t.ago(lastOnlineAt, now)));
+  return said.join(' · ') || null;
+}
+
+/** When a person was last connected with any of their slots; `null`: they are, or never were. */
+function personLastOnline(t: Texts, { online }: PersonData, slots: SlotData[], now: number): string | null {
+  const last = Math.max(...slots.map(({ lastOnlineAt }) => lastOnlineAt ?? 0));
+  return online || last <= 0 ? null : t.dashboard.lastOnline(t.ago(last, now));
 }
 
 /** The time played, from the first moment on. */
@@ -139,6 +141,8 @@ export interface WorldRow extends SlotRow {
   status: Pill | null;
   slotName: string;
   stateTime: string | null;
+  /** Its last check and connection, how long ago. */
+  lastSeen: string | null;
   /** More than one game client on it (played together, or a second device). */
   connections: string | null;
   pills: Pill[];
@@ -153,6 +157,8 @@ export interface PersonCard {
   accountTip: string | null;
   deleted: boolean;
   online: boolean;
+  /** When they were last connected; `null`: they are, or never were. */
+  lastOnline: string | null;
   hue: string;
   initial: string;
   percent: string;
@@ -195,6 +201,7 @@ export function peopleCards(
     status: slot.status === 'locked' ? null : statusPill(slot, t, slot.status === 'goal' ? 'FLAG' : null),
     slotName: d.slot(shortSlotName(slot.name, slot.person)),
     stateTime: stateTime(t, slot, now),
+    lastSeen: lastSeen(t, slot, now),
     connections: slot.connections > 1 ? d.connections(slot.connections) : null,
     pills: [...progressPills(progressOf(slot), t, logicRunning), ...playedPill(playTime(slot, now), t)],
   });
@@ -207,6 +214,7 @@ export function peopleCards(
       accountTip: userId === null ? null : d.account(userId, deleted),
       deleted,
       online,
+      lastOnline: personLastOnline(t, person, slots, now),
       hue: hue(name),
       initial: name.slice(0, 1).toUpperCase(),
       percent: `${t.decimal(percent)}%`,
@@ -287,7 +295,7 @@ export function personPanel(
     hue: hue(name),
     initial: name.slice(0, 1).toUpperCase(),
     online,
-    line: d.personLine(slots.length, checked, total, online),
+    line: d.personLine(slots.length, checked, total, online ? d.online : personLastOnline(t, person, slots, now)),
     percent: `${t.decimal(person.percent)}%`,
     bars: bars(together, t),
     pills: progressPills(together, t, logicRunning),

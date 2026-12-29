@@ -7,7 +7,7 @@ import { isKey } from '../key-names.ts';
 import { parseRoute } from '../routes.ts';
 import { texts } from '../texts/index.ts';
 import { bridgeTip, bridgeView, connectionCard, decodeConnection, decodeSlotFiles } from './connection.ts';
-import { decodeEventRange, feedLine, liveEvents } from './feed.ts';
+import { decodeEventRange, feedDay, feedLine, liveEvents } from './feed.ts';
 import { dashboardNotices, finishBanner, heroConnecting, heroSummary } from './header.ts';
 import { hintRows, hintWorlds } from './hints.ts';
 import { dashboardLayout, feedAtSetting, feedDocked, floatingFeedOn, floatingPlace } from './layout.ts';
@@ -286,6 +286,26 @@ describe("a slot's detail", () => {
   });
 });
 
+describe('the last activity', () => {
+  const NOW = 10 * 3_600_000;
+  const seen = (status: string, rest: Json) => {
+    const players = [world(3, 'Bob', 'Bob', 30, status, rest)];
+    const card = peopleCards(summary({ players }), t, NOW, 'PLAYER', true).find(({ name }) => name === 'Bob')!;
+    return [card.worlds[0]!.stateTime, card.worlds[0]!.lastSeen, card.lastOnline];
+  };
+  const times = { lastCheckAt: NOW - 7_200_000, lastOnlineAt: NOW - 3_600_000 };
+
+  it("is a slot's last check and connection, a player's last connection", () => {
+    expect(seen('idle', times)).toEqual([null, 'last check 2h ago · last online 1h ago', 'last online 1h ago']);
+    expect(seen('goal', { ...times, goalAt: NOW - 60_000 })[0]).toBe('1m ago');
+    // A release may have made the last check
+    expect(seen('released', times)[1]).toBe('last online 1h ago');
+    // Connected now, or never
+    expect(seen('online', { ...times, lastOnlineAt: null })).toEqual([null, 'last check 2h ago', null]);
+    expect(seen('not_started', {})).toEqual([null, null, null]);
+  });
+});
+
 describe('the hints', () => {
   it('are filtered by person, slot and state', () => {
     const rows = (...filters: [string | null, string | null, string]) =>
@@ -327,6 +347,15 @@ describe('the feed', () => {
     expect(live(0, null, 'nonsense')).toEqual([3, 2, 1]);
     expect(live(3, null, 'all')).toEqual([]);
     expect(summary().newestEvent).toBe(3);
+  });
+
+  it('has a date where another day begins', () => {
+    const [newer, older] = liveEvents(summary(), 1, null, 'all', '');
+    const day = 86_400_000;
+    expect(feedDay(older!, newer!, 9 * day, t)).toBeNull();
+    // The first line: against now
+    expect(feedDay(newer!, null, 300, t)).toBeNull();
+    expect(feedDay(newer!, null, 2 * day, t)).toBe(t.day(300));
   });
 
   it("names whom an item went to, the item in its kind's colour, and where it was", () => {

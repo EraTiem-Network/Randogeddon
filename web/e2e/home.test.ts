@@ -37,6 +37,19 @@ test('opens the user’s only session by itself', async ({ page }) => {
   await expect(page.getByTestId('hero-heading')).toHaveText('Testrun');
 });
 
+test('an Administrator with one session of their own switches to the others', async ({ page }) => {
+  await serve(page, (s) => {
+    const sessions = JSON.parse(s.sessions) as { id: string; myRole?: string }[];
+    s.sessions = JSON.stringify(sessions.map((one, i) => (i === 0 ? one : { ...one, myRole: null })));
+  });
+  await page.goto('./');
+  await expect.poll(() => hash(page.url())).toBe('#/Testrun');
+  await page.getByTestId('session-switch').click();
+  await expect(page.getByRole('option')).toHaveCount(5);
+  await page.getByRole('option', { name: /All sessions/ }).click();
+  await expect(page.getByTestId('session-card')).toHaveCount(4);
+});
+
 test('says a session isn’t there, with the way back', async ({ page }) => {
   await serve(page);
   await page.goto('./#/Nosuchrun');

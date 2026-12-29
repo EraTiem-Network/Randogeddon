@@ -97,6 +97,15 @@ export function liveEvents(
     .map(feedEvent);
 }
 
+/**
+ * The date above `event` where it begins another day than the event above it (`newer`; the first one: than `now`), in
+ * the browser's time zone; `null`: the same day.
+ */
+export function feedDay(event: FeedEvent, newer: FeedEvent | null, now: number, t: Texts): string | null {
+  const date = (at: number) => new Date(at).toDateString();
+  return date(event.ts) === date(newer?.ts ?? now) ? null : t.day(event.ts);
+}
+
 /** A line of the feed. */
 export interface FeedLine {
   color: string;

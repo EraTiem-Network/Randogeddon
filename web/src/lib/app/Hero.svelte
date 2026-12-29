@@ -1,6 +1,6 @@
 <!--
   The top card: light, on the brand's full gradient; dark, a dark card with the gradient's glow. The heading is the
-  session switch (more than one session of the user's: *All sessions* goes to the sessions' page), else what there is to
+  session switch (the user sees more than one session: *All sessions* goes to the sessions' page), else what there is to
   pick; the lines under it (a session shown: its seed, Archipelago's version, its hint mode, or *Connecting…* until its
   summary is there; stacked, one a line). On the right the session's pills (its spoiler log being completed, the game
   server's state, its logic's), the feed's button (on a dashboard), the mode (light, dark, automatic, saved for the

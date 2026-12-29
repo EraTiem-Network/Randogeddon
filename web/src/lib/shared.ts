@@ -259,7 +259,7 @@ export type {
 } from './shared/dashboard/player.ts';
 export { hintRows, hintStates, hintWorlds } from './shared/dashboard/hints.ts';
 export type { HintRow as HintRowJs, OpenHint as OpenHintJs } from './shared/dashboard/hints.ts';
-export { decodeEventRange, feedKinds, feedLine, liveEvents } from './shared/dashboard/feed.ts';
+export { decodeEventRange, feedDay, feedKinds, feedLine, liveEvents } from './shared/dashboard/feed.ts';
 export type { FeedEvent as FeedEventJs, FeedLine as FeedLineJs } from './shared/dashboard/feed.ts';
 export { dashboardNotices, finishBanner, finishPath, heroConnecting, heroSummary } from './shared/dashboard/header.ts';
 export type {

@@ -142,6 +142,7 @@
       "hintCost": 10,
       "person": "Bob",
       "playTimeMs": 2400000,
+      "lastOnlineAt": 1765801320000,
       "firstCheckAt": 1765800120000,
       "lastCheckAt": 1765801260000
     },

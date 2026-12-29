@@ -52,6 +52,15 @@ export function formatting(lang: Lang, format: FormatTexts) {
     clock(epochMillis: number): string {
       return new Date(epochMillis).toLocaleTimeString(tag, { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' });
     },
+    /** A day's line: `Sat, 14 Nov 2026`, `Sa., 14.11.2026`. */
+    day(epochMillis: number): string {
+      return new Date(epochMillis).toLocaleDateString(tag, {
+        weekday: 'short',
+        day: numericDates ? '2-digit' : 'numeric',
+        month: numericDates ? '2-digit' : 'short',
+        year: 'numeric',
+      });
+    },
     /** `14 Nov 2026, 08:17`, `14.11.2026, 08:17`. */
     date(epochMillis: number): string {
       return new Date(epochMillis).toLocaleString(tag, {

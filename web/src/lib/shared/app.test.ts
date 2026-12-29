@@ -201,8 +201,10 @@ const me = (rest: Partial<Me> = {}): Me => ({
 describe('the sessions', () => {
   it('open by themselves where there is nothing to pick', () => {
     expect(homeTarget([entry('a', { status: 'ended' })], false)).toBe('a');
-    // An Administrator's other sessions, without a role there, don't count
-    expect(homeTarget([entry('a'), entry('b', { myRole: null })], false)).toBe('a');
+    // An Administrator's other sessions, without a role there: their own at first, else the list
+    expect(homeTarget([entry('a'), entry('b', { myRole: null })], true)).toBe('a');
+    expect(homeTarget([entry('a'), entry('b', { myRole: null })], false)).toBeNull();
+    expect(homeTarget([entry('b', { myRole: null })], false)).toBeNull();
     expect(homeTarget([], true)).toBeNull();
     const several = [
       entry('watched', { myRole: 'watcher' }),
@@ -216,13 +218,13 @@ describe('the sessions', () => {
 
   it("are the top card's switch, with the one shown", () => {
     const sessions = [
+      entry('c', { myRole: null }),
       entry('a', { mySlots: ['Alice', 'Bob'] }),
       entry('b', { myRole: 'watcher' }),
-      entry('c', { myRole: null }),
     ];
-    const values = (shown: string | null) => hero(t, me(), sessions, shown, false).options.map(({ value }) => value);
-    expect(values(null)).toEqual(['', 'a', 'b']);
-    expect(values('c')).toEqual(['', 'a', 'b', 'c']);
+    // Their own first, then an Administrator's others; these alone make it a switch too
+    expect(hero(t, me(), sessions, 'c', false).options.map(({ value }) => value)).toEqual(['', 'a', 'b', 'c']);
+    expect(hero(t, me(), sessions.slice(0, 2), 'a', false).switches).toBe(true);
     expect(hero(t, me(), sessions, null, true)).toMatchObject({
       switches: true,
       heading: t.frame.pickASession,
@@ -260,6 +262,9 @@ describe('the sessions', () => {
     // Who is online only while it runs
     expect(groups[1]!.cards[0]).toMatchObject({ statusColor: 'var(--c-muted)', people: '4 slots' });
     expect(groups[1]!.cards[0]!.place).toBe(`b · ${t.sessions.finishedOn(t.date(2000))}`);
+    // An Administrator's others too, after their own
+    const others = sessionGroups([entry('c', { myRole: null }), entry('a')], t);
+    expect(others[0]!.cards.map(({ place }) => place.split(' ')[0])).toEqual(['a', 'c']);
     expect([300, 735, 736, 1112, 4000].map(pickerColumns)).toEqual([1, 1, 2, 3, 3]);
   });
 });

@@ -717,6 +717,7 @@ defmodule Randogeddon.Tracker.ContractTest do
       total: 1,
       percent: 0.0,
       status: :locked,
+      last_online_at: 1_766_217_600_000,
       online: false,
       items_received: 1,
       progression_received: 1,

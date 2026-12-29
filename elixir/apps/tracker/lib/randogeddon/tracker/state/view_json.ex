@@ -127,6 +127,7 @@ defmodule Randogeddon.Tracker.State.ViewJson do
       "person" => p.person,
       "playTimeMs" => p.play_time_ms,
       "onlineSince" => p.online_since,
+      "lastOnlineAt" => p.last_online_at,
       "firstCheckAt" => p.first_check_at,
       "goalAt" => p.goal_at,
       "releasedAt" => p.released_at,

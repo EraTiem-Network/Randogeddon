@@ -120,6 +120,7 @@ describe('numbers and times', () => {
     expect(en.date(at)).toBe('14 Nov 2026, 08:17');
     expect(de.date(at)).toBe('14.11.2026, 08:17');
     expect(en.clock(at)).toBe('08:17');
+    expect([en.day(at), de.day(at)]).toEqual(['Sat, 14 Nov 2026', 'Sa., 14.11.2026']);
   });
 });
 

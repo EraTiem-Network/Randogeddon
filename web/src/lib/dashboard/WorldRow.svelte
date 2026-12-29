@@ -1,7 +1,7 @@
 <!--
   A slot of a person's card: its game's chip (and a locked slot's badge below it), the game, its hint points, finishable
-  and state pills, its name, the time of its state and its connections, then its numbers as pills and its two bars. A
-  click opens the slot.
+  and state pills, its name, the time of its state and its connections, its last check and connection, then its numbers
+  as pills and its two bars. A click opens the slot.
 -->
 <script lang="ts">
   import type { WorldRowJs } from '#lib/shared.ts';
@@ -37,6 +37,7 @@
           {#if world.stateTime}<span class="time">{world.stateTime}</span>{/if}
           {#if world.connections}<span class="time connections">{world.connections}</span>{/if}
         </div>
+        {#if world.lastSeen}<p class="seen" data-testid="last-seen">{world.lastSeen}</p>{/if}
         <div class="pills"><Pills pills={world.pills} /></div>
         <div class="space"></div>
         <Bars bars={world.bars} dimmed={world.locked} />
@@ -113,6 +114,12 @@
 
   .time {
     color: var(--c-muted);
+  }
+
+  .seen {
+    color: var(--c-muted);
+    font-size: calc(11.5px * var(--font-text-scale));
+    line-height: 1.4;
   }
 
   .connections {

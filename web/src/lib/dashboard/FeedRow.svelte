@@ -2,7 +2,7 @@
   An event of the feed: its mark (an icon, else a dot) in its colour, its line (at most six lines, a long chat line ends
   in an ellipsis), a death's cause or the item's location below it, and its time. A key found and a goal on their
   colour's tint. The line's game icon after its mark ([icon]: its slot's game's, see GameIcons), its room kept where
-  another line has one ([iconRoom]), so the lines start alike.
+  another line has one ([iconRoom]), so the lines start alike. [day]: the date above it where another day begins.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
@@ -16,7 +16,8 @@
     event,
     icon = null,
     iconRoom = false,
-  }: { event: FeedEventJs; icon?: string | null; iconRoom?: boolean } = $props();
+    day = null,
+  }: { event: FeedEventJs; icon?: string | null; iconRoom?: boolean; day?: string | null } = $props();
 
   /** The icon that didn't load: its room only. */
   let failed = $state<string | null>(null);
@@ -24,6 +25,7 @@
   const line = $derived(feedLine(event, t()));
 </script>
 
+{#if day}<p class="day" data-testid="feed-day">{day}</p>{/if}
 <div class="outer">
   <div class="event" class:highlight={line.highlight} style:--event={line.color}>
     <span class="mark">
@@ -48,6 +50,26 @@
 </div>
 
 <style>
+  /* The date between two lines */
+  .day {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 16px 4px;
+    color: var(--c-muted);
+    font-size: calc(11.5px * var(--font-text-scale));
+    font-weight: 600;
+    line-height: 1.4;
+  }
+
+  .day::before,
+  .day::after {
+    flex: 1;
+    height: 1px;
+    background-color: var(--c-border);
+    content: '';
+  }
+
   .outer {
     padding: 2px 8px;
   }

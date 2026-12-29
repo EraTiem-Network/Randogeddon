@@ -297,6 +297,26 @@ defmodule Randogeddon.Tracker.State.FeedTest do
     assert summary(s).totals.goals == 2
   end
 
+  test "every check without the goal is neither complete nor done; when the last client left is known" do
+    s =
+      make_state()
+      |> print(~s({"type":"Join","team":0,"slot":1,"tags":["AP"]}), 1_000)
+      |> SessionState.on_room_update(1, json(~s({"cmd":"RoomUpdate","checked_locations":[11,12,13]})))
+
+    assert status(s, 1) == :online
+    assert card(s, 1).last_online_at == nil
+    assert summary(s).totals.goals == 0
+    s = print(s, ~s({"type":"Part","team":0,"slot":1}), 2_000)
+    assert status(s, 1) == :idle
+    assert card(s, 1).last_online_at == 2_000
+    assert card(s, 2).last_online_at == nil
+    # Its goal then makes it complete
+    assert card(s, 1).completed_at == nil
+    s = print(s, ~s({"type":"Goal","team":0,"slot":1}), 3_000)
+    assert status(s, 1) == :complete
+    assert card(s, 1).completed_at == 3_000
+  end
+
   test "a release by hand after the goal is released, the automatic one at it complete" do
     s =
       make_state()
@@ -305,6 +325,9 @@ defmodule Randogeddon.Tracker.State.FeedTest do
       |> SessionState.on_room_update(1, json(~s({"cmd":"RoomUpdate","checked_locations":[11,12,13]})))
 
     assert status(s, 1) == :released
+    # With release mode auto it is the automatic one: a large world's items take their time
+    assert hd(Output.summary(s, title: "t", release_mode: "auto").players).status == :complete
+    assert hd(Output.summary(s, title: "t", release_mode: "goal").players).status == :released
     # A slot whose goal came from its status only (data storage, before the Goal message was heard)
     s = SessionState.on_set_reply(s, "_read_client_status_0_2", Model.goal_status())
     assert status(s, 2) == :goal

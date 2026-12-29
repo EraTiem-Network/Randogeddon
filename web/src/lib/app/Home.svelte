@@ -1,5 +1,6 @@
 <!--
-  The sessions' page: the user's own sessions as cards, the running ones first, then the finished, each group a section;
+  The sessions' page: the sessions the user sees as cards, the running ones first, then the finished, each group a
+  section, their own first (an Administrator sees the others too);
   one to three cards in a row (360 px at least, 16 apart). A card: its title and state, its ID and dates, how far it
   got, the user's slots and who is online; a click opens it. Without a session nothing shows (the top card says so).
 -->

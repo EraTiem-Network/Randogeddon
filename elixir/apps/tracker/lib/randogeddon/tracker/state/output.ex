@@ -28,7 +28,7 @@ defmodule Randogeddon.Tracker.State.Output do
   alias Randogeddon.Tracker.State.Views.Summary
   alias Randogeddon.Tracker.State.Views.Totals
 
-  # A release this soon after the slot's goal is the automatic one (release mode `auto`)
+  # A release this soon after the slot's goal is the automatic one where the release mode isn't known
   @auto_release_ms 5_000
 
   @progression 1
@@ -36,7 +36,8 @@ defmodule Randogeddon.Tracker.State.Output do
 
   @doc """
   The dashboard's summary. Options: `:title`, `:error`, `:people` (person to their worlds' names, `session.yaml`'s),
-  `:point_hints`, `:auto_hints` (both `true` by default), `:max_events` (the last 200 by default).
+  `:point_hints`, `:auto_hints` (both `true` by default), `:release_mode` (`nil`: not known), `:max_events` (the last
+  200 by default).
   """
   @spec summary(SessionState.t(), keyword()) :: Summary.t()
   def summary(%SessionState{} = s, options \\ []) do
@@ -45,7 +46,8 @@ defmodule Randogeddon.Tracker.State.Output do
     person_of = for {person, worlds} <- people, world <- worlds, into: %{}, do: {world, person}
     sent_by = s |> SessionState.players() |> Enum.flat_map(& &1.items) |> Enum.frequencies_by(& &1.player)
     shown = for p <- SessionState.players(s), not Names.lock_slot?(s, p.slot), do: p
-    list = Enum.map(shown, &player_summary(s, &1, cost_percent, person_of, sent_by))
+    known = %{cost_percent: cost_percent, person_of: person_of, sent_by: sent_by, release_mode: options[:release_mode]}
+    list = Enum.map(shown, &player_summary(s, &1, known))
 
     %Summary{
       title: Keyword.get(options, :title, ""),
@@ -94,7 +96,7 @@ defmodule Randogeddon.Tracker.State.Output do
     }
   end
 
-  defp player_summary(s, p, cost_percent, person_of, sent_by) do
+  defp player_summary(s, p, known) do
     total = Player.total(p)
     checked = map_size(p.checked)
     lock = Names.lock_of(s, p.slot)
@@ -109,12 +111,12 @@ defmodule Randogeddon.Tracker.State.Output do
       checked: checked,
       total: total,
       percent: percent(checked, total),
-      status: status_of(p, lock),
+      status: status_of(p, lock, known.release_mode),
       online: p.online > 0,
       connections: p.online,
       last_activity: p.last_activity,
       items_received: length(p.items),
-      items_sent: Map.get(sent_by, p.slot, 0),
+      items_sent: Map.get(known.sent_by, p.slot, 0),
       progression_received: Logic.progression_received(p),
       progression_checks: checks && checks.locations,
       progression_checked: if(checks, do: checks.checked, else: 0),
@@ -127,19 +129,28 @@ defmodule Randogeddon.Tracker.State.Output do
       deaths: p.deaths,
       trap_links: p.trap_links,
       hint_points: p.hint_points,
-      hint_cost: hint_cost(cost_percent, total),
-      person: Map.get(person_of, p.name),
+      hint_cost: hint_cost(known.cost_percent, total),
+      person: Map.get(known.person_of, p.name),
       play_time_ms: Player.play_time_ms(p),
       online_since: open_session && open_session.start,
+      last_online_at: Player.last_online_at(p),
       first_check_at: p.first_check_at,
       goal_at: p.goal_at,
       released_at: p.released_at,
       last_check_at: p.last_check_at,
-      completed_at: if(Player.complete?(p), do: p.last_check_at),
+      completed_at: completed_at(p),
       lock: lock,
       logic_mismatch: p.logic_mismatch
     }
   end
+
+  # Its goal and every check: since the later of the two
+  defp completed_at(%Player{goal_at: goal_at, last_check_at: last_check_at} = p) do
+    if Player.complete?(p) and goal?(p),
+      do: [goal_at, last_check_at] |> Enum.reject(&is_nil/1) |> Enum.max(fn -> nil end)
+  end
+
+  defp goal?(p), do: p.goal_at != nil or p.status == Model.goal_status()
 
   # As MultiServer's Context.get_hint_cost
   defp hint_cost(0, _total), do: 0
@@ -383,17 +394,17 @@ defmodule Randogeddon.Tracker.State.Output do
   end
 
   @doc """
-  A world's status, the first that applies: released (not the automatic release at its goal), complete, at its goal,
-  locked, online, idle (connected before and has checks), not started.
+  A world's status, the first that applies: released (not the automatic release at its goal), complete (its goal and
+  every check), at its goal, locked, online, idle (connected before and has checks), not started.
   """
-  @spec status_of(Player.t(), LockInfo.t() | nil) :: PlayerSummary.status()
-  def status_of(%Player{} = p, lock) do
+  @spec status_of(Player.t(), LockInfo.t() | nil, String.t() | nil) :: PlayerSummary.status()
+  def status_of(%Player{} = p, lock, release_mode \\ nil) do
     goal = p.goal_at || if(p.status == Model.goal_status(), do: :always)
     released = p.released_at
 
     cond do
-      released != nil and not auto_release?(released, goal) -> :released
-      Player.complete?(p) -> :complete
+      released != nil and not auto_release?(released, goal, release_mode) -> :released
+      goal != nil and Player.complete?(p) -> :complete
       goal != nil -> :goal
       true -> playing_status(p, lock)
     end
@@ -409,11 +420,12 @@ defmodule Randogeddon.Tracker.State.Output do
     end
   end
 
-  # A goal without its time is at the end of time: a release before it is never the automatic one
-  defp auto_release?(released, goal) when is_integer(released) and is_integer(goal),
-    do: released - goal >= 0 and released - goal <= @auto_release_ms
+  # With release mode `auto` every release after the goal: it is said once all its items are sent, which takes seconds
+  # in a large world. A goal without its time is at the end of time: a release before it is never the automatic one
+  defp auto_release?(released, goal, release_mode) when is_integer(released) and is_integer(goal),
+    do: released >= goal and (release_mode == "auto" or released - goal <= @auto_release_ms)
 
-  defp auto_release?(_released, _goal), do: false
+  defp auto_release?(_released, _goal, _release_mode), do: false
 
   @doc """
   `part` of `total` in percent, to a tenth (half to even). 100 only when nothing is left: 4 998 of 5 000 is 99.9, not a

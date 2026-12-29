@@ -131,6 +131,15 @@ defmodule Randogeddon.Tracker.State.Player do
   @spec complete?(t()) :: boolean()
   def complete?(%__MODULE__{} = player), do: total(player) > 0 and map_size(player.missing) == 0
 
+  @doc "When its last game client left; `nil`: one is there, or none ever was."
+  @spec last_online_at(t()) :: integer() | nil
+  def last_online_at(%__MODULE__{sessions: sessions}) do
+    case List.last(sessions) do
+      %ConnectionSession{stop: stop} -> stop
+      nil -> nil
+    end
+  end
+
   @doc "Its finished sessions' time; the open one is added by whoever knows the current time."
   @spec play_time_ms(t()) :: integer()
   def play_time_ms(%__MODULE__{sessions: sessions}) do

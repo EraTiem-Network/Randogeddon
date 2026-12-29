@@ -3,8 +3,8 @@ import type { PackLogicStatus } from '../codes.ts';
 
 /** The overviews of a person and of a slot, opened from the dashboard. */
 export const englishDialogs = {
-  personLine(slots: number, checked: number, total: number, online: boolean): string {
-    return `${slots} ${slots === 1 ? 'slot' : 'slots'} · ${checked} / ${total} checks${online ? ' · online' : ''}`;
+  personLine(slots: number, checked: number, total: number, seen: string | null): string {
+    return `${slots} ${slots === 1 ? 'slot' : 'slots'} · ${checked} / ${total} checks${seen === null ? '' : ` · ${seen}`}`;
   },
   played: 'Played',
   goals: 'Goals',
@@ -270,8 +270,8 @@ export const englishDialogs = {
 export type DialogTexts = typeof englishDialogs;
 
 export const germanDialogs: DialogTexts = {
-  personLine(slots: number, checked: number, total: number, online: boolean): string {
-    return `${slots} ${slots === 1 ? 'Slot' : 'Slots'} · ${checked} / ${total} Checks${online ? ' · online' : ''}`;
+  personLine(slots: number, checked: number, total: number, seen: string | null): string {
+    return `${slots} ${slots === 1 ? 'Slot' : 'Slots'} · ${checked} / ${total} Checks${seen === null ? '' : ` · ${seen}`}`;
   },
   played: 'Gespielt',
   goals: 'Ziele',

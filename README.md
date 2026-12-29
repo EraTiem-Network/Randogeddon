@@ -113,30 +113,18 @@ Each under its own license:
 
 - **Games:** [Archipelago](https://github.com/ArchipelagoMW/Archipelago) and its worlds,
   [PopTracker](https://github.com/black-sliver/PopTracker) (GPL-3.0), [Minecraft Forge](https://minecraftforge.net),
-  [Minecraft AP Randomizer](https://github.com/jacobmix/Minecraft_AP_Randomizer),
-  [Eclipse Temurin](https://adoptium.net)
-- **Server:** [Elixir](https://elixir-lang.org), [Erlang/OTP](https://www.erlang.org),
-  [Phoenix](https://www.phoenixframework.org), [Bandit](https://github.com/mtrudel/bandit),
-  [Ecto](https://github.com/elixir-ecto/ecto), [Postgrex](https://github.com/elixir-ecto/postgrex),
-  [Req](https://github.com/wojtekmach/req), [Mint](https://github.com/elixir-mint/mint),
-  [argon2_elixir](https://github.com/riverrun/argon2_elixir), [Python](https://www.python.org),
-  [PostgreSQL](https://www.postgresql.org), [Docker](https://www.docker.com), [Traefik](https://traefik.io),
-  [Authentik](https://goauthentik.io), Artifact Keeper
-- **Dashboard:** [Svelte and SvelteKit](https://svelte.dev), [TypeScript](https://www.typescriptlang.org),
-  [Vite](https://vite.dev), [Vitest](https://vitest.dev), [Node.js](https://nodejs.org); fonts from
-  [Google Fonts](https://fonts.google.com) and others (SIL OFL 1.1 or Apache 2.0, see `web/static/fonts/licences/` and
-  `web/static/shared/fonts/licences/`)
-- **Bridge:** [Go](https://go.dev), [coder/websocket](https://github.com/coder/websocket),
-  [x/term](https://pkg.go.dev/golang.org/x/term)
-- **Building and checking:** [Credo](https://github.com/rrrene/credo),
-  [Dialyxir](https://github.com/jeremyjh/dialyxir), [Brotli](https://github.com/google/brotli),
-  [osv-scanner](https://github.com/google/osv-scanner), [hadolint](https://github.com/hadolint/hadolint),
-  [Playwright](https://playwright.dev), [Mailpit](https://github.com/axllent/mailpit),
-  [Mermaid](https://mermaid.js.org)
+  [Minecraft AP Randomizer](https://github.com/jacobmix/Minecraft_AP_Randomizer)
+- **Server:** [Elixir](https://elixir-lang.org), [Phoenix](https://www.phoenixframework.org),
+  [Python](https://www.python.org), [PostgreSQL](https://www.postgresql.org), [Traefik](https://traefik.io),
+  [Authentik](https://goauthentik.io)
+- **Web app and bridge:** [SvelteKit](https://svelte.dev), [TypeScript](https://www.typescriptlang.org),
+  [Go](https://go.dev); fonts under SIL OFL 1.1 or Apache 2.0 (`web/static/**/fonts/licences/`)
 - **Unwanted names:** [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words)
   (CC BY 4.0, changed), [BadWords](https://github.com/FlacSy/badwords) (MIT),
   [Google Profanity Words](https://github.com/coffee-and-fun/google-profanity-words) (MIT), cleaned with
   [FrequencyWords](https://github.com/hermitdave/FrequencyWords)
+
+The libraries are in `elixir/mix.exs` (each app's too), `web/package.json` and `bridge/go.mod`.
 
 ## License
 

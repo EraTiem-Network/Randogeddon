@@ -107,6 +107,7 @@
       "deaths": 0,
       "trapLinks": 0,
       "playTimeMs": 0,
+      "lastOnlineAt": 1766217600000,
       "lock": {
         "key": "Bob-SM64 Key",
         "unlocked": false,
