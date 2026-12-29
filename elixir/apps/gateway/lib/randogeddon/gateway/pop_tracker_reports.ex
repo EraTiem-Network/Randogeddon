@@ -7,7 +7,7 @@ defmodule Randogeddon.Gateway.PopTrackerReports do
   PopTracker runs for it.
 
   **Seams**: `session` (a session's ID to its room (`Randogeddon.Gateway.RoomJson`) and whether its game server runs
-  with a port, `t:session/0`; `nil`: no such session), given by the gateway's sessions (a later step); `trackers`,
+  with a port, `t:session/0`; `nil`: no such session), given by the gateway's sessions; `trackers`,
   `packs` (the gateway's `Randogeddon.Gateway.PopTrackers` and `Randogeddon.Gateway.TrackerPacks`) and `copies`, all
   required.
   """

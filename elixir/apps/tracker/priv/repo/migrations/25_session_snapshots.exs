@@ -4,7 +4,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V25SessionSnapshots do
   # its archive (final). Before, both were files in the tracker's volume, which isn't backed up. Also, once, the
   # tracker's history file from before (baseline): the events after it are replayed on top. By the session's public
   # ID; deleted with the session.
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute(~S"""

@@ -3,7 +3,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V24SessionEvents do
   # the tracker makes the live feed and the slots' presence of (kind 'packet'), and the game server's starts and ends
   # ('start', 'stop'). The tracker reads them from here by their order (id), so nothing is lost while it isn't
   # connected. By the session's public ID; deleted with the session.
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute(~S"""

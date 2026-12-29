@@ -64,7 +64,7 @@ defmodule Randogeddon.Tracker.Accounts.Context do
 
   @doc """
   The context of `config`: its TOTP key (`TOTP_KEY`, else the key file `totp.key` in the state directory, made once),
-  its mail server; `overrides` replace any field (tests, and the seams of a later step).
+  its mail server; `overrides` replace any field (tests).
   """
   @spec new(Config.t(), keyword()) :: t()
   def new(%Config{} = config, overrides \\ []) do

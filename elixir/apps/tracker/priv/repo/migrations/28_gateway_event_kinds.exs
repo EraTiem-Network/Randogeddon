@@ -6,7 +6,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V28GatewayEventKinds do
   # the gateway's inserts are never refused in between (only the gateway's role has INSERT besides the owner). The
   # tracker owns the table and isn't bound by it (nor is a superuser), so it keeps writing its own kinds (cheat) and
   # reading everything. No data changes
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute(~S"""

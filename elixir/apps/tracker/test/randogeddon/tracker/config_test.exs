@@ -1,5 +1,5 @@
 defmodule Randogeddon.Tracker.ConfigTest do
-  # The settings as application.yaml and TrackerConfig.kt read them: the defaults, the environment, the checks
+  # The settings as they are read: the defaults, the environment, the checks
   use ExUnit.Case, async: true
 
   alias Randogeddon.Core.AddressRange
@@ -13,7 +13,7 @@ defmodule Randogeddon.Tracker.ConfigTest do
     config
   end
 
-  test "the defaults are application.yaml's" do
+  test "the defaults, without any variable" do
     config = config!(%{})
     assert {config.port, config.title} == {8000, "Randogeddon"}
     assert {config.web_dir, config.bridge_dir} == {"web/build", "bridge/build/dist"}

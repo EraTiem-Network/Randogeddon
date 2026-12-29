@@ -1,6 +1,6 @@
 defmodule Randogeddon.Tracker.Repo.Migrations.V1Accounts do
   # V1__accounts.sql: logins (Phase 2). Users are identified by their UUID; the name is the display name.
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute(~S"""

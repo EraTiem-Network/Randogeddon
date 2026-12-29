@@ -1,8 +1,7 @@
 defmodule Randogeddon.Gateway.Config do
   @moduledoc """
-  The gateway's settings: every value of the Kotlin gateway's application.yaml, from the same environment variables
-  with the same defaults (gateway/src/main/resources/application.yaml, read by `GatewayConfig.from` in Application.kt),
-  checked as it checks them. A variable that is set counts, also when empty; else application.yaml's default.
+  The gateway's settings, from environment variables, each with a default (`@defaults`) and checked. A variable that
+  is set counts, also when empty; else its default.
 
   The secrets (`INTERNAL_TOKEN`, `DB_PASSWORD`, `MINECRAFT_TOKEN`) are never in `inspect`, so never in a log line or a
   crash report.
@@ -14,7 +13,7 @@ defmodule Randogeddon.Gateway.Config do
 
   @own_user "Archipelago's processes run as the gateway's own user (no AP_RUN_AS): they could read its secrets"
 
-  # application.yaml's defaults, by environment variable
+  # The defaults, by environment variable
   @defaults %{
     "PORT" => "38281",
     "BASE_DOMAIN" => "",
@@ -119,12 +118,12 @@ defmodule Randogeddon.Gateway.Config do
           notes: [note()]
         }
 
-  @doc "Every environment variable read, with application.yaml's default (for the test that none is forgotten)."
+  @doc "Every environment variable read, with its default (for the test that none is forgotten)."
   @spec defaults() :: %{optional(String.t()) => String.t()}
   def defaults, do: @defaults
 
   @doc """
-  The settings from `env` (the process's environment), as `GatewayConfig.from` reads application.yaml, with `cores`
+  The settings from `env` (the process's environment), with `cores`
   for how many generations run at once. Why the start stops else: a number that isn't one where Kotlin's `toInt()`
   stops, a trusted proxy that is no address, a `DB_URL` that can't be used.
   """

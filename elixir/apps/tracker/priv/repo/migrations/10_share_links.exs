@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Repo.Migrations.V10ShareLinks do
   # V10__share_links.sql: share links (Phase 6): a session followed without a login, read-only (for a stream). One per
   # session; a new link replaces the old one. Only the token's SHA-256 is stored.
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute(~S"""

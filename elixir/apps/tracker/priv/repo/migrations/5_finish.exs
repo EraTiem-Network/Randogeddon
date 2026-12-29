@@ -3,7 +3,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V5Finish do
   # a newer one is created), when it finishes by itself (every slot is done; NULL: not due), whether its auto-deletion
   # is disabled, and since when its retention counts once that was enabled again (NULL: since it finished). And the
   # cheats admins ran from the admin panel.
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute("ALTER TABLE sessions ADD COLUMN IF NOT EXISTS finished_at timestamp")

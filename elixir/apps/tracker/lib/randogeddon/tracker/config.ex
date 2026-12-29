@@ -1,9 +1,7 @@
 defmodule Randogeddon.Tracker.Config do
   @moduledoc """
-  The tracker's settings: every value of the Kotlin tracker's application.yaml, from the same environment variables
-  with the same defaults (server/src/main/resources/application.yaml, read by `TrackerConfig.from` in
-  TrackerConfig.kt), each cleaned and checked as it does it. A variable that is set counts, also when empty; else
-  application.yaml's default.
+  The tracker's settings, from environment variables, each with a default (`@defaults`), cleaned and checked. A
+  variable that is set counts, also when empty; else its default.
 
   The secrets (`INTERNAL_TOKEN`, `TOTP_KEY`, `DB_PASSWORD`, `GATEWAY_DB_PASSWORD`, `MAIL_PASSWORD`,
   `OIDC_CLIENT_SECRET`, `OIDC_DELETION_TOKEN`) are never in `inspect`, so never in a log line or a crash report.
@@ -14,7 +12,7 @@ defmodule Randogeddon.Tracker.Config do
   alias Randogeddon.Core.Parsing
   alias Randogeddon.Tracker.Config.Mail
 
-  # application.yaml's defaults, by environment variable
+  # The defaults, by environment variable
   @defaults %{
     "PORT" => "8000",
     "TRACKER_TITLE" => "Randogeddon",
@@ -162,12 +160,12 @@ defmodule Randogeddon.Tracker.Config do
           trusted_proxies: [AddressRange.t()]
         }
 
-  @doc "Every environment variable read, with application.yaml's default (for the test that none is forgotten)."
+  @doc "Every environment variable read, with its default (for the test that none is forgotten)."
   @spec defaults() :: %{optional(String.t()) => String.t()}
   def defaults, do: @defaults
 
   @doc """
-  The settings from `env` (the process's environment), as `TrackerConfig.from` reads application.yaml. Why the start
+  The settings from `env` (the process's environment). Why the start
   stops else: a number that isn't one where Kotlin's `toInt()` stops (`PORT`, `SESSION_RETENTION_DAYS`,
   `MAIL_PORT`), a trusted proxy that is no address, a `DB_URL` that can't be used.
   """

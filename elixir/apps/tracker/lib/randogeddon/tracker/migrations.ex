@@ -1,24 +1,23 @@
 defmodule Randogeddon.Tracker.Migrations do
   @moduledoc """
   The database's schema, owned by the tracker with Ecto migrations (the user's choice of 2026-12-21, in place of the
-  Kotlin tracker's Flyway): `priv/repo/migrations/<n>_<name>.exs`, numbered as Flyway's
-  (database/src/main/resources/db/migration/V<n>__<name>.sql), each doing exactly what its SQL file does. Run at the
-  tracker's start (`run/2`, before anything else uses the database):
+  Kotlin tracker's Flyway): `priv/repo/migrations/<n>_<name>.exs`, 1 to 31 numbered as Flyway's files and each doing
+  exactly what its file did (kept for the tests: test/fixtures/flyway). Run at the tracker's start (`run/2`, before
+  anything else uses the database):
 
     * a new, empty database gets all of them;
-    * a database Flyway made (its `flyway_schema_history`, no `schema_migrations`) is handed over once: Ecto's table
-      made and the migrations 1 to Flyway's highest successful version marked as run, nothing of them executed, then
-      what is newer run. Flyway's table is left as it is (`scripts/deploy.sh` reads it until the switch). A failed
-      row in Flyway's history (a schema in between) or a version past the tracker's own migrations stops the start;
+    * a database Flyway made (its `flyway_schema_history`, no `schema_migrations`: a dump from before 0.26.25,
+      restored) is handed over once: Ecto's table made and the migrations 1 to Flyway's highest successful version
+      marked as run, nothing of them executed, then what is newer run. Flyway's table is left as it is. A failed row
+      in Flyway's history (a schema in between) or a version past the tracker's own migrations stops the start;
     * a database already on Ecto gets what's new.
 
-  As Database.kt's `migrate`: on connections of their own, without the programs' time limits (a migration may take
-  longer than a query, and waits for the locks it needs), closed again when done; their session in UTC (the JVM's
-  zone there). Concurrent starts wait for each other: an advisory lock of PostgreSQL's, held on one connection while
-  the migrations run on two more (Ecto's migrator takes its own lock on `schema_migrations` besides).
+  They run on connections of their own, without the programs' time limits (a migration may take longer than a
+  query, and waits for the locks it needs), closed again when done; their session in UTC. Concurrent starts wait for
+  each other: an advisory lock of PostgreSQL's, held on one connection while the migrations run on two more (Ecto's
+  migrator takes its own lock on `schema_migrations` besides).
 
-  What Flyway did that isn't done here: its placeholders (`${...}`, none of the files uses one), the checksums of the
-  migrations that ran (Ecto keeps none: a migration is never changed once released, as the Flyway files weren't).
+  Ecto keeps no checksums of the migrations that ran: a migration is never changed once released.
   """
 
   require Logger
@@ -78,7 +77,7 @@ defmodule Randogeddon.Tracker.Migrations do
 
   @doc """
   The options the migrations connect with, for `connect` (DB_URL read): the login's, the session in UTC; no time
-  limit on a statement or a lock (Database.kt migrates without them).
+  limit on a statement or a lock.
   """
   @spec connect_options(DatabaseConfig.Connect.t()) :: keyword()
   def connect_options(connect) do

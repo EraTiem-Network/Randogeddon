@@ -35,7 +35,7 @@ defmodule Randogeddon.Tracker.WebAppTest do
     write(dir, "manifest.webmanifest", ~s({"name":"Randogeddon","start_url":"./","scope":"./"}))
     write(dir, @script, plain())
     write(dir, "_app/version.json", ~s({"version":"1"}))
-    # The default face in fonts/, the themes' in shared/fonts/ (copied from shared-js)
+    # The default face in fonts/, the themes' in shared/fonts/ (with the app)
     write(dir, "fonts/roboto-regular.ttf", "roboto")
     write(dir, "shared/fonts/nes-regular.ttf", "press start")
     write(dir, "shared/fonts/licences/Press Start 2P.txt", "SIL Open Font License")

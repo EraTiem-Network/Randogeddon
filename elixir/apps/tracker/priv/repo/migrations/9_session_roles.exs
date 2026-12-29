@@ -3,7 +3,7 @@ defmodule Randogeddon.Tracker.Repo.Migrations.V9SessionRoles do
   # Per session besides the players (session_worlds): its Session-Managers (the creator, and the co-managers they
   # add), support and watchers. One of these per person and session; a Session-Manager can also play slots, support
   # and watchers can't.
-  use Randogeddon.Tracker.Migration
+  use Randogeddon.Core.Migration
 
   def up do
     execute(~S"""

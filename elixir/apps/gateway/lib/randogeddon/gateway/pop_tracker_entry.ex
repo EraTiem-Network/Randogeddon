@@ -16,8 +16,8 @@ defmodule Randogeddon.Gateway.PopTrackerEntry do
 
   **Seams**: the options `trackers` (the gateway's `Randogeddon.Gateway.PopTrackers`) and `game_server` (a session's
   ID to where its game server listens while it runs, and the room password it lets clients in with,
-  `t:address/0`; `nil`: it doesn't run; never started or woken for this), both required; the gateway's sessions (a
-  later step) give the latter. `grace` (ms, `gone_grace_millis/0`) and `ping_interval` (ms, 30 000) for the tests.
+  `t:address/0`; `nil`: it doesn't run; never started or woken for this), both required; the gateway's sessions
+  give the latter. `grace` (ms, `gone_grace_millis/0`) and `ping_interval` (ms, 30 000) for the tests.
 
   **Pings.** The entry pings PopTracker every `ping_interval` (as the gateway's WebSockets do), and gives it
   `answer_millis/0` more to answer (the WebSocket's read timeout, Bandit's: any frame of PopTracker's counts, its pong

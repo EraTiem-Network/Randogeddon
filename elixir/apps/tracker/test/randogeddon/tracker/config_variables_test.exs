@@ -1,13 +1,11 @@
 defmodule Randogeddon.Tracker.ConfigVariablesTest do
-  # Every variable of the Kotlin tracker's application.yaml is read, with its default: the list here, application.yaml
-  # itself where the checkout has it, and each variable changing the settings
+  # Every variable of the tracker's settings is read, with its default (the list here), and each one changes the
+  # settings
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Config
 
-  @application_yaml Path.expand("../../../../../../server/src/main/resources/application.yaml", __DIR__)
-
-  # application.yaml's variables and defaults, written out so none can be forgotten
+  # The variables and their defaults, written out so none can be forgotten
   @variables %{
     "PORT" => "8000",
     "TRACKER_TITLE" => "Randogeddon",
@@ -88,20 +86,9 @@ defmodule Randogeddon.Tracker.ConfigVariablesTest do
 
   @with_oidc %{"OIDC_ISSUER" => "https://sso.example.org/application/o/rg/", "OIDC_CLIENT_ID" => "rg"}
 
-  test "every variable of application.yaml is read, with its default" do
+  test "every variable is read, with its default" do
     assert Config.defaults() == @variables
     assert Map.keys(@other) == Map.keys(@variables)
-  end
-
-  test "application.yaml has exactly these variables and defaults" do
-    if File.regular?(@application_yaml) do
-      read =
-        ~r/"\$([A-Z_]+):([^"]*)"/
-        |> Regex.scan(File.read!(@application_yaml), capture: :all_but_first)
-        |> Map.new(fn [name, default] -> {name, default} end)
-
-      assert read == @variables
-    end
   end
 
   test "each variable changes the settings" do

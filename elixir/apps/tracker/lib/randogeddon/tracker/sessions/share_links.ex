@@ -4,8 +4,7 @@ defmodule Randogeddon.Tracker.Sessions.ShareLinks do
   stream): the players' summary, no passwords, no spoiler, no connection. Made and turned off by its players, support
   and Session-Managers; a new link replaces the old one. The token is shown once and stored only as its SHA-256.
 
-  The pages it opens (`/api/watch/{token}/...`) need the live state: they come with a later step (`session_of/2` is
-  what they will ask).
+  The pages it opens (`/api/watch/{token}/...`) ask `session_of/2` for its session.
   """
 
   require Logger
