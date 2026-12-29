@@ -10,6 +10,13 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.1
+**Improved**
+- Deleting a session now really deletes it: its seed and save go with it, also if it was still running. If you want to keep a session's files, disable its auto-deletion before you delete it. The question before deleting tells you which of the two happens.
+
+**Behind the scenes**
+- The game icons moved into the database, so every backup has them. More will follow there in the next versions.
+
 ## 0.26.32
 **Improved**
 - Updates of Randogeddon are quicker: when somebody was watching a session, the website used to be away about half a minute longer than needed.

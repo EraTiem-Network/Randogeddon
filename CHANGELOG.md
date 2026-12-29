@@ -9,6 +9,22 @@ as the notes: before 1.0.0 a pre-release without files, from 1.0.0 on with the b
 short summary in English and in German (`.docs/discord/`), which goes into the Discord forum's two changelog posts with
 the release.
 
+## Phase 27: What Phase 24 Left
+What is stored moves into the database, out of the folders; then the release over GitHub, and what else was left open.
+
+### 0.27.1: Icons in the Database
+Schema 32: the games' icons get a table. The tracker's first start takes the icons of `data/gameicons` over; the folder
+stays and isn't used any more.
+
+Changed:
+- The games' icons are in the database, so in every backup too, and the tracker's own: the gateway has no part in them
+  any more, and the panel's list and uploads work while it is away.
+- A deleted session's files are deleted with it, a running one's too (they went to `data/old/`). Only where the
+  session's auto-deletion is disabled its seed and save stay there. The question before deleting says which it is.
+
+Removed:
+- The internal API's `/internal/gameicons`, and the panel's message about a gateway older than the tracker.
+
 ## Phase 26: Rewrite the Server
 The server made new for shorter builds and less memory than GraalVM's native images, with at least today's
 performance: the gateway and the tracker in Elixir, Python only where Archipelago's own code is needed.

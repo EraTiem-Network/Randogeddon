@@ -63,7 +63,8 @@ generated in the background, so the page can be closed; *Cancel* frees the ID ag
 - **Reopening:** within 14 days while a game server is free; not once it was completed (100 %).
 - **Finished sessions** keep their files and dashboard for 90 days (`SESSION_RETENTION_DAYS`, 0: for good), unless
   *Disable auto-deletion*.
-- **Deleting** a running session moves its files to `data/old/`; a finished one's are gone for good. Accounts stay.
+- **Deleting** a session deletes its files for good; with its auto-deletion disabled they stay in `data/old/`.
+  Accounts stay.
 - **Slots** (*Edit slot:*, Session-Managers and Administrators): players, *Open to all* and *Hosted* can change while it
   runs. When someone loses a slot, it gets a new password and its connections close; the same for slots that only a
   timed-out, suspended or deleted account played.
