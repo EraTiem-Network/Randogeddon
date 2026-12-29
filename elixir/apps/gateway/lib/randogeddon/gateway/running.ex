@@ -5,8 +5,9 @@ defmodule Randogeddon.Gateway.Running do
   temp, moving the files of before, the APWorld library brought up to date, the open counts dropped, the game servers
   put to sleep) are children of their own that do their work and are gone (`:ignore`):
 
-    1. the shared folders' helper (`Randogeddon.Gateway.SharedFolder`), the processes' temp cleared, the files of
-       before moved (`Randogeddon.Gateway.SessionDirs.migrate/2`), the data directory given to Archipelago's user
+    1. the shared folders' helper (`Randogeddon.Gateway.SharedFolder`), the processes' temp cleared, the files of before
+       moved (`Randogeddon.Gateway.SessionDirs.migrate/2`), the sessions' files brought together with the database's
+       (`Randogeddon.Gateway.KeptFiles.sync/1`), the data directory given to Archipelago's user
     2. the cached settings, the counts' and the background's task supervisors, the events
        (`Randogeddon.Gateway.SessionEvents`)
     3. the APWorld library (`Randogeddon.Gateway.Apworlds`, `sync_all/1`; the releases' games listed in the
@@ -38,6 +39,7 @@ defmodule Randogeddon.Gateway.Running do
   alias Randogeddon.Gateway.ConnectionLimits
   alias Randogeddon.Gateway.GameServer
   alias Randogeddon.Gateway.Generator
+  alias Randogeddon.Gateway.KeptFiles
   alias Randogeddon.Gateway.KeptRoom
   alias Randogeddon.Gateway.Launcher
   alias Randogeddon.Gateway.Logic
@@ -191,7 +193,7 @@ defmodule Randogeddon.Gateway.Running do
     %{
       config: config,
       version: version,
-      dirs: SessionDirs.new(data_dir),
+      dirs: SessionDirs.new(data_dir, true),
       user: Application.get_env(:gateway, :process_user),
       pop_tracker_port: pop_tracker_port(pop_tracker),
       pop_tracker_dir: pop_tracker_dir,
@@ -228,6 +230,7 @@ defmodule Randogeddon.Gateway.Running do
   defp prepare_data_dir(context) do
     File.mkdir_p!(context.config.game_server.data_dir)
     :ok = SessionDirs.migrate(context.dirs, &session_id_of/1)
+    :ok = KeptFiles.sync(context.dirs)
     _ = context.user && ProcessUser.prepare(context.user, context.config.game_server.data_dir)
     :ok
   end
@@ -295,6 +298,7 @@ defmodule Randogeddon.Gateway.Running do
     logic = [
       ap_root: game_server.ap_root,
       data_dir: game_server.data_dir,
+      dirs: context.dirs,
       python: game_server.python,
       spawner: {:zygote, fn release -> Zygotes.whereis(@zygotes, release, :logic) end},
       apworlds: Apworlds,
@@ -360,13 +364,19 @@ defmodule Randogeddon.Gateway.Running do
     [
       data_dir: dir,
       launch: fn seed -> Launcher.launch(seed, room, port.(), launcher) end,
-      prepare: fn seed -> Launcher.prepare(seed, room, launcher) end,
+      prepare: fn seed -> prepare_room(context, id, seed, room, launcher) end,
       refuse: &refused/1,
       on_running: fn seed -> running(id, dir, room, port.(), seed) end,
       on_ended: fn _seed -> ended(id, room) end,
       spawner: {:zygote, fn launch -> Zygotes.whereis(@zygotes, launch.release, :game_servers) end},
       user: context.user
     ]
+  end
+
+  # Its room.json, kept for the tracker
+  defp prepare_room(context, id, seed, room, launcher) do
+    :ok = Launcher.prepare(seed, room, launcher)
+    KeptFiles.keep(context.dirs, id, [Path.basename(room)])
   end
 
   # A finished session stays stopped, also after a gateway restart, until it is reopened
@@ -432,6 +442,7 @@ defmodule Randogeddon.Gateway.Running do
     generator = [
       ap_root: game_server.ap_root,
       data_dir: game_server.data_dir,
+      dirs: context.dirs,
       python: game_server.python,
       minutes: max(game_server.generation_minutes, 1),
       at_once: game_server.generations_at_once,
@@ -443,6 +454,7 @@ defmodule Randogeddon.Gateway.Running do
     seeds = [
       ap_root: game_server.ap_root,
       data_dir: game_server.data_dir,
+      dirs: context.dirs,
       python: game_server.python,
       user: context.user,
       name: @seeds

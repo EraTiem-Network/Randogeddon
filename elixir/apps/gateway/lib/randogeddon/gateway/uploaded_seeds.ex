@@ -21,6 +21,7 @@ defmodule Randogeddon.Gateway.UploadedSeeds do
   alias Randogeddon.Core.Models.SeedUpload
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.ConnectionLimits
+  alias Randogeddon.Gateway.KeptFiles
   alias Randogeddon.Gateway.LogSecrets
   alias Randogeddon.Gateway.ProcessRun
   alias Randogeddon.Gateway.ProcessTemp
@@ -44,13 +45,14 @@ defmodule Randogeddon.Gateway.UploadedSeeds do
   defp seed_name, do: ~r/\A[0-9A-Za-z_-]{1,64}\z/
 
   @typedoc """
-  `start_link/1`'s options: `ap_root`, `data_dir` (required), `python` (`python`), `user` (Archipelago's; default the
-  application's `:process_user`), `temp_parent` (`ProcessTemp`'s), `clock` (ms, for the tests), `seed_info_time` (ms),
-  `name`.
+  `start_link/1`'s options: `ap_root`, `data_dir` (required), `dirs` (the sessions' files; by default `data_dir`'s),
+  `python` (`python`), `user` (Archipelago's; default the application's `:process_user`), `temp_parent`
+  (`ProcessTemp`'s), `clock` (ms, for the tests), `seed_info_time` (ms), `name`.
   """
   @type option ::
           {:ap_root, Path.t()}
           | {:data_dir, Path.t()}
+          | {:dirs, SessionDirs.t()}
           | {:python, String.t()}
           | {:user, ProcessUser.t() | nil}
           | {:temp_parent, Path.t()}
@@ -92,7 +94,16 @@ defmodule Randogeddon.Gateway.UploadedSeeds do
   """
   @spec install(GenServer.server(), String.t(), String.t()) ::
           {:ok, SeedInfo.t()} | nil | {:error, {:conflict, String.t()}}
-  def install(server, id, token), do: GenServer.call(server, {:install, id, token}, 60_000)
+  def install(server, id, token) do
+    case GenServer.call(server, {:install, id, token}, 60_000) do
+      {:ok, info, dirs} ->
+        :ok = KeptFiles.keep(dirs, id)
+        {:ok, info}
+
+      none ->
+        none
+    end
+  end
 
   @doc "The seed kept under `token` won't become a session: deleted; `false`: no such one."
   @spec drop(GenServer.server(), String.t()) :: boolean()
@@ -116,7 +127,15 @@ defmodule Randogeddon.Gateway.UploadedSeeds do
     }
 
     clock = Keyword.get(opts, :clock, fn -> System.system_time(:millisecond) end)
-    {:ok, %{config: config, dirs: SessionDirs.new(data_dir), clock: clock, waiting: %{}, reserved: %{}}}
+
+    {:ok,
+     %{
+       config: config,
+       dirs: Keyword.get(opts, :dirs) || SessionDirs.new(data_dir),
+       clock: clock,
+       waiting: %{},
+       reserved: %{}
+     }}
   end
 
   defp elem_or({:ok, value}, _default), do: value
@@ -199,7 +218,7 @@ defmodule Randogeddon.Gateway.UploadedSeeds do
     case File.rename(seed.file, target) do
       :ok ->
         Logger.info("Uploaded seed #{seed.info.seed_name} is session #{id}'s")
-        {:ok, seed.info}
+        {:ok, seed.info, dirs}
 
       {:error, reason} ->
         _ = File.rm(seed.file)

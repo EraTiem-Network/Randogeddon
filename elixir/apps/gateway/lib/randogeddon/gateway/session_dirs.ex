@@ -1,7 +1,8 @@
 defmodule Randogeddon.Gateway.SessionDirs do
   @moduledoc """
   The sessions' files: `sessions/<id>/` holds a session's seed, its save and room.json for as long as the session
-  exists, finished ones too. A deleted session's directory goes to `old/<id>-<time>/`, or is deleted for good.
+  exists, finished ones too. A deleted session's directory goes to `old/<id>-<time>/`, or is deleted for good. All but
+  the save are working copies of what the database has (`Randogeddon.Gateway.KeptFiles`).
 
   `nil` or `:none`: nothing of the kind there; `{:error, reason}`: a file that can't be read. A name that isn't a
   session's ID raises `ArgumentError` (`dir/2` and what takes it).
@@ -10,22 +11,23 @@ defmodule Randogeddon.Gateway.SessionDirs do
   require Logger
 
   alias Randogeddon.Core.SessionIds
+  alias Randogeddon.Gateway.KeptFiles
   alias Randogeddon.Gateway.SeedFiles
   alias Randogeddon.Gateway.SeedZip
   alias Randogeddon.Gateway.SessionFile
   alias Randogeddon.Gateway.SharedFolder
 
   @enforce_keys [:data_dir]
-  defstruct [:data_dir]
+  defstruct [:data_dir, kept: false]
 
-  @type t :: %__MODULE__{data_dir: Path.t()}
+  @type t :: %__MODULE__{data_dir: Path.t(), kept: boolean()}
 
   @typedoc "A file of the seed that belongs to a slot: its name in the seed, its slot, its bytes."
   @type slot_file :: %{name: String.t(), slot: pos_integer(), size: non_neg_integer()}
 
-  @doc "The sessions' files in the data directory `data_dir`."
-  @spec new(Path.t()) :: t()
-  def new(data_dir), do: %__MODULE__{data_dir: data_dir}
+  @doc "The sessions' files in the data directory `data_dir`; `kept`: in the database too (`KeptFiles`)."
+  @spec new(Path.t(), boolean()) :: t()
+  def new(data_dir, kept \\ false), do: %__MODULE__{data_dir: data_dir, kept: kept}
 
   defp root(%__MODULE__{data_dir: data_dir}), do: Path.join(data_dir, "sessions")
 
@@ -138,25 +140,34 @@ defmodule Randogeddon.Gateway.SessionDirs do
 
   @doc """
   Deletes the session's files for good (`purge`), or moves them to `old/<id>-<time>/`; `false` if there are none. All
-  of them: its seed, its save and the save's copies, what it was generated from, its room. Deleted without following a
-  link Archipelago's user put there (`SharedFolder.delete_tree/1`).
+  of them: its seed, its save and the save's copies, what it was generated from, its room; in the database first (what
+  is left there would be a session's again at the next start). Deleted without following a link Archipelago's user put
+  there (`SharedFolder.delete_tree/1`).
   """
   @spec remove(t(), String.t(), boolean()) :: boolean()
   def remove(%__MODULE__{} = dirs, id, purge) do
-    dir = if SessionIds.valid?(id), do: dir(dirs, id)
+    if SessionIds.valid?(id) do
+      time = Calendar.strftime(NaiveDateTime.local_now(), "%Y%m%d-%H%M%S")
+      old = "old/#{id}-#{time}"
+      kept = KeptFiles.remove(dirs, id, purge, old)
+      remove_folder(dir(dirs, id), if(purge, do: nil, else: Path.join(dirs.data_dir, old))) or kept
+    else
+      false
+    end
+  end
 
+  # For good, or to `old`; `false`: there is none
+  defp remove_folder(dir, old) do
     cond do
-      dir == nil or not File.dir?(dir) ->
+      not File.dir?(dir) ->
         false
 
-      purge ->
+      old == nil ->
         SharedFolder.delete_tree(dir) == :ok and not File.exists?(dir)
 
       true ->
-        old = Path.join(dirs.data_dir, "old")
-        File.mkdir_p!(old)
-        time = Calendar.strftime(NaiveDateTime.local_now(), "%Y%m%d-%H%M%S")
-        File.rename!(dir, Path.join(old, "#{id}-#{time}"))
+        File.mkdir_p!(Path.dirname(old))
+        File.rename!(dir, old)
         true
     end
   end

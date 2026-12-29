@@ -17,6 +17,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
   alias Randogeddon.Core.Models.GenerationProgress
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.Generation
+  alias Randogeddon.Gateway.KeptFiles
   alias Randogeddon.Gateway.ProcessRun
   alias Randogeddon.Gateway.ProcessTemp
   alias Randogeddon.Gateway.SeedFiles
@@ -211,6 +212,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
     done!(copy_seed(prepared.work, zip, target))
 
     :ok = keep_generation(config, id, request, prepared)
+    :ok = KeptFiles.keep(config.dirs, id)
 
     seed_name = zip |> String.replace_prefix("AP_", "") |> String.replace_suffix(".zip", "")
     Logger.info("Generated seed #{seed_name}")
@@ -287,6 +289,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
         dir = SessionDirs.dir(config.dirs, id)
         done!(SharedFolder.write(dir, Path.basename(SessionDirs.spoiler_file(config.dirs, id)), text))
         done!(SpoilerStages.save(config.dirs, id, %{state | level: level}))
+        :ok = KeptFiles.keep(config.dirs, id, ["spoiler.txt", SpoilerStages.path()])
         line(ctx, "[gateway] The spoiler log is at level #{level} now")
         Logger.info("Spoiler log of #{id} at level #{level}")
       else
@@ -301,7 +304,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
 
   defp stop(config, id, state, why) do
     case SpoilerStages.save(config.dirs, id, %{state | stopped: why}) do
-      :ok -> :ok
+      :ok -> KeptFiles.keep(config.dirs, id, [SpoilerStages.path()])
       {:error, reason} -> Logger.warning("Spoiler log of #{id}: its state can't be written: #{inspect(reason)}")
     end
   end

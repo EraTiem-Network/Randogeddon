@@ -83,6 +83,10 @@ defmodule Randogeddon.Gateway.SpoilerStages do
   # Level 3: with the paths, the spoiler log is complete
   @complete 3
 
+  @doc "The state's file in the session's folder."
+  @spec path() :: String.t()
+  def path, do: @path
+
   @doc "The state's file name in the session's `generation/` folder."
   @spec file_name() :: String.t()
   def file_name, do: @stages_file
