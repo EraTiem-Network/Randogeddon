@@ -1,9 +1,9 @@
 <!--
   The settings for everyone, a row of the users' card: how many running sessions of their own a user may have at once
   unless their account has its own number (0: only Administrators create sessions), how many game servers may run at
-  once (empty: no limit), a game server's minutes without a player before it sleeps, how many live streams one address
-  may hold (empty: no limit); *Save* once they changed and fit, why one doesn't (a line each), what loading or saving
-  said. [onloaded]: the sessions per user.
+  once (empty: no limit), a game server's and a hosted Minecraft server's minutes without a player
+  before it sleeps, how many live streams one address may hold (empty: no limit); *Save* once they changed and fit,
+  why one doesn't (a line each), what loading or saving said. [onloaded]: the sessions per user.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -77,6 +77,23 @@
         settings.edited();
       }}
       testid="admin-idle"
+    />
+  </span>
+  <span class="setting">
+    <span class="label">{u.minecraftIdleMinutes}</span>
+    <InfoTip text={u.minecraftIdleMinutesTip} />
+    <NumberField
+      value={settings.minecraftIdle}
+      placeholder="5"
+      min={limits.idleMinutesMin}
+      max={limits.idleMinutesMax}
+      minHeight={34}
+      label={u.minecraftIdleMinutes}
+      onchange={(value) => {
+        settings.minecraftIdle = value;
+        settings.edited();
+      }}
+      testid="admin-minecraft-idle"
     />
   </span>
   <span class="setting">

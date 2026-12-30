@@ -3,6 +3,7 @@ import { folded } from '../any-case.ts';
 import type { PlayerStatus } from '../codes.ts';
 import { colour, type ColourName, hue } from '../colours.ts';
 import { initials } from '../game-chips.ts';
+import type { Option } from '../option.ts';
 import type { Texts } from '../texts/index.ts';
 import { hintsEnabled, type OpenHint, openHints } from './hints.ts';
 import type { LockData, PersonData, SlotData, SummaryData } from './models.ts';
@@ -167,13 +168,67 @@ export interface PersonCard {
   worlds: WorldRow[];
 }
 
-/** By name first (equal ones always come alike), then by `sort`: the most progress, or what happened last. */
-function sorted<T extends PersonData | SlotData>(all: T[], sort: string): T[] {
-  const key = ({ name }: T) => name.toLowerCase();
-  const byName = all.toSorted((a, b) => (key(a) < key(b) ? -1 : key(a) > key(b) ? 1 : 0));
-  if (sort === 'PROGRESS') return byName.sort((a, b) => b.percent - a.percent);
-  if (sort === 'ACTIVITY') return byName.sort((a, b) => (b.lastActivity ?? 0) - (a.lastActivity ?? 0));
+/** How the players can be sorted. */
+export type PeopleSort = 'PLAYER' | 'SLOT' | 'PROGRESS' | 'SLOT_PROGRESS' | 'ACTIVITY';
+const SORTS: PeopleSort[] = ['PLAYER', 'SLOT', 'PROGRESS', 'SLOT_PROGRESS', 'ACTIVITY'];
+
+/** The sort of `code` (what this browser keeps in `ap-people-sort`); unknown: by player. */
+export function peopleSort(code: string | null): PeopleSort {
+  return SORTS.find((sort) => sort === code) ?? 'PLAYER';
+}
+
+/** The sorts as the players' section offers them. */
+export function peopleSorts(t: Texts): Option[] {
+  const d = t.dashboard;
+  const labels: Record<PeopleSort, string> = {
+    PLAYER: d.sortPlayer, SLOT: d.sortSlot, PROGRESS: d.sortProgress, SLOT_PROGRESS: d.sortSlotProgress,
+    ACTIVITY: d.sortActivity,
+  };
+  return SORTS.map((value) => ({ value, label: labels[value] }));
+}
+
+/** The first difference of two lists, compared by `order`; the longer one after, where one starts with the other. */
+function compared<V>(a: V[], b: V[], order: (a: V, b: V) => number): number {
+  const at = a.findIndex((value, i) => i < b.length && order(value, b[i]!) !== 0);
+  return at < 0 ? a.length - b.length : order(a[at]!, b[at]!);
+}
+
+const byText = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+const mostFirst = (a: number, b: number) => b - a;
+const shownName = (slot: SlotData) => shortSlotName(slot.name, slot.person).toLowerCase();
+
+/** A person's slots by name, or by `sort`: the most progress, or what happened last. */
+function sortedSlots(slots: SlotData[], sort: PeopleSort): SlotData[] {
+  const byName = slots.toSorted((a, b) => byText(a.name.toLowerCase(), b.name.toLowerCase()));
+  if (sort === 'PROGRESS' || sort === 'SLOT_PROGRESS') return byName.sort((a, b) => mostFirst(a.percent, b.percent));
+  if (sort === 'ACTIVITY') return byName.sort((a, b) => mostFirst(a.lastActivity ?? 0, b.lastActivity ?? 0));
   return byName;
+}
+
+/**
+ * The people with their slots, by name first (equal ones always come alike), then by `sort`: their own progress or
+ * last activity, or their slots' names or progress (the first slot, then the next where those are alike).
+ */
+function sortedPeople(data: SummaryData, sort: PeopleSort): { person: PersonData; slots: SlotData[] }[] {
+  const all = data.people
+    .map((person) => ({ person, slots: sortedSlots(slotsOf(data, person), sort) }))
+    .sort((a, b) => byText(a.person.name.toLowerCase(), b.person.name.toLowerCase()));
+  switch (sort) {
+    case 'PLAYER':
+      return all;
+    case 'SLOT': {
+      const names = ({ slots }: { slots: SlotData[] }) => slots.map(shownName).sort(byText);
+      return all.sort((a, b) => compared(names(a), names(b), byText));
+    }
+    case 'PROGRESS':
+      return all.sort((a, b) => mostFirst(a.person.percent, b.person.percent));
+    case 'SLOT_PROGRESS': {
+      const percents = ({ slots }: { slots: SlotData[] }) => slots.map(({ percent }) => percent);
+      return all.sort((a, b) => compared(percents(a), percents(b), mostFirst));
+    }
+    case 'ACTIVITY':
+      return all.sort((a, b) => mostFirst(a.person.lastActivity ?? 0, b.person.lastActivity ?? 0));
+  }
 }
 
 /** A person's slots, in the order they are listed there. */
@@ -182,15 +237,16 @@ function slotsOf({ players }: SummaryData, { slots }: PersonData): SlotData[] {
 }
 
 /**
- * The people in `sort`'s order (`PLAYER`, `PROGRESS`, `ACTIVITY`), each with their slots in the same. `logicRunning`:
- * the available counts are current (else greyed, the last known).
+ * The people in `sort`'s order, each with their slots in the same; the person of the account `first` before all.
+ * `logicRunning`: the available counts are current (else greyed, the last known).
  */
 export function peopleCards(
   { data }: Summary,
   t: Texts,
   now: number,
-  sort: string,
+  sort: PeopleSort,
   logicRunning: boolean,
+  first: string | null = null,
 ): PersonCard[] {
   const d = t.dashboard;
   const { pointHints } = data.hintSettings;
@@ -205,8 +261,9 @@ export function peopleCards(
     connections: slot.connections > 1 ? d.connections(slot.connections) : null,
     pills: [...progressPills(progressOf(slot), t, logicRunning), ...playedPill(playTime(slot, now), t)],
   });
-  return sorted(data.people, sort).map((person) => {
-    const slots = sorted(slotsOf(data, person), sort);
+  const people = sortedPeople(data, sort);
+  const own = people.filter(({ person }) => first !== null && person.userId === first);
+  return [...own, ...people.filter((one) => !own.includes(one))].map(({ person, slots }) => {
     const { name, userId, deleted, online, percent } = person;
     return {
       name,

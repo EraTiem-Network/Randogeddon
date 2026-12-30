@@ -7,6 +7,17 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.7
+**Neu**
+- Der Live-Feed reicht jetzt bis zum Anfang der Session zurück, und auch Filter und Suche erfassen alles. Bei Sessions, die schon laufen, tauchen die älteren Einträge auf, sobald der Spielserver das nächste Mal gestartet ist.
+- Die Spieler lassen sich jetzt auch nach Slotname und Slotfortschritt sortieren. Mit der neuen Stecknadel steht ihr selbst immer ganz oben. Euer Browser merkt sich beides.
+
+**Behoben**
+- Minecraft Dig: Solange jemand auf dem Minecraft-Server spielt, schläft die Session nicht mehr ein.
+
+**Gut zu wissen**
+- Ein leerer Minecraft-Server stoppt jetzt schon nach 5 Minuten. Er startet wieder, sobald jemand beitritt, und eure Welt bleibt erhalten.
+
 ## 0.27.6
 **Hinter den Kulissen**
 - Das Dashboard holt sich die Kartenpakete samt Bildern jetzt direkt aus der Datenbank und kommt damit ganz ohne eigene Dateien auf dem Server aus. Für euch ändert sich dadurch nichts.

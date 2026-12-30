@@ -4,23 +4,26 @@ defmodule Randogeddon.Gateway.Minecraft do
   (`archipelago/minecraft_host.py`) on the gateway's orders. A server starts when one of its slot's players joins
   (through the bridge's tunnel, `Randogeddon.Gateway.MinecraftTunnel`, `start/3`); it connects to Archipelago when its
   first player is on it (`/connect` in its console, with the slot's password, through the gateway like any client); it
-  sleeps when no player has been on it for as long as the game servers wait (`idle_minutes`); its world stays while it
-  sleeps. A server's key is `<session>-p<number>` (lowercase), as the gateway makes it.
+  sleeps when no player has been on it for `idle_minutes` (the Administrators' setting); its world stays while it
+  sleeps. While a player is on it, its session's game server doesn't sleep (`played`). A server's key is
+  `<session>-p<number>` (lowercase), as the gateway makes it.
 
-  A GenServer that owns an ETS table (the service's last answer by key, when each server last had a player, each seed's
-  slots, why a start failed, when a session was last found not finished); the calls (`servers/2`, `start/3`, ...) run in
-  the caller's process on that table. Every `look_every` ms (3 s) it looks at the service's servers (`GET /servers`) in
-  a process of its own, the next look after the last one ended: a first player connects its server to Archipelago, a
-  server whose session is finished (ended or paused: its game server is stopped) is stopped, one without players for
-  `idle_minutes` sleeps. Nothing of it runs, and nothing is asked of the service, without its API and its token.
+  A GenServer that owns an ETS table (the service's last answer by key, when each server last had a player, each
+  seed's slots, why a start failed, when a session was last found not finished); the calls (`servers/2`, `start/3`,
+  ...) run in the caller's process on that table. Every `look_every` ms (3 s) it looks at the service's servers (`GET
+  /servers`) in a process of its own, the next look after the last one ended: a first player connects its server to
+  Archipelago, a server whose session is finished (ended or paused: its game server is stopped) is stopped, one
+  without players for `idle_minutes` sleeps; one asked to stop is asked again only after a minute. Nothing of it runs,
+  and nothing is asked of the service, without its API and its token.
 
-  **Seams** (the options): `api` (`MINECRAFT_API`, e.g. `http://minecraft:8002`; empty: no Minecraft is hosted), `token`
-  (`MINECRAFT_TOKEN`, never the internal one; empty: nothing is asked of the service), `dirs` (the
+  **Seams** (the options): `api` (`MINECRAFT_API`, e.g. `http://minecraft:8002`; empty: no Minecraft is hosted),
+  `token` (`MINECRAFT_TOKEN`, never the internal one; empty: nothing is asked of the service), `dirs` (the
   `Randogeddon.Gateway.SessionDirs`), `eula` (a function: Mojang's EULA accepted, `MINECRAFT_EULA`), `passwords` (a
-  function of a session's ID: its slot passwords by slot name), `idle_minutes` (a function: how long the game servers
-  wait), `rules` (a function of a session's ID: its hosted slots and of them the ones hosted directly, `t:rules/0`;
-  default none), `finished` (a function of a session's ID: it is finished; default never). For the tests: `look_every`
-  (ms; `nil`: no looks in the background), `timeout` (ms, each request to the service), `name`.
+  function of a session's ID: its slot passwords by slot name), `idle_minutes` (a function: how long it runs without a
+  player; 0: always), `played` (told a session's ID while a player is on its server), `rules` (a function of a
+  session's ID: its hosted slots and of them the ones hosted directly, `t:rules/0`; default none), `finished` (a
+  function of a session's ID: it is finished; default never). For the tests: `look_every` (ms; `nil`: no looks in the
+  background), `timeout` (ms, each request to the service), `name`.
   """
 
   use GenServer
@@ -38,11 +41,13 @@ defmodule Randogeddon.Gateway.Minecraft do
 
   @no_token "The minecraft service has no token of its own (the operator's MINECRAFT_TOKEN)"
   @look_every 3_000
+  # The service kills one that doesn't end by itself within 45 s
+  @stop_again 60_000
   @host_starting "starting"
   @host_running "running"
   @host_crashed "crashed"
 
-  @enforce_keys [:table, :api, :token, :dirs, :eula, :passwords, :idle_minutes, :rules, :finished, :timeout]
+  @enforce_keys [:table, :api, :token, :dirs, :eula, :passwords, :idle_minutes, :rules, :played, :finished, :timeout]
   defstruct @enforce_keys
 
   @typedoc """
@@ -61,6 +66,7 @@ defmodule Randogeddon.Gateway.Minecraft do
           passwords: (String.t() -> %{optional(String.t()) => String.t()}),
           idle_minutes: (-> integer()),
           rules: (String.t() -> rules()),
+          played: (String.t() -> term()),
           finished: (String.t() -> boolean()),
           timeout: timeout()
         }
@@ -73,6 +79,7 @@ defmodule Randogeddon.Gateway.Minecraft do
           | {:passwords, (String.t() -> %{optional(String.t()) => String.t()})}
           | {:idle_minutes, (-> integer())}
           | {:rules, (String.t() -> rules())}
+          | {:played, (String.t() -> term())}
           | {:finished, (String.t() -> boolean())}
           | {:look_every, pos_integer() | nil}
           | {:timeout, timeout()}
@@ -120,6 +127,7 @@ defmodule Randogeddon.Gateway.Minecraft do
       passwords: Keyword.get(opts, :passwords, fn _id -> %{} end),
       idle_minutes: Keyword.get(opts, :idle_minutes, fn -> 0 end),
       rules: Keyword.get(opts, :rules, fn _id -> %{} end),
+      played: Keyword.get(opts, :played, fn _id -> true end),
       finished: Keyword.get(opts, :finished, fn _id -> false end),
       timeout: Keyword.get(opts, :timeout, HostApi.request_timeout())
     }
@@ -367,6 +375,7 @@ defmodule Randogeddon.Gateway.Minecraft do
     case put_and_start(minecraft, key, JSON.encode!(files)) do
       :ok ->
         true = :ets.delete(minecraft.table, {:problem, key})
+        true = :ets.delete(minecraft.table, {:stopping, key})
         true = :ets.insert(minecraft.table, {{:last_player, key}, now()})
         Logger.info("Minecraft server of #{id}'s #{ConnectionLimits.printable(dig_slot.name)} starting")
         _ = look_logged(minecraft)
@@ -440,11 +449,12 @@ defmodule Randogeddon.Gateway.Minecraft do
     seeds = :ets.select(table, [{{{:slots, :"$1"}, :_, :_}, [], [:"$1"]}])
     Enum.each(seeds, fn seed -> _ = String.starts_with?(seed, dir <> "/") and :ets.delete(table, {:slots, seed}) end)
     :ok = FinishedSessions.forget(table, id)
-    kept = keys(table, :problem) ++ keys(table, :last_player)
+    kept = Enum.flat_map([:problem, :last_player, :stopping], &keys(table, &1))
 
     Enum.each(server_keys_of(id, kept), fn key ->
       true = :ets.delete(table, {:problem, key})
       true = :ets.delete(table, {:last_player, key})
+      true = :ets.delete(table, {:stopping, key})
     end)
 
     _ = enabled?(minecraft) and delete_servers(minecraft, id)
@@ -505,12 +515,13 @@ defmodule Randogeddon.Gateway.Minecraft do
     true = :ets.insert(minecraft.table, {{:known, server.key}, server})
     _ = server.players != [] and first_player(minecraft, server, before, now)
     session = session_of_key(server.key)
+    _ = server.players != [] and session != nil and minecraft.played.(session)
+    _ = server.status in [@host_starting, @host_running] or :ets.delete(minecraft.table, {:stopping, server.key})
 
     if server.status in [@host_starting, @host_running] and session != nil and
          FinishedSessions.of(minecraft.table, session, minecraft.finished, FinishedSessions.again(), now) do
       # Its session ended or paused: its game server is stopped, so is it (its world stays; FinishedSessions late)
-      Logger.info("Minecraft server #{server.key} stops: its session is finished")
-      _ = stop_server(minecraft, server.key)
+      stop_once(minecraft, server.key, "stops: its session is finished", now)
     else
       sleep_if_idle(minecraft, server, now, idle)
     end
@@ -523,12 +534,26 @@ defmodule Randogeddon.Gateway.Minecraft do
   end
 
   defp sleep_if_idle(minecraft, server, now, idle) do
-    # The minecraft service's time where it has one: it goes on across the gateway's restarts
-    since = server.last_player || last_player(minecraft, server.key, now)
+    # The minecraft service's time where it has one: it goes on across the gateway's restarts. Its start isn't idle:
+    # who started it is let in once it runs
+    since = max(server.last_player || last_player(minecraft, server.key, now), server.since || 0)
 
     if server.status == @host_running and server.players == [] and idle > 0 and now - since >= idle * 60_000 do
-      Logger.info("Minecraft server #{server.key} sleeps: no player for #{idle} min")
-      _ = stop_server(minecraft, server.key)
+      stop_once(minecraft, server.key, "sleeps: no player for #{idle} min", now)
+    end
+  end
+
+  # One that takes its time to end is still running at the next looks: asked and told once
+  defp stop_once(minecraft, key, why, now) do
+    asked = :ets.lookup(minecraft.table, {:stopping, key})
+
+    if asked == [] or now - elem(hd(asked), 1) >= @stop_again do
+      Logger.info("Minecraft server #{key} #{why}")
+      true = :ets.insert(minecraft.table, {{:stopping, key}, now})
+      _ = stop_server(minecraft, key)
+      :ok
+    else
+      :ok
     end
   end
 

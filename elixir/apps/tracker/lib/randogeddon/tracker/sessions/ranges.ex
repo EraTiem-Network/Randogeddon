@@ -9,6 +9,7 @@ defmodule Randogeddon.Tracker.Sessions.Ranges do
   """
 
   alias Randogeddon.Core.ApiJson
+  alias Randogeddon.Core.Stores.FeedLines
   alias Randogeddon.Tracker.Spoiler.Lines
   alias Randogeddon.Tracker.State.IdSet
 
@@ -33,12 +34,41 @@ defmodule Randogeddon.Tracker.Sessions.Ranges do
   @doc "The rows of `all` from `from` on (kept within it), at most `count` (1 to `most`): where they start, the rows."
   @spec range([row], integer() | nil, integer() | nil, pos_integer()) :: {non_neg_integer(), [row]} when row: term()
   def range(all, from, count, most \\ @most) do
-    start = from |> given(0) |> max(0) |> min(length(all))
-    {start, Enum.slice(all, start, count |> given(most) |> max(1) |> min(most))}
+    {start, count} = window(length(all), from, count, most)
+    {start, Enum.slice(all, start, count)}
+  end
+
+  @doc "Where a range of `total` rows starts, kept within them, and how many are asked for (1 to `most`)."
+  @spec window(non_neg_integer(), integer() | nil, integer() | nil, pos_integer()) :: {non_neg_integer(), pos_integer()}
+  def window(total, from, count, most \\ @most) do
+    {from |> given(0) |> max(0) |> min(total), count |> given(most) |> max(1) |> min(most)}
   end
 
   defp given(nil, default), do: default
   defp given(value, _default), do: value
+
+  @doc "What `kind` stands for: its event types (`nil`: all), and whether only what brings progression."
+  @spec kind(String.t()) :: {[String.t()] | nil, boolean()}
+  def kind("progression"), do: {@items, true}
+  def kind("items"), do: {@items, false}
+  def kind("keys"), do: {@keys, false}
+  def kind("hints"), do: {["hint"], false}
+  def kind("links"), do: {["link"], false}
+  def kind("other"), do: {@others, false}
+  def kind(_all), do: {nil, false}
+
+  @doc "The feed's `event` as `Randogeddon.Core.Stores.FeedLines` keeps it."
+  @spec line(ApiJson.object()) :: FeedLines.line()
+  def line(event) do
+    %{
+      id: event["id"],
+      type: event["type"],
+      progression: progression?(event),
+      slots: for(key <- @slots, slot = event[key], uniq: true, do: slot),
+      texts: texts(event),
+      json: ApiJson.encode(event)
+    }
+  end
 
   @doc """
   Of `events` (oldest first, as kept) the ones the feed shows, newest first: those one of `slots` takes part in (`nil`:
@@ -48,6 +78,7 @@ defmodule Randogeddon.Tracker.Sessions.Ranges do
   @spec feed([ApiJson.object()], [integer()] | nil, String.t(), String.t()) :: [ApiJson.object()]
   def feed(events, slots, kind, query) do
     says? = searched(query, &texts/1)
+    kind = kind(kind)
     events |> Enum.reverse() |> Enum.filter(&(of_slots?(&1, slots) and of_kind?(&1, kind) and says?.(&1)))
   end
 
@@ -56,15 +87,10 @@ defmodule Randogeddon.Tracker.Sessions.Ranges do
   defp of_slots?(_event, nil), do: true
   defp of_slots?(event, slots), do: Enum.any?(@slots, &(event[&1] != nil and event[&1] in slots))
 
-  defp of_kind?(event, "progression"),
-    do: event["type"] in @items and Bitwise.band(Map.get(event, "flags", 0), @progression) != 0
+  defp of_kind?(event, {types, progression}),
+    do: (types == nil or event["type"] in types) and (not progression or progression?(event))
 
-  defp of_kind?(event, "items"), do: event["type"] in @items
-  defp of_kind?(event, "keys"), do: event["type"] in @keys
-  defp of_kind?(event, "hints"), do: event["type"] == "hint"
-  defp of_kind?(event, "links"), do: event["type"] == "link"
-  defp of_kind?(event, "other"), do: event["type"] in @others
-  defp of_kind?(_event, _all), do: true
+  defp progression?(event), do: Bitwise.band(Map.get(event, "flags", 0), @progression) != 0
 
   @doc "The checks of a slot's `detail` as its panel lists them, available now or the rest of its remaining ones."
   @spec checks(ApiJson.object(), :available | :missing, String.t()) :: [String.t()]

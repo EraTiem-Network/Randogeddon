@@ -303,6 +303,8 @@ export const englishProblems = {
         return `Game servers at once: none (no limit) or 1 to ${a('max')}`;
       case 'IDLE_MINUTES':
         return `Sleep after: 0 (never) to ${a('max')} minutes`;
+      case 'MINECRAFT_IDLE_MINUTES':
+        return `Minecraft sleeps after: 0 (never) to ${a('max')} minutes`;
       case 'WATCH_STREAMS':
         return `Share-link streams per address: none (no limit) or 1 to ${a('max')}`;
       case 'CANCEL_TOO_LATE':
@@ -704,6 +706,8 @@ export const germanProblems: ProblemTexts = {
         return `Spielserver gleichzeitig: keine Angabe (ohne Grenze) oder 1 bis ${a('max')}`;
       case 'IDLE_MINUTES':
         return `Schlafen nach: 0 (nie) bis ${a('max')} Minuten`;
+      case 'MINECRAFT_IDLE_MINUTES':
+        return `Minecraft schläft nach: 0 (nie) bis ${a('max')} Minuten`;
       case 'WATCH_STREAMS':
         return `Streams per Freigabe-Link je Adresse: keine Angabe (ohne Grenze) oder 1 bis ${a('max')}`;
       case 'CANCEL_TOO_LATE':

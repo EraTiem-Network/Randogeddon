@@ -6,8 +6,10 @@ defmodule Randogeddon.Tracker.Web.RangeRoutesTest do
 
   import Randogeddon.Tracker.Test.EndpointHarness, only: [json: 1, request: 2, request: 3]
 
+  alias Randogeddon.Core.Stores.FeedLines
   alias Randogeddon.Tracker.Sessions.Dashboards
   alias Randogeddon.Tracker.Sessions.LiveSessions
+  alias Randogeddon.Tracker.Sessions.Ranges
   alias Randogeddon.Tracker.State.Model.NetworkItem
   alias Randogeddon.Tracker.State.SessionState
   alias Randogeddon.Tracker.State.Views.FeedEvent
@@ -80,6 +82,29 @@ defmodule Randogeddon.Tracker.Web.RangeRoutesTest do
     # Slots asked for, none of them a number: nobody's
     assert ids(s, "slots=") == {0, 0, []}
     assert {450, 0, _all} = ids(s, "kind=nonsense")
+  end
+
+  test "the feed goes on with the lines in the database, back to the session's start", s do
+    :ok = keep_dashboard(s)
+    [{key, settings}] = :ets.lookup(LiveSessions, :"$config")
+    true = :ets.insert(LiveSessions, {key, %{settings | lines: FeedLines}})
+    # None there yet: those in memory
+    assert ids(s, "count=2") == {450, 0, [450, 449]}
+
+    # Up to 440, from before the 450 in memory on
+    :ok = FeedLines.add(s.id, Enum.map(-599..440, &(&1 |> event() |> Ranges.line())))
+    assert ids(s, "count=12") == {1050, 0, Enum.to_list(450..439//-1)}
+    assert ids(s, "from=8&count=4") == {1050, 8, [442, 441, 440, 439]}
+    assert ids(s, "from=1048") == {1050, 1048, [-598, -599]}
+    assert ids(s, "from=9999") == {1050, 1050, []}
+    # The filters over both
+    assert ids(s, "slots=2&count=3") == {105, 0, [450, 440, 430]}
+    assert ids(s, "slots=2&from=104") == {105, 104, [-590]}
+    assert ids(s, "q=LINE&count=3") == {105, 0, [450, 440, 430]}
+    assert ids(s, "q=LINE%204") == {7, 0, [450, 440, 430, 420, 410, 400, 40]}
+    assert ids(s, "kind=other&q=LINE%2044") == {1, 0, [440]}
+    assert {315, 0, _rows} = ids(s, "kind=progression")
+    assert ids(s, "slots=") == {0, 0, []}
   end
 
   test "a slot's checks, available or the rest of the remaining ones", s do

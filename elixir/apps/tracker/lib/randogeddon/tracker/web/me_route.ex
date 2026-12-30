@@ -37,6 +37,7 @@ defmodule Randogeddon.Tracker.Web.MeRoute do
   @spec fields(User.t(), [String.t()], boolean()) :: map()
   def fields(%User{} = user, manages, creates_sessions) do
     %{
+      id: user.id,
       name: user.name,
       administrator: user.administrator,
       manages: manages,

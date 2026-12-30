@@ -224,7 +224,7 @@ test('the settings for everyone: saved once changed, the arrow keys step, a fiel
   await save.click();
   await expect
     .poll(() => server.bodies('PUT /api/admin/settings'))
-    .toEqual([{ sessionsPerUser: 2, gameServers: 12, idleMinutes: 30, watchStreams: 0 }]);
+    .toEqual([{ sessionsPerUser: 2, gameServers: 12, idleMinutes: 30, minecraftIdleMinutes: 5, watchStreams: 0 }]);
   await expect(page.getByTestId('admin-settings-said')).toHaveText('Saved.');
   await expect(save).toBeDisabled();
   expect(unexpected(errors)).toEqual([]);

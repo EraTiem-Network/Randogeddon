@@ -182,6 +182,7 @@ describe('the settings for everyone', () => {
       sessionsPerUser: 2,
       gameServers: 0,
       idleMinutes: 30,
+      minecraftIdleMinutes: 5,
       watchStreams: 0,
     });
     expect(settings.said).toEqual({ ok: true, text: a().users.saved });

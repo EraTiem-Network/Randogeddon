@@ -425,3 +425,5 @@ Known limits:
   changed
 - **0.27.6** The tracker without `data/` and its state volume: the prepared packs through the database, `TOTP_KEY`
   required
+- **0.27.7** The feed back to the session's start, from the database; players on a hosted Minecraft server keep the
+  session awake, the server's own idle time (5 minutes); the players sorted by slot too, oneself first

@@ -111,7 +111,7 @@ defmodule Randogeddon.Tracker.ContractTest do
 
   # The session admin's: a YAML uploaded, what applies to everyone, a creation while it runs, a finished session listed
   @yaml %{file_name: "ada-hk.yaml", content: "name: Ada-HK\ngame: Hollow Knight\n"}
-  @settings %{sessions_per_user: 2, game_servers: 8, idle_minutes: 30, watch_streams: 20}
+  @settings %{sessions_per_user: 2, game_servers: 8, idle_minutes: 30, minecraft_idle_minutes: 5, watch_streams: 20}
   @creation %{
     id: "brave-otter",
     state: :running,
@@ -965,7 +965,7 @@ defmodule Randogeddon.Tracker.ContractTest do
     assert {:error, _hosted} = SessionRequests.slot_players(%{"hosted" => "yes"})
     assert {:error, _keep} = SessionRequests.switch(%{}, "keep")
     # The settings' defaults where one is missing
-    defaults = %{sessions_per_user: 1, game_servers: 8, idle_minutes: 30, watch_streams: 20}
+    defaults = %{@settings | sessions_per_user: 1}
     assert AdminRoutes.settings(%{}) == {:ok, defaults}
   end
 

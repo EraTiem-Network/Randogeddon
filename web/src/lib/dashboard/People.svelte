@@ -1,19 +1,23 @@
 <!--
-  The Players section: each person's card, sorted by player, progress or activity, in as many columns of at least 330 px
-  as fit, each card into the column that is shortest so far (no gaps, no stretched cards, the sort's order read left to
-  right). Columns don't widen for few cards.
+  The Players section: each person's card, sorted as chosen (kept in this browser), with a button that puts oneself
+  ([me], the account's ID) first where one plays. They stand in as many columns of at least 330 px as fit, each card
+  in the column that is shortest so far (no gaps, no stretched cards, the sort's order read left to right). Columns
+  don't widen for few cards.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
-  import { masonry, masonryColumns, peopleCards, type SummaryJs } from '#lib/shared.ts';
+  import { masonry, masonryColumns, peopleCards, peopleSorts, type SummaryJs } from '#lib/shared.ts';
+  import IconButton from '#lib/ui/IconButton.svelte';
   import Section from '#lib/ui/Section.svelte';
   import Select from '#lib/ui/Select.svelte';
   import PersonCard from './PersonCard.svelte';
+  import { dashboardSettings, showMeFirst, sortPeople } from './settings.svelte.ts';
 
   let {
     summary,
     now,
     logicRunning = true,
+    me = null,
     onopen,
     onopenperson,
   }: {
@@ -21,6 +25,8 @@
     now: number;
     /** The available counts are current (else greyed, the last known). */
     logicRunning?: boolean;
+    /** The account's ID; `null`: nobody is logged in here (a share link). */
+    me?: string | null;
     onopen: (slot: number) => void;
     onopenperson: (name: string) => void;
   } = $props();
@@ -28,18 +34,17 @@
   const GAP = 16;
   const MIN_WIDTH = 330;
 
-  let sort = $state('PLAYER');
   let width = $state(0);
   /** The cards' heights by their person's name. */
   let heights = $state<Record<string, number>>({});
 
   const d = $derived(t().dashboard);
-  const sorts = $derived([
-    { value: 'PLAYER', label: d.sortPlayer },
-    { value: 'PROGRESS', label: d.sortProgress },
-    { value: 'ACTIVITY', label: d.sortActivity },
-  ]);
-  const cards = $derived(peopleCards(summary, t(), now, sort, logicRunning));
+  const sorts = $derived(peopleSorts(t()));
+  const plays = $derived(me !== null && summary.data.people.some(({ userId }) => userId === me));
+  const first = $derived(plays && dashboardSettings.meFirst);
+  const cards = $derived(
+    peopleCards(summary, t(), now, dashboardSettings.peopleSort, logicRunning, first ? me : null),
+  );
   const columns = $derived(width > 0 ? masonryColumns(Math.floor(width), MIN_WIDTH, GAP) : 1);
   const columnWidth = $derived(Math.max(0, (width - GAP * (columns - 1)) / columns));
   const placed = $derived(masonry(cards.map((card) => heights[card.name] ?? 0), columns, GAP));
@@ -59,10 +64,20 @@
 
 <Section title={d.players} subtitle={d.playersSubtitle(summary.people.length, summary.players.length)}>
   {#snippet actions()}
+    {#if plays}
+      <IconButton
+        icon="PIN"
+        label={first ? d.unpinMe : d.pinMe}
+        onclick={() => showMeFirst(!first)}
+        size={26}
+        tint={first ? 'var(--c-accent)' : undefined}
+        testid="people-me-first"
+      />
+    {/if}
     <Select
       options={sorts}
-      selected={sort}
-      onselect={(value) => (sort = value)}
+      selected={dashboardSettings.peopleSort}
+      onselect={(value) => sortPeople(value)}
       label={d.players}
       testid="people-sort"
     />

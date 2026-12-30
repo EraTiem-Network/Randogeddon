@@ -268,7 +268,12 @@ defmodule Randogeddon.Core.StoresTest do
     set.(AppSettings.idle_minutes_key(), "1440")
     assert AppSettings.game_servers() == 100
     assert AppSettings.idle_minutes() == 1440
-    Postgrex.query!(owner, "DELETE FROM app_settings WHERE key = ANY($1)", [keys])
+
+    assert AppSettings.minecraft_idle_minutes() == 5
+    minecraft = AppSettings.minecraft_idle_minutes_key()
+    Postgrex.query!(owner, "INSERT INTO app_settings (key, value) VALUES ($1, '0')", [minecraft])
+    assert AppSettings.minecraft_idle_minutes() == 0
+    Postgrex.query!(owner, "DELETE FROM app_settings WHERE key = ANY($1)", [[minecraft | keys]])
   end
 
   test "the role is no superuser, and has its connection limit" do

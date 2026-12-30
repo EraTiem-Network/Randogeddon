@@ -39,6 +39,25 @@ test('shows the session: the top card, the tiles, the connection, the players, t
   expect(unexpected(errors)).toEqual([]);
 });
 
+test('the players sorted as chosen, oneself first where wanted, both kept after a reload', async ({ page }) => {
+  const errors = problems(page);
+  await serve(page);
+  await page.goto('./#/Testrun');
+  const names = () => page.locator('.card.person').evaluateAll((cards) => cards.map((card) => card.dataset.testid));
+  await expect.poll(names).toEqual(['person-Alice', 'person-Bob', 'person-Testplayer']);
+  await page.getByTestId('people-sort').click();
+  await page.getByRole('option', { name: 'Sort: slot progress' }).click();
+  await expect.poll(names).toEqual(['person-Bob', 'person-Alice', 'person-Testplayer']);
+  await page.getByTestId('people-me-first').click();
+  await expect.poll(names).toEqual(['person-Alice', 'person-Bob', 'person-Testplayer']);
+  await page.reload();
+  await expect(page.getByTestId('people-sort')).toContainText('Sort: slot progress');
+  await expect.poll(names).toEqual(['person-Alice', 'person-Bob', 'person-Testplayer']);
+  await page.getByTestId('people-me-first').click();
+  await expect.poll(names).toEqual(['person-Bob', 'person-Alice', 'person-Testplayer']);
+  expect(unexpected(errors)).toEqual([]);
+});
+
 test('a state pushed by the stream changes the dashboard', async ({ page }) => {
   const errors = problems(page);
   let release = () => {};

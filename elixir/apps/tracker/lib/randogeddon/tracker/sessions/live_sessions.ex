@@ -16,15 +16,17 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   dashboard is kept first (10 s at most for all). A session that finishes or goes ends its full Blocked lookup
   (`Randogeddon.Tracker.Sessions.FullBlocked`).
 
-  Its options: `name` (the process's and its table's; `__MODULE__` by default), `config` (`Randogeddon.Tracker.Config`:
-  the title, the data and state directories, the gateway's host), `game_server` (the gateway's client), `archives`
-  (the archives' process), `trackers` (a module like `Trackers`: `start_tracker/1`, `whereis/1`, `stop_tracker/1`),
-  `tracker_options` (added to each tracker's: its `events`, `snapshots`; a test's waits), `stores` (a map of the
-  reads of every session, their times, setups and finish states: `records`, `times`, `setups`, `finishes`, functions
-  without arguments, the database's by default), `snapshots` (a module like `SessionSnapshots`: `of/1`,
-  `save_live/5`; `nil`: nothing kept), `files` and `pack_logics` (the processes that keep the tracker packs' files,
-  `SharedFiles`, and ask the gateway's PopTrackers, `PackLogics`; by their names by default), and the rounds' pauses in
-  ms (`refresh_ms`, `logic_ms`, `pack_ms`, `keep_ms`; 0: that round doesn't run, a test's).
+  Its options: `name` (the process's and its table's; `__MODULE__` by default), `config`
+  (`Randogeddon.Tracker.Config`: the title, the data and state directories, the gateway's host), `game_server` (the
+  gateway's client), `archives` (the archives' process), `trackers` (a module like `Trackers`: `start_tracker/1`,
+  `whereis/1`, `stop_tracker/1`), `tracker_options` (added to each tracker's: its `events`, `snapshots`, `lines`; a
+  test's waits), `stores` (a map of the reads of every session, their times, setups and finish states: `records`,
+  `times`, `setups`, `finishes`, functions without arguments, the database's by default), `snapshots` (a module like
+  `SessionSnapshots`: `of/1`, `save_live/5`; `nil`: nothing kept), `lines` (a module like `FeedLines`: `last/1`,
+  `count/3`, `page/5`; `nil`: the feed is what the trackers have in memory), `files` and `pack_logics` (the processes
+  that keep the tracker packs' files, `SharedFiles`, and ask the gateway's PopTrackers, `PackLogics`; by their names
+  by default), and the rounds' pauses in ms (`refresh_ms`, `logic_ms`, `pack_ms`, `keep_ms`; 0: that round doesn't
+  run, a test's).
   """
 
   use GenServer, shutdown: 11_000
@@ -63,7 +65,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
           trackers: module(),
           archives: atom(),
           gateway_host: String.t(),
-          snapshots: module() | nil
+          snapshots: module() | nil,
+          lines: module() | nil
         }
 
   @doc "Starts the live sessions (see the options above)."
@@ -194,7 +197,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
       trackers: Keyword.get(opts, :trackers, Trackers),
       archives: Keyword.get(opts, :archives, Archives),
       gateway_host: config.gateway_host,
-      snapshots: snapshots
+      snapshots: snapshots,
+      lines: Keyword.get(opts, :lines)
     }
 
     true = :ets.insert(table, {@config_key, settings})

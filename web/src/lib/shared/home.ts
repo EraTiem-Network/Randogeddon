@@ -20,6 +20,7 @@ import type { Texts } from './texts/index.ts';
 
 /** Who is logged in (`GET /api/me`); `null` where the account chose nothing. */
 const me = object({
+  id: nullable(string),
   name: string,
   /** Sees and manages every session, the APWorlds, the users and the settings. */
   administrator: or(boolean, false),

@@ -407,6 +407,14 @@ defmodule Randogeddon.Gateway.Sessions do
     ArgumentError -> false
   end
 
+  @doc "Someone plays on the session's hosted Minecraft server now: it is idle from this moment at the earliest."
+  @spec played(atom(), String.t()) :: boolean()
+  def played(name, id) do
+    :ets.update_element(name, id, {5, now()})
+  rescue
+    ArgumentError -> false
+  end
+
   @doc "Since when nobody plays on the session (monotonic ms), set by hand: for the tests."
   @spec put_idle_since(atom(), String.t(), integer()) :: boolean()
   def put_idle_since(name, id, at), do: :ets.update_element(name, id, {5, at})

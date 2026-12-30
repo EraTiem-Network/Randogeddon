@@ -18,6 +18,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   alias Randogeddon.Tracker.Sessions.Archives
   alias Randogeddon.Tracker.Sessions.LiveSession
   alias Randogeddon.Tracker.Sessions.LiveSessions
+  alias Randogeddon.Tracker.Sessions.Ranges
   alias Randogeddon.Tracker.Sessions.SummaryJson
   alias Randogeddon.Tracker.State.Logic
   alias Randogeddon.Tracker.State.Output
@@ -219,9 +220,37 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
     end
   end
 
+  @typedoc "What the feed is filtered by (`Ranges.feed/4`)."
+  @type feed_filter :: %{slots: [integer()] | nil, kind: String.t(), query: String.t()}
+
   @doc """
-  Every event its feed keeps as JSON, oldest first: a finished session's from its archive, a running one's from the
-  dashboard kept while its tracker hasn't been connected since its start, else its tracker's.
+  A range of its feed's lines, newest first, those `filter` takes: how many there are, where the range starts (`from`,
+  kept within them), the lines. Those the database has (`FeedLines`: all from the session's start) after the ones not
+  written there yet; without any there those of `events/2`.
+  """
+  @spec feed(atom(), LiveSession.t(), feed_filter(), integer() | nil, integer() | nil) ::
+          {non_neg_integer(), non_neg_integer(), [SummaryJson.object()]}
+  def feed(sessions, %LiveSession{id: id} = live, filter, from, count) do
+    events = events(sessions, live)
+    lines = LiveSessions.settings(sessions).lines
+    last = if lines, do: lines.last(id)
+    newer = if last, do: Enum.filter(events, &(&1["id"] > last)), else: events
+    newer = Ranges.feed(newer, filter.slots, filter.kind, filter.query)
+
+    {types, progression} = Ranges.kind(filter.kind)
+    kept = %{slots: filter.slots, types: types, progression: progression, query: filter.query}
+    memory = length(newer)
+    total = memory + if(last, do: lines.count(id, last, kept), else: 0)
+    {start, wanted} = Ranges.window(total, from, count)
+    rows = Enum.slice(newer, start, wanted)
+    left = min(wanted, total - start) - length(rows)
+    older = if left > 0, do: lines.page(id, last, kept, max(start - memory, 0), left), else: []
+    {total, start, rows ++ Enum.map(older, &JSON.decode!/1)}
+  end
+
+  @doc """
+  Every event its feed has in memory as JSON, oldest first: a finished session's from its archive, a running one's from
+  the dashboard kept while its tracker hasn't been connected since its start, else its tracker's.
   """
   @spec events(atom(), LiveSession.t()) :: [SummaryJson.object()]
   def events(sessions, %LiveSession{} = live) do

@@ -78,6 +78,7 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
       sessions_per_user: MeRoute.default_limit(),
       game_servers: AppSettings.game_servers(),
       idle_minutes: AppSettings.idle_minutes(),
+      minecraft_idle_minutes: AppSettings.minecraft_idle_minutes(),
       watch_streams: AppSettings.watch_streams()
     }
 
@@ -90,6 +91,8 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
       :ok = AppSettings.set(MeRoute.sessions_per_user_key(), Integer.to_string(settings.sessions_per_user))
       :ok = AppSettings.set(AppSettings.game_servers_key(), Integer.to_string(settings.game_servers))
       :ok = AppSettings.set(AppSettings.idle_minutes_key(), Integer.to_string(settings.idle_minutes))
+      minecraft_idle = Integer.to_string(settings.minecraft_idle_minutes)
+      :ok = AppSettings.set(AppSettings.minecraft_idle_minutes_key(), minecraft_idle)
       :ok = AppSettings.set(AppSettings.watch_streams_key(), Integer.to_string(settings.watch_streams))
       Logger.info("#{by.name} set #{told(settings)}")
       Answers.no_content(conn)
@@ -178,8 +181,16 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
     with {:ok, sessions} <- ApiJson.integer(object, "sessionsPerUser", 1),
          {:ok, servers} <- ApiJson.integer(object, "gameServers", 8),
          {:ok, idle} <- ApiJson.integer(object, "idleMinutes", 30),
+         {:ok, minecraft_idle} <- ApiJson.integer(object, "minecraftIdleMinutes", 5),
          {:ok, streams} <- ApiJson.integer(object, "watchStreams", 20) do
-      {:ok, %{sessions_per_user: sessions, game_servers: servers, idle_minutes: idle, watch_streams: streams}}
+      {:ok,
+       %{
+         sessions_per_user: sessions,
+         game_servers: servers,
+         idle_minutes: idle,
+         minecraft_idle_minutes: minecraft_idle,
+         watch_streams: streams
+       }}
     end
   end
 
@@ -189,6 +200,7 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
         sessions_per_user: AccountService.max_sessions_per_user(),
         game_servers: AppSettings.max_game_servers(),
         idle_minutes: AppSettings.max_idle_minutes(),
+        minecraft_idle_minutes: AppSettings.max_idle_minutes(),
         watch_streams: AppSettings.max_watch_streams()
       ],
       fn {setting, max} ->
@@ -198,12 +210,14 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
   end
 
   defp told(settings) do
-    idle = if settings.idle_minutes > 0, do: "#{settings.idle_minutes} minutes without players", else: "never"
-
     "the sessions per user to #{settings.sessions_per_user}, the game servers at once to " <>
-      "#{limit(settings.game_servers)}, their sleep after #{idle}, the share-link streams per address to " <>
+      "#{limit(settings.game_servers)}, their sleep after #{idle(settings.idle_minutes)}, a Minecraft server's " <>
+      "after #{idle(settings.minecraft_idle_minutes)}, the share-link streams per address to " <>
       limit(settings.watch_streams)
   end
+
+  defp idle(0), do: "never"
+  defp idle(minutes), do: "#{minutes} minutes without players"
 
   defp limit(0), do: "no limit"
   defp limit(number), do: Integer.to_string(number)

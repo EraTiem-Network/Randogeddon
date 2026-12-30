@@ -18,9 +18,14 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   so nothing is lost while the tracker isn't running. A cheat's feed line and a key location handed out are written
   there too.
 
+  The feed's lines go to the database once their names are known (`lines`), so the feed can go back to the session's
+  start. A session that has none there yet gets those of before from its events first (`History`), in a process of its
+  own.
+
   Its options: `session_id`, `room` (a function: its `Randogeddon.Tracker.State.Room`, `nil`: none yet),
   `events` (a module like `Randogeddon.Core.Stores.SessionEvents`: `append/4`, `read_after/2`; `nil`: heard here only,
   nothing kept), `snapshots` (like `Randogeddon.Core.Stores.SessionSnapshots`: `baseline/1`),
+  `lines` (like `Randogeddon.Core.Stores.FeedLines`: `last/1`, `add/2`; `nil`: not written),
   `server_url` (a function: where its MultiServer runs, `nil` while it doesn't; `server_url/2` makes it),
   `room_password` (a function: the room password of its current start), `clock` (epoch ms), `name`, and for the tests
   `second_ms` (the length of the waits' second) and `timeout` (a connection's handshake).
@@ -34,15 +39,19 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   require Logger
 
   alias Randogeddon.Tracker.Live.Connection
+  alias Randogeddon.Tracker.Sessions.Ranges
   alias Randogeddon.Tracker.State.Feed
+  alias Randogeddon.Tracker.State.History
   alias Randogeddon.Tracker.State.Kept
   alias Randogeddon.Tracker.State.Lines
   alias Randogeddon.Tracker.State.Lines.CheatLine
   alias Randogeddon.Tracker.State.Lines.CheckedLocation
   alias Randogeddon.Tracker.State.Model
   alias Randogeddon.Tracker.State.Names
+  alias Randogeddon.Tracker.State.Output
   alias Randogeddon.Tracker.State.Room
   alias Randogeddon.Tracker.State.SessionState
+  alias Randogeddon.Tracker.State.ViewJson
 
   # Where the tracker's connections reach MultiServer itself (not the gateway's relay): MultiServer tells the clients
   # nothing of their joining or leaving there (the gateway's `GameServer` has the same path)
@@ -57,11 +66,13 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
     :room,
     :events,
     :snapshots,
+    :lines,
     :server_url,
     :room_password,
     :state,
     second_ms: 1_000,
     timeout: 30_000,
+    lines_from: nil,
     last_error: nil,
     last_error_refused: false,
     connected_once: false,
@@ -81,6 +92,8 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
           room: (-> Room.t() | nil),
           events: module() | nil,
           snapshots: module() | nil,
+          lines: module() | nil,
+          lines_from: nil | pid() | :start,
           server_url: (-> String.t() | nil),
           room_password: (-> String.t() | nil),
           state: SessionState.t(),
@@ -175,9 +188,10 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
       room: Keyword.fetch!(opts, :room),
       events: Keyword.get(opts, :events),
       snapshots: Keyword.get(opts, :snapshots),
+      lines: Keyword.get(opts, :lines),
       server_url: Keyword.fetch!(opts, :server_url),
       room_password: Keyword.get(opts, :room_password, fn -> nil end),
-      state: SessionState.new(clock),
+      state: %{SessionState.new(clock) | unkept: if(opts[:lines] && opts[:events], do: [])},
       second_ms: Keyword.get(opts, :second_ms, 1_000),
       timeout: Keyword.get(opts, :timeout, 30_000)
     }
@@ -243,6 +257,8 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
     end
   end
 
+  def handle_info({:EXIT, pid, reason}, %__MODULE__{lines_from: pid} = t), do: {:noreply, filled(t, reason)}
+
   def handle_info({:EXIT, pid, reason}, t) do
     case Map.pop(t.connections, pid) do
       {nil, _connections} -> {:noreply, t}
@@ -301,7 +317,72 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
 
     # A batch may end before its 1,000 (its bytes): the next is read at once until none is left
     _ = Process.send_after(self(), :follow, if(events == [], do: t.second_ms, else: 0))
-    t
+    if events == [], do: keep_lines(t), else: t
+  end
+
+  # The new lines into the database; not while their names aren't known or the older ones are filled in
+  defp keep_lines(%__MODULE__{state: %{unkept: nil}} = t), do: t
+  defp keep_lines(%__MODULE__{lines_from: pid} = t) when is_pid(pid), do: t
+
+  defp keep_lines(%__MODULE__{lines_from: from, state: s} = t) do
+    cond do
+      not names_known?(s) -> t
+      from == nil -> first_lines(t)
+      s.unkept == [] -> t
+      true -> write_lines(t)
+    end
+  rescue
+    error ->
+      Logger.warning("Could not keep #{t.session_id}'s feed: #{Exception.message(error)}")
+      t
+  end
+
+  # The games' names and the keys' (the lock slot's data)
+  defp names_known?(s), do: s.item_names != %{} and (s.lock_slots == %{} or s.locks != [])
+
+  defp write_lines(%__MODULE__{state: s} = t) do
+    :ok = t.lines.add(t.session_id, lines_of(s, Enum.reverse(s.unkept)))
+    put_state(t, &%{&1 | unkept: []})
+  end
+
+  defp lines_of(s, events),
+    do: s |> Output.feed_events(events) |> Stream.map(&(&1 |> ViewJson.feed_event() |> Ranges.line()))
+
+  # None in the database yet: all there are, the ones no longer in memory from the session's events
+  defp first_lines(t) do
+    cond do
+      t.lines.last(t.session_id) != nil ->
+        keep_lines(%{t | lines_from: :start})
+
+      t.state.events == [] ->
+        t
+
+      true ->
+        %__MODULE__{lines: lines, events: events, session_id: id, state: s} = t
+        %{t | lines_from: spawn_link(fn -> fill(lines, events, id, s) end)}
+    end
+  end
+
+  defp fill(lines, events, id, s) do
+    older = History.older(s, replayed(events, id, History.blank(s), s.server_cursor))
+    :ok = lines.add(id, lines_of(s, older ++ SessionState.events(s)))
+    Logger.info("The feed of #{id}: #{length(older)} older lines from its events")
+  end
+
+  defp replayed(events, id, s, last) do
+    case Enum.filter(events.read_after(id, s.server_cursor), &(&1.id <= last)) do
+      [] -> s
+      batch -> replayed(events, id, History.replay(s, batch), last)
+    end
+  end
+
+  # The lines since then are written next (one that is there already stays)
+  defp filled(t, :normal), do: keep_lines(%{t | lines_from: :start})
+
+  # Not tried again before the tracker's next start: the feed is what is in memory
+  defp filled(t, reason) do
+    Logger.warning("Could not fill in #{t.session_id}'s feed: #{inspect(reason)}")
+    put_state(%{t | lines_from: nil}, &%{&1 | unkept: nil})
   end
 
   defp replay_room(t) do

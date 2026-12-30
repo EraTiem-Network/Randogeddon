@@ -139,12 +139,13 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
   def email(address), do: %{"email" => address}
 
   @doc """
-  `GET /api/me` and `/bridge/me` (`Me`): `fields` by their names here (`name`, `administrator`, `manages`, `language`,
-  `theme`, `theme_mode`, `font`, `font_scope`, `creates_sessions`, `time_zone`).
+  `GET /api/me` and `/bridge/me` (`Me`): `fields` by their names here (`id`, `name`, `administrator`, `manages`,
+  `language`, `theme`, `theme_mode`, `font`, `font_scope`, `creates_sessions`, `time_zone`).
   """
   @spec me(map()) :: object()
   def me(fields) do
     ApiJson.compact(%{
+      "id" => fields.id,
       "name" => fields.name,
       "administrator" => fields.administrator,
       "manages" => fields.manages,

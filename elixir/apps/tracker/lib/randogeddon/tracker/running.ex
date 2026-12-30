@@ -32,6 +32,7 @@ defmodule Randogeddon.Tracker.Running do
 
   use Supervisor
 
+  alias Randogeddon.Core.Stores.FeedLines
   alias Randogeddon.Core.Stores.SessionEvents
   alias Randogeddon.Core.Stores.SessionSetup
   alias Randogeddon.Core.Stores.SessionSnapshots
@@ -99,8 +100,8 @@ defmodule Randogeddon.Tracker.Running do
   @doc """
   The live sessions' processes for `config`, in this order: the streams' PubSub and pollers, the archives, what the live
   sessions' rounds and the routes ask for everyone (the tracker packs' files, the gateway's PopTrackers,
-  the full Blocked lookups), the live sessions themselves (with the database's stores, the session events and snapshots
-  for their trackers).
+  the full Blocked lookups), the live sessions themselves (with the database's stores, the session events, snapshots
+  and feed lines for their trackers).
   """
   @spec live_children(Config.t()) :: [Supervisor.child_spec() | module() | {module(), keyword()}]
   def live_children(%Config{} = config) do
@@ -118,7 +119,8 @@ defmodule Randogeddon.Tracker.Running do
       {LiveSessions,
        config: config,
        snapshots: SessionSnapshots,
-       tracker_options: [events: SessionEvents, snapshots: SessionSnapshots]}
+       lines: FeedLines,
+       tracker_options: [events: SessionEvents, snapshots: SessionSnapshots, lines: FeedLines]}
     ]
   end
 

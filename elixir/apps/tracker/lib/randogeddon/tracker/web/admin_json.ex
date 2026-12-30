@@ -178,6 +178,7 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
           sessions_per_user: integer(),
           game_servers: integer(),
           idle_minutes: integer(),
+          minecraft_idle_minutes: integer(),
           watch_streams: integer()
         }) :: object()
   def settings(settings) do
@@ -185,6 +186,7 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
       "sessionsPerUser" => settings.sessions_per_user,
       "gameServers" => settings.game_servers,
       "idleMinutes" => settings.idle_minutes,
+      "minecraftIdleMinutes" => settings.minecraft_idle_minutes,
       "watchStreams" => settings.watch_streams
     }
   end
