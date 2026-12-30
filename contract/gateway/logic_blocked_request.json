@@ -19,5 +19,6 @@
   },
   "depth": 3,
   "most": 2,
-  "full": true
+  "full": true,
+  "nearest": false
 }

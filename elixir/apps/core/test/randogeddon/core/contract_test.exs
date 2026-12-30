@@ -289,8 +289,11 @@ defmodule Randogeddon.Core.ContractTest do
     assert %BlockedCheck{again: true, ref: 1} = again
     assert %BlockedCheck{state: "UNKNOWN", note: "DEPTH", ref: nil} = unknown
 
-    assert {:ok, %BlockedRequest{locks: nil, depth: 8, most: 6, full: false}} =
+    assert {:ok, %BlockedRequest{locks: nil, depth: 8, most: 6, full: false, nearest: false}} =
              BlockedRequest.from_json(~s({"slots":[],"slot":1,"location":10}))
+
+    assert {:ok, %BlockedCheck{note: "SKIPPED"}} =
+             BlockedCheck.from_json(~s({"slot":1,"location":10,"state":"UNKNOWN","note":"SKIPPED"}))
 
     assert {:error, _} = BlockedCheck.from_json(~s({"slot":1,"location":10,"state":"LOST"}))
     assert {:ok, %LogicProgress{status: :stopped, since: nil}} = LogicProgress.from_json(~s({"status":"stopped"}))

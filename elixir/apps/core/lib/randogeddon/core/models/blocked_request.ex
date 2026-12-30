@@ -3,7 +3,8 @@ defmodule Randogeddon.Core.Models.BlockedRequest do
   Tracker to gateway: `POST /internal/sessions/{id}/logic/blocked`: what blocks `location` (its ID) of `slot`. `slots`:
   every slot of the session the logic may be asked about (`AvailableSlot`), `locks` likewise (`LocksFound`); `depth`:
   how many checks deep the chain is followed at the most; `most`: how many items one check names at the most, and how
-  many places of one item; `full`: resolved fully (then `depth` and `most` count for nothing). Its sample:
+  many places of one item; `full`: resolved fully (then `depth` and `most` count for nothing); `nearest`:
+  only the nearest way (not with `full`; `depth` counts for nothing). Its sample:
   contract/gateway/logic_blocked_request.json.
   """
 
@@ -12,7 +13,7 @@ defmodule Randogeddon.Core.Models.BlockedRequest do
   alias Randogeddon.Core.Models.LocksFound
 
   @enforce_keys [:slots, :slot, :location]
-  defstruct [:slots, :slot, :location, locks: nil, depth: 8, most: 6, full: false]
+  defstruct [:slots, :slot, :location, locks: nil, depth: 8, most: 6, full: false, nearest: false]
 
   @type t :: %__MODULE__{
           slots: [AvailableSlot.t()],
@@ -21,7 +22,8 @@ defmodule Randogeddon.Core.Models.BlockedRequest do
           locks: LocksFound.t() | nil,
           depth: integer(),
           most: integer(),
-          full: boolean()
+          full: boolean(),
+          nearest: boolean()
         }
 
   @doc "As `ApiJson` writes it: `locks` left out when `nil`."
@@ -34,7 +36,8 @@ defmodule Randogeddon.Core.Models.BlockedRequest do
       "locks" => LocksFound.fields(request.locks),
       "depth" => request.depth,
       "most" => request.most,
-      "full" => request.full
+      "full" => request.full,
+      "nearest" => request.nearest
     })
   end
 
@@ -48,9 +51,10 @@ defmodule Randogeddon.Core.Models.BlockedRequest do
          {:ok, locks} <- LocksFound.from_field(object),
          {:ok, depth} <- ApiJson.integer(object, "depth", 8),
          {:ok, most} <- ApiJson.integer(object, "most", 6),
-         {:ok, full} <- ApiJson.boolean(object, "full", false) do
+         {:ok, full} <- ApiJson.boolean(object, "full", false),
+         {:ok, nearest} <- ApiJson.boolean(object, "nearest", false) do
       request = %__MODULE__{slots: slots, slot: slot, location: location, locks: locks}
-      {:ok, %{request | depth: depth, most: most, full: full}}
+      {:ok, %{request | depth: depth, most: most, full: full, nearest: nearest}}
     end
   end
 end

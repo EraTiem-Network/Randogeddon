@@ -7,11 +7,11 @@ defmodule Randogeddon.Gateway.Logic.Questions do
   it). The script reads it as JSON: the order only makes the lines comparable.
 
       available     {"slots": [...], "maps": [...], "locks": {...}}
-      blocked       {"slots": [...], "locks": {...}, "blocked": {"slot", "location", "depth", "most", "full"}}
-      blocked_item  {"slots": [...], "locks": {...}, "blocked_item": {"slot", "item", "depth", "most", "full"}}
+      blocked       {"slots": [...], "locks": {...}, "blocked": {"slot", "location", <how far>}}
+      blocked_item  {"slots": [...], "locks": {...}, "blocked_item": {"slot", "item", <how far>}}
 
-  (`locks` left out where there are none.) Of the answers, what can't be read is left out, not an error (a slot whose
-  map isn't one, a region that isn't a number).
+  (How far: `depth`, `most`, `full`, `nearest`; `locks` left out where there are none.) Of the answers, what can't be
+  read is left out, not an error (a slot whose map isn't one, a region that isn't a number).
   """
 
   alias Randogeddon.Core.Models.AvailableAnswer
@@ -67,7 +67,8 @@ defmodule Randogeddon.Gateway.Logic.Questions do
   end
 
   defp limits(request) do
-    [{"depth", int(request.depth)}, {"most", int(request.most)}, {"full", Atom.to_string(request.full)}]
+    how = [{"full", Atom.to_string(request.full)}, {"nearest", Atom.to_string(request.nearest)}]
+    [{"depth", int(request.depth)}, {"most", int(request.most)} | how]
   end
 
   defp int(number), do: Integer.to_string(number)

@@ -10,5 +10,6 @@
   "item": 100,
   "depth": 8,
   "most": 6,
-  "full": false
+  "full": false,
+  "nearest": true
 }

@@ -3,9 +3,9 @@ defmodule Randogeddon.Core.Models.BlockedCheck do
   A check of the chain of what blocks a check, as the logic answers it and the gateway passes it on: `location` (its ID)
   of `slot` and how it stands (`state`: `CHECKED`, `REACHABLE`, `BLOCKED`, `UNKNOWN`). Where it is blocked: `by` (`ANY`,
   `ALL`, `UNCLEAR`, `NEVER`) and the items it waits for (`needs`, `Randogeddon.Core.Models.BlockedItem`; `more`: how
-  many further ones aren't named), `enough`; where it is unknown: `note` (`DEPTH`, `LOOP`, `NO_LOGIC`, `TIME`). `ref`:
-  its number in the answer (`nil`: not worked out); `again`: it stands here as that only, the one with the same `ref`
-  has the rest. Its sample: contract/gateway/logic_blocked_check.json.
+  many further ones aren't named), `enough`; where it is unknown: `note` (`DEPTH`, `LOOP`, `NO_LOGIC`, `TIME`,
+  `SKIPPED`: another place is nearer). `ref`: its number in the answer (`nil`: not worked out); `again`: it stands here
+  as that only, the one with the same `ref` has the rest. Its sample: contract/gateway/logic_blocked_check.json.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -13,7 +13,7 @@ defmodule Randogeddon.Core.Models.BlockedCheck do
 
   @states ~w(CHECKED REACHABLE BLOCKED UNKNOWN)
   @bys ~w(ANY ALL UNCLEAR NEVER)
-  @notes ~w(DEPTH LOOP NO_LOGIC TIME)
+  @notes ~w(DEPTH LOOP NO_LOGIC SKIPPED TIME)
 
   @enforce_keys [:slot, :location, :state]
   defstruct [:slot, :location, :state, by: nil, needs: [], more: 0, enough: true, note: nil, ref: nil, again: false]
