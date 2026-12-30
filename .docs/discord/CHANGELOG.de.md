@@ -7,6 +7,10 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.6
+**Hinter den Kulissen**
+- Das Dashboard holt sich die Kartenpakete samt Bildern jetzt direkt aus der Datenbank und kommt damit ganz ohne eigene Dateien auf dem Server aus. Für euch ändert sich dadurch nichts.
+
 ## 0.27.5
 **Hinter den Kulissen**
 - Auch die nachträglich hinzugefügten Spiele und die Kartenpakete für den Tracker liegen jetzt in der Datenbank. Geht auf dem Server eine dieser Dateien verloren oder kaputt, wird sie beim nächsten Start wiederhergestellt. Für euch ändert sich dadurch nichts.

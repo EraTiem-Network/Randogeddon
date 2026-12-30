@@ -423,3 +423,5 @@ Known limits:
   start; none in the folder never begins a new game while the database has one
 - **0.27.5** The uploaded APWorlds and tracker packs in the database, in a dump of their own that is made only when one
   changed
+- **0.27.6** The tracker without `data/` and its state volume: the prepared packs through the database, `TOTP_KEY`
+  required

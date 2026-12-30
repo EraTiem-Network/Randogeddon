@@ -25,7 +25,8 @@ DEMO_IMAGES=<version> ./scripts/demo.sh   # that version's published images, onl
 
 ```sh
 export COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml   # publishes 38281 + 8000 on 127.0.0.1, no Traefik
-export POSTGRES_PASSWORD=local INTERNAL_TOKEN=local                # or in .env
+export POSTGRES_PASSWORD=local INTERNAL_TOKEN=local                # or in .env, with the next
+export TOTP_KEY="$(openssl rand -base64 32)"                       # keep it: the two-factor logins need the same
 docker compose up -d
 docker compose exec tracker randogeddon admins --create Admin     # then ws://localhost:38281/<session-id>
 ```
