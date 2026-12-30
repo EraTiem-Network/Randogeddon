@@ -9,6 +9,9 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
   check or an item goes to the tracker's log (who, the session, the slot, the check or item), nothing to the live feed;
   the items' names say nothing about where anything lies and aren't logged.
 
+  With `nearest=true` only the nearest way is worked out and followed, much sooner (not with `full`): the rest of what
+  is named has the note `SKIPPED` or no places.
+
   With `full=true` it is resolved fully, which can take minutes: one such lookup a session at a time
   (`Randogeddon.Tracker.Sessions.FullBlocked`). While it is worked out it is `202 Accepted` with how long so far and at
   most, once it is there the chain; 409 (`LOGIC_NO_ANSWER`) where it ended without one, and 409 (`BLOCKED_FULL_BUSY`)
@@ -73,8 +76,8 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
   end
 
   defp answer(:check, conn, of) do
-    {name, full} = {text(conn, "location"), text(conn, "full") == "true"}
-    request = read(of, &BlockedQuestions.blocked_question(&1, of.slot, name, full))
+    name = text(conn, "location")
+    request = read(of, &BlockedQuestions.blocked_question(&1, of.slot, name, how(conn)))
     {client, id} = {of.site.game_server, of.id}
 
     looked_up(conn, of, %{
@@ -87,8 +90,8 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
   end
 
   defp answer(:item, conn, of) do
-    {name, full} = {text(conn, "item"), text(conn, "full") == "true"}
-    request = read(of, &BlockedQuestions.blocked_item_question(&1, of.slot, name, full))
+    name = text(conn, "item")
+    request = read(of, &BlockedQuestions.blocked_item_question(&1, of.slot, name, how(conn)))
     {client, id} = {of.site.game_server, of.id}
 
     looked_up(conn, of, %{
@@ -98,6 +101,14 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
       what: "where #{Text.logged(name)} of slot #{of.slot} lies in #{of.id}",
       named: fn s, found, checks -> ViewJson.blocked_item_step(Logic.blocked_item_step(s, of.slot, found, checks)) end
     })
+  end
+
+  defp how(conn) do
+    cond do
+      text(conn, "full") == "true" -> :full
+      text(conn, "nearest") == "true" -> :nearest
+      true -> :tree
+    end
   end
 
   # The question of `lookup` asked, fully or not: by names, or that it is still being worked out

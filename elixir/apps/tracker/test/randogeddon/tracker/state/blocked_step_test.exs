@@ -145,14 +145,16 @@ defmodule Randogeddon.Tracker.State.BlockedStepTest do
     assert {depth.ref, depth.again} == {nil, false}
   end
 
-  test "a question resolved fully says so, for a check and for an item" do
+  test "a question says how far it is followed, for a check and for an item" do
     s = blocked_session()
     check = BlockedQuestions.blocked_question(s, 1, "Boss")
-    assert BlockedQuestions.blocked_question(s, 1, "Boss", true) == %{check | full: true}
-    assert check.full == false
+    assert BlockedQuestions.blocked_question(s, 1, "Boss", :full) == %{check | full: true}
+    assert BlockedQuestions.blocked_question(s, 1, "Boss", :nearest) == %{check | nearest: true}
+    assert {check.full, check.nearest} == {false, false}
     item = BlockedQuestions.blocked_item_question(s, 1, "Rope")
-    assert BlockedQuestions.blocked_item_question(s, 1, "Rope", true) == %{item | full: true}
-    assert item.full == false
+    assert BlockedQuestions.blocked_item_question(s, 1, "Rope", :full) == %{item | full: true}
+    assert BlockedQuestions.blocked_item_question(s, 1, "Rope", :nearest) == %{item | nearest: true}
+    assert {item.full, item.nearest} == {false, false}
   end
 
   test "an item's flags come from a copy received where one is" do
