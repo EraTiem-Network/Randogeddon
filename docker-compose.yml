@@ -264,8 +264,8 @@ services:
     pids_limit: 1024
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
-    # It writes only its state volume (and reads the data folder): the image itself stays as built. /tmp for the
-    # release's temp (Docker's defaults: no executables, no set-user-ID)
+    # It writes no files: the image stays as built. /tmp for the release's temp (Docker's defaults: no executables, no
+    # set-user-ID)
     read_only: true
     tmpfs:
       - /tmp:size=64m
@@ -309,8 +309,8 @@ services:
       MAIL_USER: ${MAIL_USER:-}
       MAIL_PASSWORD: ${MAIL_PASSWORD:-}
       MAIL_FROM: ${MAIL_FROM:-}
-      # Encrypts the two-factor secrets; empty: a key file in the tracker-state volume, made on the first start
-      TOTP_KEY: ${TOTP_KEY:-}
+      # Encrypts the two-factor secrets in the database, so it is kept outside it
+      TOTP_KEY: ${TOTP_KEY:?set TOTP_KEY in .env, see .docs/OPERATIONS.md}
       # Administrators log in through this OpenID Connect provider (Authentik); without OIDC_ISSUER no login acts as one,
       # unless ADMIN_PASSWORD_LOGIN
       OIDC_ISSUER: ${OIDC_ISSUER:-}
@@ -323,12 +323,8 @@ services:
       # Without single sign-on: Administrators with their password and two-factor login. Local testing and the demo
       # only (the local overlay sets it), never a public server
       ADMIN_PASSWORD_LOGIN: ${ADMIN_PASSWORD_LOGIN:-false}
-    volumes:
-      - ./data:/data:ro              # reads each session's room.json, written by the gateway
-      - tracker-state:/state         # the TOTP key file (without TOTP_KEY); session files of before 0.19.10, imported once
 
 volumes:
-  tracker-state:
   postgres-data:
 
 networks:
