@@ -84,6 +84,8 @@ defmodule Randogeddon.Gateway.GameServerTest do
         prepare: fn seed -> send(test, {:prepared, Path.basename(seed)}) end,
         refuse: Keyword.get(opts, :refuse, fn _seed -> nil end),
         on_ended: fn seed -> send(test, {:ended, seed}) end,
+        keep: Keyword.get(opts, :keep, fn -> :ok end),
+        keep_every: Keyword.get(opts, :keep_every, 300_000),
         spawner: Keyword.get(opts, :spawner, {:command, ["sh", script]}),
         user: nil,
         seed_poll: 50,
@@ -219,6 +221,31 @@ defmodule Randogeddon.Gateway.GameServerTest do
     assert Enum.any?(later, &(&1 =~ "Not passed on")), inspect(later)
     assert GameServer.stop(server) == :ok
     assert GameServer.room_password(server) == nil
+  end
+
+  test "its save is kept again and again while it runs, one at a time, and never after its end", %{tmp_dir: dir} do
+    seed(dir)
+    test = self()
+
+    keep = fn ->
+      send(test, {:keeping, self()})
+      receive do: (:go -> :ok)
+    end
+
+    server = server(dir, keep: keep, keep_every: 20)
+    assert GameServer.start(server) == :ok
+    await_status(server, :running)
+    assert_receive {:keeping, first}, 2_000
+    refute_receive {:keeping, _second}, 100
+    send(first, :go)
+    assert_receive {:keeping, second}, 2_000
+
+    # One still at it is over before the end is told
+    ref = Process.monitor(second)
+    assert GameServer.stop(server) == :ok
+    assert_received {:DOWN, ^ref, :process, _pid, :killed}
+    assert_received {:ended, "AP_1.zip"}
+    refute_receive {:keeping, _third}, 100
   end
 
   test "a stop saves and stays stopped, a start brings it back", %{tmp_dir: dir} do

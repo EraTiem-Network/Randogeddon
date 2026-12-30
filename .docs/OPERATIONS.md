@@ -272,9 +272,12 @@ docker compose up -d                        # makes the owners and rights again
 - It stops at the first error and leaves the database empty, never half restored.
 - `GATEWAY_DB_USER` must be the name the dump was made with (a policy names it). A dump from before 0.23.4 also needs
   the roles that own its tables.
-- **Not in a dump, back them up too:** `TOTP_KEY` (or the key file in the state volume) and `data/` (saves, uploaded
-  APWorlds, tracker packs). The sessions' seeds, spoiler logs and YAMLs are in the dump: the gateway writes them into
-  `data/sessions/` at its start where they are missing or differ.
+- **Not in a dump, back them up too:** `TOTP_KEY` (or the key file in the state volume) and `data/` (uploaded
+  APWorlds, tracker packs). The sessions' seeds, spoiler logs, YAMLs and saves are in the dump: the gateway writes them
+  into `data/sessions/` at its start where they are missing or differ; of a save the newer one counts.
+- **A save that can't be read:** the game server doesn't start and its log says so. Delete `AP_<seed>.apsave` in
+  `data/sessions/<id>/` and start it: it goes on with the database's, at most 5 minutes older. To go back to a restored
+  dump's save, delete the folder's the same way.
 - On a new server: `docker compose up -d postgres` first, then from `run --rm database-roles` on.
 
 ## Game icons

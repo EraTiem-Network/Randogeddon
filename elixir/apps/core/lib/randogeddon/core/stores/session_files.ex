@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Stores.SessionFiles do
   @moduledoc """
   The sessions' files, by the session's public ID and their name in its folder (`room.json`, `AP_<seed>.zip`,
-  `generation/players/…`), in parts of 1 MB so none is ever whole in memory. The gateway writes them
+  `AP_<seed>.apsave`, `generation/players/…`), in parts of 1 MB so none is ever whole in memory. The gateway writes them
   (`Randogeddon.Gateway.KeptFiles`), the tracker reads `room.json`. A deleted session's that are kept are under
   `old/<id>-<time>`.
   """
@@ -10,8 +10,11 @@ defmodule Randogeddon.Core.Stores.SessionFiles do
 
   @part 1024 * 1024
 
-  @typedoc "A kept file: its bytes' number and their SHA-256 (hex)."
-  @type file :: %{size: non_neg_integer(), hash: String.t()}
+  @typedoc """
+  A kept file: its bytes' number, their SHA-256 (hex) and, of a save, the time of the file it was kept from (ns since
+  1970; `nil`: another file).
+  """
+  @type file :: %{size: non_neg_integer(), hash: String.t(), modified: integer() | nil}
 
   @typedoc "Reads a file in pieces into an accumulator: `reduce.(acc, fun)`, `fun.(piece, acc)`."
   @type reader :: (term(), (binary(), term() -> term()) -> {:ok, term()} | {:error, term()})
@@ -19,19 +22,21 @@ defmodule Randogeddon.Core.Stores.SessionFiles do
   @doc "Every session with files, with them by name."
   @spec all() :: %{optional(String.t()) => %{optional(String.t()) => file()}}
   def all do
-    fn -> Database.rows("SELECT session, name, size, hash FROM session_files") end
+    fn -> Database.rows("SELECT session, name, size, hash, modified FROM session_files") end
     |> Database.transaction()
-    |> Enum.group_by(&hd/1, fn [_session, name, size, hash] -> {name, %{size: size, hash: hash}} end)
+    |> Enum.group_by(&hd/1, fn [_session | file] -> file(file) end)
     |> Map.new(fn {session, files} -> {session, Map.new(files)} end)
   end
 
   @doc "`session`'s files by name."
   @spec of(String.t()) :: %{optional(String.t()) => file()}
   def of(session) do
-    fn -> Database.rows("SELECT name, size, hash FROM session_files WHERE session = $1", [session]) end
+    fn -> Database.rows("SELECT name, size, hash, modified FROM session_files WHERE session = $1", [session]) end
     |> Database.transaction()
-    |> Map.new(fn [name, size, hash] -> {name, %{size: size, hash: hash}} end)
+    |> Map.new(&file/1)
   end
+
+  defp file([name, size, hash, modified]), do: {name, %{size: size, hash: hash, modified: modified}}
 
   @doc "The hash of each session's file `name`, by session: whether it changed, without reading it."
   @spec hashes(String.t()) :: %{optional(String.t()) => String.t()}
@@ -70,18 +75,19 @@ defmodule Randogeddon.Core.Stores.SessionFiles do
 
   @doc """
   `files` (names and what reads them) as `session`'s, each in place of the one of its name: all of them or, where one
-  can't be read, none.
+  can't be read, none. `modified`: the time a save was written (`t:file/0`).
   """
-  @spec put(String.t(), [{String.t(), reader()}]) :: :ok | {:error, term()}
-  def put(session, files) do
-    Database.transaction(fn -> Enum.each(files, fn {name, reader} -> write(session, name, reader) end) end)
+  @spec put(String.t(), [{String.t(), reader()}], integer() | nil) :: :ok | {:error, term()}
+  def put(session, files, modified \\ nil) do
+    Database.transaction(fn -> Enum.each(files, fn {name, reader} -> write(session, name, reader, modified) end) end)
   catch
     :throw, {__MODULE__, reason} -> {:error, reason}
   end
 
-  defp write(session, name, reader) do
+  defp write(session, name, reader, modified) do
     _ = Database.rows("DELETE FROM session_files WHERE session = $1 AND name = $2", [session, name])
-    _ = Database.rows("INSERT INTO session_files (session, name, size, hash) VALUES ($1, $2, 0, '')", [session, name])
+    insert = "INSERT INTO session_files (session, name, size, hash, modified) VALUES ($1, $2, 0, '', $3)"
+    _ = Database.rows(insert, [session, name, modified])
     start = %{pieces: [], held: 0, part: 0, size: 0, hash: :crypto.hash_init(:sha256)}
 
     case reader.(start, &piece(session, name, &1, &2)) do

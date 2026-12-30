@@ -419,3 +419,5 @@ Known limits:
   condensed
 - **0.27.3** A session's seed, spoiler log, YAMLs and `room.json` in the database, the folders their working copies; a
   finished slot is one step of the percentages: 100 % are all checks and all goals (the owner's wish)
+- **0.27.4** The saves in the database: kept every 5 minutes and at a game server's end, the newer one counts at a
+  start; none in the folder never begins a new game while the database has one

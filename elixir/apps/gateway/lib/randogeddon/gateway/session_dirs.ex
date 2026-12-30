@@ -1,8 +1,8 @@
 defmodule Randogeddon.Gateway.SessionDirs do
   @moduledoc """
   The sessions' files: `sessions/<id>/` holds a session's seed, its save and room.json for as long as the session
-  exists, finished ones too. A deleted session's directory goes to `old/<id>-<time>/`, or is deleted for good. All but
-  the save are working copies of what the database has (`Randogeddon.Gateway.KeptFiles`).
+  exists, finished ones too. A deleted session's directory goes to `old/<id>-<time>/`, or is deleted for good. The files
+  are working copies of what the database has (`Randogeddon.Gateway.KeptFiles`).
 
   `nil` or `:none`: nothing of the kind there; `{:error, reason}`: a file that can't be read. A name that isn't a
   session's ID raises `ArgumentError` (`dir/2` and what takes it).
