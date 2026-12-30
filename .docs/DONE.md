@@ -421,3 +421,5 @@ Known limits:
   finished slot is one step of the percentages: 100 % are all checks and all goals (the owner's wish)
 - **0.27.4** The saves in the database: kept every 5 minutes and at a game server's end, the newer one counts at a
   start; none in the folder never begins a new game while the database has one
+- **0.27.5** The uploaded APWorlds and tracker packs in the database, in a dump of their own that is made only when one
+  changed

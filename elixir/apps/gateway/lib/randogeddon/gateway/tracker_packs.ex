@@ -17,7 +17,8 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   Options (`option/0`): `dir` (required), `games` (a function: the games a pack can be for, `t:games/0`; default
   none), `locations` (a function of a game: `{:ok, name_to_id}` or `{:error, why}`; default none can be read),
   `sprites` (a `t:Randogeddon.Gateway.PackSprites.baker/0`; default `PackSprites.none/2`), `clock` (ms),
-  `refresh_at_start` (`refresh/1` once started, in a task of its own: the gateway's start), `name`.
+  `refresh_at_start` (the packs as the database has them, then `refresh/1`, once started, in a task of its own: the
+  gateway's start), `kept` (in the database too, default not: `Randogeddon.Gateway.KeptLibrary`), `name`.
 
   The copy PopTracker runs a pack on is `run_copy/3`, written by `Randogeddon.Gateway.PackRunCopy`.
   """
@@ -35,6 +36,8 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   alias Randogeddon.Core.Models.TrackerPackSetting
   alias Randogeddon.Core.Models.TrackerPackUpload
   alias Randogeddon.Gateway.ConnectionLimits
+  alias Randogeddon.Gateway.KeptLibrary
+  alias Randogeddon.Gateway.PackFolder
   alias Randogeddon.Gateway.PackItemsReader
   alias Randogeddon.Gateway.PackReader
   alias Randogeddon.Gateway.PackReader.PackError
@@ -42,9 +45,6 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   alias Randogeddon.Gateway.PackSprites
   alias Randogeddon.Gateway.ProcessUser
   alias Randogeddon.Gateway.SharedFolder
-
-  # The largest `pack.json` read (the places of a big pack's maps with their checks: some MB)
-  @max_prepared 64 * 1024 * 1024
 
   @typedoc """
   The games a tracker pack can be for: those of `release`, the newest (new sessions are made with it); `problem`: why
@@ -62,6 +62,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
           | {:sprites, PackSprites.baker()}
           | {:clock, (-> integer())}
           | {:refresh_at_start, boolean()}
+          | {:kept, boolean()}
           | {:name, GenServer.name()}
 
   @doc "The tracker packs of `opts[:dir]`."
@@ -72,10 +73,6 @@ defmodule Randogeddon.Gateway.TrackerPacks do
       :error -> GenServer.start_link(__MODULE__, opts)
     end
   end
-
-  @doc "A pack's directory name: what `pack_id/1` makes, and nothing a path could do more with."
-  @spec pack_id?(String.t()) :: boolean()
-  def pack_id?(id), do: Regex.match?(~r/\A[A-Za-z0-9][A-Za-z0-9._-]{0,119}\z/, id)
 
   @doc "A pack's directory name: its `package_uid` (else its name) and its version, only `A-Z a-z 0-9 . _ -`."
   @spec pack_id(PackReader.Contents.manifest()) :: String.t()
@@ -155,6 +152,8 @@ defmodule Randogeddon.Gateway.TrackerPacks do
 
   defp delete_pack(config, id) do
     _ = require_pack(config, id)
+    # From the database first: a pack only the folder has would be taken into it again
+    kept!(config, "#{id} can't be deleted", fn -> KeptLibrary.drop_pack(id) end)
     ok!(SharedFolder.delete(config.dir, id), "#{id} can't be deleted")
     Logger.info("Tracker pack #{id} deleted")
     list_of(config, installed(config))
@@ -167,7 +166,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   @spec in_use(GenServer.server(), String.t()) :: pack_in_use() | nil
   def in_use(server, game) do
     {dir, uses} = GenServer.call(server, :uses)
-    ids = pack_ids(dir)
+    ids = PackFolder.ids(dir)
     uses = Map.take(uses, ids)
 
     {found, uses} =
@@ -199,7 +198,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   end
 
   defp read_use(dir, id, mtime, size, uses) do
-    with %PreparedPack{} = pack <- read(dir, id) do
+    with %PreparedPack{} = pack <- PackFolder.read(dir, id) do
       use = %{mtime: mtime, size: size, game: pack.game, in_use: pack.in_use, variant: pack.variant}
       {use, Map.put(uses, id, use)}
     end
@@ -268,7 +267,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
 
     # The codes its item grid's cells name: PopTracker is asked how each looks
     items =
-      case read(dir, pack.id) do
+      case PackFolder.read(dir, pack.id) do
         %PreparedPack{items: %PackItems{items: items}} -> Enum.map(items, & &1.code)
         _other -> []
       end
@@ -294,7 +293,8 @@ defmodule Randogeddon.Gateway.TrackerPacks do
       games: Keyword.get(opts, :games, fn -> %{release: nil, games: [], problem: "no games are listed"} end),
       locations: Keyword.get(opts, :locations, fn _game -> {:error, "no locations are given"} end),
       sprites: Keyword.get(opts, :sprites, &PackSprites.none/2),
-      clock: Keyword.get(opts, :clock, fn -> System.system_time(:millisecond) end)
+      clock: Keyword.get(opts, :clock, fn -> System.system_time(:millisecond) end),
+      kept: Keyword.get(opts, :kept, false)
     }
 
     state = %{config: config, uses: %{}, holder: nil, queue: :queue.new()}
@@ -303,10 +303,15 @@ defmodule Randogeddon.Gateway.TrackerPacks do
 
   @spec handle_continue(:refresh, map()) :: {:noreply, map()}
   @impl true
-  def handle_continue(:refresh, state) do
-    server = self()
-    _ = Task.start(fn -> refresh(server) end)
-    {:noreply, state}
+  def handle_continue(:refresh, %{config: config} = state) do
+    # Its turn is the first: nobody changes a pack before it is as the database has it
+    {:ok, pid} =
+      Task.start(fn ->
+        _ = if config.kept, do: KeptLibrary.sync_packs(config.dir)
+        refresh(config, nil)
+      end)
+
+    {:noreply, %{state | holder: {pid, Process.monitor(pid)}}}
   end
 
   @spec handle_call(term(), GenServer.from(), map()) :: {:reply, term(), map()} | {:noreply, map()}
@@ -387,7 +392,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
 
   defp refresh(config, known) do
     reader = PackReader.reader()
-    stale = config.dir |> packs() |> Enum.filter(&(&1.reader < reader))
+    stale = config.dir |> PackFolder.all() |> Enum.filter(&(&1.reader < reader))
     if stale == [], do: 0, else: refresh_stale(config, stale, known || installed(config))
   end
 
@@ -408,7 +413,9 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   defp refreshed?(config, pack, installed) do
     contents = PackReader.read_pack!(read_zip(config, pack.id))
     settings = {pack.game, pack.variant, pack.in_use, pack.uploaded_at}
-    prepared = prepare(config, pack.id, contents, settings, installed, true)
+    # One put back from the database has nothing to keep: prepared too without a game the release has
+    strict = pack.reader > 0 or pack.game == nil or pack.game in installed.games
+    prepared = prepare(config, pack.id, contents, settings, installed, strict)
 
     Logger.info(
       "Tracker pack #{pack.id} prepared again (reader #{pack.reader} to #{PackReader.reader()}): " <>
@@ -428,7 +435,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
 
   defp list_of(config, installed) do
     %TrackerPackList{
-      packs: config.dir |> packs() |> Enum.map(&info(&1, installed.games)),
+      packs: config.dir |> PackFolder.all() |> Enum.map(&info(&1, installed.games)),
       games: installed.games,
       release: installed.release,
       problem: installed.problem
@@ -452,7 +459,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
     installed = installed(config)
     replace = upload.replace
 
-    case read(config.dir, id) do
+    case PackFolder.read(config.dir, id) do
       %PreparedPack{} = before when not replace ->
         %TrackerPackResult{file: file, conflict: info(before, installed.games)}
 
@@ -476,16 +483,41 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   end
 
   defp keep(config, id, bytes, contents, before, installed) do
-    ok!(SharedFolder.folder(config.dir, id), "#{id} can't be made")
-    ok!(SharedFolder.write(config.dir, "#{id}/pack.zip", bytes), "#{id}/pack.zip can't be written")
     game = if before && before.game in installed.games, do: before.game
     settings = {game, before && before.variant, false, config.clock.()}
+    kept!(config, "it can't be stored", fn -> KeptLibrary.keep_pack(uploaded(id, contents, settings), bytes) end)
+    ok!(SharedFolder.folder(config.dir, id), "#{id} can't be made")
+    ok!(SharedFolder.write(config.dir, "#{id}/pack.zip", bytes), "#{id}/pack.zip can't be written")
     prepare(config, id, contents, settings, installed, false)
   rescue
     e ->
       # A new pack half written goes; one replaced keeps what was there
       _ = if before == nil, do: SharedFolder.delete(config.dir, id)
+      _ = if before == nil and config.kept, do: KeptLibrary.drop_pack(id)
       reraise e, __STACKTRACE__
+  end
+
+  # A pack as uploaded, not prepared yet
+  defp uploaded(id, contents, {game, variant, in_use, uploaded_at}) do
+    %PreparedPack{
+      id: id,
+      name: contents.manifest.name,
+      game_name: contents.manifest.game_name,
+      uid: contents.manifest.uid,
+      version: contents.manifest.version,
+      game: game,
+      variant: variant || "",
+      in_use: in_use,
+      size: byte_size(contents.bytes),
+      uploaded_at: uploaded_at
+    }
+  end
+
+  # A change of the database (where the packs are kept there), before the folder's; a `PackError` where it isn't made
+  defp kept!(%{kept: false}, _what, _change), do: :ok
+
+  defp kept!(_config, what, change) do
+    with {:error, why} <- change.(), do: raise(PackError, "#{what}: #{why}")
   end
 
   defp last_part(text, separator), do: text |> String.split(separator) |> List.last()
@@ -496,6 +528,10 @@ defmodule Randogeddon.Gateway.TrackerPacks do
     check_setting(pack, setting, installed)
     variant = setting.variant || pack.variant
     match_with = setting.game || suggestion(pack.game_name, installed.games)
+    # The other packs of its game go out of use with it
+    others = if setting.in_use, do: used_with(config, id, setting.game), else: []
+    settings = [%{pack | game: setting.game, variant: variant, in_use: setting.in_use} | out_of_use(others)]
+    kept!(config, "#{id} can't be set", fn -> KeptLibrary.keep_settings(settings) end)
 
     updated =
       if again?(pack, variant, match_with) do
@@ -503,11 +539,15 @@ defmodule Randogeddon.Gateway.TrackerPacks do
         prepare(config, id, contents, {setting.game, variant, setting.in_use, pack.uploaded_at}, installed, false)
       else
         updated = %{pack | game: setting.game, in_use: setting.in_use}
-        write(config.dir, updated)
+        PackFolder.write(config.dir, updated)
         updated
       end
 
-    _ = if updated.in_use, do: out_of_use(config, updated)
+    for other <- out_of_use(others) do
+      PackFolder.write(config.dir, other)
+      Logger.info("Tracker pack #{other.id} out of use: #{id} is in use for #{setting.game} now")
+    end
+
     log_setting(id, updated)
     list_of(config, installed)
   end
@@ -540,18 +580,17 @@ defmodule Randogeddon.Gateway.TrackerPacks do
     end
   end
 
-  # Every other pack of its game out of use
-  defp out_of_use(config, updated) do
-    for pack <- packs(config.dir), pack.id != updated.id, pack.in_use, pack.game == updated.game do
-      write(config.dir, %{pack | in_use: false})
-      Logger.info("Tracker pack #{pack.id} out of use: #{updated.id} is in use for #{updated.game} now")
-    end
+  # The packs in use for `game` besides pack `id`
+  defp used_with(config, id, game) do
+    for pack <- PackFolder.all(config.dir), pack.id != id, pack.in_use, pack.game == game, do: pack
   end
+
+  defp out_of_use(packs), do: Enum.map(packs, &%{&1 | in_use: false})
 
   defp require_pack(config, id) do
     cond do
-      not pack_id?(id) -> raise PackError, "Not a tracker pack's ID: #{ConnectionLimits.printable(id)}"
-      pack = read(config.dir, id) -> pack
+      not PackFolder.id?(id) -> raise PackError, "Not a tracker pack's ID: #{ConnectionLimits.printable(id)}"
+      pack = PackFolder.read(config.dir, id) -> pack
       true -> raise PackError, "There is no tracker pack #{id}"
     end
   end
@@ -564,43 +603,6 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   end
 
   # ------------------------------------------------------------------------------------------------- the files
-
-  # The packs' directories (no links), by name
-  defp pack_ids(dir) do
-    entries =
-      case SharedFolder.list(dir, "") do
-        {:ok, entries} -> entries
-        {:error, _reason} -> %{}
-      end
-
-    entries
-    |> Enum.filter(fn {id, attributes} -> attributes.type == :directory and pack_id?(id) end)
-    |> Enum.map(&elem(&1, 0))
-    |> Enum.sort()
-  end
-
-  # Every prepared pack, by name (and ID); a directory without a `pack.json` that reads is left out
-  defp packs(dir) do
-    dir
-    |> pack_ids()
-    |> Enum.map(&read(dir, &1))
-    |> Enum.reject(&is_nil/1)
-    |> Enum.sort_by(&{String.downcase(&1.name), &1.id})
-  end
-
-  # Pack `id`'s `pack.json`; `nil`: there is none (or it doesn't read)
-  defp read(dir, id) do
-    with {:ok, text} <- SharedFolder.read_text(dir, "#{id}/pack.json", @max_prepared),
-         {:ok, pack} <- PreparedPack.from_json(text) do
-      pack
-    else
-      _ -> nil
-    end
-  end
-
-  defp write(dir, pack) do
-    ok!(SharedFolder.write(dir, "#{pack.id}/pack.json", PreparedPack.to_json(pack)), "#{pack.id}/pack.json")
-  end
 
   defp ok!(:ok, _what), do: :ok
   defp ok!({:error, reason}, what), do: raise("#{what}: #{inspect(reason)}")
@@ -678,7 +680,9 @@ defmodule Randogeddon.Gateway.TrackerPacks do
       items: items
     }
 
-    write(config.dir, prepared)
+    PackFolder.write(config.dir, prepared)
+    # Another variant than asked for (the first with maps): the database's too, for the next start
+    _ = if config.kept and chosen != variant, do: KeptLibrary.keep_settings([prepared])
     kept = for map <- maps, map.image, do: String.replace_prefix(map.image, "maps/", "")
     sheets = for sheet <- (items && items.sheets) || [], do: String.replace_prefix(sheet.file, "items/", "")
     delete_others(config.dir, "#{id}/maps", kept)

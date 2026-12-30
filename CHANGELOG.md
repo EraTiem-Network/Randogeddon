@@ -7,6 +7,17 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.5: The APWorlds and Tracker Packs in the Database
+Schema 35. The gateway's first start takes `data/apworlds/` and `data/trackerpacks/` over.
+
+Changed:
+- The uploaded APWorlds and tracker packs are in the database, their folders are working copies: what is missing or
+  differs there is put back at the gateway's start. Of a pack its zip, game, variant and use are kept; its maps and
+  images are made from the zip again. Files in `custom_worlds/` stay outside.
+- An upload, a setting or a removal the database doesn't take is refused with the reason, and nothing changes.
+- They have a dump of their own, `randogeddon-library-<state>.sql.gz`, made only when an APWorld or pack changed: the
+  daily dump stays small. A restore needs both (`OPERATIONS.md`).
+
 ### 0.27.4: The Saves in the Database
 Schema 34. The gateway's first start takes the saves of `data/sessions/` over.
 

@@ -9,7 +9,8 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
   the same name, or another uploaded file of the same game, is only replaced with `replace` (else its answer names it,
   and it isn't taken). A file that brings no game (it doesn't load, or the release can't list its games with it) is
   refused: what was there before (and the file it replaced) is put back, the release is listed again without it, and
-  its answer says why. One answer per file, in their order.
+  its answer says why. So is one the database doesn't take (`Randogeddon.Gateway.KeptLibrary`). One answer per file, in
+  their order.
   """
 
   require Logger
@@ -22,6 +23,7 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
   alias Randogeddon.Gateway.Apworlds.Library
   alias Randogeddon.Gateway.ApworldZip
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.KeptLibrary
   alias Randogeddon.Gateway.LogSecrets
 
   # The largest APWorld accepted; the big ones (with their own libraries) are a few MB
@@ -234,8 +236,8 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
 
     with :ok <- Library.require_release(config, removal.release),
          {:ok, names} <- names(removal.files),
-         :ok <- all_there(dir, names, removal.release) do
-      _ = Apworlds.alone(server, fn -> take_out(server, config, removal.release, names) end)
+         :ok <- all_there(dir, names, removal.release),
+         :ok <- Apworlds.alone(server, fn -> take_out(server, config, removal.release, names) end) do
       _ = changed(config, removal.release)
 
       Logger.info("Removed #{Enum.join(names, ", ")} from the library of Archipelago #{removal.release}")
@@ -244,11 +246,25 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
 
   defp take_out(server, config, release, names) do
     dir = Path.join(config.library, release)
-    Enum.each(names, &drop_file(dir, &1))
-    :ok = Apworlds.forget(server, release)
-    # Listed again at once (it brings custom_worlds/ up to date): a generation needn't wait for that later
-    Apworlds.put_listed(server, release, Library.list(config, release))
+
+    with :ok <- dropped(config, release, names) do
+      Enum.each(names, &drop_file(dir, &1))
+      :ok = Apworlds.forget(server, release)
+      # Listed again at once (it brings custom_worlds/ up to date): a generation needn't wait for that later
+      _ = Apworlds.put_listed(server, release, Library.list(config, release))
+      :ok
+    end
   end
+
+  # From the database first: a file only the folder has would be taken into it again
+  defp dropped(%{kept: false}, _release, _names), do: :ok
+
+  defp dropped(_config, release, names) do
+    with {:error, why} <- KeptLibrary.drop_apworlds(release, with_markers(names)),
+         do: {:error, "#{Enum.join(names, ", ")} can't be removed: #{why}"}
+  end
+
+  defp with_markers(names), do: Enum.flat_map(names, &[&1, &1 <> ".from"])
 
   defp drop_file(dir, name) do
     _ = File.rm(Path.join(dir, name))
@@ -297,7 +313,7 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
       # A game's locations may be others now
       :ok = Apworlds.forget(server, release)
       info = Library.list(config, release)
-      results = Enum.map(changes, &result(&1, info))
+      results = kept(config, release, changes, Enum.map(changes, &result(&1, info)))
       refused = for {result, i} <- Enum.with_index(results), result.error != nil, do: i
       Enum.each(refused, fn i -> saved |> Enum.at(i) |> Enum.each(&restore/1) end)
       info = if refused == [], do: info, else: Library.list(config, release)
@@ -305,6 +321,19 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
       log(changes, results, release)
       results
     end)
+  end
+
+  # The accepted changes into the database, together; else they are refused too
+  defp kept(%{kept: false}, _release, _changes, results), do: results
+
+  defp kept(config, release, changes, results) do
+    accepted = for {change, %{error: nil}} <- Enum.zip(changes, results), do: change
+    names = accepted |> Enum.flat_map(&[&1.name | List.wrap(&1.replacing)]) |> with_markers() |> Enum.uniq()
+
+    case KeptLibrary.keep_apworlds(config.library, release, names) do
+      :ok -> results
+      {:error, why} -> Enum.map(results, &if(&1.error, do: &1, else: ApworldResults.result(&1.file, error: why)))
+    end
   end
 
   defp apply_change(dir, change) do

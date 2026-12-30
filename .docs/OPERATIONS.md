@@ -190,7 +190,7 @@ outside this repository.
 | compose files of the running version and the good one before it | `/srv/randogeddon/releases/<tag>/` |
 | the database | the volume `randogeddon_postgres-data` |
 | the TOTP key file, without `TOTP_KEY` | the volume `randogeddon_tracker-state` |
-| dumps (each update's and a daily one; 14 days; root only) | `/srv/backups/` |
+| dumps (each update's and a daily one, the APWorlds and packs in one of their own; 14 days; root only) | `/srv/backups/` |
 | the daily dump | `/usr/local/sbin/randogeddon-backup`, `randogeddon-backup.timer` (01:45) |
 
 `scripts/deploy.sh` keeps these in the server's `.env`: `TRACKER_IMAGE`, `GATEWAY_IMAGE`, `MINECRAFT_IMAGE`;
@@ -266,15 +266,21 @@ docker compose exec -T postgres psql -X -U randogeddon -d postgres -v ON_ERROR_S
 docker compose run --rm database-roles      # the roles the dump's policy names
 gunzip -c /srv/backups/<dump>.sql.gz | docker compose exec -T postgres \
   psql -X -U randogeddon -d randogeddon -v ON_ERROR_STOP=1 --single-transaction
+gunzip -c /srv/backups/randogeddon-library-<state>.sql.gz | docker compose exec -T postgres \
+  psql -X -U randogeddon -d randogeddon -v ON_ERROR_STOP=1 --single-transaction
 docker compose up -d                        # makes the owners and rights again
 ```
 
 - It stops at the first error and leaves the database empty, never half restored.
 - `GATEWAY_DB_USER` must be the name the dump was made with (a policy names it). A dump from before 0.23.4 also needs
   the roles that own its tables.
-- **Not in a dump, back them up too:** `TOTP_KEY` (or the key file in the state volume) and `data/` (uploaded
-  APWorlds, tracker packs). The sessions' seeds, spoiler logs, YAMLs and saves are in the dump: the gateway writes them
-  into `data/sessions/` at its start where they are missing or differ; of a save the newer one counts.
+- **The library's dump** (the uploaded APWorlds and tracker packs) is the newest `randogeddon-library-…`. Made only when
+  one of them changed, its date is its last use. A dump from before 0.27.5 has none: leave that step out. Without it
+  the gateway takes over what `data/` still has.
+- **Not in a dump, back them up too:** `TOTP_KEY` (or the key file in the state volume), `custom_worlds/` and
+  `minecraft/`.
+- **`data/` is made from the database:** at its start the gateway puts back what is missing or differs in
+  `data/sessions/` (of a save the newer one counts), `data/apworlds/` and `data/trackerpacks/`.
 - **A save that can't be read:** the game server doesn't start and its log says so. Delete `AP_<seed>.apsave` in
   `data/sessions/<id>/` and start it: it goes on with the database's, at most 5 minutes older. To go back to a restored
   dump's save, delete the folder's the same way.

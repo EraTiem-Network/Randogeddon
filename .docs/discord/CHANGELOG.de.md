@@ -7,6 +7,10 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.5
+**Hinter den Kulissen**
+- Auch die nachträglich hinzugefügten Spiele und die Kartenpakete für den Tracker liegen jetzt in der Datenbank. Geht auf dem Server eine dieser Dateien verloren oder kaputt, wird sie beim nächsten Start wiederhergestellt. Für euch ändert sich dadurch nichts.
+
 ## 0.27.4
 **Hinter den Kulissen**
 - Euer Spielstand ist jetzt besser geschützt: Er liegt zusätzlich in der Datenbank und wird dort alle paar Minuten aktualisiert, solange ihr spielt, und noch einmal, wenn sich der Spielserver schlafen legt. Damit steckt er auch in jeder Sicherung.
