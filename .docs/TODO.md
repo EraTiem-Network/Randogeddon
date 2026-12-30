@@ -87,9 +87,6 @@ decisions that are not made yet.
   every grass patch of a dungeon in its first room (Skyview Temple about 650, Earth Temple 141 of 141); the key doors
   are rules of the exits, which the grass never passes. Not our fault
     - Open: report it to the apworld's author; whether we do anything about such a world
-- [ ] The usual Blocked lookup works out the whole tree (six items and six places a check, eight deep; 0.3 to 8.3 s on
-  live) while the session's other logic questions wait, though the panel shows the short chain first. Work out the
-  short chain first, the rest only for "show every way"
 - [ ] The full lookup: no way to stop one once asked; the gateway's wait at its lock has no limit; a tracker that
   reconnects to the gateway ends a running one without an answer
 - [ ] The Blocked check's picture, to think about: a chain whose checks are shared a lot draws many long lines across
@@ -161,6 +158,7 @@ Built and tested, not seen; most of it with the old web app, so look at the new 
     - a lookup as Support and as Session-Manager, with the game server asleep, with a lock slot, on a large real
       session (its time)
     - a full lookup that takes minutes or reaches a limit, a second question while one runs
+    - the nearest way only (0.27.8) on live's sessions: its time against the 0.3 to 8.3 s before
     - its picture: the wider room for words, a large or dense real answer, the page's real full screen
     - checks released from it: support's view, a release that fails on the way, over 500 kept checks, a real session
 - [ ] Cheats:

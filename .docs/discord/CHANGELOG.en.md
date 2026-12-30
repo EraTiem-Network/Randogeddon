@@ -10,6 +10,11 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.8
+**Improved**
+- The Blocked check answers much faster in most cases. It now goes straight for the shortest way to your check, the one with the fewest items, and sometimes finds a shorter one than before.
+- Want to see the other ways too? Tick "show every way" and they're added to the answer you already have. That can still take a few seconds.
+
 ## 0.27.7
 **New**
 - The live feed now goes all the way back to the start of the session. Filters and search cover everything too. In sessions that are already running, the older entries show up once the game server has been started again.

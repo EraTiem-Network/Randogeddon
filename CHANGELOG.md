@@ -7,6 +7,17 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.8: The Blocked Check Finds the Nearest Way First
+No schema change.
+
+Changed:
+- The Blocked check works out only the nearest way, which is what it shows: the one with the fewest items, however deep.
+  Before, it worked out the whole tree, eight checks deep, while the session's available checks waited. *Show every way*
+  asks for the whole tree, also with an answer already there.
+- It finds nearer ways than before in some cases: a check's chain was cut where it was first come to.
+- What a check waits for is tried in groups of items instead of one by one, so *show every way* and *resolve fully* are
+  faster too.
+
 ### 0.27.7: The Whole Feed, Minecraft Awake, the Players Sorted
 Schema 37. A session from before gets its older feed lines once, from its events, when its game server next runs.
 

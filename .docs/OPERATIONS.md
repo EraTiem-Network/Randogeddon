@@ -140,7 +140,7 @@ use and checks left, or its game map open, while the session's game server is aw
 - **Which logic counts** a slot's available checks: the pack's, unless someone chose ours for the slot
   (`PUT …/player/<slot>/available-by`, `{"by":"PACK"}` or `{"by":"OURS"}`). Choosing ours saves no memory.
 - **Blocked check:** the session's logic process answers one question at a time, so a lookup holds up its available
-  counts: 20 seconds at most, a full one 5 minutes. Each lookup is a line in the tracker's log (`looked up …`).
+  counts: 20 seconds at most (without *show every way* mostly far less), a full one 5 minutes. Each lookup is a line in the tracker's log (`looked up …`).
 
 ## Lockageddon
 
