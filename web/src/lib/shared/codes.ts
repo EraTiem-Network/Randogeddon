@@ -83,7 +83,7 @@ export type BlockedState = (typeof BLOCKED_STATES)[number];
 export const BLOCKED_WAYS = ['ANY', 'ALL', 'UNCLEAR', 'NEVER'] as const;
 export type BlockedBy = (typeof BLOCKED_WAYS)[number];
 
-export const BLOCKED_NOTES = ['DEPTH', 'LOOP', 'NO_LOGIC', 'TIME'] as const;
+export const BLOCKED_NOTES = ['DEPTH', 'LOOP', 'NO_LOGIC', 'SKIPPED', 'TIME'] as const;
 export type BlockedNote = (typeof BLOCKED_NOTES)[number];
 
 export const PROBLEMS = [

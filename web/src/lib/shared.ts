@@ -574,6 +574,7 @@ export {
 } from './shared/blocked/blocked.ts';
 export type {
   BlockedAnswer as BlockedAnswerJs,
+  BlockedHow,
   BlockedReply as BlockedReplyJs,
   BlockedSlot as BlockedSlotJs,
 } from './shared/blocked/blocked.ts';
