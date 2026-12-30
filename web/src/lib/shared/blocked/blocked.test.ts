@@ -237,10 +237,13 @@ describe('the sentence under it', () => {
 describe('a lookup', () => {
   it('asks for a check or an item', () => {
     const at = '/api/sessions/Testrun';
-    expect(b.blockedPath('Testrun', 2, 'Crystal Heart?', true, false)).toBe(
+    expect(b.blockedPath('Testrun', 2, 'Crystal Heart?', true, 'tree')).toBe(
       `${at}/manage/blocked?slot=2&location=Crystal%20Heart%3F&checks=true`,
     );
-    expect(b.blockedItemPath('Testrun', 2, 'Mantis Claw', false, true)).toBe(
+    expect(b.blockedPath('Testrun', 2, 'Grubfather', false, 'nearest')).toBe(
+      `${at}/manage/blocked?slot=2&location=Grubfather&checks=false&nearest=true`,
+    );
+    expect(b.blockedItemPath('Testrun', 2, 'Mantis Claw', false, 'full')).toBe(
       `${at}/manage/blocked/item?slot=2&item=Mantis%20Claw&checks=false&full=true`,
     );
     expect(b.blockedItemsPath('Testrun', 4)).toBe(`${at}/manage/blocked/items?slot=4`);

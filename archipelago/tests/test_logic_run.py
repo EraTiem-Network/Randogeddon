@@ -5,7 +5,9 @@ Run from the repository: python -m unittest discover -s archipelago/tests
 import enum
 import io
 import json
+import math
 import os
+import random
 import sys
 import types
 import unittest
@@ -441,6 +443,58 @@ def item_chain(found) -> tuple:
     return found["placed"], (need["item"], need["player"], need["copies"], [chain(at) for at in need["at"]])
 
 
+def items_away(node) -> float:
+    """How many items the check [node] is away by its chain, the fewest: each round through all its checks (each by what
+    it is, so a loop or one that stands again is the one in full) brings some nearer, until none gets nearer."""
+    nodes = {}
+    for one in checks(node):
+        if one["needs"] or one["state"] == "REACHABLE":
+            nodes[one["slot"], one["location"]] = one
+    away = {}
+    changed = True
+    while changed:
+        changed = False
+        for key, one in nodes.items():
+            each = [1 + min((away.get((at["slot"], at["location"]), math.inf) for at in need["at"]), default=math.inf)
+                    for need in one["needs"]]
+            items = 0 if not each else min(each) if one["by"] == "ANY" else sum(each) + one["more"]
+            if items < away.get(key, math.inf):
+                away[key] = items
+                changed = True
+    return away.get((node["slot"], node["location"]), math.inf)
+
+
+def random_multiworld(dice) -> tuple:
+    """Three slots of 12 locations each, an item in each, most behind one or two items (either or both); and the
+    question about a location of the first, by how it is asked."""
+    names = {slot: {slot * 100 + n: f"I{slot}-{n}" for n in range(6)} for slot in (1, 2, 3)}
+
+    def rule(slot):
+        needed = dice.sample(sorted(names[slot].values()), 2)
+        kind = dice.choice(["free", "one", "either", "both", "both"])
+        if kind == "free":
+            return lambda state: True
+        if kind == "one":
+            return lambda state: state.has(needed[0], slot)
+        some = any if kind == "either" else all
+        return lambda state: some(state.has(name, slot) for name in needed)
+
+    locations = []
+    for slot in names:
+        for n in range(12):
+            owner = dice.choice([1, 2, 3])
+            code = dice.choice(sorted(names[owner]))
+            locations.append(Location(f"L{slot}-{n}", slot, slot * 1000 + n, rule(slot),
+                                      Item(names[owner][code], Flag.progression, code, owner)))
+    worlds = {slot: World(slot, names[slot], progression=set(names[slot].values())) for slot in names}
+    slots = [{"slot": slot, "items": [], "checked": []} for slot in names]
+
+    def asked(how):
+        return {"slots": slots, "blocked": {"slot": 1, "location": 1000, "most": 99, how: True}}
+
+    return logic_run.Logic(MultiWorld(worlds, locations), {}), asked
+
+
 class BlockedTest(unittest.TestCase):
     """What blocks a check, or where an item lies: the chain across the slots to what would open it."""
 
@@ -536,6 +590,21 @@ class BlockedTest(unittest.TestCase):
         self.assertEqual((1, 13, "BLOCKED", "ALL"), chain(found)[:4])
         self.assertEqual([102, 101], [need["item"] for need in found["needs"]])
         self.assertFalse(found["enough"])
+
+    def test_the_candidates_asked_by_halves(self):
+        names = list(range(100))
+        for wanted in ([], [0], [99], [3, 50, 51], names):
+            asked = []
+
+            def holds(some):
+                asked.append(some)
+                return any(name in wanted for name in some)
+
+            self.assertEqual(wanted, logic_run.Blocked.each_of(names, holds))
+            self.assertLess(len(asked), 200 if wanted == names else 45)
+        self.assertEqual([], logic_run.Blocked.each_of([], lambda some: True))
+        # Only together: none alone
+        self.assertEqual([], logic_run.Blocked.each_of(names, lambda some: {4, 60} <= set(some)))
 
     def test_several_ways_name_nothing(self):
         self.assertEqual((1, 15, "BLOCKED", "UNCLEAR", []), chain(self.ask(1, 15)))
@@ -682,6 +751,100 @@ class BlockedTest(unittest.TestCase):
         self.assertTrue(all(node["note"] != "DEPTH" for at in found["item"]["at"] for node in checks(at)))
         self.assertEqual((1, (100, 1, 1, [(2, 20, "UNKNOWN", "TIME", [])])),
                          item_chain(self.ask_item(1, 100, seconds=-1, full=True)))
+
+    def test_the_nearest_way_only(self):
+        # The bell in the belfry: the lamp would do too (not followed), the atlas isn't named, the pit isn't followed
+        found = self.ask(1, 18, most=2, nearest=True)
+        self.assertEqual(
+            (1, 18, "BLOCKED", "ANY", [
+                (104, 1, 2, [(3, 32, "REACHABLE", None, []), (2, 24, "UNKNOWN", "SKIPPED", [])]),
+                (102, 1, 1, []),
+            ]),
+            chain(found),
+        )
+        self.assertEqual(1, found["more"])
+        # Both of two needed together
+        both = self.ask(1, 12, nearest=True)
+        self.assertEqual(chain(self.ask(1, 12)), chain(both))
+        # As deep as it goes, whatever depth is asked; resolved fully counts more
+        self.assertEqual(self.ask(1, 10), self.ask(1, 10, depth=1, nearest=True))
+        self.assertEqual(self.ask(1, 18, full=True), self.ask(1, 18, full=True, nearest=True))
+
+    def test_the_nearest_way_where_nothing_waits_or_nothing_is_told(self):
+        for asked in ((1, 11), (1, 14), (1, 15), (1, 999), (2, 23)):
+            self.assertEqual(chain(self.ask(*asked)), chain(self.ask(*asked, nearest=True)), asked)
+        self.assertEqual("CHECKED", self.ask(1, 11, checked={1: [11]}, nearest=True)["state"])
+        self.assertIsNone(self.ask(2, 20, answered=(1, 3), nearest=True))
+
+    def test_the_nearest_way_works_out_what_it_needs_only(self):
+        looked = Counter()
+        waits = logic_run.Blocked.waits
+
+        def counted(work, slot, address):
+            looked[slot, address] += 1
+            return waits(work, slot, address)
+
+        with mock.patch.object(logic_run.Blocked, "waits", counted):
+            self.ask(1, 19, nearest=True)
+        # Not the shrine, the pit and the tower behind the other items
+        self.assertEqual({(1, 19): 1}, dict(looked))
+
+    def test_where_the_nearest_copy_lies(self):
+        self.assertEqual((2, (104, 1, 2, [(3, 32, "REACHABLE", None, []), (2, 24, "UNKNOWN", "SKIPPED", [])])),
+                         item_chain(self.ask_item(1, 104, nearest=True)))
+        for item in (100, 105, 999):
+            self.assertEqual(item_chain(self.ask_item(1, item)), item_chain(self.ask_item(1, item, nearest=True)))
+        self.assertEqual((2, (104, 1, 0, [])),
+                         item_chain(self.ask_item(1, 104, checked={3: [32], 2: [24]}, nearest=True)))
+
+    def test_the_nearest_way_out_of_time(self):
+        self.assertEqual((1, 10, "UNKNOWN", "TIME", []), chain(self.ask(1, 10, seconds=-1, nearest=True)))
+        self.assertEqual((1, (100, 1, 1, [(2, 20, "UNKNOWN", "TIME", [])])),
+                         item_chain(self.ask_item(1, 100, seconds=-1, nearest=True)))
+        clock = [0.0]
+        self.shrine.rule = lambda state: clock.__setitem__(0, 100.0) or state.has("Wheel", 2)
+        with mock.patch.object(logic_run, "time", types.SimpleNamespace(monotonic=lambda: clock[0])):
+            found = self.ask(1, 10, nearest=True)
+        self.assertEqual((1, 10, "BLOCKED", "ANY", [(100, 1, 1, [(2, 20, "UNKNOWN", "TIME", [])])]), chain(found))
+
+    def test_the_nearest_way_found_once_the_checks_run_out(self):
+        # The top: by the anchor (its pier needs the chalk and the drum) or by the bridle (its stable isn't looked at)
+        names = {1: "Anchor", 2: "Bridle", 3: "Chalk", 4: "Drum"}
+        world = World(1, names, progression=set(names.values()))
+        has = lambda name: lambda state: state.has(name, 1)
+        locations = [
+            Location("Top", 1, 1, lambda state: state.has("Anchor", 1) or state.has("Bridle", 1)),
+            Location("Pier", 1, 2, lambda state: state.has("Chalk", 1) and state.has("Drum", 1),
+                     Item("Anchor", Flag.progression, 1, 1)),
+            Location("Stable", 1, 3, has("Anchor"), Item("Bridle", Flag.progression, 2, 1)),
+            Location("Quarry", 1, 4, item=Item("Chalk", Flag.progression, 3, 1)),
+            Location("Attic", 1, 5, item=Item("Drum", Flag.progression, 4, 1)),
+        ]
+        logic = logic_run.Logic(MultiWorld({1: world}, locations), {})
+        asked = {"slots": [{"slot": 1, "items": [], "checked": []}], "blocked": {"slot": 1, "location": 1}}
+        found = logic_run.Nearest(logic, {1}, asked, 20, 2).check(1, 1)
+        # The whole way by the anchor; the bridle is counted only: a nearer way may be there
+        self.assertEqual((1, 1, "BLOCKED", "ANY", [
+            (1, 1, 1, [(1, 2, "BLOCKED", "ALL", [
+                (3, 1, 1, [(1, 4, "REACHABLE", None, [])]),
+                (4, 1, 1, [(1, 5, "REACHABLE", None, [])]),
+            ])]),
+        ]), chain(found))
+        self.assertEqual(1, found["more"])
+
+    def test_the_nearest_way_is_the_fewest_items(self):
+        # Made-up multiworlds: as many items as the fewest through all that resolved fully names
+        ways = Counter()
+        for number in range(150):
+            logic, asked = random_multiworld(random.Random(number))
+            with redirect_stdout(io.StringIO()):
+                whole = logic_run.blocked(logic, {1, 2, 3}, asked("full"), 60)
+                near = logic_run.blocked(logic, {1, 2, 3}, asked("nearest"), 60)
+            fewest = items_away(whole)
+            self.assertEqual(fewest, items_away(near), number)
+            json.dumps(near)
+            ways["none" if fewest == math.inf else "one" if fewest <= 1 else "several"] += 1
+        self.assertGreater(min(ways["none"], ways["one"], ways["several"]), 10, ways)
 
     def test_a_slot_without_an_answer(self):
         # The claw's check is in a slot the logic has no answer for

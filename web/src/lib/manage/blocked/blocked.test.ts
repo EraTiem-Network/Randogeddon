@@ -18,8 +18,9 @@ const fixture = (name: string) =>
 const BASE = '/api/sessions/Testrun';
 const STATE = `GET ${BASE}/state`;
 const NAMES = `GET ${BASE}/manage/cheat/names?slot=Alice`;
-const LOOKUP = `GET ${BASE}/manage/blocked?slot=1&location=Fungal%20Map&checks=false`;
-const FULL = `${LOOKUP}&full=true`;
+const TREE = `GET ${BASE}/manage/blocked?slot=1&location=Fungal%20Map&checks=false`;
+const LOOKUP = `${TREE}&nearest=true`;
+const FULL = `${TREE}&full=true`;
 const SUMMARY = JSON.stringify({ ...JSON.parse(fixture('summary.json')), logic: { status: 'running' } });
 
 beforeAll(() => {
@@ -35,7 +36,9 @@ function answers() {
     [NAMES]: ok(fixture('cheat-names.json')),
     [LOOKUP]: ok(fixture('blocked-step.json')),
     [`GET ${BASE}/manage/blocked/items?slot=1`]: ok(fixture('blocked-items.json')),
-    [`GET ${BASE}/manage/blocked/item?slot=1&item=Monarch%20Wings&checks=false`]: ok(fixture('blocked-item.json')),
+    [`GET ${BASE}/manage/blocked/item?slot=1&item=Monarch%20Wings&checks=false&nearest=true`]: ok(
+      fixture('blocked-item.json'),
+    ),
     [`POST ${BASE}/manage/cheat`]: { status: 204, body: '' },
     [`GET ${BASE}/player/3`]: ok(JSON.stringify({ ...JSON.parse(fixture('player-1-pack.json')), slot: 3 })),
   });
@@ -129,6 +132,59 @@ describe('the Blocked check', () => {
     deps.advance(5 * blockedLimitsShown.fullAskMs);
     await settled();
     expect(s.count(FULL)).toBe(4);
+    blocked.stop();
+  });
+
+  it('asks for the nearest way only, for the rest once every way is ticked', async () => {
+    const s = answers();
+    const whole = JSON.parse(fixture('blocked-step.json'));
+    s.answers[TREE] = ok(JSON.stringify({ ...whole, more: 1 }));
+    const blocked = await picked(s);
+    blocked.ask();
+    blocked.confirm();
+    await settled();
+    expect([s.count(LOOKUP), s.count(TREE)]).toEqual([1, 0]);
+    blocked.size('WINDOW');
+    const nearest = blocked.answer;
+    blocked.chooseEveryWay(true);
+    // The answer at hand stays, in the short form, until the rest is there; the picture keeps its size
+    expect(blocked.asking).toBe(true);
+    expect(blocked.answer).toBe(nearest);
+    expect(blocked.showsEveryWay).toBe(false);
+    await settled();
+    expect(s.count(TREE)).toBe(1);
+    expect(blocked.showsEveryWay).toBe(true);
+    expect(blocked.answer?.same(nearest)).toBe(false);
+    expect(blocked.sizing.size).toBe('WINDOW');
+    // The whole tree has the nearest way too: nothing is asked again
+    blocked.chooseEveryWay(false);
+    blocked.chooseEveryWay(true);
+    await settled();
+    expect([s.count(LOOKUP), s.count(TREE)]).toEqual([1, 1]);
+    blocked.stop();
+  });
+
+  it('asks for every way at once where it is ticked while the nearest is asked for', async () => {
+    const s = answers();
+    s.answers[TREE] = ok(fixture('blocked-step.json'));
+    const blocked = await picked(s);
+    blocked.ask();
+    blocked.confirm();
+    blocked.chooseEveryWay(true);
+    await settled();
+    expect([s.count(LOOKUP), s.count(TREE)]).toEqual([1, 1]);
+    expect(blocked.asking).toBe(false);
+    expect(blocked.showsEveryWay).toBe(true);
+    // Refused: the nearest way stays, said why
+    blocked.chooseEveryWay(false);
+    blocked.ask();
+    await settled();
+    s.answers[TREE] = { status: 409, body: JSON.stringify({ message: 'The logic isn\'t running.' }) };
+    blocked.chooseEveryWay(true);
+    await settled();
+    expect(blocked.problem).toBe('The logic isn\'t running.');
+    expect(blocked.answer).not.toBeNull();
+    expect(blocked.showsEveryWay).toBe(false);
     blocked.stop();
   });
 

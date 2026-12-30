@@ -299,10 +299,10 @@ export const englishSessionAdmin = {
     "Pick a slot and one of its open checks: the session's logic tells which items it waits for, which slots " +
     'they lie in, and what those wait for in turn, down to something a slot can do now. With Item, pick one of ' +
     "the slot's items instead: it tells where its copies still to come lie and what blocks those checks. Each " +
-    'check is worked out once: where the chain comes to it again, it is followed where it came first. A long ' +
-    'chain is cut where it is deep enough; resolve fully follows every way to its end. It answers only while ' +
-    "the logic runs (while the game server is awake). Nothing goes to the live feed; the tracker's log notes " +
-    'who looked up what.',
+    'check is worked out once: where the chain comes to it again, it is followed where it came first. You get ' +
+    'the nearest way; show every way adds the others, cut where the chain is deep enough, and resolve fully ' +
+    'follows them all to their end. It answers only while the logic runs (while the game server is awake). ' +
+    "Nothing goes to the live feed; the tracker's log notes who looked up what.",
   blockedSlot: 'Slot',
   blockedCheck: 'Check',
   blockedPickSlotFirst: 'Pick a slot first',
@@ -367,6 +367,8 @@ export const englishSessionAdmin = {
         return 'not followed: it is in the chain above already, the items wait for each other';
       case 'NO_LOGIC':
         return 'not followed: the logic has no answer for its slot';
+      case 'SKIPPED':
+        return 'not followed: another way is nearer';
       case 'TIME':
         return 'not followed: working it out took too long';
     }
@@ -384,8 +386,8 @@ export const englishSessionAdmin = {
   /** The tick for the whole tree instead of the short form, and its tip. */
   blockedEveryWay: 'show every way',
   blockedEveryWayTip:
-    'Every item that would do, and every place each one lies in, not only the first: the whole tree, which can ' +
-    'be long.',
+    'Every item that would do, and every place each one lies in, not only the nearest: the whole tree, which can ' +
+    'be long and takes longer to work out.',
   blockedCut: "The chain goes on: the rest isn't shown.",
   /** The summary under the chain: how far `check` is, or how it stands, and with which slots the next steps are. */
   blockedAway(check: string, items: number, exact: boolean): string {
@@ -464,6 +466,8 @@ export const englishSessionAdmin = {
         return 'in the chain above already';
       case 'NO_LOGIC':
         return 'no logic for its slot';
+      case 'SKIPPED':
+        return 'another way is nearer';
       case 'TIME':
         return 'working it out took too long';
     }
@@ -975,10 +979,10 @@ export const germanSessionAdmin: SessionAdminTexts = {
     'in welchen Slots sie liegen und worauf diese wiederum warten, bis zu etwas, das ein Slot jetzt tun kann. ' +
     'Mit Item wählst du stattdessen eines der Items des Slots: Sie sagt, wo seine noch kommenden Exemplare ' +
     'liegen und was diese Checks blockiert. Jeder Check wird einmal ermittelt: Kommt die Kette wieder zu ihm, ' +
-    'wird er dort verfolgt, wo er zuerst kam. Eine lange Kette wird abgeschnitten, wo sie tief genug ist; ' +
-    'vollständig auflösen verfolgt jeden Weg bis zu seinem Ende. Sie antwortet nur, solange die Logik läuft ' +
-    '(solange der Spielserver wach ist). Nichts davon kommt in den Live-Feed; das Log des Trackers hält fest, ' +
-    'wer was nachgesehen hat.',
+    'wird er dort verfolgt, wo er zuerst kam. Du bekommst den kürzesten Weg; alle Wege zeigen ergänzt die ' +
+    'übrigen bis zu einer gewissen Tiefe, und vollständig auflösen verfolgt sie alle bis zu ihrem Ende. Sie ' +
+    'antwortet nur, solange die Logik läuft (solange der Spielserver wach ist). Nichts davon kommt in den ' +
+    'Live-Feed; das Log des Trackers hält fest, wer was nachgesehen hat.',
   blockedSlot: 'Slot',
   blockedCheck: 'Check',
   blockedPickSlotFirst: 'Wähle zuerst einen Slot',
@@ -1036,6 +1040,8 @@ export const germanSessionAdmin: SessionAdminTexts = {
         return 'nicht verfolgt: Er steht schon weiter oben in der Kette, die Items warten aufeinander';
       case 'NO_LOGIC':
         return 'nicht verfolgt: Die Logik hat für seinen Slot keine Antwort';
+      case 'SKIPPED':
+        return 'nicht verfolgt: Ein anderer Weg ist kürzer';
       case 'TIME':
         return 'nicht verfolgt: Das Ermitteln hat zu lange gedauert';
     }
@@ -1051,8 +1057,8 @@ export const germanSessionAdmin: SessionAdminTexts = {
   },
   blockedEveryWay: 'alle Wege zeigen',
   blockedEveryWayTip:
-    'Jedes Item, das es auch täte, und jeder Ort, an dem es liegt, nicht nur der erste: der ganze Baum, der ' +
-    'lang werden kann.',
+    'Jedes Item, das es auch täte, und jeder Ort, an dem es liegt, nicht nur der kürzeste Weg: der ganze Baum. ' +
+    'Er kann lang werden, und ihn zu ermitteln dauert länger.',
   blockedCut: 'Die Kette geht weiter: Der Rest wird nicht gezeigt.',
   blockedAway(check: string, items: number, exact: boolean): string {
     return `${check} ist ${exact ? '' : 'etwa '}${items} ${items === 1 ? 'Item' : 'Items'} entfernt.`;
@@ -1113,6 +1119,8 @@ export const germanSessionAdmin: SessionAdminTexts = {
         return 'steht schon weiter oben';
       case 'NO_LOGIC':
         return 'keine Logik für seinen Slot';
+      case 'SKIPPED':
+        return 'ein anderer Weg ist kürzer';
       case 'TIME':
         return 'das Ermitteln dauerte zu lange';
     }

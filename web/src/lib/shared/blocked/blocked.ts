@@ -65,15 +65,18 @@ export function blockedMinutes(seconds: number): string {
   return `${Math.floor(s / 60)}:${`${s % 60}`.padStart(2, '0')}`;
 }
 
-const asked = (checks: boolean, full: boolean) => `&checks=${checks}${full ? '&full=true' : ''}`;
+/** How far a lookup is followed: only the nearest way, every way as deep as usual, or resolved fully. */
+export type BlockedHow = 'nearest' | 'tree' | 'full';
 
-/** What blocks a check, and where an item still lies: `checks` with the checks' names, `full` resolved fully. */
-export function blockedPath(id: string, slot: number, location: string, checks: boolean, full: boolean): string {
-  return managePath(id, `manage/blocked?slot=${slot}&location=${pathSegment(location)}${asked(checks, full)}`);
+const asked = (checks: boolean, how: BlockedHow) => `&checks=${checks}${how === 'tree' ? '' : `&${how}=true`}`;
+
+/** What blocks a check, and where an item still lies: `checks` with the checks' names. */
+export function blockedPath(id: string, slot: number, location: string, checks: boolean, how: BlockedHow): string {
+  return managePath(id, `manage/blocked?slot=${slot}&location=${pathSegment(location)}${asked(checks, how)}`);
 }
 
-export function blockedItemPath(id: string, slot: number, item: string, checks: boolean, full: boolean): string {
-  return managePath(id, `manage/blocked/item?slot=${slot}&item=${pathSegment(item)}${asked(checks, full)}`);
+export function blockedItemPath(id: string, slot: number, item: string, checks: boolean, how: BlockedHow): string {
+  return managePath(id, `manage/blocked/item?slot=${slot}&item=${pathSegment(item)}${asked(checks, how)}`);
 }
 
 /** The items a slot can be asked about, and its details with its open checks. */

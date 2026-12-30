@@ -29,7 +29,8 @@ of which one alone opens it ("needs": region place -> item IDs; a region without
 it could still find in its own world); a slot without an answer, or whose condition fails, has no entry. Without
 "locks" (or `null`) no key is collected.
 Asked with "blocked" beside "slots" (every slot the chain may run through) and "locks":
-    {"slots": [...], "locks": {...}, "blocked": {"slot": 3, "location": 123, "depth": 8, "most": 6, "full": false}}
+    {"slots": [...], "locks": {...}, "blocked": {"slot": 3, "location": 123, "depth": 8, "most": 6, "full": false,
+     "nearest": false}}
 it answers with that only: {"blocked": <the check: {"slot", "location", "state", "by", "needs": [{"item", "player",
 "at": [<checks>], "copies"}], "more", "enough", "note", "ref", "again"}>}, what blocks that location of that slot, the
 chain followed through the checks that hold what it waits for (see Blocked; the tracker's BlockedCheck), within
@@ -37,14 +38,16 @@ BLOCKED_SECONDS (`null`: no answer for that slot). A check worked out stands in 
 ("ref": its number in the answer); where the chain comes to it again it stands as that only ("again": true, its "state"
 and "ref", nothing it waits for). With "full": true the chain is resolved fully: as deep as BLOCKED_DEPTH, every item
 and every place named and followed ("depth" and "most" count for nothing), within BLOCKED_FULL_SECONDS. The usual
-questions wait while it runs. Each slot's state is built and kept as for a usual question; what is tried on top goes
+questions wait while it runs. With "nearest": true (not with "full") only the nearest way is worked out (see Nearest).
+Each slot's state is built and kept as for a usual question; what is tried on top goes
 into copies only.
 Asked with "blocked_item" in its place, the same asked from an item (where it still lies):
-    {"slots": [...], "locks": {...}, "blocked_item": {"slot": 3, "item": 456, "depth": 8, "most": 6, "full": false}}
+    {"slots": [...], "locks": {...}, "blocked_item": {"slot": 3, "item": 456, "depth": 8, "most": 6, "full": false,
+     "nearest": false}}
 it answers with that only: {"blocked_item": {"item": {"item", "player", "at": [<checks>], "copies"}, "placed": n}}, item
 456 that slot 3 gets as a check's chain names an item it waits for, with the checks that hold a copy of it not found yet
-followed on the same way and with the same limits ("full" too), and how many copies of it the seed places for that slot
-in all (see blocked_item; the tracker's BlockedItemFound; `null`: no answer for that slot).
+followed on the same way and with the same limits ("full" and "nearest" too), and how many copies of it the seed places
+for that slot in all (see blocked_item; the tracker's BlockedItemFound; `null`: no answer for that slot).
 Ready: {"ready": true, "slots": [<the slots answered>], "mismatches": {"3": "<what didn't fit>"}}. Everything else it
 prints is its log.
 
@@ -53,7 +56,10 @@ release's logic zygote (zygote.py with --serve logic_run, started with PYTHONHAS
 which imported this module and Archipelago's worlds once and calls main() with sys.argv, the environment and the
 standard streams (a Unix socket to the gateway) set; main() starts from this module's state as it was imported.
 """
+import heapq
+import itertools
 import json
+import math
 import os
 import sys
 import time
@@ -594,6 +600,9 @@ BLOCKED_FULL_SECONDS = 300
 # still left in the checks being worked out then, each a check not worked out), and so what the tracker turns into
 # names and the web app walks. How many checks are worked out it bounds only as part of that
 BLOCKED_FULL_NODES = 20000
+# The most checks worked out for the nearest way only (it ends long before where there is one; a whole tree of
+# BLOCKED_NODES has some 200)
+NEAREST_CHECKS = 300
 
 
 class OutOfTime(Exception):
@@ -760,6 +769,23 @@ class Blocked:
         settle(state, slot, self.logic.events_of(slot), set(base[1]))
         return bool(location.can_reach(state))
 
+    @staticmethod
+    def each_of(pairs: list, holds) -> list:
+        """
+        Those of [pairs] for which [holds] alone, in their order. Asked by halves: an item more never closes anything,
+        so where a group doesn't hold none of it does (a few states instead of one for each candidate).
+        """
+        found, left = [], [pairs] if pairs else []
+        while left:
+            some = left.pop()
+            if not holds(some):
+                continue
+            if len(some) == 1:
+                found += some
+            else:
+                left += [some[len(some) // 2:], some[:len(some) // 2]]
+        return found
+
     def leaf(self, slot: int, address: int, note: str) -> dict:
         self.left -= 1
         return blocked_check(slot, address, "UNKNOWN", note=note)
@@ -791,29 +817,36 @@ class Blocked:
 
     def work(self, slot: int, address: int, path: tuple) -> dict:
         """The check [address] of [slot] worked out, its chain followed ([path]: the checks above it and itself)."""
+        node, named = self.waits(slot, address)
+        # Every one of them where resolved fully (most None)
+        node["needs"] = [self.need(receiver, code, places, path) for receiver, code, places in named[:self.most]]
+        node["more"] = len(named) - len(node["needs"])
+        return node
+
+    def waits(self, slot: int, address: int) -> tuple:
+        """The check [address] of [slot] without its chain, and every item it waits for in the order they are named:
+        (receiving slot, item ID, the locations not checked yet that hold a copy)."""
         if address in self.checked.get(slot, ()):
-            return blocked_check(slot, address, "CHECKED")
+            return blocked_check(slot, address, "CHECKED"), []
         base = self.base(slot)
         location = self.location(slot, address) if base is not None else None
         if location is None:
-            return blocked_check(slot, address, "UNKNOWN", note="NO_LOGIC")
+            return blocked_check(slot, address, "UNKNOWN", note="NO_LOGIC"), []
         try:
             if location.can_reach(base[0]):
-                return blocked_check(slot, address, "REACHABLE")
+                return blocked_check(slot, address, "REACHABLE"), []
             candidates = self.candidates(slot)
             pairs = sorted(candidates)
-            # The cheap pass first: one state for each candidate, one copy collected
+            every = {pair: len(places) for pair, places in candidates.items()}
+            if not self.opens(slot, base, location, every):
+                return blocked_check(slot, address, "BLOCKED", by="NEVER"), []
             by, enough = "ANY", True
-            named = [pair for pair in pairs if self.opens(slot, base, location, {pair: 1})]
+            named = self.each_of(pairs, lambda some: self.opens(slot, base, location, dict.fromkeys(some, 1)))
             if not named:
-                every = {pair: len(places) for pair, places in candidates.items()}
-                if not self.opens(slot, base, location, every):
-                    return blocked_check(slot, address, "BLOCKED", by="NEVER")
-                named = [pair for pair in pairs
-                         if not self.opens(slot, base, location, {other: count for other, count in every.items()
-                                                                  if other != pair})]
+                named = self.each_of(pairs, lambda some: not self.opens(
+                    slot, base, location, {pair: count for pair, count in every.items() if pair not in some}))
                 if not named:
-                    return blocked_check(slot, address, "BLOCKED", by="UNCLEAR")
+                    return blocked_check(slot, address, "BLOCKED", by="UNCLEAR"), []
                 by = "ALL"
                 enough = self.opens(slot, base, location, {pair: every[pair] for pair in named})
         except OutOfTime:
@@ -821,17 +854,15 @@ class Blocked:
         except Exception as error:
             once(("blocked", slot, "rules"), f"Slot {slot} ({self.logic.multiworld.player_name[slot]}): what blocks "
                                              f"its checks can't be told: {error!r}")
-            return blocked_check(slot, address, "UNKNOWN", note="NO_LOGIC")
+            return blocked_check(slot, address, "UNKNOWN", note="NO_LOGIC"), []
         world = self.logic.multiworld.worlds
 
         def name(pair) -> str:
             return str(world[pair[0]].item_id_to_name.get(pair[1], ""))
 
         named.sort(key=lambda pair: (not any(map(self.reachable_now, candidates[pair])), name(pair), pair))
-        # Every one of them where resolved fully (most None)
-        needs = [self.need(receiver, code, candidates[receiver, code], path) for receiver, code in named[:self.most]]
-        return blocked_check(slot, address, "BLOCKED", by=by, needs=needs, more=len(named) - len(needs),
-                             enough=enough)
+        return (blocked_check(slot, address, "BLOCKED", by=by, enough=enough),
+                [(receiver, code, candidates[receiver, code]) for receiver, code in named])
 
     def need(self, receiver: int, code: int, places: list, path: tuple) -> dict:
         """
@@ -839,14 +870,222 @@ class Blocked:
         copy ([places]), "most" of them followed below the checks [path] (those their slot reaches now first; every one
         where resolved fully), and how many there are.
         """
-        places = sorted(places, key=lambda place: (not self.reachable_now(place), place.player, place.address))
-        at = [self.node(place.player, place.address, path) for place in places[:self.most]]
+        at = [self.node(place.player, place.address, path) for place in self.followed(places)]
         return {"item": code, "player": receiver, "at": at, "copies": len(places)}
+
+    def followed(self, places: list) -> list:
+        """Those of [places] that are followed: "most", the ones their slot reaches now first."""
+        places = sorted(places, key=lambda place: (not self.reachable_now(place), place.player, place.address))
+        return places[:self.most]
+
+    def check(self, slot: int, address: int) -> dict:
+        """The answer about the check [address] of [slot]."""
+        return self.node(slot, address)
+
+    def lies(self, slot: int, code: int, places: list) -> dict:
+        """The answer about item [code] of [slot], whose copies lie in [places]."""
+        # Not a check: no check's key is like it, so none of the chain below counts as a loop back to it
+        return self.need(slot, code, places, (("item", slot, code),))
+
+    def count(self) -> int:
+        """How many checks were worked out."""
+        return len(self.worked)
+
+
+class Nearest(Blocked):
+    """
+    The same question asked with "nearest": true: only the nearest way, what the panel shows without "show every way".
+    Of a check that any one item opens, the item the fewest items away is followed; of one that needs all of them, each;
+    of an item, its nearest place. A reachable check is 0 items away, an item one more than its nearest place, a check
+    that needs several as many as they together. "most" counts as in Blocked, "depth" doesn't.
+
+    The checks are worked out from the one asked about on, each counted as one item away until it is: always the ones on
+    the way that is nearest by then, until all of it is worked out. So the first whole way is the nearest one.
+
+    In the answer what is followed stands first. A place not followed is UNKNOWN with SKIPPED, an item not followed has
+    no places. Out of time (or of checks, NEAREST_CHECKS) it is the nearest whole way found by then, if any, and what is
+    not followed is counted only ("more", "copies"): a nearer one may be among it.
+    """
+
+    def __init__(self, logic: Logic, answered: set, asked: dict, seconds: float = None, most_nodes: int = None,
+                 key: str = "blocked"):
+        super().__init__(logic, answered, asked, seconds, NEAREST_CHECKS if most_nodes is None else most_nodes, key)
+        # The checks some worked out check waits for: (slot, address) -> whether its slot reaches it now
+        self.met = {}
+        # Those of them not reached now and not worked out yet, in the order they were met
+        self.unopened = {}
+        # The checks worked out: (slot, address) -> (its node without its items, the items named: (receiving slot, item
+        # ID, the keys of the places followed, copies), how many items more)
+        self.opened = {}
+        # (slot, address) -> which items of which checks it holds: [(the check's key, the item's place in its list)]
+        self.above = {}
+        self.cut = False
+
+    def check(self, slot: int, address: int) -> dict:
+        root = slot, address
+        return self.told(root, self.search(root), ())
+
+    def lies(self, slot: int, code: int, places: list) -> dict:
+        root = "item", slot, code
+        if not places:
+            return {"item": code, "player": slot, "at": [], "copies": 0}
+        self.keep(root, {"by": "ANY"}, [(slot, code, places)])
+        ways = self.search(root)
+        need, place = self.shown(root, ways)[0]
+        return self.told_need(need, place, ways, (root,))
+
+    def count(self) -> int:
+        return sum(1 for key in self.opened if key[0] != "item")
+
+    def keep(self, key: tuple, node: dict, named: list) -> None:
+        """The check [key] is worked out: [node], waiting for [named] (as waits has them)."""
+        needs = []
+        # First: it may wait for an item that lies in itself
+        self.opened[key] = node, needs, len(named) - len(named[:self.most])
+        for receiver, code, places in named[:self.most]:
+            keys = []
+            for place in self.followed(places):
+                at = place.player, place.address
+                keys.append(at)
+                self.above.setdefault(at, []).append((key, len(needs)))
+                if at not in self.met:
+                    self.met[at] = self.reachable_now(place)
+                    if not self.met[at] and at not in self.opened:
+                        self.unopened[at] = True
+            needs.append((receiver, code, keys, len(places)))
+
+    def search(self, root: tuple) -> dict:
+        """The checks from [root] on worked out until the way shown is; how many items away each is (see ways)."""
+        while True:
+            ways = self.ways()
+            now = self.missing(root, ways)
+            if not now:
+                return ways
+            # The ways are worked out anew each time: with many checks a few more at once, in the order they were met
+            more = len(self.opened) // 8 - len(now)
+            if more > 0:
+                now += [key for key in itertools.islice(self.unopened, more + len(now)) if key not in now][:more]
+            for key in now:
+                if self.left <= 0 or time.monotonic() > self.until:
+                    return self.stopped(root, ways)
+                self.left -= 1
+                try:
+                    node, named = self.waits(*key)
+                except OutOfTime:
+                    return self.stopped(root, ways)
+                self.unopened.pop(key, None)
+                self.keep(key, node, named)
+
+    def stopped(self, root: tuple, ways: dict) -> dict:
+        """Out of time: the ways through what is worked out where one leads to [root], else as they looked ([ways])."""
+        self.cut = True
+        whole = self.ways(hopeful=False)
+        return whole if root in whole else ways
+
+    def ways(self, hopeful: bool = True) -> dict:
+        """
+        How many items away each check is, by the fewest first (so a circle leads nowhere); left out: no way to it. One
+        not worked out yet counts as one item away ([hopeful]) or as none that leads anywhere.
+        """
+        found, had, sums = {}, set(), {}
+        near = [(0, at, key) for at, (key, reached) in enumerate(self.met.items()) if reached]
+        if hopeful:
+            near += [(1, at, key) for at, key in enumerate(self.unopened, len(self.met))]
+        heapq.heapify(near)
+        pushed = len(self.met) * 2
+        while near:
+            items, _, key = heapq.heappop(near)
+            if key in found:
+                continue
+            found[key] = items
+            for parent, at in self.above.get(key, ()):
+                if (parent, at) in had:
+                    continue  # a nearer place holds that item
+                had.add((parent, at))
+                node, needs, more = self.opened[parent]
+                total = items + 1
+                if node["by"] == "ALL":
+                    count, before = sums.get(parent, (0, more))
+                    count, total = sums[parent] = count + 1, before + total
+                    if count < len(needs):
+                        continue
+                if parent not in found:
+                    pushed += 1
+                    heapq.heappush(near, (total, pushed, parent))
+        return found
+
+    def shown(self, key: tuple, ways: dict) -> list:
+        """The items of the check [key] that are followed, each with its nearest place's key: the nearest one where any
+        opens it, else all; the first where no way leads to one."""
+        node, needs, _ = self.opened[key]
+
+        def items(at) -> float:
+            return ways.get(at, math.inf)
+
+        each = [(need, min(need[2], key=items)) for need in needs]
+        return [min(each, key=lambda one: items(one[1]))] if each and node["by"] == "ANY" else each
+
+    def missing(self, root: tuple, ways: dict) -> list:
+        """The checks on the way shown from [root] on that aren't worked out yet."""
+        found, seen, left = [], {root}, [root]
+        while left:
+            key = left.pop()
+            if key not in self.opened:
+                found.append(key)
+                continue
+            for _, at in self.shown(key, ways):
+                if at not in seen and not self.met[at]:
+                    seen.add(at)
+                    left.append(at)
+        return found
+
+    def told(self, key: tuple, ways: dict, path: tuple) -> dict:
+        """The check [key] below the checks [path] in the answer."""
+        if key in path:
+            return blocked_check(*key, "UNKNOWN", note="LOOP")
+        if key in self.worked:
+            worked = self.worked[key]
+            return blocked_check(*key, worked["state"], ref=worked["ref"], again=True)
+        if len(path) >= BLOCKED_DEPTH:
+            return blocked_check(*key, "UNKNOWN", note="DEPTH")
+        if self.met.get(key):
+            node = blocked_check(*key, "REACHABLE")
+        elif key not in self.opened:
+            return blocked_check(*key, "UNKNOWN", note="TIME")
+        else:
+            node, needs, more = self.opened[key]
+            shown = self.shown(key, ways)
+            node["needs"] = [self.told_need(need, place, ways, path + (key,)) for need, place in shown]
+            others = [need for need in needs if all(need is not one for one, _ in shown)]
+            if self.cut:
+                more += len(others)
+            else:
+                node["needs"] += [{"item": code, "player": receiver, "at": [], "copies": copies}
+                                  for receiver, code, _, copies in others]
+            node["more"] = more
+        node["ref"] = len(self.worked) + 1
+        self.worked[key] = node
+        return node
+
+    def told_need(self, need: tuple, place: tuple, ways: dict, path: tuple) -> dict:
+        """The item [need] below the checks [path] in the answer, its place [place] followed."""
+        receiver, code, keys, copies = need
+        at = [self.told(place, ways, path)]
+        if not self.cut:
+            at += [blocked_check(*key, "UNKNOWN", note="SKIPPED") for key in keys if key != place]
+        return {"item": code, "player": receiver, "at": at, "copies": copies}
+
+
+def blocked_work(logic: Logic, answered: set, asked: dict, seconds: float, key: str) -> Blocked:
+    """What works question [asked]'s [key] out: the nearest way only, unless it is to be resolved fully."""
+    question = asked[key]
+    kind = Nearest if question.get("nearest") and not question.get("full") else Blocked
+    return kind(logic, answered, asked, seconds, key=key)
 
 
 def resolved(work: Blocked) -> str:
     """How [work]'s question was asked, for the log."""
-    return ", resolved fully" if work.full else ""
+    return ", resolved fully" if work.full else ", the nearest way" if isinstance(work, Nearest) else ""
 
 
 def blocked(logic: Logic, answered: set, asked: dict, seconds: float = None):
@@ -857,9 +1096,9 @@ def blocked(logic: Logic, answered: set, asked: dict, seconds: float = None):
     if slot not in answered:
         return None
     started = time.monotonic()
-    work = Blocked(logic, answered, asked, seconds)
-    found = work.node(slot, int(question["location"]))
-    print(f"What blocks a check of slot {slot}{resolved(work)}: {len(work.worked)} checks worked out, "
+    work = blocked_work(logic, answered, asked, seconds, "blocked")
+    found = work.check(slot, int(question["location"]))
+    print(f"What blocks a check of slot {slot}{resolved(work)}: {work.count()} checks worked out, "
           f"{checks_in(found)} in the answer, in {time.monotonic() - started:.1f} s", flush=True)
     return found
 
@@ -880,12 +1119,11 @@ def blocked_item(logic: Logic, answered: set, asked: dict, seconds: float = None
     if slot not in answered:
         return None
     started = time.monotonic()
-    work = Blocked(logic, answered, asked, seconds, key="blocked_item")
+    work = blocked_work(logic, answered, asked, seconds, "blocked_item")
     every = logic.placed().get(slot, {}).get(code, [])
     places = [place for place in every if place.address not in work.checked.get(place.player, ())]
-    # Not a check: no check's key is like it, so none of the chain below counts as a loop back to it
-    found = {"item": work.need(slot, code, places, (("item", slot, code),)), "placed": len(every)}
-    print(f"Where an item of slot {slot} lies{resolved(work)}: {len(work.worked)} checks worked out, "
+    found = {"item": work.lies(slot, code, places), "placed": len(every)}
+    print(f"Where an item of slot {slot} lies{resolved(work)}: {work.count()} checks worked out, "
           f"{sum(map(checks_in, found['item']['at']))} in the answer, in {time.monotonic() - started:.1f} s",
           flush=True)
     return found

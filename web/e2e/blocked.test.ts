@@ -39,7 +39,7 @@ test('asks first, draws the answer, keeps a box and releases its check', async (
   const picture = blocked.getByTestId('blocked-picture');
   await expect(picture.getByTestId('blocked-box-name').filter({ hasText: 'Morph Ball Room' })).toHaveCount(1);
   await expect(blocked.getByTestId('blocked-summary')).not.toBeEmpty();
-  expect(lookups(server).map((c) => c.query)).toEqual(['?slot=1&location=Fungal%20Map&checks=false']);
+  expect(lookups(server).map((c) => c.query)).toEqual(['?slot=1&location=Fungal%20Map&checks=false&nearest=true']);
   // As text, and back
   await blocked.getByTestId('blocked-view').getByRole('tab', { name: 'Text' }).click();
   await expect(blocked.getByTestId('blocked-line').first()).toContainText('Fungal Map');
@@ -76,6 +76,24 @@ test('asks first, draws the answer, keeps a box and releases its check', async (
     },
   ]);
   await expect.poll(() => lookups(server).length).toBe(2);
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('asks for the rest once every way is ticked', async ({ page }) => {
+  const errors = problems(page);
+  const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
+  await page.goto('./#/manage');
+  const blocked = await picked(page);
+  await blocked.getByTestId('blocked-ask').getByRole('button').click();
+  await blocked.getByTestId('blocked-confirm-yes').getByRole('button').click();
+  await expect(blocked.getByTestId('blocked-picture')).toBeVisible();
+  await blocked.getByText('show every way').click();
+  await expect.poll(() => lookups(server).map((c) => c.query)).toEqual([
+    '?slot=1&location=Fungal%20Map&checks=false&nearest=true',
+    '?slot=1&location=Fungal%20Map&checks=false',
+  ]);
+  await expect(blocked.getByTestId('blocked-asking')).toHaveCount(0);
+  await expect(blocked.getByTestId('blocked-picture')).toBeVisible();
   expect(unexpected(errors)).toEqual([]);
 });
 
@@ -127,7 +145,7 @@ test('resolves fully with its time, says why a lookup was refused, asks about an
   await blocked.getByTestId('blocked-ask').getByRole('button').click();
   await expect(blocked.getByTestId('blocked-picture')).toBeVisible();
   expect(lookups(server, `${LOOKUP}/item`).map((c) => c.query)).toEqual([
-    '?slot=1&item=Monarch%20Wings&checks=false',
+    '?slot=1&item=Monarch%20Wings&checks=false&nearest=true',
   ]);
   expect(unexpected(errors)).toEqual([]);
 });

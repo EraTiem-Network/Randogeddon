@@ -3,9 +3,10 @@
 // open checks as the cheats get them (by its name, `…/manage/cheat/names` or support's `…/support/names`; where that
 // fails, from its details by its number), again when it checked something; the lookup (`…/manage/blocked?…` or
 // `…/manage/blocked/item?…`), a full one asked again every 2 s while the tracker works it out (`202`) and the choice is
-// still the same; the checks kept in the picture released in one cheat (more in several), the lookup asked again once
-// the tracker knows the last one checked. The session's first lookup in this tab asks first. The ticks, the switch and
-// the view are kept in this browser under earlier versions' keys. Paths, answers, the picture and the words are
+// still the same; without "every way" only the nearest way is asked for, which is there much sooner, and the tick asks
+// for the rest; the checks kept in the picture released in one cheat (more in several), the lookup asked again once the
+// tracker knows the last one checked. The session's first lookup in this tab asks first. The ticks, the switch and the
+// view are kept in this browser under earlier versions' keys. Paths, answers, the picture and the words are
 // lib/shared's.
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import { t } from '#lib/i18n.svelte.ts';
@@ -29,6 +30,7 @@ import {
   managePath,
   releaseParts,
   type BlockedAnswerJs,
+  type BlockedHow,
   type BlockedReplyJs,
   type BlockedSlotJs,
   type PictureCheckJs,
@@ -77,9 +79,10 @@ export class BlockedState {
   asText = $state(false);
   full = $state(false);
   asking = $state(false);
-  askingFully = $state(false);
+  askedFor = $state<BlockedHow>('tree');
   working = $state.raw<Working | null>(null);
-  answeredFully = $state(false);
+  /** How far the answer at hand was followed. */
+  answered = $state<BlockedHow>('tree');
   confirming = $state(false);
   answer = $state.raw<BlockedAnswerJs | null>(null);
   /** The ways kept in the picture, by their keys: the same in both forms. */
@@ -116,9 +119,22 @@ export class BlockedState {
     this.sizing = new MapSizing(screen);
   }
 
+  get askingFully(): boolean {
+    return this.askedFor === 'full';
+  }
+
   /** The slot picked, as the list has it; `null`: none, or not one any more. */
   get picked(): BlockedSlotJs | null {
     return this.slots?.find((s) => s.slot === this.slot) ?? null;
+  }
+
+  get answeredFully(): boolean {
+    return this.answered === 'full';
+  }
+
+  /** Every way is shown: ticked, and the answer at hand has them. */
+  get showsEveryWay(): boolean {
+    return this.everyWay && this.answered !== 'nearest';
   }
 
   /** The ask button can be pressed. */
@@ -200,6 +216,9 @@ export class BlockedState {
   chooseEveryWay(on: boolean) {
     this.everyWay = on;
     this.settings.save(blockedLimitsShown.everyWayKey, on ? 'true' : null);
+    // The nearest way alone is there or asked for: the rest too now. The answer at hand stays until it comes
+    const nearest = this.asking ? this.askedFor === 'nearest' : this.answer !== null && this.answered === 'nearest';
+    if (on && nearest) this.lookUp(true, 'tree');
   }
 
   chooseFull(on: boolean) {
@@ -343,26 +362,31 @@ export class BlockedState {
     this.confirming = false;
   }
 
+  /** How far a lookup not resolved fully is followed. */
+  private get usual(): BlockedHow {
+    return this.everyWay ? 'tree' : 'nearest';
+  }
+
   /**
    * The lookup. [keep]: asked again after a release, the answer at hand stays until the new one comes (which keeps the
-   * size); [fully]: resolved fully (the tick's; after a release the way the answer at hand was asked).
+   * size); [how]: how far it is followed (the ticks'; after a release resolved fully as the answer at hand was).
    */
-  lookUp(keep = false, fully = this.full) {
+  lookUp(keep = false, how: BlockedHow = this.full ? 'full' : this.usual) {
     const slot = this.slot;
     const byItem = this.byItem;
     const location = this.location;
     const item = this.item;
     if (slot === null || (byItem ? item === null : location === null)) return;
     this.asking = true;
-    this.askingFully = fully;
+    this.askedFor = how;
     this.working = null;
     this.problem = null;
     if (!keep) this.setAnswer(null);
     const names = this.withNames;
     const path =
       byItem && item !== null
-        ? blockedItemPath(this.id, slot, item, names, fully)
-        : blockedPath(this.id, slot, location!, names, fully);
+        ? blockedItemPath(this.id, slot, item, names, how)
+        : blockedPath(this.id, slot, location!, names, how);
     const still = () =>
       this.slot === slot && this.byItem === byItem && (byItem ? this.item === item : this.location === location);
     this.lookup?.abort();
@@ -374,7 +398,7 @@ export class BlockedState {
       if (asked && 'answer' in asked) {
         // Only a changed answer moves the size, which takes the flag back
         if (keep && !asked.answer.same(this.answer)) this.keepSize = true;
-        this.answeredFully = fully;
+        this.answered = how;
         this.setAnswer(asked.answer);
         this.setPins([]);
       } else if (asked) this.problem = asked.problem;
@@ -449,6 +473,6 @@ export class BlockedState {
       }
     }
     this.releasing = false;
-    this.lookUp(true, this.answeredFully);
+    this.lookUp(true, this.answeredFully ? 'full' : this.usual);
   }
 }

@@ -427,3 +427,5 @@ Known limits:
   required
 - **0.27.7** The feed back to the session's start, from the database; players on a hosted Minecraft server keep the
   session awake, the server's own idle time (5 minutes); the players sorted by slot too, oneself first
+- **0.27.8** The *Blocked check* works out the nearest way only, by the fewest items; the whole tree for *show every
+  way*

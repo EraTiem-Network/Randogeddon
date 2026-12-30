@@ -235,6 +235,15 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutesTest do
     assert [%BlockedItemRequest{item: 101}] = asked_items(s)
   end
 
+  test "only the nearest way is asked for where it says so, not with a full lookup", s do
+    assert blocked(s, :stu, nearest: true).status == 200
+    assert item(s, :stu, nearest: true).status == 200
+    assert blocked(s, :stu, nearest: true, full: true).status == 202
+    :ok = FullBlocked.settled(s.id)
+    assert Enum.map(asked(s), &{&1.full, &1.nearest}) == [{false, true}, {true, false}]
+    assert Enum.map(asked_items(s), & &1.nearest) == [true]
+  end
+
   test "a full lookup is 202 with how long it has run while it is worked out, then the chain by names", s do
     plain = json(blocked(s, :mara))
     :ok = held(s)

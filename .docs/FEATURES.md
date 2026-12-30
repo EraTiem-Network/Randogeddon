@@ -96,7 +96,8 @@ generated in the background, so the page can be closed; *Cancel* frees the ID ag
     the *next in playthrough* (once that is worked out).
 - **Blocked check** (Session-Managers, support, Administrators): which items a check waits for, where they lie and what
   blocks those in turn; or where an item's copies are stuck. As text or picture, with or without the checks' names;
-  checks kept in the picture can be released. *Resolve fully* follows the whole chain (up to 5 minutes). Only while the
+  checks kept in the picture can be released. It gives the nearest way; *show every way* works out the others too,
+  *resolve fully* the whole chain (up to 5 minutes). Only while the
   logic runs; nothing goes to the feed.
 - **The console:** MultiServer's commands (`/players`, `/send <slot> <item>`, `/hint`, `/release`, `/collect`). It can't
   set a password, and game clients have no `!admin`.

@@ -264,7 +264,7 @@ defmodule Randogeddon.Gateway.LogicTest do
     expected =
       ~s({"slots":[{"slot":1,"items":[5],"checked":[]},{"slot":2,"items":[],"checked":[21]}],) <>
         ~s("locks":{"slot":9,"items":[77]},) <>
-        ~s("blocked":{"slot":1,"location":10,"depth":3,"most":2,"full":false},"id":1})
+        ~s("blocked":{"slot":1,"location":10,"depth":3,"most":2,"full":false,"nearest":false},"id":1})
 
     assert hd(question_lines(dirs, "blocked-owl")) == expected
   end
@@ -284,9 +284,10 @@ defmodule Randogeddon.Gateway.LogicTest do
     asked = question_lines(dirs, "blocked-owl")
     assert length(asked) == 4, inspect(asked)
     [first, second, _third, fourth] = asked
-    assert String.contains?(first, ~s("blocked":{"slot":1,"location":11,"depth":3,"most":2,"full":false})), first
-    assert String.contains?(second, ~s("blocked":{"slot":1,"location":11,"depth":3,"most":2,"full":true})), second
-    assert String.contains?(fourth, ~s("blocked_item":{"slot":1,"item":101,"depth":3,"most":2,"full":true})), fourth
+    how = &~s("depth":3,"most":2,"full":#{&1},"nearest":false})
+    assert String.contains?(first, ~s("blocked":{"slot":1,"location":11,) <> how.(false)), first
+    assert String.contains?(second, ~s("blocked":{"slot":1,"location":11,) <> how.(true)), second
+    assert String.contains?(fourth, ~s("blocked_item":{"slot":1,"item":101,) <> how.(true)), fourth
   end
 
   test "no chain without an answer for the slot or without a running logic", %{logic: logic} do
@@ -308,7 +309,7 @@ defmodule Randogeddon.Gateway.LogicTest do
     expected =
       ~s({"slots":[{"slot":1,"items":[5],"checked":[]},{"slot":2,"items":[],"checked":[21]}],) <>
         ~s("locks":{"slot":9,"items":[77]},) <>
-        ~s("blocked_item":{"slot":1,"item":100,"depth":3,"most":2,"full":false},"id":1})
+        ~s("blocked_item":{"slot":1,"item":100,"depth":3,"most":2,"full":false,"nearest":false},"id":1})
 
     assert hd(question_lines(dirs, "blocked-owl")) == expected
   end

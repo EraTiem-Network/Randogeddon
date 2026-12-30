@@ -14,9 +14,12 @@ defmodule Randogeddon.Tracker.State.BlockedQuestions do
   alias Randogeddon.Tracker.State.SessionState
   alias Randogeddon.Tracker.State.Views.BlockedItemNames
 
-  @doc "The question about what blocks `slot`'s check named `location`; `full`: resolved fully."
-  @spec blocked_question(SessionState.t(), integer(), String.t(), boolean()) :: BlockedRequest.t()
-  def blocked_question(%SessionState{} = s, slot, location, full \\ false) do
+  @typedoc "How far it is followed: the usual tree, resolved fully, or only the nearest way."
+  @type how :: :tree | :full | :nearest
+
+  @doc "The question about what blocks `slot`'s check named `location`."
+  @spec blocked_question(SessionState.t(), integer(), String.t(), how()) :: BlockedRequest.t()
+  def blocked_question(%SessionState{} = s, slot, location, how \\ :tree) do
     name = slot_name!(s, slot)
 
     case Queries.location_id(s, slot, location) do
@@ -24,13 +27,14 @@ defmodule Randogeddon.Tracker.State.BlockedQuestions do
         SessionProblemError.raise!(404, :not_a_location, value: location, slot: name)
 
       id ->
-        %BlockedRequest{slots: Logic.logic_slots(s), slot: slot, location: id, locks: Logic.locks_found(s), full: full}
+        request = %BlockedRequest{slots: Logic.logic_slots(s), slot: slot, location: id, locks: Logic.locks_found(s)}
+        followed(request, how)
     end
   end
 
   @doc "The question about where `slot`'s item named `item` still lies (by its ID in the slot's game)."
-  @spec blocked_item_question(SessionState.t(), integer(), String.t(), boolean()) :: BlockedItemRequest.t()
-  def blocked_item_question(%SessionState{} = s, slot, item, full \\ false) do
+  @spec blocked_item_question(SessionState.t(), integer(), String.t(), how()) :: BlockedItemRequest.t()
+  def blocked_item_question(%SessionState{} = s, slot, item, how \\ :tree) do
     name = slot_name!(s, slot)
 
     case Queries.item_id(s, slot, item) do
@@ -38,7 +42,8 @@ defmodule Randogeddon.Tracker.State.BlockedQuestions do
         SessionProblemError.raise!(404, :not_an_item, value: item, slot: name)
 
       id ->
-        %BlockedItemRequest{slots: Logic.logic_slots(s), slot: slot, item: id, locks: Logic.locks_found(s), full: full}
+        request = %BlockedItemRequest{slots: Logic.logic_slots(s), slot: slot, item: id, locks: Logic.locks_found(s)}
+        followed(request, how)
     end
   end
 
@@ -49,6 +54,8 @@ defmodule Randogeddon.Tracker.State.BlockedQuestions do
     names = s |> Queries.item_names_of(slot) |> List.wrap() |> Enum.uniq() |> Enum.sort_by(&{String.downcase(&1), &1})
     %BlockedItemNames{items: names}
   end
+
+  defp followed(request, how), do: %{request | full: how == :full, nearest: how == :nearest}
 
   defp slot_name!(s, slot) do
     case Logic.slot_name(s, slot) do
