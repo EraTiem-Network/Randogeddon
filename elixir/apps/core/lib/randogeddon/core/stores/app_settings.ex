@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Stores.AppSettings do
   @moduledoc """
   What Administrators set for everyone, by key: read by the gateway and the tracker (`get/1`, `game_servers/0`,
-  `idle_minutes/0`, `watch_streams/0`), written by the tracker's admin panel (`set/2`).
+  `idle_minutes/0`, `minecraft_idle_minutes/0`, `watch_streams/0`), written by the tracker's admin panel (`set/2`).
   """
 
   alias Randogeddon.Core.Database
@@ -14,6 +14,8 @@ defmodule Randogeddon.Core.Stores.AppSettings do
   @idle_minutes "idle_minutes"
   @default_idle_minutes 30
   @max_idle_minutes 24 * 60
+  @minecraft_idle_minutes "minecraft_idle_minutes"
+  @default_minecraft_idle_minutes 5
   @watch_streams "watch_streams"
   @default_watch_streams 20
   @max_watch_streams 1000
@@ -27,6 +29,10 @@ defmodule Randogeddon.Core.Stores.AppSettings do
   @doc "The key of how many minutes a game server runs without a player before it sleeps."
   @spec idle_minutes_key() :: String.t()
   def idle_minutes_key, do: @idle_minutes
+
+  @doc "The key of how many minutes a hosted Minecraft server runs without a player before it stops."
+  @spec minecraft_idle_minutes_key() :: String.t()
+  def minecraft_idle_minutes_key, do: @minecraft_idle_minutes
 
   @doc "The key of how many live streams of share links one address may have open at once."
   @spec watch_streams_key() :: String.t()
@@ -51,6 +57,10 @@ defmodule Randogeddon.Core.Stores.AppSettings do
   @doc "When a game server sleeps without a setting (DEFAULT_IDLE_MINUTES)."
   @spec default_idle_minutes() :: pos_integer()
   def default_idle_minutes, do: @default_idle_minutes
+
+  @doc "When a hosted Minecraft server stops without a setting."
+  @spec default_minecraft_idle_minutes() :: pos_integer()
+  def default_minecraft_idle_minutes, do: @default_minecraft_idle_minutes
 
   @doc "The value of `key`; `nil` if it isn't set."
   @spec get(String.t()) :: String.t() | nil
@@ -79,6 +89,13 @@ defmodule Randogeddon.Core.Stores.AppSettings do
   @doc "How many minutes a game server runs without a player before it sleeps; 0: never. Else as `game_servers/0`."
   @spec idle_minutes() :: non_neg_integer()
   def idle_minutes, do: in_range(get(@idle_minutes), @max_idle_minutes, @default_idle_minutes)
+
+  @doc """
+  How many minutes a hosted Minecraft server runs without a player before it stops; 0: never. Else as `idle_minutes/0`.
+  """
+  @spec minecraft_idle_minutes() :: non_neg_integer()
+  def minecraft_idle_minutes,
+    do: in_range(get(@minecraft_idle_minutes), @max_idle_minutes, @default_minecraft_idle_minutes)
 
   @doc """
   How many live streams of share links one address may have open at once (the tracker's watch pages); 0: no limit.
