@@ -7,6 +7,22 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.7: The Whole Feed, Minecraft Awake, the Players Sorted
+Schema 37. A session from before gets its older feed lines once, from its events, when its game server next runs.
+
+Added:
+- The live feed goes back to the session's start, with its filters and search, also for a sleeping or finished session
+  and by a share link: its lines are in the database (`feed_lines`), no longer only the last 500.
+- The dashboard's players can also be sorted by slot name and by slot progress, and a button shows oneself first. Both
+  are kept in the browser.
+- *Minecraft sleeps after* in the Administrators' settings: a hosted Minecraft server stops after so many minutes
+  without a player, 5 by default (before: the game servers' time).
+
+Fixed:
+- Players on a hosted Minecraft server keep their session's game server awake.
+- A Minecraft server that takes its time to stop is asked and logged once, not every three seconds; one that just
+  started isn't stopped before its player could join.
+
 ### 0.27.6: The Tracker without Folders
 Schema 36. **`TOTP_KEY` is required now**: without it compose stops before anything is switched. An installation without
 one has a key file in the volume `randogeddon_tracker-state`: put its content into `.env` (`OPERATIONS.md`).

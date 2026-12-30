@@ -59,17 +59,11 @@ decisions that are not made yet.
 
 ### Sessions, slots and the feed
 
-- [ ] Hosted Minecraft Dig: a connected Dig server doesn't seem to keep its session's game server awake (players had
-  to reconnect); and it should stop after a number of minutes without players that an Administrator sets, 5 by default
-  (today the game servers' time)
-- [ ] The gateway logged "Minecraft server … sleeps: no player for 30 min" every three seconds for a while, not once
-- [ ] The live feed serves the whole session (decided): the events route serves the last 500 (`@max_events`), a
-  finished session's archive 200; read the older ones from `session_events`
+- [ ] An event committed after one with a higher number is never read by the tracker (it reads on from its last number).
+  Seen only with a bulk insert by hand; the gateway's single writes and a cheat at the same moment could just meet
 - [ ] The running session's whole history, for an animation of its run at the end (asked, nothing ordered): the
   database has every event (no hints), but they are deleted with the session, which isn't marked to be kept. Before it
   ends: keep it or export its events
-- [ ] The dashboard's players: sort by the player's name, the slot's name, the player's progress, the slot's progress,
-  last activity (today player, progress, activity); a button to pin oneself to the top
 - [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols; also
   in the Overview's panel of the items transported (can be one PR)
 - [ ] The spoiler page's *Everything*: whether a check is checked (placements carry a mark: ask what is missing), and

@@ -10,6 +10,17 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.7
+**New**
+- The live feed now goes all the way back to the start of the session. Filters and search cover everything too. In sessions that are already running, the older entries show up once the game server has been started again.
+- You can now also sort the players by slot name or slot progress, and a new pin button always shows you first. Your browser remembers both.
+
+**Fixed**
+- Minecraft Dig: as long as someone is playing on the Minecraft server, the session no longer falls asleep.
+
+**Good to know**
+- An empty Minecraft server now stops after 5 minutes. It starts again as soon as someone joins, and your world is kept.
+
 ## 0.27.6
 **Behind the scenes**
 - The dashboard now gets the map packs and their pictures straight from the database and no longer needs any files on the server. That was the last thing it kept outside. Nothing changes for you.
