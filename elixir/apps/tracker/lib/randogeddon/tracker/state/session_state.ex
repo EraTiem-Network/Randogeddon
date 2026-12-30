@@ -1,13 +1,14 @@
 defmodule Randogeddon.Tracker.State.SessionState do
   @moduledoc """
-  The aggregated session, fed with the packets of the Archipelago network protocol: a pure value, each change a new one.
-  Its version counts every change (the web layer pushes a new summary when it changes). The packets come decoded
+  The aggregated session, fed with the packets of the Archipelago network protocol: a pure value, each change a new
+  one. Its version counts every change (the web layer pushes a new summary when it changes). The packets come decoded
   (`Randogeddon.Tracker.State.Model.decode/1`); the events kept of the game server come as they are kept
   (`on_server_event/5`).
 
-  Beside it: what the feed hears (`Feed`), names (`Names`), the logics' questions and answers (`Logic`), what the cheats
-  and the routes ask (`Queries`), the summary and a slot's details (`Output`), the baseline kept (`Kept`). Sets are maps
-  to `true` (`IdSet`); the feed is kept newest first.
+  Beside it: what the feed hears (`Feed`), names (`Names`), the logics' questions and answers (`Logic`), what the
+  cheats and the routes ask (`Queries`), the summary and a slot's details (`Output`), the baseline kept (`Kept`). Sets
+  are maps to `true` (`IdSet`); the feed is kept newest first, its last 500 lines (`events`); `unkept` are the lines
+  not yet written to the database, also newest first (`nil`: they aren't written).
   """
 
   require Logger
@@ -70,6 +71,7 @@ defmodule Randogeddon.Tracker.State.SessionState do
     players: %{},
     groups: %{},
     events: [],
+    unkept: nil,
     hints: %{},
     slot_hints: %{},
     order: 0,
@@ -108,6 +110,7 @@ defmodule Randogeddon.Tracker.State.SessionState do
           players: %{optional(integer()) => Player.t()},
           groups: %{optional(integer()) => {String.t(), String.t()}},
           events: [FeedEvent.t()],
+          unkept: [FeedEvent.t()] | nil,
           hints: %{optional(hint_key()) => {integer(), Hint.t()}},
           slot_hints: %{optional(hint_key()) => {integer(), SlotHint.t()}},
           order: integer(),
@@ -140,7 +143,7 @@ defmodule Randogeddon.Tracker.State.SessionState do
   @spec now(t()) :: integer()
   def now(%__MODULE__{clock: clock}), do: clock.()
 
-  @doc "The most events the feed keeps."
+  @doc "The most events the feed has in memory."
   @spec max_events() :: 500
   def max_events, do: @max_events
 
@@ -207,6 +210,7 @@ defmodule Randogeddon.Tracker.State.SessionState do
         players: %{},
         groups: %{},
         events: [],
+        unkept: s.unkept && [],
         hints: %{},
         slot_hints: %{},
         item_names: %{},

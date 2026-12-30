@@ -277,7 +277,8 @@ defmodule Randogeddon.Tracker.State.Kept do
     current = s |> SessionState.events() |> Enum.map(&%{&1 | id: &1.id + data.event_seq})
     events = (data.events ++ current) |> Enum.take(-SessionState.max_events()) |> Enum.reverse()
     cursor = max(s.server_cursor, data.server_cursor)
-    %{s | events: events, event_seq: s.event_seq + data.event_seq, server_cursor: cursor}
+    unkept = s.unkept && Enum.map(s.unkept, &%{&1 | id: &1.id + data.event_seq})
+    %{s | events: events, unkept: unkept, event_seq: s.event_seq + data.event_seq, server_cursor: cursor}
   end
 
   defp each_slot(s, by_slot, fun) do

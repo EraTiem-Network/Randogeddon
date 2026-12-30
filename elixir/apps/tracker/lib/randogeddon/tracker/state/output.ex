@@ -68,7 +68,11 @@ defmodule Randogeddon.Tracker.State.Output do
       totals: totals(s, list, shown),
       people: people(list, people),
       players: list,
-      events: s |> shown_events() |> Enum.take(-Keyword.get(options, :max_events, 200)) |> Enum.map(&render(s, &1)),
+      events:
+        s
+        |> shown_events(SessionState.events(s))
+        |> Enum.take(-Keyword.get(options, :max_events, 200))
+        |> Enum.map(&render(s, &1)),
       hints: render_hints(s)
     }
   end
@@ -255,22 +259,26 @@ defmodule Randogeddon.Tracker.State.Output do
     end
   end
 
-  @doc "Every event the feed keeps, oldest first, as shown (the events route's)."
+  @doc "Every event the feed has in memory, oldest first, as shown."
   @spec feed_events(SessionState.t()) :: [FeedEvent.t()]
-  def feed_events(%SessionState{} = s), do: s |> shown_events() |> Enum.map(&render(s, &1))
+  def feed_events(%SessionState{} = s), do: feed_events(s, SessionState.events(s))
+
+  @doc "`events` as shown."
+  @spec feed_events(SessionState.t(), [FeedEvent.t()]) :: [FeedEvent.t()]
+  def feed_events(%SessionState{} = s, events), do: s |> shown_events(events) |> Enum.map(&render(s, &1))
 
   # The feed as it is shown: without the server's chat line of a hint of only the slot (MultiServer says it to
   # everyone; the feed has its hint line already)
-  defp shown_events(%SessionState{slot_hints: hints} = s) when map_size(hints) == 0, do: SessionState.events(s)
+  defp shown_events(%SessionState{slot_hints: hints}, events) when map_size(hints) == 0, do: events
 
-  defp shown_events(s) do
+  defp shown_events(s, events) do
     lines =
       s
       |> SessionState.slot_hints()
       |> Enum.map(&PlayerText.player_text(Feed.chat_line_of(s, &1), SessionState.max_chat()))
       |> IdSet.new()
 
-    s |> SessionState.events() |> Enum.reject(&(&1.type == :chat and &1.slot == 0 and IdSet.member?(lines, &1.message)))
+    Enum.reject(events, &(&1.type == :chat and &1.slot == 0 and IdSet.member?(lines, &1.message)))
   end
 
   @doc "An event of the feed with its names, as they are known now."

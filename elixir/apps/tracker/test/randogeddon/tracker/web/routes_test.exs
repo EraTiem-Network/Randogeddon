@@ -137,7 +137,7 @@ defmodule Randogeddon.Tracker.Web.RoutesTest do
   end
 
   test "logging in with a password, being told who is logged in, logging out" do
-    _bob = account("Bob")
+    bob = account("Bob")
     answer = request(:post, "/api/login", json: %{"username" => "Bob", "password" => @password})
     assert answer.status == 204
     {token, header} = session_cookie(answer)
@@ -148,6 +148,7 @@ defmodule Randogeddon.Tracker.Web.RoutesTest do
     assert get_resp_header(me, "content-type") == ["application/json"]
 
     assert json(me) == %{
+             "id" => bob.id,
              "name" => "Bob",
              "administrator" => false,
              "manages" => [],

@@ -2,7 +2,7 @@ defmodule Randogeddon.Tracker.State.Feed do
   @moduledoc """
   What the feed hears: the game server's messages (items sent, hints, goals, releases, joins and leaves, chat, the
   countdown), the links between games, the cheats of the admin panel and the key locations handed out. Each is a line of
-  the feed (its last 500 kept) and changes the slots it concerns.
+  the feed and changes the slots it concerns.
   """
 
   alias Randogeddon.Tracker.State.IdSet
@@ -427,11 +427,12 @@ defmodule Randogeddon.Tracker.State.Feed do
     end
   end
 
-  @doc "A new line at the end of the feed (its next ID), which keeps its last 500."
+  @doc "A new line at the end of the feed (its next ID), which has its last 500 in memory."
   @spec add(SessionState.t(), integer(), FeedEvent.type(), keyword()) :: SessionState.t()
   def add(%SessionState{} = s, ts, type, fields \\ []) do
     id = s.event_seq + 1
     event = struct!(%FeedEvent{id: id, ts: ts, type: type}, fields)
-    %{s | event_seq: id, events: Enum.take([event | s.events], SessionState.max_events())}
+    unkept = s.unkept && [event | s.unkept]
+    %{s | event_seq: id, events: Enum.take([event | s.events], SessionState.max_events()), unkept: unkept}
   end
 end

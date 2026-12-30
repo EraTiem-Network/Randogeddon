@@ -10,8 +10,8 @@ defmodule Randogeddon.Tracker.Web.RangeRoutes do
   They answer a list they don't have, or a slot that isn't a number, with 400 and no body, and no such session, share
   link or slot with 404 and no body.
 
-  The feed keeps at most 500 events: its tracker only puts the names in and hands them over; they are written as JSON,
-  filtered and cut in the request's process, so the tracker isn't held up by a search.
+  The feed's lines are the whole session's, from the database but for the newest (`LiveViews.feed/5`): the tracker isn't
+  held up by a search.
   """
 
   @behaviour Plug
@@ -57,8 +57,9 @@ defmodule Randogeddon.Tracker.Web.RangeRoutes do
   defp events(conn, _sessions, nil), do: none(conn)
 
   defp events(conn, sessions, live) do
-    found = sessions |> LiveViews.events(live) |> Ranges.feed(slots(conn), text(conn, "kind"), filter(conn))
-    range(conn, "events", found)
+    filter = %{slots: slots(conn), kind: text(conn, "kind"), query: filter(conn)}
+    {total, from, rows} = LiveViews.feed(sessions, live, filter, number(conn, "from"), number(conn, "count"))
+    Answers.json(conn, page("events", total, from, rows))
   end
 
   defp checks(conn, sessions, live_of) do

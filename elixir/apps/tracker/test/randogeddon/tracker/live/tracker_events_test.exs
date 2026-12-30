@@ -1,12 +1,14 @@
 defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
   # A session's tracker with its events and its baseline in a real PostgreSQL (without TEST_DATABASE_URL left out):
   # a cheat and a handout are written among the session's events and taken back from there, the gateway's events are
-  # followed as they come, everything is replayed when the tracker starts again. No game server runs: the connection is another test's (tracker_service_test.exs)
+  # followed as they come, everything is replayed when the tracker starts again, the
+  # feed's lines are kept. No game server runs: the connection is another test's (tracker_service_test.exs)
   use ExUnit.Case, async: false
 
   alias Randogeddon.Core.Database
   alias Randogeddon.Core.DatabaseConfig
   alias Randogeddon.Core.Repo
+  alias Randogeddon.Core.Stores.FeedLines
   alias Randogeddon.Core.Stores.SessionEvents
   alias Randogeddon.Core.Stores.SessionSetup
   alias Randogeddon.Core.Stores.SessionSnapshots
@@ -14,6 +16,7 @@ defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
   alias Randogeddon.Tracker.Live.TrackerService
   alias Randogeddon.Tracker.State.Lines.CheatLine
   alias Randogeddon.Tracker.State.Room
+  alias Randogeddon.Tracker.State.SessionState
 
   @moduletag :database
 
@@ -119,5 +122,71 @@ defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
     again = start(id, child: :again)
     assert eventually(again, &messages/1, &(length(&1) == length(seen))) == seen
     assert TrackerService.read(again, & &1.server_cursor) == cursor
+  end
+
+  @names %{
+    "data" => %{"games" => %{"APQuest" => %{"item_name_to_id" => %{"Sword" => 5}, "location_name_to_id" => %{}}}}
+  }
+  @any %{slots: nil, types: nil, progression: false, query: ""}
+
+  defp say(id, numbers) do
+    for n <- numbers do
+      chat = %{cmd: "PrintJSON", type: "Chat", team: 0, slot: rem(n, 2) + 1, message: "Line #{n}"}
+      # One with a clock that was wrong
+      :ok = SessionEvents.append(id, if(n == 650, do: 5, else: n), :packet, JSON.encode!(chat))
+    end
+  end
+
+  defp kept(id), do: id |> FeedLines.page(1_000_000, @any, 0, 2_000) |> Enum.map(&JSON.decode!/1)
+  defp name(tracker), do: TrackerService.update(tracker, &SessionState.on_data_package(&1, @names))
+
+  test "the feed's lines are written once their names are known, those of before filled in, none twice" do
+    id = session("written-wren")
+    say(id, 1..700)
+    tracker = start(id, lines: FeedLines)
+    eventually(tracker, fn tracker -> TrackerService.read(tracker, & &1.event_seq) end, &(&1 == 700))
+    # No names yet: nothing is written
+    Process.sleep(60)
+    assert FeedLines.last(id) == nil
+
+    :ok = name(tracker)
+    eventually(tracker, fn _tracker -> FeedLines.last(id) end, &(&1 == 700))
+    lines = kept(id)
+    assert Enum.map(lines, & &1["message"]) == Enum.map(700..1//-1, &"Line #{&1}")
+    assert Enum.map(lines, & &1["id"]) == Enum.to_list(700..1//-1)
+    assert %{"playerName" => "Bob", "slot" => 2} = hd(tl(lines))
+
+    say(id, 701..702)
+    eventually(tracker, fn _tracker -> FeedLines.last(id) end, &(&1 == 702))
+    :ok = stop_supervised(:tracker)
+
+    # Started again (everything replayed, no baseline kept): only the new ones come to them
+    say(id, 703..703)
+    again = start(id, child: :again, lines: FeedLines)
+    :ok = name(again)
+    eventually(again, fn _tracker -> FeedLines.last(id) end, &(&1 == 703))
+    assert length(kept(id)) == 703
+  end
+
+  test "the lines are found by slot, kind and text, any case" do
+    id = session("filtered-finch")
+    line = %{id: 1, type: "chat", progression: false, slots: [2], texts: ["Grüße, 100%"], json: "a"}
+    item = %{id: -4, type: "item", progression: true, slots: [1, 3], texts: ["Sword", "Bob"], json: "b"}
+    :ok = FeedLines.add(id, [line, item])
+    :ok = FeedLines.add(id, [%{line | json: "again"}])
+    found = fn filter -> FeedLines.page(id, 1, Map.merge(@any, filter), 0, 10) end
+
+    assert found.(%{}) == ["a", "b"]
+    assert found.(%{slots: [3, 9]}) == ["b"]
+    assert found.(%{slots: []}) == []
+    assert found.(%{types: ["chat"]}) == ["a"]
+    assert found.(%{progression: true}) == ["b"]
+    assert found.(%{query: "GRÜSSE"}) == []
+    assert found.(%{query: "GRÜßE, 100%"}) == ["a"]
+    assert found.(%{query: "sword"}) == ["b"]
+    assert FeedLines.count(id, 0, @any) == 1
+    assert FeedLines.last("no-such") == nil
+    _deleted = SessionSetup.delete("seed-#{id}")
+    assert FeedLines.last(id) == nil
   end
 end
