@@ -152,7 +152,7 @@ defmodule Randogeddon.Core.TestDatabase do
 
   @doc """
   The tracker's statements (`Randogeddon.Tracker.GatewayRole`) for a role that isn't there yet: a login with at most 6
-  connections, reading the four tables, holding the sessions' files, updating sessions' two time columns, adding
+  connections, reading the four tables, holding the kept files, updating sessions' two time columns, adding
   session_events' four columns of its own kinds (the policy). The password is given as it is here (the tracker gives its
   SCRAM verifier: PostgreSQL stores that).
   """
@@ -165,7 +165,8 @@ defmodule Randogeddon.Core.TestDatabase do
       "REVOKE ALL ON ALL TABLES IN SCHEMA public FROM #{role}",
       "REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM #{role}",
       "GRANT SELECT ON sessions, session_hosted_slots, slot_passwords, app_settings TO #{role}",
-      "GRANT SELECT, INSERT, UPDATE, DELETE ON session_files, session_file_parts TO #{role}",
+      "GRANT SELECT, INSERT, UPDATE, DELETE ON session_files, session_file_parts, library_files, library_file_parts " <>
+        "TO #{role}",
       "GRANT UPDATE (run_time_ms, counted_until) ON sessions TO #{role}",
       "GRANT INSERT (session, at_ms, kind, packet) ON session_events TO #{role}",
       "DROP POLICY IF EXISTS gateway_event_kinds ON session_events",
