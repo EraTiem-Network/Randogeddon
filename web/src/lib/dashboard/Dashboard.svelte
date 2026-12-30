@@ -142,6 +142,7 @@
         summary={summary!}
         {now}
         {logicRunning}
+        me={me!.id}
         onopen={(slot) => (detailSlot = slot)}
         onopenperson={(name) => (detailPerson = name)}
       />

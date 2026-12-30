@@ -54,8 +54,12 @@ export const englishDashboard = {
     return `${players} ${players === 1 ? 'player' : 'players'} · ${slots} ${slots === 1 ? 'slot' : 'slots'}`;
   },
   sortPlayer: 'Sort: player',
-  sortProgress: 'Sort: progress',
+  sortSlot: 'Sort: slot',
+  sortProgress: 'Sort: player progress',
+  sortSlotProgress: 'Sort: slot progress',
   sortActivity: 'Sort: last activity',
+  pinMe: 'Show me first',
+  unpinMe: 'Stop showing me first',
   waitingForServer: 'Waiting for the server…',
   deleted(name: string): string {
     return `${name} (deleted)`;
@@ -324,8 +328,12 @@ export const germanDashboard: DashboardTexts = {
     return `${players} Spieler · ${slots} ${slots === 1 ? 'Slot' : 'Slots'}`;
   },
   sortPlayer: 'Sortieren: Spieler',
-  sortProgress: 'Sortieren: Fortschritt',
+  sortSlot: 'Sortieren: Slot',
+  sortProgress: 'Sortieren: Spielerfortschritt',
+  sortSlotProgress: 'Sortieren: Slotfortschritt',
   sortActivity: 'Sortieren: letzte Aktivität',
+  pinMe: 'Mich zuerst zeigen',
+  unpinMe: 'Mich nicht mehr zuerst zeigen',
   waitingForServer: 'Warte auf den Server…',
   deleted(name: string): string {
     return `${name} (gelöscht)`;

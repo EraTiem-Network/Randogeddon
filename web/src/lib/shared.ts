@@ -235,7 +235,7 @@ export type { Fact as FactJs, Part as PartJs, Pill as PillJs } from './shared/da
 export type { Bars as BarsJs } from './shared/dashboard/progress.ts';
 export { gridColumns, masonry, masonryColumns, statTiles } from './shared/dashboard/overview.ts';
 export type { Tile as TileJs } from './shared/dashboard/overview.ts';
-export { peopleCards, personPanel } from './shared/dashboard/people.ts';
+export { peopleCards, peopleSort, peopleSorts, personPanel } from './shared/dashboard/people.ts';
 export type {
   Lock as LockJs,
   PersonCard as PersonCardJs,

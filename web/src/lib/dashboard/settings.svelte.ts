@@ -1,8 +1,8 @@
 // What the dashboard keeps in this browser, under earlier versions' keys (what they kept holds): whether the live feed
 // shows and where (right, left or below the players), whether it is pinned (a window floating over the pages instead)
-// and folded there and where it was moved to, and whether the bridge is open in *Your connection*. A logout forgets
-// them (look.ts).
-import { feedPosition } from '#lib/shared.ts';
+// and folded there and where it was moved to, whether the bridge is open in *Your connection*, and how the players are
+// sorted and whether oneself is first. A logout forgets them (look.ts).
+import { feedPosition, peopleSort } from '#lib/shared.ts';
 
 const FEED_VISIBLE = 'ap-feed-visible';
 const FEED_POSITION = 'ap-feed-position';
@@ -10,6 +10,8 @@ const FEED_PINNED = 'ap-feed-pinned';
 const FEED_FOLDED = 'ap-feed-folded';
 const FEED_AT = 'ap-feed-at';
 const BRIDGE = 'ap-bridge';
+const PEOPLE_SORT = 'ap-people-sort';
+const ME_FIRST = 'ap-people-me-first';
 
 function load(key: string): string | null {
   try {
@@ -39,6 +41,8 @@ export const dashboardSettings = $state({
   feedFolded: load(FEED_FOLDED) === 'true',
   feedAt: load(FEED_AT),
   bridgeOpen: load(BRIDGE) !== 'folded',
+  peopleSort: peopleSort(load(PEOPLE_SORT)),
+  meFirst: load(ME_FIRST) === 'true',
 });
 
 export function showFeed(visible: boolean) {
@@ -73,6 +77,16 @@ export function toggleBridge() {
   save(BRIDGE, dashboardSettings.bridgeOpen ? null : 'folded');
 }
 
+export function sortPeople(sort: string) {
+  dashboardSettings.peopleSort = peopleSort(sort);
+  save(PEOPLE_SORT, dashboardSettings.peopleSort);
+}
+
+export function showMeFirst(first: boolean) {
+  dashboardSettings.meFirst = first;
+  save(ME_FIRST, String(first));
+}
+
 /** Back to the defaults (without a login; the keys themselves are removed with the others). */
 export function resetDashboardSettings() {
   dashboardSettings.feedVisible = true;
@@ -81,4 +95,6 @@ export function resetDashboardSettings() {
   dashboardSettings.feedFolded = false;
   dashboardSettings.feedAt = null;
   dashboardSettings.bridgeOpen = true;
+  dashboardSettings.peopleSort = peopleSort(null);
+  dashboardSettings.meFirst = false;
 }

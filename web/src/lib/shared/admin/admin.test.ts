@@ -104,17 +104,21 @@ describe('the users', () => {
 describe('the settings', () => {
   it('are saved when they changed and fit', () => {
     const saved = decodeAppSettings('{"sessionsPerUser": 1, "gameServers": 0, "idleMinutes": 30, "watchStreams": 20}')!;
-    expect(saved).toMatchObject({ perUser: '1', servers: '', idle: '30', watch: '20' });
-    expect(settingsForm(t, saved, '1', '', '30', '20', false).ready).toBe(false);
-    const changed = settingsForm(t, saved, '2', '', '30', '20', false);
+    const fields = { perUser: '1', servers: '', idle: '30', minecraftIdle: '5', watch: '20' };
+    expect(saved).toMatchObject(fields);
+    expect(settingsForm(t, saved, fields, false).ready).toBe(false);
+    expect(settingsForm(t, saved, { ...fields, minecraftIdle: '10' }, false).ready).toBe(true);
+    expect(settingsForm(t, saved, { ...fields, minecraftIdle: '1441' }, false).problems).toEqual([u.zeroToDay]);
+    const changed = settingsForm(t, saved, { ...fields, perUser: '2' }, false);
     expect(changed.ready).toBe(true);
     expect(JSON.parse(changed.body!)).toEqual({
       sessionsPerUser: 2,
       gameServers: 0,
       idleMinutes: 30,
+      minecraftIdleMinutes: 5,
       watchStreams: 20,
     });
-    expect(settingsForm(t, saved, '', '101', '', '0', false)).toEqual({
+    expect(settingsForm(t, saved, { ...fields, perUser: '', servers: '101', idle: '', watch: '0' }, false)).toEqual({
       settings: null,
       body: null,
       ready: false,

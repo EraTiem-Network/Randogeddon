@@ -88,6 +88,10 @@ export const englishUserAdmin = {
     'A game server without players for this long stops, and starts again by itself when a player connects (if ' +
     "fewer run than may at once). Hosted slots don't count as players. 0: never. An Administrator can keep a " +
     'session running in its panel.',
+  minecraftIdleMinutes: 'Minecraft sleeps after (minutes)',
+  minecraftIdleMinutesTip:
+    'A hosted Minecraft server without players for this long stops, and starts again when someone joins it. Its ' +
+    'world stays. While someone plays on it, its session stays awake too. 0: never.',
   zeroToDay: '0 to 1440 minutes',
   watchStreams: 'Share-link streams per address',
   watchStreamsTip:
@@ -257,6 +261,10 @@ export const germanUserAdmin: UserAdminTexts = {
     'Ein Spielserver, der so lange ohne Spieler ist, stoppt und startet von selbst wieder, sobald sich jemand ' +
     'verbindet (wenn weniger laufen, als gleichzeitig dürfen). Gehostete Slots zählen nicht als Spieler. 0: ' +
     'nie. Ein Administrator kann eine Session in ihrem Fenster weiterlaufen lassen.',
+  minecraftIdleMinutes: 'Minecraft schläft nach (Minuten)',
+  minecraftIdleMinutesTip:
+    'Ein gehosteter Minecraft-Server, der so lange ohne Spieler ist, stoppt und startet wieder, sobald jemand ' +
+    'beitritt. Seine Welt bleibt erhalten. Solange jemand darauf spielt, bleibt auch seine Session wach. 0: nie.',
   zeroToDay: '0 bis 1440 Minuten',
   watchStreams: 'Streams per Freigabe-Link je Adresse',
   watchStreamsTip:

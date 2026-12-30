@@ -164,7 +164,8 @@ export function timeZoneToTell(browser: string | null | undefined, account: stri
  * language (the account's, set again by the next login). The next person on the browser starts fresh.
  */
 const FORGOTTEN_SETTINGS = [
-  'ap-feed-visible', 'ap-feed-position', 'ap-feed-pinned', 'ap-feed-folded', 'ap-feed-at',
+  'ap-feed-visible', 'ap-feed-position', 'ap-feed-pinned', 'ap-feed-folded', 'ap-feed-at', 'ap-people-sort',
+  'ap-people-me-first',
   'ap-bridge',
   'ap-map-links', 'ap-map-items', 'ap-items-layout', 'ap-map-autofit', 'ap-map-view', 'ap-map-source', 'ap-map-logic',
   'ap-map-follow',

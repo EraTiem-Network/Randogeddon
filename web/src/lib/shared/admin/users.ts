@@ -267,6 +267,8 @@ const appSettings = object({
   gameServers: or(integer, 8),
   /** How many minutes a game server runs without a player before it sleeps; 0: never. */
   idleMinutes: or(integer, 30),
+  /** How many minutes a hosted Minecraft server runs without a player before it stops; 0: never. */
+  minecraftIdleMinutes: or(integer, 5),
   /** How many live streams by share links one address may hold at once; 0: no limit. */
   watchStreams: or(integer, 20),
 });
@@ -276,6 +278,7 @@ export interface AppSettings extends Decoded<typeof appSettings> {
   perUser: string;
   servers: string;
   idle: string;
+  minecraftIdle: string;
   watch: string;
 }
 
@@ -286,6 +289,7 @@ function withFields(settings: Decoded<typeof appSettings>): AppSettings {
     perUser: String(settings.sessionsPerUser),
     servers: limit(settings.gameServers),
     idle: String(settings.idleMinutes),
+    minecraftIdle: String(settings.minecraftIdleMinutes),
     watch: limit(settings.watchStreams),
   };
 }
@@ -295,8 +299,11 @@ export function decodeAppSettings(json: string): AppSettings | null {
   return settings && withFields(settings);
 }
 
-const sent = ({ sessionsPerUser, gameServers, idleMinutes, watchStreams }: AppSettings) =>
-  body({ sessionsPerUser, gameServers, idleMinutes, watchStreams });
+const sent = ({ sessionsPerUser, gameServers, idleMinutes, minecraftIdleMinutes, watchStreams }: AppSettings) =>
+  body({ sessionsPerUser, gameServers, idleMinutes, minecraftIdleMinutes, watchStreams });
+
+/** The settings' fields. */
+export type SettingsFields = Pick<AppSettings, 'perUser' | 'servers' | 'idle' | 'minecraftIdle' | 'watch'>;
 
 /** The settings as typed. */
 export interface SettingsForm {
@@ -312,10 +319,7 @@ export interface SettingsForm {
 export function settingsForm(
   t: Texts,
   saved: AppSettings | null,
-  perUser: string,
-  servers: string,
-  idle: string,
-  watch: string,
+  { perUser, servers, idle, minecraftIdle, watch }: SettingsFields,
   busy: boolean,
 ): SettingsForm {
   // Empty: no limit
@@ -323,18 +327,25 @@ export function settingsForm(
   const sessionsPerUser = typed(perUser, SESSIONS_PER_USER);
   const gameServers = limit(servers, GAME_SERVERS);
   const idleMinutes = typed(idle, IDLE_MINUTES);
+  const minecraftIdleMinutes = typed(minecraftIdle, IDLE_MINUTES);
   const watchStreams = limit(watch, WATCH_STREAMS);
 
   const problems: string[] = [];
   if (sessionsPerUser === null && perUser.trim() !== '') problems.push(t.users.zeroToTwenty);
   if (gameServers === null) problems.push(t.users.oneToHundred);
-  if (idleMinutes === null && idle.trim() !== '') problems.push(t.users.zeroToDay);
+  const badMinutes = (minutes: number | null, text: string) => minutes === null && text.trim() !== '';
+  if (badMinutes(idleMinutes, idle) || badMinutes(minecraftIdleMinutes, minecraftIdle)) {
+    problems.push(t.users.zeroToDay);
+  }
   if (watchStreams === null) problems.push(t.users.oneToThousand);
 
-  if (sessionsPerUser === null || gameServers === null || idleMinutes === null || watchStreams === null) {
+  if (
+    sessionsPerUser === null || gameServers === null || idleMinutes === null || minecraftIdleMinutes === null ||
+    watchStreams === null
+  ) {
     return { settings: null, body: null, ready: false, problems };
   }
-  const settings = withFields({ sessionsPerUser, gameServers, idleMinutes, watchStreams });
+  const settings = withFields({ sessionsPerUser, gameServers, idleMinutes, minecraftIdleMinutes, watchStreams });
   const request = sent(settings);
   return { settings, body: request, ready: !busy && (saved === null || sent(saved) !== request), problems };
 }

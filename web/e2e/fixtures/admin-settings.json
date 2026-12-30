@@ -2,5 +2,6 @@
   "sessionsPerUser": 1,
   "gameServers": 8,
   "idleMinutes": 30,
+  "minecraftIdleMinutes": 5,
   "watchStreams": 0
 }

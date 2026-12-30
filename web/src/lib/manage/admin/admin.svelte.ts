@@ -296,6 +296,7 @@ export class SettingsState {
   perUser = $state('');
   servers = $state('');
   idle = $state('');
+  minecraftIdle = $state('');
   watch = $state('');
   /** What loading or the last save said. */
   said = $state.raw<Said | null>(null);
@@ -317,12 +318,13 @@ export class SettingsState {
     this.perUser = settings.perUser;
     this.servers = settings.servers;
     this.idle = settings.idle;
+    this.minecraftIdle = settings.minecraftIdle;
     this.watch = settings.watch;
     this.loaded(settings.sessionsPerUser);
   }
 
   get form(): SettingsFormJs {
-    return settingsForm(t(), this.saved, this.perUser, this.servers, this.idle, this.watch, this.saving.busy);
+    return settingsForm(t(), this.saved, this, this.saving.busy);
   }
 
   /** A field typed into: what was said goes. */

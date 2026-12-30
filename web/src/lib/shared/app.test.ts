@@ -185,6 +185,7 @@ const entry = (id: string, rest: Partial<SessionEntry> = {}): SessionEntry => {
   };
 };
 const me = (rest: Partial<Me> = {}): Me => ({
+  id: 'u-alice',
   name: 'Alice',
   administrator: false,
   manages: [],

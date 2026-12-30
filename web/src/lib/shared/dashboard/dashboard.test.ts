@@ -13,7 +13,7 @@ import { hintRows, hintWorlds } from './hints.ts';
 import { dashboardLayout, feedAtSetting, feedDocked, floatingFeedOn, floatingPlace } from './layout.ts';
 import { gridColumns, masonry, masonryColumns, statTiles } from './overview.ts';
 import { fillTemplate, part, templateParts } from './parts.ts';
-import { peopleCards, personPanel, shortSlotName } from './people.ts';
+import { peopleCards, peopleSort, peopleSorts, type PeopleSort, personPanel, shortSlotName } from './people.ts';
 import { decodePlayerDetail, playerPanel } from './player.ts';
 import { decodeSummary, type Summary } from './summary.ts';
 import {
@@ -150,13 +150,40 @@ describe('a summary', () => {
 });
 
 describe('the people', () => {
-  const names = (sort: string) => peopleCards(summary(), t, 0, sort, true).map(({ name }) => name);
+  const names = (sort: PeopleSort) => peopleCards(summary(), t, 0, sort, true).map(({ name }) => name);
 
   it('come sorted by name, progress or activity, their slots alike', () => {
     expect(names('PLAYER')).toEqual(['Alice', 'Bob']);
     expect(names('PROGRESS')).toEqual(['Bob', 'Alice']);
     expect(names('ACTIVITY')).toEqual(['Bob', 'Alice']);
     expect(peopleCards(summary(), t, 0, 'ACTIVITY', true)[1]!.worlds.map(({ slot }) => slot)).toEqual([2, 1]);
+  });
+
+  it("come sorted by their slots' names or progress, the next slot where the first are alike", () => {
+    const players = [
+      world(1, 'Alice-Zelda', 'Alice', 100, 'complete'),
+      world(2, 'Alice-Metroid', 'Alice', 20, 'online'),
+      world(3, 'Bob-Kirby', 'Bob', 100, 'complete'),
+      world(4, 'Bob-Tetris', 'Bob', 40, 'online'),
+      world(5, 'Cleo-Hades', 'Cleo', 90, 'online'),
+    ];
+    const people = [player('Alice', [1, 2], 60), player('Bob', [3, 4], 70), player('Cleo', [5], 90)];
+    const cards = (sort: PeopleSort) => peopleCards(summary({ people, players }), t, 0, sort, true);
+    expect(cards('SLOT').map(({ name }) => name)).toEqual(['Cleo', 'Bob', 'Alice']);
+    expect(cards('SLOT')[2]!.worlds.map(({ slot }) => slot)).toEqual([2, 1]);
+    expect(cards('SLOT_PROGRESS').map(({ name }) => name)).toEqual(['Bob', 'Alice', 'Cleo']);
+    expect(cards('PROGRESS').map(({ name }) => name)).toEqual(['Cleo', 'Bob', 'Alice']);
+    expect(peopleSorts(t).map(({ value }) => peopleSort(value))).toEqual(peopleSorts(t).map(({ value }) => value));
+    expect(peopleSort('later')).toBe('PLAYER');
+  });
+
+  it('have oneself first where asked for, the others in their order', () => {
+    const people = [player('Alice', [1, 2], 15), player('Bob', [3], 30, { userId: 'u-bob' })];
+    const names = (first: string | null) =>
+      peopleCards(summary({ people }), t, 0, 'PLAYER', true, first).map(({ name }) => name);
+    expect(names(null)).toEqual(['Alice', 'Bob']);
+    expect(names('u-bob')).toEqual(['Bob', 'Alice']);
+    expect(names('u-eve')).toEqual(['Alice', 'Bob']);
   });
 
   it("drop their name in front of their slots'", () => {

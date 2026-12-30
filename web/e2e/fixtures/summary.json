@@ -36,6 +36,7 @@
   "people": [
     {
       "name": "Alice",
+      "userId": "0123456789abcdef",
       "slots": [
         1,
         2
