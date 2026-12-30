@@ -22,7 +22,6 @@ defmodule Randogeddon.Tracker.Web.ConnectionRoutesTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   @out {401, "NOT_LOGGED_IN"}
   @not_part {403, "NOT_PART"}
@@ -37,8 +36,8 @@ defmodule Randogeddon.Tracker.Web.ConnectionRoutesTest do
   setup_all do: SessionHarness.start_database("tracker_connection_routes")
 
   # Couch waits for its key; Dig is hosted, its Minecraft server run here, for Piet
-  setup %{tmp_dir: root} do
-    s = SessionCast.start(root)
+  setup do
+    s = SessionCast.start()
     :ok = seeded(s)
     true = SessionSetup.set_hosted(s.seed, "Dig", true)
     true = SessionSetup.set_direct(s.seed, "Dig", true)

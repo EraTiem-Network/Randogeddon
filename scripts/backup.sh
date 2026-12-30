@@ -4,7 +4,8 @@
 # The dumps before an update (…-before-<tag>.sql.gz, deploy.sh's switch: randogeddon-backup before-<tag>) are kept as long
 # as the daily ones; only a daily run deletes. Restoring: .docs/OPERATIONS.md.
 # The uploaded APWorlds and tracker packs (some 100 MB that seldom change) are in a dump of their own,
-# randogeddon-library-<state>.sql.gz: made when there is none of their state, kept KEEP_DAYS after its last use.
+# randogeddon-library-<state>.sql.gz: made when there is none of their state, kept KEEP_DAYS after its last use. The
+# packs as prepared are in none: the gateway makes them from the uploaded ones.
 set -euo pipefail
 KEEP_DAYS="${KEEP_DAYS:-14}"
 # The end of the dump's name
@@ -43,7 +44,8 @@ dump_to() {
 query() { docker compose exec -T postgres psql -X -U randogeddon -d randogeddon -v ON_ERROR_STOP=1 -tAc "$1" </dev/null; }
 
 dump_to "/srv/backups/randogeddon-$(date +%Y%m%d-%H%M%S)-$name.sql.gz" \
-  --exclude-table-data=library_files --exclude-table-data=library_file_parts
+  --exclude-table-data=library_files --exclude-table-data=library_file_parts \
+  --exclude-table-data=prepared_packs --exclude-table-data=prepared_pack_parts
 
 # None before 0.27.5 (schema 35), nor of an empty library
 if [[ -n "$(query "SELECT to_regclass('public.library_files')")" ]]; then

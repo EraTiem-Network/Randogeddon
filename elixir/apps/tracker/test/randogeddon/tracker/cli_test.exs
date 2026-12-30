@@ -20,8 +20,6 @@ defmodule Randogeddon.Tracker.CliTest do
   alias Randogeddon.Tracker.Cli
   alias Randogeddon.Tracker.Config
 
-  @moduletag :tmp_dir
-
   # What `args` print and say to stderr, and the code they end with
   defp cli(args, config) do
     parent = self()
@@ -85,8 +83,8 @@ defmodule Randogeddon.Tracker.CliTest do
       :ok
     end
 
-    setup s do
-      %{config: config(%{"ADMIN_PASSWORD_LOGIN" => "true", "DATA_DIR" => s.tmp_dir})}
+    setup do
+      %{config: config(%{"ADMIN_PASSWORD_LOGIN" => "true"})}
     end
 
     # The password a command printed for `name`

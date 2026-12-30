@@ -24,8 +24,8 @@ defmodule Randogeddon.Tracker.Accounts.TwoFactor do
   alias Randogeddon.Tracker.Accounts.Views.TotpSetup
 
   @doc """
-  A keyed hash of `text` under the server's key (`TOTP_KEY`, or the key file in the state directory), with a key of
-  its own for `purpose` (`SecretBox.mac/3`): the same each time, and nobody without the key can work it out.
+  A keyed hash of `text` under the server's key (`TOTP_KEY`), with a key of its own for `purpose` (`SecretBox.mac/3`):
+  the same each time, and nobody without the key can work it out.
   """
   @spec mac(Context.t(), String.t(), String.t()) :: String.t()
   def mac(%Context{box: box}, purpose, text), do: SecretBox.mac(box, purpose, text)

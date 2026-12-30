@@ -16,11 +16,10 @@ defmodule Randogeddon.Tracker.Web.RangeRoutesTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   setup_all do: SessionHarness.start_database("tracker_range_routes")
 
-  setup %{tmp_dir: root}, do: SessionCast.start(root)
+  setup do: SessionCast.start()
 
   # A dashboard with 450 events and a slot with 120 items, 300 checks left (3 of them available) and 30 items sent
   defp keep_dashboard(s) do

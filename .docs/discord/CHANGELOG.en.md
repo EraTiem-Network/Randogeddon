@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.6
+**Behind the scenes**
+- The dashboard now gets the map packs and their pictures straight from the database and no longer needs any files on the server. That was the last thing it kept outside. Nothing changes for you.
+
 ## 0.27.5
 **Behind the scenes**
 - The games we add ourselves and the map packs for the tracker are now stored in the database too. If one of their files on the server goes missing or breaks, it is restored the next time the server starts. Nothing changes for you.

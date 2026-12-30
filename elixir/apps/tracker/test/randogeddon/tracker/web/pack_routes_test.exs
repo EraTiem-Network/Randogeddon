@@ -10,11 +10,12 @@ defmodule Randogeddon.Tracker.Web.PackRoutesTest do
   alias Randogeddon.Core.Models.PackItems
   alias Randogeddon.Core.Models.PopTrackerReport
   alias Randogeddon.Core.Models.PreparedPack
+  alias Randogeddon.Core.Stores.PreparedPacks
   alias Randogeddon.Tracker.Sessions.LiveRounds
   alias Randogeddon.Tracker.Sessions.LiveSessions
-  alias Randogeddon.Tracker.Sessions.PackFiles
   alias Randogeddon.Tracker.Sessions.PackLogics
   alias Randogeddon.Tracker.Sessions.PackViews
+  alias Randogeddon.Tracker.Sessions.SharedFiles
   alias Randogeddon.Tracker.State.Logic
   alias Randogeddon.Tracker.State.SessionState
   alias Randogeddon.Tracker.StateFixtures
@@ -24,7 +25,6 @@ defmodule Randogeddon.Tracker.Web.PackRoutesTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   @meadow "meadow_pack-1.2.0"
   @image <<0x89, 0x50, 0x4E, 0x47, 1, 2, 3>>
@@ -36,23 +36,21 @@ defmodule Randogeddon.Tracker.Web.PackRoutesTest do
   setup_all do: SessionHarness.start_database("tracker_packs")
 
   # Piet-HK's game (slot 1) has a pack in use, Couch's (2, still locked) one that isn't
-  setup %{tmp_dir: root} do
-    s = SessionCast.start(root)
+  setup do
+    s = SessionCast.start()
     :ok = PlayedSession.play(s.id)
-    s = Map.put(s, :packs, Path.join(s.config.data_dir, "trackerpacks"))
-    :ok = write(s, meadow())
-    File.write!(Path.join([s.packs, @meadow, "maps/0-0123456789abcdef.png"]), @image)
-    File.write!(Path.join([s.packs, @meadow, "items/0-fedcba9876543210.png"]), @sheet)
-    :ok = write(s, %{meadow() | id: "lantern-1", game: "Celeste", in_use: false})
-    File.write!(Path.join(s.config.data_dir, "secret.txt"), "not for the web")
+    for {id, _hash} <- PreparedPacks.heads(), do: :ok = PreparedPacks.delete(id)
+    :ok = write(meadow())
+    :ok = write(%{meadow() | id: "lantern-1", game: "Celeste", in_use: false})
     s
   end
 
-  defp write(s, pack) do
-    dir = Path.join(s.packs, pack.id)
-    File.mkdir_p!(Path.join(dir, "maps"))
-    File.mkdir_p!(Path.join(dir, "items"))
-    File.write!(Path.join(dir, "pack.json"), PreparedPack.to_json(pack))
+  @images %{"maps/0-0123456789abcdef.png" => @image, "items/0-fedcba9876543210.png" => @sheet}
+
+  # As the gateway gives it to the tracker
+  defp write(pack, images \\ @images) do
+    images = Map.new(images, fn {name, bytes} -> {name, fn acc, fun -> {:ok, fun.(bytes, acc)} end} end)
+    PreparedPacks.put(pack.id, PreparedPack.to_json(pack), images)
   end
 
   defp meadow do
@@ -191,13 +189,11 @@ defmodule Randogeddon.Tracker.Web.PackRoutesTest do
     assert told(get(s, "x/pack")) == @no_number
   end
 
-  test "a pack's file is read again once the gateway wrote it anew", s do
+  test "a pack is read again once the gateway prepared it anew", s do
     assert get(s, "1/pack").status == 200
-    :ok = write(s, %{meadow() | version: "1.2.1"})
-    File.touch!(Path.join([s.packs, @meadow, "pack.json"]), System.os_time(:second) + 2)
+    :ok = write(%{meadow() | version: "1.2.1"})
     assert json(get(s, "1/pack"))["version"] == "1.2.1"
-    :ok = write(s, %{meadow() | in_use: false})
-    File.touch!(Path.join([s.packs, @meadow, "pack.json"]), System.os_time(:second) + 4)
+    :ok = write(%{meadow() | in_use: false})
     assert told(get(s, "1/pack")) == @no_pack
   end
 
@@ -243,9 +239,9 @@ defmodule Randogeddon.Tracker.Web.PackRoutesTest do
   end
 
   test "an image is never read from outside its pack's maps", s do
-    names = ["../../secret.txt", "maps/../../../secret.txt", "maps/../pack.json", "/etc/passwd"]
+    names = ["../../secret.txt", "maps/../../../secret.txt", "items/other.png", "/etc/passwd"]
     maps = for name <- names, do: %{map("Map", 16) | image: name, type: "text/plain", hash: "x", width: 1, height: 1}
-    :ok = write(s, %{meadow() | id: "evil-1", game: "Celeste", maps: maps})
+    :ok = write(%{meadow() | id: "evil-1", game: "Celeste", maps: maps}, Map.new(names, &{&1, "not for the web"}))
     # In use: its map is there
     assert length(json(get(s, "2/pack"))["maps"]) == 4
 
@@ -344,7 +340,7 @@ defmodule Randogeddon.Tracker.Web.PackRoutesTest do
   end
 
   test "a slot still locked has its map but not the pack's logic, and no PopTracker is asked for it", s do
-    :ok = write(s, %{meadow() | id: "summit-1", game: "Celeste"})
+    :ok = write(%{meadow() | id: "summit-1", game: "Celeste"})
     assert get(s, "2/pack").status == 200
     assert json(get(s, "2/pack/logic?items=true")) == alone("SLOT_LOCKED")
     assert asked_any(s) == 0
@@ -396,8 +392,7 @@ defmodule Randogeddon.Tracker.Web.PackRoutesTest do
     :ok = FakeGateway.add(s.gateway, s.id, "running")
     :ok = PlayedSession.change(s.id, &SessionState.set_connected(&1, true))
     :ok = LiveSessions.refresh()
-    packs = PackFiles.in_data(s.config.data_dir)
-    refute LiveRounds.pack_round(LiveSessions, LiveSessions.all(), PackLogics, packs)
+    refute LiveRounds.pack_round(LiveSessions, LiveSessions.all(), PackLogics, SharedFiles)
     # Only of the slot whose game has a pack in use, in the session that is played
     assert {asked(s, "?background=true"), asked(s)} == {1, 0}
     last = PlayedSession.state(s.id, &Logic.last_pack_items(&1, 1))

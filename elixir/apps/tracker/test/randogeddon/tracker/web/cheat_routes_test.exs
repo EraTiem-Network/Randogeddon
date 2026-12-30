@@ -16,15 +16,14 @@ defmodule Randogeddon.Tracker.Web.CheatRoutesTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   @geo %{"action" => "item", "slot" => "Piet-HK", "value" => "Geo"}
 
   setup_all do: SessionHarness.start_database("tracker_cheat_routes")
 
   # Mara manages the session, Stu supports it, Piet plays it, Olga manages another one, Ada is an Administrator
-  setup %{tmp_dir: root} do
-    parts = SessionHarness.start_sessions(root)
+  setup do
+    parts = SessionHarness.start_sessions()
     :ok = EndpointHarness.start(parts)
     names = ~w(Ada Mara Stu Piet Olga)
     [ada, mara, stu, piet, olga] = for name <- names, do: SessionHarness.account("#{name}#{parts.n}")

@@ -33,6 +33,10 @@ export BUILDX_BAKE_ENTITLEMENTS_FS=0
 # A local demo needs no secret database password or internal token; a real .env sets its own
 if [[ -z "${POSTGRES_PASSWORD:-}" ]] && ! grep -qs '^POSTGRES_PASSWORD=.' .env; then export POSTGRES_PASSWORD=demo; fi
 if [[ -z "${INTERNAL_TOKEN:-}" ]] && ! grep -qs '^INTERNAL_TOKEN=.' .env; then export INTERNAL_TOKEN=demo-internal; fi
+# The two-factor secrets' key: base64 of 32 bytes
+if [[ -z "${TOTP_KEY:-}" ]] && ! grep -qs '^TOTP_KEY=.' .env; then
+  TOTP_KEY="$(printf 'demo-only-two-factor-key-32bytes' | base64)" && export TOTP_KEY
+fi
 # The Archipelago release the compose file names, as it tags the gateway's image
 ap_default="$(sed -n 's/^ *AP_VERSION: \${AP_VERSION:-\([^}]*\)}$/\1/p' docker-compose.yml)"
 AP_VERSION="${AP_VERSION:-$ap_default}"

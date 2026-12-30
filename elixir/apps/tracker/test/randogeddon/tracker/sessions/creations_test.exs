@@ -18,12 +18,11 @@ defmodule Randogeddon.Tracker.Sessions.CreationsTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   setup_all do: SessionHarness.start_database("tracker_creations")
 
-  setup %{tmp_dir: root} do
-    parts = SessionHarness.start_sessions(root)
+  setup do
+    parts = SessionHarness.start_sessions()
     ann = SessionHarness.account("Ann#{parts.n}")
     ben = SessionHarness.account("Ben#{parts.n}")
     Map.merge(parts, %{id: "brave-otter-#{parts.n}", ann: ann, ben: ben})

@@ -25,8 +25,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
   alias Randogeddon.Tracker.Test.StandInMultiServer
   alias Randogeddon.Tracker.Web.Streams
 
-  @moduletag :tmp_dir
-
   @room ~s({"seed_name":"1234","slots":[{"slot":1,"name":"Alice","game":"APQuest","type":1},) <>
           ~s({"slot":2,"name":"Bob","game":"APQuest","type":1},{"slot":3,"name":"Link","game":"APQuest","type":2}]})
 
@@ -51,18 +49,16 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
   end
 
   describe "against a gateway" do
-    setup %{tmp_dir: root} do
-      data = Path.join(root, "data")
+    setup do
       server = start_supervised!({StandInMultiServer, test: self(), connected: &connected_frame/1})
       port = StandInMultiServer.port(server)
 
-      env = %{"STATE_DIR" => Path.join(root, "state"), "DATA_DIR" => data, "GATEWAY_HOST" => "127.0.0.1"}
-      {:ok, config} = Config.from_env(Map.put(env, "TRACKER_TITLE", "Friday Chaos"))
+      {:ok, config} = Config.from_env(%{"GATEWAY_HOST" => "127.0.0.1", "TRACKER_TITLE" => "Friday Chaos"})
 
       start_supervised!(Trackers)
       start_supervised!({Phoenix.PubSub, name: Streams.pubsub()})
       start_supervised!(Streams)
-      start_supervised!({Archives, state_dir: config.state_dir})
+      start_supervised!(Archives)
       :ok = Archives.remember("quiet-fox", @archive)
 
       options = [

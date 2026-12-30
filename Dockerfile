@@ -239,15 +239,14 @@ FROM debian:stable-slim AS tracker
 # 13's package of it is libssl3t64), ncurses' terminfo (libtinfo6), the C++ library (the runtime's JIT), the CA
 # certificates (Authentik, the mail server) and libsctp1: without it the runtime writes a warning to stdout at every
 # start, the host's commands' too (`randogeddon slots --json` would be no JSON).
-# The named volume behind /state takes this directory's owner, so the tracker can write there. The Elixir server's test
-# results are mounted here only so that this image depends on them
+# The Elixir server's test results are mounted here only so that this image depends on them
 # hadolint ignore=DL3008
 RUN --mount=type=bind,from=elixir-tests,source=/tests/passed,target=/tmp/elixir-tests-passed \
     apt-get update \
  && apt-get install -y --no-install-recommends ca-certificates libsctp1 libssl3t64 libstdc++6 libtinfo6 \
  && rm -rf /var/lib/apt/lists/* \
  && useradd --uid 1000 --home /app --no-create-home randogeddon \
- && mkdir -p /app /state && chown randogeddon /state
+ && mkdir -p /app
 WORKDIR /app
 # Root's and only read: nothing in it is written at run time (RELEASE_TMP is under /tmp, rel/env.sh.eex)
 COPY --from=releases /build/elixir/_build/prod/rel/tracker /app/tracker
@@ -258,9 +257,7 @@ COPY --from=bridge /out /app/bridge
 RUN ln -s /app/tracker/bin/randogeddon /usr/local/bin/randogeddon && ! randogeddon help | grep -i warning
 ENV LANG=C.UTF-8 \
     WEB_DIR=/app/web \
-    BRIDGE_DIR=/app/bridge \
-    STATE_DIR=/state \
-    DATA_DIR=/data
+    BRIDGE_DIR=/app/bridge
 USER randogeddon
 EXPOSE 8000
 # No curl in the image: a plain HTTP request through bash

@@ -4,6 +4,8 @@ defmodule Randogeddon.Gateway.KeptLibrary do
   the folders `apworlds/<release>/` and `trackerpacks/<id>/` are the working copies. Of a pack only what can't be made
   from its zip is kept beside it: its game, variant and use (`Randogeddon.Gateway.PackFolder.setting/1`).
 
+  The packs as prepared are there too, for the tracker (`give_pack/2`, `Randogeddon.Core.Stores.PreparedPacks`).
+
   A change is only made when the database took it. At the gateway's start (`sync_apworlds/1`, `sync_packs/1`) a file
   the database has is put into the folder where it is missing or differs; one only the folder has is taken into the
   database. A pack put back is prepared by `Randogeddon.Gateway.TrackerPacks.refresh/1`, which runs next.
@@ -13,6 +15,7 @@ defmodule Randogeddon.Gateway.KeptLibrary do
 
   alias Randogeddon.Core.Models.PreparedPack
   alias Randogeddon.Core.Stores.LibraryFiles
+  alias Randogeddon.Core.Stores.PreparedPacks
   alias Randogeddon.Gateway.PackFolder
   alias Randogeddon.Gateway.PackReader
   alias Randogeddon.Gateway.SharedFolder
@@ -21,6 +24,8 @@ defmodule Randogeddon.Gateway.KeptLibrary do
   @packs "trackerpacks"
   # The most one APWorld is read of (an upload's limit; one of before may have been put there by hand)
   @max_apworld 1024 * 1024 * 1024
+  # The most a pack's image is read of (one of its maps' at most; the sheets are smaller)
+  @max_image PackReader.max_pack_image()
 
   # ------------------------------------------------------------------------------------------------- the APWorlds
 
@@ -96,20 +101,56 @@ defmodule Randogeddon.Gateway.KeptLibrary do
     {folder(@packs, pack.id), "pack.json", pack |> PackFolder.setting() |> PreparedPack.to_json() |> bytes()}
   end
 
-  @doc "Pack `id` out of the database; or why not."
+  @doc "Pack `id` out of the database, its zip, its setting and what the tracker has of it; or why not."
   @spec drop_pack(String.t()) :: :ok | {:error, String.t()}
-  def drop_pack(id), do: change([{folder(@packs, id), "pack.zip", nil}, {folder(@packs, id), "pack.json", nil}])
+  def drop_pack(id) do
+    with :ok <- change([{folder(@packs, id), "pack.zip", nil}, {folder(@packs, id), "pack.json", nil}]),
+         do: taken(fn -> PreparedPacks.delete(id) end)
+  end
+
+  @doc "Pack `id` as it is prepared in `dir` now, to the tracker; or why the database didn't take it."
+  @spec give_pack(Path.t(), String.t()) :: :ok | {:error, String.t()}
+  def give_pack(dir, id) do
+    taken(fn ->
+      with {:ok, json} <- SharedFolder.read(dir, "#{id}/pack.json", PackFolder.max_json()),
+           {:ok, pack} <- PreparedPack.from_json(json) do
+        PreparedPacks.put(id, json, Map.new(images(pack), &{&1, reader(dir, "#{id}/#{&1}", @max_image)}))
+      end
+    end)
+  end
+
+  defp images(pack) do
+    sheets = if pack.items, do: Enum.map(pack.items.sheets, & &1.file), else: []
+    for(%{image: image} when image != nil <- pack.maps, do: image) ++ sheets
+  end
 
   @doc "Brings the packs in `dir` and the database together (see above); what can't be is logged and stays."
   @spec sync_packs(Path.t()) :: :ok
   def sync_packs(dir) do
     together("The tracker packs", fn ->
       kept = LibraryFiles.all(@packs)
-      Enum.each(Enum.uniq(Map.keys(kept) ++ PackFolder.ids(dir)), &pack_together(dir, &1, kept[&1]))
+      given = PreparedPacks.heads()
+      ids = Enum.uniq(Map.keys(kept) ++ PackFolder.ids(dir))
+      Enum.each(ids, &pack_together(dir, &1, kept[&1], given[&1]))
+      Enum.each(Map.keys(given) -- ids, &PreparedPacks.delete/1)
     end)
   end
 
-  defp pack_together(dir, id, kept), do: together("Tracker pack #{id}", fn -> sync_pack(dir, id, kept) end)
+  defp pack_together(dir, id, kept, given) do
+    together("Tracker pack #{id}", fn ->
+      _ = sync_pack(dir, id, kept)
+      give_changed(dir, id, given)
+    end)
+  end
+
+  # The tracker has another state of it, or none. One put back isn't prepared yet: it gets that once it is
+  defp give_changed(dir, id, given) do
+    with %PreparedPack{reader: reader} when reader > 0 <- PackFolder.read(dir, id),
+         true <- SharedFolder.sha256(dir, "#{id}/pack.json", PackFolder.max_json()) != given do
+      ok!(give_pack(dir, id))
+      Logger.info("Tracker pack #{id} given to the tracker")
+    end
+  end
 
   defp sync_pack(dir, id, nil) do
     with %PreparedPack{} = pack <- PackFolder.read(dir, id),
@@ -153,8 +194,10 @@ defmodule Randogeddon.Gateway.KeptLibrary do
   defp bytes(bytes), do: fn acc, fun -> {:ok, fun.(bytes, acc)} end
   defp reader(root, path, max), do: fn acc, fun -> SharedFolder.reduce(root, path, max, acc, fun) end
 
-  defp change(files) do
-    case LibraryFiles.change(files) do
+  defp change(files), do: taken(fn -> LibraryFiles.change(files) end)
+
+  defp taken(change) do
+    case change.() do
       :ok -> :ok
       {:error, reason} -> {:error, "a file can't be read (#{inspect(reason)})"}
     end

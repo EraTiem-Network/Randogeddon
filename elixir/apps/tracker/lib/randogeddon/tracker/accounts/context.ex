@@ -62,17 +62,21 @@ defmodule Randogeddon.Tracker.Accounts.Context do
         }
 
   @doc """
-  The context of `config`: its TOTP key (`TOTP_KEY`, else the key file `totp.key` in the state directory, made once),
-  its mail server; `overrides` replace any field (tests).
+  The context of `config`: its TOTP key (`TOTP_KEY`; raises without one, see `SecretBox.from/1`), its mail server; `overrides` replace any field (tests).
   """
   @spec new(Config.t(), keyword()) :: t()
   def new(%Config{} = config, overrides \\ []) do
-    box = Keyword.get_lazy(overrides, :box, fn -> SecretBox.from(config.totp_key, key_file(config)) end)
+    box = Keyword.get_lazy(overrides, :box, fn -> box!(config) end)
     mailer = Keyword.get_lazy(overrides, :mailer, fn -> Mailer.for_config(config.mail) end)
     struct!(__MODULE__, [config: config, box: box, mailer: mailer] ++ Keyword.drop(overrides, [:box, :mailer]))
   end
 
-  defp key_file(config), do: Path.join(config.state_dir, "totp.key")
+  defp box!(config) do
+    case SecretBox.from(config.totp_key) do
+      {:ok, box} -> box
+      {:error, why} -> raise ArgumentError, why
+    end
+  end
 
   @doc false
   @spec no_refresh() :: :ok

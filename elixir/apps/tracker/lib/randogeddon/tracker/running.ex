@@ -13,7 +13,7 @@ defmodule Randogeddon.Tracker.Running do
       its state, one process each; the live sessions start and stop them;
     * the live sessions followed, with the PubSub of their streams: the PubSub (`Randogeddon.Tracker.PubSub`), the
       streams' pollers and counts (`Randogeddon.Tracker.Web.Streams`), the finished sessions' archives
-      (`Randogeddon.Tracker.Sessions.Archives`, read at their start), the files of the data directory served to everyone
+      (`Randogeddon.Tracker.Sessions.Archives`, read at their start), the files served to everyone
       (`Randogeddon.Tracker.Sessions.SharedFiles`: the tracker packs), the packs' own logic
       (`Randogeddon.Tracker.Sessions.PackLogics`), the full Blocked lookups (`Randogeddon.Tracker.Sessions.FullBlocked`)
       and the live sessions (`Randogeddon.Tracker.Sessions.LiveSessions`: at their start they list the gateway and start
@@ -107,7 +107,7 @@ defmodule Randogeddon.Tracker.Running do
     [
       {Phoenix.PubSub, name: Streams.pubsub()},
       Streams,
-      {Archives, state_dir: config.state_dir, snapshots: SessionSnapshots},
+      {Archives, snapshots: SessionSnapshots},
       SharedFiles,
       {
         PackLogics,

@@ -24,7 +24,6 @@ defmodule Randogeddon.Tracker.Starter do
   alias Randogeddon.Tracker.GatewayRole
   alias Randogeddon.Tracker.Migrations
   alias Randogeddon.Tracker.Running
-  alias Randogeddon.Tracker.Sessions.GameIcons
 
   # How long the start waits for its database login (the gateway's DATABASE_WAIT)
   @database_wait 120_000
@@ -44,7 +43,6 @@ defmodule Randogeddon.Tracker.Starter do
          {:ok, schema} <- migrate(config) do
       :ok = Migrations.log(schema)
       _ = warn_if_superuser(config)
-      :ok = GameIcons.import_files(config.data_dir)
       :ok = running(config, gateway_role(config))
     else
       {:error, reason} ->

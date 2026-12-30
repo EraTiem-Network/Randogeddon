@@ -16,15 +16,14 @@ defmodule Randogeddon.Tracker.Web.SpoilerRoutesTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   @routes ["", "/settings", "/placements", "/paths", "/log", "/search?q=lake"]
 
   setup_all do: SessionHarness.start_database("tracker_spoiler_routes")
 
   # Mara manages the session, Stu supports it, Piet plays it, Olga manages another one, Ada is an Administrator
-  setup %{tmp_dir: root} do
-    parts = SessionHarness.start_sessions(root)
+  setup do
+    parts = SessionHarness.start_sessions()
     :ok = EndpointHarness.start(parts)
     names = ~w(Ada Mara Stu Piet Olga)
     [ada, mara, stu, piet, olga] = for name <- names, do: SessionHarness.account("#{name}#{parts.n}")

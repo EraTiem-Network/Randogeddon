@@ -48,7 +48,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   alias Randogeddon.Tracker.Sessions.LiveRounds
   alias Randogeddon.Tracker.Sessions.LiveSession
   alias Randogeddon.Tracker.Sessions.LiveViews
-  alias Randogeddon.Tracker.Sessions.PackFiles
   alias Randogeddon.Tracker.Sessions.PackLogics
   alias Randogeddon.Tracker.Sessions.RoomFiles
   alias Randogeddon.Tracker.Sessions.SessionProblemError
@@ -300,9 +299,9 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   defp round_work(state, :pack) do
     %{name: name, pack_logics: logics} = state
     sessions = all(name)
-    packs = PackFiles.in_data(state.files, state.config.data_dir)
+    files = state.files
     paused = System.system_time(:millisecond) < state.no_poptracker_until
-    fn -> not paused and LiveRounds.pack_round(name, sessions, logics, packs) end
+    fn -> not paused and LiveRounds.pack_round(name, sessions, logics, files) end
   end
 
   defp round_work(state, :keep) do
@@ -438,7 +437,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     options = [
       session_id: id,
       room: fn -> RoomFiles.read(id) end,
-      history: Archives.history(state.config.state_dir, id),
       server_url: fn -> server_url(name, id) end,
       room_password: fn -> room_password(name, id) end
     ]

@@ -7,6 +7,19 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.6: The Tracker without Folders
+Schema 36. **`TOTP_KEY` is required now**: without it compose stops before anything is switched. An installation without
+one has a key file in the volume `randogeddon_tracker-state`: put its content into `.env` (`OPERATIONS.md`).
+
+Changed:
+- The tracker reads the prepared tracker packs and their images from the database, where the gateway puts each once it
+  is prepared; its first start brings the ones that are there. They are in no dump: the gateway has them.
+- The tracker has no `data/` and no state volume any more, so it writes nothing outside the database.
+
+Removed:
+- The take-over of the game icons in `data/gameicons` (from before 0.27.1: start 0.27.5 once first) and of the tracker's
+  files of before 0.19.10 (a release from 0.19.10 to 0.27.5 first).
+
 ### 0.27.5: The APWorlds and Tracker Packs in the Database
 Schema 35. The gateway's first start takes `data/apworlds/` and `data/trackerpacks/` over.
 

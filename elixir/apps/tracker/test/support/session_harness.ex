@@ -72,16 +72,14 @@ defmodule Randogeddon.Tracker.Test.SessionHarness do
     end
   end
 
-  @doc "The sessions' processes for one test, its files under `root`."
-  @spec start_sessions(Path.t()) :: parts()
-  def start_sessions(root) do
+  @doc "The sessions' processes for one test."
+  @spec start_sessions() :: parts()
+  def start_sessions do
     {:ok, config} =
       Config.from_env(%{
         "PORT" => "0",
         "COOKIE_SECURE" => "false",
-        "PUBLIC_URL" => "https://tracker.example",
-        "STATE_DIR" => Path.join(root, "state"),
-        "DATA_DIR" => Path.join(root, "data")
+        "PUBLIC_URL" => "https://tracker.example"
       })
 
     gateway = start_supervised!({FakeGateway, test: self()})
@@ -93,7 +91,7 @@ defmodule Randogeddon.Tracker.Test.SessionHarness do
         Trackers,
         {Phoenix.PubSub, name: Streams.pubsub()},
         Streams,
-        {Archives, state_dir: config.state_dir},
+        Archives,
         SharedFiles,
         {PackLogics, game_server: client, on_report: &LiveRounds.keep_items(LiveSessions, &1, &2, &3)},
         {FullBlocked, look_ms: 10},

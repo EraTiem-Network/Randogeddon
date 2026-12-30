@@ -1,79 +1,79 @@
 defmodule Randogeddon.Tracker.Sessions.SharedFilesTest do
-  # The data directory's files read once for everyone, and again once they changed; what isn't a regular file of the
-  # size allowed is none
+  # A file's version read once for everyone and all of its parts; one that isn't there, or can't be read, is none and is
+  # asked for again
   use ExUnit.Case, async: true
 
   alias Randogeddon.Tracker.Sessions.SharedFiles
 
   @moduletag :capture_log
-  @moduletag :tmp_dir
 
   @files :shared_files_test
 
-  setup %{tmp_dir: root} do
+  setup do
     start_supervised!({SharedFiles, name: @files})
-    path = Path.join(root, "pack.txt")
-    File.write!(path, "Meadow Quest")
-    %{path: path}
+    :ok
   end
 
-  # The file's text and its length, telling the test each time it is read
-  defp part(path, part, max \\ 1_000) do
+  # The text and its length, telling the test each time it is read
+  defp part(key, part, text) do
     test = self()
 
-    SharedFiles.part(@files, path, max, part, fn bytes ->
+    SharedFiles.part(@files, key, part, fn ->
       send(test, :read)
-      %{text: bytes, size: byte_size(bytes)}
+      if text, do: %{text: text, size: byte_size(text)}
     end)
   end
 
-  test "a file is read once for all of its parts, and again once it changed", %{path: path} do
-    assert part(path, :text) == "Meadow Quest"
-    assert part(path, :size) == 12
-    assert part(path, :nothing) == nil
+  test "a version is read once for all of its parts, another one on its own" do
+    assert part({"pack", "1"}, :text, "Meadow Quest") == "Meadow Quest"
+    assert part({"pack", "1"}, :size, "not read") == 12
+    assert part({"pack", "1"}, :nothing, "not read") == nil
     assert_received :read
     refute_received :read
-    File.write!(path, "Lantern Run")
-    assert part(path, :text) == "Lantern Run"
-    assert part(path, :size) == 11
+    assert part({"pack", "2"}, :text, "Lantern Run") == "Lantern Run"
+    assert part({"pack", "1"}, :text, "not read") == "Meadow Quest"
     assert_received :read
     refute_received :read
-    # The same size, written later
-    File.write!(path, "Lantern Rug")
-    File.touch!(path, System.os_time(:second) + 60)
-    assert part(path, :text) == "Lantern Rug"
-    File.rm!(path)
-    assert part(path, :text) == nil
   end
 
-  test "many who ask at once read it once", %{path: path} do
+  test "many who ask at once read it once" do
     test = self()
 
-    read = fn bytes ->
+    read = fn ->
       send(test, {:reading, self()})
 
       receive do
-        :go -> %{text: bytes}
+        :go -> %{text: "Meadow Quest"}
       end
     end
 
-    asked = for _one <- 1..5, do: Task.async(fn -> SharedFiles.part(@files, path, 1_000, :text, read) end)
+    asked = for _one <- 1..5, do: Task.async(fn -> SharedFiles.part(@files, "pack", :text, read) end)
     assert_receive {:reading, reader}, 5_000
     send(reader, :go)
     assert Task.await_many(asked) == List.duplicate("Meadow Quest", 5)
     refute_received {:reading, _another}
   end
 
-  test "a link, a folder, a file too large, none and one that doesn't read are none", %{path: path, tmp_dir: root} do
-    link = Path.join(root, "link.txt")
-    :ok = File.ln_s(path, link)
-    assert part(link, :text) == nil
-    assert part(root, :text) == nil
-    assert part(Path.join(root, "nowhere.txt"), :text) == nil
-    assert part(path, :text, 11) == nil
-    refute_received :read
-    assert SharedFiles.part(@files, path, 1_000, :text, fn _bytes -> raise "broken" end) == nil
+  test "one that isn't there or can't be read is none, until it can" do
+    assert part("pack", :text, nil) == nil
+    assert SharedFiles.part(@files, "pack", :text, fn -> raise "broken" end) == nil
+    assert part("pack", :text, "Meadow Quest") == "Meadow Quest"
     # Nobody keeps files: none
-    assert SharedFiles.part(:nobody_keeps_files_here, path, 1_000, :text, &%{text: &1}) == nil
+    assert SharedFiles.part(:nobody_keeps_files_here, "pack", :text, fn -> %{text: "x"} end) == nil
+  end
+
+  test "what nobody asks for goes" do
+    start_supervised!({SharedFiles, name: :short_files_test, kept_ms: 20}, id: :short)
+    read = fn -> %{text: "Meadow Quest", size: 12} end
+    assert SharedFiles.part(:short_files_test, "pack", :size, read) == 12
+    assert gone?(100)
+  end
+
+  defp gone?(tries) do
+    cond do
+      :ets.info(:short_files_test, :size) == 0 -> true
+      tries == 0 -> false
+      true -> Process.sleep(10) && gone?(tries - 1)
+    end
   end
 end

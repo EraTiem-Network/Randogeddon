@@ -7,9 +7,8 @@ defmodule Randogeddon.Core.Stores.GameIcons do
   @endings %{"image/png" => "png", "image/jpeg" => "jpg", "image/gif" => "gif", "image/webp" => "webp"}
 
   @all "SELECT game, hash, type, width, height, octet_length(image), uploaded_at FROM game_icons"
-  @insert "INSERT INTO game_icons (game, hash, type, width, height, uploaded_at, image) " <>
-            "VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (game) DO "
-  @replace @insert <>
+  @replace "INSERT INTO game_icons (game, hash, type, width, height, uploaded_at, image) " <>
+             "VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (game) DO " <>
              "UPDATE SET hash = EXCLUDED.hash, type = EXCLUDED.type, width = EXCLUDED.width, " <>
              "height = EXCLUDED.height, uploaded_at = EXCLUDED.uploaded_at, image = EXCLUDED.image"
 
@@ -48,16 +47,10 @@ defmodule Randogeddon.Core.Stores.GameIcons do
 
   @doc "`icon` with its picture as its game's, in place of the one it had."
   @spec put(GameIcon.t(), binary()) :: :ok
-  def put(%GameIcon{} = icon, bytes), do: write(@replace, icon, bytes)
-
-  @doc "As `put/2`, but a game that has an icon keeps it."
-  @spec add(GameIcon.t(), binary()) :: :ok
-  def add(%GameIcon{} = icon, bytes), do: write(@insert <> "NOTHING", icon, bytes)
-
-  defp write(statement, icon, bytes) do
+  def put(%GameIcon{} = icon, bytes) do
     Database.transaction(fn ->
       values = [icon.game, icon.hash, icon.type, icon.width, icon.height, icon.uploaded_at, bytes]
-      _ = Database.rows(statement, values)
+      _ = Database.rows(@replace, values)
       :ok
     end)
   end

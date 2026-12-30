@@ -113,16 +113,14 @@ defmodule Randogeddon.Core.SessionStoresTest do
     # A final one for a session that had none yet
     :ok = SessionSnapshots.save_final("done-heron", 6_000, ~s({"final":2}))
     assert SessionSnapshots.of("done-heron").final
-    # The history of before: kept once, the first one stays; a row with only it has no snapshot
+    # A row with only the history of before 0.19.10 has no snapshot; one without a state leaves the history
     assert SessionSnapshots.baseline("old-fox") == nil
-    :ok = SessionSnapshots.import_baseline("old-fox", 7_000, ~s({"history":1}))
-    :ok = SessionSnapshots.import_baseline("old-fox", 8_000, ~s({"history":2}))
+    before = "INSERT INTO session_snapshots (session, at_ms, baseline) VALUES ($1, $2, $3)"
+    _ = Database.transaction(fn -> Database.rows(before, ["old-fox", 7_000, ~s({"history":1})]) end)
     assert SessionSnapshots.baseline("old-fox") == ~s({"history":1})
     assert SessionSnapshots.of("old-fox") == nil
     assert SessionSnapshots.save_live("old-fox", 9_000, ~s({"live":5}))
     assert SessionSnapshots.baseline("old-fox") == ~s({"history":1})
-    :ok = SessionSnapshots.import_baseline("kept-otter", 10_000, ~s({"history":3}))
-    assert SessionSnapshots.of("kept-otter").json == ~s({"live":4})
     # With the state its events are replayed onto, and up to which event it was heard
     assert SessionSnapshots.save_live("kept-otter", 11_000, ~s({"live":6}), ~s({"state":1}), 42)
     assert SessionSnapshots.baseline("kept-otter") == ~s({"state":1})

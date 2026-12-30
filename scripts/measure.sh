@@ -14,6 +14,10 @@ cd "$(dirname "$0")/.."
 export COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml BUILDX_BAKE_ENTITLEMENTS_FS=0
 if [[ -z "${POSTGRES_PASSWORD:-}" ]] && ! grep -qs '^POSTGRES_PASSWORD=.' .env; then export POSTGRES_PASSWORD=demo; fi
 if [[ -z "${INTERNAL_TOKEN:-}" ]] && ! grep -qs '^INTERNAL_TOKEN=.' .env; then export INTERNAL_TOKEN=demo-internal; fi
+# The two-factor secrets' key: base64 of 32 bytes
+if [[ -z "${TOTP_KEY:-}" ]] && ! grep -qs '^TOTP_KEY=.' .env; then
+  TOTP_KEY="$(printf 'demo-only-two-factor-key-32bytes' | base64)" && export TOTP_KEY
+fi
 build=""
 [[ "${1:-}" == "--build" ]] && { build=1; shift; }
 viewers="${1:-20}" seconds="${2:-60}"

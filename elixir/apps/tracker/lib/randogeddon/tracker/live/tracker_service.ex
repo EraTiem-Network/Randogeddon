@@ -14,13 +14,13 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   1, 2, 4, then 5 s; the secondaries end with the primary.
 
   Its history is those events: at its start the slots are set up from `room` and every event of the session is
-  replayed onto the baseline (the history file of before, `history`, kept once in the database through `snapshots`),
+  replayed onto the baseline (the state kept with its last snapshot, `snapshots`),
   so nothing is lost while the tracker isn't running. A cheat's feed line and a key location handed out are written
   there too.
 
-  Its options: `session_id`, `room` (a function: its `Randogeddon.Tracker.State.Room`, `nil`: none yet), `history`,
+  Its options: `session_id`, `room` (a function: its `Randogeddon.Tracker.State.Room`, `nil`: none yet),
   `events` (a module like `Randogeddon.Core.Stores.SessionEvents`: `append/4`, `read_after/2`; `nil`: heard here only,
-  nothing kept), `snapshots` (like `Randogeddon.Core.Stores.SessionSnapshots`: `baseline/1`, `import_baseline/3`),
+  nothing kept), `snapshots` (like `Randogeddon.Core.Stores.SessionSnapshots`: `baseline/1`),
   `server_url` (a function: where its MultiServer runs, `nil` while it doesn't; `server_url/2` makes it),
   `room_password` (a function: the room password of its current start), `clock` (epoch ms), `name`, and for the tests
   `second_ms` (the length of the waits' second) and `timeout` (a connection's handshake).
@@ -55,7 +55,6 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   defstruct [
     :session_id,
     :room,
-    :history,
     :events,
     :snapshots,
     :server_url,
@@ -80,7 +79,6 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   @type t :: %__MODULE__{
           session_id: String.t(),
           room: (-> Room.t() | nil),
-          history: Path.t() | nil,
           events: module() | nil,
           snapshots: module() | nil,
           server_url: (-> String.t() | nil),
@@ -175,7 +173,6 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
     tracker = %__MODULE__{
       session_id: Keyword.get(opts, :session_id, ""),
       room: Keyword.fetch!(opts, :room),
-      history: Keyword.get(opts, :history),
       events: Keyword.get(opts, :events),
       snapshots: Keyword.get(opts, :snapshots),
       server_url: Keyword.fetch!(opts, :server_url),
@@ -285,26 +282,11 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   defp baseline(%__MODULE__{snapshots: nil}), do: nil
 
   defp baseline(t) do
-    t.snapshots.baseline(t.session_id) || import_history(t)
+    t.snapshots.baseline(t.session_id)
   rescue
     error ->
       Logger.warning("Could not read #{t.session_id}'s history from before: #{Exception.message(error)}")
       nil
-  end
-
-  # The history file of before 0.19.10, into the database (once); it is left where it is. `nil`: there is none
-  defp import_history(%__MODULE__{history: nil}), do: nil
-
-  defp import_history(t) do
-    case File.read(t.history) do
-      {:ok, text} ->
-        :ok = t.snapshots.import_baseline(t.session_id, SessionState.now(t.state), text)
-        Logger.info("Imported #{t.session_id}'s history file into the database")
-        text
-
-      {:error, _reason} ->
-        nil
-    end
   end
 
   # The events after the baseline's end, in their order (none twice); the room's slots first, if not known yet

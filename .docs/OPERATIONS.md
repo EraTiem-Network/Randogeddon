@@ -80,8 +80,9 @@ http:
 - **`PUBLISH_ADDRESS`** (proxy overlay, default `0.0.0.0`): where 38281 and 8000 are published; best the VM's address
   on Traefik's network. `docker-compose.local.yml` is for this machine only (a mail catcher without a login): never on
   a reachable server.
-- **`TOTP_KEY`** (`openssl rand -base64 32`; unset: a key file in the state volume) encrypts the two-factor secrets.
-  **Keep it with the backups**: without it every two-factor login is lost.
+- **`TOTP_KEY`** (required, `openssl rand -base64 32`) encrypts the two-factor secrets. **Keep it with the backups**:
+  without it every two-factor login is lost. Unset until 0.27.5, the tracker made a key file; its content is the key:
+  `docker run --rm -v randogeddon_tracker-state:/state alpine cat /state/totp.key`.
 - **Database logins:** the tracker's role owns the tables, the gateway's has only what it needs; `database-roles`
   makes both before each start. `TRACKER_DB_USER` (`randogeddon_tracker`), `GATEWAY_DB_USER` (`randogeddon_gateway`),
   `TRACKER_DB_PASSWORD` and `GATEWAY_DB_PASSWORD` (`openssl rand -hex 32`; unset: derived from `POSTGRES_PASSWORD` and
@@ -189,7 +190,6 @@ outside this repository.
 | `.env` (mode 600), the compose files, `data/`, `minecraft/`, `custom_worlds/` | `/srv/randogeddon/` |
 | compose files of the running version and the good one before it | `/srv/randogeddon/releases/<tag>/` |
 | the database | the volume `randogeddon_postgres-data` |
-| the TOTP key file, without `TOTP_KEY` | the volume `randogeddon_tracker-state` |
 | dumps (each update's and a daily one, the APWorlds and packs in one of their own; 14 days; root only) | `/srv/backups/` |
 | the daily dump | `/usr/local/sbin/randogeddon-backup`, `randogeddon-backup.timer` (01:45) |
 
@@ -277,10 +277,10 @@ docker compose up -d                        # makes the owners and rights again
 - **The library's dump** (the uploaded APWorlds and tracker packs) is the newest `randogeddon-library-…`. Made only when
   one of them changed, its date is its last use. A dump from before 0.27.5 has none: leave that step out. Without it
   the gateway takes over what `data/` still has.
-- **Not in a dump, back them up too:** `TOTP_KEY` (or the key file in the state volume), `custom_worlds/` and
-  `minecraft/`.
+- **Not in a dump, back them up too:** `TOTP_KEY`, `custom_worlds/` and `minecraft/`.
 - **`data/` is made from the database:** at its start the gateway puts back what is missing or differs in
-  `data/sessions/` (of a save the newer one counts), `data/apworlds/` and `data/trackerpacks/`.
+  `data/sessions/` (of a save the newer one counts), `data/apworlds/` and `data/trackerpacks/`, and gives the tracker
+  the prepared packs, which are in no dump.
 - **A save that can't be read:** the game server doesn't start and its log says so. Delete `AP_<seed>.apsave` in
   `data/sessions/<id>/` and start it: it goes on with the database's, at most 5 minutes older. To go back to a restored
   dump's save, delete the folder's the same way.
@@ -288,9 +288,8 @@ docker compose up -d                        # makes the owners and rights again
 
 ## Game icons
 
-They are in the database (table `game_icons`), so in every dump. The tracker's first start with 0.27.1 takes those of
-`data/gameicons` over and logs it (`Game icons: 25 of 25 taken from …`); the folder isn't used after that and can go
-once the panel shows them.
+They are in the database (table `game_icons`), so in every dump. From before 0.27.1, start 0.27.5 once first:
+it takes those of `data/gameicons` over; the folder isn't used after that.
 
 ## Updating Archipelago
 
