@@ -249,6 +249,7 @@ defmodule Randogeddon.Gateway.Running do
     apworlds = [
       ap_root: game_server.ap_root,
       library: Path.join(game_server.data_dir, "apworlds"),
+      kept: true,
       manual: game_server.custom_worlds,
       python: game_server.python,
       user: context.user,
@@ -484,6 +485,7 @@ defmodule Randogeddon.Gateway.Running do
       locations: fn game -> locations(ap_root, game) end,
       sprites: PackSprites.baker(%{ap_root: ap_root, python: game_server.python, user: context.user}),
       refresh_at_start: true,
+      kept: true,
       name: @tracker_packs
     ]
   end

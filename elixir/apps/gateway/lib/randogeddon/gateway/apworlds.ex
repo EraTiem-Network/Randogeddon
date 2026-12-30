@@ -19,7 +19,8 @@ defmodule Randogeddon.Gateway.Apworlds do
 
   Options (`start_link/1`): `ap_root`, `library` (required), `manual` (`CUSTOM_WORLDS`; `nil`: none), `python`
   (`python`), `user` (Archipelago's; default the application's `:process_user`), `temp_parent` (`ProcessTemp`'s),
-  `list_time` (ms a listing may take: 3 minutes), `before_change` (called before the library changes: the
+  `list_time` (ms a listing may take: 3 minutes), `kept` (the uploads in the database too, default not:
+  `Randogeddon.Gateway.KeptLibrary`), `before_change` (called before the library changes: the
   generator's `yield_background`, so a long background run makes way), `after_change` (called with the release
   whose library changed, once its `custom_worlds/` is as the change left it: the gateway starts that release's zygotes
   again, which hold the worlds as they were when they started), `name`. The gateway's start
@@ -43,6 +44,7 @@ defmodule Randogeddon.Gateway.Apworlds do
   alias Randogeddon.Gateway.Apworlds.Library
   alias Randogeddon.Gateway.ApworldZip
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.KeptLibrary
   alias Randogeddon.Gateway.ProcessTemp
   alias Randogeddon.Gateway.WorldHashes
 
@@ -67,6 +69,7 @@ defmodule Randogeddon.Gateway.Apworlds do
           | {:user, Randogeddon.Gateway.ProcessUser.t() | nil}
           | {:temp_parent, Path.t()}
           | {:list_time, pos_integer()}
+          | {:kept, boolean()}
           | {:before_change, (-> any())}
           | {:after_change, (String.t() -> any())}
           | {:name, GenServer.name()}
@@ -205,12 +208,18 @@ defmodule Randogeddon.Gateway.Apworlds do
 
   defp unlock(server, token), do: :ok = GenServer.call(server, {:unlock, token}, @call_timeout)
 
-  @doc "Every release's `custom_worlds/` up to date (at the start, for MultiServer); one that fails is logged."
+  @doc """
+  The library as the database has it, then every release's `custom_worlds/` up to date (at the start, for MultiServer);
+  one that fails is logged.
+  """
   @spec sync_all(GenServer.server()) :: :ok
   def sync_all(server) do
     config = config(server)
 
-    alone(server, fn -> Enum.each(Archipelago.versions(config.ap_root), &synced_logged(config, &1)) end)
+    alone(server, fn ->
+      if config.kept, do: KeptLibrary.sync_apworlds(config.library)
+      Enum.each(Archipelago.versions(config.ap_root), &synced_logged(config, &1))
+    end)
   end
 
   defp synced_logged(config, version) do
@@ -345,6 +354,7 @@ defmodule Randogeddon.Gateway.Apworlds do
       user: Keyword.get_lazy(opts, :user, fn -> Application.get_env(:gateway, :process_user) end),
       temp_parent: Keyword.get_lazy(opts, :temp_parent, &ProcessTemp.default_parent/0),
       list_time: Keyword.get(opts, :list_time, @list_time),
+      kept: Keyword.get(opts, :kept, false),
       before_change: Keyword.get(opts, :before_change, fn -> :ok end),
       after_change: Keyword.get(opts, :after_change, fn _release -> :ok end)
     }

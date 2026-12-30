@@ -153,6 +153,15 @@ defmodule Randogeddon.Gateway.SharedFolder do
     end
   end
 
+  @doc "The SHA-256 (hex) of the regular file `name`, of at most `max` bytes; `nil`: none, or it can't be read."
+  @spec sha256(Path.t(), String.t(), non_neg_integer()) :: String.t() | nil
+  def sha256(root, name, max) do
+    case reduce(root, name, max, :crypto.hash_init(:sha256), &:crypto.hash_update(&2, &1)) do
+      {:ok, hash} -> hash |> :crypto.hash_final() |> Base.encode16(case: :lower)
+      {:error, _reason} -> nil
+    end
+  end
+
   defp reduce_chunks(handle, max, total, acc, fun) do
     case read_chunk(handle) do
       {:ok, ""} -> {:ok, acc}

@@ -24,7 +24,8 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
   @typedoc """
   The library's settings: `ap_root` (the releases), `library` (the uploads, `<data>/apworlds`), `manual` (the
   server's `custom_worlds/`, `nil`: none), `python`, `user` (Archipelago's; `nil`: the gateway's own), `temp_parent`
-  (`ProcessTemp`'s), `list_time` (ms a listing may take).
+  (`ProcessTemp`'s), `list_time` (ms a listing may take), `kept` (the uploads are in the database too:
+  `Randogeddon.Gateway.KeptLibrary`).
   """
   @type config :: %{
           ap_root: Path.t(),
@@ -33,7 +34,8 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
           python: String.t(),
           user: ProcessUser.t() | nil,
           temp_parent: Path.t() | nil,
-          list_time: pos_integer()
+          list_time: pos_integer(),
+          kept: boolean()
         }
 
   @doc "Only releases the gateway has: their names become paths."

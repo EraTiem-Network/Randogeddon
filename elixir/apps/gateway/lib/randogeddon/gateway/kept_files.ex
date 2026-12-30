@@ -99,14 +99,7 @@ defmodule Randogeddon.Gateway.KeptFiles do
   # One seed per session: another one in the folder isn't taken beside it
   defp seed?(kept), do: Enum.any?(Map.keys(kept), &SeedFiles.seed?/1)
 
-  defp hash(dir, name) do
-    with %{} <- SharedFolder.file(dir, name),
-         {:ok, hash} <- reader(dir, name).(:crypto.hash_init(:sha256), &:crypto.hash_update(&2, &1)) do
-      hash |> :crypto.hash_final() |> Base.encode16(case: :lower)
-    else
-      _none -> nil
-    end
-  end
+  defp hash(dir, name), do: SharedFolder.sha256(dir, name, @max)
 
   defp restore(dir, id, name) do
     _ = if String.starts_with?(name, "generation/"), do: :ok = SharedFolder.folder(dir, Path.dirname(name))
