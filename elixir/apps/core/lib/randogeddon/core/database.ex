@@ -33,7 +33,9 @@ defmodule Randogeddon.Core.Database do
     "SELECT session, name, size, hash, modified FROM session_files LIMIT 0",
     "SELECT session, name, part, bytes FROM session_file_parts LIMIT 0",
     "SELECT folder, name, size, hash FROM library_files LIMIT 0",
-    "SELECT folder, name, part, bytes FROM library_file_parts LIMIT 0"
+    "SELECT folder, name, part, bytes FROM library_file_parts LIMIT 0",
+    "SELECT pack, name, size, hash FROM prepared_packs LIMIT 0",
+    "SELECT pack, name, part, bytes FROM prepared_pack_parts LIMIT 0"
   ]
 
   @doc """

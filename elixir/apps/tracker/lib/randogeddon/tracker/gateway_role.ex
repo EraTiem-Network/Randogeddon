@@ -5,7 +5,8 @@ defmodule Randogeddon.Tracker.GatewayRole do
   get it, its role gets only what the gateway needs: reading the sessions, their hosted slots, the slot passwords and
   the settings that apply to everyone, counting a session's time, and adding what it hears on the game servers
   (`session_events`, of the kinds the gateway writes only; its four columns, never an ID of its own), and what
-  it holds: the sessions' files (`session_files`) and the uploaded APWorlds and tracker packs (`library_files`). Nothing of the accounts (password
+  it holds: the sessions' files (`session_files`) and the uploaded APWorlds and tracker packs (`library_files`,
+  `prepared_packs`). Nothing of the accounts (password
   hashes, addresses, logins, two-factor secrets), no other writes, and at most 6 connections at once.
 
   Made, or brought back to exactly its rights, by the tracker at each start after the migrations (`ensure/2`); taken
@@ -30,7 +31,14 @@ defmodule Randogeddon.Tracker.GatewayRole do
   # What the role reads whole, and what it may write column by column
   @reads ["sessions", "session_hosted_slots", "slot_passwords", "app_settings"]
   # What it holds itself: the sessions' files, the APWorlds and tracker packs
-  @holds ["session_files", "session_file_parts", "library_files", "library_file_parts"]
+  @holds [
+    "session_files",
+    "session_file_parts",
+    "library_files",
+    "library_file_parts",
+    "prepared_packs",
+    "prepared_pack_parts"
+  ]
   @holding ["SELECT", "INSERT", "UPDATE", "DELETE"]
   @updates [{"sessions", ["run_time_ms", "counted_until"]}]
   @inserts [{"session_events", ["session", "at_ms", "kind", "packet"]}]
