@@ -287,7 +287,45 @@ defmodule Randogeddon.Gateway.MinecraftTest do
     assert Minecraft.look(minecraft) == :ok
     stopped = for {"POST", target, _auth, _body} <- asked(), do: target
     assert Enum.sort(stopped) == ["/servers/brave-otter-p7/stop", "/servers/calm-heron-p1/stop"]
+    # Still ending at the next look: not asked again
+    assert Minecraft.look(minecraft) == :ok
+    assert for({"POST", target, _auth, _body} <- asked(), do: target) == []
     # The service's states as it said them, for a session without a seed (no Minecraft Dig slot): none of its
     assert Minecraft.servers(minecraft, "brave-otter").servers == []
+  end
+
+  test "who plays on a server keeps its session awake, and a server that just got ready waits for its player",
+       %{tmp_dir: data} do
+    now = System.system_time(:millisecond)
+
+    servers = ~s({"servers":[
+      {"key":"brave-otter-p7","status":"running","players":["Erin"],"lastPlayer":0},
+      {"key":"calm-heron-p1","status":"running","players":[],"lastPlayer":0,"since":#{now}},
+      {"key":"quiet-fox-p3","status":"running","players":[],"lastPlayer":0,"since":0}
+    ]})
+
+    api =
+      service(fn
+        "GET", ["servers"], _body -> {200, servers}
+        "POST", ["servers", _key, "stop"], _body -> {202, "{}"}
+      end)
+
+    test = self()
+
+    minecraft =
+      start_supervised!(
+        {Minecraft,
+         api: api,
+         token: "mc-token",
+         dirs: SessionDirs.new(data),
+         idle_minutes: fn -> 5 end,
+         played: &send(test, {:played, &1}),
+         look_every: nil}
+      )
+
+    assert Minecraft.look(minecraft) == :ok
+    assert_received {:played, "brave-otter"}
+    refute_received {:played, _other}
+    assert for({"POST", target, _auth, _body} <- asked(), do: target) == ["/servers/quiet-fox-p3/stop"]
   end
 end

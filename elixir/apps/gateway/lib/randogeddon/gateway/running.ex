@@ -437,8 +437,9 @@ defmodule Randogeddon.Gateway.Running do
       dirs: context.dirs,
       eula: fn -> game_server.minecraft_eula end,
       passwords: &passwords_of/1,
-      idle_minutes: &Settings.idle_minutes/0,
+      idle_minutes: &Settings.minecraft_idle_minutes/0,
       rules: &rules_of_id/1,
+      played: &Sessions.played(@sessions, &1),
       finished: fn id -> session_finished?(id) end,
       name: @minecraft
     ]
