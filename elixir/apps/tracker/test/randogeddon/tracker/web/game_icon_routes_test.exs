@@ -14,7 +14,6 @@ defmodule Randogeddon.Tracker.Web.GameIconRoutesTest do
   alias Randogeddon.Tracker.Web.GameIconRoutes
 
   @moduletag :database
-  @moduletag :tmp_dir
   @moduletag :capture_log
 
   @panel "/api/admin/gameicons"
@@ -22,9 +21,9 @@ defmodule Randogeddon.Tracker.Web.GameIconRoutesTest do
 
   setup_all do: SessionHarness.start_database("tracker_icons")
 
-  setup %{tmp_dir: root} do
+  setup do
     Database.transaction(fn -> Database.rows("DELETE FROM game_icons") end)
-    SessionCast.start(root)
+    SessionCast.start()
   end
 
   defp upload(s, bytes, options \\ []) do

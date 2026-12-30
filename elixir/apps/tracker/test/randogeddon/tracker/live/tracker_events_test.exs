@@ -1,8 +1,7 @@
 defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
   # A session's tracker with its events and its baseline in a real PostgreSQL (without TEST_DATABASE_URL left out):
   # a cheat and a handout are written among the session's events and taken back from there, the gateway's events are
-  # followed as they come, everything is replayed when the tracker starts again, and the history file of before is
-  # imported once as the baseline. No game server runs: the connection is another test's (tracker_service_test.exs)
+  # followed as they come, everything is replayed when the tracker starts again. No game server runs: the connection is another test's (tracker_service_test.exs)
   use ExUnit.Case, async: false
 
   alias Randogeddon.Core.Database
@@ -17,7 +16,6 @@ defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
   alias Randogeddon.Tracker.State.Room
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   @room ~s({"seed_name":"1234","slots":[{"slot":1,"name":"Alice","game":"APQuest","type":1},) <>
           ~s({"slot":2,"name":"Bob","game":"APQuest","type":1}]})
@@ -121,20 +119,5 @@ defmodule Randogeddon.Tracker.Live.TrackerEventsTest do
     again = start(id, child: :again)
     assert eventually(again, &messages/1, &(length(&1) == length(seen))) == seen
     assert TrackerService.read(again, & &1.server_cursor) == cursor
-  end
-
-  test "the history file of before is imported once as the baseline", context do
-    id = session("historic-hare")
-    history = Path.join(context.tmp_dir, "history.json")
-    :ok = File.write(history, ~s({"seed_name":"1234"}))
-
-    _tracker = start(id, history: history)
-    assert SessionSnapshots.baseline("historic-hare") == ~s({"seed_name":"1234"})
-
-    # Read from the database from now on, not from the file
-    :ok = File.write(history, ~s({"seed_name":"5678"}))
-    :ok = stop_supervised(:tracker)
-    _again = start(id, history: history, child: :again)
-    assert SessionSnapshots.baseline("historic-hare") == ~s({"seed_name":"1234"})
   end
 end

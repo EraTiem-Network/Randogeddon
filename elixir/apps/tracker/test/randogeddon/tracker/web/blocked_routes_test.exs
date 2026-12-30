@@ -23,7 +23,6 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutesTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   @only_roles {403, "ONLY_ROLES"}
   @not_part {403, "NOT_PART"}
@@ -35,8 +34,8 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutesTest do
   setup_all do: SessionHarness.start_database("tracker_blocked")
 
   # The session as Randogeddon.Tracker.StateFixtures' blocked one, connected, its logic running with its answers
-  setup %{tmp_dir: root} do
-    s = SessionCast.start(root)
+  setup do
+    s = SessionCast.start()
     :ok = logic(s, "running")
     :ok = answer(s, BlockedCheck.to_json(StateFixtures.blocked_answer()))
     :ok = answer_item(s, BlockedItemFound.to_json(StateFixtures.blocked_item_found()))

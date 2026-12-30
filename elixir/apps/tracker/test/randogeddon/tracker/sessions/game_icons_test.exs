@@ -1,11 +1,10 @@
 defmodule Randogeddon.Tracker.Sessions.GameIconsTest do
   # The games' icons in a real PostgreSQL (without TEST_DATABASE_URL left out), with pictures made by hand: what is
-  # taken, replaced and removed, and the folder of before taken over once
+  # taken, replaced and removed
   use ExUnit.Case, async: false
 
   alias Randogeddon.Core.Database
   alias Randogeddon.Core.Models.GameIcon
-  alias Randogeddon.Core.Models.GameIconIndex
   alias Randogeddon.Core.Models.GameIconUpload
   alias Randogeddon.Core.Stores.GameIcons, as: Store
   alias Randogeddon.Core.TestImages
@@ -13,40 +12,16 @@ defmodule Randogeddon.Tracker.Sessions.GameIconsTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
   @moduletag :capture_log
 
   setup_all do: SessionHarness.start_database("tracker_game_icons")
 
   setup do
-    Database.transaction(fn ->
-      _ = Database.rows("DELETE FROM game_icons")
-      _ = Database.rows("DELETE FROM app_settings WHERE key = 'game_icons_imported'")
-    end)
-
+    _ = Database.transaction(fn -> Database.rows("DELETE FROM game_icons") end)
     :ok
   end
 
   defp upload(game, bytes), do: GameIcons.upload(%GameIconUpload{game: game, base64: Base.encode64(bytes)})
-
-  # The folder as the gateway kept it
-  defp folder(root, pictures) do
-    dir = Path.join(root, "gameicons")
-    File.mkdir_p!(dir)
-
-    icons =
-      for {game, bytes} <- pictures do
-        {:ok, icon} = GameIcons.check(game, bytes, 1_000)
-        File.write!(Path.join(dir, icon.file), bytes)
-        icon
-      end
-
-    index(dir, icons)
-    dir
-  end
-
-  defp index(dir, icons),
-    do: File.write!(Path.join(dir, "index.json"), GameIconIndex.to_json(%GameIconIndex{icons: icons}))
 
   test "PNG, JPEG, GIF and WebP are taken, each found by its hash" do
     pictures = [
@@ -123,45 +98,6 @@ defmodule Randogeddon.Tracker.Sessions.GameIconsTest do
     assert Store.remove("Celeste Classic")
     assert Store.image(second.hash) == nil
     refute Store.remove("Celeste")
-  end
-
-  test "the folder of before is taken once, a game with an icon keeps it", %{tmp_dir: root} do
-    :ok = GameIcons.import_files(root)
-    assert Store.all() == []
-
-    [mine] = upload("Celeste", TestImages.png(40, 40)).icons
-    dir = folder(root, [{"Celeste", TestImages.png(32, 32)}, {"Ori", TestImages.webp(100, 50)}])
-    :ok = GameIcons.import_files(root)
-    assert [^mine, %{game: "Ori", uploaded_at: 1_000, hash: ori}] = Store.all()
-    assert Store.image(ori).bytes == TestImages.webp(100, 50)
-    assert File.exists?(Path.join(dir, "index.json"))
-
-    # An icon removed since doesn't come back at the next start
-    assert Store.remove("Ori")
-    :ok = GameIcons.import_files(root)
-    assert Store.all() == [mine]
-  end
-
-  test "an index naming what is no icon of the folder takes only the others", %{tmp_dir: root} do
-    dir = folder(root, [{"Good", TestImages.png(32, 32)}])
-    {:ok, good} = GameIcons.check("Good", TestImages.png(32, 32), 1_000)
-    File.write!(Path.join(root, "secret.png"), TestImages.png(16, 16))
-    File.write!(Path.join(dir, "page.png"), "<html>")
-    others = for file <- ["../secret.png", "page.png", "gone.png"], do: %{good | game: file, file: file}
-    index(dir, others ++ [good])
-    :ok = GameIcons.import_files(root)
-    assert Store.all() == [good]
-  end
-
-  test "an index that doesn't read is tried again at the next start", %{tmp_dir: root} do
-    dir = folder(root, [{"Good", TestImages.png(32, 32)}])
-    whole = File.read!(Path.join(dir, "index.json"))
-    File.write!(Path.join(dir, "index.json"), "{ not json")
-    :ok = GameIcons.import_files(root)
-    assert Store.all() == []
-    File.write!(Path.join(dir, "index.json"), whole)
-    :ok = GameIcons.import_files(root)
-    assert [%{game: "Good"}] = Store.all()
   end
 
   test "an icon's ends: what follows a PNG's IEND, or a chunk longer than the file, isn't whole" do

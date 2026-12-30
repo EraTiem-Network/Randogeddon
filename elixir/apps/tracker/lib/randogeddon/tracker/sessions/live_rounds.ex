@@ -139,13 +139,18 @@ defmodule Randogeddon.Tracker.Sessions.LiveRounds do
   # ---------------------------------------------------------------------------------------------- the pack's logic
 
   @doc """
-  One round of the pack's own logic for every session, asked through `logics` (`PackLogics`), with the packs in use of
-  `packs`; `true`: the gateway said it has no PopTracker.
+  One round of the pack's own logic for every session, asked through `logics` (`PackLogics`), with the packs in use
+  (`files`, `PackFiles`; no round while they can't be read); `true`: the gateway said it has no PopTracker.
   """
   @spec pack_round(atom(), [LiveSession.t()], atom(), PackFiles.t()) :: boolean()
-  def pack_round(sessions, lives, logics, packs) do
-    in_use = PackFiles.in_use(packs)
+  def pack_round(sessions, lives, logics, files) do
+    case guarded("read the tracker packs", nil, fn -> PackFiles.in_use(files) end) do
+      nil -> false
+      in_use -> pack_round_with(sessions, lives, logics, in_use)
+    end
+  end
 
+  defp pack_round_with(sessions, lives, logics, in_use) do
     answered =
       Enum.all?(lives, fn live ->
         guarded("ask #{live.id}'s pack logic", true, fn -> ask_pack_logic(sessions, live, logics, in_use) end)

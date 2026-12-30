@@ -13,8 +13,6 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
   alias Randogeddon.Tracker.State.Room
   alias Randogeddon.Tracker.Test.StandInMultiServer
 
-  @moduletag :tmp_dir
-
   @room ~s({"seed_name":"1234","slots":[{"slot":1,"name":"Alice","game":"APQuest","type":1},) <>
           ~s({"slot":2,"name":"Bob","game":"APQuest","type":1},{"slot":3,"name":"Link","game":"APQuest","type":2}]})
 

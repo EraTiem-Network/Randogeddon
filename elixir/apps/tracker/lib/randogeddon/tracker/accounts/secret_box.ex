@@ -2,8 +2,8 @@ defmodule Randogeddon.Tracker.Accounts.SecretBox do
   @moduledoc """
   Encrypts the TOTP secrets (AES-256-GCM; base64 of the 12-byte IV, the cipher text and the 16-byte tag, without
   additional data: the stored secrets are in this format): a database dump alone doesn't give anyone's second factor.
-  The key comes from `TOTP_KEY` (base64 of 32 bytes), or else from a key file the tracker makes once in its state
-  directory.
+  The key is `TOTP_KEY` (base64 of 32 bytes), kept outside the database: without one the tracker doesn't start
+  (`from/1`).
   """
 
   alias Randogeddon.Tracker.Accounts.Tokens
@@ -25,26 +25,20 @@ defmodule Randogeddon.Tracker.Accounts.SecretBox do
 
   def new(_key), do: raise(ArgumentError, "The TOTP key must be 32 bytes (base64 in TOTP_KEY)")
 
-  @doc "From `configured` (base64), or the key file `file`, made with a new key if there is none."
-  @spec from(String.t(), Path.t()) :: t()
-  def from(configured, file) do
-    if String.trim(configured) != "" do
-      configured |> String.trim() |> Base.decode64!() |> new()
-    else
-      :ok = make_key_file(file)
-      file |> File.read!() |> String.trim() |> Base.decode64!() |> new()
-    end
-  end
+  @doc "The box of `configured`, `TOTP_KEY` as it is set; or why there is none."
+  @spec from(String.t()) :: {:ok, t()} | {:error, String.t()}
+  def from(configured) do
+    case configured |> String.trim() |> Base.decode64() do
+      {:ok, <<_key::256>> = key} ->
+        {:ok, new(key)}
 
-  # A new key in `file` unless there is one (readable by the tracker only)
-  defp make_key_file(file) do
-    if File.exists?(file) do
-      :ok
-    else
-      File.mkdir_p!(Path.dirname(file))
-      File.write!(file, Base.encode64(:crypto.strong_rand_bytes(32)))
-      _ = File.chmod(file, 0o600)
-      :ok
+      {:ok, ""} ->
+        {:error,
+         "TOTP_KEY is not set (openssl rand -base64 32); one that had a key file until 0.27.5 takes what that holds, " <>
+           "else every two-factor login has to be set up again"}
+
+      _other ->
+        {:error, "TOTP_KEY is not base64 of 32 bytes (openssl rand -base64 32)"}
     end
   end
 

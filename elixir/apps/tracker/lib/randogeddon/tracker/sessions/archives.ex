@@ -3,24 +3,19 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   What a finished session's dashboard showed when it finished (its archive: the summary with every slot's details,
   `Randogeddon.Tracker.Sessions.SummaryJson`), kept in the database as the session's final snapshot
   (`Randogeddon.Core.Stores.SessionSnapshots`), and all of them in memory, read at the start. Reopening makes it live
-  again. Until 0.19.10 they were files in the tracker's state directory (`sessions/<id>/archive.json`, next to the live
-  tracker's history `tracker.json`): the start brings those in once and leaves them where they are.
+  again.
 
   One process keeps them; anyone reads them without asking it (`read/2`, `pack_items/2`, `whole/2`): which sessions
   have one in its table, the archives themselves, which are big, without a copy (`Dashboards`); it reads them at its
   start (in `init/1`, so the live sessions that start after it find them). Its options: `name` (the process's and its
-  table's, `__MODULE__` by default), `state_dir`, `snapshots` (a module like `SessionSnapshots`: `finals/0`,
+  table's, `__MODULE__` by default), `snapshots` (a module like `SessionSnapshots`: `finals/0`,
   `save_final/3`, `reopen/1`, `delete/1`; `nil`: no database, a test's).
-
-  Not here: moving the files of before 0.19.10 into `sessions/<id>/`. A tracker of before 0.19.10 has to be started once
-  with a release from 0.19.10 to 0.26.24 first.
   """
 
   use GenServer
 
   require Logger
 
-  alias Randogeddon.Core.SessionIds
   alias Randogeddon.Tracker.Sessions.Dashboards
   alias Randogeddon.Tracker.Sessions.SummaryJson
 
@@ -33,17 +28,6 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
     name = Keyword.get(opts, :name, __MODULE__)
     GenServer.start_link(__MODULE__, Keyword.put(opts, :name, name), name: name)
   end
-
-  @doc "Session `id`'s directory in the tracker's state directory `state_dir`."
-  @spec dir(Path.t(), String.t()) :: Path.t()
-  def dir(state_dir, id) do
-    if not SessionIds.valid?(id), do: raise(ArgumentError, "Not a session ID: #{id}")
-    Path.join([state_dir, "sessions", id])
-  end
-
-  @doc "The live tracker's history file of session `id` from before 0.19.10 (imported once, see `TrackerService`)."
-  @spec history(Path.t(), String.t()) :: Path.t()
-  def history(state_dir, id), do: Path.join(dir(state_dir, id), "tracker.json")
 
   @doc "Session `id`'s archive as it is shown, without its slots' last pack items; `nil`: none."
   @spec read(atom(), String.t()) :: archive() | nil
@@ -101,7 +85,7 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   @spec forget(atom(), String.t()) :: :ok
   def forget(archives \\ __MODULE__, id), do: GenServer.call(archives, {:forget, id})
 
-  @doc "The session is deleted: its snapshot or archive goes, and its files of before."
+  @doc "The session is deleted: its snapshot or archive goes."
   @spec delete(atom(), String.t()) :: :ok
   def delete(archives \\ __MODULE__, id), do: GenServer.call(archives, {:delete, id})
 
@@ -112,7 +96,7 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   def init(opts) do
     name = Keyword.fetch!(opts, :name)
     table = :ets.new(name, [:named_table, :set, :protected, read_concurrency: true])
-    state = %{table: table, state_dir: Keyword.get(opts, :state_dir), snapshots: Keyword.get(opts, :snapshots)}
+    state = %{table: table, snapshots: Keyword.get(opts, :snapshots)}
     :ok = load(state)
     {:ok, state}
   end
@@ -130,7 +114,6 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   def handle_call({:delete, id}, _from, state) do
     :ok = drop(state, id)
     :ok = if state.snapshots, do: state.snapshots.delete(id), else: :ok
-    _ = if state.state_dir && SessionIds.valid?(id), do: File.rm_rf(dir(state.state_dir, id))
     {:reply, :ok, state}
   end
 
@@ -139,11 +122,13 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
     Dashboards.forget(state.table, id)
   end
 
-  # Every archive, into the table; the files from before into the database first (those it has none of)
+  # Every archive, into the table
   defp load(state) do
-    kept = finals(state.snapshots)
-    all = Map.merge(kept, import_files(state, Map.keys(kept)))
-    _ = for {id, json} <- all, keep(state, id, json) == :error, do: Logger.warning("Could not read #{id}'s archive")
+    _ =
+      for {id, json} <- finals(state.snapshots),
+          keep(state, id, json) == :error,
+          do: Logger.warning("Could not read #{id}'s archive")
+
     Logger.info("#{:ets.info(state.table, :size)} archived sessions")
   end
 
@@ -167,41 +152,5 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
       :error ->
         :error
     end
-  end
-
-  # The archive files of before, of sessions without one in the database, into it; the ones imported (id -> JSON)
-  defp import_files(%{state_dir: nil}, _kept), do: %{}
-  defp import_files(%{snapshots: nil}, _kept), do: %{}
-
-  defp import_files(state, kept) do
-    root = Path.join(state.state_dir, "sessions")
-
-    case File.ls(root) do
-      {:ok, names} ->
-        names
-        |> Enum.filter(&(SessionIds.valid?(&1) and &1 not in kept and File.dir?(Path.join(root, &1))))
-        |> Enum.flat_map(&import_file(state.snapshots, &1, Path.join([root, &1, "archive.json"])))
-        |> Map.new()
-
-      {:error, _none} ->
-        %{}
-    end
-  end
-
-  defp import_file(snapshots, id, file) do
-    with {:ok, %File.Stat{mtime: mtime}} <- File.stat(file, time: :posix),
-         {:ok, text} <- File.read(file),
-         {:ok, _archive, _items} <- SummaryJson.read_archived(text) do
-      # Only a session that is there has one: a deleted one's file is refused
-      :ok = snapshots.save_final(id, mtime * 1000, text)
-      Logger.info("Imported #{id}'s archive into the database")
-      [{id, text}]
-    else
-      _none -> []
-    end
-  rescue
-    problem ->
-      Logger.warning("Could not import #{file}: #{Exception.message(problem)}")
-      []
   end
 end

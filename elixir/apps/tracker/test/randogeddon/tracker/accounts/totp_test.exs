@@ -11,8 +11,6 @@ defmodule Randogeddon.Tracker.Accounts.TotpTest do
   alias Randogeddon.Tracker.Accounts.Tokens
   alias Randogeddon.Tracker.Accounts.Totp
 
-  @moduletag :tmp_dir
-
   defp key, do: :binary.list_to_bin(Enum.to_list(0..31))
 
   # RFC 6238, appendix B: the SHA-1 test vectors (8 digits)
@@ -72,12 +70,11 @@ defmodule Randogeddon.Tracker.Accounts.TotpTest do
     assert_raise ArgumentError, fn -> SecretBox.open(SecretBox.new(<<0::256>>), sealed) end
   end
 
-  test "without TOTP_KEY the key comes from a file made once", %{tmp_dir: dir} do
-    file = Path.join([dir, "state", "totp.key"])
-    first = SecretBox.from("", file)
-    assert File.exists?(file)
-    sealed = SecretBox.seal(first, "secret")
-    assert SecretBox.open(SecretBox.from("", file), sealed) == "secret"
+  test "TOTP_KEY is base64 of 32 bytes, and why there is no box without it" do
+    {:ok, box} = SecretBox.from(" #{Base.encode64(key())}\n")
+    assert SecretBox.open(box, SecretBox.seal(SecretBox.new(key()), "secret")) == "secret"
+    assert {:error, "TOTP_KEY is not set" <> _how} = SecretBox.from(" ")
+    for wrong <- ["a2V5", "not base64!"], do: assert({:error, "TOTP_KEY is not base64" <> _} = SecretBox.from(wrong))
   end
 
   test "recovery codes are 10 of xxxx-xxxx, compared without case, spaces or dashes" do

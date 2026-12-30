@@ -101,18 +101,6 @@ defmodule Randogeddon.Core.Stores.SessionSnapshots do
   @spec events_until(String.t()) :: integer() | nil
   def events_until(session), do: column("events_until", session)
 
-  @doc "Keeps `json` as `session`'s history from before (once: one that is there stays)."
-  @spec import_baseline(String.t(), integer(), String.t()) :: :ok
-  def import_baseline(session, at_ms, json) do
-    update = "UPDATE session_snapshots SET baseline = $2 WHERE session = $1 AND baseline IS NULL"
-    insert = "INSERT INTO session_snapshots (session, at_ms, baseline) VALUES ($1, $2, $3) ON CONFLICT DO NOTHING"
-
-    Database.transaction(fn ->
-      _ = if AccountRows.count(update, [session, json]) == 0, do: AccountRows.count(insert, [session, at_ms, json])
-      :ok
-    end)
-  end
-
   @doc "`session`'s snapshot goes (it goes with the session anyway: V29)."
   @spec delete(String.t()) :: :ok
   def delete(session), do: run("DELETE FROM session_snapshots WHERE session = $1", [session])

@@ -18,13 +18,12 @@ defmodule Randogeddon.Tracker.Sessions.SessionLifecycleTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   setup_all do: SessionHarness.start_database("tracker_lifecycle")
 
   # The session: Mara made it and manages it, Piet plays it; Nia has no part in it
-  setup %{tmp_dir: root} do
-    parts = SessionHarness.start_sessions(root)
+  setup do
+    parts = SessionHarness.start_sessions()
     [mara, piet, nia] = for name <- ~w(Mara Piet Nia), do: SessionHarness.account("#{name}#{parts.n}")
     id = SessionHarness.session(parts, "otter-#{parts.n}", mara, piet)
     Map.merge(parts, %{id: id, seed: "seed-#{id}", mara: mara, piet: piet, nia: nia})

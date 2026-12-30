@@ -6,7 +6,7 @@ defmodule Randogeddon.Tracker.Web.Site do
   before ends and the rate limits' process; the sessions (a `Directory`: the live sessions' in the running tracker,
   `Randogeddon.Tracker.Sessions.LiveSessions.directory/1`), the live sessions' process (their summaries and streams),
   those of the new sessions' creations, of finishing and reopening them, of the new session form's pace, of the spoiler
-  logs and of their searches' pace, of the data directory's files (the tracker packs, the games' icons), of the packs'
+  logs and of their searches' pace, of the tracker packs' files, of the packs'
   own logic and of the full Blocked lookups; and how many share link streams an address may have open (the
   Administrators' setting).
 

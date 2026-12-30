@@ -29,7 +29,6 @@ defmodule Randogeddon.Tracker.Web.AdminSessionRoutesTest do
   alias Randogeddon.Tracker.Web.Site
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   # The accounts' memory, by its field in the context
   @memory [
@@ -48,8 +47,8 @@ defmodule Randogeddon.Tracker.Web.AdminSessionRoutesTest do
   setup_all do: SessionHarness.start_database("tracker_admin_routes")
 
   # Mara manages the session, Olga another one, Piet plays both, Ada is an Administrator; each logged in
-  setup %{tmp_dir: root} do
-    parts = SessionHarness.start_sessions(root)
+  setup do
+    parts = SessionHarness.start_sessions()
     port = start_endpoint(parts)
     [ada, mara, olga, piet] = for name <- ~w(Ada Mara Olga Piet), do: SessionHarness.account("#{name}#{parts.n}")
     :ok = Users.set_admin(ada.id, true)

@@ -6,19 +6,11 @@ defmodule Randogeddon.Tracker.Sessions.GameIcons do
   `GameIcon.max_edge/0` pixels each way.
   """
 
-  require Logger
-
   alias Randogeddon.Core.ImageHeaders
   alias Randogeddon.Core.Models.GameIcon
-  alias Randogeddon.Core.Models.GameIconIndex
   alias Randogeddon.Core.Models.GameIconResult
   alias Randogeddon.Core.Models.GameIconUpload
-  alias Randogeddon.Core.Stores.AppSettings
   alias Randogeddon.Core.Stores.GameIcons, as: Store
-
-  # Set once the icons of data/gameicons are in the database
-  @imported "game_icons_imported"
-  @max_index 4 * 1024 * 1024
 
   @doc "Takes `upload` as its game's icon (replacing the one it had), or says why not; the icons as they are after it."
   @spec upload(GameIconUpload.t()) :: GameIconResult.t()
@@ -37,52 +29,6 @@ defmodule Randogeddon.Tracker.Sessions.GameIcons do
     case Base.decode64(base64, padding: false) do
       {:ok, bytes} -> {:ok, bytes}
       :error -> {:error, "It is not base64"}
-    end
-  end
-
-  @doc """
-  Takes the icons the gateway kept in `gameicons/` of `data_dir` up to 0.26 into the database, once; the files stay. A
-  game that has an icon already keeps it. What doesn't read is logged, never a reason not to start.
-  """
-  @spec import_files(Path.t()) :: :ok
-  def import_files(data_dir) do
-    dir = Path.join(data_dir, "gameicons")
-    if File.exists?(Path.join(dir, "index.json")) and AppSettings.get(@imported) == nil, do: import_from(dir), else: :ok
-  rescue
-    problem -> Logger.error("Could not take the game icons into the database: #{Exception.message(problem)}")
-  end
-
-  defp import_from(dir) do
-    with {:ok, text} <- file(dir, "index.json", @max_index),
-         {:ok, index} <- GameIconIndex.from_json(text) do
-      taken = Enum.count(index.icons, &imported?(dir, &1))
-      :ok = AppSettings.set(@imported, "true")
-      Logger.info("Game icons: #{taken} of #{length(index.icons)} taken from #{dir} into the database")
-    else
-      {:error, why} -> Logger.error("Could not read the game icons' index in #{dir}: #{inspect(why)}")
-    end
-  end
-
-  defp imported?(dir, %GameIcon{} = icon) do
-    with {:ok, bytes} <- file(dir, icon.file, GameIcon.max_bytes()),
-         {:ok, game} <- game_name(icon.game),
-         {:ok, checked} <- check(game, bytes, icon.uploaded_at) do
-      :ok = Store.add(checked, bytes)
-      true
-    else
-      {:error, why} ->
-        Logger.warning("The game icon #{inspect(icon.game)} was not taken: #{inspect(why)}")
-        false
-    end
-  end
-
-  # A regular file right in `dir`, of at most `max` bytes
-  defp file(dir, name, max) do
-    path = Path.join(dir, name)
-
-    case Path.basename(name) == name && File.lstat(path) do
-      {:ok, %File.Stat{type: :regular, size: size}} when size <= max -> File.read(path)
-      _other -> {:error, "no such file"}
     end
   end
 

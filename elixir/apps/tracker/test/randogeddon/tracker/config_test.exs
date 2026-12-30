@@ -17,7 +17,6 @@ defmodule Randogeddon.Tracker.ConfigTest do
     config = config!(%{})
     assert {config.port, config.title} == {8000, "Randogeddon"}
     assert {config.web_dir, config.bridge_dir} == {"web/build", "bridge/build/dist"}
-    assert {config.state_dir, config.data_dir} == {"/state", "/data"}
     assert config.public_address == "ws://localhost:38281/{id}"
     assert {config.session_retention_days, config.cookie_secure, config.admin_password_login} == {90, true, false}
     assert {config.public_url, config.trusted_proxies, config.totp_key} == {"http://localhost:8000", [], ""}
@@ -53,8 +52,6 @@ defmodule Randogeddon.Tracker.ConfigTest do
         "TRACKER_TITLE" => " Meadow Games ",
         "WEB_DIR" => "/app/web",
         "BRIDGE_DIR" => "/app/bridge",
-        "STATE_DIR" => "/srv/state",
-        "DATA_DIR" => "/srv/data",
         "PUBLIC_ADDRESS" => "{id}.randogeddon.example.org:443",
         "SESSION_RETENTION_DAYS" => "-5",
         "COOKIE_SECURE" => " Off ",
@@ -75,7 +72,6 @@ defmodule Randogeddon.Tracker.ConfigTest do
     # The title and the folders as they are
     assert {config.port, config.title} == {9000, " Meadow Games "}
     assert {config.web_dir, config.bridge_dir} == {"/app/web", "/app/bridge"}
-    assert {config.state_dir, config.data_dir} == {"/srv/state", "/srv/data"}
     assert Config.address_of(config, "brave-otter") == "brave-otter.randogeddon.example.org:443"
     # At least 0 days; off by any of 0, false, no, off; on only by 1, true, yes, on
     assert {config.session_retention_days, config.cookie_secure, config.admin_password_login} == {0, false, true}

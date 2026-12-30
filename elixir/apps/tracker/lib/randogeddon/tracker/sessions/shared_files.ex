@@ -1,17 +1,16 @@
 defmodule Randogeddon.Tracker.Sessions.SharedFiles do
   @moduledoc """
-  The files of the data directory the routes serve again and again (the tracker packs with their images,
-  `Randogeddon.Tracker.Sessions.PackFiles`), read once for everyone and again only once they changed (by their
-  modification time, size and inode).
+  The files of the database the routes serve again and again (the tracker packs with their images,
+  `Randogeddon.Tracker.Sessions.PackFiles`), read once for everyone, each version of one under a key of its own.
 
   How they are kept, and why: a map's image has megabytes, and a prepared pack is a big value of which most questions
-  need a small part. So what a file gives is kept in parts (`read`: the file's bytes to its parts by name), each a row
-  of this process's table (ETS): an image's bytes are one binary every request shares, and a request copies only the
-  part it asks for. A request looks at the file and takes the part out of the table itself; only a file that is new or
-  changed is read, in a process of its own that writes the parts into the table and ends (whatever the reading took
-  goes with it), once for everyone who waits for it. This process only knows who waits, and sleeps in between.
+  need a small part. So what a file gives is kept in parts (`read`: its parts by name), each a row of this process's
+  table (ETS): an image's bytes are one binary every request shares, and a request copies only the part it asks for. A
+  request takes the part out of the table itself; only a file that isn't there is read, in a process of its own that
+  writes the parts into the table and ends (whatever the reading took goes with it), once for everyone who waits for
+  it. This process only knows who waits, and sleeps in between.
 
-  A file nobody asked for in `kept_ms` (10 min) goes from the table (one deleted since too).
+  A file nobody asked for in `kept_ms` (10 min) goes from the table.
   """
 
   use GenServer
@@ -20,14 +19,14 @@ defmodule Randogeddon.Tracker.Sessions.SharedFiles do
 
   @kept_ms 10 * 60_000
 
-  # How often a file that keeps changing while it is read is looked at again
-  @tries 3
+  @typedoc "A version of a file: its name and hash."
+  @type key :: term()
 
-  @typedoc "What a file's bytes give, in parts by their names; none: it doesn't read."
+  @typedoc "What a file gives, in parts by their names; none: it doesn't read."
   @type parts :: %{optional(atom()) => term()}
 
-  @typedoc "How a file's bytes become its parts."
-  @type reader :: (binary() -> parts())
+  @typedoc "Reads a file into its parts; `nil`: it isn't there (asked again the next time)."
+  @type reader :: (-> parts() | nil)
 
   @doc "Starts it; `name:` its name and its table's (this module's by default), `kept_ms:` see above."
   @spec start_link(keyword()) :: GenServer.on_start()
@@ -37,42 +36,25 @@ defmodule Randogeddon.Tracker.Sessions.SharedFiles do
   end
 
   @doc """
-  The `part` of the file at `path` as `read` makes it; `nil`: no regular file there (a link isn't one), one larger than
-  `max` bytes, one without that part, or no process that keeps them.
+  The `part` of the file `key` as `read` makes it; `nil`: no such file, one without that part, one that can't be read
+  now, or no process that keeps them.
   """
-  @spec part(atom(), Path.t(), pos_integer(), atom(), reader()) :: term() | nil
-  def part(files, path, max, part, read), do: asked(files, {path, max, part, read}, @tries)
-
-  defp asked(_files, _ask, 0), do: nil
-
-  defp asked(files, {path, max, part, read} = ask, tries) do
-    with mark when mark != nil <- mark(path, max),
-         :none <- look(files, path, mark, part),
-         :ok <- load(files, path, mark, read) do
-      asked(files, ask, tries - 1)
+  @spec part(atom(), key(), atom(), reader()) :: term() | nil
+  def part(files, key, part, read) do
+    with :none <- look(files, key, part),
+         :ok <- GenServer.call(files, {:load, key, read}, 60_000),
+         {:ok, value} <- look(files, key, part) do
+      value
     else
       {:ok, value} -> value
       _none -> nil
     end
   end
 
-  # What tells a file's versions apart (its inode too: one replaced by another of the same size in the same second)
-  defp mark(path, max) do
-    case File.lstat(path, time: :posix) do
-      {:ok, %File.Stat{type: :regular, size: size} = stat} when size <= max -> {stat.mtime, size, stat.inode}
-      _none -> nil
-    end
-  end
-
-  defp look(files, path, mark, part) do
-    case :ets.lookup(files, path) do
-      [{^path, ^mark, _used}] ->
-        _ = :ets.update_element(files, path, {3, now()})
-        {:ok, value(:ets.lookup(files, {path, part}))}
-
-      _other ->
-        :none
-    end
+  defp look(files, key, part) do
+    if :ets.update_element(files, key, {3, now()}),
+      do: {:ok, value(:ets.lookup(files, {key, part}))},
+      else: :none
   rescue
     # No table: nobody keeps files here
     ArgumentError -> :absent
@@ -81,13 +63,11 @@ defmodule Randogeddon.Tracker.Sessions.SharedFiles do
   defp value([{_key, value}]), do: value
   defp value([]), do: nil
 
-  defp load(files, path, mark, read), do: GenServer.call(files, {:load, path, mark, read}, 60_000)
-
   defp now, do: System.monotonic_time(:millisecond)
 
   # ------------------------------------------------------------------------------------------------- the process
 
-  # `works`: the files being read, by the monitor of the process reading each: its path and mark, who waits for it
+  # `works`: the files being read, by the monitor of the process reading each: its key, who waits for it
   @impl GenServer
   @spec init(keyword()) :: {:ok, map(), :hibernate}
   def init(opts) do
@@ -99,16 +79,16 @@ defmodule Randogeddon.Tracker.Sessions.SharedFiles do
 
   @impl GenServer
   @spec handle_call(term(), GenServer.from(), map()) :: {:noreply, map()}
-  def handle_call({:load, path, mark, read}, from, state) do
+  def handle_call({:load, key, read}, from, state) do
     works =
-      case Enum.find(state.works, fn {_monitor, work} -> work.file == {path, mark} end) do
+      case Enum.find(state.works, fn {_monitor, work} -> work.file == key end) do
         {monitor, work} ->
           Map.put(state.works, monitor, %{work | waiting: [from | work.waiting]})
 
         nil ->
           table = state.table
-          {_pid, monitor} = spawn_monitor(fn -> read(table, path, mark, read) end)
-          Map.put(state.works, monitor, %{file: {path, mark}, waiting: [from]})
+          {_pid, monitor} = spawn_monitor(fn -> read(table, key, read) end)
+          Map.put(state.works, monitor, %{file: key, waiting: [from]})
       end
 
     {:noreply, %{state | works: works}}
@@ -129,7 +109,7 @@ defmodule Randogeddon.Tracker.Sessions.SharedFiles do
 
   def handle_info(:sweep, state) do
     before = now() - state.kept_ms
-    unused = :ets.select(state.table, [{{:"$1", :_, :"$2"}, [{:<, :"$2", before}], [:"$1"]}])
+    unused = :ets.select(state.table, [{{:"$1", :used, :"$2"}, [{:<, :"$2", before}], [:"$1"]}])
     Enum.each(unused, &drop(state.table, &1))
     _ = Process.send_after(self(), :sweep, state.kept_ms)
     {:noreply, state, :hibernate}
@@ -137,26 +117,25 @@ defmodule Randogeddon.Tracker.Sessions.SharedFiles do
 
   def handle_info(_other, state), do: {:noreply, state}
 
-  # In the process that reads the file: its parts first, then the row that says they are this version's
-  defp read(table, path, mark, read) do
-    parts = parts(path, read)
-    :ok = drop(table, path)
-    true = :ets.insert(table, Enum.map(parts, fn {name, value} -> {{path, name}, value} end))
-    true = :ets.insert(table, {path, mark, now()})
+  # In the process that reads the file: its parts first, then the row that says they are there
+  defp read(table, key, read) do
+    with %{} = parts <- parts(read) do
+      true = :ets.insert(table, Enum.map(parts, fn {name, value} -> {{key, name}, value} end))
+      true = :ets.insert(table, {key, :used, now()})
+    end
   end
 
-  # A file that doesn't read has none (and isn't tried again until it changes)
-  defp parts(path, read) do
-    path |> File.read!() |> read.()
+  defp parts(read) do
+    read.()
   rescue
     problem ->
-      Logger.warning("Could not read #{Path.basename(path)}: #{Exception.message(problem)}")
-      %{}
+      Logger.warning("Could not read a file: #{Exception.message(problem)}")
+      nil
   end
 
-  defp drop(table, path) do
-    true = :ets.delete(table, path)
-    true = :ets.match_delete(table, {{path, :_}, :_})
+  defp drop(table, key) do
+    true = :ets.delete(table, key)
+    true = :ets.match_delete(table, {{key, :_}, :_})
     :ok
   end
 end

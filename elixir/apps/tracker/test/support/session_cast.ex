@@ -16,12 +16,12 @@ defmodule Randogeddon.Tracker.Test.SessionCast do
   @who [:ada, :mara, :stu, :piet, :paul, :wim, :olga]
 
   @doc """
-  Starts it for one test, its files under `root`: the harness's parts, the session's `id`, its `seed`, its routes'
+  Starts it for one test: the harness's parts, the session's `id`, its `seed`, its routes'
   `path`, the `users`, and each one's login by who they are.
   """
-  @spec start(Path.t()) :: map()
-  def start(root) do
-    parts = SessionHarness.start_sessions(root)
+  @spec start() :: map()
+  def start do
+    parts = SessionHarness.start_sessions()
     :ok = EndpointHarness.start(parts)
     users = Map.new(@who, &{&1, SessionHarness.account("#{String.capitalize(Atom.to_string(&1))}#{parts.n}")})
     :ok = Users.set_admin(users.ada.id, true)

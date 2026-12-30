@@ -81,7 +81,7 @@ defmodule Randogeddon.Tracker.Web.PackRoutes do
   end
 
   defp image_of(conn, site, kind, index, game) do
-    case PackFiles.image(packs(site), game, kind, index) do
+    case PackFiles.image(site.files, game, kind, index) do
       nil -> no_pack(conn)
       image -> Images.answer(conn, image)
     end
@@ -96,7 +96,7 @@ defmodule Randogeddon.Tracker.Web.PackRoutes do
   end
 
   defp of_game(conn, site, part, {slot, locations}, answer) do
-    case PackFiles.of_game(packs(site), locations.game, part) do
+    case PackFiles.of_game(site.files, locations.game, part) do
       nil -> no_pack(conn)
       pack -> answer.(slot, locations, pack)
     end
@@ -111,7 +111,6 @@ defmodule Randogeddon.Tracker.Web.PackRoutes do
     end
   end
 
-  defp packs(site), do: PackFiles.in_data(site.files, site.config.data_dir)
   defp number(conn, name), do: Parsing.int_or_nil(conn.path_params[name])
   defp no_pack(conn), do: Refusals.refuse(conn, 404, :no_tracker_pack, [])
 

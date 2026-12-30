@@ -38,7 +38,6 @@ defmodule Randogeddon.Tracker.Web.LiveRoutesTest do
   alias Randogeddon.Tracker.Web.Streams
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   @password "a long and quiet harbour at dawn"
 
@@ -71,18 +70,15 @@ defmodule Randogeddon.Tracker.Web.LiveRoutesTest do
     end
   end
 
-  setup %{tmp_dir: root} do
+  setup do
     n = System.unique_integer([:positive])
     id = "otter-#{n}"
-    data = Path.join(root, "data")
     :ok = TestDatabase.keep_room(id, @room)
 
     env = %{
       "PORT" => "0",
       "COOKIE_SECURE" => "false",
-      "PUBLIC_URL" => "https://tracker.example",
-      "STATE_DIR" => Path.join(root, "state"),
-      "DATA_DIR" => data
+      "PUBLIC_URL" => "https://tracker.example"
     }
 
     {:ok, config} = Config.from_env(env)
@@ -91,7 +87,7 @@ defmodule Randogeddon.Tracker.Web.LiveRoutesTest do
     start_supervised!(Trackers)
     start_supervised!({Phoenix.PubSub, name: Streams.pubsub()})
     start_supervised!(Streams)
-    start_supervised!({Archives, state_dir: config.state_dir})
+    start_supervised!(Archives)
     live = [config: config, game_server: gateway(id), refresh_ms: 0, logic_ms: 0, pack_ms: 0, keep_ms: 0]
     start_supervised!({LiveSessions, live})
     :ok = LiveSessions.refresh()

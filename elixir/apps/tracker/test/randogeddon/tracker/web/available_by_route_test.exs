@@ -13,7 +13,6 @@ defmodule Randogeddon.Tracker.Web.AvailableByRouteTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   @done {204, nil}
   @ours %{"by" => "OURS"}
@@ -21,8 +20,8 @@ defmodule Randogeddon.Tracker.Web.AvailableByRouteTest do
 
   setup_all do: SessionHarness.start_database("tracker_available_by")
 
-  setup %{tmp_dir: root} do
-    s = SessionCast.start(root)
+  setup do
+    s = SessionCast.start()
     :ok = PlayedSession.play(s.id)
     :ok = PlayedSession.counted_twice(s.id)
     s

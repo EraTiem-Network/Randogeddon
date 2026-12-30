@@ -22,14 +22,13 @@ defmodule Randogeddon.Tracker.Cheats.CheatingTest do
   alias Randogeddon.Tracker.Test.SessionHarness
 
   @moduletag :database
-  @moduletag :tmp_dir
 
   @ada %{name: "Ada", role: "administrator"}
 
   setup_all do: SessionHarness.start_database("tracker_cheating")
 
-  setup %{tmp_dir: root} do
-    parts = SessionHarness.start_sessions(root)
+  setup do
+    parts = SessionHarness.start_sessions()
     [mara, piet] = for name <- ~w(Mara Piet), do: SessionHarness.account("#{name}#{parts.n}")
     id = SessionHarness.session(parts, "otter-#{parts.n}", mara, piet)
     :ok = PlayedSession.play(id)
