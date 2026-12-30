@@ -10,10 +10,12 @@ defmodule Randogeddon.Gateway.KeptLibraryTest do
   alias Randogeddon.Core.Models.ApworldRemoval
   alias Randogeddon.Core.Models.ApworldTry
   alias Randogeddon.Core.Models.ApworldUpload
+  alias Randogeddon.Core.Models.PreparedPack
   alias Randogeddon.Core.Models.TrackerPackSetting
   alias Randogeddon.Core.Models.TrackerPackUpload
   alias Randogeddon.Core.Repo
   alias Randogeddon.Core.Stores.LibraryFiles
+  alias Randogeddon.Core.Stores.PreparedPacks
   alias Randogeddon.Core.TestDatabase
   alias Randogeddon.Gateway.Apworlds
   alias Randogeddon.Gateway.KeptLibrary
@@ -56,6 +58,8 @@ defmodule Randogeddon.Gateway.KeptLibraryTest do
     for parent <- ["apworlds", "trackerpacks"], {folder, _files} <- LibraryFiles.all(parent) do
       LibraryFiles.delete("#{parent}/#{folder}")
     end
+
+    for {id, _hash} <- PreparedPacks.heads(), do: PreparedPacks.delete(id)
 
     root = Path.join(tmp, "archipelago")
 
@@ -231,6 +235,51 @@ defmodule Randogeddon.Gateway.KeptLibraryTest do
     for path <- Path.wildcard(Path.join(s.packs, "**")), File.regular?(path), into: %{} do
       {Path.relative_to(path, s.packs), File.read!(path)}
     end
+  end
+
+  # What the tracker has of the packs, as their folders have it
+  defp given do
+    for {id, _hash} <- PreparedPacks.heads(), json = PreparedPacks.json(id), into: %{} do
+      {:ok, %{maps: maps}} = PreparedPack.from_json(json)
+      {id, {json, for(map <- maps, do: {map.image, PreparedPacks.image(id, map.image)})}}
+    end
+  end
+
+  defp in_folder(s) do
+    for id <- PackFolder.ids(s.packs), into: %{} do
+      maps =
+        for path <- Path.wildcard(Path.join(s.packs, "#{id}/maps/*")),
+            do: {"maps/#{Path.basename(path)}", File.read!(path)}
+
+      {id, {File.read!(Path.join(s.packs, "#{id}/pack.json")), maps}}
+    end
+  end
+
+  test "the tracker has every pack as its folder has it, after each change and each start", s do
+    packs = start_packs(s)
+    take(packs, "1")
+    take(packs, "2")
+    assert map_size(given()) == 2
+    assert given() == in_folder(s)
+    {:ok, _list} = use_pack(packs, "meadow-1", "Meadow Quest", true)
+    {:ok, _list} = use_pack(packs, "meadow-2", "Meadow Quest", true)
+    assert given() == in_folder(s)
+
+    # A database without them (one of before 0.27.6, a restored dump), and with one nobody has
+    for id <- ["meadow-1", "meadow-2"], do: :ok = PreparedPacks.delete(id)
+    :ok = PreparedPacks.put("gone-1", "{}", %{})
+    :ok = KeptLibrary.sync_packs(s.packs)
+    assert Map.keys(given()) == ["meadow-1", "meadow-2"]
+    assert given() == in_folder(s)
+
+    {:ok, _list} = TrackerPacks.delete(packs, "meadow-1")
+    assert Map.keys(given()) == ["meadow-2"]
+    # Prepared again from the zip: given again
+    :ok = PreparedPacks.delete("meadow-2")
+    File.rm_rf!(s.packs)
+    started(s)
+    assert given() == in_folder(s)
+    assert map_size(given()) == 1
   end
 
   test "packs put back from the database are the same again, their images made from their zips", s do

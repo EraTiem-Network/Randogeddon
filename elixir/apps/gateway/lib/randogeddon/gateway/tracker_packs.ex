@@ -7,8 +7,8 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   Archipelago's location names, matched with its game's locations (`locations`, name to ID), and its item grid
   (`Randogeddon.Gateway.PackItemsReader`). Written when a pack is uploaded, and again when its game or variant changes
   or an older reader prepared it (`refresh/1`); each file beside its place first and moved there then
-  (`Randogeddon.Gateway.SharedFolder`), so the tracker reads the one before or this one. One change at a time; at most
-  one pack in use per game.
+  (`Randogeddon.Gateway.SharedFolder`). The tracker gets it through the database (`KeptLibrary.give_pack/2`). One
+  change at a time; at most one pack in use per game.
 
   This GenServer is the lock: a change asks it for its turn (`:lock`, queued in order), is made by the caller, and gives
   the turn back; a caller that ends gives it back too. It also keeps what each pack's `pack.json` says of its use
@@ -520,6 +520,10 @@ defmodule Randogeddon.Gateway.TrackerPacks do
     with {:error, why} <- change.(), do: raise(PackError, "#{what}: #{why}")
   end
 
+  # Pack `id`, just written, to the tracker (one that didn't get there gets there at the next start)
+  defp give!(config, id),
+    do: kept!(config, "#{id} can't be given to the tracker", fn -> KeptLibrary.give_pack(config.dir, id) end)
+
   defp last_part(text, separator), do: text |> String.split(separator) |> List.last()
 
   defp set_pack(config, id, setting) do
@@ -540,11 +544,13 @@ defmodule Randogeddon.Gateway.TrackerPacks do
       else
         updated = %{pack | game: setting.game, in_use: setting.in_use}
         PackFolder.write(config.dir, updated)
+        give!(config, id)
         updated
       end
 
     for other <- out_of_use(others) do
       PackFolder.write(config.dir, other)
+      give!(config, other.id)
       Logger.info("Tracker pack #{other.id} out of use: #{id} is in use for #{setting.game} now")
     end
 
@@ -681,6 +687,7 @@ defmodule Randogeddon.Gateway.TrackerPacks do
     }
 
     PackFolder.write(config.dir, prepared)
+    give!(config, id)
     # Another variant than asked for (the first with maps): the database's too, for the next start
     _ = if config.kept and chosen != variant, do: KeptLibrary.keep_settings([prepared])
     kept = for map <- maps, map.image, do: String.replace_prefix(map.image, "maps/", "")

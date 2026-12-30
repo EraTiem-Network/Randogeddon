@@ -10,6 +10,10 @@ defmodule Randogeddon.Gateway.PackFolder do
   # The largest `pack.json` read (the places of a big pack's maps with their checks: some MB)
   @max_prepared 64 * 1024 * 1024
 
+  @doc "The largest `pack.json` read."
+  @spec max_json() :: pos_integer()
+  def max_json, do: @max_prepared
+
   @doc "A pack's folder name: what `Randogeddon.Gateway.TrackerPacks.pack_id/1` makes, nothing a path could do more with."
   @spec id?(String.t()) :: boolean()
   def id?(id), do: Regex.match?(~r/\A[A-Za-z0-9][A-Za-z0-9._-]{0,119}\z/, id)
