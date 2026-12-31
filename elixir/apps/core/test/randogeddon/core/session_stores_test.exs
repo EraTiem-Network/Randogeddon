@@ -518,4 +518,29 @@ defmodule Randogeddon.Core.SessionStoresTest do
     :ok = SessionEvents.delete("eventful-elk")
     assert SessionEvents.read_after("eventful-elk", 0) == []
   end
+
+  test "a session's event waits for the one before it to be committed, so a reader misses none" do
+    set_up_sessions(["queued-quail", "other-quail"])
+    test = self()
+
+    first =
+      Task.async(fn ->
+        Database.transaction(fn ->
+          :ok = SessionEvents.append("queued-quail", 1, :packet)
+          send(test, :taken)
+          receive do: (:commit -> :ok)
+        end)
+      end)
+
+    assert_receive :taken, 5_000
+    second = Task.async(fn -> SessionEvents.append("queued-quail", 2, :cheat) end)
+    # Its number isn't taken yet, nothing is to be read; another session's writer doesn't wait
+    assert Task.yield(second, 300) == nil
+    assert SessionEvents.read_after("queued-quail", 0) == []
+    assert SessionEvents.append("other-quail", 1, :start) == :ok
+    send(first.pid, :commit)
+    assert [Task.await(first), Task.await(second)] == [:ok, :ok]
+    assert [%{id: a, at_ms: 1}, %{id: b, at_ms: 2}] = SessionEvents.read_after("queued-quail", 0)
+    assert a < b
+  end
 end
