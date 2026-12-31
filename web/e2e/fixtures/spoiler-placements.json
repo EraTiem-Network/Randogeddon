@@ -13,7 +13,8 @@
       "location": "Tower: Top",
       "finder": "Bob",
       "item": "Hookshot",
-      "receiver": "Alice"
+      "receiver": "Alice",
+      "opens": ["Bob"]
     },
     {
       "location": "Lake: Shore",

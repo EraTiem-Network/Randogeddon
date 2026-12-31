@@ -31,8 +31,16 @@
     app,
     id,
     running,
+    checks = null,
     onback,
-  }: { app: Requester; id: string; running: boolean | null; onback: () => void } = $props();
+  }: {
+    app: Requester;
+    id: string;
+    running: boolean | null;
+    /** The session's checks so far; `null`: not known. */
+    checks?: number | null;
+    onback: () => void;
+  } = $props();
 
   // One for the page: another session's is another page ({#key} around it)
   const page = untrack(() => new SpoilerPageState(app, id));
@@ -109,7 +117,7 @@
           <FullLog {app} {id} {narrow} />
         {:else}
           <SpoilerSettingsView {app} {id} {narrow} />
-          {#if spoiler.placements > 0}<SpoilerPlacementsView {app} {id} {slots} {narrow} />{/if}
+          {#if spoiler.placements > 0}<SpoilerPlacementsView {app} {id} {slots} {narrow} {checks} />{/if}
         {/if}
       </div>
     {/if}

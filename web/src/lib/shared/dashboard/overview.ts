@@ -47,7 +47,8 @@ export function statTiles({ data }: Summary, t: Texts, now: number): Tile[] {
   const progression = counted ? totals.progressionSent : sum(players, (slot) => slot.progressionReceived);
   if (sent > 0) {
     add(d.items, t.number(sent), d.itemsOf(t.number(progression), t.number(trapsSent)), 'progression', 'GIFT', [
-      pill(t.number(progression), 'progression', 'STAR', d.tipProgression),
+      pill(t.number(sent), 'useful', 'SENT', d.tipSent),
+      pill(t.number(progression), 'progression', 'SENT', d.tipProgressionSent, { mark: 'STAR' }),
       pill(t.number(trapsSent), 'trap', 'TRAP', d.tipTraps),
     ]);
   }

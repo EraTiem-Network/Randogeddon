@@ -77,7 +77,13 @@
     {@const id = r.id}
     {@const fromAdmin = r.fromAdmin}
     {#key id}
-      <SpoilerPage app={f.app} {id} running={running(id)} onback={() => go(spoilerBack(id, fromAdmin))} />
+      <SpoilerPage
+        app={f.app}
+        {id}
+        running={running(id)}
+        checks={f.session?.id === id ? (f.session.summary?.data.totals.checked ?? null) : null}
+        onback={() => go(spoilerBack(id, fromAdmin))}
+      />
     {/key}
   {:else if r.kind === 'manage'}
     <ManagePage

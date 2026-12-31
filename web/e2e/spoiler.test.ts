@@ -115,6 +115,10 @@ test('asks first for a running session’s log, and goes back to its dashboard',
   await expect.poll(() => hash(page.url())).toBe('#/Testrun/spoiler');
   await page.getByTestId('spoiler-show').getByRole('button').click();
   await expect(page.getByTestId('placements').getByTestId('step')).toHaveCount(3);
+  // What is checked and what isn't; the slot a World Key opens
+  await expect(page.getByTestId('step-checked')).toHaveCount(2);
+  await expect(page.getByTestId('step-unchecked')).toHaveCount(1);
+  await expect(page.getByTestId('step-opens')).toContainText('Bob');
   // Answered for the tab: back and here again, it doesn't ask
   await page.getByTestId('spoiler-back').click();
   await expect.poll(() => hash(page.url())).toBe('#/Testrun');

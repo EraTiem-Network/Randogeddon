@@ -1,7 +1,7 @@
 <!--
   One step: Slot · Item @ Slot · Check, the check's mark where it is checked already (the column stays for the others);
   sphere 0's have no check (there from the start). Every other one ([odd]) shaded. [narrow] (a phone): two lines, Slot ·
-  Item and below it @ Slot · Check.
+  Item and below it @ Slot · Check. Below a World Key the slots it opens.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
@@ -10,13 +10,40 @@
   import Tip from '#lib/ui/Tip.svelte';
   import SlotTag from './SlotTag.svelte';
 
-  let { step, odd, narrow = false }: { step: SpoilerStepJs; odd: boolean; narrow?: boolean } = $props();
+  let {
+    step,
+    odd,
+    narrow = false,
+    unchecked = false,
+  }: {
+    step: SpoilerStepJs;
+    odd: boolean;
+    narrow?: boolean;
+    /** Marked too while it isn't checked. */
+    unchecked?: boolean;
+  } = $props();
 </script>
 
 {#snippet mark()}
-  <Tip text={t().spoiler.checkedTip}>
-    <span class="mark" data-testid="step-checked"><Icon name="CHECK" size={14} color="var(--c-ok)" /></span>
-  </Tip>
+  {#if step.checked}
+    <Tip text={t().spoiler.checkedTip}>
+      <span class="mark" data-testid="step-checked"><Icon name="CHECK" size={14} color="var(--c-ok)" /></span>
+    </Tip>
+  {:else if unchecked}
+    <Tip text={t().spoiler.uncheckedTip}>
+      <span class="mark" data-testid="step-unchecked"><Icon name="CIRCLE" size={12} color="var(--c-muted)" /></span>
+    </Tip>
+  {/if}
+{/snippet}
+
+{#snippet opens()}
+  {#if step.opens.length > 0}
+    <span class="opens" data-testid="step-opens">
+      <Icon name="KEY" size={12} color="var(--c-key)" />
+      <span class="word">{t().spoiler.opens}</span>
+      {#each step.opens as { slot, hue } (slot)}<SlotTag name={slot} {hue} />{/each}
+    </span>
+  {/if}
 {/snippet}
 
 {#if narrow}
@@ -24,8 +51,9 @@
     <div class="line">
       {#if step.itemSlot && step.itemHue}<SlotTag name={step.itemSlot} hue={step.itemHue} />{/if}
       <span class="item">{step.item}</span>
-      {#if step.checked}<span class="checked">{@render mark()}</span>{/if}
+      <span class="checked">{@render mark()}</span>
     </div>
+    {@render opens()}
     {#if step.location}
       <div class="line">
         <span class="at">@&nbsp;</span>
@@ -39,13 +67,13 @@
     <span class="slot">
       {#if step.itemSlot && step.itemHue}<SlotTag name={step.itemSlot} hue={step.itemHue} />{/if}
     </span>
-    <span class="grow"><span class="item">{step.item}</span></span>
+    <span class="grow"><span class="item">{step.item}</span>{@render opens()}</span>
     <span class="at arrow">{step.location ? '@' : ''}</span>
     <span class="slot">
       {#if step.locationSlot && step.locationHue}<SlotTag name={step.locationSlot} hue={step.locationHue} />{/if}
     </span>
     <span class="location grow-more">{step.location ?? ''}</span>
-    <span class="checked">{#if step.checked}{@render mark()}{/if}</span>
+    <span class="checked">{@render mark()}</span>
   </div>
 {/if}
 
@@ -98,6 +126,20 @@
   .grow .item {
     display: block;
     padding-right: 8px;
+  }
+
+  .opens {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 2px 5px;
+    padding-top: 2px;
+  }
+
+  .word {
+    color: var(--c-muted);
+    font-size: calc(11.5px * var(--font-text-scale));
+    line-height: 1.4;
   }
 
   .at,

@@ -123,6 +123,8 @@ const slot = object({
   lastActivity: nullable(integer),
   itemsReceived: integer,
   itemsSent: or(integer, 0),
+  /** `null`: an archive from before it was counted. */
+  progressionSent: nullable(integer),
   progressionReceived: integer,
   sent: nullable(integer),
   ...counts,

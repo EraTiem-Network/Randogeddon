@@ -45,6 +45,9 @@ export const englishSpoiler = {
   },
   /** A step's mark: its location is checked. */
   checkedTip: 'Checked already',
+  uncheckedTip: 'Not checked yet',
+  /** A World Key: before the slots it opens. */
+  opens: 'opens',
   slot: 'Slot',
   item: 'Item',
   check: 'Check',
@@ -124,6 +127,8 @@ export const germanSpoiler: SpoilerTexts = {
     return `${done} / ${of} gecheckt`;
   },
   checkedTip: 'Schon gecheckt',
+  uncheckedTip: 'Noch nicht gecheckt',
+  opens: 'öffnet',
   slot: 'Slot',
   item: 'Item',
   check: 'Check',

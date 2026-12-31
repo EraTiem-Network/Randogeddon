@@ -26,17 +26,21 @@ export interface SpoilerStep {
   locationSlot: string | null;
   locationHue: string | null;
   checked: boolean;
+  /** The slots a World Key opens, in their hues. */
+  opens: { slot: string; hue: string }[];
 }
 
 function stepOf(
   [item, itemSlot]: Named,
   [location, locationSlot]: [string | null, string | null],
   checked: boolean,
+  opens: string[] = [],
 ): SpoilerStep {
   return {
     item, itemSlot, location, locationSlot, checked,
     itemHue: itemSlot === null ? null : hue(itemSlot),
     locationHue: locationSlot === null ? null : hue(locationSlot),
+    opens: opens.map((slot) => ({ slot, hue: hue(slot) })),
   };
 }
 
@@ -254,6 +258,7 @@ const placement = object({
   item: string,
   receiver: string,
   checked: or(boolean, false),
+  opens: or(list(string), []),
 });
 
 /** A range of the placements: each one as a step. */
@@ -262,8 +267,8 @@ export function decodeSpoilerPlacements(json: string): RangeOf<SpoilerStep> | nu
   return range && {
     total: range.total,
     from: range.from,
-    rows: range.placements.map(({ location, finder, item, receiver, checked }) =>
-      stepOf([item, receiver], [location, finder], checked),
+    rows: range.placements.map(({ location, finder, item, receiver, checked, opens }) =>
+      stepOf([item, receiver], [location, finder], checked, opens),
     ),
   };
 }
