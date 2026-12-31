@@ -206,7 +206,7 @@ test("an Administrator removes an account's avatar and switches its uploads off 
   const server = await serve(page);
   server.me = JSON.stringify({ ...JSON.parse(server.me), administrator: true });
   server.use(adminSections());
-  await page.goto('./#/manage');
+  await page.goto('./#/manage/+general');
   const bob = page.getByTestId('admin-user').filter({ hasText: 'Bob' });
   await expect(bob.getByTestId('avatar-picture')).toBeVisible();
   await bob.click();
