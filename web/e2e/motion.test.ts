@@ -20,7 +20,7 @@ interface Started {
   /** The test ID of what it is on, else of the first thing in it that has one. */
   on: string | null;
   delay: number;
-  /** Where it starts from (`12px`: from the right; `0px 12px`: from below). */
+  /** Where it starts from (`18px`: from the right; `0px 18px`: from below). */
   from: string | null;
 }
 
@@ -109,9 +109,9 @@ test('a page builds up from its top and ends with everything in its place', asyn
   // The top card, then the dashboard's parts, the players' cards among them: later the further down, from below
   expect(arrived.map((one) => one.on)).toEqual(expect.arrayContaining(['hero', 'person-Alice']));
   expect(delay('hero')!).toBeLessThan(delay('person-Alice')!);
-  expect(new Set(arrived.map((one) => one.from))).toEqual(new Set(['0px 12px']));
+  expect(new Set(arrived.map((one) => one.from))).toEqual(new Set(['0px 18px']));
   // Never long: the whole wave within its time
-  expect(Math.max(...arrived.map((one) => one.delay))).toBeLessThanOrEqual(400);
+  expect(Math.max(...arrived.map((one) => one.delay))).toBeLessThanOrEqual(1350);
   // The bars fill
   expect(all.some((one) => one.id === 'fill')).toBe(true);
   await settled(page);
@@ -163,11 +163,11 @@ test('a view comes in from the side it heads to; quick changes end on the last v
   await page.getByTestId('hero-admin').click();
   await expect(page.getByTestId('manage')).toBeVisible();
   await expect(page.getByTestId('manage-frame')).toContainText('Testrun');
-  expect(await sides()).toEqual(new Set(['12px']));
+  expect(await sides()).toEqual(new Set(['18px']));
   // Back (the dashboard): from the left
   await page.getByTestId('manage-back').click();
   await expect(page.getByTestId('person-Alice')).toBeVisible();
-  expect(await sides()).toEqual(new Set(['-12px']));
+  expect(await sides()).toEqual(new Set(['-18px']));
   await settled(page);
   expect(await unsettled(page)).toEqual([]);
 
@@ -325,10 +325,10 @@ test('tabs switched back and forth quickly end right, the marker on the tab show
   await expect(page.getByTestId('admin-settings')).toBeVisible();
   const sides = async () =>
     (await started(page, true)).filter((one) => one.id === 'arrive').map((one) => one.from);
-  expect(await sides()).toEqual(['12px']);
+  expect(await sides()).toEqual(['18px']);
   await tabs.nth(0).click();
   await expect(page.getByTestId('admin-users')).toBeVisible();
-  expect(await sides()).toEqual(['-12px']);
+  expect(await sides()).toEqual(['-18px']);
 
   // Back and forth, a picture apart and less
   await page.evaluate(async () => {

@@ -46,17 +46,18 @@
   --fade: 300ms;
   /* Motion (ui/motion.ts reads these; what moves takes them, no numbers of its own): a press's answer; leaving and
      small changes; arriving and moving to another place; a bar or a number going to its value; how much later a
-     page's far corner builds up than its top; the curves of arriving, leaving and moving; how far something arriving
+     page's far corner builds up than its top; a slot's effect when it is unlocked, done or released; the curves of arriving, leaving and moving; how far something arriving
      comes; how small a pressed button gets */
-  --t-press: 90ms;
-  --t-quick: 130ms;
-  --t-move: 220ms;
-  --t-slow: 500ms;
-  --t-wave: 260ms;
+  --t-press: 110ms;
+  --t-quick: 200ms;
+  --t-move: 420ms;
+  --t-slow: 1000ms;
+  --t-wave: 900ms;
+  --t-moment: 2600ms;
   --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
   --ease-in: cubic-bezier(0.4, 0, 1, 1);
   --ease-move: cubic-bezier(0.3, 0, 0.2, 1);
-  --shift: 12px;
+  --shift: 18px;
   --pressed: 0.97;
   /* The page's tint from the top, the accent's: 7 % on light pages, 6 % on dark ones */
   --page-tint: 7%;
@@ -128,6 +129,7 @@ body {
     --t-move: 0ms;
     --t-slow: 0ms;
     --t-wave: 0ms;
+    --t-moment: 0ms;
     --shift: 0px;
     --pressed: 1;
   }

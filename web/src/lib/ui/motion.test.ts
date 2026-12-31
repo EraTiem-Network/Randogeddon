@@ -28,7 +28,7 @@ describe('the motion', () => {
   it('has every number in app.css', () => {
     for (const name of Object.values(MOTION_PROPERTIES)) expect(root.has(name), name).toBe(true);
     const motion = readMotion((name) => root.get(name) ?? '');
-    for (const key of ['press', 'quick', 'move', 'slow', 'wave', 'shift'] as const) {
+    for (const key of ['press', 'quick', 'move', 'slow', 'wave', 'moment', 'shift'] as const) {
       expect(motion[key], key).toBeGreaterThan(0);
     }
     expect(motion.press).toBeLessThan(motion.quick);
@@ -39,7 +39,7 @@ describe('the motion', () => {
 
   it('is nothing with reduced motion: no time, no distance', () => {
     const motion = readMotion((name) => reduced.get(name) ?? root.get(name) ?? '');
-    for (const key of ['press', 'quick', 'move', 'slow', 'wave', 'shift'] as const) expect(motion[key], key).toBe(0);
+    for (const key of ['press', 'quick', 'move', 'slow', 'wave', 'moment', 'shift'] as const) expect(motion[key], key).toBe(0);
     // Every time app.css has is among them: none is left running
     for (const name of root.keys()) if (name.startsWith('--t-')) expect(reduced.get(name), name).toBe('0ms');
     expect(reduced.get('--fade')).toBe('0ms');
