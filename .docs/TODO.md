@@ -57,17 +57,10 @@ decisions that are not made yet.
 
 ### Sessions, slots and the feed
 
-- [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols; also
-  in the Overview's panel of the items transported (can be one PR)
-- [ ] The spoiler page's *Everything*: whether a check is checked (placements carry a mark: ask what is missing), and
-  for a World Key which slot it opens
 - [ ] About a second remains between a key found and its slot open (the tracker looks once a second). Look again with
   Lockageddon whether it is a problem; closing it means writing the unlock the moment the key arrives
 - [ ] Open: whether a release from the panel should leave the slot offline too (it shows it online, as a cheat for
   locations did before 0.24.21)
-- [ ] The share link's page doesn't learn whether the logic runs, so its available and finishable pills always show as
-  current; a slot's panel doesn't take the kept available checks after a tracker restart as the dashboard does (empty
-  until the logic's next answer)
 - [ ] The spoiler page's header kept "connecting to the tracker…" while the page was shown (seen twice in 0.23.10's
   demo, the old web app): check in the new one
 
@@ -126,8 +119,6 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
     - a Session-Manager may play too or only manage without a slot, and can remove and edit others' slots
     - people "lock in" their settings; once all have, and the session's other settings are set (hints, locks, today's
       conditions), Generate can be pressed
-- [ ] **An animation when a game is unlocked**, at once on an open page, else at the next visit; perhaps with a sound
-- [ ] **The same for completed and released slots**
 - [ ] **A page of the games' links and a wiki per APWorld**: each game's links (its APWorld if
   there is one, its page), and how to generate with it (the YAML's options) plus general instructions for that
   APWorld's version. At first one version per APWorld; several only with the next point
