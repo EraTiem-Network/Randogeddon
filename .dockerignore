@@ -1,5 +1,6 @@
 # The build context of the Dockerfile: only what its stages copy (the Elixir server in elixir/ with the contract samples
-# in contract/, the web app in web/, bridge/, archipelago/, apworlds/, the images' start scripts in docker/).
+# in contract/, the web app in web/, bridge/, archipelago/, apworlds/, moderator/, the images' start scripts in
+# docker/).
 # Everything else stays out (.env, .git, data/, output/, demo/, the documents), even for a COPY that would take more
 # than it names
 *
@@ -7,6 +8,7 @@
 !web/
 !bridge/
 !archipelago/
+!moderator/
 !apworlds/
 !elixir/
 !contract/

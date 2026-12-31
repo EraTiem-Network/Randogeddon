@@ -1,0 +1,2 @@
+# Only for embedding the prompts in the build (embed_prompts.py), not in the image; hashes as in requirements.lock
+tokenizers==1.0.1 --hash=sha256:e2ae2080ccb2cd967f66f89e1912ba88d1da565477c7fd5fd91f2e49e9f4a751
