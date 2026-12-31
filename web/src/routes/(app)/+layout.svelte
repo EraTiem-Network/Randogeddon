@@ -280,6 +280,7 @@
         onfeed={feedButton ? () => showFeed(!dashboardSettings.feedVisible) : undefined}
         stacked={width > 0 && width < NARROW}
         settingsOpen={r.kind === 'settings'}
+        {me}
         {adminOpen}
         onsession={(id) => go(dashboardHash(id))}
         onallsessions={() => go('#/')}

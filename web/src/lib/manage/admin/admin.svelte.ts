@@ -181,7 +181,8 @@ export class UsersState {
 
 /**
  * What an Administrator does to one account in its panel: its link sent again or to another address, its own limit
- * (or the default again), a time-out or a suspension with a reason, letting it in again, its deletion. Each kind one
+ * (or the default again), a time-out or a suspension with a reason, letting it in again, its
+ * avatar, its deletion. Each kind one
  * at a time; what happened on the panel's line ([said]), why not under its part. [changed] after each that went;
  * [deleted] once it is gone.
  */
@@ -190,7 +191,7 @@ export class UserActions {
   readonly sending = new Action();
   /** Its own limit. */
   readonly saving = new Action();
-  /** A time-out, a suspension, letting in, its deletion. */
+  /** A time-out, a suspension, letting in, its avatar, its deletion. */
   readonly action = new Action();
   said = $state<string | null>(null);
 
@@ -254,6 +255,20 @@ export class UserActions {
   letIn() {
     const name = this.user().label;
     return this.act('DELETE', 'block', null, () => adminTexts(t()).users.letInDone(name));
+  }
+
+  removeAvatar() {
+    const name = this.user().label;
+    return this.act('DELETE', 'avatar', null, () => adminTexts(t()).users.avatarRemoved(name));
+  }
+
+  /** Kept from uploading an avatar (the one it has goes), or allowed again. */
+  blockAvatar(blocked: boolean) {
+    const name = this.user().label;
+    return this.act(blocked ? 'POST' : 'DELETE', 'avatar-block', null, () => {
+      const u = adminTexts(t()).users;
+      return blocked ? u.avatarBlockedDone(name) : u.avatarAllowed(name);
+    });
   }
 
   /** Deleted (asked first) with [reason]; gone once it went. */

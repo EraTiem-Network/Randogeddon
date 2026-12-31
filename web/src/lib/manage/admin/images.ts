@@ -8,14 +8,14 @@ export interface ImageTools {
   compact(base64: string, width: number, height: number): Promise<string | null>;
 }
 
-function blobOf(base64: string): Blob {
+export function blobOf(base64: string): Blob {
   const text = atob(base64);
   const bytes = new Uint8Array(text.length);
   for (let i = 0; i < text.length; i++) bytes[i] = text.charCodeAt(i);
   return new Blob([bytes]);
 }
 
-function base64Of(blob: Blob): Promise<string | null> {
+export function base64Of(blob: Blob): Promise<string | null> {
   return new Promise((done) => {
     const reader = new FileReader();
     reader.onload = () => {

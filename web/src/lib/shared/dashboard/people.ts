@@ -165,6 +165,8 @@ export interface PersonCard {
   lastOnline: string | null;
   hue: string;
   initial: string;
+  /** Their avatar's hash; `null`: none. */
+  avatar: string | null;
   percent: string;
   pills: Pill[];
   bars: Bars;
@@ -267,7 +269,7 @@ export function peopleCards(
   const people = sortedPeople(data, sort);
   const own = people.filter(({ person }) => first !== null && person.userId === first);
   return [...own, ...people.filter((one) => !own.includes(one))].map(({ person, slots }) => {
-    const { name, userId, deleted, online, percent } = person;
+    const { name, userId, deleted, online, percent, avatar } = person;
     return {
       name,
       shownName: deleted ? d.deleted(name) : name,
@@ -277,6 +279,7 @@ export function peopleCards(
       lastOnline: personLastOnline(t, person, slots, now),
       hue: hue(name),
       initial: name.slice(0, 1).toUpperCase(),
+      avatar,
       percent: `${t.decimal(percent)}%`,
       pills: personPills(person, slots, t, now, logicRunning),
       bars: bars(progressOfAll(slots), t),
@@ -312,6 +315,8 @@ export interface PersonPanel {
   name: string;
   hue: string;
   initial: string;
+  /** Their avatar's hash; `null`: none. */
+  avatar: string | null;
   online: boolean;
   line: string;
   percent: string;
@@ -354,6 +359,7 @@ export function personPanel(
     name,
     hue: hue(name),
     initial: name.slice(0, 1).toUpperCase(),
+    avatar: person.avatar,
     online,
     line: d.personLine(slots.length, checked, total, online ? d.online : personLastOnline(t, person, slots, now)),
     percent: `${t.decimal(person.percent)}%`,

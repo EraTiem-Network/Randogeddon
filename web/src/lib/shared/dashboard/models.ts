@@ -157,6 +157,8 @@ const person = object({
   playTimeMs: or(integer, 0),
   /** Their account's ID; `null`: a session from before accounts. */
   userId: nullable(string),
+  /** Their avatar's hash; `null`: none. */
+  avatar: nullable(string),
   deleted: or(boolean, false),
 });
 export type PersonData = Decoded<typeof person>;

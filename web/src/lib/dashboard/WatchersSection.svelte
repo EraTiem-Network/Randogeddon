@@ -112,7 +112,7 @@
     {#each rows as row (row.id)}
       <div class="divider"></div>
       <div class="person" data-testid="watcher">
-        <Avatar initial={row.initial} hue={row.hue} size={28} />
+        <Avatar initial={row.initial} hue={row.hue} avatar={row.avatar} size={28} />
         <div class="person-main">
           <div class="person-head">
             <Tip text={row.account}>

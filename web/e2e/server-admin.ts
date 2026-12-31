@@ -1,11 +1,11 @@
 // The made-up server's routes of the Administrators' sections (0.25.9), for FakeServer's `use`: the accounts (an
-// address invited as a new invited account; its link, address, own limit, time-out, suspension, letting in and
-// deletion kept), the settings for everyone (kept as saved), the versions; the APWorlds of two releases (an upload's
-// file of a name already in the release asks first unless it may replace, a file named `broken…` doesn't load, the
-// others bring a game named after them; a try copies another release's file; a removal takes them out); the game icons
-// (an upload kept with its size, a removal); the tracker packs (an upload of a pack already there asks first unless
-// it may replace; a pack's setting and deletion answered with the new list). Its own fixture reader: server.ts reads
-// this file, so only its types are taken from there. Made-up people and files only.
+// address invited as a new invited account; its link, address, own limit, time-out, suspension, letting in, avatar
+// and deletion kept), the settings for everyone (kept as saved), the versions; the APWorlds of two releases (an
+// upload's file of a name already in the release asks first unless it may replace, a file named `broken…` doesn't load,
+// the others bring a game named after them; a try copies another release's file; a removal takes them out); the game
+// icons (an upload kept with its size, a removal); the tracker packs (an upload of a pack already there asks first
+// unless it may replace; a pack's setting and deletion answered with the new list). Its own fixture reader: server.ts
+// reads this file, so only its types are taken from there. Made-up people and files only.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import type { Answer, Extra } from './server.ts';
@@ -82,6 +82,16 @@ export function adminSections(): Extra {
       }
       case 'DELETE block':
         delete user.block;
+        return done;
+      case 'DELETE avatar':
+        delete user.avatar;
+        return done;
+      case 'POST avatar-block':
+        delete user.avatar;
+        user.avatarBlock = { since: Date.now(), by: 'Alice' };
+        return done;
+      case 'DELETE avatar-block':
+        delete user.avatarBlock;
         return done;
       case 'POST delete':
         users = users.filter((one) => one !== user);

@@ -1,7 +1,7 @@
 // The server's refusals, worded
 import type { Problem } from '../codes.ts';
 import { PASSWORD, SESSION_ID, USER_NAME } from '../limits.ts';
-import { action, roles } from './problem-words.ts';
+import { action, roles, seen, SEEN_ENGLISH, SEEN_GERMAN } from './problem-words.ts';
 import { englishCheats, germanCheats } from './cheats.ts';
 import { englishPeople, germanPeople } from './people.ts';
 
@@ -336,6 +336,24 @@ export const englishProblems = {
         return 'No icon for this game';
       case 'GAME_ICONS_FAILED':
         return "The game icons failed: see the tracker's log";
+      case 'AVATARS_OFF':
+        return "Avatars can't be uploaded here";
+      case 'AVATARS_BLOCKED':
+        return 'An Administrator has switched avatars off for your account';
+      case 'TOO_MANY_AVATARS':
+        return 'Too many avatars in a short time: try again later';
+      case 'AVATAR_TOO_LARGE':
+        return `Larger than ${a('max')} MB`;
+      case 'AVATAR_UNREADABLE':
+        return "This picture can't be read: take a PNG, JPEG or WebP";
+      case 'AVATAR_SIZE':
+        return `A square picture of ${a('min')} to ${a('max')} pixels is needed`;
+      case 'AVATAR_REFUSED':
+        return `This picture can't be your avatar${seen(SEEN_ENGLISH, a('reasons'))}. Please choose another one`;
+      case 'AVATAR_CHECK_FAILED':
+        return "The picture can't be checked right now: try again later";
+      case 'NO_AVATAR':
+        return 'No such avatar';
       case 'CREATING_ALREADY':
         return 'You are creating a session already: wait until it is generated, or cancel it';
       case 'TOO_MANY_YAMLS':
@@ -739,6 +757,24 @@ export const germanProblems: ProblemTexts = {
         return 'Kein Symbol für dieses Spiel';
       case 'GAME_ICONS_FAILED':
         return 'Die Spielsymbole sind fehlgeschlagen: siehe das Log des Trackers';
+      case 'AVATARS_OFF':
+        return 'Hier können keine Avatare hochgeladen werden';
+      case 'AVATARS_BLOCKED':
+        return 'Ein Administrator hat Avatare für dein Konto abgeschaltet';
+      case 'TOO_MANY_AVATARS':
+        return 'Zu viele Avatare in kurzer Zeit: Versuch es später noch einmal';
+      case 'AVATAR_TOO_LARGE':
+        return `Größer als ${a('max')} MB`;
+      case 'AVATAR_UNREADABLE':
+        return 'Das Bild lässt sich nicht lesen: Nimm ein PNG, JPEG oder WebP';
+      case 'AVATAR_SIZE':
+        return `Gebraucht wird ein quadratisches Bild mit ${a('min')} bis ${a('max')} Pixeln`;
+      case 'AVATAR_REFUSED':
+        return `Dieses Bild geht nicht als Avatar${seen(SEEN_GERMAN, a('reasons'))}. Bitte nimm ein anderes`;
+      case 'AVATAR_CHECK_FAILED':
+        return 'Das Bild kann gerade nicht geprüft werden: Versuch es später noch einmal';
+      case 'NO_AVATAR':
+        return 'Diesen Avatar gibt es nicht';
       case 'CREATING_ALREADY':
         return 'Du erstellst gerade schon eine Session: Warte, bis sie generiert ist, oder brich sie ab';
       case 'TOO_MANY_YAMLS':

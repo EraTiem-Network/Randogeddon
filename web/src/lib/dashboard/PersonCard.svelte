@@ -23,7 +23,7 @@
   <HoverRow onclick={() => onopenperson(person.name)}>
     <div class="head">
       <span class="avatar">
-        <Avatar initial={person.initial} hue={person.hue} />
+        <Avatar initial={person.initial} hue={person.hue} avatar={person.avatar} />
         {#if person.online}<span class="online"><Dot color="var(--c-ok)" size={9} /></span>{/if}
       </span>
       <div class="titles">

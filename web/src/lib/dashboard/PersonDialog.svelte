@@ -119,7 +119,7 @@
   {:else}
     <Dialog open title={panel.name} {onclose} maxWidth={960}>
       {#snippet head()}
-        <Avatar initial={panel.initial} hue={panel.hue} size={44} />
+        <Avatar initial={panel.initial} hue={panel.hue} avatar={panel.avatar} size={44} />
         <div class="titles">
           <h2 class="name heading">{panel.name}</h2>
           <p class="line" class:online={panel.online}>{panel.line}</p>

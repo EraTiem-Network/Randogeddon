@@ -101,6 +101,7 @@
             <AvatarPill
               initial={user.initial}
               hue={user.hue}
+              avatar={user.avatar}
               label={user.label}
               onclick={() => (opened = user.id)}
               testid="admin-user"

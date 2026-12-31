@@ -207,6 +207,7 @@ const me = (rest: Partial<Me> = {}): Me => ({
   fontScope: 'auto',
   createsSessions: false,
   timeZone: null,
+  avatar: null,
   ...rest,
 });
 

@@ -13,6 +13,7 @@ import { deleteQuestion, deletion, type KeepChoice, keepChoice, reopenable } fro
 export interface Named {
   name: string;
   initial: string;
+  avatar: string | null;
   hue: string;
 }
 
@@ -113,7 +114,8 @@ function details(t: Texts, { status, percent, server, online, finishedAt }: Entr
 }
 
 function manageEntry(t: Texts, session: EntryData, administrator: boolean): ManageEntry {
-  const { id, title, status, percent, slots, goals, players, finishedAt, finishedBy, keep, reopenUntil } = session;
+  const { id, title, status, percent, slots, goals, finishedAt, finishedBy, keep, reopenUntil } = session;
+  const { players, avatars } = session;
   const far = `${t.decimal(percent)}%`;
   return {
     id,
@@ -133,7 +135,9 @@ function manageEntry(t: Texts, session: EntryData, administrator: boolean): Mana
       fact(t.dialogs.goals, `${goals} / ${slots}`, goals > 0 ? 'ok' : 'text'),
       fact(t.dashboard.players, `${players.length}`),
     ],
-    players: players.map((name) => ({ name, initial: name.slice(0, 1).toUpperCase(), hue: hue(name) })),
+    players: players.map((name) => ({
+      name, initial: name.slice(0, 1).toUpperCase(), avatar: avatars[name] ?? null, hue: hue(name),
+    })),
     line: line(
       finishedAt !== null && t.sessionAdmin.finishedOn(t.date(finishedAt), finishedBy),
       far,

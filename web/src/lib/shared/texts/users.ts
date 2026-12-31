@@ -159,6 +159,26 @@ export const englishUserAdmin = {
   timeOutButton: 'Time out',
   suspendButton: 'Suspend',
   letInButton: 'Let in again',
+  // The avatar
+  avatarLabel: 'Avatar',
+  avatarBlockedBy(since: string, by: string): string {
+    return `uploads switched off since ${since} by ${by}`;
+  },
+  removeAvatar: 'Remove avatar',
+  avatarRemoved(name: string): string {
+    return `${name}'s avatar is removed.`;
+  },
+  blockAvatar: 'No more avatars',
+  avatarBlockedDone(name: string): string {
+    return `${name} can't upload avatars any more.`;
+  },
+  allowAvatar: 'Allow avatars again',
+  avatarAllowed(name: string): string {
+    return `${name} can upload an avatar again.`;
+  },
+  avatarTip:
+    'Avatars are checked automatically. "Remove avatar" takes one away that slipped through; "No more avatars" also ' +
+    'keeps the account from uploading another.',
   deleteButton: 'Delete account',
   reallyDelete(name: string): string {
     return `Really delete ${name}? Their sessions keep their name. This can't be undone.`;
@@ -332,6 +352,25 @@ export const germanUserAdmin: UserAdminTexts = {
   timeOutButton: 'Auszeit geben',
   suspendButton: 'Sperren',
   letInButton: 'Wieder zulassen',
+  avatarLabel: 'Avatar',
+  avatarBlockedBy(since: string, by: string): string {
+    return `Hochladen abgeschaltet seit ${since} von ${by}`;
+  },
+  removeAvatar: 'Avatar entfernen',
+  avatarRemoved(name: string): string {
+    return `Der Avatar von ${name} ist entfernt.`;
+  },
+  blockAvatar: 'Keine Avatare mehr',
+  avatarBlockedDone(name: string): string {
+    return `${name} kann keine Avatare mehr hochladen.`;
+  },
+  allowAvatar: 'Avatare wieder erlauben',
+  avatarAllowed(name: string): string {
+    return `${name} kann wieder einen Avatar hochladen.`;
+  },
+  avatarTip:
+    'Avatare werden automatisch geprüft. „Avatar entfernen“ nimmt einen weg, der durchgerutscht ist; „Keine Avatare ' +
+    'mehr“ verhindert auch, dass das Konto einen neuen hochlädt.',
   deleteButton: 'Konto löschen',
   reallyDelete(name: string): string {
     return `${name} wirklich löschen? Die Sessions behalten den Namen. Das lässt sich nicht rückgängig machen.`;

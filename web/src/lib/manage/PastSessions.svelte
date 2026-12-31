@@ -69,7 +69,7 @@
       <div class="players">
         {#each shown.players as player, i (i)}
           <span class="player">
-            <Avatar initial={player.initial} hue={player.hue} size={26} />
+            <Avatar initial={player.initial} hue={player.hue} avatar={player.avatar} size={26} />
             <span class="player-name">{player.name}</span>
           </span>
         {/each}

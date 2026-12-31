@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
   import { page } from '$app/state';
+  import { setAvatars } from '#lib/app/avatars.ts';
   import Appearance from '#lib/Appearance.svelte';
   import Feed from '#lib/dashboard/Feed.svelte';
   import FinishBanner from '#lib/dashboard/FinishBanner.svelte';
@@ -53,6 +54,8 @@
   });
 
   const summary = $derived(repository?.summary ?? null);
+  // The players' avatars, through the link too
+  setAvatars(() => `${repository?.base ?? ''}/avatars/`);
 
   // The clock the times are counted to: every 30 seconds, and with every change of the session
   $effect(() => {

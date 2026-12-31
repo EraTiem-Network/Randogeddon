@@ -3,12 +3,14 @@
   most 16 px). [label]: what it does, for assistive tools, and its tip.
 -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import Icon from '#lib/icons/Icon.svelte';
   import type { IconName } from '#lib/icons/icons.ts';
   import Tip from './Tip.svelte';
 
   let {
     icon,
+    face,
     label,
     onclick,
     size = 34,
@@ -19,6 +21,8 @@
     testid,
   }: {
     icon: IconName;
+    /** Shown in place of the icon. */
+    face?: Snippet;
     label: string;
     onclick: () => void;
     size?: number;
@@ -46,7 +50,7 @@
     style:color={tint}
     {onclick}
   >
-    <Icon name={icon} size={iconSize} />
+    {#if face}{@render face()}{:else}<Icon name={icon} size={iconSize} />{/if}
   </button>
 {/snippet}
 

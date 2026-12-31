@@ -4,15 +4,16 @@
   pick; the lines under it (a session shown: its seed, Archipelago's version, its hint mode, or *Connecting…* until its
   summary is there; stacked, one a line). On the right the session's pills (its spoiler log being completed, the game
   server's state, its logic's), the feed's button (on a dashboard), the mode (light, dark, automatic, saved for the
-  account), the panel (with the bubble where a new session starts),
-  *Your account* and the logout; brighter while their page is open. Below, the session's progress: its number and
-  bar. [stacked] (a phone): the buttons go below the heading, onto more lines where they don't fit.
+  account), the panel (with the bubble where a new session starts), *Your account* (with one's avatar) and the logout;
+  brighter while their page is open. Below, the session's progress: its number and bar. [stacked]
+  (a phone): the buttons go below the heading, onto more lines where they don't fit.
 -->
 <script lang="ts">
   import { appearance } from '#lib/appearance.svelte.ts';
   import type { IconName } from '#lib/icons/icons.ts';
   import { t } from '#lib/i18n.svelte.ts';
-  import { heroConnecting, heroSummary, type HeroJs, type SummaryJs } from '#lib/shared.ts';
+  import { heroConnecting, heroSummary, hue, type HeroJs, type SummaryJs } from '#lib/shared.ts';
+  import Avatar from '#lib/ui/Avatar.svelte';
   import Dot from '#lib/ui/Dot.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
   import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
@@ -28,6 +29,7 @@
     onfeed,
     stacked,
     settingsOpen,
+    me,
     adminOpen,
     onsession,
     onallsessions,
@@ -49,6 +51,8 @@
     onfeed?: () => void;
     stacked: boolean;
     settingsOpen: boolean;
+    /** Who is logged in: their avatar on the account's button. */
+    me: { name: string; avatar: string | null };
     adminOpen: boolean;
     onsession: (id: string) => void;
     onallsessions: () => void;
@@ -86,6 +90,10 @@
     {#if working}<Spinner color={ON} />{:else if dot}<Dot color={dot} />{/if}
     <span class="pill-text">{text}</span>
   </span>
+{/snippet}
+
+{#snippet face()}
+  <Avatar initial={me.name.slice(0, 1).toUpperCase()} hue={hue(me.name)} avatar={me.avatar} size={26} />
 {/snippet}
 
 <div
@@ -174,6 +182,7 @@
         tint={ON}
         background={tint(settingsOpen ? 32 : 12)}
         testid="hero-settings"
+        face={me.avatar === null ? undefined : face}
       />
       <IconButton
         icon="LOGOUT"

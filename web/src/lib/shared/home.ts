@@ -35,6 +35,8 @@ const me = object({
   createsSessions: or(boolean, false),
   /** The time zone the mails give their times in; `null`: not known. */
   timeZone: nullable(string),
+  /** Their avatar's hash; `null`: none. */
+  avatar: nullable(string),
 });
 export type Me = Decoded<typeof me>;
 

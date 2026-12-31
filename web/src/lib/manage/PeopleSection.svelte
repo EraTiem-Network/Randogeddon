@@ -148,7 +148,7 @@
             }}
             data-testid="person"
           >
-            <Avatar initial={person.initial} hue={person.hue} size={22} />
+            <Avatar initial={person.initial} hue={person.hue} avatar={person.avatar} size={22} />
             <Tip text={person.account}>
               <span class="name" class:deleted={person.deleted}>{person.name}</span>
             </Tip>

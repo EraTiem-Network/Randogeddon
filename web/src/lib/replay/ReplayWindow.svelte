@@ -130,7 +130,7 @@
     {:else if view === 'race'}
       <RaceView {player} />
     {:else}
-      <BoardView {player} />
+      <BoardView {player} avatars={summary.avatars} />
     {/if}
   </div>
   {#if player && replay && replay.length > 0}

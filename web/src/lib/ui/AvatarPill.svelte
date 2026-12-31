@@ -1,7 +1,7 @@
 <!--
-  Someone as a pill: their avatar ([initial] in [hue]), then [children] (their name, what they are), on [background]
-  with a 1 px [border] (none: without); a click, Enter or Space opens their panel ([onclick]). [label]: who it is, for
-  assistive tools.
+  Someone as a pill: their avatar ([initial] in [hue], or the picture [avatar]), then [children] (their name, what they
+  are), on [background] with a 1 px [border] (none: without); a click, Enter or Space opens their panel ([onclick]).
+  [label]: who it is, for assistive tools.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -10,6 +10,7 @@
   let {
     initial,
     hue,
+    avatar = null,
     label,
     background = 'var(--c-panel-alt)',
     border = 'var(--c-border)',
@@ -19,6 +20,7 @@
   }: {
     initial: string;
     hue: string;
+    avatar?: string | null;
     label: string;
     background?: string;
     border?: string | null;
@@ -37,7 +39,7 @@
   {onclick}
   data-testid={testid}
 >
-  <Avatar {initial} {hue} size={22} />
+  <Avatar {initial} {hue} {avatar} size={22} />
   {@render children()}
 </button>
 

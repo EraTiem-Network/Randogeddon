@@ -28,7 +28,8 @@
     "password": true,
     "language": "de",
     "autoDelete": "1y",
-    "deletesAt": 1797000000000
+    "deletesAt": 1797000000000,
+    "avatar": "b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0b0"
   },
   {
     "id": "u-testplayer",

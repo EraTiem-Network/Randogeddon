@@ -2,9 +2,12 @@
 // Each request through the app's state (an ended login shows the login); what went wrong in the words the app uses.
 import { Action } from '#lib/app/action.svelte.ts';
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
+import { t } from '#lib/i18n.svelte.ts';
 import {
+  avatarBody,
   codeBody,
   decodeAccount,
+  decodeAvatar,
   decodeBridgeKeys,
   decodeRecoveryCodes,
   decodeTotpSetup,
@@ -113,6 +116,53 @@ export class TwoFactorState {
 
   saved() {
     this.codes = null;
+  }
+}
+
+/**
+ * The avatar: uploaded (the server checks it first, a refusal is [problem], for the cropper) and removed; [said]: what
+ * happened last. One at a time; [changed] after each that went.
+ */
+export class AvatarState {
+  readonly action = new Action();
+  problem = $state<string | null>(null);
+  said = $state.raw<{ ok: boolean; text: string } | null>(null);
+
+  constructor(
+    private readonly page: AccountPage,
+    private readonly changed: () => void,
+  ) {}
+
+  /** The cropped picture [base64]; `true`: it is the avatar now. */
+  async upload(base64: string): Promise<boolean> {
+    let taken = false;
+    await this.action.run(async () => {
+      this.problem = null;
+      const answer = await call(this.page.app, 'POST', '/api/account/avatar', avatarBody(base64));
+      if (!answer.ok) this.problem = answer.message;
+      else if (decodeAvatar(answer.body) === null) this.problem = unexpected();
+      else {
+        taken = true;
+        await this.went(t().account.avatarSaved);
+      }
+      return null;
+    });
+    return taken;
+  }
+
+  async remove() {
+    await this.action.run(async () => {
+      const answer = await call(this.page.app, 'DELETE', '/api/account/avatar');
+      if (answer.ok) await this.went(t().account.avatarRemoved);
+      else this.said = { ok: false, text: answer.message };
+      return null;
+    });
+  }
+
+  private async went(text: string) {
+    this.said = { ok: true, text };
+    await this.page.load();
+    this.changed();
   }
 }
 

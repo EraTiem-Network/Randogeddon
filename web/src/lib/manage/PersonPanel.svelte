@@ -44,7 +44,7 @@
 
 <Dialog open title={panel.name} {onclose} maxWidth={560}>
   {#snippet head()}
-    <Avatar initial={panel.initial} hue={panel.hue} size={40} />
+    <Avatar initial={panel.initial} hue={panel.hue} avatar={panel.avatar} size={40} />
     <div class="titles">
       <h2 class="name heading">{panel.name}</h2>
       <span class="role"><Pill text={panel.role} color={panel.roleColor} /></span>

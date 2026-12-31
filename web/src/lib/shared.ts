@@ -135,7 +135,9 @@ export type {
 export {
   autoDeleteBody,
   autoDeleteChoices,
+  avatarBody,
   decodeAccount,
+  decodeAvatar,
   decodeBridgeKeys,
   deletionLine,
   emailBody,
