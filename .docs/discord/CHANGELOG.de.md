@@ -7,6 +7,10 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.11
+**Verbessert**
+- Alle haben ihr Ziel erreicht? Dann bekommt ihr euren Meteor, auch wenn noch Checks offen sind. Bisher gab es das Finale nur bei 100 %.
+
 ## 0.27.10
 **Neu**
 - Erlebt eure Session noch einmal: Ist sie zu Ende, spielt „Replay“ im Dashboard sie von Anfang bis Ende ab. Im Orbit fliegen die Items zwischen euren Spielen hin und her, im Rennen überholen sich eure Slots, und im Dashboard seht ihr alles in der gewohnten Ansicht. Das Ganze dauert 1, 3 oder 10 Minuten, und auf der Zeitleiste könnt ihr an jede Stelle springen.
