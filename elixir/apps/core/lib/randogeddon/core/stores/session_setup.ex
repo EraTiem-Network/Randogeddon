@@ -50,12 +50,13 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
     @moduledoc """
     A session as the admin panel set it up: the Archipelago version, the options (JSON), and which users play which
     world (`worlds`: slot name => the names they have in this session, by name; `members`: user ID => that name;
-    `deleted`: the members whose account is deleted; `roles`: who else has a role in it). Its `hosted` slots (games that
-    run as a server of their own, played by no account), of them the `direct` ones (whose Minecraft server Randogeddon
-    runs itself); its `open` slots (played by every one of its players, or for a hosted one theirs to join); who created
-    it (`created_by`: it counts towards their limit while it runs); whether its game server keeps running without
-    players (`keep_running`). Each slot's names come by name; the slots themselves are in no order (sort them where they
-    are shown: by name without regard to case, then as they are).
+    `deleted`: the members whose account is deleted; `roles`: who else has a role in it; `avatars`: user ID => the hash
+    of their avatar, for all of these who have one). Its `hosted` slots (games that run as a server of their own, played
+    by no account), of them the `direct` ones (whose Minecraft server Randogeddon runs itself); its `open` slots (played
+    by every one of its players, or for a hosted one theirs to join); who created it (`created_by`: it counts towards
+    their limit while it runs); whether its game server keeps running without players (`keep_running`). Each slot's
+    names come by name; the slots themselves are in no order (sort them where they are shown: by name without regard to
+    case, then as they are).
     """
 
     alias Randogeddon.Core.Stores.SessionSetup.RoleEntry
@@ -69,6 +70,7 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
       :worlds,
       members: %{},
       deleted: MapSet.new(),
+      avatars: %{},
       roles: %{},
       hosted: MapSet.new(),
       created_by: nil,
@@ -85,6 +87,7 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
             worlds: %{optional(String.t()) => [String.t()]},
             members: %{optional(String.t()) => String.t()},
             deleted: MapSet.t(String.t()),
+            avatars: %{optional(String.t()) => String.t()},
             roles: %{optional(String.t()) => RoleEntry.t()},
             hosted: MapSet.t(String.t()),
             created_by: String.t() | nil,
@@ -98,10 +101,11 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
   @type worlds :: %{optional(String.t()) => [String.t()]} | [{String.t(), [String.t()]}]
 
   @sessions "SELECT id, seed_name, ap_version, options, created_at, created_by, keep_running FROM sessions"
-  @world_rows "SELECT w.session_id, w.slot_name, w.user_id, w.user_name, u.name, u.deleted_at " <>
-                "FROM session_worlds w JOIN users u ON u.id = w.user_id"
+  @world_rows "SELECT w.session_id, w.slot_name, w.user_id, w.user_name, u.name, u.deleted_at, a.hash " <>
+                "FROM session_worlds w JOIN users u ON u.id = w.user_id LEFT JOIN avatars a ON a.user_id = w.user_id"
   @role_rows "SELECT r.session_id, r.user_id, r.role, r.user_name, u.name, u.deleted_at, u.blocked_at, " <>
-               "u.blocked_until FROM session_roles r JOIN users u ON u.id = r.user_id"
+               "u.blocked_until, a.hash FROM session_roles r JOIN users u ON u.id = r.user_id " <>
+               "LEFT JOIN avatars a ON a.user_id = r.user_id"
   @insert_world "INSERT INTO session_worlds (session_id, slot_name, user_id, user_name) VALUES ($1, $2, $3, $4)"
   @insert_hosted "INSERT INTO session_hosted_slots (session_id, slot_name, direct) VALUES ($1, $2, $3)"
   @insert_open "INSERT INTO session_open_slots (session_id, slot_name) VALUES ($1, $2)"
@@ -316,6 +320,7 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
   defp setup([_key, seed, ap_version, options, created_at, created_by, keep_running], worlds, roles, hosted, open) do
     # The database gives the rows in no order of its own: by slot, then by player
     worlds = Enum.sort_by(worlds, &order/1)
+    members = Enum.map(worlds, fn [_slot | member] -> member end)
 
     %Setup{
       seed_name: seed,
@@ -324,7 +329,9 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
       created_at: created_at,
       worlds: Enum.group_by(worlds, &hd/1, &world_name/1),
       members: Map.new(worlds, fn [_slot, id | _rest] = row -> {AccountRows.id(id), world_name(row)} end),
-      deleted: for([_slot, raw, _then, _now, at] <- worlds, at != nil, into: MapSet.new(), do: AccountRows.id(raw)),
+      deleted:
+        for([_slot, raw, _then, _now, at, _avatar] <- worlds, at != nil, into: MapSet.new(), do: AccountRows.id(raw)),
+      avatars: for([raw | row] <- members ++ roles, hash = List.last(row), into: %{}, do: {AccountRows.id(raw), hash}),
       roles: Map.new(roles, &role/1),
       hosted: MapSet.new(hosted, fn [slot, _direct] -> slot end),
       created_by: created_by && AccountRows.id(created_by),
@@ -337,9 +344,9 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
   defp order([slot | _rest] = row), do: {String.downcase(slot), slot, row |> world_name() |> String.downcase()}
 
   # The name of then; rows from before V7 without one: the current name, else the ID's start
-  defp world_name([_slot, id, then, now, _deleted]), do: then || now || String.slice(AccountRows.id(id), 0, 8)
+  defp world_name([_slot, id, then, now, _deleted, _avatar]), do: then || now || String.slice(AccountRows.id(id), 0, 8)
 
-  defp role([raw, role, then, now, deleted_at, blocked_at, blocked_until]) do
+  defp role([raw, role, then, now, deleted_at, blocked_at, blocked_until, _avatar]) do
     id = AccountRows.id(raw)
 
     block =

@@ -202,7 +202,8 @@ defmodule Randogeddon.Core.Stores.Users do
   @sign_up "UPDATE users SET name = $2, password_hash = $3, auto_delete = $4, signed_up_at = $5 " <>
              "WHERE id = $1 AND signed_up_at IS NULL AND deleted_at IS NULL"
   # What else goes with a deleted account
-  @account_rows ~w(login_sessions recovery_codes invitations email_changes login_links password_resets)
+  @account_rows ~w(login_sessions recovery_codes invitations email_changes login_links password_resets avatars
+                   avatar_blocks)
 
   @doc "The users who signed up and aren't deleted."
   @spec active() :: [User.t()]
@@ -408,8 +409,8 @@ defmodule Randogeddon.Core.Stores.Users do
 
   @doc """
   Deletes the account: its name, password, e-mail address, settings and link to the provider go, its logins,
-  invitations, pending addresses, login links and password reset links too. The row stays (marked deleted) while a
-  session names it (as a player, in a role, as its creator), so the sessions keep its ID, with the name it had in each
+  invitations, pending addresses, login links, password reset links and avatar too. The row stays (marked deleted) while
+  a session names it (as a player, in a role, as its creator), so the sessions keep its ID, with the name it had in each
   of them; one no session ever named goes for good. The name is free again.
   """
   @spec delete(String.t(), DateTime.t()) :: :ok
