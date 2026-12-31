@@ -132,6 +132,14 @@ npm run build                      # web/build: what the tracker serves at /
 - **The content policy:** the only inline scripts allowed are those in the served `index.html`, by hashes the tracker
   works out itself. So no `eval`, no WebAssembly, no `data:` or `blob:` sources (Vite's `assetsInlineLimit` stays 0),
   fonts and icons only as the app's own files.
+- **Motion:** its times, curves and distances are variables in `web/static/app.css` (`--t-*`, `--ease-*`, `--shift`,
+  `--pressed`), which `web/src/lib/ui/motion.ts` reads: no numbers anywhere else. What moves changes `opacity`,
+  `translate` or `scale`, never the layout around it, and comes from where it belongs (a page from below, a deeper
+  view from the right, the way back from the left); leaving is quicker than arriving, and nothing waits for either. A
+  page builds up once (`builds`), only what is in sight and at most 24 parts of a container; the same data again
+  builds nothing up, and rows of long lists never arrive one by one. `prefers-reduced-motion` sets the variables to
+  zero: everything is in its place at once. The browser tests run so; `e2e/motion.test.ts` turns the motion on and
+  runs it under the content policy.
 - **Caching:** `_app/immutable/` a year, everything else is revalidated.
 - **Installed and offline:** `manifest.webmanifest`, `icons/` and `sw.js` (`web/static/`) keep their addresses, or
   installed apps lose their updates. The worker keeps only the app's own files, never the API.
