@@ -128,7 +128,7 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
       conditions), Generate can be pressed
 - [ ] **An animation when a game is unlocked**, at once on an open page, else at the next visit; perhaps with a sound
 - [ ] **The same for completed and released slots**
-- [ ] **Tabs in the Management Panel:** *Session Management* and *General*; *General* reworked so its space is tidier
+- [ ] **Tabs in the Management Panel** (0.27.12): *Session Management* and *General*; *General* reworked so its space is tidier
 - [ ] **A page of the games' links and a wiki per APWorld**, after the panel's tabs: each game's links (its APWorld if
   there is one, its page), and how to generate with it (the YAML's options) plus general instructions for that
   APWorld's version. At first one version per APWorld; several only with the next point
@@ -136,7 +136,9 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
     - Archipelago: more than one release installed and chosen per session (the gateway already lists its releases and
       runs a session on the one that generated it: look at what is missing)
     - APWorlds: several versions kept, one per session (two in one session clash)
-- [ ] Avatars for slots, games and users
+- [ ] **Avatars** (0.27.12): checked before anyone else sees them, so none is offending, NSFW or otherwise not allowed
+- [ ] **Animations** (0.27.12, after the avatars and the tabs): the page building up when it loads; views, panels (the
+  floating ones too), tabs and whatever else suits it moving when they change
 - [ ] For the owner: upload `logo/mark-1024.png` where wanted (the Discord server's icon)
     - Open: whether the pips' six colours match Archipelago's exactly (they are from memory); whether the loading
       screen shows the mark too
