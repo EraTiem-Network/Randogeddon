@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.11
+**Improved**
+- Everyone made it to their goal? Then you get your meteor, even if some checks are still open. Until now the finale only showed up at 100 %.
+
 ## 0.27.10
 **New**
 - Relive your session: once it has finished, "Replay" on the dashboard plays the whole thing again by itself. Watch items fly between your games in the orbit, see your slots overtake each other in the race, or follow it all on the familiar dashboard. The whole session takes 1, 3 or 10 minutes, and you can jump anywhere on the timeline.

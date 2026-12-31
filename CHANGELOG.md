@@ -7,6 +7,13 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.11: The Finale for Every Finished Session
+No schema change.
+
+Changed:
+- The finishing animation comes whenever every slot was done (at its goal or released), also with checks left; before,
+  only at 100 %. Whether a session counts as ended or paused, and can be reopened, stays with the 100 %.
+
 ### 0.27.10: The Finale and the Replay
 No schema change.
 

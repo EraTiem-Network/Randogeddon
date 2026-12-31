@@ -1,5 +1,5 @@
 <!--
-  The end of a session that was completed, over the whole window: the logo falls in as a meteor (meteor.ts), then the
+  The end of a session whose every slot was done, over the whole window: the logo falls in as a meteor (meteor.ts), then the
   title, the session's numbers counted up, and the way to its replay. Without movement where the system asks for that.
   Escape or *Close* closes it ([onclose]).
 -->
