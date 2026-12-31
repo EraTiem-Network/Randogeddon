@@ -137,15 +137,18 @@ describe('the finishing animation', () => {
     expect(finishFacts(short, t).map(({ label }) => label)).toEqual(['checks', 'slot done']);
   });
 
-  it('is marked by session and finish, only where the session was completed', () => {
+  it('is marked by session and finish, only where every slot was done', () => {
     const mark = finishMark('autumn-run', finished());
     expect(mark).toMatch(/^[0-9a-z]+$/);
     expect(finishMark('autumn-run', finished())).toBe(mark);
     expect(finishMark('winter-run', finished())).not.toBe(mark);
     expect(finishMark('autumn-run', finished({ finishedAt: START }))).not.toBe(mark);
     expect(finishMark('autumn-run', finished({ finishedAt: null }))).toBeNull();
-    const paused = { checked: 5, total: 9, percent: 99.9, players: 3, goals: 1, online: 0 };
-    expect(finishMark('autumn-run', finished({ totals: paused }))).toBeNull();
+    // Whatever checks are left; not with a slot that isn't done, also at 100 % (before 0.27.3: the checks alone)
+    const totals = { checked: 5, total: 9, percent: 58.3, players: 3, goals: 3, online: 0 };
+    expect(finishMark('autumn-run', finished({ totals }))).toBe(mark);
+    expect(finishMark('autumn-run', finished({}, [...SLOTS.slice(1), { ...SLOTS[0]!, status: 'idle' }]))).toBeNull();
+    expect(finishMark('autumn-run', finished({}, []))).toBeNull();
   });
 });
 

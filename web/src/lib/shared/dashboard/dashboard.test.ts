@@ -531,6 +531,11 @@ describe('the top card', () => {
     // Paused: not everything done; ended: every check and goal
     expect(banner({ finishedAt: 9 }, 0)).toMatchObject({ title: t.finish.paused, endable: false });
     expect(banner({ finishedAt: 9, totals: { ...base.totals, checked: 200, percent: 100 } }, 0)!.title).toBe(t.finish.ended);
+    // Its animation: once every slot was done, whatever the percentage
+    const players = (status: string) => ['complete', 'goal', 'released', status].map((s, i) => world(i, 'X', 'X', 50, s));
+    expect(banner({ finishedAt: 9, players: players('goal') }, 0)).toMatchObject({ finale: true, title: t.finish.paused });
+    expect(banner({ finishedAt: 9, players: players('idle') }, 0)!.finale).toBe(false);
+    expect(banner({ finishesAt: 9, players: players('goal') }, 0)!.finale).toBe(false);
   });
 });
 

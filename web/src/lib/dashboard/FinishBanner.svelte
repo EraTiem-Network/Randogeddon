@@ -1,8 +1,8 @@
 <!--
   The session ends or has ended: every slot done, the countdown to its end (moving every second) with *End now* and
-  *Cancel* for an Administrator or a Session-Manager ([admin]); ended or paused, when, its finishing animation (ended
-  only), its replay and its spoiler log (not by a share link: without [onspoiler]); what it means in its "i". Shown only while it says something
-  (lib/shared's `finishBanner`).
+  *Cancel* for an Administrator or a Session-Manager ([admin]); ended or paused, when, its finishing animation (once
+  every slot was done), its replay and its spoiler log (not by a share link: without [onspoiler]); what it means
+  in its "i". Shown only while it says something (lib/shared's `finishBanner`).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -47,7 +47,7 @@
       <p class="line">{banner.line}</p>
     </div>
     {#if banner.finished}
-      {#if banner.ended}<SmallButton onclick={onfinale}>{t().finish.animation}</SmallButton>{/if}
+      {#if banner.finale}<SmallButton onclick={onfinale}>{t().finish.animation}</SmallButton>{/if}
       <SmallButton onclick={onreplay}>{t().finish.replay}</SmallButton>
       {#if onspoiler}<SmallButton onclick={onspoiler}>{t().finish.spoilerLog}</SmallButton>{/if}
     {:else if banner.endable && onend && oncancel}

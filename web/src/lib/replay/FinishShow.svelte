@@ -1,6 +1,6 @@
 <!--
-  What a finished session has to show: its finishing animation, by itself the first time this browser sees it ended (at
-  once where its dashboard is open), and its replay, which ends with the animation where the session was completed.
+  What a finished session has to show: its finishing animation, by itself the first time this browser sees it finished
+  (at once where its dashboard is open), and its replay, which ends with the animation where there is one.
   [where]: the session, by its ID or its share link's path. [finale], [replay]: opened by the finish banner's buttons.
 -->
 <script lang="ts">

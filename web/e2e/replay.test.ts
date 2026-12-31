@@ -1,6 +1,6 @@
 // A finished session's end in a real browser against a made-up server: the finishing animation by itself once in a
 // browser, at once where the dashboard is open; the replay in its three views, moved by its timeline, played to the
-// animation; a paused session without one; the share link's page; a replay that doesn't load
+// animation; a session whose slots are all done with checks left, one paused before (no animation); the share link's page; a replay that doesn't load
 import { expect, test, type Page } from '@playwright/test';
 import { DASHBOARD_SUMMARY, type FakeServer, fixture, problems, serve, unexpected } from './server.ts';
 
@@ -130,6 +130,16 @@ test('played to its end, the replay ends with the animation', async ({ page }) =
   await page.keyboard.press('ArrowLeft');
   await expect(page.getByTestId('finale')).toBeVisible();
   await expect(replay).toBeVisible();
+});
+
+test('every slot at its goal is enough for the animation, with checks left', async ({ page }) => {
+  const summary = JSON.parse(finished()) as { totals: Record<string, unknown>; players: Slot[] };
+  const players = summary.players.map((slot) => ({ ...slot, checked: slot.total - 5, percent: 80, status: 'goal' }));
+  await open(page, JSON.stringify({ ...summary, players, totals: { ...summary.totals, percent: 90.2, checked: 180 } }));
+  const finale = page.getByTestId('finale');
+  await expect(finale).toContainText('180 checks');
+  await finale.getByRole('button', { name: 'Close' }).click();
+  await expect(page.getByTestId('finish-banner').getByRole('button', { name: 'Finale' })).toBeVisible();
 });
 
 test('a paused session has its replay, no animation', async ({ page }) => {

@@ -5,7 +5,7 @@ import { initials } from '../game-chips.ts';
 import { decode, integer, list, object, string } from '../json.ts';
 import type { Texts } from '../texts/index.ts';
 import { fillTemplate, type Part, part, sum, templateParts } from './parts.ts';
-import { isDone } from './people.ts';
+import { everySlotDone, isDone } from './people.ts';
 import type { Summary } from './summary.ts';
 
 /** Its rows in columns of the same length: see the tracker's `Replay`. */
@@ -247,7 +247,7 @@ export interface FinishFact {
   label: string;
 }
 
-/** What the finishing animation says of an ended session: its days, checks, slots done, hours played and deaths. */
+/** What the finishing animation says of a session: its days, checks, slots done, hours played and deaths. */
 export function finishFacts({ data }: Summary, t: Texts): FinishFact[] {
   const { createdAt, finishedAt, totals, players } = data;
   const f = t.finish;
@@ -265,11 +265,11 @@ export function finishFacts({ data }: Summary, t: Texts): FinishFact[] {
 }
 
 /**
- * What a browser keeps of an ended session whose finishing animation it showed: nothing that says which one. `where`:
- * the session's ID, or its share link's path. `null`: it hasn't ended (a paused one has none).
+ * What a browser keeps of a session whose finishing animation it showed: nothing that says which one. `where`:
+ * the session's ID, or its share link's path. `null`: it has none (not finished, or before every slot was done).
  */
 export function finishMark(where: string, { data }: Summary): string | null {
-  if (data.finishedAt === null || data.totals.percent < 100) return null;
+  if (data.finishedAt === null || !everySlotDone(data)) return null;
   let hash = 7;
   for (const char of `${where} ${data.finishedAt}`) hash = (Math.imul(hash, 31) + char.codePointAt(0)!) | 0;
   return (hash >>> 0).toString(36);

@@ -16,6 +16,9 @@ export function isDone({ status }: SlotData): boolean {
   return status === 'complete' || status === 'goal' || status === 'released';
 }
 
+/** Whether every slot is done, whatever checks are left: the session has a finishing animation then. */
+export const everySlotDone = ({ players }: SummaryData) => players.length > 0 && players.every(isDone);
+
 /** Connected time of a slot so far, with the running session. */
 export function playTime({ playTimeMs, onlineSince }: SlotData, now: number): number {
   return playTimeMs + (onlineSince === null ? 0 : Math.max(0, now - onlineSince));
