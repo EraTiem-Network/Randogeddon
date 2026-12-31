@@ -10,6 +10,8 @@ defmodule Randogeddon.Tracker.Web.SpoilerRoutesTest do
   alias Randogeddon.Core.Stores.Users
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Spoiler.Searches
+  alias Randogeddon.Tracker.State.SessionState
+  alias Randogeddon.Tracker.StateFixtures
   alias Randogeddon.Tracker.Test.EndpointHarness
   alias Randogeddon.Tracker.Test.FakeGateway
   alias Randogeddon.Tracker.Test.PlayedSession
@@ -102,8 +104,13 @@ defmodule Randogeddon.Tracker.Web.SpoilerRoutesTest do
              "finder" => "Piet-HK",
              "item" => "Mantis Claw",
              "receiver" => "Piet-HK",
-             "checked" => true
+             "checked" => true,
+             "opens" => []
            }
+
+    # A World Key says which slot it opens
+    assert %{"item" => "World Key 1", "receiver" => "Locks", "opens" => ["Couch"]} = Enum.at(all["placements"], 2)
+    assert Enum.map(all["placements"], & &1["checked"]) == [true, false, false, false, false, false]
 
     page = json(get(s, "/placements?slot=Couch&q=%20STRAW%20&from=1&count=1"))
     assert {page["total"], page["from"]} == {2, 1}
@@ -117,6 +124,19 @@ defmodule Randogeddon.Tracker.Web.SpoilerRoutesTest do
     path = %{"location" => "Summit", "slot" => "Couch", "regions" => ["Menu", "Summit Area"]}
     assert json(get(s, "/paths?slot=Couch&q=area")) == %{"total" => 1, "from" => 0, "paths" => [path]}
     assert json(get(s, "/paths?slot=Piet-HK")) == %{"total" => 0, "from" => 0, "paths" => []}
+  end
+
+  test "once it is finished, what is checked is what its archive has items of", s do
+    # Crossroads held Piet's own Mantis Claw
+    item = %{"item" => 101, "location" => 10, "player" => 1, "flags" => 1}
+    packet = StateFixtures.json(JSON.encode!(%{"index" => 0, "items" => [item]}))
+    :ok = PlayedSession.change(s.id, &SessionState.on_received_items(&1, 1, packet))
+    assert request(:post, "/api/sessions/#{s.id}/manage/finish", as: s.mara).status == 204
+
+    placements = json(get(s, "/placements", s.piet))["placements"]
+    assert Enum.map(placements, & &1["checked"]) == [true, false, false, false, false, false]
+    assert Enum.at(placements, 2)["opens"] == ["Couch"]
+    assert Enum.map(json(get(s, "", s.piet))["spheres"], & &1["checked"]) == [[false], [true, false], [false]]
   end
 
   test "the log by pages and searched", s do

@@ -44,9 +44,19 @@ defmodule Randogeddon.Tracker.State.Output do
     people = Keyword.get(options, :people, [])
     cost_percent = s.hint_cost || 0
     person_of = for {person, worlds} <- people, world <- worlds, into: %{}, do: {world, person}
-    sent_by = s |> SessionState.players() |> Enum.flat_map(& &1.items) |> Enum.frequencies_by(& &1.player)
+    items = Enum.flat_map(SessionState.players(s), & &1.items)
+    sent_by = Enum.frequencies_by(items, & &1.player)
+    progression_by = items |> Enum.filter(&progression?/1) |> Enum.frequencies_by(& &1.player)
     shown = for p <- SessionState.players(s), not Names.lock_slot?(s, p.slot), do: p
-    known = %{cost_percent: cost_percent, person_of: person_of, sent_by: sent_by, release_mode: options[:release_mode]}
+
+    known = %{
+      cost_percent: cost_percent,
+      person_of: person_of,
+      sent_by: sent_by,
+      progression_by: progression_by,
+      release_mode: options[:release_mode]
+    }
+
     list = Enum.map(shown, &player_summary(s, &1, known))
 
     %Summary{
@@ -93,12 +103,14 @@ defmodule Randogeddon.Tracker.State.Output do
       locked: Enum.count(list, &match?(%LockInfo{unlocked: false}, &1.lock)),
       lockable: Enum.count(list, &(&1.lock != nil)),
       items_sent: length(sent),
-      progression_sent: Enum.count(sent, &(Bitwise.band(&1.flags, @progression) != 0)),
+      progression_sent: Enum.count(sent, &progression?/1),
       traps_sent: Enum.count(sent, &(Bitwise.band(&1.flags, @trap) != 0)),
       deaths: s.deaths,
       trap_links: s.trap_links
     }
   end
+
+  defp progression?(item), do: Bitwise.band(item.flags, @progression) != 0
 
   defp player_summary(s, p, known) do
     total = Player.total(p)
@@ -122,6 +134,7 @@ defmodule Randogeddon.Tracker.State.Output do
       last_activity: p.last_activity,
       items_received: length(p.items),
       items_sent: Map.get(known.sent_by, p.slot, 0),
+      progression_sent: Map.get(known.progression_by, p.slot, 0),
       progression_received: Logic.progression_received(p),
       progression_checks: checks && checks.locations,
       progression_checked: if(checks, do: checks.checked, else: 0),

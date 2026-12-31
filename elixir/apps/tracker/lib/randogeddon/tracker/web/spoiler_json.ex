@@ -51,19 +51,23 @@ defmodule Randogeddon.Tracker.Web.SpoilerJson do
 
   defp section(section), do: %{"title" => section.title, "lines" => section.lines, "more" => section.more}
 
-  @doc "`GET …/spoiler/placements`: a page, each with whether it is found already."
-  @spec placements({non_neg_integer(), non_neg_integer(), [Placement.t()]}, (Placement.t() -> boolean())) :: object()
-  def placements({total, from, placements}, checked?) do
-    %{"total" => total, "from" => from, "placements" => Enum.map(placements, &placement(&1, checked?.(&1)))}
+  @doc "`GET …/spoiler/placements`: a page, each with whether it is found and the worlds it opens (a World Key)."
+  @spec placements(
+          {non_neg_integer(), non_neg_integer(), [Placement.t()]},
+          (Placement.t() -> {boolean(), [String.t()]})
+        ) :: object()
+  def placements({total, from, placements}, known) do
+    %{"total" => total, "from" => from, "placements" => Enum.map(placements, &placement(&1, known.(&1)))}
   end
 
-  defp placement(placement, checked) do
+  defp placement(placement, {checked, opens}) do
     %{
       "location" => placement.location,
       "finder" => placement.finder,
       "item" => placement.item,
       "receiver" => placement.receiver,
-      "checked" => checked
+      "checked" => checked,
+      "opens" => opens
     }
   end
 

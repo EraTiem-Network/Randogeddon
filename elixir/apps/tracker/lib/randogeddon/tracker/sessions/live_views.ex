@@ -2,8 +2,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   @moduledoc """
   What a live session shows: its summary, built at most once per change and kept in the live sessions' summaries table
   with its three JSON texts (with the logic's reasons, without them, a share link's), frozen at its finish (its
-  archive); a slot's details; its feed's events; its locked slots; whether a viewer may choose which logic counts a
-  slot's available checks.
+  archive); a slot's details; its feed's events; its checked locations, World Keys and locked slots; whether a viewer
+  may choose which logic counts a slot's available checks.
 
   A running session's summary is its tracker's state (`Randogeddon.Tracker.State.Output`) with the session's own
   fields (its ID, the logic, the game server's sleep, the spoiler log, the times, the release mode); while its tracker
@@ -20,9 +20,11 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Sessions.Ranges
   alias Randogeddon.Tracker.Sessions.SummaryJson
+  alias Randogeddon.Tracker.State.IdSet
   alias Randogeddon.Tracker.State.Logic
   alias Randogeddon.Tracker.State.Output
   alias Randogeddon.Tracker.State.Player
+  alias Randogeddon.Tracker.State.Queries
   alias Randogeddon.Tracker.State.SessionState
   alias Randogeddon.Tracker.State.ViewJson
 
@@ -216,7 +218,47 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   defp live_detail(sessions, id, slot) do
     case read(sessions, id, &Output.player_detail(&1, slot)) do
       nil -> nil
-      detail -> ViewJson.player_detail(detail)
+      detail -> detail |> ViewJson.player_detail() |> SummaryJson.with_kept_detail(LiveSessions.kept(sessions, id))
+    end
+  end
+
+  @doc """
+  Each world's checked locations, by its name: the tracker's; a finished session's (or a kept dashboard's) the locations
+  its archive has items of.
+  """
+  @spec checked(atom(), LiveSession.t()) :: %{optional(String.t()) => IdSet.t()}
+  def checked(sessions, %LiveSession{} = live) do
+    case archive(sessions, live) || shown_kept_archive(sessions, live) do
+      %{"details" => details} ->
+        for detail <- details, into: %{} do
+          {world_name(detail["name"]), IdSet.new(Enum.map(detail["sentItems"] || [], & &1["location"]))}
+        end
+
+      nil ->
+        sessions
+        |> read(live.id, &Queries.checked_locations/1)
+        |> Map.new(fn {world, names} -> {world, IdSet.new(names)} end)
+    end
+  end
+
+  @doc "The worlds each World Key opens, by the key's name (an archive has one key a world: the one found)."
+  @spec keys(atom(), LiveSession.t()) :: %{optional(String.t()) => [String.t()]}
+  def keys(sessions, %LiveSession{} = live) do
+    case archive(sessions, live) || shown_kept_archive(sessions, live) do
+      %{"summary" => summary} ->
+        for(%{"lock" => %{"key" => key}, "name" => name} <- summary["players"] || [], do: {key, world_name(name)})
+        |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+
+      nil ->
+        read(sessions, live.id, &Map.new(&1.locks))
+    end
+  end
+
+  # An archive has a world as the feed shows it: with an alias `Alias (Name)`
+  defp world_name(shown) do
+    case Regex.run(~r/ \(([^()]+)\)$/, shown) do
+      [_all, name] -> name
+      nil -> shown
     end
   end
 

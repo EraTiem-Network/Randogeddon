@@ -15,6 +15,7 @@ defmodule Randogeddon.Tracker.Sessions.SummaryJson do
 
   alias Randogeddon.Core.ApiJson
   alias Randogeddon.Core.Stores.SessionSetup.Setup
+  alias Randogeddon.Tracker.State.IdSet
 
   @typedoc "A summary, a slot's details or an archive, as JSON."
   @type object :: ApiJson.object()
@@ -98,14 +99,39 @@ defmodule Randogeddon.Tracker.Sessions.SummaryJson do
   defp kept_available(%{"available" => available} = player, _by_slot) when available != nil, do: player
 
   defp kept_available(player, by_slot) do
-    kept = Map.get(by_slot, player["slot"], %{})
+    kept_counts(player, Map.get(by_slot, player["slot"], %{}))
+  end
 
-    player
+  defp kept_counts(object, kept) do
+    object
     |> put("available", kept["available"])
     |> put("availablePack", if(kept["availablePack"] != nil, do: false))
     |> put("finishable", kept["finishable"])
     |> put("logicMismatch", kept["logicMismatch"])
   end
+
+  @doc """
+  A slot's details with its last available checks `kept` (as `with_kept_available/2`), those of them still left; as they
+  are once they are counted, or without any kept.
+  """
+  @spec with_kept_detail(object(), object() | nil) :: object()
+  def with_kept_detail(%{"available" => available} = detail, _kept) when available != nil, do: detail
+
+  def with_kept_detail(detail, %{"details" => details}) when is_list(details) do
+    kept = Enum.find(details, %{}, &(&1["slot"] == detail["slot"]))
+    missing = IdSet.new(detail["missing"] || [])
+
+    detail
+    |> kept_counts(kept)
+    |> put("availableBy", kept["availableBy"])
+    |> put("availableLocations", left(kept["availableLocations"] || [], missing))
+    |> put("packAvailableLocations", left(kept["packAvailableLocations"], missing))
+  end
+
+  def with_kept_detail(detail, _kept), do: detail
+
+  defp left(nil, _missing), do: nil
+  defp left(names, missing), do: Enum.filter(names, &IdSet.member?(missing, &1))
 
   @doc """
   Each person with their account's ID, whether it is deleted and its avatar's hash (also in an archive written before:
@@ -151,14 +177,16 @@ defmodule Randogeddon.Tracker.Sessions.SummaryJson do
   end
 
   @doc """
-  The summary for a share link: the people without their accounts, no connection error (it names our hosts), the logic's
-  warnings without their reasons, no word of a Session-Manager kept out.
+  The summary for a share link: the people without their accounts, no connection error (it names our hosts), of the logic
+  only its status (a failed one's problem can name our files) and its warnings without their reasons, no word of a
+  Session-Manager kept out.
   """
   @spec public(object()) :: object()
   def public(summary) do
     summary
     |> without_logic_reasons()
     |> Map.delete("error")
+    |> put("logic", summary["logic"] && Map.take(summary["logic"], ["status"]))
     |> Map.put("people", Enum.map(summary["people"] || [], &Map.delete(&1, "userId")))
     |> Map.put("managerUnavailable", false)
   end
