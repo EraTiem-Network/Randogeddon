@@ -32,6 +32,10 @@ const account = object({
   singleSignOn: nullable(string),
   singleSignOnAccount: nullable(string),
   language: nullable(oneOf(LANGUAGES)),
+  /** Its avatar's hash; `null`: none. */
+  avatar: nullable(string),
+  /** Whether it can upload one: not on this server (`off`), or an Administrator keeps it from that (`blocked`). */
+  avatarUpload: or(oneOf(['on', 'off', 'blocked']), 'off'),
 });
 export type Account = Decoded<typeof account>;
 
@@ -176,6 +180,12 @@ export function forgottenSettings(): string[] {
   return FORGOTTEN_SETTINGS;
 }
 
+/** The hash of the avatar just uploaded (`POST /api/account/avatar`). */
+export function decodeAvatar(json: string): string | null {
+  return decode(object({ avatar: string }), json)?.avatar ?? null;
+}
+
+export const avatarBody = (base64: string) => body({ base64 });
 export const nameBody = (name: string) => body({ name });
 export const emailBody = (email: string) => body({ email });
 export const passwordChangeBody = (current: string, password: string) => body({ current, password });

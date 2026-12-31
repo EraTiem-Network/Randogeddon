@@ -9,7 +9,7 @@
   import GameChip from '#lib/ui/GameChip.svelte';
   import type { ReplayPlayer } from './player.svelte.ts';
 
-  let { player }: { player: ReplayPlayer } = $props();
+  let { player, avatars }: { player: ReplayPlayer; /** By their names. */ avatars: Record<string, string> } = $props();
 
   const LINES = 24;
 
@@ -36,7 +36,7 @@
     {#each people as { name, own } (name)}
       <section class="person">
         <div class="head">
-          <Avatar initial={name.slice(0, 1).toUpperCase()} hue={hue(name)} size={28} />
+          <Avatar initial={name.slice(0, 1).toUpperCase()} hue={hue(name)} avatar={avatars[name] ?? null} size={28} />
           <h3>{name}</h3>
           <span class="percent">{Math.floor(share(own) * 100 + 1e-9)} %</span>
         </div>

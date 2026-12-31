@@ -67,6 +67,9 @@ export const GAME_ICON =
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 16"><rect width="16" height="16" fill="#2a6"/>' +
   '<circle cx="8" cy="8" r="5" fill="#fff"/></svg>';
 
+/** The avatars, by their hashes; any other hash answers 404. */
+export const AVATARS = { alice: 'a1'.repeat(16), bob: 'b0'.repeat(16) };
+
 const CRC_TABLE = (() => {
   const table = new Uint32Array(256);
   for (let n = 0; n < 256; n++) {
@@ -125,6 +128,38 @@ const PICTURES: Record<string, Buffer> = {
     return x < 32 ? [220, 220, 240] : [240, 200, 60];
   }),
 };
+
+/** A made-up face: a skin tone's circle with two eyes and a mouth on a coloured ground. */
+function face(ground: number[], skin: number[]): Buffer {
+  return png(256, 256, (x, y) => {
+    const [dx, dy] = [x - 128, y - 128];
+    const eye = Math.hypot(Math.abs(dx) - 34, dy + 22) < 11;
+    const mouth = Math.abs(Math.hypot(dx, dy - 8) - 52) < 6 && dy > 30;
+    if (eye || mouth) return [40, 30, 40];
+    return Math.hypot(dx, dy) < 92 ? skin : ground;
+  });
+}
+
+const FACES: Record<string, Buffer> = {
+  [AVATARS.alice]: face([70, 60, 160], [250, 205, 160]),
+  [AVATARS.bob]: face([30, 140, 120], [255, 220, 90]),
+};
+
+/** The answer to an avatar's path (`/api/avatars/{hash}`, or a share link's); `null`: another path. */
+export function avatarAnswer(path: string): { status: number; contentType: string; body: Buffer | string } | null {
+  const hash = /^\/api\/(?:watch\/[^/]+\/)?avatars\/([^/]+)$/.exec(path)?.[1];
+  if (hash === undefined) return null;
+  const picture = FACES[hash];
+  if (picture) return { status: 200, contentType: 'image/png', body: picture };
+  return { status: 404, contentType: 'application/json', body: '{"message":"No such avatar","code":"NO_AVATAR"}' };
+}
+
+/** [json]'s people (a summary's, a list's) with their `avatars`, by their names. */
+export function withAvatars(json: string, avatars: Record<string, string>): string {
+  const value = JSON.parse(json) as { people: { name: string }[] };
+  const people = value.people.map((one) => (avatars[one.name] ? { ...one, avatar: avatars[one.name] } : one));
+  return JSON.stringify({ ...value, people });
+}
 
 interface Person {
   id: string;
@@ -280,6 +315,11 @@ export class FakeServer {
       await route.fulfill({ status: 200, contentType: 'image/svg+xml', body: GAME_ICON });
       return;
     }
+    const avatar = this.loggedIn && method === 'GET' ? avatarAnswer(path) : null;
+    if (avatar) {
+      await route.fulfill(avatar);
+      return;
+    }
     this.query = url.searchParams;
     const held = this.holds.get(`${method} ${path}`);
     if (held) await held;
@@ -323,6 +363,17 @@ export class FakeServer {
         return { status: 204 };
       case 'GET /api/account':
         return json(this.account);
+      case 'POST /api/account/avatar':
+        this.account = JSON.stringify({ ...JSON.parse(this.account), avatar: AVATARS.alice });
+        this.me = JSON.stringify({ ...JSON.parse(this.me), avatar: AVATARS.alice });
+        return json(JSON.stringify({ avatar: AVATARS.alice }));
+      case 'DELETE /api/account/avatar': {
+        const { avatar: _account, ...account } = JSON.parse(this.account) as Record<string, unknown>;
+        const { avatar: _me, ...me } = JSON.parse(this.me) as Record<string, unknown>;
+        this.account = JSON.stringify(account);
+        this.me = JSON.stringify(me);
+        return { status: 204 };
+      }
       case 'GET /api/account/bridge-keys':
         return json(fixture('bridge-keys.json'));
       case 'POST /api/account/2fa/setup':

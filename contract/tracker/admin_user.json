@@ -21,5 +21,10 @@
   "password": true,
   "singleSignOn": false,
   "twoFactor": true,
-  "language": "en"
+  "language": "en",
+  "avatar": "4f1c2a9b8d7e6f50a1b2c3d4e5f60718",
+  "avatarBlock": {
+    "since": 1766304000000,
+    "by": "Ada"
+  }
 }

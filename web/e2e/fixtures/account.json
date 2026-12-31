@@ -9,5 +9,6 @@
   "recoveryCodesLeft": 0,
   "theme": "ocean",
   "themeMode": "dark",
-  "fontScope": "auto"
+  "fontScope": "auto",
+  "avatarUpload": "on"
 }

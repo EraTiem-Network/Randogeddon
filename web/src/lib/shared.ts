@@ -60,8 +60,17 @@ export const newSessionTexts = (t: Texts) => ({
 
 // Requests, routes, the login, the sessions' page, *Your account* and the Administrators' sections: the app's own
 export { pathSegment, rangePath, retryDelay } from './shared/requests.ts';
-export { watchToken, dashboardHash, loginLink, loginProblemLink, panelHash, parseRoute } from './shared/routes.ts';
-export type { Route as RouteJs } from './shared/routes.ts';
+export {
+  dashboardHash,
+  GENERAL_SECTIONS,
+  generalHash,
+  loginLink,
+  loginProblemLink,
+  panelHash,
+  parseRoute,
+  watchToken,
+} from './shared/routes.ts';
+export type { GeneralSection, Route as RouteJs } from './shared/routes.ts';
 export { hue } from './shared/colours.ts';
 export { compactSize, decodeGameIcons } from './shared/game-chips.ts';
 export type { GameIcons as GameIconsJs } from './shared/game-chips.ts';
@@ -126,7 +135,9 @@ export type {
 export {
   autoDeleteBody,
   autoDeleteChoices,
+  avatarBody,
   decodeAccount,
+  decodeAvatar,
   decodeBridgeKeys,
   deletionLine,
   emailBody,
@@ -267,7 +278,14 @@ export type {
   ReplaySlot as ReplaySlotJs,
   ReplayState as ReplayStateJs,
 } from './shared/dashboard/replay.ts';
-export { dashboardNotices, finishBanner, finishPath, heroConnecting, heroSummary } from './shared/dashboard/header.ts';
+export {
+  dashboardNotices,
+  finishBanner,
+  finishPath,
+  heroConnecting,
+  heroPercent,
+  heroSummary,
+} from './shared/dashboard/header.ts';
 export type {
   FinishBanner as FinishBannerJs,
   HeroPill as HeroPillJs,

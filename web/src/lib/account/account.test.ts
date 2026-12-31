@@ -6,7 +6,7 @@ import { beforeAll, describe, expect, it } from 'vitest';
 import type { Requester } from '#lib/app/call.ts';
 import { i18n } from '#lib/i18n.svelte.ts';
 import { texts } from '#lib/shared.ts';
-import { AccountPage, BridgeKeysState, TwoFactorState } from './account.svelte.ts';
+import { AccountPage, AvatarState, BridgeKeysState, TwoFactorState } from './account.svelte.ts';
 
 const fixture = (name: string) =>
   readFileSync(fileURLToPath(new URL(`../../../e2e/fixtures/${name}`, import.meta.url)), 'utf8');
@@ -93,5 +93,43 @@ describe('your account', () => {
     await keys.end('Bridgekey-0123456789');
     expect(s.asked.at(-2)).toBe('DELETE /api/account/bridge-keys/Bridgekey-0123456789');
     expect(s.asked.at(-1)).toBe('GET /api/account/bridge-keys');
+  });
+});
+
+describe('the avatar', () => {
+  const answers = () => ({ 'GET /api/account': { status: 200, body: fixture('account.json') } });
+
+  it('is uploaded and removed, the account loaded again each time', async () => {
+    const s = server({
+      ...answers(),
+      'POST /api/account/avatar': { status: 200, body: '{"avatar":"a1"}' },
+      'DELETE /api/account/avatar': { status: 204, body: '' },
+    });
+    let changes = 0;
+    const avatar = new AvatarState(new AccountPage(s.requester), () => changes++);
+    expect(await avatar.upload('QQ==')).toBe(true);
+    expect(avatar.said).toEqual({ ok: true, text: texts('en').account.avatarSaved });
+    await avatar.remove();
+    expect(avatar.said).toEqual({ ok: true, text: texts('en').account.avatarRemoved });
+    expect(changes).toBe(2);
+    expect(s.asked).toEqual([
+      'POST /api/account/avatar {"base64":"QQ=="}',
+      'GET /api/account',
+      'DELETE /api/account/avatar',
+      'GET /api/account',
+    ]);
+  });
+
+  it('is not taken without the words why', async () => {
+    const refused = JSON.stringify({ message: 'x', code: 'AVATAR_REFUSED', args: { reasons: 'other' } });
+    const s = server({ ...answers(), 'POST /api/account/avatar': { status: 422, body: refused } });
+    const avatar = new AvatarState(new AccountPage(s.requester), () => {
+      throw new Error('nothing changed');
+    });
+    expect(await avatar.upload('QQ==')).toBe(false);
+    expect(avatar.problem).toBe("This picture can't be your avatar. Please choose another one");
+    s.answers['POST /api/account/avatar'] = { status: 200, body: '{}' };
+    expect(await avatar.upload('QQ==')).toBe(false);
+    expect(avatar.problem).toBe(texts('en').common.unexpectedAnswer);
   });
 });

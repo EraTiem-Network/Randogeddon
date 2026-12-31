@@ -25,6 +25,8 @@ export const person = object({
   role: oneOf(SESSION_ROLES),
   slots: or(list(string), []),
   deleted: or(boolean, false),
+  /** Their avatar's hash; `null`: none. */
+  avatar: nullable(string),
 });
 
 export const ROLE_COLOURS: Record<SessionRole, ColourName> = {
@@ -36,6 +38,7 @@ export interface Watcher {
   id: string;
   name: string;
   initial: string;
+  avatar: string | null;
   hue: string;
   account: string;
   deleted: boolean;
@@ -46,11 +49,12 @@ export interface Watcher {
   takeAway: string;
 }
 
-function watcher(t: Texts, { id, name, role, slots, deleted }: Decoded<typeof person>): Watcher {
+function watcher(t: Texts, { id, name, role, slots, deleted, avatar }: Decoded<typeof person>): Watcher {
   return {
     id,
     name: deleted ? t.dashboard.deleted(name) : name,
     initial: name.slice(0, 1).toUpperCase(),
+    avatar,
     hue: hue(name),
     account: t.dashboard.account(id, deleted),
     deleted,

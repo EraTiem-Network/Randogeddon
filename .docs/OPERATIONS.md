@@ -15,13 +15,14 @@ docker compose build                              # BuildKit (docker buildx)
 
   ```sh
   docker save randogeddon-tracker:latest randogeddon-gateway:0.6.8 \
-    randogeddon-minecraft-dig-1.19.4-archipelago:latest | ssh you@server docker load
+    randogeddon-minecraft-dig-1.19.4-archipelago:latest randogeddon-moderator:latest | ssh you@server docker load
   ```
 - **Base images come by a moving tag alone, on purpose**: no digests, no exact versions. A version stays only where
   one is needed (`postgres:18-alpine`; the Playwright image of the measurement, whose Python package must match).
 - **Packages are pinned with hashes**, a build stops when one doesn't fit:
   `archipelago/requirements-<AP_VERSION>.lock` (`.git.txt`: packages from a git repository, by commit; `.newer.lock`:
-  kept newer than Archipelago's pin), `web/package-lock.json`, `elixir/mix.lock`, `bridge/go.sum`.
+  kept newer than Archipelago's pin), `web/package-lock.json`, `elixir/mix.lock`, `bridge/go.sum`,
+  `moderator/requirements.lock`; the moderator's models by their revision and SHA-256 in the `Dockerfile`.
 - The tracker's image has the web app in `/app/web` (`WEB_DIR`) and serves it at `/`; more in
   [development](DEVELOPMENT.md#the-web-app).
 
@@ -99,6 +100,11 @@ http:
   `MINECRAFT_TOKEN` (`openssl rand -hex 32`, not `INTERNAL_TOKEN`'s; the deploy sets a missing one).
   `MINECRAFT_SERVERS` (1) run at once, `MINECRAFT_MEMORY` (`3500m`) is for all together. `minecraft/` must stay
   outside `data/`, which the gateway can write.
+- **Avatars** need `MODERATOR_KEY` (`openssl rand -hex 32`, not `INTERNAL_TOKEN`'s; the deploy sets a missing one, so
+  an existing server has nothing to add): between the tracker and the `moderator` container, which checks each upload
+  on this server, has no way out and stores nothing. Unset, uploading isn't offered; when it doesn't answer within
+  10 s, an upload is refused (*try again later*), never shown unchecked. `MODERATOR_MEMORY` is `768m`.
+  `docker compose logs moderator` says *taken* or *refused* with the reason, the tracker's log whose it was.
 - **`GATEWAY_MEMORY`** (`5g`): the gateway, game servers, generations and PopTrackers together. Out of memory, a
   generation or game server ends before the gateway.
 - **The gateway's users:** the gateway is uid 1000 and owns `data/`; Archipelago's processes (APWorld code) are uid
@@ -193,7 +199,8 @@ outside this repository.
 | dumps (each update's and a daily one; the APWorlds and packs, and the sessions' files, in their own; 14 days; root only) | `/srv/backups/` |
 | the daily dump | `/usr/local/sbin/randogeddon-backup`, `randogeddon-backup.timer` (01:45) |
 
-`scripts/deploy.sh` keeps these in the server's `.env`: `TRACKER_IMAGE`, `GATEWAY_IMAGE`, `MINECRAFT_IMAGE`;
+`scripts/deploy.sh` keeps these in the server's `.env`: `TRACKER_IMAGE`, `GATEWAY_IMAGE`, `MINECRAFT_IMAGE`,
+`MODERATOR_IMAGE`;
 `IMAGE_TAG` and `GATEWAY_TAG` (the running version, or an `edge` build's commit); `GOOD_IMAGE_TAG` and
 `GOOD_GATEWAY_TAG` (the last that passed the check); `PREVIOUS_IMAGE_TAG` and `PREVIOUS_GATEWAY_TAG` (the good one
 before). `docker compose` by hand needs `sudo` there.
@@ -217,7 +224,8 @@ In WSL, from a committed state:
   accepted finding goes into `osv-scanner.toml` with a reason and a date; `SKIP_AUDIT=1` passes one release. Findings
   in the images' system packages are only reported.
 - **The switch:** pull; stop the tracker and the gateway; dump the database; put the compose files and `.env` in
-  place; start; check (`/healthz`, the gateway's and the minecraft service's ports, no restart within 15 seconds). The
+  place; start; check (`/healthz`, the gateway's, the minecraft service's and the moderator's ports, no restart within
+  15 seconds). The
   dashboard and the game servers are down from the stop to the start. On a failure it starts the version before again,
   or, once the settings are written, names the last good version for `--rollback`.
 - **It refuses**, with nothing changed: a database that doesn't run (start it first), a missing `TRUSTED_PROXIES` or
@@ -290,6 +298,11 @@ docker compose up -d                        # makes the owners and rights again
   `data/sessions/<id>/` and start it: it goes on with the database's, at most 5 minutes older. To go back to a restored
   dump's save, delete the folder's the same way.
 - On a new server: `docker compose up -d postgres` first, then from `run --rm database-roles` on.
+
+## Avatars
+
+In the database (`avatars`, 256-pixel WebP, mostly 5 KB, 30 at most; `avatar_blocks`: who may not upload), so in every dump until
+that is deleted (14 days). An account's go when it is deleted.
 
 ## Game icons
 

@@ -11,6 +11,7 @@
   import ManagePage from '#lib/manage/ManagePage.svelte';
   import {
     dashboardHash,
+    generalHash,
     knownSession,
     panelHash,
     panelSpoilerHash,
@@ -83,7 +84,9 @@
       app={f.app}
       administrator={me.administrator}
       picked={r.id ?? null}
+      general={r.general}
       onpage={(id) => go(panelHash(id))}
+      ontab={(id, general) => go(general ? generalHash(general) : panelHash(id), { stay: true })}
       onspoiler={(id, confirmed) => {
         // Asked (a running session) and answered: the spoiler page doesn't ask again in this tab
         if (confirmed) giveConsent(id);

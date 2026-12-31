@@ -40,7 +40,9 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
       "theme" => view.theme,
       "themeMode" => view.theme_mode,
       "font" => view.font,
-      "fontScope" => view.font_scope
+      "fontScope" => view.font_scope,
+      "avatar" => view.avatar,
+      "avatarUpload" => view.avatar_upload
     })
   end
 
@@ -66,7 +68,9 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
       "provider" => user.provider,
       "emailVerified" => user.email_verified,
       "twoFactor" => user.two_factor,
-      "language" => user.language
+      "language" => user.language,
+      "avatar" => user.avatar,
+      "avatarBlock" => user.avatar_block && %{"since" => user.avatar_block.since, "by" => user.avatar_block.by}
     })
   end
 
@@ -90,6 +94,10 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
       "code" => info.code && info.code |> Atom.to_string() |> String.upcase()
     })
   end
+
+  @doc "`POST /api/account/avatar`: the new avatar, by its hash."
+  @spec avatar(String.t()) :: object()
+  def avatar(hash), do: %{"avatar" => hash}
 
   @doc "A new TOTP secret (`TotpSetup`)."
   @spec totp_setup(TotpSetup.t()) :: object()
@@ -140,7 +148,7 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
 
   @doc """
   `GET /api/me` and `/bridge/me` (`Me`): `fields` by their names here (`id`, `name`, `administrator`, `manages`,
-  `language`, `theme`, `theme_mode`, `font`, `font_scope`, `creates_sessions`, `time_zone`).
+  `language`, `theme`, `theme_mode`, `font`, `font_scope`, `creates_sessions`, `time_zone`, `avatar`).
   """
   @spec me(map()) :: object()
   def me(fields) do
@@ -155,20 +163,22 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
       "font" => fields.font,
       "fontScope" => fields.font_scope,
       "createsSessions" => fields.creates_sessions,
-      "timeZone" => fields.time_zone
+      "timeZone" => fields.time_zone,
+      "avatar" => fields.avatar
     })
   end
 
   @doc "One person of a session."
   @spec session_person(SessionPerson.t()) :: object()
   def session_person(%SessionPerson{} = person) do
-    %{
+    ApiJson.compact(%{
       "id" => person.id,
       "name" => person.name,
       "role" => person.role,
       "slots" => person.slots,
-      "deleted" => person.deleted
-    }
+      "deleted" => person.deleted,
+      "avatar" => person.avatar
+    })
   end
 
   @doc "`GET /api/sessions/{id}/people` and `.../watchers`."

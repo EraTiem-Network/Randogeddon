@@ -276,8 +276,9 @@ services:
         condition: service_completed_successfully
       gateway:
         condition: service_started
-    # The project's network (the gateway, Traefik's overlay, the local overlay's mailpit) and the database's
-    networks: [default, database]
+    # The project's network (the gateway, Traefik's overlay, the local overlay's mailpit), the database's and the
+    # moderator's
+    networks: [default, database, moderation]
     environment:
       <<: *database
       # The gateway runs the sessions' MultiServers; their ports are not published, only the tracker connects there
@@ -323,6 +324,34 @@ services:
       # Without single sign-on: Administrators with their password and two-factor login. Local testing and the demo
       # only (the local overlay sets it), never a public server
       ADMIN_PASSWORD_LOGIN: ${ADMIN_PASSWORD_LOGIN:-false}
+      # The moderator, which looks at every avatar before anyone sees it; without MODERATOR_KEY none can be uploaded
+      MODERATOR_URL: http://moderator:8003
+      MODERATOR_KEY: ${MODERATOR_KEY:-}
+
+  moderator:
+    # Looks at the uploaded avatars (moderator/moderator.py, two models in its image) and makes the small pictures that
+    # are kept. Only the tracker reaches it, and it reaches nobody: no picture leaves this host. The tracker doesn't
+    # wait for it: without it an upload is refused, nothing else
+    image: ${MODERATOR_IMAGE:-randogeddon-moderator}:${IMAGE_TAG:-latest}
+    build:
+      <<: *build
+      target: moderator
+    restart: unless-stopped
+    logging: *logging
+    init: true
+    # A check takes about a second of one and a half cores; the game servers come first
+    cpus: 1.5
+    cpu_shares: 128
+    mem_limit: ${MODERATOR_MEMORY:-768m}
+    pids_limit: 128
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    # It writes nothing: pictures are only in its memory
+    read_only: true
+    networks: [moderation]
+    environment:
+      # Between the tracker and the moderator only (never INTERNAL_TOKEN)
+      MODERATOR_KEY: ${MODERATOR_KEY:-}
 
 volumes:
   postgres-data:
@@ -332,6 +361,9 @@ networks:
   # of the host. Everything else (the minecraft service, the local overlay's mailpit, the demo's helpers) stays on the
   # project's default network (randogeddon_default) with the tracker and the gateway
   database:
+    internal: true
+  # The tracker's and the moderator's own, with no way out of the host either
+  moderation:
     internal: true
 
 configs:

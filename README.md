@@ -32,6 +32,7 @@ flowchart TB
   tracker -- "internal API" --> gateway
   tracker -- "a tracker client per slot" --> multiserver
   gateway -- "runs" --> minecraft["minecraft: hosted Minecraft Dig servers"]
+  tracker -- "uploaded avatars" --> moderator["moderator: checks them, no way out"]
   gateway --> postgres[("postgres: accounts, sessions, events")]
   tracker --> postgres
 ```
@@ -43,6 +44,7 @@ flowchart TB
 | `web/` | The dashboard (SvelteKit, TypeScript), installable as an app |
 | `bridge/` | Randogeddon Bridge (Go) |
 | `archipelago/`, `apworlds/` | The Python around Archipelago, and our lock APWorlds |
+| `moderator/` | The avatars' check (Python, two models from Hugging Face) |
 | `contract/` | Samples of what the parts send each other, for the tests |
 | `docker/`, `scripts/`, `demo/` | The images' start scripts; deploy, audit, measure; example sessions |
 
@@ -119,12 +121,16 @@ Each under its own license:
   [Authentik](https://goauthentik.io)
 - **Web app and bridge:** [SvelteKit](https://svelte.dev), [TypeScript](https://www.typescriptlang.org),
   [Go](https://go.dev); fonts under SIL OFL 1.1 or Apache 2.0 (`web/static/**/fonts/licences/`)
+- **The avatars' check:** [vit-base-nsfw-detector](https://huggingface.co/AdamCodd/vit-base-nsfw-detector) and
+  [SigLIP 2](https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX) (both Apache 2.0, unchanged),
+  [ONNX Runtime](https://onnxruntime.ai), [Pillow](https://python-pillow.github.io)
 - **Unwanted names:** [LDNOOBW](https://github.com/LDNOOBW/List-of-Dirty-Naughty-Obscene-and-Otherwise-Bad-Words)
   (CC BY 4.0, changed), [BadWords](https://github.com/FlacSy/badwords) (MIT),
   [Google Profanity Words](https://github.com/coffee-and-fun/google-profanity-words) (MIT), cleaned with
   [FrequencyWords](https://github.com/hermitdave/FrequencyWords)
 
-The libraries are in `elixir/mix.exs` (each app's too), `web/package.json` and `bridge/go.mod`.
+The libraries are in `elixir/mix.exs` (each app's too), `web/package.json`, `bridge/go.mod` and
+`moderator/requirements.lock`.
 
 ## License
 

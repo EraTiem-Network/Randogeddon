@@ -1,12 +1,13 @@
 <!--
   A slot's map over the whole window, and in full screen: the slot's game, name and heading above it, the mismatch
   banner where its logic doesn't fit its seed, then the map at [size]; its own buttons take it back, as does Escape
-  (from full screen the browser's Escape leaves full screen first).
+  (from full screen the browser's Escape leaves full screen first). It arrives and leaves as app.css' `dialog.sheet`.
 -->
 <script lang="ts">
   import WarningBanner from '#lib/dashboard/WarningBanner.svelte';
   import type { PlayerDetailJs } from '#lib/shared.ts';
   import GameChip from '#lib/ui/GameChip.svelte';
+  import { leaves } from '#lib/ui/motion.ts';
   import type { SlotMapState } from './maps.svelte.ts';
   import SlotMap from './SlotMap.svelte';
 
@@ -28,9 +29,12 @@
 
   let dialog: HTMLDialogElement | undefined = $state();
 
-  $effect(() => {
+  /** Shown (again, if its owner wants it back while it leaves). */
+  function show() {
     if (dialog && !dialog.open) dialog.showModal();
-  });
+  }
+
+  $effect(show);
 
   function cancel(event: Event) {
     event.preventDefault();
@@ -38,7 +42,17 @@
   }
 </script>
 
-<dialog bind:this={dialog} class="window" aria-label={detail.name} oncancel={cancel} data-testid="map-window">
+<dialog
+  bind:this={dialog}
+  class="window sheet"
+  aria-label={detail.name}
+  oncancel={cancel}
+  data-testid="map-window"
+  in:leaves|global
+  out:leaves|global
+  onintrostart={show}
+  onoutrostart={() => dialog?.close()}
+>
   <div class="head">
     <GameChip initials={detail.initials} hue={detail.hue} size={30} game={detail.game} />
     <span class="name">{detail.name}</span>
@@ -68,7 +82,7 @@
   }
 
   .window::backdrop {
-    background: rgb(0 0 0 / 32%);
+    background-color: rgb(0 0 0 / 32%);
   }
 
   .head {

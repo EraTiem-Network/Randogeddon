@@ -1,13 +1,14 @@
-// The Session-Management panel's Administrator sections in a real browser against a made-up server, each with
-// the request it sends (method, path, body): only for an Administrator (nobody else sees them or asks for them),
-// below the *General* heading; an invitation; an account's panel (its time-out with a reason and a chosen time, letting
-// it in, its own limit and the default again, its deletion asked first, an invited one's link again or to another
-// address, a session of theirs opening its dashboard); the settings for everyone (saved once changed, waiting while
-// saved, a refusal's words); the APWorlds' upload of several files (a file that would replace one asked first: skipped
-// or replaced), their removal (picked, asked first), another release's file tried; the game icons' upload (a large
-// picture compacted to 128 px first, a small one sent as it is), their removal (asked first); the tracker packs'
-// upload (one already there asked first), their game and use, their deletion (asked first). Uploads through the
-// page's file input; a cancelled question sends nothing; no errors. Made-up people and files only.
+// The Session-Management panel's Administrator sections in a real browser against a made-up server, each with the
+// request it sends (method, path, body): only for an Administrator (nobody else sees them or asks for them), in the
+// panel's *General* tab, a tab each, in the address, asked for once shown and kept from then on; an invitation; an
+// account's panel (its time-out with a reason and a chosen time, letting it in, its own limit and the default again,
+// its deletion asked first, an invited one's link again or to another address, a session of theirs opening its
+// dashboard); the settings for everyone (saved once changed, waiting while saved, a refusal's words); the APWorlds'
+// upload of several files (a file that would replace one asked first: skipped or replaced), their removal (picked,
+// asked first), another release's file tried; the game icons' upload (a large picture compacted to 128 px first, a
+// small one sent as it is), their removal (asked first); the tracker packs' upload (one already there asked first),
+// their game and use, their deletion (asked first). Uploads through the page's file input; a cancelled question sends
+// nothing; no errors. Made-up people and files only.
 import { expect, test, type Page } from '@playwright/test';
 import { png, problems, serve, unexpected, type FakeServer } from './server.ts';
 import { adminSections } from './server-admin.ts';
@@ -20,8 +21,24 @@ const changes = (server: FakeServer) =>
     .filter((c) => c.method !== 'GET' && c.path.startsWith('/api/admin/'))
     .map((c) => `${c.method} ${c.path}`);
 
-/** The panel for an Administrator, its sections shown; the browser's own file dialog left out (the input's instead). */
-async function open(page: Page, setup: (server: FakeServer) => void = () => {}): Promise<FakeServer> {
+/** The *General* tab's sections and their cards. */
+const CARDS = {
+  users: 'admin-users',
+  server: 'admin-settings',
+  archipelago: 'admin-apworlds',
+  icons: 'admin-game-icons',
+  packs: 'admin-packs',
+};
+
+/**
+ * The panel for an Administrator at a [section] of its *General* tab; the browser's own file dialog left out (the
+ * input's instead).
+ */
+async function open(
+  page: Page,
+  section: keyof typeof CARDS = 'users',
+  setup: (server: FakeServer) => void = () => {},
+): Promise<FakeServer> {
   await page.addInitScript(() => {
     Object.defineProperty(window, 'showOpenFilePicker', { value: undefined, configurable: true });
   });
@@ -30,8 +47,8 @@ async function open(page: Page, setup: (server: FakeServer) => void = () => {}):
     s.use(adminSections());
     setup(s);
   });
-  await page.goto('./#/manage');
-  await expect(page.getByTestId('admin-users')).toBeVisible();
+  await page.goto(`./#/manage/+general/${section}`);
+  await expect(page.getByTestId(CARDS[section])).toBeVisible();
   return server;
 }
 
@@ -58,8 +75,12 @@ function pngSize(data: string): [number, number] {
 test('nothing of it for someone who is no Administrator, not even a request', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(adminSections()));
-  await page.goto('./#/manage');
+  // Not by the tab's address either: the sessions, without a lone tab above them
+  await page.goto('./#/manage/+general/server');
   await expect(page.getByTestId('session-sentence').or(page.getByTestId('session-actions'))).toBeVisible();
+  await expect(page.getByTestId('past-sessions')).toBeVisible();
+  await expect(page.getByRole('tab', { name: 'Session Management' })).toHaveCount(0);
+  await expect(page.getByRole('tabpanel')).toHaveCount(0);
   await expect(page.getByTestId('admin-general')).toHaveCount(0);
   await expect(page.getByTestId('admin-users')).toHaveCount(0);
   await expect(page.getByTestId('admin-versions')).toHaveCount(0);
@@ -67,25 +88,126 @@ test('nothing of it for someone who is no Administrator, not even a request', as
   expect(unexpected(errors)).toEqual([]);
 });
 
-test("an Administrator's sections below the General heading, in their order", async ({ page }) => {
+test("an Administrator's sections, a tab each: in the address, asked for once shown", async ({ page }) => {
   const errors = problems(page);
-  await open(page);
-  await expect(page.getByTestId('admin-general')).toHaveText('General');
-  const order = ['admin-general', 'admin-users', 'admin-apworlds', 'admin-game-icons', 'admin-packs', 'admin-versions'];
-  for (const id of order) await expect(page.getByTestId(id)).toBeVisible();
-  const tops = await Promise.all(order.map(async (id) => (await page.getByTestId(id).boundingBox())!.y));
-  expect([...tops].sort((a, b) => a - b)).toEqual(tops);
+  const server = await open(page);
+  const asked = () => [...new Set(server.calls.map((c) => c.path).filter((path) => path.startsWith('/api/admin/')))];
+  const tabs = page.getByRole('tablist', { name: 'General' }).getByRole('tab');
+  await expect(tabs).toHaveText(['Users', 'Server', 'Archipelago', 'Game icons', 'Tracker packs']);
+  await expect(page.getByRole('tabpanel', { name: 'Users' })).toBeVisible();
   await expect(page.getByTestId('admin-user')).toHaveCount(4);
+  // The settings too: an account's panel shows the limit without one of its own. No session's data
+  await expect.poll(asked).toEqual(['/api/admin/users', '/api/admin/settings']);
+  expect(server.calls.filter((c) => c.path.startsWith('/api/manage'))).toEqual([]);
+  // The arrow keys go on, the focus with them
+  await tabs.first().focus();
+  await page.keyboard.press('ArrowRight');
+  await expect(page).toHaveURL(/#\/manage\/\+general\/server$/);
   await expect(page.getByTestId('admin-version')).toHaveCount(4);
   await expect(page.getByTestId('admin-version').first()).toContainText('0.25.9');
-  await expect(page.getByTestId('admin-pack')).toHaveCount(2);
+  await expect(page.getByTestId('admin-users')).toBeHidden();
+  await expect(tabs.nth(1)).toBeFocused();
+  await tabs.nth(3).click();
   await expect(page.getByTestId('admin-game-icon')).toHaveCount(1);
+  await tabs.nth(4).click();
+  await expect(page.getByTestId('admin-pack')).toHaveCount(2);
+  expect(asked()).not.toContain('/api/admin/apworlds');
+  await page.reload();
+  await expect(page.getByTestId('admin-packs')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId('admin-game-icons')).toBeVisible();
+  await expect(page.getByTestId('admin-packs')).toBeHidden();
   expect(unexpected(errors)).toEqual([]);
 });
+
+test('the two tabs keep what is typed and picked; back goes from one to the other', async ({ page }) => {
+  const errors = problems(page);
+  const server = await open(page);
+  const email = page.getByTestId('admin-users').getByRole('textbox', { name: 'E-mail address' });
+  await email.fill('half@example');
+  const sessions = page.getByRole('tab', { name: 'Session Management' });
+  const general = page.getByRole('tab', { name: 'General' });
+  await sessions.click();
+  await expect(page).toHaveURL(/#\/manage$/);
+  await expect(page.getByTestId('session-state')).toBeVisible();
+  await expect(page.getByTestId('past-sessions')).toBeVisible();
+  await expect(email).toBeHidden();
+  await page.getByTestId('manage-switch').click();
+  await page.getByRole('option', { name: /Morningrun/ }).click();
+  await expect(page).toHaveURL(/#\/manage\/Morningrun$/);
+  await page.getByTestId('logs').getByRole('textbox').fill('joined');
+  await general.click();
+  await expect(email).toHaveValue('half@example');
+  await expect(page.getByTestId('session-state')).toBeHidden();
+  await sessions.click();
+  await expect(page).toHaveURL(/#\/manage\/Morningrun$/);
+  await expect(page.getByTestId('logs').getByRole('textbox')).toHaveValue('joined');
+  await page.goBack();
+  await expect(general).toHaveAttribute('aria-selected', 'true');
+  await expect(email).toBeVisible();
+  expect(server.calls.filter((c) => c.path === '/api/admin/users')).toHaveLength(1);
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('an account panel open as back leaves its tab closes, and the page can be used', async ({ page }) => {
+  const errors = problems(page);
+  await open(page, 'server');
+  await page.getByRole('tab', { name: 'Users' }).click();
+  await page.getByTestId('admin-user').filter({ hasText: 'Bob' }).click();
+  await expect(page.getByTestId('admin-user-panel')).toBeVisible();
+  await page.goBack();
+  await expect(page.getByTestId('admin-settings')).toBeVisible();
+  await expect(page.getByTestId('admin-user-panel')).toHaveCount(0);
+  await page.getByRole('tab', { name: 'Users' }).click();
+  await expect(page.getByTestId('admin-users')).toBeVisible();
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('an upload goes on while the other tab shows', async ({ page }) => {
+  const errors = problems(page);
+  const server = await open(page, 'archipelago');
+  const release = server.hold('POST /api/admin/apworlds');
+  const section = page.getByTestId('admin-apworlds');
+  await pick(page, () => section.getByTestId('admin-apworlds-upload').getByRole('button').click(), [
+    apworld('newgame.apworld'),
+  ]);
+  await expect.poll(() => changes(server)).toEqual(['POST /api/admin/apworlds']);
+  await page.getByRole('tab', { name: 'Session Management' }).click();
+  await expect(page.getByTestId('session-state')).toBeVisible();
+  release();
+  await page.getByRole('tab', { name: 'General' }).click();
+  await expect(section.getByTestId('admin-apworld-chip').filter({ hasText: 'Newgame' })).toBeVisible();
+  expect(unexpected(errors)).toEqual([]);
+});
+
+for (const theme of ['randogeddon', 'nes']) {
+  test(`fits a phone, nothing wider than the page: ${theme}`, async ({ page }) => {
+    const errors = problems(page);
+    await page.setViewportSize({ width: 400, height: 860 });
+    await open(page, 'users', (s) => (s.me = JSON.stringify({ ...JSON.parse(s.me), theme, language: 'de' })));
+    await expect(page.locator('html')).toHaveAttribute('data-theme', theme);
+    const tabs = page.getByRole('tablist', { name: 'Allgemein' }).getByRole('tab');
+    for (const [at, card] of Object.values(CARDS).entries()) {
+      await tabs.nth(at).click();
+      await expect(page.getByTestId(card)).toBeVisible();
+      const over = await page.getByTestId('manage').evaluate((el) =>
+        [...el.querySelectorAll('button, input, h2, h3, .label')]
+          .filter((part) => part.getBoundingClientRect().right > document.documentElement.clientWidth)
+          .map((part) => part.textContent),
+      );
+      expect(over, card).toEqual([]);
+    }
+    expect(unexpected(errors)).toEqual([]);
+  });
+}
 
 test('invites an address with a suggested name; the list and the panel are asked again', async ({ page }) => {
   const errors = problems(page);
   const server = await open(page);
+  // The panel's sessions only once they were shown
+  await page.getByRole('tab', { name: 'Session Management' }).click();
+  await expect(page.getByTestId('session-state')).toBeVisible();
+  await page.getByRole('tab', { name: 'General' }).click();
   const users = page.getByTestId('admin-users');
   const invite = page.getByTestId('admin-invite').getByRole('button');
   await expect(invite).toBeDisabled();
@@ -209,7 +331,7 @@ test('the settings for everyone: saved once changed, the arrow keys step, a fiel
   page,
 }) => {
   const errors = problems(page);
-  const server = await open(page);
+  const server = await open(page, 'server');
   const save = page.getByTestId('admin-settings-save').getByRole('button');
   await expect(page.getByTestId('admin-game-servers')).toHaveValue('8');
   await expect(page.getByTestId('admin-watch')).toHaveValue('');
@@ -232,7 +354,7 @@ test('the settings for everyone: saved once changed, the arrow keys step, a fiel
 
 test('the settings wait while they are saved, and say why they were refused', async ({ page }) => {
   const errors = problems(page);
-  const server = await open(page, (s) => s.on('PUT /api/admin/settings', REFUSED));
+  const server = await open(page, 'server', (s) => s.on('PUT /api/admin/settings', REFUSED));
   const save = page.getByTestId('admin-settings-save').getByRole('button');
   await page.getByTestId('admin-idle').fill('45');
   const release = server.hold('PUT /api/admin/settings');
@@ -249,7 +371,7 @@ test('uploads APWorlds together; one that would replace a file is asked about, s
   page,
 }) => {
   const errors = problems(page);
-  const server = await open(page);
+  const server = await open(page, 'archipelago');
   const section = page.getByTestId('admin-apworlds');
   await expect(section.getByTestId('admin-apworld-chip')).toHaveCount(4);
   const upload = () => section.getByTestId('admin-apworlds-upload').getByRole('button').click();
@@ -292,7 +414,7 @@ test('uploads APWorlds together; one that would replace a file is asked about, s
 
 test('removes picked APWorlds after their question, and tries another release file', async ({ page }) => {
   const errors = problems(page);
-  const server = await open(page);
+  const server = await open(page, 'archipelago');
   const section = page.getByTestId('admin-apworlds');
   await section.getByTestId('admin-apworlds-remove-some').getByRole('button').click();
   const count = section.getByTestId('admin-apworlds-remove-count').getByRole('button');
@@ -326,7 +448,7 @@ test('uploads a game icon compacted to 128 px, a small one as it is; removes one
   page,
 }) => {
   const errors = problems(page);
-  const server = await open(page);
+  const server = await open(page, 'icons');
   const section = page.getByTestId('admin-game-icons');
   const icons = () => server.calls.filter((c) => c.path === '/api/gameicons').length;
   const before = icons();
@@ -366,7 +488,7 @@ test('uploads a game icon compacted to 128 px, a small one as it is; removes one
 
 test('a file that is no picture is not sent as a game icon', async ({ page }) => {
   const errors = problems(page);
-  const server = await open(page);
+  const server = await open(page, 'icons');
   const section = page.getByTestId('admin-game-icons');
   const missing = section.getByTestId('admin-game-icon-missing').filter({ hasText: 'Ocarina of Time' });
   await pick(page, () => missing.getByRole('button').click(), [
@@ -383,7 +505,7 @@ test("uploads a tracker pack (one already there asked first), sets a pack's game
   page,
 }) => {
   const errors = problems(page);
-  const server = await open(page);
+  const server = await open(page, 'packs');
   const section = page.getByTestId('admin-packs');
   const zip = { name: 'testpack-1.0.0.zip', mimeType: 'application/zip', buffer: madeUp('testpack-1.0.0.zip') };
   await pick(page, () => page.getByTestId('admin-packs-upload').getByRole('button').click(), [zip]);

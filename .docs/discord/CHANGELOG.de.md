@@ -7,6 +7,18 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.12
+**Neu**
+- Avatare! Ladet in euren Einstellungen ein Bild hoch, schneidet es zu, fertig. Es erscheint überall dort, wo bisher euer Anfangsbuchstabe stand.
+- Jeder Avatar wird automatisch geprüft, bevor ihn jemand anderes sieht. Das passiert auf unserem eigenen Server, euer Bild wird nirgendwo anders hingeschickt. Falls eures mal zu Unrecht abgelehnt wird, probiert einfach ein anderes.
+- Randogeddon kommt in Bewegung: Die Seite baut sich beim Laden auf, und Ansichten, Tabs, Fenster und Spielerkarten gleiten an ihren Platz. Habt ihr in eurem System reduzierte Bewegung eingestellt, bleibt alles ruhig.
+
+**Verbessert**
+- Der Verwaltungsbereich ist jetzt in Tabs aufgeteilt, das spart eine Menge Scrollen.
+
+**Behoben**
+- Zwei Stellen im Verwaltungsbereich, die auf dem Handy nicht gepasst haben.
+
 ## 0.27.11
 **Verbessert**
 - Alle haben ihr Ziel erreicht? Dann bekommt ihr euren Meteor, auch wenn noch Checks offen sind. Bisher gab es das Finale nur bei 100 %.

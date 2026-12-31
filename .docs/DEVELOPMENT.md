@@ -45,13 +45,14 @@ two marked.
 (cd web && npm run test:e2e)                    # its browser tests (not in the image build)
 (cd bridge && go test -race ./...)              # the bridge
 python -m unittest discover -s archipelago/tests  # the Python wrappers (Linux)
+docker build --target moderator .               # the avatars' check with its tests (they need its models)
 cd elixir && TEST_DATABASE_URL=<url> mix test   # with the parts that need a PostgreSQL (not in the image build)
 ```
 
 - **Settings** are environment variables, all with their defaults in the two `config.ex`
   (`elixir/apps/*/lib/randogeddon/*/`).
-- `./scripts/audit.sh [--images <tracker> <gateway> <minecraft>]` (default: the local build's images) looks up our
-  dependencies (Go, npm, Hex, Python) and the images' system packages (reported only). Exit 0: nothing in our
+- `./scripts/audit.sh [--images <tracker> <gateway> <minecraft> <moderator>]` (default: the local build's images) looks
+  up our dependencies (Go, npm, Hex, Python) and the images' system packages (reported only). Exit 0: nothing in our
   dependencies, 1: a finding, 2: a part couldn't run. Accepted findings: `osv-scanner.toml`. Run it when a dependency
   changes; a release runs it too.
 - `./scripts/measure.sh [viewers] [seconds]` (WSL, the demo running): sizes, memory, CPU, answer times, the first
@@ -131,6 +132,14 @@ npm run build                      # web/build: what the tracker serves at /
 - **The content policy:** the only inline scripts allowed are those in the served `index.html`, by hashes the tracker
   works out itself. So no `eval`, no WebAssembly, no `data:` or `blob:` sources (Vite's `assetsInlineLimit` stays 0),
   fonts and icons only as the app's own files.
+- **Motion:** its times, curves and distances are variables in `web/static/app.css` (`--t-*`, `--ease-*`, `--shift`,
+  `--pressed`), which `web/src/lib/ui/motion.ts` reads: no numbers anywhere else. What moves changes `opacity`,
+  `translate` or `scale`, never the layout around it, and comes from where it belongs (a page from below, a deeper
+  view from the right, the way back from the left); leaving is quicker than arriving, and nothing waits for either. A
+  page builds up once (`builds`), only what is in sight and at most 24 parts of a container; the same data again
+  builds nothing up, and rows of long lists never arrive one by one. `prefers-reduced-motion` sets the variables to
+  zero: everything is in its place at once. The browser tests run so; `e2e/motion.test.ts` turns the motion on and
+  runs it under the content policy.
 - **Caching:** `_app/immutable/` a year, everything else is revalidated.
 - **Installed and offline:** `manifest.webmanifest`, `icons/` and `sw.js` (`web/static/`) keep their addresses, or
   installed apps lose their updates. The worker keeps only the app's own files, never the API.
@@ -188,7 +197,9 @@ who may use it, is in `elixir/apps/tracker/lib/randogeddon/tracker/router.ex`:
   then `…/code`, or `…/setup` and `…/setup/confirm`. `…/link` (a CLI login), `…/oidc` (single sign-on), `…/forgot` and
   `…/reset` (`…/forgot/send` always answers 204); `POST /api/logout`
 - **Sign-up:** `/api/invitations/<token>`, `/api/signup`, `/api/email/confirm`
-- **Account:** `/api/me`, `/api/account` (`…/2fa/…`, `…/bridge-keys`, one `PUT` per setting)
+- **Account:** `/api/me`, `/api/account` (`…/2fa/…`, `…/bridge-keys`, `…/avatar`, one `PUT` per setting)
+- **Avatars:** answers that name people have the picture's hash (`avatar`): `/api/avatars/<hash>`, on a share link
+  `/api/watch/<token>/avatars/<hash>` (its players' only)
 - **Sessions:** `/api/sessions`; per session `…/state`, `…/stream` (SSE), `…/player/<slot>`, `…/connection`,
   `…/files`, `…/archive`, `…/replay`
   - long lists by ranges (`from`, `count` ≤ 200, `q`; answered with the `total`): `…/events?slots=&kind=` (newest

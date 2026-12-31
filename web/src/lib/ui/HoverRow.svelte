@@ -43,7 +43,7 @@
     align-items: center;
     min-width: 0;
     border-radius: var(--r-12);
-    transition: background-color var(--fade);
+    transition: background-color var(--t-quick);
   }
 
   .hover-row:hover {

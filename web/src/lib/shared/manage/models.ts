@@ -1,7 +1,7 @@
 // The panel's sessions as the server sends them: the list, a session's own view, its game server
 import { GAME_SERVER_STATUSES } from '../codes.ts';
 import { entryFields } from '../home.ts';
-import { boolean, type Decoded, integer, list, nullable, object, oneOf, or, string } from '../json.ts';
+import { boolean, type Decoded, integer, list, nullable, object, oneOf, or, record, string } from '../json.ts';
 import { userRef } from '../option.ts';
 
 export const gameServer = object({
@@ -26,6 +26,8 @@ const entry = object({
   spoilerReady: or(boolean, true),
   finishedBy: nullable(string),
   players: or(list(string), []),
+  /** Their avatars' hashes, by their names; who isn't in it has none. */
+  avatars: or(record(string), {}),
   goals: or(integer, 0),
   /** Until when a finished one can be reopened; `null`: it was completed. */
   reopenUntil: nullable(integer),

@@ -107,6 +107,10 @@ defmodule Randogeddon.Tracker.SecurityHeadersTest do
     refute SecurityHeaders.kept_image?("/api/sessions/brave-otter/connection")
     assert SecurityHeaders.kept_image?("/api/gameicons/0123456789abcdef")
     refute SecurityHeaders.kept_image?("/api/gameicons")
+    assert SecurityHeaders.kept_image?("/api/avatars/0123456789abcdef")
+    assert SecurityHeaders.kept_image?("/api/watch/token/avatars/0123456789abcdef")
+    refute SecurityHeaders.kept_image?("/api/account/avatar")
+    refute SecurityHeaders.kept_image?("/api/watch/token/state")
     assert header(answer("/api/gameicons/0123456789abcdef"), "cache-control") == "private, no-cache"
     assert header(answer("/api/sessions/brave-otter/player/1/pack/maps/0"), "cache-control") == "private, no-cache"
   end

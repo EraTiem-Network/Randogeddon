@@ -434,3 +434,5 @@ Known limits:
 - **0.27.10** The finishing animation (the logo falls in as a meteor; once in a browser, then by a button) and the
   replay of a finished session as an orbit, a race or the dashboard, for everyone who may see it, by its share link too
 - **0.27.11** The finishing animation whenever every slot was done, also with checks left (not only at 100 %)
+- **0.27.12** Avatars, each checked on the server by the `moderator` container before anyone sees it (the user: automatic,
+  own container); the panel in tabs, *Session Management* and *General*; motion across the web app

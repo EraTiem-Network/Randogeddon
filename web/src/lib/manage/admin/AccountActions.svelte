@@ -1,7 +1,7 @@
 <!--
   What an Administrator does to an account: a time-out (its time chosen) or a suspension with a reason, or letting it in
-  again; deleting it asks once more (a reason there too where it is kept out). One at a time; a reason too long, or why
-  it didn't go, below.
+  again; its avatar removed, or uploading one switched off; deleting it asks once more (a reason there too where it is
+  kept out). One at a time; a reason too long, or why it didn't go, below.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -75,6 +75,21 @@
         </span>
       </div>
     {/if}
+  {/if}
+  {#if !user.invited}
+    <div class="row wrap with-tip">
+      {#if user.avatar !== null}
+        <span data-testid="admin-avatar-remove">
+          <SmallButton onclick={() => void actions.removeAvatar()}>{u.removeAvatar}</SmallButton>
+        </span>
+      {/if}
+      <span data-testid="admin-avatar-block">
+        <SmallButton onclick={() => void actions.blockAvatar(!user.avatarBlocked)}>
+          {user.avatarBlocked ? u.allowAvatar : u.blockAvatar}
+        </SmallButton>
+      </span>
+      <InfoTip text={u.avatarTip} />
+    </div>
   {/if}
   <!-- Deleting asks once more -->
   {#if !deleting}

@@ -9,6 +9,7 @@ defmodule Randogeddon.Tracker.Web.MeRoute do
   @behaviour Plug
 
   alias Randogeddon.Core.Stores.AppSettings
+  alias Randogeddon.Core.Stores.Avatars
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Tracker.Accounts.Preferences
   alias Randogeddon.Tracker.Web.Answers
@@ -30,12 +31,16 @@ defmodule Randogeddon.Tracker.Web.MeRoute do
     user = LoginGuards.actor(conn)
     account = LoginGuards.logged_in(conn).user
     creates = user.administrator or (action == :me and creates_sessions?(account))
-    Answers.json(conn, ViewJson.me(fields(user, Site.context(conn).managed_by.(user.id), creates)))
+    manages = Site.context(conn).managed_by.(user.id)
+    Answers.json(conn, ViewJson.me(fields(user, manages, creates, Avatars.hash_of(user.id))))
   end
 
-  @doc "`Me`'s fields of `user` (as their login acts), who manages `manages` and may create sessions or not."
-  @spec fields(User.t(), [String.t()], boolean()) :: map()
-  def fields(%User{} = user, manages, creates_sessions) do
+  @doc """
+  `Me`'s fields of `user` (as their login acts), who manages `manages`, may create sessions or not and has the `avatar`
+  of this hash.
+  """
+  @spec fields(User.t(), [String.t()], boolean(), String.t() | nil) :: map()
+  def fields(%User{} = user, manages, creates_sessions, avatar \\ nil) do
     %{
       id: user.id,
       name: user.name,
@@ -47,7 +52,8 @@ defmodule Randogeddon.Tracker.Web.MeRoute do
       font: if(Preferences.valid_font?(user.font), do: user.font),
       font_scope: Preferences.font_scope(user.font_scope),
       creates_sessions: creates_sessions,
-      time_zone: user.time_zone
+      time_zone: user.time_zone,
+      avatar: avatar
     }
   end
 

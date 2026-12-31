@@ -6,13 +6,14 @@
 #                    checking the slot passwords (the Elixir gateway, elixir/apps/gateway); also generates seeds
 #   target minecraft the hosted Minecraft servers of Minecraft Dig slots (Java 17, Forge with the mod, minecraft_host.py);
 #                    nothing of Archipelago
+#   target moderator looks at the uploaded avatars (moderator/, Python with two models); reaches nothing
 # Randogeddon Bridge (bridge/, Go) is built in its own stage for every system the dashboard offers it for; the tracker
 # serves the builds. The web app is built with Node in a stage of its own.
 #
 # Every image from outside (the `syntax` line above too) is taken by a moving tag alone, without a digest (the user's
 # rule for base images, 2026-12-20; all of them since 0.26.13): a build takes what the tag points at then. A tag keeps
-# a version only where the build needs that line: Python 3.12 (Archipelago's), eclipse-temurin 17
-# (Forge's) and PostgreSQL 18 (the database's files).
+# a version only where the build needs that line: Python 3.12 (Archipelago's) and 3.14 (onnxruntime's),
+# eclipse-temurin 17 (Forge's) and PostgreSQL 18 (the database's files).
 
 # Randogeddon Bridge: tested, then built for Windows, Linux and macOS (plain Go, no CGO, so every target builds here);
 # Windows without a console window. BRIDGE_VERSION is the project's version (deploy.sh passes it); it is in each
@@ -71,8 +72,11 @@ COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 COPY web/ ./
 # The version the app names; the bridge's looks, which its tests hold to its themes; the samples of what the server
-# sends, which they hold the browser tests' made-up server to
+# sends, which they hold the browser tests' made-up server to; the page's content policy, which the browser tests
+# serve the app under (e2e/motion.test.ts)
 COPY elixir/VERSION /src/elixir/VERSION
+COPY elixir/apps/tracker/lib/randogeddon/tracker/security_headers.ex \
+     /src/elixir/apps/tracker/lib/randogeddon/tracker/security_headers.ex
 COPY elixir/apps/tracker/priv/bridge-looks.json /src/elixir/apps/tracker/priv/bridge-looks.json
 COPY bridge/signing-key.pub /src/bridge/signing-key.pub
 COPY contract/ /src/contract/
@@ -421,3 +425,52 @@ EXPOSE 8002
 # As root, which the script gives up at once (docker-compose.yml gives it no capability but those three)
 # hadolint ignore=DL3002
 ENTRYPOINT ["/app/minecraft-entrypoint.sh"]
+
+# The avatars' check (moderator/): its packages, pinned with their hashes. Python 3.14: onnxruntime has no wheel for a
+# newer one yet
+FROM python:3.14-slim AS moderator-base
+# onnxruntime's telemetry, on by default, off before it is loaded (the container has no way out either)
+ENV ORT_DISABLE_TELEMETRY=1
+COPY moderator/requirements.lock /tmp/
+RUN pip install --no-cache-dir --require-hashes --no-deps -r /tmp/requirements.lock && rm /tmp/requirements.lock
+WORKDIR /app
+
+# Its two models from Hugging Face (Apache 2.0), each at a fixed commit and only with the content named here: what an
+# avatar shows of nudity (AdamCodd/vit-base-nsfw-detector), and SigLIP 2, which weighs a picture against prompts
+# (onnx-community/siglip2-base-patch16-224-ONNX): its half for pictures. Its half for text only makes the prompts'
+# embeddings here
+FROM moderator-base AS moderator-models
+ADD --chmod=0644 --checksum=sha256:d25aa73fe1eec78459e35ff911e2af98f652ee919b48d9c54316c86d5ff435fa \
+    https://huggingface.co/AdamCodd/vit-base-nsfw-detector/resolve/8587de998f441aac03fdd57a85d2e4cb808c7d64/onnx/model_int8.onnx \
+    /models/nudity.onnx
+ADD --chmod=0644 --checksum=sha256:03e61be280fb24114facd87a1e1e6b2b654aad49845686da2f930c72740914aa \
+    https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/vision_model_q4.onnx \
+    /models/siglip-vision.onnx
+ADD --chmod=0644 --checksum=sha256:711da56ada0a4aa11c7dd3320df741081a3cae4f0ae1b5e5c6d5b294738d0eb0 \
+    https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/onnx/text_model_fp16.onnx \
+    /text/model.onnx
+ADD --chmod=0644 --checksum=sha256:cb9140fae3ac5122c972d37adf83e1248471a38147ad76f8215c8872c6fd8322 \
+    https://huggingface.co/onnx-community/siglip2-base-patch16-224-ONNX/resolve/dedd1e35000301332db9d8d769b3c0f9d5af72ad/tokenizer.json \
+    /text/tokenizer.json
+COPY moderator/requirements-build.lock moderator/prompts.py moderator/embed_prompts.py /build/
+RUN pip install --no-cache-dir --require-hashes --no-deps -r /build/requirements-build.lock
+RUN --network=none \
+    python /build/embed_prompts.py /text/model.onnx /text/tokenizer.json /models/prompts.npz
+
+# Its tests, the models' judgement of drawn pictures too; its image isn't built unless they pass
+FROM moderator-base AS moderator-tests
+COPY --from=moderator-models /models /app/models
+COPY moderator/ /tests/moderator/
+RUN --network=none cd /tests/moderator && python -m unittest discover -s tests && touch /tests/passed
+
+FROM moderator-base AS moderator
+RUN --mount=type=bind,from=moderator-tests,source=/tests/passed,target=/tmp/moderator-tests-passed \
+    useradd --uid 1000 --home /app --no-create-home moderator
+COPY --from=moderator-models /models /app/models
+COPY moderator/moderator.py moderator/prompts.py /app/
+ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
+USER moderator
+EXPOSE 8003
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s \
+  CMD python -c "import urllib.request as u; u.urlopen('http://127.0.0.1:8003/health', timeout=3)"
+CMD ["python", "moderator.py"]

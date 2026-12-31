@@ -31,7 +31,7 @@ import {
   WATCH_STREAMS,
 } from './common.ts';
 
-/** Account `id`'s `rest` (`email`, `invite`, `session-limit`, `block`, `delete`). */
+/** Account `id`'s `rest` (`email`, `invite`, `session-limit`, `block`, `avatar`, `avatar-block`, `delete`). */
 export function adminUserPath(id: string, rest: string): string {
   return `${PATHS.users}/${pathSegment(id)}/${rest}`;
 }
@@ -62,18 +62,24 @@ const adminUser = object({
   emailVerified: nullable(boolean),
   twoFactor: or(boolean, false),
   language: nullable(string),
+  /** Its avatar's hash; `null`: none. */
+  avatar: nullable(string),
+  /** An Administrator keeps it from uploading one. */
+  avatarBlock: nullable(object({ since: integer, by: string })),
 });
 type Account = Decoded<typeof adminUser>;
 
 /** An account as the users' card lists it (`GET /api/admin/users`). */
 export interface AdminUser extends Pick<
   Account,
-  'id' | 'name' | 'email' | 'administrator' | 'sessionLimit' | 'sessions'
+  'id' | 'name' | 'email' | 'administrator' | 'sessionLimit' | 'sessions' | 'avatar'
 > {
   /** Its name, or an invited one's address. */
   label: string;
   invited: boolean;
   blocked: boolean;
+  /** It can't upload an avatar: an Administrator keeps it from that. */
+  avatarBlocked: boolean;
   /** Its avatar's initial and hue (CSS). */
   initial: string;
   hue: string;
@@ -84,12 +90,13 @@ export interface AdminUser extends Pick<
 }
 
 function shown(user: Account): AdminUser {
-  const { id, name, email, administrator, sessionLimit, sessions } = user;
+  const { id, name, email, administrator, sessionLimit, sessions, avatar } = user;
   const label = name ?? email ?? '';
   return {
-    id, name, email, administrator, sessionLimit, sessions, label,
+    id, name, email, administrator, sessionLimit, sessions, avatar, label,
     invited: user.state === 'invited',
     blocked: user.block !== null,
+    avatarBlocked: user.avatarBlock !== null,
     initial: label.slice(0, 1).toUpperCase(),
     hue: hue(label),
     pills: (t) => pills(t, user),
@@ -119,7 +126,7 @@ function facts(t: Texts, user: Account, perUser: number | null, now: number): Ad
   const u = t.users;
   const none = u.notAvailable;
   const invited = user.state === 'invited';
-  const { block } = user;
+  const { block, avatarBlock } = user;
 
   // An Administrator with single sign-on has no other way in (their password is one nobody knows)
   const logins: string[] = [];
@@ -177,6 +184,7 @@ function facts(t: Texts, user: Account, perUser: number | null, now: number): Ad
     fact(u.deletionLabel, deletion),
     fact(u.ownSessionsLabel, sessions),
     fact(u.accessLabel, access),
+    ...(avatarBlock ? [fact(u.avatarLabel, u.avatarBlockedBy(t.date(avatarBlock.since), avatarBlock.by))] : []),
     ...(block?.reason != null ? [fact('', u.keptOutFor(block.reason))] : []),
   ];
 }

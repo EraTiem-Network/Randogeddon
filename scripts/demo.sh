@@ -12,8 +12,8 @@
 #   DEMO_IMAGES=<version or commit> ./scripts/demo.sh
 # takes that version's published images (from IMAGES, as scripts/deploy.sh has it; an edge build by its 12-digit
 # commit) and builds only the web app, here with npm (Node), and mounts it over the tracker's. Right only
-# while the tracker and the gateway are as that version has them (0.25.10 and later: the web app at /,
-# docker-compose.web.yml). The stack keeps the database: going between
+# while the tracker and the gateway are as that version has them (0.27.12 and later: with the avatars'
+# moderator; docker-compose.web.yml). The stack keeps the database: going between
 # DEMO_IMAGES and a local build may need `docker compose down -v` first (a tracker older than the database's schema
 # doesn't start).
 #
@@ -33,6 +33,8 @@ export BUILDX_BAKE_ENTITLEMENTS_FS=0
 # A local demo needs no secret database password or internal token; a real .env sets its own
 if [[ -z "${POSTGRES_PASSWORD:-}" ]] && ! grep -qs '^POSTGRES_PASSWORD=.' .env; then export POSTGRES_PASSWORD=demo; fi
 if [[ -z "${INTERNAL_TOKEN:-}" ]] && ! grep -qs '^INTERNAL_TOKEN=.' .env; then export INTERNAL_TOKEN=demo-internal; fi
+# The avatars' moderator: checked as on a server
+if [[ -z "${MODERATOR_KEY:-}" ]] && ! grep -qs '^MODERATOR_KEY=.' .env; then export MODERATOR_KEY=demo-moderator; fi
 # The two-factor secrets' key: base64 of 32 bytes
 if [[ -z "${TOTP_KEY:-}" ]] && ! grep -qs '^TOTP_KEY=.' .env; then
   TOTP_KEY="$(printf 'demo-only-two-factor-key-32bytes' | base64)" && export TOTP_KEY
@@ -58,11 +60,12 @@ if [[ -n "${DEMO_IMAGES:-}" ]]; then
   if [[ -z "${IMAGES:-}" && -f "$settings" ]]; then IMAGES="$(sed -n 's/^IMAGES=//p' "$settings" | tail -1 | tr -d "\"'")"; fi
   : "${IMAGES:?set IMAGES (the registry and path of the images) for DEMO_IMAGES}"
   export TRACKER_IMAGE="$IMAGES/tracker" GATEWAY_IMAGE="$IMAGES/gateway" MINECRAFT_IMAGE="$IMAGES/$(sed -nE 's/^ *image: \$\{MINECRAFT_IMAGE:-randogeddon-([a-z0-9._-]+)\}:.*/\1/p' docker-compose.yml | head -1)"
+  export MODERATOR_IMAGE="$IMAGES/moderator"
   export IMAGE_TAG="$DEMO_IMAGES" GATEWAY_TAG="$DEMO_IMAGES"
   # An edge build's gateway is tagged with the Archipelago release in front of the commit (scripts/deploy.sh)
   if [[ "$DEMO_IMAGES" =~ ^[0-9a-f]{12}$ ]]; then GATEWAY_TAG="$AP_VERSION-$DEMO_IMAGES"; fi
   export COMPOSE_FILE="$COMPOSE_FILE:docker-compose.web.yml"
-  docker compose pull -q tracker gateway minecraft
+  docker compose pull -q tracker gateway minecraft moderator
   (cd web && npm ci --ignore-scripts --no-audit --no-fund && npm run build)
   image="$GATEWAY_IMAGE:$GATEWAY_TAG"
 else
@@ -72,6 +75,7 @@ else
   docker compose build tracker
   docker compose build gateway
   docker compose build minecraft
+  docker compose build moderator
 fi
 # The minecraft service's folder, beside the data folder (it mounts it alone): made here, as this user, or Docker makes
 # it as root

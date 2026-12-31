@@ -59,7 +59,8 @@ defmodule Randogeddon.Tracker.Sessions.SessionPeople do
           name: name,
           role: "player",
           slots: KnownSession.slots_of(slots, name),
-          deleted: MapSet.member?(setup.deleted, user)
+          deleted: MapSet.member?(setup.deleted, user),
+          avatar: setup.avatars[user]
         }
       end
 
@@ -70,7 +71,8 @@ defmodule Randogeddon.Tracker.Sessions.SessionPeople do
           name: entry.name,
           role: entry.role,
           slots: KnownSession.slots_of(slots, entry.name),
-          deleted: entry.deleted
+          deleted: entry.deleted,
+          avatar: setup.avatars[user]
         }
       end
 

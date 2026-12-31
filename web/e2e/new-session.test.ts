@@ -8,6 +8,7 @@
 // elsewhere, refused and taken; no errors.
 import { expect, test, type Page } from '@playwright/test';
 import { fixture, problems, serve, unexpected, type FakeServer } from './server.ts';
+import { adminSections } from './server-admin.ts';
 import { newSessionFake, newSessionRoutes } from './server-new.ts';
 
 const INSPECT = 'POST /api/sessions/new/inspect';
@@ -260,6 +261,29 @@ test('generates, shows how far, then the session', async ({ page }) => {
   // Done: the creation forgotten, the sessions asked for again, the session's page
   await expect(page).toHaveURL(/#\/manage\/friday-chaos$/);
   expect(server.calls.filter((c) => c.method === 'DELETE' && c.path === CREATION)).toHaveLength(1);
+  await expect(page.getByTestId('manage-switch')).toContainText('friday-chaos');
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test("a session made while *General* shows waits in its tab, its reader isn't taken away", async ({ page }) => {
+  const errors = problems(page);
+  const server = await open(page, (s) => {
+    s.me = JSON.stringify({ ...JSON.parse(fixture('me.json')), administrator: true });
+    s.use(adminSections());
+  });
+  await filled(page);
+  await generate(page).click();
+  await expect(page.getByTestId('new-generating-id')).toHaveText('friday-chaos');
+  const lists = () => server.calls.filter((c) => c.path === '/api/manage').length;
+  const before = lists();
+  await page.getByRole('tab', { name: 'General' }).click();
+  // Made: its lines are in the form behind the other tab, the sessions asked for again
+  await expect(page.getByTestId('new-created')).toHaveCount(1, { timeout: 15_000 });
+  await expect.poll(lists).toBeGreaterThan(before);
+  await expect(page).toHaveURL(/#\/manage\/\+general$/);
+  await expect(page.getByTestId('admin-users')).toBeVisible();
+  await page.getByRole('tab', { name: 'Session Management' }).click();
+  await expect(page).toHaveURL(/#\/manage\/friday-chaos$/);
   await expect(page.getByTestId('manage-switch')).toContainText('friday-chaos');
   expect(unexpected(errors)).toEqual([]);
 });

@@ -2,7 +2,8 @@ defmodule Randogeddon.Tracker.Web.AdminUserRoutes do
   @moduledoc """
   The accounts in the admin panel (under `/api/admin/users`, for Administrators whose login may act as one): the list,
   inviting (201 with the new account), another address, the link sent again, an account's own limit of running sessions,
-  keeping an account out (a time-out or a suspension), letting it in again and deleting it. A path's `{user}` that isn't
+  keeping an account out (a time-out or a suspension), letting it in again and deleting it, its avatar removed
+  and kept from it. A path's `{user}` that isn't
   an account's ID is no account (404). A plug per action, as `Randogeddon.Tracker.Health`.
   """
 
@@ -10,6 +11,7 @@ defmodule Randogeddon.Tracker.Web.AdminUserRoutes do
 
   alias Randogeddon.Tracker.Accounts.AccountProblemError
   alias Randogeddon.Tracker.Accounts.AccountService
+  alias Randogeddon.Tracker.Accounts.Avatars
   alias Randogeddon.Tracker.Web.Answers
   alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.Refusals
@@ -70,7 +72,7 @@ defmodule Randogeddon.Tracker.Web.AdminUserRoutes do
     done(conn, &Requests.session_limit/1, fn request -> AccountService.set_session_limit(id, request.limit, by) end)
   end
 
-  # Keeping an account out, letting it in again, deleting it: never an Administrator's
+  # Keeping an account out, letting it in again, its avatar, deleting it: never an Administrator's
   defp answer(:block, conn, context, by) do
     id = user_id(conn)
 
@@ -81,6 +83,21 @@ defmodule Randogeddon.Tracker.Web.AdminUserRoutes do
 
   defp answer(:unblock, conn, context, by) do
     :ok = AccountService.let_in(context, user_id(conn), by)
+    Answers.no_content(conn)
+  end
+
+  defp answer(:remove_avatar, conn, context, by) do
+    :ok = Avatars.take_away(context, user_id(conn), by)
+    Answers.no_content(conn)
+  end
+
+  defp answer(:block_avatar, conn, context, by) do
+    :ok = Avatars.block(context, user_id(conn), by)
+    Answers.no_content(conn)
+  end
+
+  defp answer(:unblock_avatar, conn, _context, by) do
+    :ok = Avatars.unblock(user_id(conn), by)
     Answers.no_content(conn)
   end
 

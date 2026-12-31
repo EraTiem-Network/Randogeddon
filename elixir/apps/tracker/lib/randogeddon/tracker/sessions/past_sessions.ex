@@ -39,6 +39,7 @@ defmodule Randogeddon.Tracker.Sessions.PastSessions do
           total: integer(),
           goals: integer(),
           online: integer(),
+          avatars: %{optional(String.t()) => String.t()},
           reopen_until: integer() | nil,
           keep: boolean(),
           deletes_at: integer() | nil,
@@ -125,11 +126,16 @@ defmodule Randogeddon.Tracker.Sessions.PastSessions do
       status: SessionStatus.status_of(finish, totals.percent),
       created_at: LiveSession.epoch_ms(live.record.created_at),
       players: Enum.map(people, fn {name, _slots} -> name end),
+      avatars: avatars(live.setup),
       my_slots: if(viewer.person, do: KnownSession.slots_of(people, viewer.person), else: []),
       my_role: viewer.role,
       server: if(viewer.admin, do: live.server && live.server.state)
     })
   end
+
+  # Its players' avatars, by their names in it
+  defp avatars(nil), do: %{}
+  defp avatars(setup), do: for({id, name} <- setup.members, hash = setup.avatars[id], into: %{}, do: {name, hash})
 
   defp totals(summary) do
     totals = summary["totals"] || %{}

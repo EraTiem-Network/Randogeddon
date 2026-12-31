@@ -23,6 +23,8 @@ defmodule Randogeddon.Tracker.Web.RequestLimits do
       "/api/admin/trackerpacks" -> 96 * @kib * @kib
       # A game's icon as base64 (4 MB) in JSON
       "/api/admin/gameicons" -> 6 * @kib * @kib
+      # An avatar as base64 (2 MB) in JSON
+      "/api/account/avatar" -> 3 * @kib * @kib
       # A new session's YAMLs
       "/api/sessions" -> 8 * @kib * @kib
       "/api/sessions/new/inspect" -> 8 * @kib * @kib

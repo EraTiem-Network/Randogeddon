@@ -37,7 +37,7 @@ services:
       traefik.http.middlewares.randogeddon-ap-rate.ratelimit.sourcecriterion.ipstrategy.ipv6subnet: "64"
 
   tracker:
-    networks: [default, database, traefik]
+    networks: [default, database, moderation, traefik]
     environment:
       # Shown to a session's players with their slot passwords ({id}: the session)
       PUBLIC_ADDRESS: "{id}.${BASE_DOMAIN:?set BASE_DOMAIN in .env (the dashboard's domain)}:443"

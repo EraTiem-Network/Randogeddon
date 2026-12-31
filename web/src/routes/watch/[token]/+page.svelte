@@ -8,6 +8,7 @@
 -->
 <script lang="ts">
   import { page } from '$app/state';
+  import { setAvatars } from '#lib/app/avatars.ts';
   import Appearance from '#lib/Appearance.svelte';
   import Feed from '#lib/dashboard/Feed.svelte';
   import FinishBanner from '#lib/dashboard/FinishBanner.svelte';
@@ -22,6 +23,7 @@
   import { themes as sharedThemes, watchToken } from '#lib/shared.ts';
   import PageFrame from '#lib/ui/PageFrame.svelte';
   import Pill from '#lib/ui/Pill.svelte';
+  import { builds } from '#lib/ui/motion.ts';
   import { WatchRepository } from '#lib/watch/watch.svelte.ts';
 
   /** How often the times shown (played, ago) move on between changes. */
@@ -53,6 +55,8 @@
   });
 
   const summary = $derived(repository?.summary ?? null);
+  // The players' avatars, through the link too
+  setAvatars(() => `${repository?.base ?? ''}/avatars/`);
 
   // The clock the times are counted to: every 30 seconds, and with every change of the session
   $effect(() => {
@@ -74,7 +78,11 @@
 <PageFrame spacing={16}>
   <Headline />
   <Appearance {themes} />
-  <div class="content" bind:clientWidth={width}>
+  <div
+    class="content"
+    bind:clientWidth={width}
+    {@attach builds(() => (repository?.gone ? 'gone' : summary && repository ? 'session' : 'loading'))}
+  >
     {#if repository?.gone}
       <p class="message" data-testid="gone">{t().watch.linkGone}</p>
     {:else if !summary || !repository}

@@ -227,7 +227,16 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     blocked_full_busy: "A full lookup of this session is still being worked out: try again when it is done",
     game_icon_too_large: "Larger than 4 MB",
     no_game_icon: "No icon for this game",
-    game_icons_failed: "The game icons failed: see the tracker's log"
+    game_icons_failed: "The game icons failed: see the tracker's log",
+    avatars_off: "Avatars can't be uploaded here",
+    avatars_blocked: "An Administrator has switched avatars off for your account",
+    too_many_avatars: "Too many avatars in a short time: try again later",
+    avatar_too_large: "Larger than {max} MB",
+    avatar_unreadable: "This picture can't be read: take a PNG, JPEG or WebP",
+    avatar_size: "A square picture of {min} to {max} pixels is needed",
+    avatar_refused: "This picture can't be your avatar{reasons}. Please choose another one",
+    avatar_check_failed: "The picture can't be checked right now: try again later",
+    no_avatar: "No such avatar"
   }
 
   @german %{
@@ -449,7 +458,16 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
         "wenn sie fertig ist",
     game_icon_too_large: "Größer als 4 MB",
     no_game_icon: "Kein Symbol für dieses Spiel",
-    game_icons_failed: "Die Spielsymbole sind fehlgeschlagen: siehe das Log des Trackers"
+    game_icons_failed: "Die Spielsymbole sind fehlgeschlagen: siehe das Log des Trackers",
+    avatars_off: "Hier können keine Avatare hochgeladen werden",
+    avatars_blocked: "Ein Administrator hat Avatare für dein Konto abgeschaltet",
+    too_many_avatars: "Zu viele Avatare in kurzer Zeit: Versuch es später noch einmal",
+    avatar_too_large: "Größer als {max} MB",
+    avatar_unreadable: "Das Bild lässt sich nicht lesen: Nimm ein PNG, JPEG oder WebP",
+    avatar_size: "Gebraucht wird ein quadratisches Bild mit {min} bis {max} Pixeln",
+    avatar_refused: "Dieses Bild geht nicht als Avatar{reasons}. Bitte nimm ein anderes",
+    avatar_check_failed: "Das Bild kann gerade nicht geprüft werden: Versuch es später noch einmal",
+    no_avatar: "Diesen Avatar gibt es nicht"
   }
 
   # A session's parts by their codes, for ONLY_ROLES
@@ -482,6 +500,12 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
       "KEY_HINT" => "Hinweis auf seinen Schlüssel",
       "UNLOCK" => "Entsperren"
     }
+  }
+
+  # What the moderator may have seen in a picture, for AVATAR_REFUSED ("other": nothing more is said)
+  @seen %{
+    "en" => %{"sexual" => "nudity", "violence" => "violence", "hate" => "hate symbols"},
+    "de" => %{"sexual" => "Nacktheit", "violence" => "Gewalt", "hate" => "Hasssymbole"}
   }
 
   @doc "The problems worded here (in both languages)."
@@ -530,6 +554,19 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
   defp worded(language, problem, args) when problem in [:cheat_picks_action, :support_cant] do
     {texts, cheats} = if language == :de, do: {@german, @cheats["de"]}, else: {@english, @cheats["en"]}
     fill(Map.fetch!(texts, problem), Map.new(args, fn {name, value} -> {name, Map.get(cheats, value, value)} end))
+  end
+
+  defp worded(language, :avatar_refused, args) do
+    {texts, seen, may_show, joined} =
+      if language == :de,
+        do: {@german, @seen["de"], " (es könnte zeigen: ", " und "},
+        else: {@english, @seen["en"], " (it may show ", " and "}
+
+    named = (args["reasons"] || "") |> String.split(",") |> Enum.flat_map(&List.wrap(seen[&1]))
+
+    fill(texts.avatar_refused, %{
+      "reasons" => if(named == [], do: "", else: may_show <> Enum.join(named, joined) <> ")")
+    })
   end
 
   defp worded(language, problem, args) do

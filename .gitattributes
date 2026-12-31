@@ -11,6 +11,7 @@ docker-compose*.yml text eol=lf
 .env.example text eol=lf
 archipelago/** text eol=lf
 apworlds/** text eol=lf
+moderator/** text eol=lf
 bridge/** text eol=lf
 # The web app (web/, SvelteKit): LF as the tools there write it, but Markdown, which takes the platform's line ends as
 # everywhere else (CRLF on Windows)

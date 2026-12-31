@@ -11,6 +11,7 @@
   import { gridColumns, statTiles, type SummaryJs } from '#lib/shared.ts';
   import Section from '#lib/ui/Section.svelte';
   import Tip from '#lib/ui/Tip.svelte';
+  import { builds } from '#lib/ui/motion.ts';
   import PillView from './PillView.svelte';
 
   let {
@@ -30,6 +31,7 @@
     class:fill={fillHeight}
     bind:clientWidth={width}
     style:grid-template-columns="repeat({columns}, minmax(0, 1fr))"
+    {@attach builds()}
   >
     {#each tiles as tile, i (i)}
       <div class="card tile">

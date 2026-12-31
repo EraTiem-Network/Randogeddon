@@ -1,9 +1,10 @@
 defmodule Randogeddon.Tracker.Web.RateLimits do
   @moduledoc """
-  The rate limits per client address: the logins (`:login`, 5 a minute), the watch pages (`:watch`, 60 a minute) and the
-  provider's login (`:sso`, 30 a minute), each counted by the address the request came from
-  (`Randogeddon.Tracker.Web.ClientAddresses`), the same count for every route of its name. A count starts with its first
-  request and holds `limit` of them until its minute is over, then starts again.
+  The rate limits per client address: the logins (`:login`, 5 a minute), the watch pages (`:watch`, 60 a minute) and
+  their avatars (`:watch_image`, 300 a minute), and the provider's login (`:sso`, 30 a minute), each counted by the
+  address the request came from (`Randogeddon.Tracker.Web.ClientAddresses`), the same count for every route of its name;
+  and per account the avatars uploaded (`:avatar`, 10 an hour). A count starts with its first request and holds `limit`
+  of them until its time is over, then starts again.
 
   A route's pipeline takes from them by `Randogeddon.Tracker.Web.RateLimit`.
 
@@ -14,13 +15,21 @@ defmodule Randogeddon.Tracker.Web.RateLimits do
 
   @minute_ms 60 * 1000
 
-  @limits %{login: {5, @minute_ms}, watch: {60, @minute_ms}, sso: {30, @minute_ms}}
+  @hour_ms 60 * @minute_ms
 
-  # Counts whose minute is long over are taken away now and then, so a crowd of addresses doesn't stay in memory
+  @limits %{
+    login: {5, @minute_ms},
+    watch: {60, @minute_ms},
+    watch_image: {300, @minute_ms},
+    sso: {30, @minute_ms},
+    avatar: {10, @hour_ms}
+  }
+
+  # Counts whose time is over are taken away now and then, so a crowd of addresses doesn't stay in memory
   @sweep_ms 10 * @minute_ms
 
   @typedoc "A rate limit's name."
-  @type name :: :login | :watch | :sso
+  @type name :: :login | :watch | :watch_image | :sso | :avatar
 
   @typedoc "What a request gets: let through (with what is left), or refused (with how long to wait)."
   @type answer ::
@@ -38,7 +47,7 @@ defmodule Randogeddon.Tracker.Web.RateLimits do
     GenServer.start_link(__MODULE__, limits, name: Keyword.get(options, :name, __MODULE__))
   end
 
-  @doc "Takes one request of the limit `name` for the client `key` (`now`: milliseconds since 1970)."
+  @doc "Takes one request of the limit `name` for the client (or account) `key` (`now`: milliseconds since 1970)."
   @spec take(GenServer.server(), name(), String.t(), integer()) :: answer()
   def take(server, name, key, now \\ System.system_time(:millisecond)) do
     GenServer.call(server, {:take, name, key, now})
@@ -80,7 +89,7 @@ defmodule Randogeddon.Tracker.Web.RateLimits do
     {:noreply, %{state | counts: counts}}
   end
 
-  # The count of its minute, or a new one when that is over (or there was none)
+  # The count of its time, or a new one when that is over (or there was none)
   defp current({used, start}, now, period) when now < start + period, do: {used, start}
   defp current(_over, now, _period), do: {0, now}
 end

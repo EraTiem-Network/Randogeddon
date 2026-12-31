@@ -37,6 +37,7 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
       "finishedAt" => entry.finished_at,
       "finishedBy" => entry.finished_by,
       "players" => entry.players,
+      "avatars" => entry.avatars,
       "mySlots" => entry.my_slots,
       "myRole" => entry.my_role,
       "slots" => entry.slots,

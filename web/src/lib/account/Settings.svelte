@@ -1,5 +1,5 @@
 <!--
-  *Your account*: back and the title; for an Administrator with single sign-on the
+  *Your account*: back and the title; the avatar; for an Administrator with single sign-on the
   provider's account (where they change their name, password, address and second factor), else the account's own;
   the language (of the app and the mails; none chosen follows the browser), the appearance (mode, font and where it
   shows, the themes by group, applied at once and saved for the account), Randogeddon Bridge's keys, and when the
@@ -33,7 +33,9 @@
   import Section from '#lib/ui/Section.svelte';
   import Select from '#lib/ui/Select.svelte';
   import Tip from '#lib/ui/Tip.svelte';
+  import { builds } from '#lib/ui/motion.ts';
   import { AccountPage } from './account.svelte.ts';
+  import AvatarSection from './AvatarSection.svelte';
   import BridgeKeys from './BridgeKeys.svelte';
   import Labelled from './Labelled.svelte';
   import OwnAccount from './OwnAccount.svelte';
@@ -106,7 +108,7 @@
   }
 </script>
 
-<div class="settings" data-testid="settings">
+<div class="settings" data-testid="settings" {@attach builds(() => (account ? 'account' : 'head'))}>
   <div class="head">
     <IconButton icon="BACK" label={t().dialogs.back} onclick={onback} testid="settings-back" />
     <h1 class="title heading">{acc.title}</h1>
@@ -114,6 +116,7 @@
   {#if page.problem}<p class="problem">{page.problem}</p>{/if}
 
   {#if account}
+    <AvatarSection {page} {account} onchanged={onrenamed} />
     {#if sso}
       <Section title={acc.providerAccount(sso)} subtitle={acc.providerAccountSubtitle}>
         <SettingsCard>

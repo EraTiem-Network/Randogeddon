@@ -1,8 +1,9 @@
 defmodule Randogeddon.Tracker.Accounts.Context do
   @moduledoc """
   What the accounts' services work with: the settings, the box of the TOTP secrets (`SecretBox`), how mails go out, the
-  names of the processes that count in memory, and what the sessions' side does for them (the tracker's from the
-  database's sessions, `Running.sessions_context/1`; a context built without them, a test's, does nothing):
+  names of the processes that count in memory, the avatars' moderator (`nil`: none), and what the sessions' side does
+  for them (the tracker's from the database's sessions, `Running.sessions_context/1`; a context built without them, a
+  test's, does nothing):
 
   - `refresh_sessions`: the live sessions read their setup again (a name or a part changed; `LiveSessions.refresh`)
   - `sessions_of`: the sessions each account is in, by its ID (`Directory.sessions_of/1`)
@@ -15,6 +16,7 @@ defmodule Randogeddon.Tracker.Accounts.Context do
   alias Randogeddon.Tracker.Accounts.LoginAttempts
   alias Randogeddon.Tracker.Accounts.Mailer
   alias Randogeddon.Tracker.Accounts.MailLimits
+  alias Randogeddon.Tracker.Accounts.Moderator
   alias Randogeddon.Tracker.Accounts.OidcClient
   alias Randogeddon.Tracker.Accounts.PasswordResets
   alias Randogeddon.Tracker.Accounts.PendingLogins
@@ -34,6 +36,7 @@ defmodule Randogeddon.Tracker.Accounts.Context do
     bridge_keys: BridgeKeys,
     single_sign_on: SingleSignOn,
     oidc_client: OidcClient,
+    moderator: nil,
     refresh_sessions: &__MODULE__.no_refresh/0,
     sessions_of: &__MODULE__.no_sessions/0,
     renew_only_theirs: &__MODULE__.no_renewal/1,
@@ -53,6 +56,7 @@ defmodule Randogeddon.Tracker.Accounts.Context do
           bridge_keys: Agent.agent(),
           single_sign_on: Agent.agent(),
           oidc_client: GenServer.server(),
+          moderator: Moderator.t() | nil,
           refresh_sessions: (-> any()),
           sessions_of: (-> %{optional(String.t()) => [String.t()]}),
           renew_only_theirs: (String.t() -> any()),
@@ -62,13 +66,16 @@ defmodule Randogeddon.Tracker.Accounts.Context do
         }
 
   @doc """
-  The context of `config`: its TOTP key (`TOTP_KEY`; raises without one, see `SecretBox.from/1`), its mail server; `overrides` replace any field (tests).
+  The context of `config`: its TOTP key (`TOTP_KEY`; raises without one, see `SecretBox.from/1`), its mail server, its
+  moderator; `overrides` replace any field (tests).
   """
   @spec new(Config.t(), keyword()) :: t()
   def new(%Config{} = config, overrides \\ []) do
     box = Keyword.get_lazy(overrides, :box, fn -> box!(config) end)
     mailer = Keyword.get_lazy(overrides, :mailer, fn -> Mailer.for_config(config.mail) end)
-    struct!(__MODULE__, [config: config, box: box, mailer: mailer] ++ Keyword.drop(overrides, [:box, :mailer]))
+    moderator = Keyword.get_lazy(overrides, :moderator, fn -> Moderator.of(config) end)
+    given = [config: config, box: box, mailer: mailer, moderator: moderator]
+    struct!(__MODULE__, given ++ Keyword.drop(overrides, [:box, :mailer, :moderator]))
   end
 
   defp box!(config) do

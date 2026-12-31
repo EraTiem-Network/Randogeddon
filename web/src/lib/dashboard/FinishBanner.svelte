@@ -2,13 +2,15 @@
   The session ends or has ended: every slot done, the countdown to its end (moving every second) with *End now* and
   *Cancel* for an Administrator or a Session-Manager ([admin]); ended or paused, when, its finishing animation (once
   every slot was done), its replay and its spoiler log (not by a share link: without [onspoiler]); what it means
-  in its "i". Shown only while it says something (lib/shared's `finishBanner`).
+  in its "i". Shown only while it says something (lib/shared's `finishBanner`): it comes in when it starts to, and
+  fades away.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
   import { finishBanner, type SummaryJs } from '#lib/shared.ts';
   import InfoTip from '#lib/ui/InfoTip.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
+  import { appears, fades } from '#lib/ui/motion.ts';
 
   let {
     summary,
@@ -41,7 +43,7 @@
 </script>
 
 {#if banner}
-  <div class="finish" style:--finish={banner.color} data-testid="finish-banner">
+  <div class="finish" style:--finish={banner.color} data-testid="finish-banner" in:appears out:fades>
     <div class="texts">
       <p class="title">{banner.title}</p>
       <p class="line">{banner.line}</p>

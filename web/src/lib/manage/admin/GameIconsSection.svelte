@@ -111,24 +111,26 @@
         {/if}
       </div>
       {#if icons.list.icons.length === 0}<p class="text muted">{g.noneYet}</p>{/if}
-      {#each icons.list.icons as row (row.game)}
-        <!-- One icon: its picture as its chip shows it, its game, its size, and its replacement and removal -->
-        <div class="icon-row" data-testid="admin-game-icon">
-          <GameChip initials={row.initials} hue={row.hue} size={40} game={row.game} />
-          <span class="about">
-            <span class="game">{row.game}</span>
-            {#if row.sized != null}<span class="sized">{row.sized}</span>{/if}
-          </span>
-          {#if idle}
-            <span data-testid="admin-game-icon-replace">
-              <SmallButton onclick={() => upload(row.game)}>{g.replace}</SmallButton>
+      <div class="grid">
+        {#each icons.list.icons as row (row.game)}
+          <!-- One icon: its picture as its chip shows it, its game, its size, and its replacement and removal -->
+          <div class="icon-row" data-testid="admin-game-icon">
+            <GameChip initials={row.initials} hue={row.hue} size={40} game={row.game} />
+            <span class="about">
+              <span class="game">{row.game}</span>
+              {#if row.sized != null}<span class="sized">{row.sized}</span>{/if}
             </span>
-            <span data-testid="admin-game-icon-remove">
-              <SmallButton onclick={() => (icons.removing = row.game)}>{g.remove}</SmallButton>
-            </span>
-          {/if}
-        </div>
-      {/each}
+            {#if idle}
+              <span data-testid="admin-game-icon-replace">
+                <SmallButton onclick={() => upload(row.game)}>{g.replace}</SmallButton>
+              </span>
+              <span data-testid="admin-game-icon-remove">
+                <SmallButton onclick={() => (icons.removing = row.game)}>{g.remove}</SmallButton>
+              </span>
+            {/if}
+          </div>
+        {/each}
+      </div>
     {/if}
   </div>
 </Section>
@@ -213,15 +215,24 @@
     min-width: 0;
   }
 
+  /* As many columns as fit */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+    gap: 12px 24px;
+  }
+
   .icon-row {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
     gap: 6px 10px;
+    min-width: 0;
   }
 
   .about {
     display: flex;
+    flex: 1 1 120px;
     flex-direction: column;
     min-width: 0;
   }

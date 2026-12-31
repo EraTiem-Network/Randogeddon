@@ -47,7 +47,11 @@ const MODELS: Record<string, Model> = {
   minecraft_logs: { samples: ['minecraft_logs'], maps: ['.logs'], parts: { '.logs.*': 'log_lines' } },
   pack_logic: { samples: ['pack_logic'], maps: ['.levels', '.items'] },
   person: { samples: ['session_person', 'session_people.people.0', 'user_ref_invited'] },
-  session: { samples: ['session_entry', 'session_entry_finished'], parts: { '.server': 'session_server_state' } },
+  session: {
+    samples: ['session_entry', 'session_entry_finished'],
+    maps: ['.avatars'],
+    parts: { '.server': 'session_server_state' },
+  },
   session_people: { samples: ['session_people'], parts: { '.people[]': 'person' } },
   session_server_state: { samples: ['session_server_state'], also: { '.since': 'number' } },
   slot_pack_map: {

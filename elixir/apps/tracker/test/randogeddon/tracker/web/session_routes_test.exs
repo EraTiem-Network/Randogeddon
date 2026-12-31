@@ -48,7 +48,7 @@ defmodule Randogeddon.Tracker.Web.SessionRoutesTest do
   ]
 
   # Every test logs several people in: more logins a minute than the real limit lets one address have
-  @limits %{login: {1_000, 60_000}, watch: {60, 60_000}, sso: {30, 60_000}}
+  @limits %{RateLimits.limits() | login: {1_000, 60_000}}
 
   setup_all do
     if TestDatabase.url() == "" do

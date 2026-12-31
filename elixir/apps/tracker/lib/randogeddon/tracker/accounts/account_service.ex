@@ -11,6 +11,7 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
 
   require Logger
 
+  alias Randogeddon.Core.Stores.Avatars
   alias Randogeddon.Core.Stores.EmailChanges
   alias Randogeddon.Core.Stores.Invitations
   alias Randogeddon.Core.Stores.Users
@@ -245,9 +246,16 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
       theme: Preferences.theme(user.theme),
       theme_mode: Preferences.theme_mode(user.theme_mode),
       font: if(Preferences.valid_font?(user.font), do: user.font),
-      font_scope: Preferences.font_scope(user.font_scope)
+      font_scope: Preferences.font_scope(user.font_scope),
+      avatar: Avatars.hash_of(user.id),
+      avatar_upload: avatar_upload(context, user.id)
     }
   end
+
+  @doc "Whether `id` can upload an avatar: `on`, `off` (no moderator here), `blocked` (by an Administrator)."
+  @spec avatar_upload(Context.t(), String.t()) :: String.t()
+  def avatar_upload(%Context{moderator: nil}, _id), do: "off"
+  def avatar_upload(_context, id), do: if(Avatars.block_of(id), do: "blocked", else: "on")
 
   defp web_page(url) do
     if String.starts_with?(url, "https://") or String.starts_with?(url, "http://"), do: url
@@ -463,9 +471,10 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
     expires = Map.new(Invitations.all(), fn {id, invitation} -> {id, invitation.expires_at} end)
     created = context.running_created.()
     members = context.sessions_of.()
+    avatars = {Avatars.hashes(), Avatars.blocks()}
 
     Users.accounts()
-    |> Enum.map(&row(context, &1, members, due[&1.id], expires[&1.id], created, now))
+    |> Enum.map(&row(context, &1, members, due[&1.id], expires[&1.id], created, avatars, now))
     |> Enum.sort_by(&{&1.state != "active", String.downcase(&1.name || &1.email || "")})
   end
 
@@ -478,13 +487,15 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
     invitation = Invitations.of(id)
     expires = invitation && invitation.expires_at
     created = %{id => context.running_created_by.(id)}
-    row(context, account, context.sessions_of.(), due, expires, created, now)
+    avatars = {%{id => Avatars.hash_of(id)}, %{id => Avatars.block_of(id)}}
+    row(context, account, context.sessions_of.(), due, expires, created, avatars, now)
   end
 
   # An account's row in the list: with the sessions it is in, when it is deleted and its invitation expires, and how
-  # many running sessions of its own it has
-  defp row(context, %Account{} = account, members, deletes_at, invitation_expires, created, now) do
+  # many running sessions of its own it has; `avatars`: the hashes and the blocks, by account
+  defp row(context, %Account{} = account, members, deletes_at, invitation_expires, created, {hashes, blocks}, now) do
     invited = account.signed_up_at == nil
+    kept_from = blocks[account.id]
 
     %AdminUser{
       id: account.id,
@@ -505,7 +516,9 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
       language: account.language,
       block: block_view(account.block, now),
       session_limit: account.session_limit,
-      sessions_running: Map.get(created, account.id, 0)
+      sessions_running: Map.get(created, account.id, 0),
+      avatar: hashes[account.id],
+      avatar_block: kept_from && %{since: Views.millis(kept_from.at), by: kept_from.by}
     }
   end
 
@@ -584,12 +597,16 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
     Logger.info("#{by.name} set the sessions of #{account.name || id} to #{limit || "the default"}")
   end
 
-  # The account `id` for an action of the Administrator `by` on it: not their own, not an Administrator's
-  defp theirs!(id, by) do
+  @doc "The account `id` for an action of the Administrator `by` on it: not their own, not an Administrator's."
+  @spec theirs!(String.t(), User.t()) :: Account.t()
+  def theirs!(id, %User{} = by) do
     account = Users.account(id) || AccountProblemError.raise!(404, :no_account)
     if id == by.id, do: AccountProblemError.raise!(409, :not_your_own)
-    if account.administrator, do: AccountProblemError.raise!(409, :administrator_elsewhere, name: account.name || id)
-    account
+
+    case account do
+      %Account{administrator: false} -> account
+      _administrator -> AccountProblemError.raise!(409, :administrator_elsewhere, name: account.name || id)
+    end
   end
 
   # A mail to `account` in its language, if it has an address; one that can't be sent is only logged

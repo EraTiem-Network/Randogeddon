@@ -1,8 +1,10 @@
 <!--
   A progress bar with the brand gradient: green once [fraction] reaches 1, grey while [dimmed] (locked worlds). Moves
-  between values.
+  between values, and fills from nothing when it first shows.
 -->
 <script lang="ts">
+  import { fills } from './motion.ts';
+
   let {
     fraction,
     height = 8,
@@ -22,7 +24,7 @@
   aria-valuenow={Math.round(shown * 100)}
   style:height="{height}px"
 >
-  <div class="fill" class:done={fraction >= 1} class:dimmed style:width="{shown * 100}%"></div>
+  <div class="fill" class:done={fraction >= 1} class:dimmed style:width="{shown * 100}%" {@attach fills}></div>
 </div>
 
 <style>
@@ -37,7 +39,8 @@
     height: 100%;
     border-radius: var(--r-pill);
     background: var(--g-brand);
-    transition: width 700ms;
+    transform-origin: 0 50%;
+    transition: width var(--t-slow) var(--ease-out);
   }
 
   .fill.done {

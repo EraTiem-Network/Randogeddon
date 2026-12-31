@@ -7,18 +7,20 @@ defmodule Randogeddon.Tracker.Sessions.Views do
   defmodule SessionPerson do
     @moduledoc """
     One person of a session: their account, name in it and role (a Session-Manager who plays is listed once, as
-    manager), their slots (players and playing Session-Managers), whether their account is gone.
+    manager), their slots (players and playing Session-Managers), whether their account is
+    gone, their avatar by its hash.
     """
 
     @enforce_keys [:id, :name, :role]
-    defstruct [:id, :name, :role, slots: [], deleted: false]
+    defstruct [:id, :name, :role, slots: [], deleted: false, avatar: nil]
 
     @type t :: %__MODULE__{
             id: String.t(),
             name: String.t(),
             role: String.t(),
             slots: [String.t()],
-            deleted: boolean()
+            deleted: boolean(),
+            avatar: String.t() | nil
           }
   end
 

@@ -61,7 +61,7 @@
 
 <Dialog open title={user.label} {onclose} maxWidth={560}>
   {#snippet head()}
-    <Avatar initial={user.initial} hue={user.hue} size={40} />
+    <Avatar initial={user.initial} hue={user.hue} avatar={user.avatar} size={40} />
     <div class="titles">
       <h2 class="name heading">{user.label}</h2>
       <span class="pills">

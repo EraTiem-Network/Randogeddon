@@ -40,7 +40,7 @@ defmodule Randogeddon.Tracker.Web.AdminSessionRoutesTest do
     single_sign_on: SingleSignOn
   ]
 
-  @limits %{login: {1_000, 60_000}, watch: {60, 60_000}, sso: {30, 60_000}}
+  @limits %{RateLimits.limits() | login: {1_000, 60_000}}
 
   @zip %{"fileName" => "seed.zip", "base64" => "UEs="}
 

@@ -17,6 +17,7 @@
     signupDeleteChoices,
   } from '#lib/shared.ts';
   import Logo from '#lib/ui/Logo.svelte';
+  import { arrives, refuses } from '#lib/ui/motion.ts';
   import QrCode from '#lib/account/QrCode.svelte';
   import LoginFrame from './LoginFrame.svelte';
   import PasswordField from './PasswordField.svelte';
@@ -53,7 +54,9 @@
 </script>
 
 {#snippet message()}
-  <p class="message" role="alert" data-testid="login-message">{flow.message}</p>
+  <p class="message" role="alert" data-testid="login-message" {@attach refuses(() => flow.message)}>
+    {flow.message}
+  </p>
 {/snippet}
 
 {#snippet back()}
@@ -63,7 +66,7 @@
 {/snippet}
 
 <LoginFrame>
-  <div class="forms" bind:this={root}>
+  <div class="forms" bind:this={root} {@attach arrives(() => flow.form)}>
     {#if flow.form === 'login'}
       <form method="post" onsubmit={on(() => flow.logIn())} data-testid="login-form">
         <h1 class="brand"><Logo size={30} />Randogeddon</h1>

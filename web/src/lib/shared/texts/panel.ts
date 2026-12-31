@@ -5,7 +5,11 @@ import type { GameServerStatus } from '../codes.ts';
 export const englishPanel = {
   titleAdministrator: 'Management panel · Administrator',
   title: 'Management panel',
+  /** Its tabs (Administrators). */
+  tabs: 'Management panel',
+  sessions: 'Session Management',
   general: 'General',
+  server: 'Server',
   gameServer: 'Game server',
   gatewayUnreachable: 'gateway unreachable',
   status(status: GameServerStatus): string {
@@ -85,7 +89,10 @@ export type PanelTexts = typeof englishPanel;
 export const germanPanel: PanelTexts = {
   titleAdministrator: 'Verwaltung · Administrator',
   title: 'Verwaltung',
+  tabs: 'Verwaltung',
+  sessions: 'Session-Verwaltung',
   general: 'Allgemein',
+  server: 'Server',
   gameServer: 'Spielserver',
   gatewayUnreachable: 'Gateway nicht erreichbar',
   status(status: GameServerStatus): string {

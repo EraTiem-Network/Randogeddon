@@ -2,7 +2,8 @@
   A long list in a box at most [maxHeight] high (`null`: as high as its place) that scrolls. Of [rows] (a range route's,
   loaded around what is shown) only the rows near what is shown are drawn: the others count with their measured height,
   else the average one, so the scroll bar knows the whole list and doesn't jump; a row not loaded yet says *Loading…*.
-  Rows that come in on top move the list down by as many, unless it is on top (it follows the newest). [items]: a list
+  Rows that come in on top move the list down by as many, unless it is on top (it follows the newest: the rows shown
+  slide down to make room, the new ones fade in). [items]: a list
   the page has whole instead, drawn whole; [windowed] (a long one: a log, a sphere's steps): drawn as [rows] are, only
   near what is shown, its rows' heights kept by [key] (rows that come in on top keep the ones shown where they are,
   unless it is on top). [empty]: shown instead of a list without rows. The keys (Page up and down, Home, End, arrows)
@@ -10,8 +11,9 @@
 -->
 <script lang="ts" generics="T">
   import type { Snippet } from 'svelte';
-  import { untrack } from 'svelte';
+  import { tick, untrack } from 'svelte';
   import { t } from '#lib/i18n.svelte.ts';
+  import { pushed } from './motion.ts';
   import type { WindowedRows } from './windowed.svelte.ts';
 
   let {
@@ -41,6 +43,8 @@
   const OVERSCAN = 4;
 
   let viewport: HTMLElement | undefined = $state();
+  /** The rows drawn of a range route's list. */
+  let pane: HTMLElement | undefined = $state();
   let scrollTop = $state(0);
   let viewHeight = $state(0);
   /** Grows with every new measured height: the rows' places follow it. */
@@ -132,7 +136,14 @@
     const list = rows;
     list.onInsert = (count) => {
       const box = viewport;
-      if (!box || box.scrollTop <= 0) return;
+      if (!box) return;
+      if (box.scrollTop <= 0) {
+        // On top: once they are drawn, they push the rows shown down
+        void tick().then(() => {
+          if (pane && list === rows) pushed(pane, Array.from(pane.children).slice(0, count), box.clientHeight);
+        });
+        return;
+      }
       const added = list.list.estimate * count;
       requestAnimationFrame(() => (box.scrollTop += added));
     };
@@ -219,7 +230,7 @@
   >
     {#if rows}
       <div class="space" style:height="{tops[total] ?? 0}px">
-        <div class="window" style:transform="translateY({tops[from] ?? 0}px)">
+        <div class="window" bind:this={pane} style:transform="translateY({tops[from] ?? 0}px)">
           {#each drawn as index (index)}
             {@const item = rows.row(index)}
             <div class="row" role="listitem" {@attach measure(index)}>

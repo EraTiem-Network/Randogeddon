@@ -160,18 +160,19 @@
             { name: a.grey, meaning: a.greyMeaning },
           ]}
         />
-        <span class="spacer"></span>
-        {#if enabled && !removing}
-          <span data-testid="admin-apworlds-upload"><SmallButton onclick={upload}>{a.upload}</SmallButton></span>
-          {#if view.uploaded.length > 0}
-            <span data-testid="admin-apworlds-remove-some">
-              <SmallButton onclick={() => (removing = true)}>{a.removeSome}</SmallButton>
-            </span>
+        <div class="tools">
+          {#if enabled && !removing}
+            <span data-testid="admin-apworlds-upload"><SmallButton onclick={upload}>{a.upload}</SmallButton></span>
+            {#if view.uploaded.length > 0}
+              <span data-testid="admin-apworlds-remove-some">
+                <SmallButton onclick={() => (removing = true)}>{a.removeSome}</SmallButton>
+              </span>
+            {/if}
           {/if}
-        {/if}
-        <span class="search">
-          <TextField bind:value={filter} placeholder={t().common.search} label={t().common.search} />
-        </span>
+          <span class="search">
+            <TextField bind:value={filter} placeholder={t().common.search} label={t().common.search} />
+          </span>
+        </div>
       </div>
       <!-- Click to show only those; again to show all -->
       <div class="row filters">
@@ -376,21 +377,27 @@
     color: var(--c-on-brand);
   }
 
+  /* The buttons and the search beside the heading, or below it where there is no room */
   .games-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }
 
-  .spacer {
-    flex: 1;
+  .tools {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    margin-left: auto;
   }
 
   .search {
     display: flex;
     flex-direction: column;
-    width: 180px;
-    flex: none;
+    flex: 0 1 180px;
+    min-width: 90px;
   }
 
   .source {

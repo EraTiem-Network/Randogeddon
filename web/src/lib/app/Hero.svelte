@@ -4,17 +4,21 @@
   pick; the lines under it (a session shown: its seed, Archipelago's version, its hint mode, or *Connecting…* until its
   summary is there; stacked, one a line). On the right the session's pills (its spoiler log being completed, the game
   server's state, its logic's), the feed's button (on a dashboard), the mode (light, dark, automatic, saved for the
-  account), the panel (with the bubble where a new session starts),
-  *Your account* and the logout; brighter while their page is open. Below, the session's progress: its number and
-  bar. [stacked] (a phone): the buttons go below the heading, onto more lines where they don't fit.
+  account), the panel (with the bubble where a new session starts), *Your account* (with one's avatar) and the logout;
+  brighter while their page is open. Below, the session's progress: its number and bar, both going to their values
+  (from nothing when the session first shows). [stacked] (a phone): the buttons go below the heading, onto more lines
+  where they don't fit.
 -->
 <script lang="ts">
   import { appearance } from '#lib/appearance.svelte.ts';
   import type { IconName } from '#lib/icons/icons.ts';
   import { t } from '#lib/i18n.svelte.ts';
-  import { heroConnecting, heroSummary, type HeroJs, type SummaryJs } from '#lib/shared.ts';
+  import { heroConnecting, heroPercent, heroSummary, hue, type HeroJs, type SummaryJs } from '#lib/shared.ts';
+  import Avatar from '#lib/ui/Avatar.svelte';
   import Dot from '#lib/ui/Dot.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
+  import { following } from '#lib/ui/motion.svelte.ts';
+  import { fills, pops } from '#lib/ui/motion.ts';
   import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
   import Spinner from '#lib/ui/Spinner.svelte';
   import Tip from '#lib/ui/Tip.svelte';
@@ -28,6 +32,7 @@
     onfeed,
     stacked,
     settingsOpen,
+    me,
     adminOpen,
     onsession,
     onallsessions,
@@ -49,6 +54,8 @@
     onfeed?: () => void;
     stacked: boolean;
     settingsOpen: boolean;
+    /** Who is logged in: their avatar on the account's button. */
+    me: { name: string; avatar: string | null };
     adminOpen: boolean;
     onsession: (id: string) => void;
     onallsessions: () => void;
@@ -72,6 +79,8 @@
   );
   const options = $derived(Array.from(hero.options, (o) => ({ value: o.value, label: o.label, detail: o.detail })));
   const session = $derived(summary ? heroSummary(summary, t(), streamOpen) : null);
+  /** The percentage on its way to the session's. */
+  const percent = following(() => summary?.data.totals.percent ?? null);
   /** A session shown: its lines (or that it connects); else the line saying what to do. */
   const lines = $derived(
     session ? Array.from(session.meta)
@@ -86,6 +95,10 @@
     {#if working}<Spinner color={ON} />{:else if dot}<Dot color={dot} />{/if}
     <span class="pill-text">{text}</span>
   </span>
+{/snippet}
+
+{#snippet face()}
+  <Avatar initial={me.name.slice(0, 1).toUpperCase()} hue={hue(me.name)} avatar={me.avatar} size={26} />
 {/snippet}
 
 <div
@@ -122,7 +135,7 @@
     <div class="controls">
       {#if session}
         {#each session.pills as p, i (i)}
-          <span data-testid="hero-pill">
+          <span class="state" data-testid="hero-pill" {@attach pops(() => p.text)}>
             {#if p.tip}
               <Tip text={p.tip}>{@render pill(p.text, p.dot, p.working)}</Tip>
             {:else}
@@ -174,6 +187,7 @@
         tint={ON}
         background={tint(settingsOpen ? 32 : 12)}
         testid="hero-settings"
+        face={me.avatar === null ? undefined : face}
       />
       <IconButton
         icon="LOGOUT"
@@ -187,11 +201,13 @@
   </div>
   {#if session}
     <div class="progress" data-testid="hero-progress">
-      <span class="percent heading">{session.percent}</span>
+      <span class="percent heading" data-to={session.percent}>{heroPercent(t(), percent.shown ?? 0)}</span>
       <span class="checks">{'  ' + session.checks}</span>
     </div>
     <div class="bar">
-      {#if session.fraction > 0}<div class="fill" style:width="{session.fraction * 100}%"></div>{/if}
+      {#if session.fraction > 0}
+        <div class="fill" style:width="{session.fraction * 100}%" {@attach fills}></div>
+      {/if}
     </div>
   {/if}
 </div>
@@ -289,6 +305,10 @@
     background-color: color-mix(in srgb, var(--on-hero) 20%, transparent);
   }
 
+  .state {
+    display: inline-flex;
+  }
+
   .pill-text {
     color: var(--on-hero);
     font-size: calc(12.5px * var(--font-text-scale));
@@ -304,9 +324,18 @@
   }
 
   .percent {
+    display: inline-flex;
+    flex-direction: column;
     font-size: calc(34px * var(--font-heading-scale));
     font-weight: 700;
     line-height: 1.4;
+  }
+
+  /* As wide as where it counts to, from the start: nothing beside it moves meanwhile */
+  .percent::before {
+    content: attr(data-to);
+    height: 0;
+    visibility: hidden;
   }
 
   .checks {
@@ -328,6 +357,8 @@
     height: 100%;
     border-radius: var(--r-pill);
     background-color: var(--on-hero);
+    transform-origin: 0 50%;
+    transition: width var(--t-slow) var(--ease-out);
   }
 
   :global(:root[data-mode='dark']) .fill {

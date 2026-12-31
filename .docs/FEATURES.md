@@ -148,6 +148,10 @@ A game's picture (*Game icons*, Administrators) stands in place of its initials 
 - **Passwords:** 12 to 256 characters. Refused are the own name or address in it (from 4 characters on), a pattern of up
   to 4 characters repeated, a run along the alphabet, digits or keyboard, and one common word with only digits or
   symbols around it. A phrase of several words passes.
+- **Avatar:** a picture of one's own, cropped round, shown to everyone who sees the person: logged in, or by a share
+  link the session's players'. The server checks it alone before (nudity, violence, hate symbols, drugs, self-harm) and
+  keeps only a small copy without metadata; a refused one isn't kept. Administrators can remove one and switch uploads
+  off for an account.
 - **Forgotten password** (needs a mail server): type the name, then the full address of the account. The mailed link
   works once, for 15 minutes; using it ends every login. Two-factor login stays on. Not for single sign-on accounts.
 - **Two-factor login:** TOTP with 10 recovery codes.
@@ -167,6 +171,7 @@ A game's picture (*Game icons*, Administrators) stands in place of its initials 
 |---|---|
 | Login, sign-up, password reset, two-factor settings | 5 requests a minute per address |
 | Wrong passwords or codes | 10 in 10 minutes per account |
+| Avatars an account uploads | 10 an hour |
 | Mails an account causes | 10 in 10 minutes, 40 a day |
 | Password reset | 3 mails an hour per account, 10 tries an hour per address |
 | Connections before their `Connect` | 1024, 32 per address; 5 minutes, 32 frames of at most 1 MiB |

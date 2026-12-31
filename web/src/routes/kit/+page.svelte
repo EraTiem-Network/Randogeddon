@@ -186,6 +186,16 @@
         onselect={(value) => (tab = value)}
         attention="logic"
       />
+      <Tabs
+        label="Tabs large, with a count"
+        large
+        options={[
+          { value: 'overview', label: 'Overview' },
+          { value: 'people', label: 'People', count: 3 },
+        ]}
+        selected={tab === 'people' ? 'people' : 'overview'}
+        onselect={(value) => (tab = value)}
+      />
       <Choice
         label="Choice"
         options={[

@@ -1,15 +1,16 @@
 <!--
   The login's frame: over the whole page in its colour, one form card in the middle, 340 px at most (its padding on
   top); its fields, hints, messages and buttons in the browser's own font. The new password from *Your account* opens in
-  it too.
+  it too. The card comes in when it shows.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
+  import { builds } from '#lib/ui/motion.ts';
 
   let { children }: { children: Snippet } = $props();
 </script>
 
-<div class="login-frame fades">
+<div class="login-frame fades" {@attach builds()}>
   {@render children()}
 </div>
 

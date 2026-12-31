@@ -30,6 +30,8 @@ export interface Summary {
   hintsTotal: number;
   /** The people's names, and the slots, as the summary has them. */
   people: string[];
+  /** The hashes of the avatars of those who have one, by their names. */
+  avatars: Record<string, string>;
   players: SlotName[];
   /** Its logic runs: the available counts are current (else greyed, the last known). */
   logicRunning: boolean;
@@ -71,6 +73,7 @@ export function decodeSummary(json: string): Summary | null {
     hintsOpen: hints.filter(({ found }) => !found).length,
     hintsTotal: hints.length,
     people: data.people.map(({ name }) => name),
+    avatars: Object.fromEntries(data.people.flatMap(({ name, avatar }) => (avatar === null ? [] : [[name, avatar]]))),
     players: players.map(({ slot, name, game }) => ({ slot, name, game })),
     logicRunning: data.logic?.status === 'running',
     newestEvent: events.at(-1)?.id ?? null,

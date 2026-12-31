@@ -37,15 +37,17 @@ defmodule Randogeddon.Tracker.Test.EndpointHarness do
     single_sign_on: SingleSignOn
   ]
 
-  @limits %{login: {1_000, 60_000}, watch: {60, 60_000}, sso: {30, 60_000}}
+  @limits %{RateLimits.limits() | login: {1_000, 60_000}}
 
-  @doc "Starts it for one test, for the sessions of `parts`."
+  @doc "Starts it for one test, for the sessions of `parts` (with `moderator:`, the avatars' `Moderator`)."
   @spec start(SessionHarness.parts()) :: :ok
   def start(%{config: config} = parts) do
     _pace = start_supervised!(Pace)
     sessions = LiveSessions.directory()
     memory = for {field, module} <- @memory, do: {field, start_supervised!({module, name: nil}, id: field)}
-    context = Context.new(config, [box: SecretBox.new(:crypto.strong_rand_bytes(32))] ++ memory)
+    box = SecretBox.new(:crypto.strong_rand_bytes(32))
+    given = [box: box, moderator: parts[:moderator], refresh_sessions: &LiveSessions.refresh/0]
+    context = Context.new(config, given ++ memory)
     limits = start_supervised!({RateLimits, name: nil, limits: @limits}, id: :rate_limits)
     site = Site.new(config, context, sessions)
     logins = %{site.logins | administrator_problem: &administrator_problem/1}

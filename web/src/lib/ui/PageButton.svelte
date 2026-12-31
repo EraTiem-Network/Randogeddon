@@ -1,7 +1,7 @@
 <!--
   A button of a switch between pages (the panel's, the spoiler log's tabs); the page shown is filled ([active]).
   [attention]: it breathes (a little bigger and brighter, and back), while it is the one thing to do here. A tab to
-  assistive tools; Tabs.svelte puts several in a row.
+  assistive tools ([controls]: the ID of what it shows); Tabs.svelte puts several in a row. [large]: as a heading.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -12,6 +12,9 @@
     onclick,
     onkeydown,
     tabindex,
+    large = false,
+    id,
+    controls,
     children,
   }: {
     active: boolean;
@@ -19,6 +22,9 @@
     onclick: () => void;
     onkeydown?: (event: KeyboardEvent) => void;
     tabindex?: number;
+    large?: boolean;
+    id?: string;
+    controls?: string;
     children: Snippet;
   } = $props();
 </script>
@@ -26,9 +32,13 @@
 <button
   type="button"
   role="tab"
+  {id}
+  aria-controls={controls}
   aria-selected={active}
   class="page-button press hand"
+  class:heading={large}
   class:active
+  class:large
   class:attention={attention && !active}
   {tabindex}
   {onclick}
@@ -53,9 +63,14 @@
     font-weight: 600;
     line-height: normal;
     white-space: nowrap;
-    transition:
-      background-color var(--fade),
-      color var(--fade);
+  }
+
+  .page-button.large {
+    align-items: center;
+    padding: 9px 18px;
+    border-radius: var(--r-12);
+    font-size: calc(16px * var(--font-heading-scale));
+    font-weight: 700;
   }
 
   .page-button.active {

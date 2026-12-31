@@ -88,16 +88,18 @@
       <p class="text muted">{p.noneYet}</p>
     {:else}
       {@const list = packs.list}
-      {#each list.packs as pack (pack.id)}
-        <PackCard
-          {pack}
-          games={Array.from(list.games)}
-          release={list.release}
-          enabled={packs.busy === null}
-          onset={(body) => void packs.set(pack, body)}
-          ondelete={() => void packs.remove(pack)}
-        />
-      {/each}
+      <div class="grid">
+        {#each list.packs as pack (pack.id)}
+          <PackCard
+            {pack}
+            games={Array.from(list.games)}
+            release={list.release}
+            enabled={packs.busy === null}
+            onset={(body) => void packs.set(pack, body)}
+            ondelete={() => void packs.remove(pack)}
+          />
+        {/each}
+      </div>
     {/if}
   </div>
 </Section>
@@ -108,6 +110,13 @@
     flex-direction: column;
     gap: 12px;
     padding: 16px;
+  }
+
+  /* As many columns as fit */
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 480px), 1fr));
+    gap: 12px;
   }
 
   .column {

@@ -131,8 +131,6 @@ function question<T>(set: (asking: { about: T; answer: (yes: boolean) => void } 
 export class UsersState {
   users = $state.raw<AdminUserJs[] | null>(null);
   problem = $state<string | null>(null);
-  /** The sessions per user for everyone; `null` until the settings are had. */
-  defaultLimit = $state<number | null>(null);
   readonly inviting = new Action();
   /** What the last invitation said (shown muted). */
   invited = $state<string | null>(null);
@@ -183,7 +181,8 @@ export class UsersState {
 
 /**
  * What an Administrator does to one account in its panel: its link sent again or to another address, its own limit
- * (or the default again), a time-out or a suspension with a reason, letting it in again, its deletion. Each kind one
+ * (or the default again), a time-out or a suspension with a reason, letting it in again, its
+ * avatar, its deletion. Each kind one
  * at a time; what happened on the panel's line ([said]), why not under its part. [changed] after each that went;
  * [deleted] once it is gone.
  */
@@ -192,7 +191,7 @@ export class UserActions {
   readonly sending = new Action();
   /** Its own limit. */
   readonly saving = new Action();
-  /** A time-out, a suspension, letting in, its deletion. */
+  /** A time-out, a suspension, letting in, its avatar, its deletion. */
   readonly action = new Action();
   said = $state<string | null>(null);
 
@@ -258,6 +257,20 @@ export class UserActions {
     return this.act('DELETE', 'block', null, () => adminTexts(t()).users.letInDone(name));
   }
 
+  removeAvatar() {
+    const name = this.user().label;
+    return this.act('DELETE', 'avatar', null, () => adminTexts(t()).users.avatarRemoved(name));
+  }
+
+  /** Kept from uploading an avatar (the one it has goes), or allowed again. */
+  blockAvatar(blocked: boolean) {
+    const name = this.user().label;
+    return this.act(blocked ? 'POST' : 'DELETE', 'avatar-block', null, () => {
+      const u = adminTexts(t()).users;
+      return blocked ? u.avatarBlockedDone(name) : u.avatarAllowed(name);
+    });
+  }
+
   /** Deleted (asked first) with [reason]; gone once it went. */
   async remove(reason: string): Promise<boolean> {
     let gone = false;
@@ -302,12 +315,22 @@ export class SettingsState {
   said = $state.raw<Said | null>(null);
   readonly saving = new Action();
 
-  constructor(
-    private readonly app: Requester,
-    private readonly loaded: (perUser: number) => void,
-  ) {}
+  /** It was asked for once: the first section that needs it does. */
+  private asked = false;
+
+  constructor(private readonly app: Requester) {}
+
+  /** The sessions per user for everyone, as saved; `null` until the settings are had. */
+  get defaultLimit(): number | null {
+    return this.saved?.sessionsPerUser ?? null;
+  }
+
+  ensure() {
+    if (!this.asked) void this.load();
+  }
 
   async load() {
+    this.asked = true;
     const answer = await load(this.app, limits.settingsPath, decodeAppSettings);
     if ('problem' in answer) {
       this.said = { ok: false, text: answer.problem };
@@ -320,7 +343,6 @@ export class SettingsState {
     this.idle = settings.idle;
     this.minecraftIdle = settings.minecraftIdle;
     this.watch = settings.watch;
-    this.loaded(settings.sessionsPerUser);
   }
 
   get form(): SettingsFormJs {
@@ -344,7 +366,6 @@ export class SettingsState {
         return null;
       }
       this.saved = settings;
-      this.loaded(settings.sessionsPerUser);
       this.said = { ok: true, text: adminTexts(t()).users.saved };
       return null;
     });

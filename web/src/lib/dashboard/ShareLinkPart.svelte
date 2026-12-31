@@ -79,6 +79,7 @@
 
   .share-head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
   }
@@ -88,8 +89,9 @@
     font-weight: 600;
   }
 
+  /* On a phone the buttons wrap below it */
   .share-line {
-    flex: 1;
+    flex: 1 1 180px;
     min-width: 0;
     color: var(--c-muted);
     font-size: calc(12.5px * var(--font-text-scale));

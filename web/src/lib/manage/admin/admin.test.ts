@@ -165,11 +165,11 @@ describe('the settings for everyone', () => {
       'GET /api/admin/settings': ok(fixture('admin-settings.json')),
       'PUT /api/admin/settings': NO_CONTENT,
     });
-    let perUser = -1;
-    const settings = new SettingsState(server.requester, (n) => (perUser = n));
+    const settings = new SettingsState(server.requester);
+    expect(settings.defaultLimit).toBeNull();
     await settings.load();
     expect([settings.perUser, settings.servers, settings.idle, settings.watch]).toEqual(['1', '8', '30', '']);
-    expect(perUser).toBe(1);
+    expect(settings.defaultLimit).toBe(1);
     expect(settings.form.ready).toBe(false);
     settings.servers = '0';
     expect(settings.form.ready).toBe(false);
@@ -186,7 +186,7 @@ describe('the settings for everyone', () => {
       watchStreams: 0,
     });
     expect(settings.said).toEqual({ ok: true, text: a().users.saved });
-    expect(perUser).toBe(2);
+    expect(settings.defaultLimit).toBe(2);
     expect(settings.form.ready).toBe(false);
   });
 });

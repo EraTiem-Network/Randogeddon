@@ -4,14 +4,16 @@
 #   - the web app's npm packages (web/package-lock.json: SvelteKit, Vite and the rest, the build's tools as well),
 #   - the Elixir server's Hex packages (elixir/mix.lock: the tracker's and the gateway's releases, the checks' tools as
 #     well),
-#   - Archipelago's Python packages in the gateway image (pip freeze),
-#   - the three images and the database image docker-compose.yml names, each as a whole: its operating system packages
+#   - the Python packages in the gateway's (Archipelago's) and the moderator's image (pip freeze),
+#   - the images and the database image docker-compose.yml names, each as a whole: its operating system packages
 #     and what else osv-scanner recognizes in it (Forge's and Minecraft's libraries, the Go runtimes, …). Reported only:
 #     one summary line per image here, the whole of each in a folder named at the end. Their findings are the base
 #     images' (a moving tag: the next build takes the newer one) and never change the exit.
 # Which images:
-#   ./scripts/audit.sh                                            the local build's (the names docker compose build gives)
-#   ./scripts/audit.sh --images <tracker> <gateway> <minecraft>   exactly these (scripts/deploy.sh: the ones just built)
+#   ./scripts/audit.sh                                                        the local build's (the names docker
+#                                                                             compose build gives)
+#   ./scripts/audit.sh --images <tracker> <gateway> <minecraft> <moderator>   exactly these (scripts/deploy.sh: the
+#                                                                             ones just built)
 # Exit 0: nothing known in the project's own dependencies (the Go modules and code, the npm packages, the Hex
 # packages, the Python packages); 1: something found there; 2: a part couldn't be looked up,
 # an image's scan too (the result is incomplete; an empty list is that as well, never "nothing known"). A finding that
@@ -24,26 +26,27 @@ SCANNER=ghcr.io/google/osv-scanner:latest
 GOVULNCHECK_VERSION=v1.10.0
 
 usage() {
-  echo "Usage: $0 [--images <tracker> <gateway> <minecraft>]  (exit 0 nothing in the project's own dependencies, 1 found, 2 incomplete)" >&2
+  echo "Usage: $0 [--images <tracker> <gateway> <minecraft> <moderator>]  (exit 0 nothing in the project's own dependencies, 1 found, 2 incomplete)" >&2
   exit 2
 }
 if [[ "${1:-}" == "--images" ]]; then
-  [[ $# -eq 4 ]] || usage
-  tracker="$2" gateway="$3" minecraft="$4"
+  [[ $# -eq 5 ]] || usage
+  tracker="$2" gateway="$3" minecraft="$4" moderator="$5"
 elif [[ $# -eq 0 ]]; then
   # The gateway's tag is the Archipelago release the compose file names
   ap_default="$(sed -n 's/^ *AP_VERSION: \${AP_VERSION:-\([^}]*\)}$/\1/p' docker-compose.yml)"
   ap_version="${AP_VERSION:-$ap_default}"
   [[ -n "$ap_version" ]] || { echo "docker-compose.yml names no AP_VERSION" >&2; exit 2; }
   tracker=randogeddon-tracker:latest gateway="randogeddon-gateway:$ap_version" minecraft="$(sed -nE 's/^ *image: \$\{MINECRAFT_IMAGE:-([a-z0-9._-]+)\}:.*/\1/p' docker-compose.yml | head -1):latest"
-  echo "The local build's images (others: --images <tracker> <gateway> <minecraft>): $tracker $gateway $minecraft"
+  moderator=randogeddon-moderator:latest
+  echo "The local build's images (others: --images <tracker> <gateway> <minecraft> <moderator>): $tracker $gateway $minecraft $moderator"
 else
   usage
 fi
 missing=()
-for ref in "$tracker" "$gateway" "$minecraft"; do docker image inspect "$ref" >/dev/null 2>&1 || missing+=("$ref"); done
+for ref in "$tracker" "$gateway" "$minecraft" "$moderator"; do docker image inspect "$ref" >/dev/null 2>&1 || missing+=("$ref"); done
 if [[ ${#missing[@]} -gt 0 ]]; then
-  echo "Not here: ${missing[*]}. Build them first (docker compose build tracker gateway minecraft) or name the ones to look at with --images" >&2
+  echo "Not here: ${missing[*]}. Build them first (docker compose build tracker gateway minecraft moderator) or name the ones to look at with --images" >&2
   exit 2
 fi
 # The database's image as the compose file pins it (database-roles runs the same one)
@@ -134,27 +137,32 @@ else
   echo "   elixir/mix.lock isn't there"; failed=1
 fi
 
-# Python: what is installed in the gateway image, by version (a package installed from a URL has none to look up)
-echo "== Archipelago's Python packages (pip freeze in $gateway)"
-if docker run --rm --network none --entrypoint pip "$gateway" freeze > "$work/freeze.txt" 2> "$work/pip.err"; then
-  grep '==' "$work/freeze.txt" > "$work/requirements.txt" || true
-  packages="$(wc -l < "$work/requirements.txt")"
-  from_urls="$(grep -c ' @ ' "$work/freeze.txt" || true)"
-  echo "   $packages packages by version, $from_urls from a URL (not looked up here)"
-  if [[ "$packages" -eq 0 ]]; then
-    echo "   No package by version in $gateway"; failed=1
+# Python: what is installed in an image, by version (a package installed from a URL has none to look up)
+python_packages() { # <whose> <image>
+  local whose="$1" image="$2" packages from_urls
+  echo "== $whose Python packages (pip freeze in $image)"
+  if docker run --rm --network none --entrypoint pip "$image" freeze > "$work/freeze.txt" 2> "$work/pip.err"; then
+    grep '==' "$work/freeze.txt" > "$work/requirements.txt" || true
+    packages="$(wc -l < "$work/requirements.txt")"
+    from_urls="$(grep -c ' @ ' "$work/freeze.txt" || true)"
+    echo "   $packages packages by version, $from_urls from a URL (not looked up here)"
+    if [[ "$packages" -eq 0 ]]; then
+      echo "   No package by version in $image"; failed=1
+    else
+      osv "$whose Python packages" source --lockfile=/scan/requirements.txt
+    fi
   else
-    osv "Archipelago's Python packages" source --lockfile=/scan/requirements.txt
+    sed 's/^/   /' "$work/pip.err"
+    echo "   pip freeze failed in $image"; failed=1
   fi
-else
-  sed 's/^/   /' "$work/pip.err"
-  echo "   pip freeze failed in $gateway"; failed=1
-fi
+}
+python_packages "Archipelago's" "$gateway"
+python_packages "The moderator's" "$moderator"
 
 # The images as a whole, each saved as an archive osv-scanner reads (one at a time: they take gigabytes). Reported, not
 # counted: their findings are the base images' packages and the third-party code in them
 n=0
-for ref in "$tracker" "$gateway" "$minecraft" "${databases[@]}"; do
+for ref in "$tracker" "$gateway" "$minecraft" "$moderator" "${databases[@]}"; do
   n=$((n + 1))
   echo "== $ref (operating system packages and what else is recognized in it; reported only)"
   if ! docker image inspect "$ref" >/dev/null 2>&1 && ! docker pull -q "$ref" >/dev/null; then

@@ -8,11 +8,13 @@ defmodule Randogeddon.Core.AccountStoresTest do
   alias Randogeddon.Core.DatabaseConfig
   alias Randogeddon.Core.DatabaseError
   alias Randogeddon.Core.Repo
+  alias Randogeddon.Core.Stores.Avatars
   alias Randogeddon.Core.Stores.EmailChanges
   alias Randogeddon.Core.Stores.Invitations
   alias Randogeddon.Core.Stores.LoginLinks
   alias Randogeddon.Core.Stores.LoginSessions
   alias Randogeddon.Core.Stores.PasswordResets
+  alias Randogeddon.Core.Stores.SessionSetup
   alias Randogeddon.Core.Stores.TwoFactor
   alias Randogeddon.Core.Stores.Users
   alias Randogeddon.Core.Stores.Users.Block
@@ -283,6 +285,35 @@ defmodule Randogeddon.Core.AccountStoresTest do
     refute row?(owner, lone.id)
     # The name and the address are free again
     assert %User{} = Users.create("Hank", "hash", now(), "hank@example.org")
+  end
+
+  test "an avatar is one per account, goes with it, and isn't kept for one blocked or gone", %{owner: owner} do
+    rosa = Users.create("Rosa", "hash")
+    add_session(owner, "rosas", "seed-rosa", %{"Rosa-HK" => [rosa.id], "Rosa-SM" => [rosa.id]})
+    assert {Avatars.hash_of(rosa.id), Avatars.image("aa11")} == {nil, nil}
+    assert Avatars.put(rosa.id, "aa11", "one")
+    assert Avatars.put(rosa.id, "bb22", "two")
+    assert Avatars.image("aa11") == nil
+    assert Avatars.image("bb22") == %{bytes: "two", type: "image/webp", hash: "bb22"}
+    assert Avatars.hashes()[rosa.id] == "bb22"
+    assert SessionSetup.of("seed-rosa").avatars == %{rosa.id => "bb22"}
+
+    assert Avatars.block(rosa.id, "Ada")
+    refute Avatars.block(rosa.id, "Mara")
+    assert %{by: "Ada"} = Avatars.block_of(rosa.id)
+    assert %{by: "Ada"} = Avatars.blocks()[rosa.id]
+    assert Avatars.hash_of(rosa.id) == nil
+    refute Avatars.put(rosa.id, "cc33", "three")
+    assert Avatars.unblock(rosa.id)
+    refute Avatars.unblock(rosa.id)
+    assert Avatars.put(rosa.id, "cc33", "three")
+
+    :ok = Users.delete(rosa.id)
+    assert row?(owner, rosa.id)
+    assert {Avatars.hash_of(rosa.id), Avatars.block_of(rosa.id)} == {nil, nil}
+    refute Avatars.put(rosa.id, "dd44", "four")
+    refute Avatars.remove(rosa.id)
+    assert SessionSetup.of("seed-rosa").avatars == %{}
   end
 
   test "the deletion goes by the last finished session, and waits while one runs", %{owner: owner} do

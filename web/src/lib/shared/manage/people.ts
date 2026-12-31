@@ -26,6 +26,7 @@ export interface ManagePerson {
   id: string;
   name: string;
   initial: string;
+  avatar: string | null;
   hue: string;
   account: string;
   deleted: boolean;
@@ -52,6 +53,7 @@ export interface PartSlot {
 export interface PartPanel {
   name: string;
   initial: string;
+  avatar: string | null;
   hue: string;
   role: string;
   roleColor: string;
@@ -107,10 +109,11 @@ function managers({ people }: People): number {
 }
 
 /** What a person's pill and panel both show. */
-function shown(t: Texts, { id, name, role, deleted }: Person) {
+function shown(t: Texts, { id, name, role, deleted, avatar }: Person) {
   return {
     name: deleted ? t.dashboard.deleted(name) : name,
     initial: name.slice(0, 1).toUpperCase(),
+    avatar,
     hue: hue(name),
     account: t.dashboard.account(id, deleted),
     deleted,
