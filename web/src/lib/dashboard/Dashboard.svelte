@@ -23,6 +23,7 @@
   import Feed from './Feed.svelte';
   import FinishBanner from './FinishBanner.svelte';
   import Hints from './Hints.svelte';
+  import Moments from './Moments.svelte';
   import People from './People.svelte';
   import PersonDialog from './PersonDialog.svelte';
   import PlayerDetail from './PlayerDetail.svelte';
@@ -184,7 +185,10 @@
 </div>
 
 {#if summary && repository}
-  {#key id}<FinishShow bind:this={show} where={id} {summary} source={repository} />{/key}
+  {#key id}
+    <Moments where={id} {summary} />
+    <FinishShow bind:this={show} where={id} {summary} source={repository} />
+  {/key}
   {#if detailPerson !== null}
     <PersonDialog
       name={detailPerson}

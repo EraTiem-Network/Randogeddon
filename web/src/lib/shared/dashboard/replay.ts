@@ -4,6 +4,7 @@ import { colour, hue } from '../colours.ts';
 import { initials } from '../game-chips.ts';
 import { decode, integer, list, object, string } from '../json.ts';
 import type { Texts } from '../texts/index.ts';
+import { sessionHash } from './moments.ts';
 import { fillTemplate, type Part, part, sum, templateParts } from './parts.ts';
 import { everySlotDone, isDone } from './people.ts';
 import type { Summary } from './summary.ts';
@@ -270,7 +271,5 @@ export function finishFacts({ data }: Summary, t: Texts): FinishFact[] {
  */
 export function finishMark(where: string, { data }: Summary): string | null {
   if (data.finishedAt === null || !everySlotDone(data)) return null;
-  let hash = 7;
-  for (const char of `${where} ${data.finishedAt}`) hash = (Math.imul(hash, 31) + char.codePointAt(0)!) | 0;
-  return (hash >>> 0).toString(36);
+  return sessionHash(where, data.finishedAt);
 }

@@ -5,7 +5,8 @@ export const ICON_NAMES = [
   'THEME', 'SUN', 'MOON', 'CLOSE', 'CHEVRON', 'LOCK', 'KEY', 'FLAG', 'FEED', 'BACK', 'LOGOUT', 'ADMIN', 'CHECK',
   'USER', 'STAR', 'BULB', 'GIFT', 'LINK', 'CLOCK', 'HOURGLASS', 'RELEASE', 'PLAY', 'PAUSE', 'CIRCLE', 'SEARCH', 'TRAP',
   'SKULL', 'POWER', 'SERVER', 'SIGNPOST', 'RECEIVED', 'SENT', 'COPY', 'EYE', 'EYE_OFF', 'EXPAND', 'SHRINK', 'PIN',
-  'FLAG_OPEN', 'ZOOM_IN', 'ZOOM_OUT', 'ZOOM_FIT', 'AUTO_FIT', 'MAP', 'GRID',
+  'FLAG_OPEN', 'ZOOM_IN', 'ZOOM_OUT', 'ZOOM_FIT', 'AUTO_FIT', 'MAP', 'GRID', 'SOUND',
+  'SOUND_OFF',
 ] as const;
 
 export type IconName = (typeof ICON_NAMES)[number];
@@ -132,6 +133,12 @@ export const ICONS: Record<IconName, string> = {
     '<path d="M30 45L15 45L15 88L85 88L85 45L70 45" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linecap="round" stroke-linejoin="round"/>' +
     '<path d="M50 68L50 10" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linecap="round"/>' +
     '<path d="M32 28L50 10L68 28" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linecap="round" stroke-linejoin="round"/>',
+  SOUND:
+    '<path d="M10 38L28 38L50 18L50 82L28 62L10 62Z" fill="currentColor"/>' +
+    '<path d="M64 36A19 19 0 0 1 64 64M77 21A39 39 0 0 1 77 79" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>',
+  SOUND_OFF:
+    '<path d="M10 38L28 38L50 18L50 82L28 62L10 62Z" fill="currentColor"/>' +
+    '<path d="M66 38L90 62M90 38L66 62" fill="none" stroke="currentColor" stroke-width="9" stroke-linecap="round"/>',
   COPY:
     '<rect x="32" y="32" width="54" height="56" rx="8" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linejoin="round"/>' +
     '<path d="M20 68L14 68L14 12L66 12L66 20" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linecap="round" stroke-linejoin="round"/>',

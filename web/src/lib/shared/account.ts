@@ -169,7 +169,7 @@ export function timeZoneToTell(browser: string | null | undefined, account: stri
  */
 const FORGOTTEN_SETTINGS = [
   'ap-feed-visible', 'ap-feed-position', 'ap-feed-pinned', 'ap-feed-folded', 'ap-feed-at', 'ap-people-sort',
-  'ap-people-me-first',
+  'ap-people-me-first', 'ap-moment-sound',
   'ap-bridge',
   'ap-map-links', 'ap-map-items', 'ap-items-layout', 'ap-map-autofit', 'ap-map-view', 'ap-map-source', 'ap-map-logic',
   'ap-map-follow',

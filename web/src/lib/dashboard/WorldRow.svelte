@@ -1,7 +1,8 @@
 <!--
   A slot of a person's card: its game's chip (and a locked slot's badge below it), the game, its hint points, finishable
   and state pills, its name, the time of its state and its connections, its last check and connection, then its numbers
-  as pills and its two bars. A click opens the slot. Its state pill pops when the state changes.
+  as pills and its two bars. A click opens the slot. Its state pill pops when the state changes;
+  a moment's effect (unlocked, done, released) plays over it.
 -->
 <script lang="ts">
   import type { WorldRowJs } from '#lib/shared.ts';
@@ -11,13 +12,18 @@
   import { pops } from '#lib/ui/motion.ts';
   import Bars from './Bars.svelte';
   import LockBadge from './LockBadge.svelte';
+  import MomentEffect from './MomentEffect.svelte';
   import PillView from './PillView.svelte';
   import Pills from './Pills.svelte';
+  import { effects, rowOf } from './effects.svelte.ts';
 
   let { world, onopen }: { world: WorldRowJs; onopen: (slot: number) => void } = $props();
+
+  const effect = $derived(effects[world.slot]);
 </script>
 
-<div class="world" data-testid="world-{world.slot}">
+<div class="world" data-testid="world-{world.slot}" {@attach rowOf(world.slot)}>
+  {#if effect}{#key effect.run}<MomentEffect kind={effect.kind} />{/key}{/if}
   <HoverRow onclick={() => onopen(world.slot)}>
     <div class="inner">
       <div class="side">
@@ -51,6 +57,7 @@
 
 <style>
   .world {
+    position: relative;
     padding-top: 6px;
   }
 

@@ -273,6 +273,14 @@ export type { HintRow as HintRowJs, OpenHint as OpenHintJs } from './shared/dash
 export { decodeEventRange, feedDay, feedKinds, feedLine, liveEvents } from './shared/dashboard/feed.ts';
 export type { FeedEvent as FeedEventJs, FeedLine as FeedLineJs } from './shared/dashboard/feed.ts';
 export { decodeReplay, finishFacts, finishMark, REPLAY, replayLine } from './shared/dashboard/replay.ts';
+export {
+  momentBanner,
+  momentMarks,
+  MOMENTS_APART,
+  momentsKey,
+  newMoments,
+} from './shared/dashboard/moments.ts';
+export type { Moment as MomentJs, MomentKind as MomentKindJs } from './shared/dashboard/moments.ts';
 export type {
   Replay as ReplayJs,
   ReplaySlot as ReplaySlotJs,
