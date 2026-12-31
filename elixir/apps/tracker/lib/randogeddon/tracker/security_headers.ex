@@ -4,8 +4,8 @@ defmodule Randogeddon.Tracker.SecurityHeaders do
   index.html allowed by hash: `Randogeddon.Tracker.InlineScripts`; the API's and the bridge's answers `api_policy/0`)
   and `permissions_policy/0`, a window of its own (no page that opens it, or that it opens, can reach it), HTTPS only
   for a year (when the login cookie is secure), and for the API's and the bridge's answers (the connection with its
-  passwords among them) no storing. A tracker pack's map image and a game's icon are the API answers a browser keeps,
-  for itself only and asking each time whether it changed.
+  passwords among them) no storing. A tracker pack's map image, a game's icon and an avatar are the API answers a
+  browser keeps, for itself only and asking each time whether it changed.
 
   As a plug of the endpoint (before its router) it takes the web app's folder and the cookie's setting from the
   endpoint's configuration (`:web_dir`, `:cookie_secure`: `Randogeddon.Tracker.Running.endpoint_options/1`).
@@ -28,10 +28,12 @@ defmodule Randogeddon.Tracker.SecurityHeaders do
   @permissions_sensors "accelerometer=(), gyroscope=(), magnetometer=()"
   @permissions_policy @permissions_own <> @permissions_none <> @permissions_sensors
 
-  # A tracker pack's map image of a slot (/api/sessions/{id}/player/{slot}/pack/maps/{n}) and a game's icon
-  # (/api/gameicons/{hash}): kept by the browser, revalidated
+  # A tracker pack's map image of a slot (/api/sessions/{id}/player/{slot}/pack/maps/{n}), a game's icon
+  # (/api/gameicons/{hash}) and an avatar (/api/avatars/{hash}, /api/watch/{token}/avatars/{hash}): kept by the
+  # browser, revalidated
   @pack_image ~r{^/api/sessions/[^/]+/player/[^/]+/pack/maps/[^/]+$}
   @game_icon_image ~r{^/api/gameicons/[^/]+$}
+  @avatar_image ~r{^/api/(watch/[^/]+/)?avatars/[^/]+$}
 
   @doc """
   What a browser may do with the web app's page. Everything comes from the page's own address: scripts only as its
@@ -61,9 +63,9 @@ defmodule Randogeddon.Tracker.SecurityHeaders do
     path in ["/api", "/bridge"] or String.starts_with?(path, ["/api/", "/bridge/"])
   end
 
-  @doc "Whether `path` is an API answer the browser may keep (and revalidate): a pack's map image, a game's icon."
+  @doc "Whether `path` is an API answer the browser may keep (and revalidate): a pack's map image, an icon, an avatar."
   @spec kept_image?(String.t()) :: boolean()
-  def kept_image?(path), do: Regex.match?(@pack_image, path) or Regex.match?(@game_icon_image, path)
+  def kept_image?(path), do: Enum.any?([@pack_image, @game_icon_image, @avatar_image], &Regex.match?(&1, path))
 
   @impl Plug
   @spec init(term()) :: term()

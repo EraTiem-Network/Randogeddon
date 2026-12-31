@@ -4,7 +4,8 @@ defmodule Randogeddon.Tracker.Config do
   variable that is set counts, also when empty; else its default.
 
   The secrets (`INTERNAL_TOKEN`, `TOTP_KEY`, `DB_PASSWORD`, `GATEWAY_DB_PASSWORD`, `MAIL_PASSWORD`,
-  `OIDC_CLIENT_SECRET`, `OIDC_DELETION_TOKEN`) are never in `inspect`, so never in a log line or a crash report.
+  `OIDC_CLIENT_SECRET`, `OIDC_DELETION_TOKEN`, `MODERATOR_KEY`) are never in `inspect`, so never in a log line or a
+  crash report.
   """
 
   alias Randogeddon.Core.AddressRange
@@ -42,6 +43,8 @@ defmodule Randogeddon.Tracker.Config do
     "GATEWAY_HOST" => "localhost",
     "GAME_SERVER_API" => "http://localhost:8001",
     "INTERNAL_TOKEN" => "",
+    "MODERATOR_URL" => "http://localhost:8003",
+    "MODERATOR_KEY" => "",
     "DB_URL" => "jdbc:postgresql://localhost:5432/randogeddon",
     "DB_USER" => "randogeddon_tracker",
     "DB_PASSWORD" => "",
@@ -96,7 +99,7 @@ defmodule Randogeddon.Tracker.Config do
     def account(%__MODULE__{account_url: url}), do: url
   end
 
-  @derive {Inspect, except: [:internal_token, :totp_key, :gateway_db_password]}
+  @derive {Inspect, except: [:internal_token, :totp_key, :gateway_db_password, :moderator_key]}
   @enforce_keys [
     :port,
     :title,
@@ -126,7 +129,9 @@ defmodule Randogeddon.Tracker.Config do
     oidc: nil,
     admin_password_login: false,
     bridge_dir: "bridge/build/dist",
-    trusted_proxies: []
+    trusted_proxies: [],
+    moderator_url: "",
+    moderator_key: ""
   ]
 
   @type t :: %__MODULE__{
@@ -148,7 +153,9 @@ defmodule Randogeddon.Tracker.Config do
           oidc: Oidc.t() | nil,
           admin_password_login: boolean(),
           bridge_dir: Path.t(),
-          trusted_proxies: [AddressRange.t()]
+          trusted_proxies: [AddressRange.t()],
+          moderator_url: String.t(),
+          moderator_key: String.t()
         }
 
   @doc "Every environment variable read, with its default (for the test that none is forgotten)."
@@ -179,6 +186,8 @@ defmodule Randogeddon.Tracker.Config do
          database: database,
          game_server_api: String.trim_trailing(value.("GAME_SERVER_API"), "/"),
          internal_token: value.("INTERNAL_TOKEN"),
+         moderator_url: value.("MODERATOR_URL") |> String.trim() |> String.trim_trailing("/"),
+         moderator_key: String.trim(value.("MODERATOR_KEY")),
          session_retention_days: max(retention, 0),
          cookie_secure: flag(value.("COOKIE_SECURE")),
          public_url: String.trim_trailing(value.("PUBLIC_URL"), "/"),

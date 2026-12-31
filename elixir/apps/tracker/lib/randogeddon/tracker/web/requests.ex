@@ -89,6 +89,10 @@ defmodule Randogeddon.Tracker.Web.Requests do
     )
   end
 
+  @doc "`POST /api/account/avatar`: the picture."
+  @spec avatar(object()) :: result()
+  def avatar(object), do: fields(object, base64: {"base64", :string})
+
   @doc "`PUT /api/account/auto-delete`."
   @spec auto_delete(object()) :: result()
   def auto_delete(object), do: fields(object, auto_delete: {"autoDelete", {:enum, AutoDelete.codes(), :required}})

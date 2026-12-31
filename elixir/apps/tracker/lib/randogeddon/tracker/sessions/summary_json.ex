@@ -108,21 +108,21 @@ defmodule Randogeddon.Tracker.Sessions.SummaryJson do
   end
 
   @doc """
-  Each person with their account's ID, and whether it is deleted (also in an archive written before: the setup knows
-  who was who).
+  Each person with their account's ID, whether it is deleted and its avatar's hash (also in an archive written before:
+  the setup knows who was who).
   """
   @spec with_accounts(object(), Setup.t() | nil) :: object()
   def with_accounts(summary, nil), do: summary
 
-  def with_accounts(summary, %Setup{members: members, deleted: deleted}) do
+  def with_accounts(summary, %Setup{members: members} = setup) do
     ids = Map.new(members, fn {id, name} -> {name, id} end)
-    Map.put(summary, "people", Enum.map(summary["people"] || [], &with_account(&1, ids, deleted)))
+    Map.put(summary, "people", Enum.map(summary["people"] || [], &with_account(&1, ids, setup)))
   end
 
-  defp with_account(person, ids, deleted) do
+  defp with_account(person, ids, setup) do
     case Map.get(ids, person["name"]) do
       nil -> person
-      id -> Map.merge(person, %{"userId" => id, "deleted" => MapSet.member?(deleted, id)})
+      id -> person |> put("userId", id) |> put("deleted", id in setup.deleted) |> put("avatar", setup.avatars[id])
     end
   end
 

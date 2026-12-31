@@ -99,7 +99,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   # A finished session's archive is what it shows; else its version
   defp key(sessions, live) do
     if archive(sessions, live),
-      do: {:archived, live.finish.finished_at, live.setup && live.setup.deleted},
+      do: {:archived, live.finish.finished_at, live.setup && {live.setup.deleted, live.setup.avatars}},
       else: {:live, version(sessions, live)}
   end
 
@@ -118,8 +118,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
   end
 
   @doc """
-  What changes with its summary: its state's version, its people and options, its time's count, its finishing, a
-  Session-Manager kept out, its game server's sleep, its spoiler log and its logic.
+  What changes with its summary: its state's version, its people (with their avatars) and options, its time's count, its
+  finishing, a Session-Manager kept out, its game server's sleep, its spoiler log and its logic.
   """
   @spec version(atom(), LiveSession.t()) :: term()
   def version(sessions, %LiveSession{} = live) do
@@ -128,7 +128,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
       live.time,
       LiveSession.options(live),
       live.finish,
-      live.setup && live.setup.deleted,
+      live.setup && {live.setup.deleted, live.setup.avatars},
       LiveSession.manager_unavailable?(live),
       LiveSession.asleep?(live),
       LiveSession.spoiler_completing?(live),

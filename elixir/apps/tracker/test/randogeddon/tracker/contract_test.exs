@@ -21,6 +21,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Core.Models.PopTrackerReport
   alias Randogeddon.Core.Models.PreparedPack
   alias Randogeddon.Core.Models.SpoilerProgress
+  alias Randogeddon.Core.Stores.SessionSetup.Setup
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Tracker.Accounts.Refusal
   alias Randogeddon.Tracker.Accounts.Views.AccountBlock
@@ -122,7 +123,12 @@ defmodule Randogeddon.Tracker.ContractTest do
     creator: "Ada",
     started_at: 1_766_217_600_000
   }
+
+  # An avatar's hash
+  @avatar "4f1c2a9b8d7e6f50a1b2c3d4e5f60718"
+
   @finished_entry %{
+    avatars: %{},
     id: "calm-fox",
     seed_name: "98765432109876543210",
     spoiler_ready: true,
@@ -167,6 +173,7 @@ defmodule Randogeddon.Tracker.ContractTest do
     %{
       "login_request.json" => {&Requests.login/1, %{username: "Ada", password: @password}},
       "code_request.json" => {&Requests.code/1, %{code: "123456", pending: @pending}},
+      "avatar_request.json" => {&Requests.avatar/1, %{base64: "UklGRg=="}},
       "signup_request.json" => {&Requests.signup/1, @signup},
       "add_person_request.json" =>
         {&Requests.add_person/1, %{role: "watcher", user_id: nil, email: "cleo@example.org", suggested_name: "Cleo"}},
@@ -229,6 +236,7 @@ defmodule Randogeddon.Tracker.ContractTest do
       "login_step.json" => ViewJson.login_step(:code, @pending),
       "login_options.json" => ViewJson.login_options("Authentik", true),
       "login_options_plain.json" => ViewJson.login_options(nil, false),
+      "avatar.json" => ViewJson.avatar(@avatar),
       "account_view.json" => ViewJson.account_view(account_view()),
       "totp_setup.json" => ViewJson.totp_setup(totp_setup()),
       "recovery_code_list.json" => ViewJson.recovery_codes(["abcd-efgh", "ijkm-npqr"]),
@@ -236,7 +244,7 @@ defmodule Randogeddon.Tracker.ContractTest do
       "invitation_info_refused.json" => ViewJson.invitation_info(@used_invitation),
       "api_error_refusal.json" => error_json(Refusal.of(:name_taken, name: "Ada"), "en"),
       "api_error_refusal_de.json" => error_json(Refusal.of(:too_many_attempts), "de"),
-      "me.json" => ViewJson.me(MeRoute.fields(ada(), ["brave-otter"], true)),
+      "me.json" => ViewJson.me(MeRoute.fields(ada(), ["brave-otter"], true, @avatar)),
       "bridge_key.json" => ViewJson.bridge_key(%BridgeKey{key: @key, expires_at: 1_782_864_000_000}),
       "bridge_key_view.json" => ViewJson.bridge_key_view(@key_view),
       "bridge_downloads.json" => BridgeRoutes.downloads_json(downloads()),
@@ -249,7 +257,7 @@ defmodule Randogeddon.Tracker.ContractTest do
       "share_link_view_off.json" => ViewJson.share_link_view(%ShareLinkView{}),
       "user_ref.json" => ViewJson.user_ref(%UserRef{id: @bob, name: "Bob"}),
       "user_ref_invited.json" => ViewJson.user_ref(%UserRef{id: @cleo, email: "cleo@example.org"}),
-      "summary.json" => StateJson.summary(summary()),
+      "summary.json" => SummaryJson.with_accounts(StateJson.summary(summary()), setup()),
       "player_detail.json" => StateJson.player_detail(player_detail()),
       "archived_session.json" =>
         SummaryJson.archived(StateJson.summary(summary()), [StateJson.player_detail(player_detail())], "Ada"),
@@ -526,6 +534,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   # A running session as its Session-Manager Ada, who plays it too, has it listed
   defp running_entry do
     Map.merge(@finished_entry, %{
+      avatars: %{"Ada" => @avatar},
       id: "brave-otter",
       seed_name: "12345678901234567890",
       spoiler_ready: false,
@@ -811,7 +820,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   defp session_people do
     %SessionPeople{
       people: [
-        %SessionPerson{id: @ada, name: "Ada", role: "manager", slots: ["Ada-HK"]},
+        %SessionPerson{id: @ada, name: "Ada", role: "manager", slots: ["Ada-HK"], avatar: @avatar},
         %SessionPerson{id: @cleo, name: "Cleo", role: "watcher", deleted: true},
         %SessionPerson{id: @bob, name: "Bob", role: "player", slots: ["Bob-SM64", "Couch-Coop"]}
       ],
@@ -820,6 +829,19 @@ defmodule Randogeddon.Tracker.ContractTest do
   end
 
   defp error_json(refusal, language), do: refusal |> Refusals.worded(language) |> ApiError.to_json() |> JSON.decode!()
+
+  # The accounts of the summary's people
+  defp setup do
+    %Setup{
+      seed_name: "seed",
+      ap_version: nil,
+      options: nil,
+      created_at: ~N[2025-12-20 08:00:00],
+      worlds: %{},
+      members: %{@ada => "Ada"},
+      avatars: %{@ada => @avatar}
+    }
+  end
 
   defp account_view do
     %AccountView{
@@ -836,7 +858,9 @@ defmodule Randogeddon.Tracker.ContractTest do
       theme: "ocean",
       theme_mode: "dark",
       font: "forest",
-      font_scope: "headings"
+      font_scope: "headings",
+      avatar: @avatar,
+      avatar_upload: "on"
     }
   end
 
@@ -905,7 +929,9 @@ defmodule Randogeddon.Tracker.ContractTest do
       deletes_at: 1_797_753_600_000,
       password: true,
       two_factor: true,
-      language: "en"
+      language: "en",
+      avatar: @avatar,
+      avatar_block: %{since: 1_766_304_000_000, by: "Ada"}
     }
   end
 

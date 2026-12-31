@@ -17,11 +17,11 @@ defmodule Randogeddon.Tracker.Test.SessionCast do
 
   @doc """
   Starts it for one test: the harness's parts, the session's `id`, its `seed`, its routes'
-  `path`, the `users`, and each one's login by who they are.
+  `path`, the `users`, and each one's login by who they are. `more`: more of `EndpointHarness.start/1`'s parts.
   """
-  @spec start() :: map()
-  def start do
-    parts = SessionHarness.start_sessions()
+  @spec start(map()) :: map()
+  def start(more \\ %{}) do
+    parts = Map.merge(SessionHarness.start_sessions(), more)
     :ok = EndpointHarness.start(parts)
     users = Map.new(@who, &{&1, SessionHarness.account("#{String.capitalize(Atom.to_string(&1))}#{parts.n}")})
     :ok = Users.set_admin(users.ada.id, true)

@@ -3,14 +3,14 @@ defmodule Randogeddon.Tracker.Router do
   The tracker's routes: the health route, open for the container's healthcheck; the login, the sign-up and the password
   reset without a login (each behind its rate limit); under `/api` with a login (`LoginGuards`' `:require_login`) who is
   logged in, the own account and the admin panel's accounts (for Administrators whose login may act as one), with the
-  panel's sessions, settings, apworlds, tracker packs and games' icons; the icons; the sessions' list and a new session
-  (its creator); a session's management and its people (its Session-Managers), what blocks a check (its support too),
-  its watchers and share link (its players, support and Session-Managers); a session's live state for its members
-  (`LoginGuards`' `:session_member`), with its long lists by ranges, its slots' maps from the tracker packs, the
-  connection with the slots' passwords, the slots' files and its spoiler log, and by its share link (behind the watch
-  rate limit; without the maps); its support's help (its support); Randogeddon Bridge's downloads and its routes with a
-  key; and the web app at `/` (with `/next`, its address before 0.25.10, leading there): every path no other route
-  answers.
+  panel's sessions, settings, apworlds, tracker packs and games' icons; the icons and the avatars; the sessions' list
+  and a new session (its creator); a session's management and its people (its Session-Managers), what blocks a check
+  (its support too), its watchers and share link (its players, support and Session-Managers); a session's live state for
+  its members (`LoginGuards`' `:session_member`), with its long lists by ranges, its slots' maps from the tracker packs,
+  the connection with the slots' passwords, the slots' files and its spoiler log, and by its share link (behind the
+  watch rate limit; without the maps); its support's help (its support); Randogeddon Bridge's downloads and its routes
+  with a key; and the web app at `/` (with `/next`, its address before 0.25.10, leading there): every path no other
+  route answers.
   """
 
   use Phoenix.Router, helpers: false
@@ -20,6 +20,7 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.AdminRoutes
   alias Randogeddon.Tracker.Web.AdminUserRoutes
   alias Randogeddon.Tracker.Web.AvailableByRoute
+  alias Randogeddon.Tracker.Web.AvatarRoutes
   alias Randogeddon.Tracker.Web.BlockedRoutes
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.CheatRoutes
@@ -50,6 +51,10 @@ defmodule Randogeddon.Tracker.Router do
 
   pipeline :watch_limit do
     plug RateLimit, :watch
+  end
+
+  pipeline :watch_image_limit do
+    plug RateLimit, :watch_image
   end
 
   pipeline :login do
@@ -146,6 +151,11 @@ defmodule Randogeddon.Tracker.Router do
     put "/account/font", AccountRoutes, :font
     put "/account/auto-delete", AccountRoutes, :auto_delete
 
+    # The avatars: one's own, and everyone's pictures
+    post "/account/avatar", AvatarRoutes, :upload
+    delete "/account/avatar", AvatarRoutes, :remove
+    get "/avatars/:hash", AvatarRoutes, :image
+
     # The games' icons
     get "/gameicons", GameIconRoutes, :refs
     get "/gameicons/:hash", GameIconRoutes, :image
@@ -192,6 +202,9 @@ defmodule Randogeddon.Tracker.Router do
     put "/:user/session-limit", AdminUserRoutes, :session_limit
     post "/:user/block", AdminUserRoutes, :block
     delete "/:user/block", AdminUserRoutes, :unblock
+    delete "/:user/avatar", AdminUserRoutes, :remove_avatar
+    post "/:user/avatar-block", AdminUserRoutes, :block_avatar
+    delete "/:user/avatar-block", AdminUserRoutes, :unblock_avatar
     post "/:user/delete", AdminUserRoutes, :delete
   end
 
@@ -351,6 +364,13 @@ defmodule Randogeddon.Tracker.Router do
     get "/events", RangeRoutes, :watch_events
     get "/player/:slot/checks", RangeRoutes, :watch_checks
     get "/player/:slot/items", RangeRoutes, :watch_items
+  end
+
+  # Its players' avatars: a page loads many at once, so by a limit of their own
+  scope "/api/watch/:token" do
+    pipe_through :watch_image_limit
+
+    get "/avatars/:hash", AvatarRoutes, :watch_image
   end
 
   # Randogeddon Bridge, outside /api (whose cookie login doesn't take a key)

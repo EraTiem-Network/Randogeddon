@@ -5,7 +5,10 @@ defmodule Randogeddon.Tracker.Accounts.Views do
   """
 
   defmodule AccountView do
-    @moduledoc "`GET /api/account`: the logged-in user's own account, for the settings page."
+    @moduledoc """
+    `GET /api/account`: the logged-in user's own account, for the settings page; `avatar` by its hash, and whether they
+    can upload one (`avatar_upload`: `on`, `off`, `blocked`).
+    """
 
     @enforce_keys [:id, :name]
     defstruct [
@@ -24,7 +27,9 @@ defmodule Randogeddon.Tracker.Accounts.Views do
       theme: nil,
       theme_mode: nil,
       font: nil,
-      font_scope: "auto"
+      font_scope: "auto",
+      avatar: nil,
+      avatar_upload: "off"
     ]
 
     @type t :: %__MODULE__{
@@ -43,7 +48,9 @@ defmodule Randogeddon.Tracker.Accounts.Views do
             theme: String.t() | nil,
             theme_mode: String.t() | nil,
             font: String.t() | nil,
-            font_scope: String.t()
+            font_scope: String.t(),
+            avatar: String.t() | nil,
+            avatar_upload: String.t()
           }
   end
 
@@ -57,7 +64,10 @@ defmodule Randogeddon.Tracker.Accounts.Views do
   end
 
   defmodule AdminUser do
-    @moduledoc "`GET /api/admin/users`: one account as the admin panel lists it (`AdminUser`)."
+    @moduledoc """
+    `GET /api/admin/users`: one account as the admin panel lists it (`AdminUser`); `avatar` by its hash, `avatar_block`
+    if an Administrator keeps it from uploading one.
+    """
 
     @enforce_keys [:id]
     defstruct [
@@ -79,7 +89,9 @@ defmodule Randogeddon.Tracker.Accounts.Views do
       provider: nil,
       email_verified: nil,
       two_factor: false,
-      language: nil
+      language: nil,
+      avatar: nil,
+      avatar_block: nil
     ]
 
     @type t :: %__MODULE__{
@@ -101,7 +113,9 @@ defmodule Randogeddon.Tracker.Accounts.Views do
             provider: String.t() | nil,
             email_verified: boolean() | nil,
             two_factor: boolean(),
-            language: String.t() | nil
+            language: String.t() | nil,
+            avatar: String.t() | nil,
+            avatar_block: %{since: integer(), by: String.t()} | nil
           }
   end
 

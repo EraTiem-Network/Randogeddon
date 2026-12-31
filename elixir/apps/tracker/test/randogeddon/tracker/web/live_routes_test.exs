@@ -51,7 +51,7 @@ defmodule Randogeddon.Tracker.Web.LiveRoutesTest do
     single_sign_on: SingleSignOn
   ]
 
-  @limits %{login: {1_000, 60_000}, watch: {60, 60_000}, sso: {30, 60_000}}
+  @limits %{RateLimits.limits() | login: {1_000, 60_000}}
 
   @room ~s({"seed_name":"1234","slots":[{"slot":1,"name":"Piet-HK","game":"APQuest","type":1},) <>
           ~s({"slot":2,"name":"Couch","game":"APQuest","type":1}]})
