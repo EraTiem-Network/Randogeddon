@@ -10,6 +10,15 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.10
+**New**
+- Relive your session: once it has finished, "Replay" on the dashboard plays the whole thing again by itself. Watch items fly between your games in the orbit, see your slots overtake each other in the race, or follow it all on the familiar dashboard. The whole session takes 1, 3 or 10 minutes, and you can jump anywhere on the timeline.
+- Made it to 100 %? Then your session goes out with a bang: a meteor strikes, followed by your numbers. You'll see it once automatically, and "Finale" brings it back any time.
+- Both work with a share link too, so your viewers can join in.
+
+**Good to know**
+- Sessions that have already finished have a replay as well. In older ones the names of the items may be missing.
+
 ## 0.27.9
 **Behind the scenes**
 - Nothing changes for you this time: the daily backups are smaller now. Your sessions' files and saves get a backup of their own, which is only made again when something in them has changed.

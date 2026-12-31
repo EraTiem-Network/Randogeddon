@@ -57,9 +57,6 @@ decisions that are not made yet.
 
 ### Sessions, slots and the feed
 
-- [ ] The running session's whole history, for an animation of its run at the end (asked, nothing ordered): the
-  database has every event (no hints), but they are deleted with the session, which isn't marked to be kept. Before it
-  ends: keep it or export its events
 - [ ] Sent and received as two values each, all and progression, as the checks have them, with matching symbols; also
   in the Overview's panel of the items transported (can be one PR)
 - [ ] The spoiler page's *Everything*: whether a check is checked (placements carry a mark: ask what is missing), and

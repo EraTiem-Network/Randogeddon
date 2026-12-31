@@ -650,6 +650,17 @@ export const englishFinish = {
   },
   spoilerLog: 'Spoiler log',
   endNow: 'End now',
+  /** The buttons that play the session again, and its finishing animation. */
+  replay: 'Replay',
+  animation: 'Finale',
+  /** The finishing animation. */
+  survived: 'Randogeddon survived',
+  watchReplay: 'Watch the replay',
+  factDays: (n: number): string => (n === 1 ? 'day' : 'days'),
+  factChecks: 'checks',
+  factSlots: (n: number): string => (n === 1 ? 'slot done' : 'slots done'),
+  factHours: (n: number): string => (n === 1 ? 'hour played' : 'hours played'),
+  factDeaths: (n: number): string => (n === 1 ? 'shared death' : 'shared deaths'),
   tip:
     'A session ends 2 minutes after every slot has reached its goal or was released; its Session-Managers can ' +
     'also pause or end it earlier. Then it is read-only: the game server stops, and its players see the spoiler ' +
@@ -673,6 +684,15 @@ export const germanFinish: FinishTexts = {
   },
   spoilerLog: 'Spoiler-Log',
   endNow: 'Jetzt beenden',
+  replay: 'Replay',
+  animation: 'Finale',
+  survived: 'Randogeddon überstanden',
+  watchReplay: 'Replay ansehen',
+  factDays: (n: number): string => (n === 1 ? 'Tag' : 'Tage'),
+  factChecks: 'Checks',
+  factSlots: (n: number): string => (n === 1 ? 'Slot fertig' : 'Slots fertig'),
+  factHours: (n: number): string => (n === 1 ? 'Stunde gespielt' : 'Stunden gespielt'),
+  factDeaths: (n: number): string => (n === 1 ? 'geteilter Tod' : 'geteilte Tode'),
   tip:
     'Eine Session endet 2 Minuten, nachdem jeder Slot sein Ziel erreicht hat oder freigegeben wurde; ihre ' +
     'Session-Manager können sie auch früher pausieren oder beenden. Danach ist sie nur noch lesbar: Der ' +

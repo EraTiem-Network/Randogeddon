@@ -7,6 +7,15 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.10
+**Neu**
+- Erlebt eure Session noch einmal: Ist sie zu Ende, spielt „Replay“ im Dashboard sie von Anfang bis Ende ab. Im Orbit fliegen die Items zwischen euren Spielen hin und her, im Rennen überholen sich eure Slots, und im Dashboard seht ihr alles in der gewohnten Ansicht. Das Ganze dauert 1, 3 oder 10 Minuten, und auf der Zeitleiste könnt ihr an jede Stelle springen.
+- 100 % geschafft? Dann endet eure Session mit einem Knall: Ein Meteor schlägt ein, danach kommen eure Zahlen. Das seht ihr einmal automatisch, und über „Finale“ jederzeit wieder.
+- Beides klappt auch über den Link zum Teilen, eure Zuschauer können also mitfeiern.
+
+**Gut zu wissen**
+- Auch Sessions, die schon beendet sind, haben ein Replay. Bei älteren fehlen darin eventuell die Namen der Items.
+
 ## 0.27.9
 **Hinter den Kulissen**
 - Für euch ändert sich diesmal nichts: Die täglichen Backups sind jetzt deutlich kleiner. Die Dateien und Spielstände eurer Sessions werden separat gesichert, und das nur dann, wenn sich dort etwas geändert hat.

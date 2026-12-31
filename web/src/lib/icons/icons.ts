@@ -3,7 +3,7 @@
 /** Every icon's name. */
 export const ICON_NAMES = [
   'THEME', 'SUN', 'MOON', 'CLOSE', 'CHEVRON', 'LOCK', 'KEY', 'FLAG', 'FEED', 'BACK', 'LOGOUT', 'ADMIN', 'CHECK',
-  'USER', 'STAR', 'BULB', 'GIFT', 'LINK', 'CLOCK', 'HOURGLASS', 'RELEASE', 'PAUSE', 'CIRCLE', 'SEARCH', 'TRAP',
+  'USER', 'STAR', 'BULB', 'GIFT', 'LINK', 'CLOCK', 'HOURGLASS', 'RELEASE', 'PLAY', 'PAUSE', 'CIRCLE', 'SEARCH', 'TRAP',
   'SKULL', 'POWER', 'SERVER', 'SIGNPOST', 'RECEIVED', 'SENT', 'COPY', 'EYE', 'EYE_OFF', 'EXPAND', 'SHRINK', 'PIN',
   'FLAG_OPEN', 'ZOOM_IN', 'ZOOM_OUT', 'ZOOM_FIT', 'AUTO_FIT', 'MAP', 'GRID',
 ] as const;
@@ -96,6 +96,8 @@ export const ICONS: Record<IconName, string> = {
     '<path d="M22 10L78 10L22 90L78 90Z" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linejoin="round"/>',
   RELEASE:
     '<g transform="rotate(45 50 50)"><path d="M42 34L20 34A16 16 0 0 0 20 66L42 66" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linecap="round" stroke-linejoin="round"/><path d="M58 34L80 34A16 16 0 0 1 80 66L58 66" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linecap="round" stroke-linejoin="round"/><path d="M50 20L50 12" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linecap="round"/><path d="M50 80L50 88" fill="none" stroke="currentColor" stroke-width="11.111" stroke-linecap="round"/></g>',
+  PLAY:
+    '<path d="M30 18L80 50L30 82Z" fill="currentColor" stroke="currentColor" stroke-width="8" stroke-linejoin="round"/>',
   PAUSE:
     '<rect x="24" y="18" width="17" height="64" rx="5" fill="currentColor"/>' +
     '<rect x="59" y="18" width="17" height="64" rx="5" fill="currentColor"/>',

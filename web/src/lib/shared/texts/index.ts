@@ -25,6 +25,7 @@ import { englishLogin, germanLogin } from './login.ts';
 import { englishPanel, germanPanel } from './panel.ts';
 import { englishPeople, englishWatch, germanPeople, germanWatch } from './people.ts';
 import { englishProblems, germanProblems } from './problems.ts';
+import { englishReplay, germanReplay } from './replay.ts';
 import { englishSessionAdmin, germanSessionAdmin } from './session-admin.ts';
 import { englishSessions, germanSessions } from './sessions.ts';
 import { englishSpoiler, germanSpoiler } from './spoiler.ts';
@@ -42,6 +43,7 @@ const english = {
   dashboard: englishDashboard,
   feed: englishFeed,
   finish: englishFinish,
+  replay: englishReplay,
   dialogs: englishDialogs,
   connection: englishConnection,
   people: englishPeople,
@@ -72,6 +74,7 @@ const german: Texts = {
   dashboard: germanDashboard,
   feed: germanFeed,
   finish: germanFinish,
+  replay: germanReplay,
   dialogs: germanDialogs,
   connection: germanConnection,
   people: germanPeople,

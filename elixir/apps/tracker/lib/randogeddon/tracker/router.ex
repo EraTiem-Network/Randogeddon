@@ -312,6 +312,7 @@ defmodule Randogeddon.Tracker.Router do
     get "/player/:slot", LiveRoutes, :player
     get "/stream", LiveRoutes, :stream
     get "/archive", LiveRoutes, :archive
+    get "/replay", LiveRoutes, :replay
 
     # The long lists by ranges; which logic counts a slot's available checks
     get "/events", RangeRoutes, :events
@@ -345,6 +346,7 @@ defmodule Randogeddon.Tracker.Router do
     get "/state", LiveRoutes, :watch_state
     get "/player/:slot", LiveRoutes, :watch_player
     get "/stream", LiveRoutes, :watch_stream
+    get "/replay", LiveRoutes, :watch_replay
 
     get "/events", RangeRoutes, :watch_events
     get "/player/:slot/checks", RangeRoutes, :watch_checks

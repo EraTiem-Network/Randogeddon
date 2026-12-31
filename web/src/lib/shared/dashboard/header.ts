@@ -87,6 +87,8 @@ export function dashboardNotices({ data }: Summary, t: Texts): string[] {
 /** The finish banner: finished (its spoiler log can be read), or ending by itself soon. */
 export interface FinishBanner {
   finished: boolean;
+  /** Finished and completed: it has a finishing animation. */
+  ended: boolean;
   title: string;
   /** With the countdown in `m:ss`. */
   line: string;
@@ -102,12 +104,12 @@ export function finishBanner({ data }: Summary, t: Texts, now: number, admin: bo
   if (finishedAt !== null) {
     const ended = totals.percent >= 100;
     const line = f.finishedAt(ended, t.date(finishedAt));
-    return { finished: true, title: ended ? f.ended : f.paused, line, color: colour('ok'), endable: false };
+    return { finished: true, ended, title: ended ? f.ended : f.paused, line, color: colour('ok'), endable: false };
   }
   if (finishesAt === null) return null;
   const left = Math.max(0, Math.trunc((finishesAt - now) / 1000));
   const line = f.endsIn(`${Math.trunc(left / 60)}:${String(left % 60).padStart(2, '0')}`);
-  return { finished: false, title: f.everySlotDone, line, color: colour('key'), endable: admin };
+  return { finished: false, ended: false, title: f.everySlotDone, line, color: colour('key'), endable: admin };
 }
 
 /** The request that ends session `id` now (`end`), or cancels its end (`cancel`). */

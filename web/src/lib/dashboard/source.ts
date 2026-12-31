@@ -24,6 +24,9 @@ export interface SessionSource {
     decode: (json: string) => T | null | undefined,
   ): Promise<T | null>;
 
+  /** The finished session's replay, as the server says it; `null`: it failed. */
+  replay(): Promise<string | null>;
+
   /**
    * Sets which logic counts [slot]'s available checks (`PACK` or `OURS`) for everyone who sees it: whether the server
    * took it. Absent where nobody may (a share link).

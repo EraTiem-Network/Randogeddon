@@ -1,6 +1,7 @@
 <!--
   `#/watch/<token>`: the page of a share link, the session's dashboard read-only and without a login (for a stream): the
-  headline and the theme picker, the top card (the session, its progress, the live state), the Overview's tiles, the
+  headline and the theme picker, the top card (the session, its progress, the live state), once it is finished the
+  banner with its replay (and its finishing animation), the Overview's tiles, the
   players, the hints and the live feed below them; a person's and a slot's panel on a click. Live: the summary first,
   then the stream, followed again after each drop while the link works. A token that can't be one goes to the first
   page.
@@ -9,6 +10,7 @@
   import { page } from '$app/state';
   import Appearance from '#lib/Appearance.svelte';
   import Feed from '#lib/dashboard/Feed.svelte';
+  import FinishBanner from '#lib/dashboard/FinishBanner.svelte';
   import Headline from '#lib/dashboard/Headline.svelte';
   import Hints from '#lib/dashboard/Hints.svelte';
   import People from '#lib/dashboard/People.svelte';
@@ -16,6 +18,7 @@
   import PlayerDetail from '#lib/dashboard/PlayerDetail.svelte';
   import Stats from '#lib/dashboard/Stats.svelte';
   import { t } from '#lib/i18n.svelte.ts';
+  import FinishShow from '#lib/replay/FinishShow.svelte';
   import { themes as sharedThemes, watchToken } from '#lib/shared.ts';
   import PageFrame from '#lib/ui/PageFrame.svelte';
   import Pill from '#lib/ui/Pill.svelte';
@@ -32,6 +35,7 @@
   let width = $state(0);
   let detailSlot = $state<number | null>(null);
   let detailPerson = $state<string | null>(null);
+  let show: ReturnType<typeof FinishShow> | undefined = $state();
 
   // A repository for each token, stopped with the page
   $effect(() => {
@@ -83,6 +87,7 @@
         </div>
         <span data-testid="live-state"><Pill text={liveState} color={stateColor} /></span>
       </div>
+      <FinishBanner {summary} admin={false} onfinale={() => show?.finale()} onreplay={() => show?.replay()} />
       <Stats {summary} {now} />
       <People {summary} {now} onopen={(slot) => (detailSlot = slot)} onopenperson={(name) => (detailPerson = name)} />
       {#if summary.showHints}<Hints {summary} compact={width < 700} />{/if}
@@ -92,6 +97,9 @@
 </PageFrame>
 
 {#if summary && repository}
+  {#key repository}
+    <FinishShow bind:this={show} where={repository.base} {summary} source={repository} />
+  {/key}
   {#if detailPerson !== null}
     <PersonDialog name={detailPerson} {summary} {now} {repository} onclose={() => (detailPerson = null)} />
   {/if}

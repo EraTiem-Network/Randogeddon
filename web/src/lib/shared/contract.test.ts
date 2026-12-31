@@ -114,6 +114,7 @@ const SENT: Record<string, string> = {
   'player-1': 'player_detail',
   'player-1-pack': 'player_detail',
   'recovery-codes': 'recovery_code_list',
+  replay: 'replay',
   'server-log': LOG,
   'server-state': 'session_server_state',
   'server-state-failed': 'session_server_state',

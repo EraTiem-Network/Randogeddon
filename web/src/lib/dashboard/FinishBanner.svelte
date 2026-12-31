@@ -1,7 +1,8 @@
 <!--
   The session ends or has ended: every slot done, the countdown to its end (moving every second) with *End now* and
-  *Cancel* for an Administrator or a Session-Manager ([admin]); ended or paused, when, and its spoiler log; what it
-  means in its "i". Shown only while it says something (lib/shared's `finishBanner`).
+  *Cancel* for an Administrator or a Session-Manager ([admin]); ended or paused, when, its finishing animation (ended
+  only), its replay and its spoiler log (not by a share link: without [onspoiler]); what it means in its "i". Shown only while it says something
+  (lib/shared's `finishBanner`).
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -15,12 +16,16 @@
     onend,
     oncancel,
     onspoiler,
+    onfinale,
+    onreplay,
   }: {
     summary: SummaryJs;
     admin: boolean;
-    onend: () => void;
-    oncancel: () => void;
-    onspoiler: () => void;
+    onend?: () => void;
+    oncancel?: () => void;
+    onspoiler?: () => void;
+    onfinale: () => void;
+    onreplay: () => void;
   } = $props();
 
   // Its own clock: the countdown moves every second
@@ -42,8 +47,10 @@
       <p class="line">{banner.line}</p>
     </div>
     {#if banner.finished}
-      <SmallButton onclick={onspoiler}>{t().finish.spoilerLog}</SmallButton>
-    {:else if banner.endable}
+      {#if banner.ended}<SmallButton onclick={onfinale}>{t().finish.animation}</SmallButton>{/if}
+      <SmallButton onclick={onreplay}>{t().finish.replay}</SmallButton>
+      {#if onspoiler}<SmallButton onclick={onspoiler}>{t().finish.spoilerLog}</SmallButton>{/if}
+    {:else if banner.endable && onend && oncancel}
       <SmallButton onclick={onend}>{t().finish.endNow}</SmallButton>
       <SmallButton onclick={oncancel}>{t().common.cancel}</SmallButton>
     {/if}
@@ -54,6 +61,7 @@
 <style>
   .finish {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 10px;
     padding: 12px 16px;
@@ -62,7 +70,7 @@
   }
 
   .texts {
-    flex: 1;
+    flex: 1 1 240px;
     min-width: 0;
   }
 

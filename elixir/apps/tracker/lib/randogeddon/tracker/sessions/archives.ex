@@ -17,6 +17,7 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
   require Logger
 
   alias Randogeddon.Tracker.Sessions.Dashboards
+  alias Randogeddon.Tracker.Sessions.Replay
   alias Randogeddon.Tracker.Sessions.SummaryJson
 
   @typedoc "An archive as it is shown (`SummaryJson.read_archived/1`'s, without its slots' pack items)."
@@ -119,6 +120,7 @@ defmodule Randogeddon.Tracker.Sessions.Archives do
 
   defp drop(state, id) do
     true = :ets.delete(state.table, id)
+    :ok = Replay.forget(id)
     Dashboards.forget(state.table, id)
   end
 

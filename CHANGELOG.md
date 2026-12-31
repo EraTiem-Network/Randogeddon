@@ -7,6 +7,20 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.10: The Finale and the Replay
+No schema change.
+
+Added:
+- A finished session can be played again by itself (*Replay* in the finish banner): as an orbit, a race or the
+  dashboard, in 1, 3 or 10 minutes, with a timeline to jump on; pauses of more than two minutes are shortened. For
+  everyone who sees the dashboard, by a share link too (`GET /api/sessions/{id}/replay`, `/api/watch/{token}/replay`).
+- A session that was completed ends with an animation: the logo falls in as a meteor, then the session's numbers. It
+  comes by itself once in each browser, then by *Finale* in the banner. Without movement where the system asks for that.
+- The share link's page has the finish banner, also with the countdown before the end.
+
+Fixed:
+- A tracker pack's file could be read twice when asked for just as its first reading ended.
+
 ### 0.27.9: The Sessions' Files in a Dump of Their Own
 No schema change.
 

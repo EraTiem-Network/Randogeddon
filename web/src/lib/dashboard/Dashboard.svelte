@@ -14,6 +14,7 @@
   import { frame } from '#lib/app/frame.ts';
   import { go } from '#lib/app/nav.svelte.ts';
   import { t } from '#lib/i18n.svelte.ts';
+  import FinishShow from '#lib/replay/FinishShow.svelte';
   import { dashboardLayout, dashboardNotices, feedDocked, finishPath, spoilerHash } from '#lib/shared.ts';
   import Banner from './Banner.svelte';
   import Connection from './Connection.svelte';
@@ -45,6 +46,7 @@
   let contentWidth = $state(0);
   let detailSlot = $state<number | null>(null);
   let detailPerson = $state<string | null>(null);
+  let show: ReturnType<typeof FinishShow> | undefined = $state();
   // Finishing now or cancelling it: once at a time, a refusal shown below
   const finishing = new Action();
 
@@ -94,6 +96,8 @@
       onend={() => finish('end')}
       oncancel={() => finish('cancel')}
       onspoiler={() => go(spoilerHash(id))}
+      onfinale={() => show?.finale()}
+      onreplay={() => show?.replay()}
     />
     {#if finishing.problem}<Banner text={finishing.problem} />{/if}
 
@@ -173,6 +177,7 @@
 </div>
 
 {#if summary && repository}
+  {#key id}<FinishShow bind:this={show} where={id} {summary} source={repository} />{/key}
   {#if detailPerson !== null}
     <PersonDialog
       name={detailPerson}
