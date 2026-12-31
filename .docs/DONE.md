@@ -429,3 +429,5 @@ Known limits:
   session awake, the server's own idle time (5 minutes); the players sorted by slot too, oneself first
 - **0.27.8** The *Blocked check* works out the nearest way only, by the fewest items; the whole tree for *show every
   way*
+- **0.27.9** The sessions' files and saves in a dump of their own, each dump naming those that belong to it. An event
+  the tracker could miss: there is none, every writer waits for the one before (a test holds it)

@@ -31,8 +31,6 @@ decisions that are not made yet.
     - [ ] `old/`: the 19 deleted sessions there were deleted before *keep* counted: ask before they go for good
     - [ ] `data/gameicons` on live can go once the panel there shows the icons from the database (ask first); the
       volume `randogeddon_tracker-state` too, unused since 0.27.6
-    - [ ] The sessions' files and saves in a dump of their own too, should the daily one grow too large (12 MB on live
-      with them, 37 kept)
 - [ ] `osv-scanner.toml`: orjson's entries end on 2027-01-31, Pillow's on 2027-02-22, setuptools' on 2027-02-23. By
   then look for a fixed version that Archipelago takes, else set a new date with the owner
 - [ ] Standing chores: the audit before a phase's release; the Python lock at an Archipelago update. Decided: base
@@ -59,8 +57,6 @@ decisions that are not made yet.
 
 ### Sessions, slots and the feed
 
-- [ ] An event committed after one with a higher number is never read by the tracker (it reads on from its last number).
-  Seen only with a bulk insert by hand; the gateway's single writes and a cheat at the same moment could just meet
 - [ ] The running session's whole history, for an animation of its run at the end (asked, nothing ordered): the
   database has every event (no hints), but they are deleted with the session, which isn't marked to be kept. Before it
   ends: keep it or export its events
