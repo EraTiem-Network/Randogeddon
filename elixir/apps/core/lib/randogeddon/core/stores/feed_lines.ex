@@ -86,6 +86,18 @@ defmodule Randogeddon.Core.Stores.FeedLines do
     end)
   end
 
+  @doc "`session`'s lines of these `types` after number `after_id` (`nil`: from its first), oldest first: number, JSON."
+  @spec after_line(String.t(), integer() | nil, [String.t()], pos_integer()) :: [{integer(), String.t()}]
+  def after_line(session, after_id, types, limit) do
+    statement =
+      "SELECT id, line FROM feed_lines WHERE session = $1 AND ($2::bigint IS NULL OR id > $2) AND type = ANY ($3) " <>
+        "ORDER BY id LIMIT $4"
+
+    Database.transaction(fn ->
+      statement |> Database.rows([session, after_id, types, limit]) |> Enum.map(&List.to_tuple/1)
+    end)
+  end
+
   defp wanted(session, last, filter),
     do: [session, last, filter.slots, filter.types, filter.progression, folded(filter.query)]
 
