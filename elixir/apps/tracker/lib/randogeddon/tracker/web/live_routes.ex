@@ -9,12 +9,13 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
       Administrators), one slot's details (`/player/{slot}`: 400 for a slot that isn't a number, 404 for none; whether
       the viewer may change which logic counts its available checks), its live stream (`/stream`: it ends once their
       login does, or their part in it; 20 at once per account) and a finished session as it was when it finished
-      (`/archive`; 404 `NOT_FINISHED` before). A path's `{id}` of no session is `NO_SESSION` (404).
+      (`/archive`), and all of it from its start to play again (`/replay`: `Randogeddon.Tracker.Sessions.Replay`; both
+      404 `NOT_FINISHED` before). A path's `{id}` of no session is `NO_SESSION` (404).
     * `/api/watch/{token}` (without a login, behind the watch rate limit): a session by its share link, read-only: its
       summary without the people's accounts, the connection's error and the logic's reasons (`/state`), one slot's
       details without them (`/player/{slot}`), its live stream (`/stream`: it ends once the link is switched off or
-      replaced; as many at once per address as the Administrators set). A link that is off (or replaced) answers 404
-      `SHARE_LINK_GONE`.
+      replaced; as many at once per address as the Administrators set), its replay (`/replay`). A link that is off (or
+      replaced) answers 404 `SHARE_LINK_GONE`.
 
   Beside them: the long lists by ranges (the feed's events, a slot's checks and items) are
   `Randogeddon.Tracker.Web.RangeRoutes`', which logic counts a slot's available checks
@@ -35,6 +36,7 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Sessions.LiveViews
   alias Randogeddon.Tracker.Sessions.PastSessions
+  alias Randogeddon.Tracker.Sessions.Replay
   alias Randogeddon.Tracker.Sessions.SessionProblemError
   alias Randogeddon.Tracker.Sessions.ShareLinks
   alias Randogeddon.Tracker.Sessions.SummaryJson
@@ -96,6 +98,8 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
     end
   end
 
+  defp answer(:replay, conn, sessions), do: replay(conn, sessions, session!(sessions, conn))
+
   defp answer(:stream, conn, sessions) do
     case LiveSessions.get(sessions, id(conn)) do
       nil -> Refusals.refuse(conn, 404, :no_session, id: id(conn))
@@ -126,7 +130,21 @@ defmodule Randogeddon.Tracker.Web.LiveRoutes do
     end
   end
 
+  defp answer(:watch_replay, conn, sessions) do
+    case shared(conn, sessions) do
+      nil -> gone(conn)
+      live -> replay(conn, sessions, live)
+    end
+  end
+
   # --------------------------------------------------------------------------------------------------- the parts
+
+  defp replay(conn, sessions, live) do
+    case Archives.read(LiveSessions.settings(sessions).archives, live.id) do
+      nil -> Refusals.refuse(conn, 404, :not_finished, id: live.id)
+      archive -> raw(conn, Replay.json(live.id, archive))
+    end
+  end
 
   defp id(conn), do: conn.path_params["id"] || ""
 

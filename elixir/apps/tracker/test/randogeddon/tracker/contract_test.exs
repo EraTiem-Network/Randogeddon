@@ -34,6 +34,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Cheats.CheatRequest
   alias Randogeddon.Tracker.Sessions.PackViews
   alias Randogeddon.Tracker.Sessions.Ranges
+  alias Randogeddon.Tracker.Sessions.Replay
   alias Randogeddon.Tracker.Sessions.SessionOptions
   alias Randogeddon.Tracker.Sessions.SessionRequests
   alias Randogeddon.Tracker.Sessions.SummaryJson
@@ -275,6 +276,7 @@ defmodule Randogeddon.Tracker.ContractTest do
       "spoiler_paths.json" => spoiler_paths(),
       "spoiler_lines.json" => spoiler_lines(),
       "spoiler_findings.json" => SpoilerJson.findings(%{lines: [302, 1200], more: true}),
+      "replay.json" => Replay.of(replayed(), Map.put(StateJson.summary(summary()), "finishedAt", 1_766_221_920_000)),
       "event_range.json" => RangeRoutes.page("events", 450, 200, newest_events()),
       "check_range.json" => RangeRoutes.page("checks", 297, 290, ["Crossroads", "Greenpath"]),
       "sent_item_range.json" => RangeRoutes.page("items", 1, 0, Ranges.sent_items(slot_detail(), "")),
@@ -361,6 +363,12 @@ defmodule Randogeddon.Tracker.ContractTest do
     }
 
     %{last() | sections: sections, tabs: ["Below"], reported_at: 1_766_221_260_000}
+  end
+
+  # The summary's events, then Ada's goal
+  defp replayed do
+    goal = %{"type" => "goal", "ts" => 1_766_221_900_000, "slot" => 1}
+    StateJson.summary(summary())["events"] ++ [goal]
   end
 
   defp newest_events, do: summary() |> StateJson.summary() |> Map.fetch!("events") |> Ranges.feed(nil, "all", "")
