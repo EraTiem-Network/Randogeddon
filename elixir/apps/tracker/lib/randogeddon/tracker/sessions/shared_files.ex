@@ -78,8 +78,15 @@ defmodule Randogeddon.Tracker.Sessions.SharedFiles do
   end
 
   @impl GenServer
-  @spec handle_call(term(), GenServer.from(), map()) :: {:noreply, map()}
+  @spec handle_call(term(), GenServer.from(), map()) :: {:noreply, map()} | {:reply, :ok, map()}
   def handle_call({:load, key, read}, from, state) do
+    # Read between the asker's look and now: not once more
+    if :ets.member(state.table, key),
+      do: {:reply, :ok, state},
+      else: {:noreply, load(state, key, read, from)}
+  end
+
+  defp load(state, key, read, from) do
     works =
       case Enum.find(state.works, fn {_monitor, work} -> work.file == key end) do
         {monitor, work} ->
@@ -91,7 +98,7 @@ defmodule Randogeddon.Tracker.Sessions.SharedFiles do
           Map.put(state.works, monitor, %{file: key, waiting: [from]})
       end
 
-    {:noreply, %{state | works: works}}
+    %{state | works: works}
   end
 
   @impl GenServer
