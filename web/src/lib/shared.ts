@@ -261,6 +261,12 @@ export { hintRows, hintStates, hintWorlds } from './shared/dashboard/hints.ts';
 export type { HintRow as HintRowJs, OpenHint as OpenHintJs } from './shared/dashboard/hints.ts';
 export { decodeEventRange, feedDay, feedKinds, feedLine, liveEvents } from './shared/dashboard/feed.ts';
 export type { FeedEvent as FeedEventJs, FeedLine as FeedLineJs } from './shared/dashboard/feed.ts';
+export { decodeReplay, finishFacts, finishMark, REPLAY, replayLine } from './shared/dashboard/replay.ts';
+export type {
+  Replay as ReplayJs,
+  ReplaySlot as ReplaySlotJs,
+  ReplayState as ReplayStateJs,
+} from './shared/dashboard/replay.ts';
 export { dashboardNotices, finishBanner, finishPath, heroConnecting, heroSummary } from './shared/dashboard/header.ts';
 export type {
   FinishBanner as FinishBannerJs,

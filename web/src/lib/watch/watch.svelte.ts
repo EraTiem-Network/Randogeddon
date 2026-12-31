@@ -110,6 +110,12 @@ export class WatchRepository {
     return answer?.status === 200 ? (decode(answer.body) ?? null) : null;
   }
 
+  /** The finished session's replay, as the server says it; `null`: it failed. */
+  async replay(): Promise<string | null> {
+    const answer = await get(this.deps, `${this.base}/replay`);
+    return answer?.status === 200 ? answer.body : null;
+  }
+
   private close() {
     this.source?.close();
     this.source = null;

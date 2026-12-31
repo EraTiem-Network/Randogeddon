@@ -104,6 +104,11 @@ export class SessionRepository implements SessionSource {
     return answer?.status === 200 ? (decode(answer.body) ?? null) : null;
   }
 
+  async replay(): Promise<string | null> {
+    const answer = await this.deps.request('GET', `${this.base}/replay`);
+    return answer?.status === 200 ? answer.body : null;
+  }
+
   /** 2xx: set (the next summary has the panel load the slot again); anything else: not taken. */
   async availableBy(slot: number, by: string): Promise<boolean> {
     const answer = await this.deps.request('PUT', `${this.base}/player/${slot}/available-by`, availableByBody(by));
