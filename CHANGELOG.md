@@ -7,6 +7,27 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.12: Avatars, Tabs and Motion
+Schema 38 (`avatars`, `avatar_blocks`). A fourth image, `moderator`; `deploy.sh` makes its `MODERATOR_KEY`.
+
+Added:
+- Avatars: everyone can upload a picture in their settings and crop it. It shows wherever the initial did, by a share
+  link only for its session's players.
+- Every avatar is checked before anyone sees it, on the server itself, by the `moderator` container (two models, no way
+  out of its network): nudity, hate symbols, violence, drugs, self-harm. Only a new 256 px picture without metadata is
+  kept. Without the moderator no avatar is taken.
+- Administrators can remove an account's avatar and keep it from uploading.
+- Motion: the page builds up when it loads; views, tabs, dialogs, popups, notices, feed lines and player cards move when
+  they change. None with the system's reduced motion.
+
+Changed:
+- The management panel has two tabs, *Session Management* and *General*; *General* has a tab per section (*Users*,
+  *Server*, *Archipelago*, *Game icons*, *Tracker packs*), each with its own address (`#/manage/+general/…`).
+- A closed dialog gives the focus back to what opened it.
+
+Fixed:
+- On a phone, the share link's line in *People* was squeezed and the APWorlds' search ran out of the page.
+
 ### 0.27.11: The Finale for Every Finished Session
 No schema change.
 

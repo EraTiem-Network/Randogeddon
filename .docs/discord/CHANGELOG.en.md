@@ -10,6 +10,18 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.12
+**New**
+- Avatars! Upload a picture in your settings, crop it, done. It shows up everywhere your initial used to be.
+- Every avatar is checked automatically before anyone else sees it. That happens on our own server, your picture isn't sent anywhere else. If yours gets refused by mistake, try another one.
+- Randogeddon moves: the page builds up when you load it, and views, tabs, windows and player cards glide to where they belong. If your system is set to reduced motion, everything stays still.
+
+**Improved**
+- The management panel is now split into tabs, so there's a lot less scrolling.
+
+**Fixed**
+- Two spots in the management panel that didn't fit on phones.
+
 ## 0.27.11
 **Improved**
 - Everyone made it to their goal? Then you get your meteor, even if some checks are still open. Until now the finale only showed up at 100 %.
