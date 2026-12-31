@@ -23,6 +23,7 @@
   import { themes as sharedThemes, watchToken } from '#lib/shared.ts';
   import PageFrame from '#lib/ui/PageFrame.svelte';
   import Pill from '#lib/ui/Pill.svelte';
+  import { builds } from '#lib/ui/motion.ts';
   import { WatchRepository } from '#lib/watch/watch.svelte.ts';
 
   /** How often the times shown (played, ago) move on between changes. */
@@ -77,7 +78,11 @@
 <PageFrame spacing={16}>
   <Headline />
   <Appearance {themes} />
-  <div class="content" bind:clientWidth={width}>
+  <div
+    class="content"
+    bind:clientWidth={width}
+    {@attach builds(() => (repository?.gone ? 'gone' : summary && repository ? 'session' : 'loading'))}
+  >
     {#if repository?.gone}
       <p class="message" data-testid="gone">{t().watch.linkGone}</p>
     {:else if !summary || !repository}

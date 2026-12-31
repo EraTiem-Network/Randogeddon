@@ -1,12 +1,14 @@
 <!--
   A small square button with one of the drawn icons: 34 px unless [size] says otherwise, the icon about half of it (at
-  most 16 px). [label]: what it does, for assistive tools, and its tip.
+  most 16 px). [label]: what it does, for assistive tools, and its tip. Another icon grows into the place of the one
+  before (a copy taken, the mode changed).
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import Icon from '#lib/icons/Icon.svelte';
   import type { IconName } from '#lib/icons/icons.ts';
   import Tip from './Tip.svelte';
+  import { swaps } from './motion.ts';
 
   let {
     icon,
@@ -50,7 +52,11 @@
     style:color={tint}
     {onclick}
   >
-    {#if face}{@render face()}{:else}<Icon name={icon} size={iconSize} />{/if}
+    {#if face}
+      {@render face()}
+    {:else}
+      {#key icon}<span class="glyph" in:swaps><Icon name={icon} size={iconSize} /></span>{/key}
+    {/if}
   </button>
 {/snippet}
 
@@ -69,9 +75,10 @@
     border-radius: var(--r-10);
     background-color: var(--c-panel-alt);
     color: var(--c-text);
-    transition:
-      background-color var(--fade),
-      color var(--fade);
+  }
+
+  .glyph {
+    display: inline-flex;
   }
 
   .icon-button:disabled {

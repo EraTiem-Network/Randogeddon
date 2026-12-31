@@ -24,6 +24,11 @@ export interface HeroSummary {
   fraction: number;
 }
 
+/** A session's progress as the top card writes it: `12.3%`. */
+export function heroPercent(t: Texts, percent: number): string {
+  return `${t.decimal(percent)}%`;
+}
+
 /** The top card's summary (the stream `streamOpen`, or reconnecting). */
 export function heroSummary({ data }: Summary, t: Texts, streamOpen: boolean): HeroSummary {
   const { seedName, serverVersion, hintSettings, totals } = data;
@@ -36,7 +41,7 @@ export function heroSummary({ data }: Summary, t: Texts, streamOpen: boolean): H
       f.hintMode(pointHints, costPercent, autoHints),
     ],
     pills: data.finishedAt === null ? heroPills(data, t, streamOpen) : [],
-    percent: `${t.decimal(totals.percent)}%`,
+    percent: heroPercent(t, totals.percent),
     checks: f.ofChecksDone(t.number(totals.checked), t.number(totals.total)),
     fraction: Math.min(Math.max(totals.percent / 100, 0), 1),
   };

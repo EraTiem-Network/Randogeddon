@@ -63,9 +63,6 @@
     font-weight: 600;
     line-height: normal;
     white-space: nowrap;
-    transition:
-      background-color var(--fade),
-      color var(--fade);
   }
 
   .page-button.large {

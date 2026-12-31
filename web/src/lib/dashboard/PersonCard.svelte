@@ -1,6 +1,7 @@
 <!--
   A person's card: a head that opens their panel (their avatar with an online dot, their name with their account as its
-  tip, their pills, their share in the brand's gradient), their bars, then their slots, each opening that slot.
+  tip, their pills, their share in the brand's gradient), their bars, then their slots, each opening that slot. The
+  online dot comes and goes softly.
 -->
 <script lang="ts">
   import type { PersonCardJs } from '#lib/shared.ts';
@@ -8,6 +9,7 @@
   import Dot from '#lib/ui/Dot.svelte';
   import HoverRow from '#lib/ui/HoverRow.svelte';
   import Tip from '#lib/ui/Tip.svelte';
+  import { fades, swaps } from '#lib/ui/motion.ts';
   import Bars from './Bars.svelte';
   import Pills from './Pills.svelte';
   import WorldRow from './WorldRow.svelte';
@@ -24,7 +26,9 @@
     <div class="head">
       <span class="avatar">
         <Avatar initial={person.initial} hue={person.hue} avatar={person.avatar} />
-        {#if person.online}<span class="online"><Dot color="var(--c-ok)" size={9} /></span>{/if}
+        {#if person.online}
+          <span class="online" in:swaps out:fades><Dot color="var(--c-ok)" size={9} /></span>
+        {/if}
       </span>
       <div class="titles">
         {#if person.accountTip}

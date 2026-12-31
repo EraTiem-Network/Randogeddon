@@ -1,8 +1,10 @@
 <!--
-  A few ways side by side in one frame, the one in use filled: on the accent's tint, the one in use on the accent.
-  [small]: lower and narrower (the map's strip).
+  A few ways side by side in one frame, the one in use filled: on the accent's tint, the one in use on the accent (the
+  filling slides to the next one in use: Marker.svelte). [small]: lower and narrower (the map's strip).
 -->
 <script lang="ts" generics="T">
+  import Marker from './Marker.svelte';
+
   let {
     options,
     selected,
@@ -21,6 +23,9 @@
   } = $props();
 
   let row: HTMLElement | undefined = $state();
+  let marked = $state(false);
+
+  const shown = $derived(options.findIndex((option) => option.value === selected));
 
   function key(event: KeyboardEvent, at: number) {
     const step = event.key === 'ArrowRight' ? 1 : event.key === 'ArrowLeft' ? -1 : 0;
@@ -31,7 +36,16 @@
   }
 </script>
 
-<div class="segments" class:small role="tablist" aria-label={label} bind:this={row} data-testid={testid}>
+<div
+  class="segments"
+  class:small
+  class:marked
+  role="tablist"
+  aria-label={label}
+  bind:this={row}
+  data-testid={testid}
+>
+  <Marker {row} at={shown} count={options.length} radius={small ? 'var(--r-8)' : undefined} bind:placed={marked} />
   {#each options as option, at (at)}
     {@const active = option.value === selected}
     <button
@@ -54,6 +68,7 @@
 
 <style>
   .segments {
+    position: relative;
     display: inline-flex;
     flex: none;
     overflow: hidden;
@@ -62,6 +77,8 @@
   }
 
   .segment {
+    /* Over the marker */
+    position: relative;
     min-height: var(--field-h);
     padding: 8px 12px;
     border-radius: var(--r-10);
@@ -75,6 +92,11 @@
   .segment.active {
     background-color: var(--c-accent);
     color: var(--c-on-brand);
+  }
+
+  /* The marker behind it is its filling */
+  .marked .segment.active {
+    background-color: transparent;
   }
 
   .small {

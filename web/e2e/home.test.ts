@@ -117,6 +117,8 @@ test('the headline shrinks to a phone’s width, whole and above the top card', 
 
 test('the mode changes as one cross-fade of the page, the elements’ own fades off meanwhile', async ({ page }) => {
   const errors = problems(page);
+  // With motion (the tests run without): reduced motion has no fades to turn off
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
   await serve(page);
   await page.goto('./');
   await expect(page.locator('html')).toHaveAttribute('data-mode', 'dark');

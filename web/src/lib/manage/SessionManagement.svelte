@@ -16,6 +16,7 @@
   import { managePage, newPage } from '#lib/shared.ts';
   import PageButton from '#lib/ui/PageButton.svelte';
   import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
+  import { builds } from '#lib/ui/motion.ts';
   import { PastActions } from './actions.svelte.ts';
   import { browserPanelDeps, ManageCache, ManageOverview, type PanelDeps } from './manage.svelte.ts';
   import NewSessionSection from './new/NewSessionSection.svelte';
@@ -94,7 +95,7 @@
 </script>
 
 {#if overview.problem}<p class="problem" data-testid="manage-problem">{overview.problem}</p>{/if}
-<div class="frame" data-testid="manage-frame">
+<div class="frame" data-testid="manage-frame" {@attach builds(() => (loaded ? (page ?? 'none') : null))}>
   <div class="switch" style:--heading="{HEADING}px">
     <h2 class="switch-title heading">{t().dashboard.session}</h2>
     {#if loaded && loaded.noneRunning}

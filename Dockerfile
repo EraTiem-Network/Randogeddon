@@ -72,8 +72,11 @@ COPY web/package.json web/package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --ignore-scripts
 COPY web/ ./
 # The version the app names; the bridge's looks, which its tests hold to its themes; the samples of what the server
-# sends, which they hold the browser tests' made-up server to
+# sends, which they hold the browser tests' made-up server to; the page's content policy, which the browser tests
+# serve the app under (e2e/motion.test.ts)
 COPY elixir/VERSION /src/elixir/VERSION
+COPY elixir/apps/tracker/lib/randogeddon/tracker/security_headers.ex \
+     /src/elixir/apps/tracker/lib/randogeddon/tracker/security_headers.ex
 COPY elixir/apps/tracker/priv/bridge-looks.json /src/elixir/apps/tracker/priv/bridge-looks.json
 COPY bridge/signing-key.pub /src/bridge/signing-key.pub
 COPY contract/ /src/contract/

@@ -164,7 +164,7 @@
     margin-left: -1px;
     border-radius: 50%;
     background-color: var(--lock);
-    transition: left 160ms ease;
+    transition: left var(--t-quick) var(--ease-move);
   }
 
   .chance {

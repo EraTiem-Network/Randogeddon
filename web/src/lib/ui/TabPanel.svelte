@@ -1,11 +1,12 @@
 <!--
   What one tab of Tabs.svelte shows, in one container: built when its tab ([value] of the tabs called [tabs]) first
   shows, then kept, only hidden, so an upload or a half-filled form outlives a look at another tab. A dialog open in it
-  closes with it. Without [tabs] it is a plain container.
+  closes with it. Switched to, it comes in from the side its tab is on. Without [tabs] it is a plain container.
 -->
 <script lang="ts">
   import { type Snippet, untrack } from 'svelte';
-  import { tabId, tabPanelId } from './tabs.ts';
+  import { arrive, motion } from './motion.ts';
+  import { tabId, tabMoves, tabPanelId } from './tabs.ts';
 
   let {
     tabs,
@@ -20,6 +21,18 @@
 
   $effect.pre(() => {
     if (active) shown = true;
+  });
+
+  // Switched to (not what the page starts with: that builds up with it): in from its tab's side, else from below
+  let was = untrack(() => active);
+  $effect(() => {
+    const now = active;
+    if (now && !was && panel) {
+      const side = tabs ? (tabMoves.get(tabs) ?? 0) : 0;
+      const far = motion().shift;
+      arrive(panel, side === 0 ? { y: far } : { x: side * far });
+    }
+    was = now;
   });
 
   // Hidden with its tab, a modal dialog would still keep the page from being used: its owner closes it, as on Escape

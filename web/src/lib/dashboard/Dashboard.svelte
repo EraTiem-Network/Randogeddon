@@ -6,7 +6,8 @@
   by its button or the top card's, pinned by its pin (a window over the pages then, FloatingFeed in the frame; all kept
   in this browser). Last, for the session's players, its watchers and its share link (WatchersSection). A person's and a
   slot's panel on a click. The session's live data is the frame's repository (session.svelte.ts): nothing shows until
-  its summary is there (the top card says *Connecting…*). Where it stands is lib/shared's `dashboardLayout`.
+  its summary is there (the top card says *Connecting…*); then its parts build up, once for a session. Where it stands
+  is lib/shared's `dashboardLayout`.
 -->
 <script lang="ts">
   import { Action } from '#lib/app/action.svelte.ts';
@@ -16,6 +17,7 @@
   import { t } from '#lib/i18n.svelte.ts';
   import FinishShow from '#lib/replay/FinishShow.svelte';
   import { dashboardLayout, dashboardNotices, feedDocked, finishPath, spoilerHash } from '#lib/shared.ts';
+  import { builds } from '#lib/ui/motion.ts';
   import Banner from './Banner.svelte';
   import Connection from './Connection.svelte';
   import Feed from './Feed.svelte';
@@ -87,7 +89,12 @@
   }
 </script>
 
-<div class="dashboard" bind:clientWidth={contentWidth} data-testid="dashboard">
+<div
+  class="dashboard"
+  bind:clientWidth={contentWidth}
+  data-testid="dashboard"
+  {@attach builds(() => (summary && repository && me ? id : null))}
+>
   {#if summary && repository && me}
     {#each notices as notice, i (i)}<Banner text={notice} />{/each}
     <FinishBanner

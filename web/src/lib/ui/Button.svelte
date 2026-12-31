@@ -38,9 +38,6 @@
     font-weight: 600;
     line-height: 1.4;
     white-space: nowrap;
-    transition:
-      background-color var(--fade),
-      color var(--fade);
   }
 
   .button.danger {

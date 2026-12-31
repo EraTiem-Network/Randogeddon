@@ -8,6 +8,7 @@
   import Icon from '#lib/icons/Icon.svelte';
   import { t } from '#lib/i18n.svelte.ts';
   import TextField from './TextField.svelte';
+  import { lingering } from './motion.svelte.ts';
   import { onLayoutChange, placePopup, touchScreen } from './popup.ts';
 
   let {
@@ -38,6 +39,8 @@
   let list: HTMLElement | undefined = $state();
   let search: HTMLInputElement | undefined = $state();
   let open = $state(false);
+  /** The list is drawn while the popup is open, and while it fades away. */
+  const drawn = lingering(() => open);
   let query = $state('');
 
   const searchable = $derived(options.length > SEARCH_FROM);
@@ -121,7 +124,7 @@
   <Icon name="CHEVRON" size={14} color="var(--c-muted)" />
 </button>
 <div {id} class="popup card menu" popover="auto" bind:this={popup}>
-  {#if open}
+  {#if drawn.on}
     {#if searchable}
       <span class="search">
         <TextField

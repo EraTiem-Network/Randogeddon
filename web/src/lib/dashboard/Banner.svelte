@@ -1,9 +1,14 @@
-<!-- A notice under the top card: on the warning's colour, e.g. a logout that failed. -->
+<!--
+  A notice under the top card: on the warning's colour, e.g. a logout that failed. It comes in as every notice does
+  (app.css) and fades away when it goes.
+-->
 <script lang="ts">
+  import { fades } from '#lib/ui/motion.ts';
+
   let { text }: { text: string } = $props();
 </script>
 
-<p class="banner" role="alert" data-testid="banner">{text}</p>
+<p class="banner" role="alert" data-testid="banner" out:fades>{text}</p>
 
 <style>
   .banner {

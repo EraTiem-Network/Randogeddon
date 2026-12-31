@@ -3,12 +3,14 @@
   beside it (the panel, a spoiler log, *Your account*), at the window's bottom right until it is moved by its head,
   folded to its head and unfolded again, and back in its place on the dashboard with its pin taken off ([onunpin]). It
   keeps inside the window; where it was moved to, whether it is folded, kept in this browser
-  (settings.svelte.ts). Its place is lib/shared's `floatingPlace`.
+  (settings.svelte.ts). Its place is lib/shared's `floatingPlace`. It comes in from below when it shows and fades away
+  when it goes; unfolded, its feed comes down out of its head.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
   import { feedAtSetting, floatingPlace, type SummaryJs } from '#lib/shared.ts';
   import IconButton from '#lib/ui/IconButton.svelte';
+  import { appears, arrive, fades, motion } from '#lib/ui/motion.ts';
   import FeedBody from './FeedBody.svelte';
   import { dashboardSettings, foldFeed, moveFeed } from './settings.svelte.ts';
   import type { SessionSource } from './source.ts';
@@ -79,6 +81,8 @@
     style:width="{place.width}px"
     style:height={folded ? undefined : `${place.height}px`}
     data-testid="floating-feed"
+    {@attach (node) => void arrive(node, { y: motion().shift })}
+    out:fades|global
   >
     <!-- Dragged by the pointer; its buttons are what takes the focus and the keys -->
     <!-- svelte-ignore a11y_no_static_element_interactions -->
@@ -112,7 +116,7 @@
     </div>
     {#if !folded}
       <div class="divider"></div>
-      <div class="body">
+      <div class="body" in:appears>
         <FeedBody {summary} {repository} position="RIGHT" fillHeight />
       </div>
     {/if}
@@ -152,7 +156,7 @@
 
   .turn {
     display: inline-flex;
-    transition: transform 0.15s;
+    transition: transform var(--t-quick) var(--ease-move);
   }
 
   .turn.folded {

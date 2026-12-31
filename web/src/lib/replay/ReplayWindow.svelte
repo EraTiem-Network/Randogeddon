@@ -1,7 +1,8 @@
 <!--
   A finished session played again over the whole window: the day and time above, as an orbit, a race or the dashboard,
   below it the timeline (how much happened when, goals and opened slots marked) and the buttons. It starts by itself.
-  Escape or its button closes it ([onclose]); [onend]: it was played to its end.
+  Escape or its button closes it ([onclose]); [onend]: it was played to its end. It arrives and leaves as app.css'
+  `dialog.sheet`.
 -->
 <script lang="ts">
   import { onMount } from 'svelte';
@@ -12,6 +13,7 @@
   import Segments from '#lib/ui/Segments.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
   import StepSlider from '#lib/ui/StepSlider.svelte';
+  import { leaves } from '#lib/ui/motion.ts';
   import BoardView from './BoardView.svelte';
   import OrbitView from './OrbitView.svelte';
   import { ReplayPlayer } from './player.svelte.ts';
@@ -44,9 +46,12 @@
   const activity = $derived(replay?.activity(PARTS) ?? []);
   const at = $derived(player && replay ? replay.time(player.position) : 0);
 
-  $effect(() => {
+  /** Shown (again, if its owner wants it back while it leaves). */
+  function show() {
     if (dialog && !dialog.open) dialog.showModal();
-  });
+  }
+
+  $effect(show);
 
   let closed = false;
   onMount(() => {
@@ -90,7 +95,17 @@
   }
 </script>
 
-<dialog bind:this={dialog} class="window" aria-label={r.title} oncancel={cancel} data-testid="replay">
+<dialog
+  bind:this={dialog}
+  class="window sheet"
+  aria-label={r.title}
+  oncancel={cancel}
+  data-testid="replay"
+  in:leaves|global
+  out:leaves|global
+  onintrostart={show}
+  onoutrostart={() => dialog?.close()}
+>
   <div class="row">
     <div class="when">
       {#if player && replay && replay.length > 0}

@@ -9,6 +9,7 @@
   import { t } from '#lib/i18n.svelte.ts';
   import { playerPicker, type UserRefJs } from '#lib/shared.ts';
   import TextField from './TextField.svelte';
+  import { lingering } from './motion.svelte.ts';
   import { onLayoutChange, placePopup, touchScreen } from './popup.ts';
 
   let {
@@ -31,6 +32,8 @@
   let list: HTMLElement | undefined = $state();
   let search: HTMLInputElement | undefined = $state();
   let open = $state(false);
+  /** The list is drawn while the popup is open, and while it fades away. */
+  const drawn = lingering(() => open);
   let query = $state('');
   let inviting = $state(false);
 
@@ -125,7 +128,7 @@
   <Icon name="CHEVRON" size={14} color="var(--c-muted)" />
 </button>
 <div {id} class="popup card menu" popover="auto" bind:this={popup}>
-  {#if open}
+  {#if drawn.on}
     <span class="search">
       <TextField
         bind:value={query}

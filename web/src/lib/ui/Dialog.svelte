@@ -3,12 +3,15 @@
   with the close button, a divider, then [children]. Escape or a click beside the card closes it ([onclose]). The
   keyboard starts in it: the card takes the focus when it opens (unseen), so Tab goes on to its first button or field;
   it stays in the dialog while it is open. [head]: the row's own start in place of the title (a person's avatar and
-  name); [back]: shown inside another view, the button goes back to it instead of closing.
+  name); [back]: shown inside another view, the button goes back to it instead of closing. It arrives and leaves as
+  app.css' `dialog.sheet` does: closed at once when its owner drops it (the page usable, the focus back at what opened
+  it), and kept only while it fades.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
   import { t } from '#lib/i18n.svelte.ts';
   import IconButton from './IconButton.svelte';
+  import { leaves } from './motion.ts';
 
   let {
     open,
@@ -37,14 +40,17 @@
   let dialog: HTMLDialogElement | undefined = $state();
   let card: HTMLElement | undefined = $state();
 
+  /** Shown (again, if its owner wants it back while it leaves). */
+  function show() {
+    if (!dialog || !open || dialog.open) return;
+    dialog.showModal();
+    card?.focus();
+  }
+
   $effect(() => {
     if (!dialog) return;
-    if (open && !dialog.open) {
-      dialog.showModal();
-      card?.focus();
-    } else if (!open && dialog.open) {
-      dialog.close();
-    }
+    if (open) show();
+    else if (dialog.open) dialog.close();
   });
 
   // Escape: the dialog says it closes; the owner closes it (it holds `open`)
@@ -62,12 +68,16 @@
 <!-- svelte-ignore a11y_click_events_have_key_events a11y_no_noninteractive_element_interactions -->
 <dialog
   bind:this={dialog}
-  class="dialog"
+  class="dialog sheet"
   style:--dialog-width="{maxWidth}px"
   aria-labelledby={head ? undefined : titleId}
   aria-label={head ? title : undefined}
   oncancel={cancel}
   onclick={beside}
+  in:leaves|global
+  out:leaves|global
+  onintrostart={show}
+  onoutrostart={() => dialog?.close()}
 >
   <div class="card body" tabindex="-1" bind:this={card}>
     <div class="head">
@@ -103,7 +113,7 @@
 
   .dialog::backdrop {
     /* The page dimmed behind it */
-    background: rgb(0 0 0 / 32%);
+    background-color: rgb(0 0 0 / 32%);
   }
 
   .body {

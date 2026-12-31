@@ -3,6 +3,7 @@
   section, their own first (an Administrator sees the others too);
   one to three cards in a row (360 px at least, 16 apart). A card: its title and state, its ID and dates, how far it
   got, the user's slots and who is online; a click opens it. Without a session nothing shows (the top card says so).
+  The sections and their cards build up when the page shows.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -11,6 +12,7 @@
   import Pill from '#lib/ui/Pill.svelte';
   import ProgressBar from '#lib/ui/ProgressBar.svelte';
   import Section from '#lib/ui/Section.svelte';
+  import { builds } from '#lib/ui/motion.ts';
 
   let { sessions, onopen }: { sessions: SessionEntryJs[]; onopen: (id: string) => void } = $props();
 
@@ -19,10 +21,10 @@
   const columns = $derived(pickerColumns(width));
 </script>
 
-<div class="picker" bind:clientWidth={width} data-testid="sessions">
+<div class="picker" bind:clientWidth={width} data-testid="sessions" {@attach builds()}>
   {#each groups as group (group.title)}
     <Section title={group.title} subtitle={group.subtitle}>
-      <div class="grid" style:grid-template-columns="repeat({columns}, minmax(0, 1fr))">
+      <div class="grid" style:grid-template-columns="repeat({columns}, minmax(0, 1fr))" {@attach builds()}>
         {#each group.cards as card (card.id)}
           <div class="card session" data-testid="session-card">
             <HoverRow onclick={() => onopen(card.id)} label={card.title}>

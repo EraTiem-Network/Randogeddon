@@ -278,7 +278,14 @@ export type {
   ReplaySlot as ReplaySlotJs,
   ReplayState as ReplayStateJs,
 } from './shared/dashboard/replay.ts';
-export { dashboardNotices, finishBanner, finishPath, heroConnecting, heroSummary } from './shared/dashboard/header.ts';
+export {
+  dashboardNotices,
+  finishBanner,
+  finishPath,
+  heroConnecting,
+  heroPercent,
+  heroSummary,
+} from './shared/dashboard/header.ts';
 export type {
   FinishBanner as FinishBannerJs,
   HeroPill as HeroPillJs,

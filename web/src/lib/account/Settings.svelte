@@ -33,6 +33,7 @@
   import Section from '#lib/ui/Section.svelte';
   import Select from '#lib/ui/Select.svelte';
   import Tip from '#lib/ui/Tip.svelte';
+  import { builds } from '#lib/ui/motion.ts';
   import { AccountPage } from './account.svelte.ts';
   import AvatarSection from './AvatarSection.svelte';
   import BridgeKeys from './BridgeKeys.svelte';
@@ -107,7 +108,7 @@
   }
 </script>
 
-<div class="settings" data-testid="settings">
+<div class="settings" data-testid="settings" {@attach builds(() => (account ? 'account' : 'head'))}>
   <div class="head">
     <IconButton icon="BACK" label={t().dialogs.back} onclick={onback} testid="settings-back" />
     <h1 class="title heading">{acc.title}</h1>

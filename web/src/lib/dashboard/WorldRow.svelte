@@ -1,13 +1,14 @@
 <!--
   A slot of a person's card: its game's chip (and a locked slot's badge below it), the game, its hint points, finishable
   and state pills, its name, the time of its state and its connections, its last check and connection, then its numbers
-  as pills and its two bars. A click opens the slot.
+  as pills and its two bars. A click opens the slot. Its state pill pops when the state changes.
 -->
 <script lang="ts">
   import type { WorldRowJs } from '#lib/shared.ts';
   import GameChip from '#lib/ui/GameChip.svelte';
   import HoverRow from '#lib/ui/HoverRow.svelte';
   import Pill from '#lib/ui/Pill.svelte';
+  import { pops } from '#lib/ui/motion.ts';
   import Bars from './Bars.svelte';
   import LockBadge from './LockBadge.svelte';
   import PillView from './PillView.svelte';
@@ -30,7 +31,9 @@
           <span class="game" class:dimmed={world.locked}>{world.game}</span>
           {#if world.hintBubble}<Pill text={world.hintBubble} color="var(--c-progression)" />{/if}
           {#if world.finishable}<PillView pill={world.finishable} />{/if}
-          {#if world.status}<PillView pill={world.status} />{/if}
+          {#if world.status}
+            <span class="state" {@attach pops(() => world.status?.text)}><PillView pill={world.status} /></span>
+          {/if}
         </div>
         <div class="line">
           <span class="name">{world.slotName}</span>
@@ -84,6 +87,11 @@
     display: flex;
     align-items: center;
     gap: 6px;
+  }
+
+  .state {
+    display: inline-flex;
+    flex: none;
   }
 
   .game {

@@ -13,6 +13,7 @@
   import IconButton from '#lib/ui/IconButton.svelte';
   import TabPanel from '#lib/ui/TabPanel.svelte';
   import Tabs from '#lib/ui/Tabs.svelte';
+  import { builds } from '#lib/ui/motion.ts';
   import AdminSections from './admin/AdminSections.svelte';
   import { browserPanelDeps, type PanelDeps } from './manage.svelte.ts';
   import SessionManagement from './SessionManagement.svelte';
@@ -59,7 +60,7 @@
   }
 </script>
 
-<div class="manage" data-testid="manage">
+<div class="manage" data-testid="manage" {@attach builds()}>
   <div class="head">
     <IconButton icon="BACK" label={t().dialogs.back} onclick={onback} testid="manage-back" />
     <h1 class="title heading" data-testid="manage-title">
