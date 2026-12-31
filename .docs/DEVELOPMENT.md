@@ -190,7 +190,7 @@ who may use it, is in `elixir/apps/tracker/lib/randogeddon/tracker/router.ex`:
 - **Sign-up:** `/api/invitations/<token>`, `/api/signup`, `/api/email/confirm`
 - **Account:** `/api/me`, `/api/account` (`…/2fa/…`, `…/bridge-keys`, one `PUT` per setting)
 - **Sessions:** `/api/sessions`; per session `…/state`, `…/stream` (SSE), `…/player/<slot>`, `…/connection`,
-  `…/files`, `…/archive`
+  `…/files`, `…/archive`, `…/replay`
   - long lists by ranges (`from`, `count` ≤ 200, `q`; answered with the `total`): `…/events?slots=&kind=` (newest
     first), `…/player/<slot>/checks?list=available|missing`, `…/player/<slot>/items?list=sent|received`
   - the tracker pack: `…/player/<slot>/pack`, `…/pack/maps/<n>`, `…/pack/items/<n>`, `…/pack/logic` (kept a second per
