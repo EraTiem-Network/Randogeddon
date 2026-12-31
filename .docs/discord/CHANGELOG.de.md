@@ -7,6 +7,21 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.13
+**Neu**
+- Große Momente gehen nicht mehr unter: Wird ein Slot entsperrt, erreicht sein Ziel, ist komplett oder wird freigegeben, gibt es auf seiner Karte eine kleine Show, und oben sagt euch ein Banner, wer es war. Ein Klick darauf bringt euch zum Slot. Ihr wart gerade nicht da? Dann seht ihr es bei eurem nächsten Besuch.
+- Dazu gibt es einen Ton. Wer ihn nicht mag, schaltet ihn direkt im Banner oder in den Einstellungen aus.
+- Bei erhaltenen und gesendeten Items stehen jetzt zwei Zahlen: alle Items, und mit Stern nur die Progression.
+- Spoiler-Log: „Alles“ zeigt jetzt auch, was noch nicht gecheckt ist, und bei World Keys steht dabei, welchen Slot sie öffnen.
+
+**Verbessert**
+- Die Animationen lassen sich mehr Zeit, und beim Laden kommt die Seite Stück für Stück herein.
+
+**Behoben**
+- Nach dem Ende einer Session wusste das Spoiler-Log nicht mehr, welche Checks erledigt waren.
+- Nach einem Neustart des Servers fehlten im Fenster eines Slots eine Weile die verfügbaren Checks. Jetzt seht ihr so lange den letzten bekannten Stand.
+- Links zum Teilen zeigen jetzt an, wenn die verfügbaren Checks nicht aktuell sind.
+
 ## 0.27.12
 **Neu**
 - Avatare! Ladet in euren Einstellungen ein Bild hoch, schneidet es zu, fertig. Es erscheint überall dort, wo bisher euer Anfangsbuchstabe stand.

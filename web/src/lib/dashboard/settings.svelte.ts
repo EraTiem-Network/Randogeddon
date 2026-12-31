@@ -1,7 +1,7 @@
 // What the dashboard keeps in this browser, under earlier versions' keys (what they kept holds): whether the live feed
 // shows and where (right, left or below the players), whether it is pinned (a window floating over the pages instead)
 // and folded there and where it was moved to, whether the bridge is open in *Your connection*, and how the players are
-// sorted and whether oneself is first. A logout forgets them (look.ts).
+// sorted and whether oneself is first, whether a slot's moment sounds. A logout forgets them (look.ts).
 import { feedPosition, peopleSort } from '#lib/shared.ts';
 
 const FEED_VISIBLE = 'ap-feed-visible';
@@ -12,6 +12,7 @@ const FEED_AT = 'ap-feed-at';
 const BRIDGE = 'ap-bridge';
 const PEOPLE_SORT = 'ap-people-sort';
 const ME_FIRST = 'ap-people-me-first';
+const MOMENT_SOUND = 'ap-moment-sound';
 
 function load(key: string): string | null {
   try {
@@ -43,6 +44,7 @@ export const dashboardSettings = $state({
   bridgeOpen: load(BRIDGE) !== 'folded',
   peopleSort: peopleSort(load(PEOPLE_SORT)),
   meFirst: load(ME_FIRST) === 'true',
+  momentSound: load(MOMENT_SOUND) !== 'false',
 });
 
 export function showFeed(visible: boolean) {
@@ -87,6 +89,11 @@ export function showMeFirst(first: boolean) {
   save(ME_FIRST, String(first));
 }
 
+export function setMomentSound(on: boolean) {
+  dashboardSettings.momentSound = on;
+  save(MOMENT_SOUND, String(on));
+}
+
 /** Back to the defaults (without a login; the keys themselves are removed with the others). */
 export function resetDashboardSettings() {
   dashboardSettings.feedVisible = true;
@@ -97,4 +104,5 @@ export function resetDashboardSettings() {
   dashboardSettings.bridgeOpen = true;
   dashboardSettings.peopleSort = peopleSort(null);
   dashboardSettings.meFirst = false;
+  dashboardSettings.momentSound = true;
 }

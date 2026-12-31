@@ -436,3 +436,6 @@ Known limits:
 - **0.27.11** The finishing animation whenever every slot was done, also with checks left (not only at 100 %)
 - **0.27.12** Avatars, each checked on the server by the `moderator` container before anyone sees it (the user: automatic,
   own container); the panel in tabs, *Session Management* and *General*; motion across the web app
+- **0.27.13** An effect, a banner and a sound when a slot is unlocked, done or released, caught up at the next visit (the
+  user: card plus banner, sound on at first, everyone's, bundled); items as two values, all and progression; the spoiler
+  log's checked marks after a session's end too, and the slots a World Key opens; motion slower, a load in more parts

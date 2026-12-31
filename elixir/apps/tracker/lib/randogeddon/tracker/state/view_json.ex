@@ -113,6 +113,7 @@ defmodule Randogeddon.Tracker.State.ViewJson do
       "lastActivity" => p.last_activity,
       "itemsReceived" => p.items_received,
       "itemsSent" => p.items_sent,
+      "progressionSent" => p.progression_sent,
       "progressionReceived" => p.progression_received,
       "progressionChecks" => p.progression_checks,
       "progressionChecked" => p.progression_checked,

@@ -14,6 +14,7 @@
   import FinishBanner from '#lib/dashboard/FinishBanner.svelte';
   import Headline from '#lib/dashboard/Headline.svelte';
   import Hints from '#lib/dashboard/Hints.svelte';
+  import Moments from '#lib/dashboard/Moments.svelte';
   import People from '#lib/dashboard/People.svelte';
   import PersonDialog from '#lib/dashboard/PersonDialog.svelte';
   import PlayerDetail from '#lib/dashboard/PlayerDetail.svelte';
@@ -97,7 +98,13 @@
       </div>
       <FinishBanner {summary} admin={false} onfinale={() => show?.finale()} onreplay={() => show?.replay()} />
       <Stats {summary} {now} />
-      <People {summary} {now} onopen={(slot) => (detailSlot = slot)} onopenperson={(name) => (detailPerson = name)} />
+      <People
+        {summary}
+        {now}
+        logicRunning={summary.logicRunning}
+        onopen={(slot) => (detailSlot = slot)}
+        onopenperson={(name) => (detailPerson = name)}
+      />
       {#if summary.showHints}<Hints {summary} compact={width < 700} />{/if}
       <Feed {summary} {repository} />
     {/if}
@@ -106,13 +113,28 @@
 
 {#if summary && repository}
   {#key repository}
+    <Moments where={repository.base} {summary} />
     <FinishShow bind:this={show} where={repository.base} {summary} source={repository} />
   {/key}
   {#if detailPerson !== null}
-    <PersonDialog name={detailPerson} {summary} {now} {repository} onclose={() => (detailPerson = null)} />
+    <PersonDialog
+      name={detailPerson}
+      {summary}
+      {now}
+      {repository}
+      logicRunning={summary.logicRunning}
+      onclose={() => (detailPerson = null)}
+    />
   {/if}
   {#if detailSlot !== null}
-    <PlayerDetail slot={detailSlot} {summary} {now} {repository} onclose={() => (detailSlot = null)} />
+    <PlayerDetail
+      slot={detailSlot}
+      {summary}
+      {now}
+      {repository}
+      logicRunning={summary.logicRunning}
+      onclose={() => (detailSlot = null)}
+    />
   {/if}
 {/if}
 

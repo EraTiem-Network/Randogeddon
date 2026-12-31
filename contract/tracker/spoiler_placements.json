@@ -7,14 +7,26 @@
       "finder": "Ada-HK",
       "item": "Power Star",
       "receiver": "Bob-SM64",
-      "checked": true
+      "checked": true,
+      "opens": []
     },
     {
       "location": "Star 1",
       "finder": "Bob-SM64",
       "item": "Mothwing Cloak",
       "receiver": "Ada-HK",
-      "checked": false
+      "checked": false,
+      "opens": []
+    },
+    {
+      "location": "Star 2",
+      "finder": "Bob-SM64",
+      "item": "World Key 1",
+      "receiver": "World Locks",
+      "checked": false,
+      "opens": [
+        "Ada-HK"
+      ]
     }
   ]
 }

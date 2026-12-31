@@ -24,7 +24,6 @@ export const englishDashboard = {
     return `${deaths} deaths · ${traps} traps`;
   },
   /** The tooltips of the Overview's pills (an icon and a number each): best one word. */
-  tipProgression: 'Progression',
   tipTraps: 'Traps',
   tipDeaths: 'Deaths',
   /** The game server's state in the Session tile, and how long it ran for this seed. */
@@ -72,7 +71,7 @@ export const englishDashboard = {
   },
   /**
    * The tooltips of the players' pills (an icon and a number each): a person's slots done of all, locked, finishable,
-   * play time; progression received and sent; the checks available now; deaths and traps it passed on (DeathLink,
+   * play time; items received and sent, all and progression; the checks available now; deaths and traps it passed on (DeathLink,
    * TrapLink).
    */
   tipDone: 'Done',
@@ -80,7 +79,9 @@ export const englishDashboard = {
   tipFinishable: 'Finishable',
   tipPlayed: 'Played',
   tipReceived: 'Received',
+  tipProgressionReceived: 'Progression received',
   tipSent: 'Sent',
+  tipProgressionSent: 'Progression sent',
   status(status: PlayerStatus): string {
     switch (status) {
       case 'not_started':
@@ -301,7 +302,6 @@ export const germanDashboard: DashboardTexts = {
   linksOf(deaths: string, traps: string): string {
     return `${deaths} Tode · ${traps} Fallen`;
   },
-  tipProgression: 'Progression',
   tipTraps: 'Fallen',
   tipDeaths: 'Tode',
   serverOn: 'Läuft',
@@ -349,7 +349,9 @@ export const germanDashboard: DashboardTexts = {
   tipFinishable: 'Abschließbar',
   tipPlayed: 'Gespielt',
   tipReceived: 'Erhalten',
+  tipProgressionReceived: 'Progression erhalten',
   tipSent: 'Gesendet',
+  tipProgressionSent: 'Progression gesendet',
   status(status: PlayerStatus): string {
     switch (status) {
       case 'not_started':

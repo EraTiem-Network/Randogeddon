@@ -492,7 +492,9 @@ defmodule Randogeddon.Tracker.ContractTest do
   defp spoiler_placements do
     star = %Placement{location: "King's Pass", finder: "Ada-HK", item: "Power Star", receiver: "Bob-SM64"}
     cloak = %Placement{location: "Star 1", finder: "Bob-SM64", item: "Mothwing Cloak", receiver: "Ada-HK"}
-    SpoilerJson.placements({728, 200, [star, cloak]}, &(&1 == star))
+    key = %Placement{location: "Star 2", finder: "Bob-SM64", item: "World Key 1", receiver: "World Locks"}
+    known = %{star => {true, []}, cloak => {false, []}, key => {false, ["Ada-HK"]}}
+    SpoilerJson.placements({728, 200, [star, cloak, key]}, &Map.fetch!(known, &1))
   end
 
   defp spoiler_paths do
@@ -701,6 +703,7 @@ defmodule Randogeddon.Tracker.ContractTest do
       last_activity: 1_766_221_260_000,
       items_received: 0,
       items_sent: 1,
+      progression_sent: 1,
       progression_received: 0,
       progression_checks: 1,
       progression_checked: 1,

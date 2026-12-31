@@ -9,7 +9,7 @@
   import Dot from '#lib/ui/Dot.svelte';
   import HoverRow from '#lib/ui/HoverRow.svelte';
   import Tip from '#lib/ui/Tip.svelte';
-  import { fades, swaps } from '#lib/ui/motion.ts';
+  import { builds, fades, swaps } from '#lib/ui/motion.ts';
   import Bars from './Bars.svelte';
   import Pills from './Pills.svelte';
   import WorldRow from './WorldRow.svelte';
@@ -21,7 +21,7 @@
   }: { person: PersonCardJs; onopen: (slot: number) => void; onopenperson: (name: string) => void } = $props();
 </script>
 
-<div class="card person" data-testid="person-{person.name}">
+<div class="card person" data-testid="person-{person.name}" {@attach builds()}>
   <HoverRow onclick={() => onopenperson(person.name)}>
     <div class="head">
       <span class="avatar">

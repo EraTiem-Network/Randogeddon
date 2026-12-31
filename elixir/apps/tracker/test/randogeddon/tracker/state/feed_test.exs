@@ -377,7 +377,7 @@ defmodule Randogeddon.Tracker.State.FeedTest do
     # The pills count every item, as the panel lists them: received (the starting inventory too), and what its own
     # locations held
     first = hd(summary(s).players)
-    assert [first.items_received, first.items_sent] == [2, 1]
+    assert [first.items_received, first.items_sent, first.progression_sent] == [2, 1, 1]
     assert [length(detail(s, 1).items), length(detail(s, 1).sent_items)] == [2, 1]
     # A slot without locations is scouted at once
     t = SessionState.on_nothing_to_scout(make_state(), 2)

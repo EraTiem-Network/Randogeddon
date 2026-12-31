@@ -7,6 +7,25 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.13: Unlocked, Done, Released
+Added:
+- When a slot is unlocked, reaches its goal, is complete or is released, its card shows an effect and a banner at the
+  top says so, by a share link too: at once on an open page, else at the next visit (more than three in one banner). A
+  browser's first visit of a session shows none.
+- A sound with it, on at first; the banner and *Your account* turn it off (kept in the browser).
+- Received and sent items as two values each, all and progression, also in the Overview.
+- The spoiler log's *Everything* also marks what isn't checked yet, follows the session live, and names the slots a World
+  Key opens.
+
+Changed:
+- Motion is slower everywhere, and a page's load comes in more parts, one after the other.
+
+Fixed:
+- The spoiler log showed nothing as checked once a session had ended or while its tracker was still reconnecting.
+- A share link showed the available and finishable counts as current while the logic didn't run. It gets only the logic's
+  status now, no longer why it failed.
+- A slot's panel had no available checks after a tracker restart until the logic's next answer: it shows the last known.
+
 ### 0.27.12: Avatars, Tabs and Motion
 Schema 38 (`avatars`, `avatar_blocks`). A fourth image, `moderator`; `deploy.sh` makes its `MODERATOR_KEY`.
 

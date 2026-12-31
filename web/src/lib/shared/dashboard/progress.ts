@@ -1,4 +1,5 @@
 // A slot's numbers, or several slots' together: the two bars and the pills
+import { isProgression } from '../items.ts';
 import type { Texts } from '../texts/index.ts';
 import type { DetailData, SlotData } from './models.ts';
 import { fraction, type Pill, pill, sum } from './parts.ts';
@@ -12,6 +13,9 @@ export interface Progress {
   /** The items it received, and those its locations held; no totals: its players would learn how much is missing. */
   received: number;
   sent: number;
+  /** Those of them that are progression (`null`: not known). */
+  progressionReceived: number;
+  progressionSent: number | null;
   /** The checks available now; `null`: not known. */
   available: number | null;
   /** They are its tracker pack's: live, or its last count; `null`: the session's logic's. */
@@ -28,12 +32,16 @@ export function progressOf(slot: SlotData | DetailData): Progress {
   const { checked, total, progressionChecked, progressionChecks, available, availablePack } = slot;
   const items =
     'items' in slot
-      ? { received: slot.items.length, sent: slot.sentItems.length }
-      : { received: slot.itemsReceived, sent: slot.itemsSent };
-  const { deaths, trapLinks, logicMismatch } = slot;
+      ? {
+          received: slot.items.length,
+          sent: slot.sentItems.length,
+          progressionSent: slot.sentItems.filter(({ flags }) => isProgression(flags)).length,
+        }
+      : { received: slot.itemsReceived, sent: slot.itemsSent, progressionSent: slot.progressionSent };
+  const { deaths, trapLinks, logicMismatch, progressionReceived } = slot;
   return {
     checked, total, progressionChecked, progressionChecks, available, availablePack, deaths, trapLinks, logicMismatch,
-    ...items, several: false,
+    ...items, progressionReceived, several: false,
   };
 }
 
@@ -51,6 +59,10 @@ export function progressOfAll(slots: SlotData[]): Progress {
       : sum(all, (one) => one.progressionChecks ?? 0),
     received: sum(all, (one) => one.received),
     sent: sum(all, (one) => one.sent),
+    progressionReceived: sum(all, (one) => one.progressionReceived),
+    progressionSent: all.some((one) => one.progressionSent === null)
+      ? null
+      : sum(all, (one) => one.progressionSent ?? 0),
     // A slot the logic has no answer for adds none
     available: counted.length > 0 ? sum(counted, (one) => one.available ?? 0) : null,
     // A pack's as soon as one of them is, live as soon as one of those is
@@ -92,16 +104,21 @@ export function bars({ checked, total, progressionChecked, progressionChecks }: 
 }
 
 /**
- * The items received and sent, the checks available now (once counted), then the deaths and traps passed on, from the
- * first one.
+ * The items received and sent, all of them and the progression (marked by the star, as the bars), the checks available
+ * now (once counted), then the deaths and traps passed on, from the first one.
  */
 export function progressPills(progress: Progress, t: Texts, logicRunning: boolean): Pill[] {
   const d = t.dashboard;
-  const { received, sent, available, deaths, trapLinks } = progress;
+  const { received, sent, progressionReceived, progressionSent, available, deaths, trapLinks } = progress;
+  const mark = 'STAR';
   const pills = [
-    pill(t.number(received), 'progression', 'RECEIVED', d.tipReceived),
+    pill(t.number(received), 'useful', 'RECEIVED', d.tipReceived),
+    pill(t.number(progressionReceived), 'progression', 'RECEIVED', d.tipProgressionReceived, { mark }),
     pill(t.number(sent), 'useful', 'SENT', d.tipSent),
   ];
+  if (progressionSent !== null) {
+    pills.push(pill(t.number(progressionSent), 'progression', 'SENT', d.tipProgressionSent, { mark }));
+  }
   if (available !== null) pills.push(availablePill(available, progress, t, logicRunning));
   if (deaths > 0) pills.push(pill(t.number(deaths), 'trap', 'SKULL', d.tipDeaths));
   if (trapLinks > 0) pills.push(pill(t.number(trapLinks), 'warn', 'TRAP', d.tipTraps));

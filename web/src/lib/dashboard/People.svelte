@@ -18,7 +18,7 @@
   let {
     summary,
     now,
-    logicRunning = true,
+    logicRunning,
     me = null,
     onopen,
     onopenperson,
@@ -26,7 +26,7 @@
     summary: SummaryJs;
     now: number;
     /** The available counts are current (else greyed, the last known). */
-    logicRunning?: boolean;
+    logicRunning: boolean;
     /** The account's ID; `null`: nobody is logged in here (a share link). */
     me?: string | null;
     onopen: (slot: number) => void;

@@ -4,8 +4,8 @@
   in the summary change (a change of another slot doesn't load this one's), its long lists by ranges from the server,
   searched there as a whole. Whoever may change which logic counts its available checks (the slot's player, a
   Session-Manager) has the choice at the pills' end: shown at once, the detail's own again once it is loaded anew (or
-  the change failed); a share link has none. [logicRunning]: the session's logic runs (the share link: taken as
-  running). The map (maps/): the game's maps from its tracker pack asked for once it is shown (again while that failed),
+  the change failed); a share link has none. [logicRunning]: the session's logic runs. The map
+  (maps/): the game's maps from its tracker pack asked for once it is shown (again while that failed),
   the pack's own logic every few seconds while the game's map or the item grid shows (in the panel or over the window,
   one loop for both); larger than its panel it lies over the whole window, at its largest in full screen. [back]: shown
   inside a person's panel, its button goes back there instead of closing.
@@ -50,7 +50,7 @@
     summary,
     now,
     repository,
-    logicRunning = true,
+    logicRunning,
     onclose,
     back,
   }: {
@@ -58,7 +58,7 @@
     summary: SummaryJs;
     now: number;
     repository: SessionSource;
-    logicRunning?: boolean;
+    logicRunning: boolean;
     onclose: () => void;
     back?: () => void;
   } = $props();

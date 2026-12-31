@@ -1,7 +1,7 @@
 <!--
   Where every item of the seed lies: a row a location as the playthrough has them (whose item, the item, the slot and
-  location it lies at; checked ones marked), narrowed to a slot (its items, and what lies in its world) and searched, a
-  range at a time from the tracker (windowed).
+  location it lies at, whether that is checked, the slots a World Key opens), narrowed to a slot (its items, and what lies in its world) and searched, a
+  range at a time from the tracker (windowed); asked again when more is checked ([checks], the session's count).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -15,7 +15,13 @@
   import StepHeader from './StepHeader.svelte';
   import StepRow from './StepRow.svelte';
 
-  let { app, id, slots, narrow }: { app: Requester; id: string; slots: string[]; narrow: boolean } = $props();
+  let {
+    app,
+    id,
+    slots,
+    narrow,
+    checks,
+  }: { app: Requester; id: string; slots: string[]; narrow: boolean; checks: number | null } = $props();
 
   const listing = untrack(
     () =>
@@ -25,6 +31,14 @@
       }),
   );
   $effect(() => () => listing.stop());
+
+  let counted = untrack(() => checks);
+  $effect(() => {
+    if (checks === null || checks === counted) return;
+    // The first count comes with the page
+    if (counted !== null) untrack(() => listing.rows.refresh());
+    counted = checks;
+  });
 
   const s = $derived(t().spoiler);
   const filters = $derived(Array.from(spoilerSlotFilters(t(), slots)));
@@ -57,7 +71,7 @@
       <!-- Another slot or search: another list, from its top -->
       {#key listing.rows}
         <WindowedColumn rows={listing.rows} maxHeight={600} label={s.placements}>
-          {#snippet row(step, j)}<StepRow {step} odd={j % 2 === 1} {narrow} />{/snippet}
+          {#snippet row(step, j)}<StepRow {step} odd={j % 2 === 1} {narrow} unchecked />{/snippet}
         </WindowedColumn>
       {/key}
     </div>

@@ -20,6 +20,8 @@ export interface Motion {
   slow: number;
   /** How much later a page's far corner builds up than its top. */
   wave: number;
+  /** A slot's effect when it is unlocked, done or released. */
+  moment: number;
   easeOut: string;
   easeIn: string;
   easeMove: string;
@@ -34,6 +36,7 @@ export const MOTION_PROPERTIES: Record<keyof Motion, string> = {
   move: '--t-move',
   slow: '--t-slow',
   wave: '--t-wave',
+  moment: '--t-moment',
   easeOut: '--ease-out',
   easeIn: '--ease-in',
   easeMove: '--ease-move',
@@ -57,6 +60,7 @@ export function readMotion(css: (name: string) => string): Motion {
     move: time('move'),
     slow: time('slow'),
     wave: time('wave'),
+    moment: time('moment'),
     easeOut: curve('easeOut'),
     easeIn: curve('easeIn'),
     easeMove: curve('easeMove'),
@@ -163,7 +167,7 @@ export function arrive(
 /** At most this many parts of one container build up one by one; the rest is there at once. */
 const MOST = 24;
 /** A part at the window's right starts this much of the wave later than one at its left. */
-const ACROSS = 0.35;
+const ACROSS = 0.5;
 
 const unit = (value: number) => Math.min(1, Math.max(0, value));
 
@@ -220,9 +224,10 @@ export function build(root: Element, seen: WeakSet<Element> = new WeakSet()) {
 /**
  * An attachment: the element's children build up ([build]) when it shows, and what is new of them whenever [key]
  * changes to another value (`null`, `undefined` or `false`: nothing to build yet). The same data asked for again is
- * the same key: no build-up.
+ * the same key: no build-up. [late]: children that come in while the page still builds up (their data was still on its
+ * way) arrive too.
  */
-export function builds(key: () => unknown = () => true): Attachment<Element> {
+export function builds(key: () => unknown = () => true, { late = false } = {}): Attachment<Element> {
   let built: unknown = null;
   const seen = new WeakSet<Element>();
   return (node) => {
@@ -230,6 +235,14 @@ export function builds(key: () => unknown = () => true): Attachment<Element> {
     if (now == null || now === false || now === built) return;
     built = now;
     build(node, seen);
+    if (!late || still()) return;
+    const observer = new MutationObserver(() => build(node, seen));
+    observer.observe(node, { childList: true });
+    const timer = setTimeout(() => observer.disconnect(), motion().wave + motion().slow);
+    return () => {
+      clearTimeout(timer);
+      observer.disconnect();
+    };
   };
 }
 

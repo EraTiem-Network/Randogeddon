@@ -11,6 +11,8 @@
   import { applyLanguage } from '#lib/app/locale.ts';
   import { applyFont, applyTheme } from '#lib/app/look.ts';
   import type { Requester } from '#lib/app/call.ts';
+  import { chime } from '#lib/dashboard/chime.ts';
+  import { dashboardSettings, setMomentSound } from '#lib/dashboard/settings.svelte.ts';
   import { t } from '#lib/i18n.svelte.ts';
   import { browserLanguage } from '#lib/language.ts';
   import {
@@ -28,6 +30,7 @@
   } from '#lib/shared.ts';
   import type { FontScope, ThemeMode } from '#lib/theme-head.ts';
   import Button from '#lib/ui/Button.svelte';
+  import Check from '#lib/ui/Check.svelte';
   import Choice from '#lib/ui/Choice.svelte';
   import IconButton from '#lib/ui/IconButton.svelte';
   import Section from '#lib/ui/Section.svelte';
@@ -94,6 +97,12 @@
     { value: 'all' as FontScope, label: acc.fontScopeAll },
   ]);
   const groups = $derived(Array.from(themeGroups(t())));
+
+  /** Kept in this browser; heard at once when it is turned on. */
+  function momentSound(on: boolean) {
+    setMomentSound(on);
+    if (on) chime('goal');
+  }
 
   // The deletion
   let deletionState = $state<string | null>(null);
@@ -192,6 +201,14 @@
         {/each}
         <p class="notice">{acc.themesNotice}</p>
         {#if appearanceState}<p class="problem">{appearanceState}</p>{/if}
+      </SettingsCard>
+    </Section>
+
+    <Section title={acc.soundTitle} subtitle={acc.soundSubtitle}>
+      <SettingsCard>
+        <span data-testid="moment-sound-setting">
+          <Check label={acc.momentSound} checked={dashboardSettings.momentSound} onchange={momentSound} />
+        </span>
       </SettingsCard>
     </Section>
 

@@ -25,8 +25,6 @@ defmodule Randogeddon.Tracker.Web.SpoilerRoutes do
   alias Randogeddon.Tracker.Spoiler.Placements
   alias Randogeddon.Tracker.Spoiler.Playthrough
   alias Randogeddon.Tracker.Spoiler.Searches
-  alias Randogeddon.Tracker.State.IdSet
-  alias Randogeddon.Tracker.State.Queries
   alias Randogeddon.Tracker.Web.Answers
   alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.Refusals
@@ -82,7 +80,10 @@ defmodule Randogeddon.Tracker.Web.SpoilerRoutes do
   defp answer(:placements, conn, spoiler) do
     page = Placements.page(spoiler.part.(:placements), slot(conn), filter(conn), from(conn), count(conn))
     checked = checked(spoiler)
-    Answers.json(conn, SpoilerJson.placements(page, &Hints.at?(checked, &1)))
+    keys = LiveViews.keys(spoiler.site.live_sessions, spoiler.live)
+    # A key's receiver is the lock slot, none of the worlds
+    opens = &if(is_map_key(checked, &1.receiver), do: [], else: Map.get(keys, &1.item, []))
+    Answers.json(conn, SpoilerJson.placements(page, fn one -> {Hints.at?(checked, one), opens.(one)} end))
   end
 
   defp answer(:paths, conn, spoiler) do
@@ -112,11 +113,7 @@ defmodule Randogeddon.Tracker.Web.SpoilerRoutes do
   end
 
   # Each world's checked locations, by its name
-  defp checked(%{site: site, live: live}) do
-    site.live_sessions
-    |> LiveViews.read(live.id, &Queries.checked_locations/1)
-    |> Map.new(fn {world, names} -> {world, IdSet.new(names)} end)
-  end
+  defp checked(%{site: site, live: live}), do: LiveViews.checked(site.live_sessions, live)
 
   # --------------------------------------------------------------------------------------------------- the question
 

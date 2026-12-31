@@ -23,6 +23,7 @@
   import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
   import Section from '#lib/ui/Section.svelte';
   import Tip from '#lib/ui/Tip.svelte';
+  import { builds } from '#lib/ui/motion.ts';
   import { onLayoutChange, placePopup } from '#lib/ui/popup.ts';
   import BridgePart from './BridgePart.svelte';
   import { dashboardSettings } from './settings.svelte.ts';
@@ -221,11 +222,11 @@
   <div class="card body" class:fill={fillHeight} data-testid="connection">
     {#if besides}
       <div class="columns">
-        <div class="column">{@render connect()}</div>
-        <div class="column"><BridgePart {app} /></div>
+        <div class="column" {@attach builds(() => true, { late: true })}>{@render connect()}</div>
+        <div class="column" {@attach builds(() => true, { late: true })}><BridgePart {app} /></div>
       </div>
     {:else}
-      <div class="column">
+      <div class="column" {@attach builds(() => true, { late: true })}>
         {@render connect()}
         {#if mine}<BridgePart {app} />{/if}
       </div>

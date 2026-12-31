@@ -2,7 +2,7 @@
   One person at a glance: their numbers and facts, their slots (each opens that slot in this dialog, with a button
   back), their open hints, their connections (from their slots' details, each loaded again only when that slot's numbers
   changed) and their recent activity (by ranges from the server, new ones on top). [logicRunning]: the session's logic
-  runs (the share link: taken as running).
+  runs.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -38,14 +38,14 @@
     summary,
     now,
     repository,
-    logicRunning = true,
+    logicRunning,
     onclose,
   }: {
     name: string;
     summary: SummaryJs;
     now: number;
     repository: SessionSource;
-    logicRunning?: boolean;
+    logicRunning: boolean;
     onclose: () => void;
   } = $props();
 

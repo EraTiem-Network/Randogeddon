@@ -10,6 +10,21 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.13
+**New**
+- Big moments get noticed: when a slot is unlocked, reaches its goal, is completed or gets released, its card puts on a little show and a banner at the top tells you who it was. Click the banner to jump to the slot. If it happened while you were away, you'll see it on your next visit.
+- There's a sound to go with it. Don't want it? Turn it off right on the banner or in your settings.
+- Received and sent items now show two numbers: all items, and next to the star just the progression.
+- Spoiler log: "Everything" now also shows what's still unchecked, and World Keys tell you which slot they open.
+
+**Improved**
+- The page's animations take it slower, and when loading, the page comes in piece by piece.
+
+**Fixed**
+- After a session ended, the spoiler log forgot which checks were done.
+- After a server restart, a slot's panel could show no available checks for a while. Now you see the last known ones.
+- Share links now show when the available checks aren't up to date.
+
 ## 0.27.12
 **New**
 - Avatars! Upload a picture in your settings, crop it, done. It shows up everywhere your initial used to be.

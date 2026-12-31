@@ -107,6 +107,9 @@ export const englishAccount = {
   },
   // The appearance
   appearanceTitle: 'Appearance',
+  soundTitle: 'Sound',
+  soundSubtitle: 'on the dashboard, in this browser',
+  momentSound: 'Play a sound when a slot is unlocked, done or released',
   appearanceSubtitle: 'theme, mode and font; the button on the top card also switches the mode',
   theme(theme: Theme): string {
     switch (theme) {
@@ -340,6 +343,9 @@ export const germanAccount: AccountTexts = {
     return `Automatisch (${LANGUAGE[current].label})`;
   },
   appearanceTitle: 'Aussehen',
+  soundTitle: 'Ton',
+  soundSubtitle: 'auf dem Dashboard, in diesem Browser',
+  momentSound: 'Ton abspielen, wenn ein Slot entsperrt, fertig oder freigegeben ist',
   appearanceSubtitle: 'Theme, Modus und Schrift; der Knopf auf der oberen Karte wechselt auch den Modus',
   theme(theme: Theme): string {
     switch (theme) {
