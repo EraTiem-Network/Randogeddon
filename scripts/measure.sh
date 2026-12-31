@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Measures a local stack (./scripts/demo.sh running, both sessions live), run in WSL from the repository:
 #   ./scripts/measure.sh [viewers] [seconds]          default: 20 viewers for 60 s
-#   ./scripts/measure.sh --build [viewers] [seconds]  also a build of the three images from nothing and one without
+#   ./scripts/measure.sh --build [viewers] [seconds]  also a build of the images from nothing and one without
 #                                                      changes. BuildKit's whole cache is cleared first: every
 #                                                      project's on this machine, not only this one's
 # The first screen is measured in Microsoft's Playwright image (PLAYWRIGHT_IMAGE), by its tag; its Python package is
@@ -39,11 +39,11 @@ echo "# Randogeddon $(cat elixir/VERSION) ($(git rev-parse --short HEAD), $(date
 
 if [[ -n "$build" ]]; then
   echo; echo "## Build"; echo; echo "| What | Time |"; echo "|---|---|"
-  # The three images one after the other (they share most stages); the database
+  # The images one after the other (they share most stages); the database
   # password and the token come from the lines above (or .env), as for the demo
   build_images() {
     local service
-    for service in tracker gateway minecraft; do docker compose build -q "$service" >/dev/null; done
+    for service in tracker gateway minecraft moderator; do docker compose build -q "$service" >/dev/null; done
   }
   docker builder prune -af >/dev/null
   start=$(date +%s); build_images
@@ -80,6 +80,7 @@ echo "| tracker | $(mb "$(docker image inspect -f '{{.Size}}' randogeddon-tracke
 echo "| gateway | $(mb "$(docker image inspect -f '{{.Size}}' "$gateway_image")") | $(inside "$gateway_image" '/app/* /opt/archipelago /usr/local/lib/python3*/site-packages') |"
 minecraft_image="$(sed -nE 's/^ *image: \$\{MINECRAFT_IMAGE:-([a-z0-9._-]+)\}:.*/\1/p' docker-compose.yml | head -1):latest"
 echo "| minecraft | $(mb "$(docker image inspect -f '{{.Size}}' "$minecraft_image")") | $(inside "$minecraft_image" '/app/* /opt/forge /opt/java') |"
+echo "| moderator | $(mb "$(docker image inspect -f '{{.Size}}' randogeddon-moderator:latest)") | $(inside randogeddon-moderator:latest '/app/models /usr/local/lib/python3*/site-packages') |"
 
 stats() { docker stats --no-stream --format '{{.Name}} {{.CPUPerc}} {{.MemUsage}}' | grep '^randogeddon-' | grep -v demo-sim; }
 echo; echo "## Containers"; echo; echo "| Container | Idle: CPU, memory | With $viewers viewers: CPU (most), memory (most) |"; echo "|---|---|---|"

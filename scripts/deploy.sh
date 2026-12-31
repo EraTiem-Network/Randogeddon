@@ -12,7 +12,7 @@
 #                                   (the code only: a migration that ran needs the dump, see .docs/OPERATIONS.md,
 #                                   restoring)
 # A release is the commit of a tag v<version> signed by a key named in release-signers. Before anything of it is
-# pushed it is audited (scripts/audit.sh on the three images just built; SKIP_AUDIT=1 passes a known finding). It also
+# pushed it is audited (scripts/audit.sh on the images just built; SKIP_AUDIT=1 passes a known finding). It also
 # publishes Randogeddon Bridge's builds (scripts/publish-bridge.sh: Artifact Keeper and a GitHub release). Its builds
 # are signed: without the signing key (BRIDGE_SIGNING_KEY) a release isn't built, and one whose image doesn't bring a
 # signature that checks out against bridge/signing-key.pub isn't pushed.
@@ -38,7 +38,8 @@ cd "$(dirname "$0")/.."
 
 settings="${DEPLOY_SETTINGS:-$HOME/.config/randogeddon/deploy.env}"
 if [[ -r "$settings" ]]; then set -a; source "$settings"; set +a; fi
-# The project's images in the registry: <IMAGES>/tracker, <IMAGES>/gateway, <IMAGES>/minecraft
+# The project's images in the registry: <IMAGES>/tracker, <IMAGES>/gateway, <IMAGES>/minecraft,
+# <IMAGES>/moderator
 IMAGES="${IMAGES:?set IMAGES (the registry and path of the images, e.g. registry.example.org/randogeddon) in $settings}"
 # It goes to the server as an argument and into its .env: a registry's name and path, nothing else
 [[ "$IMAGES" =~ ^[A-Za-z0-9._:/-]+$ ]] || { echo "IMAGES isn't a registry's name and path ('$IMAGES'): see $settings"; exit 1; }
@@ -150,6 +151,13 @@ fi
 release="releases/$tag"
 [[ -f "$release/docker-compose.yml" ]] || fail "No compose files of $tag in /srv/randogeddon/$release/ (a version deployed before 0.23.7 has none): nothing switched. Put that version's docker-compose.yml and docker-compose.proxy.yml there (git show <its tag or commit>:docker-compose.yml) and run this again"
 minecraft_image="$IMAGES/$(minecraft_name "$release/docker-compose.yml")"
+version_images=("$IMAGES/tracker:$tag" "$IMAGES/gateway:$gateway_tag" "$minecraft_image:$tag")
+# The services checked after the start; the moderator only in a version that has it (0.27.12 on)
+services=(gateway minecraft)
+if grep -q "MODERATOR_IMAGE" "$release/docker-compose.yml"; then
+  version_images+=("$IMAGES/moderator:$tag")
+  services+=(moderator)
+fi
 
 # The minecraft service's folder: ./minecraft since 0.23.7 (out of data/, which the gateway's user can change), before
 # that data/minecraft; it goes where the version's compose file mounts it. Never through a link: Docker would mount
@@ -201,11 +209,11 @@ else
   fi
 fi
 
-# The images before anything stops: the version's three, and what else its compose files name that isn't here yet
+# The images before anything stops: the version's, and what else its compose files name that isn't here yet
 # (postgres, by its digest). Its compose files are read with this server's .env here: a setting they need and .env
 # lacks stops the switch now
 echo "Pulling $tag"
-for image in "$IMAGES/tracker:$tag" "$IMAGES/gateway:$gateway_tag" "$minecraft_image:$tag"; do
+for image in "${version_images[@]}"; do
   docker pull -q "$image" >/dev/null || fail "$image couldn't be pulled: nothing switched"
 done
 files=""
@@ -228,7 +236,7 @@ if [[ "$files" == *docker-compose.proxy.yml* || "$files" == *docker-compose.trae
   done
 fi
 images="$(COMPOSE_FILE="$files" TRACKER_IMAGE="$IMAGES/tracker" GATEWAY_IMAGE="$IMAGES/gateway" \
-  MINECRAFT_IMAGE="$minecraft_image" IMAGE_TAG="$tag" GATEWAY_TAG="$gateway_tag" \
+  MINECRAFT_IMAGE="$minecraft_image" MODERATOR_IMAGE="$IMAGES/moderator" IMAGE_TAG="$tag" GATEWAY_TAG="$gateway_tag" \
   docker compose --project-directory "$PWD" config --images </dev/null)" \
   || fail "$tag's compose files don't fit this server's .env (above): nothing switched"
 for image in $images; do
@@ -319,6 +327,7 @@ fi
 set_setting TRACKER_IMAGE "$IMAGES/tracker"
 set_setting GATEWAY_IMAGE "$IMAGES/gateway"
 set_setting MINECRAFT_IMAGE "$minecraft_image"
+set_setting MODERATOR_IMAGE "$IMAGES/moderator"
 set_setting IMAGE_TAG "$tag"
 set_setting GATEWAY_TAG "$gateway_tag"
 # Its own token, never INTERNAL_TOKEN: made once where the server has none; without it no Minecraft is hosted
@@ -326,20 +335,25 @@ if [[ -z "$(setting MINECRAFT_TOKEN)" ]]; then
   set_setting MINECRAFT_TOKEN "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
   echo "No MINECRAFT_TOKEN in .env: a new one is set there"
 fi
+# The same between the tracker and the moderator; without it no avatar can be uploaded
+if [[ -z "$(setting MODERATOR_KEY)" ]]; then
+  set_setting MODERATOR_KEY "$(od -An -N32 -tx1 /dev/urandom | tr -d ' \n')"
+  echo "No MODERATOR_KEY in .env: a new one is set there"
+fi
 if ! out="$(compose up -d --no-build --remove-orphans 2>&1)"; then
   printf '%s\n' "$out"
   fail "docker compose up failed"
 fi
 printf '%s\n' "$out" | tail -3
 
-# The check: the tracker answers; the gateway (only once it has its database login) and the minecraft service accept
-# connections on their ports; neither starts again and again
+# The check: the tracker answers; the gateway (only once it has its database login), the minecraft service and the
+# moderator accept connections on their ports; none starts again and again
 for _ in $(seq 1 60); do
   curl -sf "$healthz" >/dev/null && break
   sleep 2
 done
 curl -sf "$healthz" >/dev/null || { compose logs --tail 30 database-roles tracker; fail "The tracker isn't healthy (its log above)"; }
-# By Python, which both images have (the minecraft image is Alpine's, without bash since 0.25.2)
+# By Python, which these images have (the minecraft image is Alpine's, without bash since 0.25.2)
 listens() {
   local connect="import socket, sys; socket.create_connection(('127.0.0.1', int(sys.argv[1])), 3).close()"
   compose exec -T "$1" python3 -c "$connect" "$2" >/dev/null 2>&1
@@ -349,8 +363,9 @@ state_of() {
   id="$(compose ps -q "$1" || true)"
   if [[ -n "$id" ]]; then docker inspect -f '{{.State.Status}}/{{.RestartCount}}' "$id" 2>/dev/null || echo gone; else echo gone; fi
 }
-for check in gateway:38281 minecraft:8002; do
-  service="${check%:*}" port="${check#*:}"
+declare -A ports=([gateway]=38281 [minecraft]=8002 [moderator]=8003)
+for service in "${services[@]}"; do
+  port="${ports[$service]}"
   for _ in $(seq 1 90); do
     listens "$service" "$port" && break
     sleep 2
@@ -358,16 +373,16 @@ for check in gateway:38281 minecraft:8002; do
   listens "$service" "$port" || { compose logs --tail 30 "$service"; fail "The $service doesn't accept connections on its port $port (its log above)"; }
 done
 declare -A seen=()
-for service in gateway minecraft; do seen[$service]="$(state_of "$service")"; done
+for service in "${services[@]}"; do seen[$service]="$(state_of "$service")"; done
 sleep 15
-for service in gateway minecraft; do
+for service in "${services[@]}"; do
   now="$(state_of "$service")"
   [[ "$now" == running/* && "$now" == "${seen[$service]}" ]] \
     || { compose logs --tail 30 "$service"; fail "The $service started again or stopped within 15 seconds (status/restarts: ${seen[$service]}, then $now; its log above)"; }
 done
 sql() { compose exec -T postgres psql -X -U randogeddon -d randogeddon -tAc "$1" || true; }
 schema="$(sql 'select max(version) from schema_migrations')"
-echo "Running: tracker and minecraft $tag, gateway $gateway_tag; schema version ${schema:-unknown}"
+echo "Running: $tag, gateway $gateway_tag; schema version ${schema:-unknown}"
 
 # Passed: the last good version now; the good one before it is kept for a rollback (after a rollback to that one,
 # none before it is known any more)
@@ -446,7 +461,9 @@ echo "== Building $tag"
 export COMPOSE_FILE=docker-compose.yml BUILDX_BAKE_ENTITLEMENTS_FS=0 BRIDGE_VERSION="$version"
 compose_build() {
   env -u AP_VERSION -u AP_COMMIT POSTGRES_PASSWORD=build INTERNAL_TOKEN=build TOTP_KEY=build \
-    TRACKER_IMAGE="$IMAGES/tracker" GATEWAY_IMAGE="$IMAGES/gateway" MINECRAFT_IMAGE="$IMAGES/$minecraft" IMAGE_TAG="$tag" GATEWAY_TAG="$gateway_tag" \
+    TRACKER_IMAGE="$IMAGES/tracker" GATEWAY_IMAGE="$IMAGES/gateway" \
+    MINECRAFT_IMAGE="$IMAGES/$minecraft" MODERATOR_IMAGE="$IMAGES/moderator" \
+    IMAGE_TAG="$tag" GATEWAY_TAG="$gateway_tag" \
     docker compose --env-file /dev/null build "$@"
 }
 # The bridge's checksums are signed with this machine's key, if it has one (ssh-keygen -t ed25519 -N "" -f <file>;
@@ -470,6 +487,7 @@ fi
 compose_build --build-arg BRIDGE_SIGNING_KEY_ID="$signing_key_id" tracker
 compose_build gateway
 compose_build minecraft
+compose_build moderator
 if [[ "$moving" == latest ]]; then
   # A release's bridge goes out signed: its builds in the new image checked against bridge/signing-key.pub before
   # anything is pushed
@@ -477,7 +495,8 @@ if [[ "$moving" == latest ]]; then
   # And nothing known to be vulnerable in what was just built: 1 is a finding, 2 an audit that couldn't run
   echo "== Auditing v$version (scripts/audit.sh)"
   audit=0
-  ./scripts/audit.sh --images "$IMAGES/tracker:$tag" "$IMAGES/gateway:$gateway_tag" "$IMAGES/$minecraft:$tag" || audit=$?
+  ./scripts/audit.sh --images "$IMAGES/tracker:$tag" "$IMAGES/gateway:$gateway_tag" "$IMAGES/$minecraft:$tag" \
+    "$IMAGES/moderator:$tag" || audit=$?
   if (( audit != 0 )); then
     if (( audit == 1 )); then outcome="found something"; else outcome="couldn't run (exit $audit)"; fi
     if [[ "${SKIP_AUDIT:-}" == 1 ]]; then
@@ -491,13 +510,14 @@ fi
 docker tag "$IMAGES/tracker:$tag" "$IMAGES/tracker:$moving"
 docker tag "$IMAGES/gateway:$gateway_tag" "$IMAGES/gateway:$moving"
 docker tag "$IMAGES/$minecraft:$tag" "$IMAGES/$minecraft:$moving"
+docker tag "$IMAGES/moderator:$tag" "$IMAGES/moderator:$moving"
 # The fixed tags now; the moving one once the server runs the version (or at once, with --publish)
-for image in "tracker:$tag" "gateway:$gateway_tag" "$minecraft:$tag"; do
+for image in "tracker:$tag" "gateway:$gateway_tag" "$minecraft:$tag" "moderator:$tag"; do
   docker push -q "$IMAGES/$image"
 done
 else
-  # Published before: all three are there, or nothing is switched
-  for image in "tracker:$tag" "gateway:$gateway_tag" "$minecraft:$tag"; do
+  # Published before: all are there, or nothing is switched
+  for image in "tracker:$tag" "gateway:$gateway_tag" "$minecraft:$tag" "moderator:$tag"; do
     docker manifest inspect "$IMAGES/$image" >/dev/null 2>&1 || { echo "$image isn't in the registry: publish it first (--publish)"; exit 1; }
   done
   echo "== $tag as it is in the registry (nothing built)"
@@ -540,7 +560,7 @@ fi
 [[ -n "$build" ]] || exit 0
 
 echo "== $tag as $moving"
-for service in tracker gateway "$minecraft"; do
+for service in tracker gateway "$minecraft" moderator; do
   docker push -q "$IMAGES/$service:$moving"
 done
 # A release's bridge, as its image serves it
