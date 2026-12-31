@@ -70,7 +70,7 @@
   function logOut() {
     void leaving.run(async () => {
       if (!(await app.logout())) return t().frame.notLoggedOut;
-      go('#/', true);
+      go('#/', { replace: true });
       return null;
     });
   }
@@ -80,7 +80,7 @@
     void leaving.run(async () => {
       quietHash(hash);
       if (await app.logout()) {
-        go('#/', true);
+        go('#/', { replace: true });
         return null;
       }
       quietHash('#/');
@@ -193,7 +193,7 @@
       if (loginLink(nav.hash) || current.kind === 'invite' || current.kind === 'reset') quietHash('#/');
       if (current.kind === 'home') {
         const target = homeTarget(list, !arrived);
-        if (target != null) go(dashboardHash(target), true);
+        if (target != null) go(dashboardHash(target), { replace: true });
         else selected = null;
       } else if (current.kind === 'dashboard' && current.id) {
         selected = knownSession(list, current.id) ? current.id : null;

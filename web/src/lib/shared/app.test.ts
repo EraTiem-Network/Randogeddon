@@ -26,7 +26,7 @@ import { body, decode, integer, list, nullable, object, oneOf, or, record, strin
 import { decodeTotpSetup } from './login.ts';
 import { emailReady } from './names.ts';
 import { pathSegment, retryDelay } from './requests.ts';
-import { loginLink, loginProblemLink, parseRoute, watchToken } from './routes.ts';
+import { GENERAL_SECTIONS, generalHash, loginLink, loginProblemLink, parseRoute, watchToken } from './routes.ts';
 import { texts } from './texts/index.ts';
 
 const t = texts('en');
@@ -85,11 +85,20 @@ describe('the route', () => {
       ['#/admin', 'manage', null],
       ['#/manage/new', 'manage', '+new'],
       ['#/manage/friday-chaos', 'manage', 'friday-chaos'],
+      ['#/manage/general', 'manage', 'general'],
+      ['#/manage/+general', 'manage', null],
       ['#/manage/friday-chaos/spoiler', 'spoiler', 'friday-chaos'],
       ['#/settings', 'settings', null],
     ];
     for (const [hash, kind, id] of routes) expect(parseRoute(hash), hash).toMatchObject({ kind, id });
     expect(parseRoute('#/manage/a/spoiler').fromAdmin).toBe(true);
+    // The panel's General tab: its first section without a name, or with one there is none of
+    const sections = ['', '/users', '/server', '/icons', '/nothing'];
+    expect(sections.map((section) => parseRoute(`#/manage/+general${section}`).general)).toEqual([
+      'users', 'users', 'server', 'icons', 'users',
+    ]);
+    expect(parseRoute('#/manage/general').general).toBeNull();
+    expect(GENERAL_SECTIONS.map((section) => parseRoute(generalHash(section)).general)).toEqual([...GENERAL_SECTIONS]);
     for (const kind of ['invite', 'email', 'reset', 'watch']) {
       expect(parseRoute(`#/${kind}/${token}`)).toMatchObject({ kind, token });
     }
@@ -117,6 +126,8 @@ describe('the route', () => {
       '#/manage',
       '#/manage/new',
       '#/manage/s1',
+      '#/manage/+general',
+      '#/manage/+general/archipelago',
       '#/settings',
       `#/invite/${token}`,
       `#/email/${token}`,

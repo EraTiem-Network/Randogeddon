@@ -72,6 +72,8 @@ export const englishUserAdmin = {
   pageVersion: 'This page',
   releasesLabel: 'Archipelago',
   notReachable: 'not reachable',
+  settings: 'Settings',
+  settingsSubtitle: 'for everyone',
   sessionsPerUser: 'Sessions per user (default)',
   sessionsPerUserTip:
     'How many running sessions of their own a user may have at once (0 to 20; 0: only Administrators create ' +
@@ -244,6 +246,8 @@ export const germanUserAdmin: UserAdminTexts = {
   pageVersion: 'Diese Seite',
   releasesLabel: 'Archipelago',
   notReachable: 'nicht erreichbar',
+  settings: 'Einstellungen',
+  settingsSubtitle: 'für alle',
   sessionsPerUser: 'Sessions pro Benutzer (Standard)',
   sessionsPerUserTip:
     'Wie viele eigene laufende Sessions ein Benutzer gleichzeitig haben darf (0 bis 20; 0: nur Administratoren ' +

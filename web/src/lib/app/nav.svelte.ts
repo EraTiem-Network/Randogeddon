@@ -27,12 +27,15 @@ export function followHash(): () => void {
   };
 }
 
-/** Goes to [hash]; [replace]: in place of the page in the history (no way back to it). */
-export function go(hash: string, replace = false) {
+/**
+ * Goes to [hash]; [replace]: in place of the page in the history (no way back to it); [stay]: the focus and the
+ * scrolling stay where they are (another tab of the same page).
+ */
+export function go(hash: string, { replace = false, stay = false } = {}) {
   if (location.hash !== hash && !(hash === '#/' && location.hash === '')) {
     // Through SvelteKit's router, which writes the history's entry itself: a hash set by hand is to its hash router
     // one typed into the address bar, and it loads the whole page again (its popstate handler)
-    void goto(hash, { replaceState: replace });
+    void goto(hash, { replace, reset: !stay });
   }
   nav.hash = hash;
 }

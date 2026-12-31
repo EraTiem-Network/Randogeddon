@@ -131,8 +131,6 @@ function question<T>(set: (asking: { about: T; answer: (yes: boolean) => void } 
 export class UsersState {
   users = $state.raw<AdminUserJs[] | null>(null);
   problem = $state<string | null>(null);
-  /** The sessions per user for everyone; `null` until the settings are had. */
-  defaultLimit = $state<number | null>(null);
   readonly inviting = new Action();
   /** What the last invitation said (shown muted). */
   invited = $state<string | null>(null);
@@ -302,12 +300,22 @@ export class SettingsState {
   said = $state.raw<Said | null>(null);
   readonly saving = new Action();
 
-  constructor(
-    private readonly app: Requester,
-    private readonly loaded: (perUser: number) => void,
-  ) {}
+  /** It was asked for once: the first section that needs it does. */
+  private asked = false;
+
+  constructor(private readonly app: Requester) {}
+
+  /** The sessions per user for everyone, as saved; `null` until the settings are had. */
+  get defaultLimit(): number | null {
+    return this.saved?.sessionsPerUser ?? null;
+  }
+
+  ensure() {
+    if (!this.asked) void this.load();
+  }
 
   async load() {
+    this.asked = true;
     const answer = await load(this.app, limits.settingsPath, decodeAppSettings);
     if ('problem' in answer) {
       this.said = { ok: false, text: answer.problem };
@@ -320,7 +328,6 @@ export class SettingsState {
     this.idle = settings.idle;
     this.minecraftIdle = settings.minecraftIdle;
     this.watch = settings.watch;
-    this.loaded(settings.sessionsPerUser);
   }
 
   get form(): SettingsFormJs {
@@ -344,7 +351,6 @@ export class SettingsState {
         return null;
       }
       this.saved = settings;
-      this.loaded(settings.sessionsPerUser);
       this.said = { ok: true, text: adminTexts(t()).users.saved };
       return null;
     });

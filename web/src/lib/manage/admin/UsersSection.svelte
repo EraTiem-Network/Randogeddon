@@ -1,8 +1,8 @@
 <!--
-  The accounts: an invitation by address with a suggested name (one at a time; what it said below), the settings for
-  everyone, then every account as a pill in a box that scrolls once there are many; a click opens the account's panel
-  over the page ([ondashboard]: a session of theirs). [onchanged]: the panel's list asked for again (the new session's
-  form gets the new accounts).
+  The accounts: an invitation by address with a suggested name (one at a time; what it said below), then every account
+  as a pill in a box that scrolls once there are many; a click opens the account's panel over the page ([ondashboard]:
+  a session of theirs; [settings]: the limit without one of its own). [onchanged]: the panel's list asked for again (the
+  new session's form gets the new accounts).
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -15,15 +15,20 @@
   import Pill from '#lib/ui/Pill.svelte';
   import Section from '#lib/ui/Section.svelte';
   import TextField from '#lib/ui/TextField.svelte';
-  import { UsersState } from './admin.svelte.ts';
-  import SettingsRow from './SettingsRow.svelte';
+  import { type SettingsState, UsersState } from './admin.svelte.ts';
   import UserPanel from './UserPanel.svelte';
 
   let {
     app,
+    settings,
     onchanged,
     ondashboard,
-  }: { app: Requester; onchanged: () => void; ondashboard: (id: string) => void } = $props();
+  }: {
+    app: Requester;
+    settings: SettingsState;
+    onchanged: () => void;
+    ondashboard: (id: string) => void;
+  } = $props();
 
   const users = untrack(() => new UsersState(app, () => onchanged()));
   let email = $state('');
@@ -32,6 +37,7 @@
 
   $effect(() => {
     void users.load();
+    untrack(() => settings.ensure());
   });
 
   const a = $derived(adminTexts(t()));
@@ -87,9 +93,6 @@
       <p class="line" class:trap={form.nameProblem != null} data-testid="admin-invite-said">{line}</p>
     {/if}
     {#if users.problem}<p class="line trap" data-testid="admin-users-problem">{users.problem}</p>{/if}
-    <!-- The limit of running sessions for accounts without a number of their own -->
-    <div class="divider"></div>
-    <SettingsRow {app} onloaded={(perUser) => (users.defaultLimit = perUser)} />
     {#if list.length > 0}
       <div class="divider"></div>
       <div class="box">
@@ -117,7 +120,7 @@
     <UserPanel
       {app}
       user={shown}
-      defaultLimit={users.defaultLimit}
+      defaultLimit={settings.defaultLimit}
       onchanged={() => void users.reload()}
       ondashboard={(id) => {
         opened = null;
@@ -172,7 +175,7 @@
 
   /* A box that scrolls once there are many */
   .box {
-    max-height: 260px;
+    max-height: max(260px, 60vh);
     overflow-y: auto;
   }
 

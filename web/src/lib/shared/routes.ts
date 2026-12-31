@@ -1,16 +1,23 @@
 // Where the web app's page is, kept in the URL's hash so a view survives a reload and can be linked: `#/` the sessions,
 // `#/<id>` a session's dashboard, `#/<id>/spoiler` its spoiler log, `#/manage` the panel (`#/admin` before),
 // `#/manage/<id>` a session in it, `#/manage/new` a new session, `#/manage/<id>/spoiler` a spoiler log opened from it,
-// `#/settings` the user's account; `#/invite/<token>`, `#/email/<token>` and `#/reset/<token>` are the links of the
-// mails, `#/watch/<token>` a share link (without a login). No session ID is one of these words (they are reserved).
+// `#/manage/+general` and `#/manage/+general/<section>` its *General* tab (no session ID has a `+`), `#/settings` the
+// user's account; `#/invite/<token>`, `#/email/<token>` and `#/reset/<token>` are the links of the mails,
+// `#/watch/<token>` a share link (without a login). No session ID is one of the words (they are reserved).
 
 export type RouteKind =
   | 'home' | 'dashboard' | 'spoiler' | 'manage' | 'settings' | 'invite' | 'email' | 'reset' | 'watch';
+
+/** The sections of the panel's *General* tab, in their order; the first is the one shown without its name. */
+export const GENERAL_SECTIONS = ['users', 'server', 'archipelago', 'icons', 'packs'] as const;
+export type GeneralSection = (typeof GENERAL_SECTIONS)[number];
 
 export interface Route {
   kind: RouteKind;
   /** The session (a dashboard's, a spoiler log's); the panel's page: a session, `+new`, `null` for its first. */
   id: string | null;
+  /** The panel's *General* tab: its section; `null`: the sessions' tab, or another page. */
+  general: GeneralSection | null;
   /** A link's token. */
   token: string | null;
   /** A spoiler log opened from the panel: back goes there. */
@@ -21,6 +28,7 @@ export interface Route {
 
 /** The panel's page of a new session; no session ID looks like it. */
 export const NEW_PAGE = '+new';
+const GENERAL = '+general';
 /** The first parts of the links that carry a token in their second. */
 const TOKEN_LINKS = ['invite', 'email', 'reset', 'watch'] as const;
 /** Wider than today's session IDs, so a session of an older rule still opens. */
@@ -29,13 +37,15 @@ const SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
 
 function route(kind: RouteKind, hash: string, rest: Partial<Route> = {}): Route {
-  return { kind, id: null, token: null, fromAdmin: false, hash, ...rest };
+  return { kind, id: null, general: null, token: null, fromAdmin: false, hash, ...rest };
 }
 
 const home = () => route('home', '#/');
 const dashboard = (id: string) => route('dashboard', `#/${id}`, { id });
 const panel = (page: string | null) =>
   route('manage', page === null ? '#/manage' : `#/manage/${page === NEW_PAGE ? 'new' : page}`, { id: page });
+const general = (section: GeneralSection) =>
+  route('manage', `#/manage/${GENERAL}${section === GENERAL_SECTIONS[0] ? '' : `/${section}`}`, { general: section });
 const spoiler = (id: string, fromAdmin: boolean) =>
   route('spoiler', fromAdmin ? `#/manage/${id}/spoiler` : `#/${id}/spoiler`, { id, fromAdmin });
 
@@ -48,6 +58,7 @@ export function parseRoute(hash: string): Route {
   if (first === undefined) return home();
   if (first === 'manage' || first === 'admin') {
     if (second === 'new') return panel(NEW_PAGE);
+    if (second === GENERAL) return general(GENERAL_SECTIONS.find((one) => one === third) ?? GENERAL_SECTIONS[0]);
     if (second === undefined || !SESSION_ID.test(second)) return panel(null);
     return third === 'spoiler' ? spoiler(second, true) : panel(second);
   }
@@ -72,6 +83,11 @@ export function dashboardHash(id: string): string {
 /** The hash of the panel at `page` (a session, `+new`; `null`: its first page). */
 export function panelHash(page: string | null): string {
   return panel(page).hash;
+}
+
+/** The hash of `section` in the panel's *General* tab. */
+export function generalHash(section: GeneralSection): string {
+  return general(section).hash;
 }
 
 /** A share link's token; `null`: the hash is none. */
