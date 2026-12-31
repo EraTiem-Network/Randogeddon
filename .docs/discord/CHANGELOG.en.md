@@ -10,6 +10,10 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.9
+**Behind the scenes**
+- Nothing changes for you this time: the daily backups are smaller now. Your sessions' files and saves get a backup of their own, which is only made again when something in them has changed.
+
 ## 0.27.8
 **Improved**
 - The Blocked check answers much faster in most cases. It now goes straight for the shortest way to your check, the one with the fewest items, and sometimes finds a shorter one than before.

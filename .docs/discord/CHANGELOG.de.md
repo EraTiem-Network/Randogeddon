@@ -7,6 +7,10 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.9
+**Hinter den Kulissen**
+- Für euch ändert sich diesmal nichts: Die täglichen Backups sind jetzt deutlich kleiner. Die Dateien und Spielstände eurer Sessions werden separat gesichert, und das nur dann, wenn sich dort etwas geändert hat.
+
 ## 0.27.8
 **Verbessert**
 - Der blockierte Check antwortet jetzt meist deutlich schneller. Er sucht gezielt den kürzesten Weg, also den mit den wenigsten Items, und findet manchmal sogar einen kürzeren als bisher.

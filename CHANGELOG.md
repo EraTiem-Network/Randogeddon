@@ -7,6 +7,14 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.9: The Sessions' Files in a Dump of Their Own
+No schema change.
+
+Changed:
+- The sessions' files and saves are in a dump of their own, `randogeddon-sessions-<state>.sql.gz`, made only when one
+  changed: the daily dump is about a third of its size. A restore needs all three (`OPERATIONS.md`).
+- The last line of a dump names the library's and the sessions' dump that belong to it.
+
 ### 0.27.8: The Blocked Check Finds the Nearest Way First
 No schema change.
 
