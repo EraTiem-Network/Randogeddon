@@ -10,7 +10,7 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
   and it isn't taken). A file that brings no game (it doesn't load, or the release can't list its games with it) is
   refused: what was there before (and the file it replaced) is put back, the release is listed again without it, and
   its answer says why. So is one the database doesn't take (`Randogeddon.Gateway.KeptLibrary`). One answer per file, in
-  their order.
+  their order. What is replaced is kept for the sessions generated with it (`Randogeddon.Gateway.Apworlds.Versions`).
   """
 
   require Logger
@@ -21,6 +21,7 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
   alias Randogeddon.Core.Models.ApworldUpload
   alias Randogeddon.Gateway.Apworlds
   alias Randogeddon.Gateway.Apworlds.Library
+  alias Randogeddon.Gateway.Apworlds.Versions
   alias Randogeddon.Gateway.ApworldZip
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.KeptLibrary
@@ -237,23 +238,56 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
     with :ok <- Library.require_release(config, removal.release),
          {:ok, names} <- names(removal.files),
          :ok <- all_there(dir, names, removal.release),
-         :ok <- Apworlds.alone(server, fn -> take_out(server, config, removal.release, names) end) do
-      _ = changed(config, removal.release)
+         :ok <- Apworlds.alone(server, fn -> take_out(server, config, removal, names) end) do
+      if names != [] do
+        _ = changed(config, removal.release)
+        Logger.info("Removed #{Enum.join(names, ", ")} from the library of Archipelago #{removal.release}")
+      end
 
-      Logger.info("Removed #{Enum.join(names, ", ")} from the library of Archipelago #{removal.release}")
+      :ok
     end
   end
 
-  defp take_out(server, config, release, names) do
+  defp take_out(server, config, %{release: release, versions: versions}, names) do
+    used = config.used.()
+
+    with :ok <- unused(config, release, versions, used),
+         :ok <- Versions.drop(config, release, versions),
+         do: take_out_files(server, config, release, names, used)
+  end
+
+  defp unused(config, release, hashes, used) do
+    case Enum.find(Versions.all(config, release), &(&1.hash in hashes and Map.get(used, &1.hash, []) != [])) do
+      nil -> :ok
+      kept -> {:error, "#{kept.file} is used by #{used |> Map.fetch!(kept.hash) |> Enum.sort() |> Enum.join(", ")}"}
+    end
+  end
+
+  defp take_out_files(_server, _config, _release, [], _used), do: :ok
+
+  defp take_out_files(server, config, release, names, used) do
     dir = Path.join(config.library, release)
 
-    with :ok <- dropped(config, release, names) do
+    with :ok <- keep_used(config, release, names, used),
+         :ok <- dropped(config, release, names) do
       Enum.each(names, &drop_file(dir, &1))
       :ok = Apworlds.forget(server, release)
       # Listed again at once (it brings custom_worlds/ up to date): a generation needn't wait for that later
       _ = Apworlds.put_listed(server, release, Library.list(config, release))
       :ok
     end
+  end
+
+  # A session generated with it goes on with it
+  defp keep_used(config, release, names, used) do
+    Enum.reduce_while(names, :ok, fn name, :ok ->
+      bytes = [config.library, release, name] |> Path.join() |> File.read!()
+
+      case Map.has_key?(used, Versions.hash(bytes)) && Versions.keep(config, release, name, bytes) do
+        {:error, _why} = error -> {:halt, error}
+        _unused_or_kept -> {:cont, :ok}
+      end
+    end)
   end
 
   # From the database first: a file only the folder has would be taken into it again
@@ -313,13 +347,32 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
       # A game's locations may be others now
       :ok = Apworlds.forget(server, release)
       info = Library.list(config, release)
-      results = kept(config, release, changes, Enum.map(changes, &result(&1, info)))
+      results = changes |> Enum.map(&result(&1, info)) |> versions_kept(config, release, saved)
+      results = kept(config, release, changes, results)
       refused = for {result, i} <- Enum.with_index(results), result.error != nil, do: i
       Enum.each(refused, fn i -> saved |> Enum.at(i) |> Enum.each(&restore/1) end)
       info = if refused == [], do: info, else: Library.list(config, release)
       _ = Apworlds.put_listed(server, release, info)
       log(changes, results, release)
       results
+    end)
+  end
+
+  # What the accepted changes replace, kept first: what can't be refuses the change
+  defp versions_kept(results, config, release, saved) do
+    for {result, files} <- Enum.zip(results, saved) do
+      case result.error == nil && keep_replaced(config, release, files) do
+        {:error, why} -> ApworldResults.result(result.file, error: why)
+        _kept_or_refused -> result
+      end
+    end
+  end
+
+  defp keep_replaced(config, release, files) do
+    files
+    |> Enum.reject(fn {path, bytes, _from} -> bytes == nil or read(path) == bytes end)
+    |> Enum.find_value(:ok, fn {path, bytes, _from} ->
+      with :ok <- Versions.keep(config, release, Path.basename(path), bytes), do: nil
     end)
   end
 

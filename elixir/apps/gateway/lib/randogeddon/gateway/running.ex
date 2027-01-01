@@ -61,6 +61,7 @@ defmodule Randogeddon.Gateway.Running do
   alias Randogeddon.Gateway.Settings
   alias Randogeddon.Gateway.SharedFolder
   alias Randogeddon.Gateway.SlotPasswordCache
+  alias Randogeddon.Gateway.SpoilerStages
   alias Randogeddon.Gateway.Starter
   alias Randogeddon.Gateway.TrackerPacks
   alias Randogeddon.Gateway.UploadedSeeds
@@ -250,6 +251,7 @@ defmodule Randogeddon.Gateway.Running do
     apworlds = [
       ap_root: game_server.ap_root,
       library: Path.join(game_server.data_dir, "apworlds"),
+      used: fn -> used_apworlds(context.dirs) end,
       kept: true,
       manual: game_server.custom_worlds,
       python: game_server.python,
@@ -270,6 +272,17 @@ defmodule Randogeddon.Gateway.Running do
       step(:apworlds_synced, fn -> sync_apworlds(game_server.ap_root) end),
       {Zygotes, ap_root: game_server.ap_root, python: game_server.python, user: context.user, name: @zygotes}
     ]
+  end
+
+  # The sessions by each APWorld their seeds were generated with (its SHA-256)
+  defp used_apworlds(dirs) do
+    uses =
+      for id <- SessionDirs.ids(dirs),
+          %{apworlds: apworlds} <- [SpoilerStages.read(dirs, id)],
+          {_name, hash} <- apworlds,
+          do: {hash, id}
+
+    Enum.group_by(uses, &elem(&1, 0), &elem(&1, 1))
   end
 
   # A long background run makes way for a change of the library (none while the generator isn't there yet)

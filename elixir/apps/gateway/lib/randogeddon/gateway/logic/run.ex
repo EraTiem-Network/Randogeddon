@@ -4,7 +4,7 @@ defmodule Randogeddon.Gateway.Logic.Run do
   whose seed's inputs are kept.
 
   **Its build** (in `handle_continue/2`, the process busy meanwhile: nothing asks it before it runs): the seed's
-  inputs (`SpoilerStages`), its seed, its release's directory, its APWorlds unchanged since the seed was generated
+  inputs (`SpoilerStages`), its seed, its release's directory, the APWorlds it was generated with
   (`WorldHashes`), `logic_run.py` there; then a build place from `Logic` (`at_once` builds together), and while it
   holds the release's APWorld library as it is (the `apworlds` seam's `holding/2`) the script is started and its
   ready line waited for (`build_time`, 30 min). Its output folder is a new temporary one (`ProcessTemp`), removed
@@ -45,6 +45,7 @@ defmodule Randogeddon.Gateway.Logic.Run do
   alias Randogeddon.Gateway.Generation
   alias Randogeddon.Gateway.LineReader
   alias Randogeddon.Gateway.Logic.Questions
+  alias Randogeddon.Gateway.OwnWorlds
   alias Randogeddon.Gateway.Processes
   alias Randogeddon.Gateway.ProcessTemp
   alias Randogeddon.Gateway.ProcessUser
@@ -212,14 +213,14 @@ defmodule Randogeddon.Gateway.Logic.Run do
     with {:ok, state} <- inputs(config, run.id),
          {:ok, seed} <- seed(config, run.id),
          {:ok, home} <- home(config, state.release),
-         :ok <- unchanged(config, state, home),
+         {:ok, versions} <- versions(config, state, home),
          :ok <- script_in(home) do
       run = run |> log("[gateway] Waiting for its turn to be built") |> flush()
       :ok = GenServer.call(run.logic, :place, :infinity)
 
       try do
         # The library stays as it is while the worlds are loaded
-        config.apworlds.holding(state.release, fn -> launch_and_wait(run, state, seed, home) end)
+        config.apworlds.holding(state.release, fn -> launch_and_wait(run, state, seed, {home, versions}) end)
       after
         GenServer.cast(run.logic, {:place_done, self()})
       end
@@ -252,12 +253,10 @@ defmodule Randogeddon.Gateway.Logic.Run do
   end
 
   # Only with the very APWorlds the seed was generated with: another version would build other worlds
-  defp unchanged(config, state, home) do
-    file_of = fn file -> config.apworlds.file_of(state.release, file) end
-
-    case WorldHashes.changed_since(state.apworlds, fn name -> WorldHashes.hash_of(home, name, file_of) end) do
-      nil -> :ok
-      changed -> {:error, "#{changed} changed since the seed was generated"}
+  defp versions(config, state, home) do
+    case WorldHashes.chosen(config.apworlds, state.release, home, state.apworlds) do
+      {:ok, versions} -> {:ok, versions}
+      {:error, changed} -> {:error, "#{changed} changed since the seed was generated"}
     end
   end
 
@@ -269,7 +268,7 @@ defmodule Randogeddon.Gateway.Logic.Run do
     end
   end
 
-  defp launch_and_wait(run, state, seed, home) do
+  defp launch_and_wait(run, state, seed, {home, versions}) do
     config = run.config
 
     case ProcessTemp.make("logic", parent: config.temp_parent, user: config.user) do
@@ -279,16 +278,20 @@ defmodule Randogeddon.Gateway.Logic.Run do
         files = ["--player_files_path", Path.expand(players), "--outputpath", Path.expand(output)]
         argv = [Path.expand(seed) | files] ++ ["--seed", Integer.to_string(state.seed), "--spoiler", "1"]
         argv = argv ++ state.arguments
+        env = OwnWorlds.environment(config.apworlds, state.release, versions, output)
+        # The zygote has the newest APWorlds imported: a run with others is a Python of its own
+        own = {:command, [Archipelago.python(home, config.python)]}
+        run = if versions == [], do: run, else: %{run | config: %{config | spawner: own}}
 
         run =
           run
-          |> log("[gateway] Building: the seed's worlds up to the fill")
+          |> log("[gateway] Building: the seed's worlds up to the fill#{OwnWorlds.said(versions)}")
           |> log("$ cd #{Path.expand(home)}")
-          |> log("$ #{shown(config.spawner, argv)}")
+          |> log("$ #{shown(run.config.spawner, argv)}")
           |> flush()
 
         confine = %Confine{network: Confine.network_of(players), write: [output], read: [seed, players]}
-        launch = %{argv: argv, home: home, confine: Confine.with_logs(confine, home)}
+        launch = %{argv: argv, home: home, env: env, confine: Confine.with_logs(confine, home)}
         launched(start(run, state.release, launch), config.build_time)
 
       {:error, why} ->
@@ -311,7 +314,7 @@ defmodule Randogeddon.Gateway.Logic.Run do
   end
 
   defp start_command(run, prefix, launch) do
-    opts = [input: true, worlds: true, user: run.config.user, confine: launch.confine]
+    opts = [input: true, worlds: true, user: run.config.user, confine: launch.confine, extra: launch.env]
 
     case Processes.start(prefix ++ [@logic_run | launch.argv], launch.home, opts) do
       {:ok, proc} ->

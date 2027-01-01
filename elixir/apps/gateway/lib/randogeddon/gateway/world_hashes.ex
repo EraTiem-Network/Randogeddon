@@ -123,11 +123,19 @@ defmodule Randogeddon.Gateway.WorldHashes do
   defp file_hash(path), do: sha256(path)
 
   @doc """
-  The first of the APWorlds a seed was generated with (`hashes`: name to SHA-256) that is another now (`hash_of`);
-  `nil`: none changed.
+  The APWorlds a seed was generated with (`hashes`: name to SHA-256) for release `version` (its directory `home`), by
+  the seam `apworlds`: `{:ok, []}` where the release has the very same now, else the kept versions a run of it needs in
+  their place (`lay_out/3`); `{:error, name}`: one is another now, and wasn't kept.
   """
-  @spec changed_since(%{optional(String.t()) => String.t()}, (String.t() -> String.t() | nil)) :: String.t() | nil
-  def changed_since(hashes, hash_of) do
-    Enum.find_value(hashes, fn {name, hash} -> if hash_of.(name) != hash, do: name end)
+  @spec chosen(module(), String.t(), Path.t(), %{optional(String.t()) => String.t()}) ::
+          {:ok, [Path.t()]} | {:error, String.t()}
+  def chosen(apworlds, version, home, hashes) do
+    Enum.reduce_while(hashes, {:ok, []}, fn {name, hash}, {:ok, paths} ->
+      case hash_of(home, name, &apworlds.file_of(version, &1)) == hash || apworlds.version_of(version, hash) do
+        true -> {:cont, {:ok, paths}}
+        nil -> {:halt, {:error, name}}
+        path -> {:cont, {:ok, [path | paths]}}
+      end
+    end)
   end
 end

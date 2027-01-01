@@ -342,7 +342,7 @@ defmodule Randogeddon.Gateway.UploadedSeeds do
 
     try do
       answer = Path.join(work, "seed-info.json")
-      command = [config.python, "seed_info.py", Path.expand(zip), answer]
+      command = [Archipelago.python(home, config.python), "seed_info.py", Path.expand(zip), answer]
       start = [user: config.user, memory: @seed_info_memory, confine: Confine.script(work, [zip])]
       options = [start: start, limit: config.seed_info_time]
 

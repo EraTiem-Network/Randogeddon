@@ -8,6 +8,7 @@ defmodule Randogeddon.Gateway.ApworldsTest do
   alias Randogeddon.Core.Models.ApworldTry
   alias Randogeddon.Core.Models.ApworldUpload
   alias Randogeddon.Gateway.Apworlds
+  alias Randogeddon.Gateway.Apworlds.Versions
   alias Randogeddon.Gateway.Test.ApworldFiles
 
   @moduletag :tmp_dir
@@ -39,6 +40,7 @@ defmodule Randogeddon.Gateway.ApworldsTest do
     end
 
     test = self()
+    used = start_supervised!({Agent, fn -> %{} end})
 
     apworlds =
       start_supervised!(
@@ -49,10 +51,11 @@ defmodule Randogeddon.Gateway.ApworldsTest do
          python: "sh",
          user: nil,
          temp_parent: Path.join(tmp, "temp"),
+         used: fn -> Agent.get(used, & &1) end,
          before_change: fn -> send(test, :before_change) end}
       )
 
-    %{apworlds: apworlds, root: root, data: data, manual: manual}
+    %{apworlds: apworlds, root: root, data: data, manual: manual, used: used}
   end
 
   defp zip(names), do: ApworldFiles.zip(Enum.map(names, &{&1, "x"}))
@@ -105,6 +108,55 @@ defmodule Randogeddon.Gateway.ApworldsTest do
              ])
 
     assert Enum.map(Apworlds.info(ctx.apworlds).releases, & &1.version) == ["0.6.8", "0.6.7"]
+  end
+
+  defp versions(ctx), do: Apworlds.info(ctx.apworlds).versions
+
+  @tag :linux
+  @tag :shared_folder
+  test "what an upload replaces is kept, until it goes unused or comes back", ctx do
+    [one, two] = for text <- ["one", "two"], do: ApworldFiles.zip([{"celeste/__init__.py", text}])
+    upload(ctx, "0.6.8", "celeste.apworld", one)
+    assert versions(ctx) == []
+    assert %{error: nil} = upload(ctx, "0.6.8", "celeste.apworld", two, true)
+    hash = Versions.hash(one)
+    Agent.update(ctx.used, fn _ -> %{hash => ["quick-fox", "calm-heron"]} end)
+    assert [%{file: "celeste.apworld", hash: ^hash, sessions: ["calm-heron", "quick-fox"]}] = versions(ctx)
+
+    drop = %ApworldRemoval{release: "0.6.8", files: [], versions: [hash]}
+    assert {:error, why} = Apworlds.remove(ctx.apworlds, drop)
+    assert why =~ "is used by calm-heron, quick-fox"
+    # Uploaded again it is the newest one, and the one before is kept
+    upload(ctx, "0.6.8", "celeste.apworld", one, true)
+    assert Enum.map(versions(ctx), & &1.hash) == [Versions.hash(two)]
+    # Out of the library while sessions use it: kept for them
+    :ok = remove(ctx, "0.6.8", ["celeste.apworld"])
+    assert custom_worlds(ctx, "0.6.8") == []
+    assert hash in Enum.map(versions(ctx), & &1.hash)
+
+    Agent.update(ctx.used, fn _ -> %{} end)
+    :ok = Apworlds.remove(ctx.apworlds, %{drop | versions: [hash, Versions.hash(two)]})
+    assert versions(ctx) == []
+  end
+
+  @tag :linux
+  @tag :shared_folder
+  test "a run's own worlds are its kept versions and the rest of custom_worlds", ctx do
+    manifest = fn version -> {"celeste/archipelago.json", ~s({"game":"Celeste","world_version":"#{version}"})} end
+    old = ApworldFiles.zip([{"celeste/__init__.py", "x"}, manifest.("1.0.0")])
+    upload(ctx, "0.6.8", "celeste.apworld", old)
+    renamed = ApworldFiles.zip([{"celestial/__init__.py", "x"}, {"celestial/archipelago.json", ~s({"game":"Celeste"})}])
+    upload(ctx, "0.6.8", "celestial.apworld", renamed, true)
+    upload(ctx, "0.6.8", "yacht.apworld", zip(["yacht/__init__.py"]))
+
+    config = Apworlds.config(ctx.apworlds)
+    path = Versions.path_of(config, "0.6.8", Versions.hash(old))
+    folder = Path.join(ctx.data, "own")
+    :ok = Versions.lay_out(config, "0.6.8", [path], folder)
+    # The game's other file isn't there: two of one game clash
+    assert folder |> File.ls!() |> Enum.sort() == ["celeste.apworld", "yacht.apworld"]
+    assert File.read!(Path.join(folder, "celeste.apworld")) == old
+    assert {:ok, _custom_worlds} = File.read_link(Path.join(folder, "yacht.apworld"))
   end
 
   @tag :linux

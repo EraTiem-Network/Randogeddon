@@ -36,6 +36,12 @@ defmodule Randogeddon.Gateway.GeneratorTest do
     def files, do: []
 
     @impl true
+    def version_of(_version, _hash), do: nil
+
+    @impl true
+    def lay_out(_version, _paths, _folder), do: :ok
+
+    @impl true
     def holding(_version, fun), do: fun.()
   end
 
@@ -133,7 +139,13 @@ defmodule Randogeddon.Gateway.GeneratorTest do
     # Without locks it isn't part of the seed
     assert SpoilerStages.read(ctx.dirs, "quiet-fox").apworlds == %{}
 
-    changed = fn hashes -> WorldHashes.changed_since(hashes, &WorldHashes.hash_of(home, &1, fn _ -> nil end)) end
+    changed = fn hashes ->
+      case WorldHashes.chosen(Games, "0.6.8", home, hashes) do
+        {:ok, []} -> nil
+        {:error, name} -> name
+      end
+    end
+
     assert changed.(kept) == nil
     # Compiled anew by an image build, or its docs: the same world
     File.write!(Path.join(locks, "__pycache__/__init__.cpython-312.pyc"), "compiled again")

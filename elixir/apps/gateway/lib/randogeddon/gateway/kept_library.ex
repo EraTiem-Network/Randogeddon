@@ -30,32 +30,33 @@ defmodule Randogeddon.Gateway.KeptLibrary do
   # ------------------------------------------------------------------------------------------------- the APWorlds
 
   @doc """
-  The files `names` of `release` in the APWorld library `root` as they are there now: into the database, or out of it
+  The files `names` of `release` in the APWorld library `root` (or `parent`'s: the versions replaced) as they are now: into the database, or out of it
   where the folder has none. All of them, or why none.
   """
-  @spec keep_apworlds(Path.t(), String.t(), [String.t()]) :: :ok | {:error, String.t()}
-  def keep_apworlds(root, release, names) do
-    change(for name <- names, do: {folder(@apworlds, release), name, apworld(root, "#{release}/#{name}")})
+  @spec keep_apworlds(Path.t(), String.t(), [String.t()], String.t()) :: :ok | {:error, String.t()}
+  def keep_apworlds(root, release, names, parent \\ @apworlds) do
+    change(for name <- names, do: {folder(parent, release), name, apworld(root, "#{release}/#{name}")})
   end
 
   defp apworld(root, path), do: if(SharedFolder.file(root, path), do: reader(root, path, @max_apworld))
 
   @doc "The files `names` of `release` out of the database; or why not."
-  @spec drop_apworlds(String.t(), [String.t()]) :: :ok | {:error, String.t()}
-  def drop_apworlds(release, names), do: change(for name <- names, do: {folder(@apworlds, release), name, nil})
+  @spec drop_apworlds(String.t(), [String.t()], String.t()) :: :ok | {:error, String.t()}
+  def drop_apworlds(release, names, parent \\ @apworlds),
+    do: change(for name <- names, do: {folder(parent, release), name, nil})
 
   @doc "Brings the APWorld library `root` and the database together (see above); what can't be is logged and stays."
-  @spec sync_apworlds(Path.t()) :: :ok
-  def sync_apworlds(root) do
+  @spec sync_apworlds(Path.t(), String.t()) :: :ok
+  def sync_apworlds(root, parent \\ @apworlds) do
     together("The APWorlds", fn ->
       File.mkdir_p!(root)
-      kept = LibraryFiles.all(@apworlds)
-      Enum.each(Enum.uniq(Map.keys(kept) ++ folders(root)), &release_together(root, &1, kept[&1] || %{}))
+      kept = LibraryFiles.all(parent)
+      Enum.each(Enum.uniq(Map.keys(kept) ++ folders(root)), &release_together(root, &1, kept[&1] || %{}, parent))
     end)
   end
 
-  defp release_together(root, release, kept),
-    do: together("The APWorlds of #{release}", fn -> sync_release(root, release, kept) end)
+  defp release_together(root, release, kept, parent),
+    do: together("The APWorlds of #{release}", fn -> sync_release(root, release, kept, parent) end)
 
   defp folders(root) do
     case SharedFolder.list(root, "") do
@@ -64,9 +65,9 @@ defmodule Randogeddon.Gateway.KeptLibrary do
     end
   end
 
-  defp sync_release(root, release, kept) do
+  defp sync_release(root, release, kept, parent) do
     ok!(SharedFolder.folder(root, release))
-    folder = folder(@apworlds, release)
+    folder = folder(parent, release)
 
     restored =
       for {name, %{hash: hash}} <- kept, SharedFolder.sha256(root, "#{release}/#{name}", @max_apworld) != hash do
@@ -83,7 +84,7 @@ defmodule Randogeddon.Gateway.KeptLibrary do
           not Map.has_key?(kept, apworld),
           do: name
 
-    if missing != [], do: ok!(keep_apworlds(root, release, missing))
+    if missing != [], do: ok!(keep_apworlds(root, release, missing, parent))
     log(length(missing), "APWorld files of #{release} taken into the database")
   end
 

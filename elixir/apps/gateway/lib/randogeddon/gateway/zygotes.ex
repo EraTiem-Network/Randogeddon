@@ -89,9 +89,11 @@ defmodule Randogeddon.Gateway.Zygotes do
 
     zygotes =
       for release <- Archipelago.versions(ap_root), kind <- @kinds do
+        home = Path.join(ap_root, release)
+
         options = [
-          python: python,
-          home: Path.join(ap_root, release),
+          python: Archipelago.python(home, python),
+          home: home,
           kind: kind,
           user: user,
           version: release,
