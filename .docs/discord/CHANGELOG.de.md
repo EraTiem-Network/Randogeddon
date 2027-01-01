@@ -7,6 +7,14 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.18
+**Neu**
+- Ihr könnt eine Session jetzt gemeinsam direkt auf der Website vorbereiten: Leute einladen, alle suchen sich Spiel und Optionen selbst aus, fertig. Das Einsammeln von YAML-Dateien hat ein Ende.
+- Alle Optionen eines Spiels gibt es als übersichtliches Formular mit Erklärungen und Vorlagen. Was euch egal ist, lasst ihr einfach stehen. Ihr habt lieber eure eigene YAML? Schreibt sie dort oder ladet sie hoch.
+- Zufrieden mit euren Slots? Dann bestätigt sie. Haben das alle getan, kann die Session generiert werden. Bis dahin dürft ihr es euch noch anders überlegen.
+- Wer die Session startet, legt fest, was ihr voneinander seht: alles, nur die Spiele oder nur, wer schon bestätigt hat. Das bleibt dann so, damit Überraschungen auch Überraschungen bleiben.
+- Session-Manager spielen mit oder organisieren nur, und helfen bei Bedarf bei jedem Slot aus.
+
 ## 0.27.17
 **Neu**
 - Für ein Spiel kommt mitten in eurer Session eine neue APWorld? Kein Problem mehr: Eure Session bleibt einfach bei der Version, mit der sie gestartet ist. Erreichbare Checks, „Blockierter Check“ und das Spoiler-Log funktionieren weiter.

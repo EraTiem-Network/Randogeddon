@@ -16,7 +16,7 @@ decisions that are not made yet.
 
 ## Phase 27: What Phase 24 Left (in progress)
 
-Next (the owner, 2027-01-01): creating a session together.
+Next: to be picked by the owner.
 
 ### Operation and releases
 
@@ -104,13 +104,8 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 
 ### New features
 
-- [ ] **Creating a session together on the website:**
-    - a session is created with a name; people are invited: existing accounts, or a real invitation to Randogeddon
-    - each chooses a game and makes its YAML on the website; every slot's settings are saved and editable until the
-      session is generated
-    - a Session-Manager may play too or only manage without a slot, and can remove and edit others' slots
-    - people "lock in" their settings; once all have, and the session's other settings are set (hints, locks, today's
-      conditions), Generate can be pressed
+- [ ] A game whose ROM the server lacks (A Link to the Past) can be picked for a slot, and only the generation says so:
+  mark it in the list, for YAMLs too
 - [ ] For the owner: upload `logo/mark-1024.png` where wanted (the Discord server's icon)
     - Open: whether the pips' six colours match Archipelago's exactly (they are from memory); whether the loading
       screen shows the mark too
@@ -119,6 +114,8 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 
 Built and tested, not seen; most of it with the old web app, so look at the new one.
 
+- [ ] 0.27.18: a session put together by several people at once; the form with live's own APWorlds (many options, odd
+  kinds); an invited person's first visit; a phone
 - [ ] 0.27.17: a session whose APWorld was replaced keeps its logic; a new session on an older version
 - [ ] In general: day and dark theme, a phone's width, touch, full screen for all points below; the system's own file
   pickers

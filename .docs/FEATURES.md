@@ -32,7 +32,8 @@ stateDiagram-v2
 ## Creating a session
 
 *New session* in the Management panel (the gear button); whoever creates it is its Session-Manager. The seed is
-generated in the background, so the page can be closed; *Cancel* frees the ID again.
+generated in the background, so the page can be closed; *Cancel* frees the ID again. The slots come from YAMLs, as
+below, or from the players themselves ([together online](#together-online)).
 
 - **ID:** 3 to 40 lowercase letters, digits and `-`, starting with a letter. It is the game server's host name and
   can't change.
@@ -56,6 +57,22 @@ generated in the background, so the page can be closed; *Cancel* frees the ID ag
   *Plando* (which kinds a YAML may use), *No progression balancing*, *Race mode* (no spoiler log).
 - **A seed generated elsewhere** (Administrators): the Launcher's `AP_<seed>.zip`, up to 64 MB (unpacked 512 MB, 1,000
   files). It has no locks and no available checks. Its files for the players are passed on unchecked.
+
+### Together online
+
+The players set up their own slots on the website; no files needed. Each one is a card on the sessions' page until its
+session is generated.
+
+- **Starting it** sets, for good, what the players see of each other's slots: everything, the games and slot names, or
+  only who is locked in. Session-Managers and Administrators see every slot. Also how many slots each may add (1 to 20,
+  can be changed), and whether whoever starts it plays too.
+- **Slots:** a game, a name (up to 16 characters), and the options in a form from the game's world, with its presets;
+  or a YAML, written there or uploaded. Editable until one locks in, and again after unlocking.
+- **Session-Managers** add and invite people, make others Session-Manager, add, edit and remove anyone's slots (the
+  owner then has to lock in again), and lock in for someone.
+- **Generating** needs everyone who plays to be locked in. The locks, hosted slots and options are as above, shared
+  between the Session-Managers and saved as they change. If it fails, everything is still there.
+- One account can have 5 of them started at once; it counts toward the limit of sessions once generated.
 
 ## A running session
 

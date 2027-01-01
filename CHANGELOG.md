@@ -7,6 +7,19 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.18: Creating a Session Together
+Added:
+- A session can be put together online (*Together online* in *New session*): people are added or invited, each sets up
+  their slots on the website and locks in, and a Session-Manager generates it once everyone has.
+- A slot's options as a form, from its game's world: presets, search, only what was changed. Or as a YAML, written there
+  or uploaded.
+- Whoever starts it sets what the players see of each other's slots, how many each may add, and whether they play too.
+- Session-Managers can add, edit and remove anyone's slots, lock in for someone, and make others Session-Manager. The
+  session's settings are shared between them.
+- The sessions' page shows the ones being put together.
+
+Schema 41 (`session_drafts`, `draft_people`, `draft_slots`).
+
 ### 0.27.17: Several Versions at Once
 Added:
 - A replaced APWorld is kept, in the database and the library's dump. The sessions generated with it stay on it: their
