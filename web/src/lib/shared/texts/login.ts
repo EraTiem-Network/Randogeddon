@@ -52,6 +52,14 @@ export const englishLogin = {
   invited(address: string): string {
     return `You're invited as ${address}. Choose the name the others see, and your password.`;
   },
+  invitedTo(session: string, by: string | null): string {
+    const who = by === null ? 'You are asked' : `${by} asks you`;
+    return `${who} to take part in the session ${session}. Signing up means you're in.`;
+  },
+  decline: 'Decline the invitation',
+  declineQuestion: 'Decline? No account is made, and this link stops working.',
+  yesDecline: 'Yes, decline',
+  declined: 'You declined the invitation. No account was made.',
   // A new password (from *Your account*)
   newPassword: 'New password',
   currentPassword: 'Current password',
@@ -157,6 +165,14 @@ export const germanLogin: LoginTexts = {
   invited(address: string): string {
     return `Du bist als ${address} eingeladen. Wähle den Namen, den die anderen sehen, und dein Passwort.`;
   },
+  invitedTo(session: string, by: string | null): string {
+    const who = by === null ? 'Du bist gefragt' : `${by} fragt dich`;
+    return `${who}, ob du bei der Session ${session} mitmachst. Mit der Registrierung sagst du zu.`;
+  },
+  decline: 'Einladung ablehnen',
+  declineQuestion: 'Ablehnen? Es wird kein Konto angelegt, und dieser Link funktioniert nicht mehr.',
+  yesDecline: 'Ja, ablehnen',
+  declined: 'Du hast die Einladung abgelehnt. Es wurde kein Konto angelegt.',
   newPassword: 'Neues Passwort',
   currentPassword: 'Aktuelles Passwort',
   newPasswordAgain: 'Neues Passwort wiederholen',

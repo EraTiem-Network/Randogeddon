@@ -52,6 +52,8 @@ export interface SessionControls {
   keep: KeepChoice | null;
   /** Its game server is kept running without players; `null`: not offered (Administrators only). */
   keepRunning: boolean | null;
+  /** How many own hints each player has open at a time; `null`: not one with them, or finished. */
+  hintPicks: number | null;
 }
 
 /** By the counts: a big session's rounded percentage says 100 with a check or two left. */
@@ -74,6 +76,7 @@ function sessionControls(t: Texts, session: SessionData, now: number, administra
     deleteQuestion: deleteQuestion(t, finished, session.keep),
     keep: finished ? keepChoice(t, session.keep) : null,
     keepRunning: !finished && administrator ? session.keepRunning : null,
+    hintPicks: !finished && session.options && session.options.hintPicks > 0 ? session.options.hintPicks : null,
   };
 }
 
@@ -82,6 +85,7 @@ function details(t: Texts, { apVersion, createdAt, options }: SessionData): stri
   const s = t.sessionAdmin;
   const chosen = options && [
     ...(options.pointHints ? [s.pointHints(options.hintCost)] : []),
+    ...(options.hintPicks > 0 ? [s.ownHints(options.hintPicks)] : []),
     ...(options.autoHints ? [s.automaticHints] : []),
     s.releaseMode(options.releaseMode),
   ];
@@ -170,6 +174,9 @@ export function spoilerQuestion({ sessionAdmin: s }: Texts): Question {
 export function keepBody(keep: boolean): string {
   return body({ keep });
 }
+
+/** `PUT …/manage/hint-picks`: so many own hints for each player at a time. */
+export const hintPicksBody = (count: number): string => body({ count });
 
 /** An Administrator's `PUT`: the session's game server runs on without players. */
 export function keepRunningPath(id: string): string {

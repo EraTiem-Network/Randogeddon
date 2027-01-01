@@ -10,6 +10,7 @@ import type {
   MinecraftStatus,
   PlandoModule,
 } from '../codes.ts';
+import type { HintMode } from '../manage/new-session.ts';
 
 /** A session in the panel: its state and actions, its players, the past sessions, a new session's form. */
 export const englishSessionAdmin = {
@@ -22,6 +23,9 @@ export const englishSessionAdmin = {
   },
   pointHints(cost: number): string {
     return `point hints (${cost} %)`;
+  },
+  ownHints(count: number): string {
+    return `own hints (${count} at a time)`;
   },
   automaticHints: 'automatic hints',
   releaseMode(mode: string): string {
@@ -201,7 +205,10 @@ export const englishSessionAdmin = {
   keysDefault: 'Keys: as set above',
   keysOfSlot: 'Keys',
   stepOptions: '3. Options',
-  pointHintsCheck: 'Point hints',
+  hintMode: 'Hints',
+  hintModes: { points: 'For points', picks: 'Own picks', none: 'None' } as Record<HintMode, string>,
+  hintPicks: 'Hints at a time',
+  hintPicksNeedSpoiler: 'Own picks need the spoiler log, which this session has none of: choose another kind of hints.',
   automaticHintsCheck: 'Automatic hints',
   keysEarly: 'Keys early',
   cheatHints: 'Cheat hints',
@@ -235,6 +242,26 @@ export const englishSessionAdmin = {
   /** An APWorld may name no version (`null`). */
   newestVersion(version: string | null): string {
     return version === null ? 'newest' : `${version} (newest)`;
+  },
+  releaseAndCollect: 'Release and collect',
+  /** What is set of a group of options, in the line of its folded row. */
+  summarySlots(n: number): string {
+    return n === 1 ? '1 slot' : `${n} slots`;
+  },
+  summaryNoLocks: 'no locks',
+  summaryLocks: 'with locks',
+  summaryLocksOpen(open: string): string {
+    return `locks, at least ${open} open at the start`;
+  },
+  summaryHintCost(cost: number, points: number): string {
+    return `${cost} % a hint, ${points} ${points === 1 ? 'point' : 'points'} a check`;
+  },
+  summaryHintPicks(n: number): string {
+    return `${n} at a time`;
+  },
+  summaryNoPlando: 'no Plando',
+  summaryOlder(n: number): string {
+    return n === 1 ? '1 older APWorld' : `${n} older APWorlds`;
   },
   generating: 'Generating…',
   generateAndStart: 'Generate and start',
@@ -732,6 +759,9 @@ export const germanSessionAdmin: SessionAdminTexts = {
   pointHints(cost: number): string {
     return `Punkte-Hinweise (${cost} %)`;
   },
+  ownHints(count: number): string {
+    return `eigene Hinweise (${count} gleichzeitig)`;
+  },
   automaticHints: 'automatische Hinweise',
   releaseMode(mode: string): string {
     return `Release ${mode}`;
@@ -895,7 +925,11 @@ export const germanSessionAdmin: SessionAdminTexts = {
   keysDefault: 'Schlüssel: wie oben',
   keysOfSlot: 'Schlüssel',
   stepOptions: '3. Optionen',
-  pointHintsCheck: 'Punkte-Hinweise',
+  hintMode: 'Hinweise',
+  hintModes: { points: 'Für Punkte', picks: 'Selbst aussuchen', none: 'Keine' },
+  hintPicks: 'Hinweise gleichzeitig',
+  hintPicksNeedSpoiler:
+    'Hinweise selbst auszusuchen braucht den Spoiler-Log, und diese Session hat keinen: Wähle eine andere Art.',
   automaticHintsCheck: 'Automatische Hinweise',
   keysEarly: 'Schlüssel früh',
   cheatHints: 'Cheat-Hinweise',
@@ -927,6 +961,25 @@ export const germanSessionAdmin: SessionAdminTexts = {
   gameVersions: 'APWorld-Versionen',
   newestVersion(version: string | null): string {
     return version === null ? 'neueste' : `${version} (neueste)`;
+  },
+  releaseAndCollect: 'Release und Collect',
+  summarySlots(n: number): string {
+    return n === 1 ? '1 Slot' : `${n} Slots`;
+  },
+  summaryNoLocks: 'ohne Sperren',
+  summaryLocks: 'mit Sperren',
+  summaryLocksOpen(open: string): string {
+    return `Sperren, am Start mindestens ${open} offen`;
+  },
+  summaryHintCost(cost: number, points: number): string {
+    return `${cost} % pro Hinweis, ${points} ${points === 1 ? 'Punkt' : 'Punkte'} pro Check`;
+  },
+  summaryHintPicks(n: number): string {
+    return `${n} gleichzeitig`;
+  },
+  summaryNoPlando: 'kein Plando',
+  summaryOlder(n: number): string {
+    return n === 1 ? '1 älteres APWorld' : `${n} ältere APWorlds`;
   },
   generating: 'Wird generiert…',
   generateAndStart: 'Generieren und starten',

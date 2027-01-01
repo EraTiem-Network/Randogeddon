@@ -33,9 +33,12 @@ export const englishSessionTips = {
   lockSwitch:
     'Left: starts open. Middle: left to chance. Right: starts locked, as long as another slot can still start ' +
     'open.',
-  pointHints:
-    'Players buy hints with !hint in their client and pay with points they earn by checking locations. Off: ' +
-    '!hint and !hint_location are refused; the server console can still give hints.',
+  hintMode:
+    'For points: players buy hints with !hint in their client and pay with points they earn by checking locations. ' +
+    'Own picks: on the dashboard each player picks an item of theirs, and everyone learns which slot holds it, but ' +
+    'not where. None: neither. The server console can always give hints.',
+  hintPicks:
+    "How many hints each player has open at a time, over all their slots. One is free again once its item is found.",
   autoHints:
     'Games may create hints by themselves, e.g. a shop that shows whose item it sells. Off: those only show the ' +
     'item to the game; no hint is created.',
@@ -148,9 +151,13 @@ export const germanSessionTips: SessionTips = {
   lockSwitch:
     'Links: startet offen. Mitte: dem Zufall überlassen. Rechts: startet gesperrt, solange noch ein anderer ' +
     'Slot offen starten kann.',
-  pointHints:
-    'Spieler kaufen Hinweise mit !hint in ihrem Client und zahlen mit Punkten, die sie fürs Checken von Orten ' +
-    'bekommen. Aus: !hint und !hint_location werden abgelehnt; die Server-Konsole kann trotzdem Hinweise geben.',
+  hintMode:
+    'Für Punkte: Spieler kaufen Hinweise mit !hint in ihrem Client und zahlen mit Punkten, die sie fürs Checken von ' +
+    'Orten bekommen. Selbst aussuchen: Jeder Spieler wählt auf dem Dashboard ein eigenes Item, und alle erfahren, in ' +
+    'welchem Slot es liegt, aber nicht, wo genau. Keine: weder noch. Die Server-Konsole kann immer Hinweise geben.',
+  hintPicks:
+    'So viele Hinweise hat jeder Spieler gleichzeitig offen, über alle seine Slots. Sobald ein Item gefunden ist, ' +
+    'wird wieder einer frei.',
   autoHints:
     'Spiele können selbst Hinweise erzeugen, z. B. ein Laden, der zeigt, wessen Item er verkauft. Aus: Diese ' +
     'zeigen das Item nur dem Spiel, ein Hinweis entsteht nicht.',

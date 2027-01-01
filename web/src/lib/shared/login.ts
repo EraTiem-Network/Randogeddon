@@ -36,6 +36,8 @@ const invitation = object({
   valid: boolean,
   email: nullable(string),
   suggestedName: nullable(string),
+  /** The sessions being put together that signing up takes part in, and who asks. */
+  sessions: or(list(object({ id: string, by: nullable(string) })), []),
   /** Why the link doesn't work, in the server's words. */
   problem: nullable(string),
 });
@@ -91,8 +93,8 @@ export const codeBody = (code: string, pending: string | null) => body({ code, p
 export const pendingBody = (pending: string) => body({ pending });
 export const linkBody = (token: string) => body({ token });
 export const tokenBody = (token: string) => body({ token });
-export const signupBody = (token: string, name: string, password: string, autoDelete: string) =>
-  body({ token, name, password, autoDelete: autoDeleteOf(autoDelete) });
+export const signupBody = (token: string, name: string, password: string, autoDelete: string, sessions: string[]) =>
+  body({ token, name, password, autoDelete: autoDeleteOf(autoDelete), sessions });
 export const forgotBody = (account: string) => body({ account });
 export const forgotSendBody = (account: string, email: string) => body({ account, email });
 export const resetBody = (token: string, password: string) => body({ token, password });

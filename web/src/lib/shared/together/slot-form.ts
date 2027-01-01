@@ -116,7 +116,6 @@ export function namedTemplate(template: string, name: string): string {
 
 /** How a range is set: a number, one of its names, or drawn. */
 export const RANGE_DRAWS = ['random', 'random-low', 'random-middle', 'random-high'] as const;
-const NUMBER = '#';
 /** A text of one's own where an option has choices too. */
 const OWN = '#';
 
@@ -128,7 +127,9 @@ export interface Pick {
 export type OptionField =
   /** One of `picks`; `own`: a text of one's own beside them (`null`: none picked). */
   | { kind: 'pick'; picks: Pick[]; picked: string; own: string | null }
-  | { kind: 'range'; picks: Pick[]; picked: string; number: number | null; from: number; to: number }
+  /** A number, or one of `picks` beside it (`picked`): its names, drawn by chance; `number`: what it stands for
+   * (`null`: none of the range). */
+  | { kind: 'range'; picks: Pick[]; picked: string | null; number: number | null; from: number; to: number }
   | { kind: 'text'; text: string }
   /** Any of `choices`. */
   | { kind: 'several'; choices: { value: string; on: boolean }[] }
@@ -160,14 +161,19 @@ export function optionField({ together: w }: Texts, form: SlotForm, option: Game
     }
     case 'range': {
       const named = Object.entries(option.named).map(([name, one]) => ({ value: name, label: `${name} (${one})` }));
-      const number = typeof value === 'number' ? value : null;
+      const from = option.from ?? 0;
+      const to = option.to ?? 0;
+      const picked = typeof value === 'number' ? null : String(value);
+      const number = picked === null ? value : option.named[picked];
+      // How it is drawn is a second question, once it is
+      const drawn = RANGE_DRAWS.some((one) => one === picked);
       return {
         kind: 'range',
-        picks: [own(w.aNumber), ...named, ...draws(RANGE_DRAWS)],
-        picked: number === null ? String(value) : NUMBER,
-        number,
-        from: option.from ?? 0,
-        to: option.to ?? 0,
+        picks: [...named, ...draws(drawn ? RANGE_DRAWS : ['random'])],
+        picked,
+        number: typeof number === 'number' && number >= from && number <= to ? number : null,
+        from,
+        to,
       };
     }
     case 'text':
@@ -189,10 +195,10 @@ export function optionField({ together: w }: Texts, form: SlotForm, option: Game
 
 const own = (label: string): Pick => ({ value: OWN, label });
 
-/** What the pick `picked` of its dropdown makes of `option`. */
-export function pickedValue(form: SlotForm, option: GameOption, picked: string): OptionValue {
+/** What the pick `picked` makes of `option`; `null`, for a range: a number again. */
+export function pickedValue(form: SlotForm, option: GameOption, picked: string | null): OptionValue {
   if (option.kind === 'toggle') return picked === 'random' ? picked : picked === 'true';
-  if (picked !== OWN) return picked;
+  if (picked !== null && picked !== OWN) return picked;
   if (option.kind !== 'range') return '';
   const now = valueOf(form, option);
   const standard = defaultValue(option);

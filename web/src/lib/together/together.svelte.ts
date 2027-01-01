@@ -100,7 +100,7 @@ export class Together {
   }
 
   /** What [person] is from now on. */
-  person(id: string, change: { role?: string; plays?: boolean; ready?: boolean }): Promise<string | null> {
+  person(id: string, change: { role?: string; plays?: boolean; ready?: boolean; confirmed?: true }): Promise<string | null> {
     return this.change('PUT', ['people', id], JSON.stringify(change));
   }
 

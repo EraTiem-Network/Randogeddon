@@ -19,6 +19,8 @@ export const englishTogether = {
   canGenerate: 'Ready to generate',
   onlyManages: 'Only manages',
   invitedStill: 'Invited',
+  unconfirmed: 'Not agreed yet',
+  asked: 'Take part?',
 
   // Starting one
   how: 'How the slots come together',
@@ -57,6 +59,22 @@ export const englishTogether = {
   gone: 'This session is no longer being put together.',
   toSessions: 'To your sessions',
   generating: 'The session is being generated. Nothing can be changed right now.',
+
+  /** To someone added who hasn't agreed yet. */
+  askedBy(name: string | null): string {
+    return name === null ? 'You were added to this session.' : `${name} added you to this session.`;
+  },
+  askedNote: 'If you take part, you set up your own slots here. If you decline, you are taken off it.',
+  takePart: "I'm in",
+  decline: 'Decline',
+  declineQuestion: 'Decline this session? You would have to be added again.',
+  yesDecline: 'Yes, decline',
+  unconfirmedFor(names: string): string {
+    return `Not agreed yet: ${names}`;
+  },
+  declined(names: string): string {
+    return `Declined: ${names}`;
+  },
 
   yourSlots: 'Your slots',
   slotLimit(most: number): string {
@@ -109,8 +127,11 @@ export const englishTogether = {
   session: 'Session',
   sessionSubtitle: 'only Session-Managers see this',
   slotsAndLocks: 'Slots and locks',
-  sessionOptions: 'Options of the session',
+  otherSlots: 'Other slots',
+  /** A slot the session's form has no row for yet. */
+  slotChecked: 'being checked',
   settingsLater: 'The settings for hints, locks and more appear here once there are slots.',
+  everyoneReady: 'Everyone is locked in.',
   waitingFor(names: string): string {
     return `Not locked in yet: ${names}`;
   },
@@ -134,8 +155,13 @@ export const englishTogether = {
   options: 'Options',
   yaml: 'YAML',
   optionsNote: 'Leave anything as it is that you have no opinion on: the defaults are a good start.',
-  yamlNote: 'This text is what gets saved. Switch back to Options to use the form instead.',
-  yamlIsOwn: 'This slot is a YAML of its own. The form starts from the defaults and replaces it once you save.',
+  yamlNote: 'This text is what gets saved. Options shows what it sets, and writes what you change there into it.',
+  yamlIsOwn: 'This slot has its own YAML. What you change here is written into it; the rest of it stays as it is.',
+  unshown(options: string): string {
+    return `Set in the YAML in a way that can't be shown here, and kept unless you change it: ${options}`;
+  },
+  yamlOnly:
+    "This YAML can't be shown as options (several games or players, or a layout of its own). Edit the text instead.",
   uploadYaml: 'Upload a YAML',
   template: "The game's template",
   backToDefault: 'Back to default',
@@ -145,7 +171,6 @@ export const englishTogether = {
   on: 'On',
   off: 'Off',
   ownText: 'Something else…',
-  aNumber: 'Number',
   draw(code: (typeof RANGE_DRAWS)[number]): string {
     return {
       random: 'Random',
@@ -188,6 +213,8 @@ export const germanTogether: TogetherTexts = {
   canGenerate: 'Kann generiert werden',
   onlyManages: 'Verwaltet nur',
   invitedStill: 'Eingeladen',
+  unconfirmed: 'Noch nicht zugesagt',
+  asked: 'Bist du dabei?',
 
   how: 'Woher die Slots kommen',
   withYamls: 'Aus YAMLs',
@@ -227,6 +254,21 @@ export const germanTogether: TogetherTexts = {
   gone: 'Diese Session ist nicht mehr in Vorbereitung.',
   toSessions: 'Zu deinen Sessions',
   generating: 'Die Session wird gerade generiert. Im Moment lässt sich nichts ändern.',
+
+  askedBy(name: string | null): string {
+    return name === null ? 'Du wurdest zu dieser Session hinzugefügt.' : `${name} hat dich zu dieser Session hinzugefügt.`;
+  },
+  askedNote: 'Wenn du mitmachst, stellst du hier deine eigenen Slots ein. Lehnst du ab, bist du wieder raus.',
+  takePart: 'Ich bin dabei',
+  decline: 'Ablehnen',
+  declineQuestion: 'Diese Session ablehnen? Danach müsste man dich erneut hinzufügen.',
+  yesDecline: 'Ja, ablehnen',
+  unconfirmedFor(names: string): string {
+    return `Noch nicht zugesagt: ${names}`;
+  },
+  declined(names: string): string {
+    return `Abgelehnt: ${names}`;
+  },
 
   yourSlots: 'Deine Slots',
   slotLimit(most: number): string {
@@ -280,8 +322,10 @@ export const germanTogether: TogetherTexts = {
   session: 'Session',
   sessionSubtitle: 'das sehen nur die Session-Manager',
   slotsAndLocks: 'Slots und Locks',
-  sessionOptions: 'Optionen der Session',
+  otherSlots: 'Weitere Slots',
+  slotChecked: 'wird geprüft',
   settingsLater: 'Sobald es Slots gibt, stellst du hier Hints, Locks und alles Weitere ein.',
+  everyoneReady: 'Alle haben bestätigt.',
   waitingFor(names: string): string {
     return `Noch nicht bestätigt haben: ${names}`;
   },
@@ -304,10 +348,15 @@ export const germanTogether: TogetherTexts = {
   options: 'Optionen',
   yaml: 'YAML',
   optionsNote: 'Was dir egal ist, lässt du einfach so: Die Standardwerte sind ein guter Anfang.',
-  yamlNote: 'Gespeichert wird genau dieser Text. Für das Formular wechsle zurück zu „Optionen“.',
-  yamlIsOwn:
-    'Dieser Slot hat eine eigene YAML. Das Formular beginnt mit den Standardwerten und ersetzt sie, sobald du ' +
-    'speicherst.',
+  yamlNote:
+    'Gespeichert wird genau dieser Text. „Optionen“ zeigt, was er einstellt, und trägt deine Änderungen hier ein.',
+  yamlIsOwn: 'Dieser Slot hat eine eigene YAML. Was du hier änderst, wird dort eingetragen; der Rest bleibt, wie er ist.',
+  unshown(options: string): string {
+    return `In der YAML so eingestellt, dass es hier nicht dargestellt werden kann; bleibt, bis du es änderst: ${options}`;
+  },
+  yamlOnly:
+    'Diese YAML lässt sich nicht als Optionen darstellen (mehrere Spiele oder Spieler oder ein eigener Aufbau). ' +
+    'Bearbeite stattdessen den Text.',
   uploadYaml: 'YAML hochladen',
   template: 'Vorlage des Spiels',
   backToDefault: 'Auf Standard zurücksetzen',
@@ -317,7 +366,6 @@ export const germanTogether: TogetherTexts = {
   on: 'An',
   off: 'Aus',
   ownText: 'Etwas anderes…',
-  aNumber: 'Zahl',
   draw(code: (typeof RANGE_DRAWS)[number]): string {
     return {
       random: 'Zufällig',

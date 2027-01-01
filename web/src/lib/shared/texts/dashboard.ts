@@ -252,6 +252,21 @@ export const englishDashboard = {
   hintNoPriority: 'No priority',
   hintUnmarked: 'Unmarked',
   noHintsYet: 'No hints yet.',
+  // A player's own hints
+  pickHint: 'Pick a hint',
+  ownHintsNote:
+    'Pick an item of one of your slots: everyone learns which slot holds it, but not where. A hint is free again ' +
+    'once its item is found.',
+  ownHintsUsed(open: number, max: number): string {
+    return `${open} of ${max} hints open`;
+  },
+  ownHintSlot: 'For which slot',
+  ownHintItem: 'Pick an item…',
+  ownHintKey: 'its key (the slot is still locked)',
+  ownHintsNoSlot: 'None of your slots needs anything any more.',
+  ownHintsAllOpen: 'All your hints are open: one of their items has to be found first.',
+  ownHintsNothingLeft: "Everything for this slot is found or hinted already.",
+  ownHintsUnknown: "It isn't known yet where this slot's items are. Try again once the game server has been running.",
   noHintsMatch: 'No hints match the filter.',
   /** The ⓘ on the hints' state: what it is, and each state (the pill's words) with what it means. */
   hintStateTip:
@@ -490,6 +505,21 @@ export const germanDashboard: DashboardTexts = {
   hintNoPriority: 'Keine Priorität',
   hintUnmarked: 'Nicht markiert',
   noHintsYet: 'Noch keine Hinweise.',
+  pickHint: 'Hinweis aussuchen',
+  ownHintsNote:
+    'Such dir ein Item für einen deiner Slots aus: Alle erfahren, in welchem Slot es liegt, aber nicht, wo genau. ' +
+    'Sobald das Item gefunden ist, wird der Hinweis wieder frei.',
+  ownHintsUsed(open: number, max: number): string {
+    return `${open} von ${max} Hinweisen offen`;
+  },
+  ownHintSlot: 'Für welchen Slot',
+  ownHintItem: 'Item auswählen…',
+  ownHintKey: 'sein Schlüssel (der Slot ist noch gesperrt)',
+  ownHintsNoSlot: 'Keiner deiner Slots braucht noch etwas.',
+  ownHintsAllOpen: 'Alle deine Hinweise sind offen: Erst muss eins der Items gefunden werden.',
+  ownHintsNothingLeft: 'Für diesen Slot ist schon alles gefunden oder als Hinweis bekannt.',
+  ownHintsUnknown:
+    'Wo die Items dieses Slots liegen, ist noch nicht bekannt. Versuch es noch einmal, sobald der Spielserver lief.',
   noHintsMatch: 'Kein Hinweis passt zum Filter.',
   hintStateTip:
     'Wie es um das Item des Hinweises steht. Sein Spieler markiert es im Spiel-Client; gefunden kommt von ' +

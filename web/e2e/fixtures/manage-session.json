@@ -8,7 +8,8 @@
       "pointHints": true,
       "autoHints": false,
       "hintCost": 10,
-      "releaseMode": "auto"
+      "releaseMode": "auto",
+      "hintPicks": 0
     },
     "worlds": [
       {

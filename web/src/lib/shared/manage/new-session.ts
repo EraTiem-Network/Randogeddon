@@ -51,6 +51,15 @@ export function newSessionLimits(): typeof LIMITS {
 }
 
 const MOST_KEYS = 16;
+/** So many hints of their own at most, and at first, each player has open at a time. */
+const MOST_PICKS = 20;
+const FIRST_PICKS = 2;
+
+/** How hints are got: for points, each player's own picks, or neither. */
+export const HINT_MODES = ['points', 'picks', 'none'] as const;
+export type HintMode = (typeof HINT_MODES)[number];
+export const hintModeOf = ({ pointHints, hintPicks }: Options): HintMode =>
+  hintPicks > 0 ? 'picks' : pointHints ? 'points' : 'none';
 
 /** A slot's lock: open, left to chance, locked. */
 export type LockChoice = 'open' | 'random' | 'locked';
@@ -93,6 +102,8 @@ const seedInfo = object({
 const OPTIONS = {
   pointHints: false,
   autoHints: false,
+  /** So many of their own each player has open at a time; 0: none. Never beside `pointHints`. */
+  hintPicks: 0,
   hintCost: 10,
   locationCheckPoints: 1,
   releaseMode: 'auto',
@@ -186,6 +197,7 @@ export interface NewSessionForm extends FormState {
   withCheck(key: string, on: boolean): NewSessionForm;
   withNumber(key: string, value: number): NewSessionForm;
   withSelect(key: string, value: string): NewSessionForm;
+  withHintMode(mode: HintMode): NewSessionForm;
   withVersion(version: string): NewSessionForm;
   withUsesLocks(locks: boolean): NewSessionForm;
   /** `game` with its older version `hash` (`null`: the newest). */
@@ -310,6 +322,8 @@ function formOf(state: FormState): NewSessionForm {
         }
         case 'keysMax':
           return option({ keysMax: within(value, options.keysMin, MOST_KEYS) });
+        case 'hintPicks':
+          return option({ hintPicks: within(value, 1, MOST_PICKS) });
         case 'locksProgressionBalancing':
           return option({ locksProgressionBalancing: within(value, 0, 99) });
         default:
@@ -317,6 +331,11 @@ function formOf(state: FormState): NewSessionForm {
       }
     },
     withSelect: (key, value) => (key in options ? option({ [key]: value }) : formOf(state)),
+    withHintMode: (mode) =>
+      option({
+        pointHints: mode === 'points',
+        hintPicks: mode === 'picks' ? options.hintPicks || FIRST_PICKS : 0,
+      }),
     withVersion: (next) => change({ version: next }),
     withUsesLocks: (locks) => change({ usesLocks: locks }),
     withGameVersion: (game, hash) => change({ olderPicked: put(state.olderPicked, game, hash) }),

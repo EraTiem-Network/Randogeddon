@@ -1,6 +1,6 @@
 <!--
-  How one option of a game is set, by its kind: a choice, a switch or a number (each also drawn by chance), a text, some
-  of a few things, or lines. What the kinds are and make is lib/shared's (`optionField`); [onchange]: its new value.
+  How one option of a game is set, by its kind: a choice or a switch, a number on a slider and in a field (with its names
+  beside it; each also drawn by chance), a text, some of a few things, or lines. What the kinds are and make is lib/shared's (`optionField`); [onchange]: its new value.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -19,6 +19,7 @@
   import Check from '#lib/ui/Check.svelte';
   import NumberField from '#lib/ui/NumberField.svelte';
   import Select from '#lib/ui/Select.svelte';
+  import StepSlider from '#lib/ui/StepSlider.svelte';
   import TextArea from '#lib/ui/TextArea.svelte';
   import TextField from '#lib/ui/TextField.svelte';
 
@@ -58,7 +59,44 @@
   }
 </script>
 
-{#if field.kind === 'pick' || field.kind === 'range'}
+{#if field.kind === 'range'}
+  <div class="row">
+    <span class="slider" class:off={field.number === null}>
+      <StepSlider
+        value={field.number ?? field.from}
+        first={field.from}
+        last={field.to}
+        label={option.label}
+        onchange={(value) => onchange(value)}
+        testid="option-slider"
+      />
+    </span>
+    <NumberField
+      value={typed ?? String(field.number ?? '')}
+      min={field.from}
+      max={field.to}
+      width={96}
+      minHeight={34}
+      label={option.label}
+      onchange={number}
+      testid="option-number"
+    />
+    <span class="muted">{t().games.fromTo(field.from, field.to)}</span>
+    {#if typed !== null}<span class="problem">{w.rangeProblem(field.from, field.to)}</span>{/if}
+  </div>
+  <div class="row" role="group" aria-label={option.label} data-testid="option-names">
+    {#each field.picks as pick (pick.value)}
+      {@const on = pick.value === field.picked}
+      <button
+        type="button"
+        class="pick hand fades"
+        class:on
+        aria-pressed={on}
+        onclick={() => onchange(pickedValue(form, option, on ? null : pick.value))}>{pick.label}</button
+      >
+    {/each}
+  </div>
+{:else if field.kind === 'pick'}
   <div class="row">
     <Select
       options={field.picks}
@@ -69,23 +107,10 @@
       maxLabel={260}
       testid="option-pick"
     />
-    {#if field.kind === 'pick' && field.own !== null}
+    {#if field.own !== null}
       <span class="own">
         <TextField bind:value={() => field.own ?? '', onchange} label={option.label} minHeight={34} />
       </span>
-    {:else if field.kind === 'range' && field.number !== null}
-      <NumberField
-        value={typed ?? String(field.number)}
-        min={field.from}
-        max={field.to}
-        width={96}
-        minHeight={34}
-        label={option.label}
-        onchange={number}
-        testid="option-number"
-      />
-      <span class="muted">{t().games.fromTo(field.from, field.to)}</span>
-      {#if typed !== null}<span class="problem">{w.rangeProblem(field.from, field.to)}</span>{/if}
     {/if}
   </div>
 {:else if field.kind === 'text'}
@@ -122,6 +147,34 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 8px;
+  }
+
+  .slider {
+    display: flex;
+    flex: 1 1 180px;
+    min-width: 0;
+    max-width: 360px;
+  }
+
+  /* Drawn by chance: no number to show */
+  .slider.off {
+    opacity: 0.45;
+  }
+
+  .pick {
+    min-height: 28px;
+    padding: 4px 10px;
+    border-radius: var(--r-pill);
+    box-shadow: inset 0 0 0 1px var(--c-border);
+    color: var(--c-muted);
+    font-size: calc(12px * var(--font-text-scale));
+    line-height: 1.4;
+  }
+
+  .pick.on {
+    background-color: var(--c-accent);
+    box-shadow: none;
+    color: var(--c-on-brand);
   }
 
   .own {

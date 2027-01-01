@@ -211,7 +211,8 @@ describe('the slots', () => {
     });
     expect(view.locks).not.toBeNull();
     expect(view.chips.map(({ games }) => games)).toEqual(['Hollow Knight', 'Celeste']);
-    expect(view.checks.map(({ key }) => key)).toEqual(['pointHints', 'autoHints', 'cheatHints']);
+    expect(view.hintChecks.map(({ key }) => key)).toEqual(['autoHints', 'cheatHints']);
+    expect(view.lockChecks).toEqual([]);
     expect(view.plando).toHaveLength(4);
     const alice = view.slots[0]!;
     expect(alice).toMatchObject({
@@ -293,7 +294,8 @@ describe('the locks', () => {
     expect(view.bar).toEqual({ first: 1, last: 2, value: 1, slider: true, text: s.openOf(1, 3) });
     expect(view.byChance).not.toBeNull();
     expect(view.usesLocks).toBe(true);
-    expect(view.checks.map(({ key }) => key)).toEqual(['pointHints', 'autoHints', 'earlyKeys', 'cheatHints']);
+    expect(view.hintChecks.map(({ key }) => key)).toEqual(['autoHints', 'cheatHints']);
+    expect(view.lockChecks.map(({ key }) => key)).toEqual(['earlyKeys']);
     expect(view.lockNumbers.map(({ key }) => key)).toEqual(['keysMin', 'keysMax', 'locksProgressionBalancing']);
     expect(view.slots[0]!.lock).toEqual({ choice: 'random', lockAllowed: true });
     const sent = request(form.withOpenCount(2));
@@ -358,9 +360,55 @@ describe('the options', () => {
       'connections',
       'items',
     ]);
-    const numbers = show(form.withCheck('pointHints', true)).hintNumbers;
-    expect(numbers.map(({ key }) => key)).toEqual(['hintCost', 'locationCheckPoints']);
     expect(request(form.withVersion('0.6.3')).apVersion).toBe('0.6.3');
+  });
+
+  it('give hints for points, by own picks or not at all', () => {
+    const form = filled();
+    const [points, picks] = [form.withHintMode('points'), form.withHintMode('picks')];
+    const shown = (one: NewSessionForm) => {
+      const { hintMode, hintNumbers } = show(one);
+      return [hintMode.value, hintNumbers.map(({ key }) => key)];
+    };
+    expect(shown(form)).toEqual(['none', []]);
+    expect(shown(points)).toEqual(['points', ['hintCost', 'locationCheckPoints']]);
+    expect(shown(picks)).toEqual(['picks', ['hintPicks']]);
+    expect(request(picks).options).toMatchObject({ pointHints: false, hintPicks: 2 });
+    expect(picks.withNumber('hintPicks', 99).options.hintPicks).toBe(20);
+    expect(request(picks.withHintMode('points')).options).toMatchObject({ pointHints: true, hintPicks: 0 });
+    // No spoiler log to read them from
+    const race = show(picks.withCheck('race', true));
+    expect([race.hintProblem, race.canGenerate]).toEqual([s.hintPicksNeedSpoiler, false]);
+    expect(show(picks).hintProblem).toBeNull();
+  });
+
+  it('say in a line what is set of each group', () => {
+    const form = filled();
+    expect(show(form).summaries).toEqual({
+      slots: '3 slots · no locks',
+      hints: 'None',
+      release: 'Release auto · Collect auto · Remaining goal',
+      generation: 'Archipelago 0.6.4 · Plando: bosses, connections, texts',
+    });
+    const locks = form.withLocks(true);
+    expect(show(locks).summaries.slots).toBe('3 slots · locks, at least 1 of 3 slots open at the start');
+    expect(show(locks.withCheck('openByChance', true)).summaries.slots).toContain('at least 1–2 open');
+    // Every slot's lock set by hand: no bar
+    const set = locks.withChoice('Alice', 'open').withChoice('Bob', 'open').withChoice('Bob-2', 'locked');
+    expect(show(set).summaries.slots).toBe('3 slots · with locks');
+    expect(show(form.withHintMode('points').withCheck('autoHints', true)).summaries.hints).toBe(
+      'For points · 10 % a hint, 1 point a check · Automatic hints',
+    );
+    expect(show(form.withHintMode('picks').withCheck('cheatHints', true)).summaries.hints).toBe(
+      'Own picks · 2 at a time · Cheat hints',
+    );
+    expect(show(form.withSelect('releaseMode', 'goal')).summaries.release).toContain('Release goal');
+    const bare = ['bosses', 'connections', 'texts'].reduce((one, m) => one.withCheck(`plando:${m}`, false), form);
+    const older = [{ hash: 'a'.repeat(64), version: '1.1.0' }];
+    const old = inspected({ versions: [{ game: 'Celeste', newest: '1.2.0', older }] }, bare).form;
+    expect(show(old.withGameVersion('Celeste', 'a'.repeat(64)).withCheck('race', true)).summaries.generation).toBe(
+      'Archipelago 0.6.4 · 1 older APWorld · no Plando · Race mode',
+    );
   });
 });
 
@@ -468,7 +516,6 @@ describe("a draft's form", () => {
   it('has neither files to add nor players to pick', () => {
     const view = newSessionView(t, inspected(), overview(), false, true);
     expect(view.step).toBeNull();
-    expect(view.slotsHint).toBeNull();
     expect(view.slots?.map(({ owned }) => owned)).toEqual([true, true, true]);
   });
 

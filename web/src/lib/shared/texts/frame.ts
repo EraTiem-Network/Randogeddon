@@ -38,8 +38,9 @@ export const englishFrame = {
     return `${checked} of ${total} checks done`;
   },
   /** The session's hint mode: `hints 10%`, `free hints`, `auto hints only`, … */
-  hintMode(pointHints: boolean, costPercent: number, autoHints: boolean): string {
-    const points = !pointHints ? null : costPercent === 0 ? 'free hints' : `hints ${costPercent}%`;
+  hintMode(pointHints: boolean, costPercent: number, autoHints: boolean, picks = 0): string {
+    const own = picks > 0 ? `own hints (${picks})` : null;
+    const points = !pointHints ? own : costPercent === 0 ? 'free hints' : `hints ${costPercent}%`;
     if (points !== null && autoHints) return `${points} + auto hints`;
     if (points !== null) return points;
     if (autoHints) return 'auto hints only';
@@ -83,8 +84,9 @@ export const germanFrame: FrameTexts = {
   ofChecksDone(checked: string, total: string): string {
     return `${checked} von ${total} Checks erledigt`;
   },
-  hintMode(pointHints: boolean, costPercent: number, autoHints: boolean): string {
-    const points = !pointHints ? null : costPercent === 0 ? 'Hinweise gratis' : `Hinweise ${costPercent} %`;
+  hintMode(pointHints: boolean, costPercent: number, autoHints: boolean, picks = 0): string {
+    const own = picks > 0 ? `eigene Hinweise (${picks})` : null;
+    const points = !pointHints ? own : costPercent === 0 ? 'Hinweise gratis' : `Hinweise ${costPercent} %`;
     if (points !== null && autoHints) return `${points} + Auto-Hinweise`;
     if (points !== null) return points;
     if (autoHints) return 'nur Auto-Hinweise';

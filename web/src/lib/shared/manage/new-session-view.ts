@@ -10,6 +10,9 @@ import {
   type FormState,
   gamesOf,
   type GameVersions,
+  HINT_MODES,
+  hintModeOf,
+  type HintMode,
   type LockChoice,
   type LockPlan,
   lockPlan,
@@ -119,10 +122,6 @@ export interface NewSessionView {
   useSeed: boolean;
   seed: { file: string; found: string; notes: string; noSpoiler: string | null } | null;
   chips: { fileName: string; games: string | null; remove: string }[];
-  /** The slots' step, a line about it, the options' step. */
-  stepSlots: string;
-  slotsHint: string | null;
-  stepOptions: string;
   refused: string[];
   problems: string[];
   /** The YAMLs that wait for an APWorld (`waiting`: checked again meanwhile). */
@@ -134,10 +133,16 @@ export interface NewSessionView {
   bar: OpenBarView | null;
   byChance: CheckView | null;
   lonely: string[];
-  checks: CheckView[];
+  /** The locks' own options; none without locks. */
   lockNumbers: NumberView[];
+  lockChecks: CheckView[];
   accessibility: SelectView | null;
+  /** How hints are got, and why that can't be (`null`: it can). */
+  hintMode: { label: string; tip: string; options: { value: HintMode; label: string }[]; value: HintMode };
+  hintProblem: string | null;
   hintNumbers: NumberView[];
+  hintChecks: CheckView[];
+  /** Release, collect, remaining. */
   selects: SelectView[];
   /** The releases to pick from; `null`: only the one of `versionLabel`. */
   versions: string[] | null;
@@ -153,6 +158,15 @@ export interface NewSessionView {
   canGenerate: boolean;
   /** The session would use locks: the YAMLs are checked again when that changes. */
   usesLocks: boolean;
+  summaries: OptionSummaries;
+}
+
+/** What is set of each group of options, in a line: its folded row's. */
+export interface OptionSummaries {
+  slots: string;
+  hints: string;
+  release: string;
+  generation: string;
 }
 
 /** `ready`: the ID is fine and a session may be created now. */
@@ -174,6 +188,8 @@ export function newSessionView(
   const unplayed = usable
     .map(({ name }) => name)
     .filter((name) => !hosted.has(name) && !openToAll.has(name) && !users.get(name)?.length);
+  // The players' own hints are read from the spoiler log
+  const noSpoiler = options.hintPicks > 0 && (seed ? !seed.spoiler : options.race);
   const pickVersion = apVersions.length > 1 && !seed;
   return {
     step: together ? null : seed ? s.stepSeed : s.stepYamls,
@@ -190,9 +206,6 @@ export function newSessionView(
       const games = new Set(form.worlds.filter((one) => one.fileName === fileName).map(({ game }) => game));
       return { fileName, games: games.size > 0 ? [...games].join(', ') : null, remove: s.removeItem(fileName) };
     }),
-    stepSlots: together ? t.together.slotsAndLocks : s.stepPlayers,
-    slotsHint: together ? null : s.playersHint,
-    stepOptions: together ? t.together.sessionOptions : s.stepOptions,
     refused: form.refused.map((error) => s.notAdded(word(t, error))),
     problems: problems.map((error) => word(t, error)),
     missing,
@@ -216,8 +229,45 @@ export function newSessionView(
     generate: seed ? s.startWithSeed : s.generateAndStart,
     canGenerate:
       ready && usable.length > 0 && problems.length === 0 && apVersions.length > 0 && plan.possible &&
-      unplayed.length === 0,
+      unplayed.length === 0 && !noSpoiler,
     usesLocks: plan.used,
+    hintProblem: noSpoiler ? s.hintPicksNeedSpoiler : null,
+    summaries: summaries(t, form, plan, usable.length),
+  };
+}
+
+function summaries(t: Texts, form: FormState, plan: LockPlan, slots: number): OptionSummaries {
+  const s = t.sessionAdmin;
+  const { options, seed, version } = form;
+  const line = (...parts: (string | false | null)[]) => parts.filter(Boolean).join(' · ');
+  const { bar } = locksView(t, form, plan, slots);
+  const mode = hintModeOf(options);
+  const older = seed ? 0 : form.gameVersions.filter((one) => pickedVersion(form, one) !== null).length;
+  const modules = PLANDO_MODULES.filter((one) => options.plando.includes(one)).map((one) => s.plandoModule(one));
+  return {
+    slots: line(
+      s.summarySlots(slots),
+      !plan.on ? s.summaryNoLocks : bar ? s.summaryLocksOpen(bar.text) : s.summaryLocks,
+    ),
+    hints: line(
+      s.hintModes[mode],
+      mode === 'points' && s.summaryHintCost(options.hintCost, options.locationCheckPoints),
+      mode === 'picks' && s.summaryHintPicks(options.hintPicks),
+      options.autoHints && s.automaticHintsCheck,
+      options.cheatHints && s.cheatHints,
+    ),
+    release: line(
+      `${s.release} ${options.releaseMode}`,
+      `${s.collect} ${options.collectMode}`,
+      `${s.remaining} ${options.remainingMode}`,
+    ),
+    generation: line(
+      version !== null && s.archipelagoVersion(version),
+      older > 0 && s.summaryOlder(older),
+      !seed && (modules.length > 0 ? `${s.plando}: ${modules.join(', ')}` : s.summaryNoPlando),
+      !seed && options.skipBalancing && s.skipBalancing,
+      !seed && options.race && s.raceMode,
+    ),
   };
 }
 
@@ -319,7 +369,7 @@ const RELEASE_MODES = ['auto', 'enabled', 'disabled', 'goal', 'auto-enabled'];
 const REMAINING_MODES = ['enabled', 'disabled', 'goal'];
 const ACCESSIBILITY = ['full', 'minimal'];
 
-/** The options; those of the locks only with `locks`, those of the hints with them. */
+/** The options by their group; the locks' only with `locks`, the hints' numbers by their mode. */
 function optionsView({ sessionAdmin: s, tips }: Texts, options: Options, locks: boolean) {
   type Key<T> = { [K in keyof Options]: Options[K] extends T ? K : never }[keyof Options];
   const check = (key: Key<boolean>, label: string, tip: string) => ({ key, label, checked: options[key], tip });
@@ -328,12 +378,17 @@ function optionsView({ sessionAdmin: s, tips }: Texts, options: Options, locks: 
     key, label, tip, meanings: meanings.map(([name, meaning]) => ({ name, meaning })), choices, value: options[key],
   });
   return {
-    checks: [
-      check('pointHints', s.pointHintsCheck, tips.pointHints),
+    hintMode: {
+      label: s.hintMode,
+      tip: tips.hintMode,
+      options: HINT_MODES.map((mode) => ({ value: mode, label: s.hintModes[mode] })),
+      value: hintModeOf(options),
+    },
+    hintChecks: [
       check('autoHints', s.automaticHintsCheck, tips.autoHints),
-      ...(locks ? [check('earlyKeys', s.keysEarly, tips.earlyKeys)] : []),
       check('cheatHints', s.cheatHints, tips.cheatHints),
     ],
+    lockChecks: locks ? [check('earlyKeys', s.keysEarly, tips.earlyKeys)] : [],
     lockNumbers: locks
       ? [
           number('keysMin', s.keysLeast, tips.keys),
@@ -349,6 +404,7 @@ function optionsView({ sessionAdmin: s, tips }: Texts, options: Options, locks: 
           number('hintCost', s.hintCost, tips.hintCost),
           number('locationCheckPoints', s.pointsPerCheck, tips.checkPoints),
         ]
+      : options.hintPicks > 0 ? [number('hintPicks', s.hintPicks, tips.hintPicks)]
       : [],
     selects: [
       select('releaseMode', s.release, tips.release, RELEASE_MODES, tips.releaseChoices),
