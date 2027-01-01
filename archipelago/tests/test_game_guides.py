@@ -1,6 +1,6 @@
 """game_guides.py without Archipelago: stand-ins for what it reads of it (Archipelago 0.6.8's Options,
-get_file_safe_name, AutoWorldRegister.world_types), two made-up worlds: one with everything, held to contract/gateway/game_guide.json, one
-whose own code fails.
+get_file_safe_name, AutoWorldRegister.world_types), two made-up worlds: one with everything, held to
+contract/gateway/game_guide.json, one whose own code fails.
 
 Run from the repository: python -m unittest discover -s archipelago/tests
 """
@@ -25,6 +25,12 @@ def stub_options(register) -> types.ModuleType:
 
     for name in ("Choice", "Toggle", "Range", "FreeText", "OptionDict", "OptionSet", "OptionList"):
         setattr(options, name, type(name, (Option,), {}))
+
+    def from_any(option, given):
+        values = {name: value for value, name in option.name_lookup.items()}
+        return types.SimpleNamespace(value=values[given] if isinstance(given, str) else int(given))
+
+    options.Choice.from_any = options.Toggle.from_any = classmethod(from_any)
     options.TextChoice = type("TextChoice", (options.Choice,), {})
     options.get_option_groups = lambda world: world.groups
 
@@ -84,7 +90,8 @@ def stubs() -> dict:
             option_groups=[types.SimpleNamespace(name="Harvest", start_collapsed=True)],
             options_page=True,
             bug_report_page="https://example.org/bugs",
-            options_presets={"Short": {}},
+            options_presets={"Short": {"goal": "the_storm", "friendly_bees": False, "flowers": "few",
+                                       "start_tools": {"Lamp"}, "gone": 1, "broken": None}},
             game_info_languages=["en", "xx"],
             tutorials=[types.SimpleNamespace(tutorial_name="Setup", description="How to set it up.", language="English",
                                              file_name="setup_en.md", authors=["Alice"])],
