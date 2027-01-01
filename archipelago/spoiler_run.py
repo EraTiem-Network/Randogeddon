@@ -90,6 +90,8 @@ def main() -> None:
     # before 0.19.7); spoiler.multiworld, .playthrough ({"0": [...], "1": {location: item}}), .unreachables,
     # .create_paths(state, spheres); multiworld.get_filled_locations(), precollected_items, push_precollected(),
     # get_name_string_for_object()
+    import own_worlds
+    own_worlds.use()
     from Generate import main as arguments
     args, seed = arguments()
     import BaseClasses

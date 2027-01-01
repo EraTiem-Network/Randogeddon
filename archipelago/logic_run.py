@@ -122,6 +122,8 @@ def build(arguments: list) -> object:
     """The multiworld up to the fill."""
     sys.argv = ["Generate.py"] + arguments
     # Depends on (Archipelago 0.6.8): Generate.main() returning (args, seed) and Main.main(args, seed)
+    import own_worlds
+    own_worlds.use()
     from Generate import main as generate_arguments
     args, seed = generate_arguments()
     import Main

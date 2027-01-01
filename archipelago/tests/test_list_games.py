@@ -66,6 +66,10 @@ class ListGamesTest(unittest.TestCase):
         )
         self.assertEqual([{"name": "broken", "reason": "No module named 'nothing'"}], found["failed"])
 
+    def test_an_older_release_names_the_failed_worlds_alone(self):
+        sys.modules["worlds"].failed_world_loads = ["broken"]
+        self.assertEqual(["broken"], [one["name"] for one in self.run_with()["failed"]])
+
     def test_one_games_locations_with_their_ids(self):
         found = self.run_with("--locations", "Meadow Quest")
         # An event (no ID) isn't a location a client checks
