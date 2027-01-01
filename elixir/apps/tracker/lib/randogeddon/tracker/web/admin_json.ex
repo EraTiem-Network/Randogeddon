@@ -169,6 +169,10 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
   @spec spoiler_run(SpoilerProgress.t() | nil) :: object()
   def spoiler_run(progress), do: ApiJson.compact(%{"progress" => progress && SpoilerProgress.fields(progress)})
 
+  @doc "`GET /api/admin/backup`: how the nightly dump stands, and when the last good one was made (`nil`: none known)."
+  @spec backup(Randogeddon.Tracker.Sessions.NightlyDump.stands()) :: object()
+  def backup({state, at}), do: %{"state" => Atom.to_string(state), "at" => at}
+
   @doc "`GET /api/admin/versions` (`Versions`): the tracker's, the gateway's (`nil`: it doesn't answer)."
   @spec versions(String.t(), String.t() | nil, [String.t()]) :: object()
   def versions(tracker, gateway, releases),

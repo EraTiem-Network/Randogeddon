@@ -28,10 +28,10 @@ defmodule Randogeddon.Tracker.SecurityHeaders do
   @permissions_sensors "accelerometer=(), gyroscope=(), magnetometer=()"
   @permissions_policy @permissions_own <> @permissions_none <> @permissions_sensors
 
-  # A tracker pack's map image of a slot (/api/sessions/{id}/player/{slot}/pack/maps/{n}), a game's icon
+  # A tracker pack's map image of a slot (…/player/{slot}/pack/maps/{n}), a game's icon
   # (/api/gameicons/{hash}) and an avatar (/api/avatars/{hash}, /api/watch/{token}/avatars/{hash}): kept by the
   # browser, revalidated
-  @pack_image ~r{^/api/sessions/[^/]+/player/[^/]+/pack/maps/[^/]+$}
+  @pack_image ~r{^/api/(sessions|watch)/[^/]+/player/[^/]+/pack/maps/[^/]+$}
   @game_icon_image ~r{^/api/gameicons/[^/]+$}
   @avatar_image ~r{^/api/(watch/[^/]+/)?avatars/[^/]+$}
 

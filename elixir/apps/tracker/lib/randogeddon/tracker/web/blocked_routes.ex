@@ -17,12 +17,13 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
   most, once it is there the chain; 409 (`LOGIC_NO_ANSWER`) where it ended without one, and 409 (`BLOCKED_FULL_BUSY`)
   for another question while one runs, a normal lookup too (it would wait at the gateway until its time is up). The
   checks before it (404, a finished session, no logic) count each time; the log line is written once per person and
-  lookup.
+  lookup. `DELETE …/blocked` stops it, whoever started it: 204, also where none runs; the others who ask for it get 409
+  (`BLOCKED_FULL_STOPPED`) once.
   """
 
   @behaviour Plug
 
-  import Plug.Conn, only: [fetch_query_params: 1]
+  import Plug.Conn, only: [fetch_query_params: 1, send_resp: 3]
 
   require Logger
 
@@ -43,7 +44,7 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
   alias Randogeddon.Tracker.Web.Refusals
   alias Randogeddon.Tracker.Web.Site
 
-  @type action :: :check | :item | :items
+  @type action :: :check | :item | :items | :stop
 
   @impl Plug
   @spec init(action()) :: action()
@@ -51,6 +52,16 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
 
   @impl Plug
   @spec call(Plug.Conn.t(), action()) :: Plug.Conn.t()
+  def call(conn, :stop) do
+    Refusals.api_call(conn, fn ->
+      {site, id, by} = {Site.of(conn), conn.path_params["id"], user(conn)}
+      _live = LiveSessions.require!(site.live_sessions, id)
+      stopped = FullBlocked.stop(site.full_blocked, id, to_string(by.id))
+      :ok = if stopped, do: Logger.info("#{by.name} stopped the full lookup of #{id}"), else: :ok
+      send_resp(conn, 204, "")
+    end)
+  end
+
   def call(conn, action) do
     Refusals.api_call(conn, fn ->
       conn = fetch_query_params(conn)
@@ -151,11 +162,13 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
     jobs = %{
       start: lookup.ask,
       alive: fn -> logic_running?(sessions, id) end,
+      stop: fn -> GameServerClient.stop_full(client, id) end,
       afterwards: fn -> LiveRounds.ask_held_back(sessions, id, client) end
     }
 
     case FullBlocked.ask(site.full_blocked, id, asking, jobs) do
       :busy -> SessionProblemError.raise!(409, :blocked_full_busy)
+      :stopped -> SessionProblemError.raise!(409, :blocked_full_stopped)
       :no_answer -> SessionProblemError.raise!(409, :logic_no_answer)
       {:working, seconds, first} -> heard(conn, lookup, first, {:working, seconds})
       {:done, answer, first} -> heard(conn, lookup, first, {:done, answer})

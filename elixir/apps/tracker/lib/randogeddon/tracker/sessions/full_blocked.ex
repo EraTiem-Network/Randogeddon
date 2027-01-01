@@ -10,7 +10,8 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
 
   A lookup is a process of its own: it has the logic asked in another (whose answer goes straight into this process's
   table, ETS) and looks every 2 s whether the session and its logic are still there; when not, or when its session ends
-  (`cancel/2`), it ends without an answer. This process only knows where each one stands, and sleeps in between.
+  (`cancel/2`), it ends without an answer. Whoever asked can stop it (`stop/3`): the others who ask for it are told so
+  once. This process only knows where each one stands, and sleeps in between.
 
   Its options: `name` (its name and its table's), `kept_ms`, `look_ms`, `clock` (epoch ms).
   """
@@ -24,6 +25,8 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
   @most_seconds 300
   @kept_ms 2 * 60_000
   @look_ms 2_000
+  # How long a stop may take: the logic is told (the gateway's few seconds), then it is over
+  @stop_ms 20_000
 
   @typedoc """
   What a full lookup asks: what blocks the slot's check of that name (`item` `false`), or where its item of that name
@@ -39,15 +42,18 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
 
   @typedoc """
   What a lookup runs: `start` asks the logic (`nil`: no answer), `alive` says whether its session and logic are still
-  there, `afterwards` is called once right after it is done, with an answer or not.
+  there, `stop` has the logic stop working on it, `afterwards` is called once right after it is done, with an answer or
+  not.
   """
-  @type jobs :: %{start: (-> term() | nil), alive: (-> boolean()), afterwards: (-> any())}
+  @type jobs :: %{start: (-> term() | nil), alive: (-> boolean()), stop: (-> any()), afterwards: (-> any())}
 
   @typedoc """
   Where a lookup stands, for the one who asks: worked out for so many seconds so far, the answer (each with whether they
-  hear of this lookup the first time), ended without one, or another question's still being worked out.
+  hear of this lookup the first time), ended without one, stopped by someone else, or another question's still being
+  worked out.
   """
-  @type stands :: {:working, non_neg_integer(), boolean()} | {:done, term(), boolean()} | :no_answer | :busy
+  @type stands ::
+          {:working, non_neg_integer(), boolean()} | {:done, term(), boolean()} | :no_answer | :stopped | :busy
 
   @doc "At most how many seconds the logic works on a full lookup, as the one who asks is told."
   @spec most_seconds() :: pos_integer()
@@ -97,6 +103,13 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
   def cancel(full \\ __MODULE__, id), do: if(running?(full, id), do: GenServer.cast(full, {:cancel, id}), else: :ok)
 
   @doc """
+  Stops the lookup of session `id` being worked out, for the person `who`; back once its other questions can be asked.
+  `false`: none is being worked out.
+  """
+  @spec stop(atom(), String.t(), String.t()) :: boolean()
+  def stop(full, id, who), do: GenServer.call(full, {:stop, id, who}, @stop_ms)
+
+  @doc """
   Waits until session `id`'s lookup is done (with an answer or not) and what waited for it was asked; for the tests.
   """
   @spec settled(atom(), String.t()) :: :ok
@@ -133,6 +146,18 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
 
   # The answer (if there is one) is in the table
   def handle_call({:done, id, token}, _from, state), do: {:reply, :ok, ended(state, id, token)}
+
+  def handle_call({:stop, id, who}, from, state) do
+    case state.lookups do
+      %{^id => %{done_at: nil, process: {pid, _monitor}} = lookup} ->
+        _ = send(pid, :stop)
+        heard = List.delete(lookup.heard, who)
+        {:noreply, put(state, id, %{lookup | stopped: true, heard: heard, stopping: [from | lookup.stopping]})}
+
+      _done ->
+        {:reply, false, state}
+    end
+  end
 
   def handle_call({:settled, id}, from, state) do
     case state.lookups do
@@ -182,6 +207,8 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
   defp standing(lookup, asking, at, kept_ms) do
     cond do
       lookup.question != asking.question or at - lookup.done_at >= kept_ms -> :new
+      # Who stopped it, or never heard of it, asks anew
+      lookup.stopped -> if asking.who in lookup.heard, do: :stopped, else: :new
       not lookup.answered -> :no_answer
       # Given before, for another state than now's: something was checked or received since (a release, say)
       lookup.given_for not in [nil, asking.asked] -> :new
@@ -191,6 +218,10 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
 
   defp told(:busy, state, _asked, _lookup, _jobs), do: {:busy, state}
   defp told(:no_answer, state, {id, _asking, _at}, lookup, _jobs), do: {:no_answer, forget(state, id, lookup)}
+
+  # Each of the others is told once
+  defp told(:stopped, state, {id, asking, _at}, lookup, _jobs),
+    do: {:stopped, put(state, id, %{lookup | heard: List.delete(lookup.heard, asking.who)})}
 
   defp told(:working, state, {id, asking, at}, lookup, _jobs) do
     {first, lookup} = heard(lookup, asking.who)
@@ -214,6 +245,8 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
       started: at,
       done_at: nil,
       answered: false,
+      stopped: false,
+      stopping: [],
       given_for: nil,
       heard: [asking.who],
       process: start(state, id, token, jobs),
@@ -235,7 +268,9 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
       %{^id => %{token: ^token, done_at: nil} = lookup} ->
         true = :ets.delete(state.table, {:running, id})
         _ = Process.send_after(self(), {:forget, id, token}, state.kept_ms)
-        put(state, id, %{lookup | done_at: state.clock.(), answered: :ets.member(state.table, token)})
+        Enum.each(lookup.stopping, &GenServer.reply(&1, true))
+        answered = :ets.member(state.table, token)
+        put(state, id, %{lookup | done_at: state.clock.(), answered: answered, stopping: []})
 
       _done ->
         state
@@ -265,7 +300,7 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
     spawn_monitor(fn ->
       _was = Process.flag(:trap_exit, true)
       asking = spawn_link(fn -> answer(table, token, id, jobs.start) end)
-      :ok = wait(asking, jobs.alive, look_ms)
+      :ok = wait(asking, jobs, look_ms)
       :ok = GenServer.call(full, {:done, id, token}, :infinity)
       _ = safely(jobs.afterwards, :ok, "ask what waited for a full lookup")
     end)
@@ -283,17 +318,23 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
       true
   end
 
-  # Until the logic answered, or the session or its logic ended
-  defp wait(asking, alive, look_ms) do
+  # Until the logic answered, the lookup is stopped, or the session or its logic ended
+  defp wait(asking, jobs, look_ms) do
     receive do
-      {:EXIT, ^asking, _reason} -> :ok
+      {:EXIT, ^asking, _reason} ->
+        :ok
+
+      :stop ->
+        _ = safely(jobs.stop, :ok, "stop a full lookup")
+        give_up(asking)
     after
       look_ms ->
-        if safely(alive, false, "look after a full lookup"), do: wait(asking, alive, look_ms), else: stop(asking)
+        alive = safely(jobs.alive, false, "look after a full lookup")
+        if alive, do: wait(asking, jobs, look_ms), else: give_up(asking)
     end
   end
 
-  defp stop(asking) do
+  defp give_up(asking) do
     true = Process.exit(asking, :kill)
 
     receive do

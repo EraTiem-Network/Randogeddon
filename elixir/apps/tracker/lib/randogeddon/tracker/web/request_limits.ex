@@ -18,9 +18,9 @@ defmodule Randogeddon.Tracker.Web.RequestLimits do
   @spec body_limit(String.t()) :: pos_integer()
   def body_limit(path) do
     case String.trim_trailing(path, "/") do
-      # The apworlds as base64 (64 MB of files) in JSON; a tracker pack as base64 (a zip of 64 MB) in JSON
+      # As base64 in JSON: the apworlds (64 MB of files), a tracker pack (a zip of 96 MB)
       "/api/admin/apworlds" -> 96 * @kib * @kib
-      "/api/admin/trackerpacks" -> 96 * @kib * @kib
+      "/api/admin/trackerpacks" -> 136 * @kib * @kib
       # A game's icon as base64 (4 MB) in JSON
       "/api/admin/gameicons" -> 6 * @kib * @kib
       # An avatar as base64 (2 MB) in JSON

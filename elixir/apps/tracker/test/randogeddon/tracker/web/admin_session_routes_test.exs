@@ -120,7 +120,8 @@ defmodule Randogeddon.Tracker.Web.AdminSessionRoutesTest do
     no = {403, "ONLY_ADMINISTRATORS"}
     only_ada = [{200, nil}, no, no, no, {401, "NOT_LOGGED_IN"}]
 
-    for path <- ~w(sessions versions settings apworlds), do: assert(each(s, :get, "/api/admin/#{path}") == only_ada)
+    for path <- ~w(sessions versions backup settings apworlds),
+        do: assert(each(s, :get, "/api/admin/#{path}") == only_ada)
 
     keep = [json: %{"keepRunning" => true}]
     [ada | others] = each(s, :put, "/api/admin/sessions/#{s.id}/keep-running", keep)

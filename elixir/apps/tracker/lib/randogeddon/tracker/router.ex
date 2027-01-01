@@ -3,14 +3,14 @@ defmodule Randogeddon.Tracker.Router do
   The tracker's routes: the health route, open for the container's healthcheck; the login, the sign-up and the password
   reset without a login (each behind its rate limit); under `/api` with a login (`LoginGuards`' `:require_login`) who is
   logged in, the own account and the admin panel's accounts (for Administrators whose login may act as one), with the
-  panel's sessions, settings, apworlds, tracker packs and games' icons; the icons, the games' pages and the avatars; the sessions' list
-  and a new session (its creator); a session's management and its people (its Session-Managers), what blocks a check
-  (its support too), its watchers and share link (its players, support and Session-Managers); a session's live state for
-  its members (`LoginGuards`' `:session_member`), with its long lists by ranges, its slots' maps from the tracker packs,
-  the connection with the slots' passwords, the slots' files and its spoiler log, and by its share link (behind the
-  watch rate limit; without the maps); its support's help (its support); Randogeddon Bridge's downloads and its routes
-  with a key; and the web app at `/` (with `/next`, its address before 0.25.10, leading there): every path no other
-  route answers.
+  panel's sessions, settings, apworlds, tracker packs and games' icons; the icons, the games' pages and the avatars; the
+  sessions' list and a new session (its creator); a session's management and its people (its Session-Managers), what
+  blocks a check (its support too), its watchers and share link (its players, support and Session-Managers); a session's
+  live state for its members (`LoginGuards`' `:session_member`), with its long lists by ranges, its slots' maps from the
+  tracker packs, the connection with the slots' passwords, the slots' files and its spoiler log, and by its share link
+  (behind the watch rate limits); its support's help (its support); Randogeddon Bridge's downloads and its routes with a
+  key; and the web app at `/` (with `/next`, its address before 0.25.10, leading there): every path no other route
+  answers.
   """
 
   use Phoenix.Router, helpers: false
@@ -219,6 +219,7 @@ defmodule Randogeddon.Tracker.Router do
 
     get "/sessions", AdminRoutes, :sessions
     get "/versions", AdminRoutes, :versions
+    get "/backup", AdminRoutes, :backup
     put "/sessions/:id/keep-running", AdminRoutes, :keep_running
     get "/settings", AdminRoutes, :settings
     put "/settings", AdminRoutes, :set_settings
@@ -247,6 +248,7 @@ defmodule Randogeddon.Tracker.Router do
     get "/", BlockedRoutes, :check
     get "/item", BlockedRoutes, :item
     get "/items", BlockedRoutes, :items
+    delete "/", BlockedRoutes, :stop
   end
 
   # A session's management, for its Session-Managers
@@ -373,11 +375,15 @@ defmodule Randogeddon.Tracker.Router do
     get "/player/:slot/items", RangeRoutes, :watch_items
   end
 
-  # Its players' avatars: a page loads many at once, so by a limit of their own
+  # Its players' avatars and its slots' pack maps: a page loads many at once, so by a limit of their own
   scope "/api/watch/:token" do
     pipe_through :watch_image_limit
 
     get "/avatars/:hash", AvatarRoutes, :watch_image
+    get "/player/:slot/pack", PackRoutes, {:watch, :map}
+    get "/player/:slot/pack/logic", PackRoutes, {:watch, :logic}
+    get "/player/:slot/pack/maps/:n", PackRoutes, {:watch, :map_image}
+    get "/player/:slot/pack/items/:n", PackRoutes, {:watch, :sheet}
   end
 
   # Randogeddon Bridge, outside /api (whose cookie login doesn't take a key)

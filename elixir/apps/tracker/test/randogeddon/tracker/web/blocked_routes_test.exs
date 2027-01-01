@@ -311,6 +311,24 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutesTest do
     assert told(blocked(s, :mara, full: true)) == {409, "LOGIC_NO_ANSWER"}
   end
 
+  test "a full lookup is stopped by those who may ask, and the gateway is told", s do
+    path = "#{s.path}/manage/blocked"
+    :ok = FakeGateway.answer_with(s.gateway, "POST", logic_path(s, "stop-full"), 204)
+    :ok = held(s)
+    assert blocked(s, :stu, full: true).status == 202
+    assert request(:delete, path, as: s.mara).status == 204
+    refute FullBlocked.running?(s.id)
+    assert FakeGateway.asked(s.gateway, "POST", "/internal/" <> logic_path(s, "stop-full")) == 1
+    assert told(blocked(s, :stu, full: true)) == {409, "BLOCKED_FULL_STOPPED"}
+    # None runs: nothing to stop, the gateway isn't told
+    assert Enum.map(SessionCast.each(s, :delete, path), &elem(&1, 0)) == Enum.map(@roles, &no_content/1)
+    assert FakeGateway.asked(s.gateway, "POST", "/internal/" <> logic_path(s, "stop-full")) == 1
+    :ok = FakeGateway.release_answer(s.gateway, "POST", logic_path(s, "blocked"))
+  end
+
+  defp no_content({200, _code}), do: 204
+  defp no_content({status, _code}), do: status
+
   test "a full lookup ends with its session", s do
     :ok = held(s)
     :ok = SessionCast.finish(s)

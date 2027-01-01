@@ -285,6 +285,15 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
     logic_question(client, session(id, "/logic/blocked-item"), options, &BlockedItemFound.from_json/1)
   end
 
+  @doc "Stops what session `id`'s logic resolves fully: whether the gateway took it."
+  @spec stop_full(t(), String.t()) :: boolean()
+  def stop_full(client, id) do
+    case asked(client, session(id, "/logic/stop-full"), receive_timeout: @poptracker_timeout_ms) do
+      nil -> false
+      response -> success?(response)
+    end
+  end
+
   defp blocked_timeout(true), do: @blocked_full_timeout_ms
   defp blocked_timeout(_full), do: @blocked_timeout_ms
 
