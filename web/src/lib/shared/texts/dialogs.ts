@@ -57,7 +57,8 @@ export const englishDialogs = {
   remainingChecks(n: number): string {
     return `Remaining checks (${n})`;
   },
-  /** The slot panel's tabs, by key: checks, transported, connections (and map). */
+  /** The slot panel's tabs: their group's name, and each by its key. */
+  parts: 'This slot',
   tab(key: string): string {
     switch (key) {
       case 'checks':
@@ -318,6 +319,7 @@ export const germanDialogs: DialogTexts = {
   remainingChecks(n: number): string {
     return `Offene Checks (${n})`;
   },
+  parts: 'Dieser Slot',
   tab(key: string): string {
     switch (key) {
       case 'checks':

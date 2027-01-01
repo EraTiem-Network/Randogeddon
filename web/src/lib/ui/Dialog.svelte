@@ -5,19 +5,21 @@
   it stays in the dialog while it is open. [head]: the row's own start in place of the title (a person's avatar and
   name); [back]: shown inside another view, the button goes back to it instead of closing. It arrives and leaves as
   app.css' `dialog.sheet` does: closed at once when its owner drops it (the page usable, the focus back at what opened
-  it), and kept only while it fades.
+  it), and kept only while it fades. [resizes]: its card glides to a new size of its content (resizing.ts).
 -->
 <script lang="ts">
-  import type { Snippet } from 'svelte';
+  import { untrack, type Snippet } from 'svelte';
   import { t } from '#lib/i18n.svelte.ts';
   import IconButton from './IconButton.svelte';
   import { leaves } from './motion.ts';
+  import { Resizing } from './resizing.ts';
 
   let {
     open,
     title,
     onclose,
     maxWidth = 520,
+    resizes = false,
     header,
     head,
     back,
@@ -27,6 +29,7 @@
     title: string;
     onclose: () => void;
     maxWidth?: number;
+    resizes?: boolean;
     /** More in the header row, after the title (before the close button). */
     header?: Snippet;
     /** The header row's start in place of the title ([title] is then what assistive tools call the dialog). */
@@ -39,6 +42,8 @@
   const titleId = $props.id();
   let dialog: HTMLDialogElement | undefined = $state();
   let card: HTMLElement | undefined = $state();
+  let scroller: HTMLElement | undefined = $state();
+  let content: HTMLElement | undefined = $state();
 
   /** Shown (again, if its owner wants it back while it leaves). */
   function show() {
@@ -51,6 +56,21 @@
     if (!dialog) return;
     if (open) show();
     else if (dialog.open) dialog.close();
+  });
+
+  let resizing: Resizing | null = null;
+  $effect(() => {
+    if (!resizes || !dialog || !card || !scroller || !content) return;
+    const own = new Resizing({ dialog, card, scroller, content });
+    resizing = own;
+    return () => {
+      own.stop();
+      resizing = null;
+    };
+  });
+  $effect(() => {
+    void maxWidth;
+    untrack(() => resizing?.follow());
   });
 
   // Escape: the dialog says it closes; the owner closes it (it holds `open`)
@@ -94,7 +114,9 @@
       {/if}
     </div>
     <div class="divider"></div>
-    <div class="content">{@render children()}</div>
+    <div class="content" bind:this={scroller}>
+      <div bind:this={content}>{@render children()}</div>
+    </div>
   </div>
 </dialog>
 
