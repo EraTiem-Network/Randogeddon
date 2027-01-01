@@ -146,9 +146,12 @@ export function decodePackLogic(json: string): PackLogic | null {
   };
 }
 
+/** Nothing comes of these before an Administrator changes something. */
+const NEVER = new Set<PackLogicStatus>(['NO_POPTRACKER', 'NO_PACK', 'NO_AUTOTRACKING']);
+
 /** How long until it is asked again (ms): seldom where none can come soon. */
 export function logicPollMs(answer: PackLogic | null | undefined): number {
-  return !answer || answer.status === 'NO_POPTRACKER' || answer.status === 'NO_PACK' ? 15_000 : 3_000;
+  return !answer || NEVER.has(answer.status) ? 15_000 : 3_000;
 }
 
 /** How long its last running answer is shown while those after it aren't running (ms): the map doesn't flicker. */
@@ -195,6 +198,7 @@ export function viewLine(
   if (view === 'MIXED') return d.mapLineMixed;
   if (coloured === 'PACK') return d.mapLinePackLive;
   if (status === 'SLOT_LOCKED') return d.mapSlotLocked;
+  if (status === 'NO_AUTOTRACKING') return d.mapNoAutotracking;
   const why = d.mapPackWhy(status, answered);
   return coloured === 'PACK_LAST_KNOWN' ? d.mapLastKnown(why) : d.mapNotKnown(why);
 }
@@ -204,7 +208,9 @@ export function generatedLine({ dialogs }: Texts): string {
 }
 
 /** The pack's items' statuses said in the words of the map's line. */
-const SAID = new Set<PackLogicStatus>(['SLOT_LOCKED', 'BUSY', 'FAILED', 'NO_POPTRACKER', 'GATEWAY_UNAVAILABLE']);
+const SAID = new Set<PackLogicStatus>([
+  'SLOT_LOCKED', 'BUSY', 'FAILED', 'NO_POPTRACKER', 'GATEWAY_UNAVAILABLE', 'NO_AUTOTRACKING',
+]);
 
 /** The line over the pack's items: from when they are, or why none are known; `null`: they are live, or not asked yet. */
 export function itemsLine(

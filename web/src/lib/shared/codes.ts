@@ -61,7 +61,7 @@ export type LogicStatus = (typeof LOGIC_STATUSES)[number];
 
 export const PACK_LOGIC_STATUSES = [
   'RUNNING', 'STARTING', 'NO_POPTRACKER', 'NO_PACK', 'SERVER_NOT_RUNNING', 'BUSY', 'FAILED', 'GATEWAY_UNAVAILABLE',
-  'SLOT_LOCKED',
+  'SLOT_LOCKED', 'NO_AUTOTRACKING',
 ] as const;
 export type PackLogicStatus = (typeof PACK_LOGIC_STATUSES)[number];
 

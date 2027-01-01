@@ -216,7 +216,7 @@ describe("a tracker pack's card", () => {
     version: '1.0',
     suggestion: 'Hollow Knight',
     variants: [
-      { key: '', name: 'Standard' },
+      { key: '', name: 'Standard', flags: ['ap'] },
       { key: 'items', name: 'Items only' },
     ],
     matchedWith: 'Hollow Knight',
@@ -243,6 +243,8 @@ describe("a tracker pack's card", () => {
     expect(card.variants).toHaveLength(2);
     expect(card.lines.map(({ text }) => text)).toEqual([p.maps(2, 2), p.places(80, 100), p.notes(2)]);
     expect(card.lines.at(-1)!.tip).toBe('one\ntwo');
+    // A variant PopTracker doesn't connect to Archipelago
+    expect(pack({ variant: 'items' }).card(t, [], null).lines.map(({ text }) => text)).toContain(p.noAutotracking);
     const none = pack({ suggestion: null, gameName: null, matchedWith: null }).card(t, [], null);
     expect(none).toMatchObject({ inUseEnabled: false, warning: p.namesNoGame });
   });

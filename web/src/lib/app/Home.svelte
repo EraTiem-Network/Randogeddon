@@ -27,13 +27,13 @@
       <div class="grid" style:grid-template-columns="repeat({columns}, minmax(0, 1fr))" {@attach builds()}>
         {#each group.cards as card (card.id)}
           <div class="card session" data-testid="session-card">
-            <HoverRow onclick={() => onopen(card.id)} label={card.title}>
+            <HoverRow onclick={() => onopen(card.id)} label={card.id}>
               <div class="inner">
                 <div class="title-row">
-                  <span class="title">{card.title}</span>
+                  <span class="title">{card.id}</span>
                   <Pill text={card.status} color={card.statusColor} />
                 </div>
-                <span class="muted one">{card.place}</span>
+                {#if card.when}<span class="muted one">{card.when}</span>{/if}
                 <div class="progress">
                   <span class="bar"><ProgressBar fraction={card.fraction} height={6} /></span>
                   <span class="percent">{card.percent}</span>

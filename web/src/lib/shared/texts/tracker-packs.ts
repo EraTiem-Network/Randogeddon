@@ -66,6 +66,10 @@ export const englishTrackerPacks = {
   },
   /** The game's checks couldn't be counted (its locations weren't read: the notes say why). */
   notCounted: 'checks not counted (see the notes)',
+  noAutotracking: "doesn't follow Archipelago",
+  noAutotrackingTip:
+    "This variant has no Archipelago autotracking (its flag “ap”), so the pack's own logic never runs. Its maps are " +
+    "coloured by the session's logic. Another variant may have it.",
   maps(n: number, images: number): string {
     if (n === 1 && images === 1) return '1 map';
     if (images === n) return `${n} maps`;
@@ -166,6 +170,10 @@ export const germanTrackerPacks: TrackerPackTexts = {
       );
   },
   notCounted: 'Checks nicht gezählt (siehe die Hinweise)',
+  noAutotracking: 'folgt Archipelago nicht',
+  noAutotrackingTip:
+    'Diese Variante kann Archipelago nicht mitverfolgen (ihr fehlt das Flag „ap“), deshalb läuft die eigene Logik des ' +
+    'Packs nie. Seine Karten färbt die Logik der Session. Vielleicht kann es eine andere Variante.',
   maps(n: number, images: number): string {
     if (n === 1 && images === 1) return '1 Karte';
     if (images === n) return `${n} Karten`;
