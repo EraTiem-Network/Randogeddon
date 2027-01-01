@@ -10,6 +10,17 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.14
+**New**
+- Every game now has its own page. Click the book at the top: you'll find all the games you can play here, with a short description, setup guides, links and every option explained.
+- Need a YAML? Each game's page has the template ready to copy or download, and some games come with presets.
+- If a game needs an APWorld, you can download exactly the one our server uses.
+- New to this? "How do I take part with a game?" walks you through it in four steps.
+
+**Improved**
+- A slot's panel glides smoothly to its new size when you switch tabs.
+- Managing a session: people, cheats, the Blocked check, files and logs each have their own tab now.
+
 ## 0.27.13
 **New**
 - Big moments get noticed: when a slot is unlocked, reaches its goal, is completed or gets released, its card puts on a little show and a banner at the top tells you who it was. Click the banner to jump to the slot. If it happened while you were away, you'll see it on your next visit.

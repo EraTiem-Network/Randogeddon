@@ -134,7 +134,8 @@ npm run build                      # web/build: what the tracker serves at /
   fonts and icons only as the app's own files.
 - **Motion:** its times, curves and distances are variables in `web/static/app.css` (`--t-*`, `--ease-*`, `--shift`,
   `--pressed`), which `web/src/lib/ui/motion.ts` reads: no numbers anywhere else. What moves changes `opacity`,
-  `translate` or `scale`, never the layout around it, and comes from where it belongs (a page from below, a deeper
+  `translate` or `scale`, never the layout around it (but for a dialog that glides to a new size, `ui/resizing.ts`: only
+  its own card), and comes from where it belongs (a page from below, a deeper
   view from the right, the way back from the left); leaving is quicker than arriving, and nothing waits for either. A
   page builds up once (`builds`, down to a card's rows), only what is in sight and at most 24 parts of a container; the
   same data again builds nothing up, and rows of long lists never arrive one by one. `prefers-reduced-motion` sets the

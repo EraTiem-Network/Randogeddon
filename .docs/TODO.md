@@ -119,9 +119,6 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
     - a Session-Manager may play too or only manage without a slot, and can remove and edit others' slots
     - people "lock in" their settings; once all have, and the session's other settings are set (hints, locks, today's
       conditions), Generate can be pressed
-- [ ] **A page of the games' links and a wiki per APWorld**: each game's links (its APWorld if
-  there is one, its page), and how to generate with it (the YAML's options) plus general instructions for that
-  APWorld's version. At first one version per APWorld; several only with the next point
 - [ ] **Several versions at once:**
     - Archipelago: more than one release installed and chosen per session (the gateway already lists its releases and
       runs a session on the one that generated it: look at what is missing)
@@ -148,7 +145,9 @@ Built and tested, not seen; most of it with the old web app, so look at the new 
     - the switch "available"
     - a location whose name ends in a space (the Elden Ring slot's 5; does the spoiler log keep the space?)
     - a cheat for locations leaves the slot offline
-- [ ] The slot panel: its counts with a filter; Ctrl+C after marking text, also in the dialogs
+- [ ] The games' pages: live's own APWorlds (their guides, a download, the gateway's log after an upload), the first
+  reading's time on live
+- [ ] The slot panel: its glide between tabs on a phone; its counts with a filter; Ctrl+C after marking text, also in the dialogs
 - [ ] The windowed lists: loading while scrolling far, the bar, new events on top keeping the place, the keys, the
   spoiler's and the logs' lists, the logs' search
 - [ ] The generated map: a slot with several branches (are the thin lines too pale? `treeLine` 1.6 in
