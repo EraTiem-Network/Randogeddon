@@ -13,6 +13,10 @@ import sys
 import worlds
 from worlds.AutoWorld import AutoWorldRegister
 
+# Archipelago writes its settings (host.yaml) again as it ends: not from here
+if "settings" in sys.modules:
+    sys.modules["settings"].skip_autosave = True
+
 
 def games() -> dict:
     # Depends on (Archipelago 0.6.8): importing worlds loading every world (bundled ones and custom_worlds/);

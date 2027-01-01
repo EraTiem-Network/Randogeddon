@@ -17,6 +17,10 @@ import Options
 from Utils import get_file_safe_name
 from worlds.AutoWorld import AutoWorldRegister
 
+# Archipelago writes its settings (host.yaml) again as it ends: not from here
+if "settings" in sys.modules:
+    sys.modules["settings"].skip_autosave = True
+
 # A list of values longer than this (every item's name, say) says only how many there are
 MOST_VALUES = 60
 # A guide longer than this is cut
