@@ -28,6 +28,10 @@ defmodule Randogeddon.Core.Stores.AccountRows do
     end
   end
 
+  @doc "Whether `text` is an ID."
+  @spec id?(String.t()) :: boolean()
+  def id?(text), do: match?({:ok, _raw}, UUID.dump(text))
+
   @doc "A new random ID."
   @spec new_id() :: String.t()
   def new_id, do: UUID.generate()

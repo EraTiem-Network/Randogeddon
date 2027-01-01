@@ -203,7 +203,7 @@ defmodule Randogeddon.Core.Stores.Users do
              "WHERE id = $1 AND signed_up_at IS NULL AND deleted_at IS NULL"
   # What else goes with a deleted account
   @account_rows ~w(login_sessions recovery_codes invitations email_changes login_links password_resets avatars
-                   avatar_blocks)
+                   avatar_blocks draft_people)
 
   @doc "The users who signed up and aren't deleted."
   @spec active() :: [User.t()]
