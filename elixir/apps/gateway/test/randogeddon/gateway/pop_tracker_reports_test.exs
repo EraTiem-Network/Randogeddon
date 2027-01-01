@@ -92,9 +92,13 @@ defmodule Randogeddon.Gateway.PopTrackerReportsTest do
     ]
   end
 
+  # Two variants: one that follows Archipelago (in use), one that doesn't
   defp upload_meadow(packs) do
+    variants = ~s({"map": {"display_name": "Map", "flags": ["ap"]}, "plain": {"display_name": "Plain"}})
+
     manifest =
-      ~s({"name": "Meadow Map Pack", "game_name": "Meadow Quest", "package_uid": "meadow", "package_version": "1"})
+      ~s({"name": "Meadow Map Pack", "game_name": "Meadow Quest", "package_uid": "meadow", "package_version": "1", ) <>
+        ~s("variants": #{variants}})
 
     world =
       ~s([{"name": "Old Well", "sections": [{"name": "Bucket"}], ) <>
@@ -111,7 +115,7 @@ defmodule Randogeddon.Gateway.PopTrackerReportsTest do
 
     upload = %TrackerPackUpload{file_name: "meadow.zip", base64: Base.encode64(zip), replace: false}
     id = TrackerPacks.upload(packs, upload).pack.id
-    setting = %TrackerPackSetting{game: "Meadow Quest", variant: nil, in_use: true}
+    setting = %TrackerPackSetting{game: "Meadow Quest", variant: "map", in_use: true}
     {:ok, _list} = TrackerPacks.set(packs, id, setting)
   end
 
@@ -143,7 +147,7 @@ defmodule Randogeddon.Gateway.PopTrackerReportsTest do
     assert [command] = started(f)
     assert Enum.at(command, Enum.find_index(command, &(&1 == "--ap-slot")) + 1) == "Alice-HK"
     copy = List.last(command)
-    assert String.ends_with?(copy, "meadow-1~~r#{PackReader.reader()}~c#{PackRunCopy.revision()}"), copy
+    assert String.ends_with?(copy, "meadow-1~map~r#{PackReader.reader()}~c#{PackRunCopy.revision()}"), copy
     assert File.read!(Path.join(copy, "scripts/rg_pack_init.lua")) =~ "Tracker:AddMaps"
     assert PopTrackers.running(f.trackers) == 1
     # It goes to sleep with PopTracker running, and PopTracker ends with it
@@ -199,6 +203,15 @@ defmodule Randogeddon.Gateway.PopTrackerReportsTest do
         Process.sleep(50)
         nil
     end
+  end
+
+  test "none starts for a variant that doesn't follow Archipelago", %{tmp_dir: dir} do
+    f = fixture(dir)
+    set_running(f, true)
+    setting = %TrackerPackSetting{game: "Meadow Quest", variant: "plain", in_use: true}
+    {:ok, _list} = TrackerPacks.set(Keyword.fetch!(f.reports, :packs), "meadow-1", setting)
+    assert %PopTrackerReport{status: :no_autotracking, pack: "meadow-1"} = report(f, "brave-otter", 1)
+    assert started(f) == []
   end
 
   test "a gateway without PopTracker says so", %{tmp_dir: dir} do

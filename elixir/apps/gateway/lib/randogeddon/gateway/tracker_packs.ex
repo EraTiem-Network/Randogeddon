@@ -52,8 +52,14 @@ defmodule Randogeddon.Gateway.TrackerPacks do
   """
   @type games :: %{release: String.t() | nil, games: [String.t()], problem: String.t() | nil}
 
-  @typedoc "The pack in use for a game, as PopTracker runs it: its ID, its variant, and which preparation of it."
-  @type pack_in_use :: %{id: String.t(), variant: String.t(), stamp: String.t()}
+  @typedoc """
+  The pack in use for a game, as PopTracker runs it: its ID, its variant, whether that follows Archipelago
+  (`autotracking`), and which preparation of it.
+  """
+  @type pack_in_use :: %{id: String.t(), variant: String.t(), autotracking: boolean(), stamp: String.t()}
+
+  # The flags of a variant PopTracker connects to Archipelago (its src/core/autotracker.h)
+  @autotracking ["ap", "apmanual"]
 
   @type option ::
           {:dir, Path.t()}
@@ -182,7 +188,10 @@ defmodule Randogeddon.Gateway.TrackerPacks do
     found
   end
 
-  defp in_use_of(id, use), do: %{id: id, variant: use.variant, stamp: "#{div(use.mtime, 1_000_000)}-#{use.size}"}
+  defp in_use_of(id, use) do
+    stamp = "#{div(use.mtime, 1_000_000)}-#{use.size}"
+    %{id: id, variant: use.variant, autotracking: use.autotracking, stamp: stamp}
+  end
 
   defp use_of(dir, id, uses) do
     case SharedFolder.file(dir, "#{id}/pack.json") do
@@ -199,7 +208,9 @@ defmodule Randogeddon.Gateway.TrackerPacks do
 
   defp read_use(dir, id, mtime, size, uses) do
     with %PreparedPack{} = pack <- PackFolder.read(dir, id) do
+      flags = for %{key: key, flags: flags} <- pack.variants, key == pack.variant, flag <- flags, do: flag
       use = %{mtime: mtime, size: size, game: pack.game, in_use: pack.in_use, variant: pack.variant}
+      use = Map.put(use, :autotracking, Enum.any?(flags, &(&1 in @autotracking)))
       {use, Map.put(uses, id, use)}
     end
   end
