@@ -8,7 +8,7 @@ defmodule Randogeddon.Core.SessionIds do
 
   @min_length 3
   @max_length 40
-  @reserved ~w(admin api email inspect invite login login-problem manage new reset sessions settings watch www)
+  @reserved ~w(admin api email games inspect invite login login-problem manage new reset sessions settings watch www)
 
   @typedoc "What is wrong with an ID: the problem's code (the web app's `PROBLEMS`, in lower case) and its values."
   @type problem :: {atom(), keyword()}

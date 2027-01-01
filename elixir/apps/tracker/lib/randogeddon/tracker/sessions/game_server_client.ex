@@ -351,6 +351,21 @@ defmodule Randogeddon.Tracker.Sessions.GameServerClient do
     |> read!(&ArchipelagoInfo.from_json/1)
   end
 
+  @doc "The games' pages: the newest release's games, as the gateway's JSON. After a change of its library: seconds."
+  @spec games(t()) :: String.t()
+  def games(client), do: call(client, :get, "/internal/games", receive_timeout: @library_timeout_ms)
+
+  @doc "All of `game`'s page, as the gateway's JSON; `nil`: no such game."
+  @spec game_guide(t(), String.t()) :: String.t() | nil
+  def game_guide(client, game),
+    do: optional(client, :get, games_path("guide", game), receive_timeout: @library_timeout_ms)
+
+  @doc "The file of `game`'s APWorld; `nil`: it has none of its own."
+  @spec game_apworld(t(), String.t()) :: binary() | nil
+  def game_apworld(client, game), do: optional(client, :get, games_path("apworld", game))
+
+  defp games_path(what, game), do: "/internal/games/#{what}?" <> URI.encode_query(%{"game" => game})
+
   @doc "Adds apworlds to a release's library; lists the release again (once for all), so it takes seconds."
   @spec upload_apworlds(t(), ApworldUpload.t()) :: ApworldResults.t()
   def upload_apworlds(client, %ApworldUpload{} = upload) do
