@@ -1,0 +1,24 @@
+{
+  "revision": 7,
+  "worlds": [
+    {
+      "name": "Ada-HK",
+      "users": [],
+      "userIds": [
+        "0b3c7f8e-5a1d-4c2b-9e6f-1a2b3c4d5e6f"
+      ],
+      "locked": false,
+      "random": true,
+      "hosted": false,
+      "direct": false,
+      "open": false
+    }
+  ],
+  "options": {
+    "autoHints": false
+  },
+  "apVersion": "0.6.8",
+  "versions": {
+    "Super Mario 64": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f"
+  }
+}
