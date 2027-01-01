@@ -460,7 +460,7 @@ echo "== Building $tag"
 # can be tagged and pushed in their place), and the Archipelago version is the compose file's
 export COMPOSE_FILE=docker-compose.yml BUILDX_BAKE_ENTITLEMENTS_FS=0 BRIDGE_VERSION="$version"
 compose_build() {
-  env -u AP_VERSION -u AP_COMMIT POSTGRES_PASSWORD=build INTERNAL_TOKEN=build TOTP_KEY=build \
+  env -u AP_VERSION -u AP_COMMIT -u AP_OLDER POSTGRES_PASSWORD=build INTERNAL_TOKEN=build TOTP_KEY=build \
     TRACKER_IMAGE="$IMAGES/tracker" GATEWAY_IMAGE="$IMAGES/gateway" \
     MINECRAFT_IMAGE="$IMAGES/$minecraft" MODERATOR_IMAGE="$IMAGES/moderator" \
     IMAGE_TAG="$tag" GATEWAY_TAG="$gateway_tag" \
