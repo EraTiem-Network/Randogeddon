@@ -2,11 +2,11 @@
 # Each Archipelago release of the gateway's image as the gateway runs it (the Dockerfile's gateway stage, as root; the
 # repository's archipelago/ and apworlds/ under /tmp/ours).
 #
-# Archipelago moves to the home directory where it can't write its own. So that is its group's to write, but root's and
-# sticky (1775): its user can add files (host.yaml's rewrite) but not replace what is root's (the code, the scripts).
-# An added file can't stand in for a module either: the gateway runs Python with PYTHONSAFEPATH, and randogeddon.pth
-# puts the working directory last. custom_worlds/ is the gateway's to fill, its group's to read (setgid). logs/ is
-# outside /opt, which all of its processes read: the logs of other sessions they may not
+# The container's root is read-only. Archipelago, which would move to the home directory where it can't write its own,
+# is told that it can (Utils.user_path); what it does write is outside: logs/ and custom_worlds/ lead to
+# /var/lib/archipelago, a volume. custom_worlds/ is the gateway's to fill, its group's to read (setgid); the logs of
+# other sessions its processes may not read. An added file can't stand in for a module either: the gateway runs Python
+# with PYTHONSAFEPATH, and randogeddon.pth puts the working directory last
 set -euo pipefail
 ours=/tmp/ours
 
@@ -20,11 +20,15 @@ for home in /opt/archipelago/*/; do
   cd "$home"
   python=python
   if [[ -d .venv ]]; then python="$PWD/.venv/bin/python"; site .venv/lib/python3.12/site-packages; fi
-  mkdir -p custom_worlds
-  ln -s /var/log/archipelago logs
+  worlds=/var/lib/archipelago/worlds/$(basename "$home")
+  install -d -o randogeddon -g archipelago -m 2750 "$worlds"
+  rm -rf custom_worlds
+  ln -s "$worlds" custom_worlds
+  ln -s /var/lib/archipelago/logs logs
   touch host.yaml
-  chown root:archipelago . && chmod 1775 .
-  chown randogeddon:archipelago custom_worlds && chmod 2750 custom_worlds
+  # The same line in every release; another one is to be looked at
+  grep -c 'elif os.access(local_path(), os.W_OK) and' Utils.py | grep -qx 1
+  sed -i 's/elif os.access(local_path(), os.W_OK) and/elif True and/' Utils.py
   for script in serve room_info list_games game_guides spoiler_run logic_run seed_info pack_sprites generate_run \
       own_worlds zygote; do
     install -m 644 "$ours/archipelago/$script.py" .

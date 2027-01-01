@@ -129,7 +129,7 @@ defmodule Randogeddon.Gateway.Apworlds.Versions do
       _ = config.user && ProcessUser.readable(config.user, copy)
     end)
 
-    worlds = Path.expand(Path.join([config.ap_root, release, "custom_worlds"]))
+    worlds = Library.worlds(config, release)
 
     for name <- File.ls!(worlds),
         String.ends_with?(name, ".apworld") and not Map.has_key?(own, name),
