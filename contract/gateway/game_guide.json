@@ -1,0 +1,99 @@
+{
+  "game": "Meadow Quest",
+  "release": "0.6.8",
+  "source": "uploaded",
+  "apworld": "meadow.apworld",
+  "about": "A quiet quest\nthrough the meadow.",
+  "version": "1.2.0",
+  "bugs": "https://example.org/bugs",
+  "optionsPage": "",
+  "groups": [
+    {
+      "name": "Game Options",
+      "collapsed": false,
+      "options": [
+        {
+          "name": "goal",
+          "label": "Goal",
+          "kind": "choice",
+          "text": "What ends the quest.\n\nIndented.",
+          "values": [
+            "harvest",
+            "the_storm"
+          ],
+          "default": "harvest"
+        },
+        {
+          "name": "friendly_bees",
+          "label": "friendly_bees",
+          "kind": "toggle",
+          "text": "",
+          "values": [
+            "false",
+            "true"
+          ],
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "name": "Harvest",
+      "collapsed": true,
+      "options": [
+        {
+          "name": "flowers",
+          "label": "Flowers Needed",
+          "kind": "range",
+          "text": "How many flowers.",
+          "from": 1,
+          "to": 50,
+          "named": {
+            "few": 5
+          },
+          "default": 10
+        },
+        {
+          "name": "start_tools",
+          "label": "start_tools",
+          "kind": "set",
+          "text": "",
+          "count": 2,
+          "values": [
+            "Lamp",
+            "Spade"
+          ],
+          "default": [
+            "Spade"
+          ]
+        }
+      ]
+    }
+  ],
+  "template": "game: Meadow Quest\n",
+  "presets": [
+    {
+      "name": "Short",
+      "template": "# Short\ngame: Meadow Quest\n"
+    }
+  ],
+  "guides": [
+    {
+      "kind": "info",
+      "title": "",
+      "description": "",
+      "language": "en",
+      "authors": [],
+      "text": "# Meadow Quest\n\nWhat is *random*?\n"
+    },
+    {
+      "kind": "guide",
+      "title": "Setup",
+      "description": "How to set it up.",
+      "language": "English",
+      "authors": [
+        "Alice"
+      ],
+      "text": "# Setup\n\n1. Install it\n"
+    }
+  ]
+}

@@ -174,6 +174,8 @@ FROM archipelago AS python-tests
 WORKDIR /tests
 COPY archipelago/ archipelago/
 COPY apworlds/ apworlds/
+# The games' guides are held to their sample
+COPY contract/gateway/game_guide.json contract/gateway/
 RUN python -m unittest discover -s archipelago/tests && touch /tests/passed
 
 # The Elixir server's checks (elixir/: the gateway rewritten in Elixir, Phase 26, in its image since 0.26.11): only the
@@ -337,8 +339,9 @@ RUN groupadd --gid 1100 archipelago \
  && setpriv --version && choom --version && prlimit --version
 # The scripts the gateway runs in Archipelago's directory, and the zygote (the game servers' and the logic's: one Python
 # that imported Archipelago once, forked for each game server or logic; Randogeddon.Gateway.Zygote starts it here)
-COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py archipelago/spoiler_run.py \
-     archipelago/logic_run.py archipelago/seed_info.py archipelago/pack_sprites.py archipelago/zygote.py ./
+COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py archipelago/game_guides.py \
+     archipelago/spoiler_run.py archipelago/logic_run.py archipelago/seed_info.py archipelago/pack_sprites.py \
+     archipelago/zygote.py ./
 # Our own apworlds (World Locks, Lockageddon), next to the bundled worlds
 COPY apworlds/ worlds/
 # Compiled now: Archipelago's user can't write __pycache__ here, so every listing of the games, generation and game
