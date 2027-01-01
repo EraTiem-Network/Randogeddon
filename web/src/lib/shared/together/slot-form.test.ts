@@ -1,0 +1,137 @@
+import { describe, expect, it } from 'vitest';
+import { decodeGameGuide, type GameOption } from '../games/games.ts';
+import { texts } from '../texts/index.ts';
+import {
+  canBeSlot,
+  isChanged,
+  linesValue,
+  namedTemplate,
+  optionField,
+  pickedValue,
+  rangeValue,
+  type SlotForm,
+  slotFormReady,
+  slotNameProblem,
+  slotYaml,
+  switchedValue,
+  unknownOptions,
+  valueOf,
+  withOption,
+  withoutUnknown,
+  withPreset,
+} from './slot-form.ts';
+
+const t = texts('en');
+const values = ['harvest', 'storm'];
+const choice = { name: 'goal', label: 'Goal', kind: 'choice', text: '', values, default: 'harvest' };
+const OPTIONS = [
+  choice,
+  { ...choice, name: 'bees', kind: 'toggle', values: ['false', 'true'], default: 'true' },
+  { ...choice, name: 'flowers', kind: 'range', values: [], from: -5, to: 50, named: { few: 5 }, default: 10 },
+  { ...choice, name: 'tools', kind: 'set', values: ['Lamp', 'Spade'], default: ['Spade'] },
+  { ...choice, name: 'start', kind: 'dict', values: [], default: {} },
+  { ...choice, name: 'boss', kind: 'text_choice', values: ['none', 'all'], default: 'none' },
+  { ...choice, name: 'hints', kind: 'list', values: [], default: [] },
+  { ...choice, name: 'plando', kind: 'other', values: [], default: null },
+];
+const preset = { goal: 'random', bees: 'false', flowers: 'few', tools: ['Lamp'], gone: '1' };
+const guide = decodeGameGuide(
+  JSON.stringify({
+    game: 'Meadow',
+    release: '0.6.8',
+    source: 'uploaded',
+    groups: [{ name: 'Game', collapsed: false, options: OPTIONS }],
+    presets: [{ name: 'Short', template: '', values: preset }],
+  }),
+)!;
+const option = (name: string): GameOption => guide.groups[0]!.options.find((one) => one.name === name)!;
+const form: SlotForm = { name: 'Ada', game: 'Meadow', options: {} };
+
+describe("a slot's form", () => {
+  it('is never one of the worlds the locks are made of', () => {
+    expect(['Lockageddon', 'World Locks', 'Celeste'].filter(canBeSlot)).toEqual(['Celeste']);
+  });
+
+  it('needs a game and a name Archipelago takes', () => {
+    expect(slotFormReady(form)).toBe(true);
+    expect(slotFormReady({ ...form, game: '' })).toBe(false);
+    expect(slotFormReady({ ...form, name: '  ' })).toBe(false);
+    expect(slotNameProblem(t, 'a'.repeat(16))).toBeNull();
+    expect(slotNameProblem(t, 'a'.repeat(17))).toContain('16');
+  });
+
+  it('keeps only what differs from the default; a set in any order is the same', () => {
+    const storm = withOption(form, option('goal'), 'storm');
+    expect(storm.options).toEqual({ goal: 'storm' });
+    expect(isChanged(storm, option('goal'))).toBe(true);
+    expect(withOption(storm, option('goal'), 'harvest').options).toEqual({});
+    const both = { ...option('tools'), default: ['Spade', 'Lamp'] };
+    expect(withOption(form, both, ['Lamp', 'Spade']).options).toEqual({});
+  });
+
+  it('starts from a preset, without what the game no longer has', () => {
+    const short = withPreset(withOption(form, option('boss'), 'all'), guide, 'Short');
+    expect(short.options).toEqual({ goal: 'random', bees: false, flowers: 'few', tools: ['Lamp'] });
+    expect(withPreset(short, guide, null).options).toEqual({});
+  });
+
+  it('finds and drops options the game does not have', () => {
+    const old = { ...form, options: { goal: 'storm', gone: 1 } };
+    expect(unknownOptions(old, guide)).toEqual(['gone']);
+    expect(withoutUnknown(old, guide).options).toEqual({ goal: 'storm' });
+  });
+
+  it('is a player YAML, its strings quoted', () => {
+    expect(slotYaml(form)).toBe('name: "Ada"\ngame: "Meadow"\n"Meadow": {}\n');
+    expect(slotYaml({ ...form, options: { goal: 'no: "x"', bees: false } })).toBe(
+      'name: "Ada"\ngame: "Meadow"\n"Meadow":\n  "bees": false\n  "goal": "no: \\"x\\""\n',
+    );
+    expect(namedTemplate('# It\nname: Player{number}\ngame: Meadow', 'Ada')).toBe('# It\nname: "Ada"\ngame: Meadow');
+  });
+});
+
+describe('how an option is set', () => {
+  it('picks a choice or a switch, or leaves it to chance', () => {
+    expect(optionField(t, form, option('goal'))).toMatchObject({ kind: 'pick', picked: 'harvest', own: null });
+    expect(optionField(t, form, option('bees'))).toMatchObject({ kind: 'pick', picked: 'true' });
+    expect(pickedValue(form, option('bees'), 'false')).toBe(false);
+    expect(pickedValue(form, option('bees'), 'random')).toBe('random');
+  });
+
+  it("takes a text of one's own where the game does", () => {
+    const own = withOption(form, option('boss'), pickedValue(form, option('boss'), '#'));
+    expect(optionField(t, own, option('boss'))).toMatchObject({ picked: '#', own: '' });
+  });
+
+  it('takes a number of the range, one of its names, or draws it', () => {
+    const flowers = option('flowers');
+    expect(optionField(t, form, flowers)).toMatchObject({ kind: 'range', picked: '#', number: 10, from: -5, to: 50 });
+    expect(rangeValue(flowers, '-5')).toBe(-5);
+    for (const wrong of ['-6', '51', '', '-', '1.5']) expect(rangeValue(flowers, wrong)).toBeNull();
+    const few = withOption(form, flowers, 'few');
+    expect(optionField(t, few, flowers)).toMatchObject({ picked: 'few', number: null });
+    // Back to a number: the one its name stands for
+    expect(pickedValue(few, flowers, '#')).toBe(5);
+  });
+
+  it('switches some of a few things', () => {
+    const tools = option('tools');
+    const both = withOption(form, tools, switchedValue(form, tools, 'Lamp', true));
+    expect(valueOf(both, tools)).toEqual(['Spade', 'Lamp']);
+    expect(switchedValue(both, tools, 'Spade', false)).toEqual(['Lamp']);
+  });
+
+  it('reads lines, with a value each where it needs one', () => {
+    expect(linesValue(option('hints'), ' Lamp \n\nLamp')).toEqual(['Lamp', 'Lamp']);
+    expect(linesValue(option('start'), 'Lamp: 2\nBig: Key: 1')).toEqual({ Lamp: 2, 'Big: Key': 1 });
+    expect(linesValue(option('start'), 'Lamp')).toBeNull();
+    const some = withOption(form, option('start'), { Lamp: 2 });
+    expect(optionField(t, some, option('start'))).toEqual({ kind: 'lines', lines: 'Lamp: 2', pairs: true });
+  });
+
+  it('leaves what only a YAML can set', () => {
+    const nested = { ...option('start'), default: { coal: { size: 3 } } };
+    expect(optionField(t, form, nested)).toEqual({ kind: 'none' });
+    expect(optionField(t, form, option('plando'))).toEqual({ kind: 'none' });
+  });
+});

@@ -2,12 +2,14 @@
 // `#/<id>` a session's dashboard, `#/<id>/spoiler` its spoiler log, `#/manage` the panel (`#/admin` before),
 // `#/manage/<id>` and `#/manage/<id>/<part>` a session in it (one of its tabs), `#/manage/new` a new session,
 // `#/manage/<id>/spoiler` a spoiler log opened from it, `#/manage/+general` and `#/manage/+general/<section>` its
-// *General* tab (no session ID has a `+`), `#/games` the games, `#/games/<game>` and `#/games/<game>/<part>` one's
-// page, `#/settings` the user's account; `#/invite/<token>`, `#/email/<token>` and `#/reset/<token>` are the links of the
-// mails, `#/watch/<token>` a share link (without a login). No session ID is one of the words (they are reserved).
+// *General* tab (no session ID has a `+`), `#/together/<id>` a session its players put together, `#/games` the
+// games, `#/games/<game>` and `#/games/<game>/<part>` one's page, `#/settings` the user's account; `#/invite/<token>`,
+// `#/email/<token>` and `#/reset/<token>` are the links of the mails, `#/watch/<token>` a share link (without a login).
+// No session ID is one of the words (they are reserved).
 
 export type RouteKind =
-  | 'home' | 'dashboard' | 'spoiler' | 'manage' | 'games' | 'settings' | 'invite' | 'email' | 'reset' | 'watch';
+  | 'home' | 'dashboard' | 'spoiler' | 'together' | 'manage' | 'games' | 'settings' | 'invite' | 'email' | 'reset'
+  | 'watch';
 
 /** The sections of the panel's *General* tab, in their order; the first is the one shown without its name. */
 export const GENERAL_SECTIONS = ['users', 'server', 'archipelago', 'icons', 'packs'] as const;
@@ -23,7 +25,10 @@ export type GamePart = (typeof GAME_PARTS)[number];
 
 export interface Route {
   kind: RouteKind;
-  /** The session (a dashboard's, a spoiler log's); the panel's page: a session, `+new`, `null` for its first. */
+  /**
+   * The session (a dashboard's, a spoiler log's, one being put together); the panel's page: a session, `+new`, `null`
+   * for its first.
+   */
   id: string | null;
   /** The panel's *General* tab: its section; `null`: the sessions' tab, or another page. */
   general: GeneralSection | null;
@@ -70,6 +75,7 @@ function gamePage(game: string | null, gamePart: GamePart = GAME_PARTS[0]): Rout
 }
 const general = (section: GeneralSection) =>
   route('manage', `#/manage/${GENERAL}${section === GENERAL_SECTIONS[0] ? '' : `/${section}`}`, { general: section });
+const together = (id: string) => route('together', `#/together/${id}`, { id });
 const spoiler = (id: string, fromAdmin: boolean) =>
   route('spoiler', fromAdmin ? `#/manage/${id}/spoiler` : `#/${id}/spoiler`, { id, fromAdmin });
 
@@ -86,6 +92,7 @@ export function parseRoute(hash: string): Route {
     if (second === undefined || !SESSION_ID.test(second)) return panel(null);
     return third === 'spoiler' ? spoiler(second, true) : panel(second, SESSION_PARTS.find((one) => one === third));
   }
+  if (first === 'together') return second !== undefined && SESSION_ID.test(second) ? together(second) : home();
   if (first === 'games') return gamePage(decoded(second), GAME_PARTS.find((one) => one === third));
   if (first === 'settings') return route('settings', '#/settings');
   const link = TOKEN_LINKS.find((kind) => kind === first);
@@ -117,6 +124,11 @@ export function gamesHash(game: string | null, part?: GamePart): string {
 /** The hash of session `id`'s dashboard. */
 export function dashboardHash(id: string): string {
   return dashboard(id).hash;
+}
+
+/** The hash of session `id` while its players put it together. */
+export function togetherHash(id: string): string {
+  return together(id).hash;
 }
 
 /** The hash of the panel at `page` (a session, `+new`; `null`: its first page), a session's with its tab `part`. */

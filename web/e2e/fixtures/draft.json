@@ -1,0 +1,51 @@
+{
+  "id": "friday-chaos",
+  "visibility": "games",
+  "slotsEach": 2,
+  "revision": 4,
+  "you": "0123456789abcdef",
+  "manager": true,
+  "generating": false,
+  "people": [
+    {
+      "id": "0123456789abcdef",
+      "name": "Alice",
+      "role": "manager",
+      "plays": true,
+      "ready": true,
+      "invited": false,
+      "slots": [
+        {
+          "id": "s-alice",
+          "name": "Alice",
+          "game": "Hollow Knight",
+          "yaml": "name: Alice\ngame: Hollow Knight\n",
+          "form": {
+            "name": "Alice",
+            "game": "Hollow Knight",
+            "options": {
+              "goal": "the_storm"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "u-bob",
+      "name": "Bob",
+      "role": "player",
+      "plays": true,
+      "ready": false,
+      "invited": false,
+      "slots": [
+        {
+          "id": "s-bob",
+          "name": "Bob",
+          "game": "Celeste",
+          "yaml": "name: Bob\ngame: Celeste\n"
+        }
+      ]
+    }
+  ],
+  "state": "one"
+}

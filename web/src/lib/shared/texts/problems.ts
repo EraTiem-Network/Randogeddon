@@ -364,6 +364,26 @@ export const englishProblems = {
         return 'No such avatar';
       case 'CREATING_ALREADY':
         return 'You are creating a session already: wait until it is generated, or cancel it';
+      case 'DRAFT_GENERATING':
+        return `${a('id')} is being generated: nothing can be changed right now`;
+      case 'DRAFT_CHANGED':
+        return 'Someone changed this meanwhile: look at it again';
+      case 'DRAFT_READY':
+        return 'Your slots are locked in: unlock them to change something';
+      case 'DRAFT_NO_SLOTS':
+        return 'There is no slot yet: add one first';
+      case 'DRAFT_NOT_READY':
+        return `Not locked in yet: ${a('names')}`;
+      case 'DRAFT_SLOTS_EACH':
+        return `Each player can add up to ${a('max')} slots here`;
+      case 'DRAFT_SLOTS_EACH_RANGE':
+        return `Each player can have 1 to ${a('max')} slots`;
+      case 'DRAFT_SLOT_NAME':
+        return `There is a slot called ${a('name')} already`;
+      case 'DRAFT_ONE_SLOT':
+        return `${a('file')} has ${a('n')} slots: add a YAML for each`;
+      case 'TOO_MANY_DRAFTS':
+        return `You have started ${a('max')} sessions that are still being put together: finish or delete one first`;
       case 'TOO_MANY_YAMLS':
         return `At most ${a('max')} YAML files for one session`;
       case 'TOO_MANY_SLOTS':
@@ -793,6 +813,27 @@ export const germanProblems: ProblemTexts = {
         return 'Diesen Avatar gibt es nicht';
       case 'CREATING_ALREADY':
         return 'Du erstellst gerade schon eine Session: Warte, bis sie generiert ist, oder brich sie ab';
+      case 'DRAFT_GENERATING':
+        return `${a('id')} wird gerade generiert: Im Moment lässt sich nichts ändern`;
+      case 'DRAFT_CHANGED':
+        return 'Jemand hat das inzwischen geändert: Sieh es dir noch einmal an';
+      case 'DRAFT_READY':
+        return 'Du hast deine Slots bestätigt: Nimm das zurück, um etwas zu ändern';
+      case 'DRAFT_NO_SLOTS':
+        return 'Es gibt noch keinen Slot: Füge erst einen hinzu';
+      case 'DRAFT_NOT_READY':
+        return `Noch nicht bestätigt haben: ${a('names')}`;
+      case 'DRAFT_SLOTS_EACH':
+        return `Hier kann jeder Spieler höchstens ${a('max')} Slots hinzufügen`;
+      case 'DRAFT_SLOTS_EACH_RANGE':
+        return `Pro Spieler sind 1 bis ${a('max')} Slots möglich`;
+      case 'DRAFT_SLOT_NAME':
+        return `Es gibt schon einen Slot namens ${a('name')}`;
+      case 'DRAFT_ONE_SLOT':
+        return `${a('file')} hat ${a('n')} Slots: Füge für jeden eine eigene YAML hinzu`;
+      case 'TOO_MANY_DRAFTS':
+        return `Du hast schon ${a('max')} Sessions gestartet, die noch vorbereitet werden: Schließe erst eine ` +
+          `ab oder lösche sie`;
       case 'TOO_MANY_YAMLS':
         return `Höchstens ${a('max')} YAML-Dateien für eine Session`;
       case 'TOO_MANY_SLOTS':

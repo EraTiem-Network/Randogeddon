@@ -1,0 +1,9 @@
+[
+  {
+    "id": "friday-chaos",
+    "manager": false,
+    "ready": false,
+    "players": 3,
+    "playersReady": 1
+  }
+]

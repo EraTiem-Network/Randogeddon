@@ -36,7 +36,15 @@
     view,
     id,
     now,
-  }: { session: NewSession; view: NewSessionViewJs; id: string; now: number } = $props();
+    ongenerate = () => void session.generate(id),
+  }: {
+    session: NewSession;
+    view: NewSessionViewJs;
+    id: string;
+    now: number;
+    /** Another request than a new session's own. */
+    ongenerate?: () => void;
+  } = $props();
 
   let yamlPicker: FilePicker | undefined = $state();
   let seedPicker: FilePicker | undefined = $state();
@@ -112,35 +120,37 @@
     </div>
   {/if}
 
-  <p class="step">{view.step}</p>
-  <div class="buttons">
-    {#if view.addYamls}
-      <span data-testid="new-add-yamls">
-        <Button
-          onclick={() => {
-            session.picking();
-            yamlPicker?.pick();
-          }}>{n.addYamls}</Button
-        >
-      </span>
-    {/if}
-    {#if view.clearAll && session.removing === null}
-      <span data-testid="new-clear-all">
-        <Button danger onclick={() => (session.removing = '')}>{n.clearAll}</Button>
-      </span>
-    {/if}
-    {#if view.useSeed}
-      <span data-testid="new-use-seed">
-        <Button
-          enabled={!session.seedChecking}
-          onclick={() => {
-            session.picking();
-            seedPicker?.pick();
-          }}>{n.useSeed}</Button
-        >
-      </span>
-    {/if}
-  </div>
+  {#if view.step !== null}
+    <p class="step">{view.step}</p>
+    <div class="buttons">
+      {#if view.addYamls}
+        <span data-testid="new-add-yamls">
+          <Button
+            onclick={() => {
+              session.picking();
+              yamlPicker?.pick();
+            }}>{n.addYamls}</Button
+          >
+        </span>
+      {/if}
+      {#if view.clearAll && session.removing === null}
+        <span data-testid="new-clear-all">
+          <Button danger onclick={() => (session.removing = '')}>{n.clearAll}</Button>
+        </span>
+      {/if}
+      {#if view.useSeed}
+        <span data-testid="new-use-seed">
+          <Button
+            enabled={!session.seedChecking}
+            onclick={() => {
+              session.picking();
+              seedPicker?.pick();
+            }}>{n.useSeed}</Button
+          >
+        </span>
+      {/if}
+    </div>
+  {/if}
   {#each session.pickProblems as problem, i (i)}<p class="trap" data-testid="new-pick-problem">{problem}</p>{/each}
   {#if session.seedChecking}<p class="muted" data-testid="new-seed-checking">{n.seedChecking}</p>{/if}
   {#if view.seed}
@@ -175,10 +185,10 @@
 
   {#if view.slots.length > 0}
     <div class="titled">
-      <span class="step">{n.stepPlayers}</span>
-      <InfoTip text={tips.players} />
+      <span class="step">{view.stepSlots}</span>
+      {#if view.slotsHint !== null}<InfoTip text={tips.players} />{/if}
     </div>
-    <p class="small muted">{n.playersHint}</p>
+    {#if view.slotsHint !== null}<p class="small muted">{view.slotsHint}</p>{/if}
     {#if view.locks}
       <span class="hook lone" data-testid="new-locks">
         <Check
@@ -231,7 +241,7 @@
       {/each}
     </div>
 
-    <p class="step">{n.stepOptions}</p>
+    <p class="step">{view.stepOptions}</p>
     <div class="flow">
       {#each view.checks as check (check.key)}
         <span class="hook" data-testid="new-check-{check.key}">
@@ -366,7 +376,7 @@
     {#if view.unplayed != null}<p class="warn" data-testid="new-unplayed">{view.unplayed}</p>{/if}
     <div class="buttons">
       <span data-testid="new-generate">
-        <Button enabled={view.canGenerate} onclick={() => void session.generate(id)}>{view.generate}</Button>
+        <Button enabled={view.canGenerate} onclick={ongenerate}>{view.generate}</Button>
       </span>
     </div>
     {#if session.failedId == null && session.error}

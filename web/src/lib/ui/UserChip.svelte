@@ -1,23 +1,26 @@
 <!--
   A player's chip: their name (an invited one so marked) in their hue on its tint, as high as a form's fields, and an ×
-  to take them off (a button named [remove] for assistive tools; Tab and Enter).
+  to take them off (a button named [remove] for assistive tools; Tab and Enter; without [onremove]: none).
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
 
-  let { text, hue, remove, onremove }: { text: string; hue: string; remove: string; onremove: () => void } = $props();
+  let { text, hue, remove, onremove }: { text: string; hue: string; remove: string; onremove?: () => void } = $props();
 </script>
 
 <span
   class="chip"
+  class:fixed={!onremove}
   style:color={hue}
   style:background-color="color-mix(in srgb, {hue} 15%, transparent)"
   data-testid="user-chip"
 >
   <span class="text">{text}</span>
-  <button type="button" class="cross press hand" aria-label={remove} onclick={onremove}>
-    <Icon name="CLOSE" size={10} color={hue} />
-  </button>
+  {#if onremove}
+    <button type="button" class="cross press hand" aria-label={remove} onclick={onremove}>
+      <Icon name="CLOSE" size={10} color={hue} />
+    </button>
+  {/if}
 </span>
 
 <style>
@@ -28,6 +31,10 @@
     min-height: 34px;
     padding: 3px 6px 3px 12px;
     border-radius: var(--r-pill);
+  }
+
+  .fixed {
+    padding-right: 12px;
   }
 
   .text {

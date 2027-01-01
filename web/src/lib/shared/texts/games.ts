@@ -69,7 +69,8 @@ export const englishGames = {
     ],
     [
       'Hand it in',
-      'Give it to whoever creates the session. If that is you: Session Management, New session, then add ' +
+      'If the session is put together on the website, you pick your game and options there and need no file. ' +
+        'Otherwise give it to whoever creates the session. If that is you: Session Management, New session, then add ' +
         "everyone's YAMLs.",
     ],
     [
@@ -151,8 +152,9 @@ export const germanGames: GamesTexts = {
     ],
     [
       'Abgeben',
-      'Gib sie der Person, die die Session erstellt. Bist du das selbst, geh in der Session-Verwaltung auf „Neue ' +
-        'Session“ und füge dort die YAMLs von allen hinzu.',
+      'Wird die Session gemeinsam auf der Website vorbereitet, wählst du Spiel und Optionen dort und brauchst keine ' +
+        'Datei. Sonst gib sie der Person, die die Session erstellt. Bist du das selbst, geh in der ' +
+        'Session-Verwaltung auf „Neue Session“ und füge dort die YAMLs von allen hinzu.',
     ],
     [
       'Spielen',

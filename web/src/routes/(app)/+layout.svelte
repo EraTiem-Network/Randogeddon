@@ -193,7 +193,7 @@
       // where it would still work, unused, for whoever comes next (the note stays: the route is kept)
       if (loginLink(nav.hash) || current.kind === 'invite' || current.kind === 'reset') quietHash('#/');
       if (current.kind === 'home') {
-        const target = homeTarget(list, !arrived);
+        const target = homeTarget(list, !arrived, app.drafts.length);
         if (target != null) go(dashboardHash(target), { replace: true });
         else selected = null;
       } else if (current.kind === 'dashboard' && current.id) {

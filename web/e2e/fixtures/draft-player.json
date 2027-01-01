@@ -1,0 +1,45 @@
+{
+  "id": "friday-chaos",
+  "visibility": "games",
+  "slotsEach": 1,
+  "revision": 4,
+  "you": "0123456789abcdef",
+  "manager": false,
+  "generating": false,
+  "people": [
+    {
+      "id": "u-bob",
+      "name": "Bob",
+      "role": "manager",
+      "plays": true,
+      "ready": true,
+      "invited": false,
+      "slots": [
+        {
+          "id": "s-bob",
+          "name": "Bob",
+          "game": "Celeste"
+        }
+      ]
+    },
+    {
+      "id": "0123456789abcdef",
+      "name": "Alice",
+      "role": "player",
+      "plays": true,
+      "ready": false,
+      "invited": false,
+      "slots": []
+    },
+    {
+      "id": "u-3c4d",
+      "name": "Invited-3c4d",
+      "role": "player",
+      "plays": true,
+      "ready": false,
+      "invited": true,
+      "slots": []
+    }
+  ],
+  "state": "one"
+}

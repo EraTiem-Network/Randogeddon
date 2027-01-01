@@ -457,3 +457,27 @@ describe('the generation', () => {
     expect(createdLines(t, [])).toEqual([s.sessionCreated]);
   });
 });
+
+describe("a draft's form", () => {
+  const drafted = () =>
+    newSessionForm(overview()).withDraft(YAMLS, new Map([['Alice', ['u-alice']]]), [
+      { id: 'u-alice', label: 'Alice', invited: false },
+    ]);
+  const inspected = () => drafted().withInspected(JSON.stringify({ worlds: WORLDS, problems: [] }))!.form;
+
+  it('has neither files to add nor players to pick', () => {
+    const view = newSessionView(t, inspected(), overview(), false, true);
+    expect(view.step).toBeNull();
+    expect(view.slotsHint).toBeNull();
+    expect(view.slots?.map(({ owned }) => owned)).toEqual([true, true, true]);
+  });
+
+  it('keeps its settings, and takes them again; nonsense changes nothing', () => {
+    const set = inspected().withLocks(true).withHosted('Bob', true);
+    expect(inspected().withDraftSettings(JSON.parse(set.draftSettings())).draftSettings()).toBe(set.draftSettings());
+    for (const nonsense of [null, 'x', { hosted: 3 }]) {
+      expect(set.withDraftSettings(nonsense).draftSettings()).toBe(set.draftSettings());
+    }
+    expect(JSON.parse(set.draftBody(3))).toMatchObject({ revision: 3, worlds: [{ name: 'Alice' }, {}, {}] });
+  });
+});

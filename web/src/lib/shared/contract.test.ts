@@ -49,6 +49,7 @@ const MODELS: Record<string, Model> = {
     // The tracker adds the links; an option's default is of its kind
     also: { '.links': 'array', '.links[]': 'object', '.links[].title': 'string', '.links[].url': 'string' },
   },
+  draft_view: { samples: ['draft_view'], maps: ['.people[].slots[].form.options', '.settings'] },
   event_range: { samples: ['event_range'], also: FEED },
   minecraft_logs: { samples: ['minecraft_logs'], maps: ['.logs'], parts: { '.logs.*': 'log_lines' } },
   pack_logic: { samples: ['pack_logic'], maps: ['.levels', '.items'] },
@@ -94,6 +95,9 @@ const SENT: Record<string, string> = {
   'checks-available': 'check_range',
   'checks-missing': 'check_range',
   connection: 'connection',
+  draft: 'draft_view',
+  'draft-player': 'draft_view',
+  drafts: 'draft_entry[]',
   events: 'event_range',
   files: 'slot_files',
   'game-guide': 'game_guide',
