@@ -43,6 +43,7 @@ defmodule Randogeddon.Gateway.PopTrackers do
   require Logger
 
   alias Randogeddon.Gateway.Config
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.LineReader
   alias Randogeddon.Gateway.PopTrackers.Output
   alias Randogeddon.Gateway.PopTrackers.State
@@ -195,13 +196,24 @@ defmodule Randogeddon.Gateway.PopTrackers do
 
   @doc """
   PopTracker as Archipelago's processes run (`Processes.start/3`: as `user`, no secret in its environment; the
-  variables it adds pass that filter), in its program's folder, with `environment/1`, first to go when memory is full.
+  variables it adds pass that filter), in its program's folder, with `environment/1`, first to go when memory is full;
+  it reaches its home, the pack's copy (the command's last) and the entry's port (`--ap-host`), nothing else.
   """
   @spec start_pop_tracker(nonempty_list(String.t()), Path.t(), ProcessUser.t() | nil) ::
           {:ok, Processes.t()} | {:error, term()}
   def start_pop_tracker([program | _] = command, home, user) do
-    opts = [extra: environment(home), oom_score: ProcessUser.oom_first(), user: user]
+    confine = %Confine{network: network(command), write: [home], read: [List.last(command)]}
+    opts = [extra: environment(home), oom_score: ProcessUser.oom_first(), user: user, confine: confine]
     Processes.start(command, Path.dirname(program), opts)
+  end
+
+  defp network(command) do
+    at = Enum.find_index(command, &(&1 == "--ap-host"))
+
+    case at && URI.parse(Enum.at(command, at + 1)) do
+      %URI{port: port} when is_integer(port) -> {:connect, port}
+      _none -> :none
+    end
   end
 
   @spec start_link([option()]) :: GenServer.on_start()

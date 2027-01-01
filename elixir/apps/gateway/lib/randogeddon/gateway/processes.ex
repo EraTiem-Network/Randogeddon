@@ -39,6 +39,7 @@ defmodule Randogeddon.Gateway.Processes do
   holds a `guard/3` instead, which ends a game server's tree when that owner ends.
   """
 
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.LineReader
   alias Randogeddon.Gateway.ProcessUser
 
@@ -64,7 +65,7 @@ defmodule Randogeddon.Gateway.Processes do
   `start/3`'s options: `extra` variables added, `input` kept open, the `oom_score` (`ProcessUser.oom_first/0` by
   default), the `user` (default: the application's `:process_user`, set at the start; `nil`: the gateway's own),
   `worlds` (it builds a seed's worlds: `worlds_hash_seed/0`), `memory` (its address space's bound in bytes, as its own
-  user only), `keep_sessions` (its tree's end leaves the descendants that made sessions of their own: a zygote's).
+  user only), `confine` (what it may reach, as its own user only: `Randogeddon.Gateway.Confine`), `keep_sessions` (its tree's end leaves the descendants that made sessions of their own: a zygote's).
   """
   @type option ::
           {:extra, %{optional(String.t()) => String.t()}}
@@ -73,6 +74,7 @@ defmodule Randogeddon.Gateway.Processes do
           | {:user, ProcessUser.t() | nil}
           | {:worlds, boolean()}
           | {:memory, pos_integer() | nil}
+          | {:confine, Confine.t() | nil}
           | {:keep_sessions, boolean()}
 
   @doc "The variables of the gateway's environment its processes keep (by their names in capitals)."
@@ -90,13 +92,14 @@ defmodule Randogeddon.Gateway.Processes do
   @doc """
   The Port's `:env` for a process, from the gateway's environment `gateway_env`: each variable not in `kept/0` unset;
   then, as its own user, `HOME` its home and `PYTHONSAFEPATH` (its script's directory not first on its path);
-  `PYTHONNOUSERSITE` and `PYTHONDONTWRITEBYTECODE` always; `PYTHONHASHSEED` for `worlds`; `extra` last, over them.
+  and `TMPDIR` its own folder where it is shut in; `PYTHONNOUSERSITE` and `PYTHONDONTWRITEBYTECODE` always; `PYTHONHASHSEED` for `worlds`; `extra` last, over them.
   """
   @spec environment(%{optional(String.t()) => String.t()}, [option()]) :: [{charlist(), charlist() | false}]
   def environment(gateway_env, opts) do
     removed = for {name, _value} <- gateway_env, not kept?(name), into: %{}, do: {name, false}
     user = Keyword.get(opts, :user)
-    own = if user, do: %{"HOME" => ProcessUser.home(user), "PYTHONSAFEPATH" => "1"}, else: %{}
+    home = if user, do: %{"HOME" => ProcessUser.home(user), "PYTHONSAFEPATH" => "1"}, else: %{}
+    own = if user, do: Map.merge(home, Confine.environment(Keyword.get(opts, :confine))), else: home
     python = %{"PYTHONNOUSERSITE" => "1", "PYTHONDONTWRITEBYTECODE" => "1"}
     worlds = if Keyword.get(opts, :worlds, false), do: %{"PYTHONHASHSEED" => @worlds_hash_seed}, else: %{}
 
@@ -130,7 +133,7 @@ defmodule Randogeddon.Gateway.Processes do
   def start([_ | _] = command, home, opts \\ []) do
     user = Keyword.get_lazy(opts, :user, fn -> Application.get_env(:gateway, :process_user) end)
     oom_score = Keyword.get(opts, :oom_score, ProcessUser.oom_first())
-    full = if user, do: ProcessUser.command(user, command, oom_score, Keyword.get(opts, :memory)), else: command
+    full = if user, do: as_user(user, command, oom_score, opts), else: command
     args = if Keyword.get(opts, :input, false), do: full, else: ["sh", "-c", ~s(exec "$@" </dev/null), "sh" | full]
     env = environment(System.get_env(), Keyword.put(opts, :user, user))
     keep_sessions = Keyword.get(opts, :keep_sessions, false)
@@ -141,6 +144,11 @@ defmodule Randogeddon.Gateway.Processes do
       nil -> {:error, {:not_found, program}}
       executable -> open(executable, rest, {home, env}, if(user, do: nil, else: oom_score), keep_sessions)
     end
+  end
+
+  defp as_user(user, command, oom_score, opts) do
+    shut_in = Confine.command(Keyword.get(opts, :confine), command)
+    ProcessUser.command(user, shut_in, oom_score, Keyword.get(opts, :memory))
   end
 
   @doc """

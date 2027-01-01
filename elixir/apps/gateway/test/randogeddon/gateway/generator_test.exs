@@ -147,6 +147,15 @@ defmodule Randogeddon.Gateway.GeneratorTest do
     assert changed.(before) == nil
     File.write!(Path.join(old, "__init__.py"), "# 1.3.0")
     assert changed.(before) == WorldHashes.bundled_world_locks()
+    # Sealed by a later image: the same files, the same world
+    File.write!(Path.join(old, "__init__.py"), "# 1.2.0")
+    File.write!(Path.join(old, "archipelago.json"), "{}")
+    sealed = WorldHashes.bundled(home, :world_locks)
+    files = [~c"world_locks/__init__.py", ~c"world_locks/archipelago.json"]
+    apworld = String.to_charlist(old <> ".apworld")
+    {:ok, _file} = :zip.create(apworld, files, cwd: String.to_charlist(Path.dirname(old)))
+    File.rm_rf!(old)
+    assert WorldHashes.bundled(home, :world_locks) == sealed
     # A seed of before keeps none: allowed
     assert changed.(%{}) == nil
   end

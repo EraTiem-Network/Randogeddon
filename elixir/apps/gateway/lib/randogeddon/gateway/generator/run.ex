@@ -16,6 +16,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
   alias Randogeddon.Core.Models.GenerateResult
   alias Randogeddon.Core.Models.GenerationProgress
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.Generation
   alias Randogeddon.Gateway.KeptFiles
   alias Randogeddon.Gateway.ProcessRun
@@ -27,6 +28,8 @@ defmodule Randogeddon.Gateway.Generator.Run do
   alias Randogeddon.Gateway.SpoilerStages.State
   alias Randogeddon.Gateway.WorldHashes
 
+  # Our scripts beside Generate.py in the image: this one leaves its host.yaml as it is
+  @generate_run "generate_run.py"
   # How much of Generate.py's output is kept for its result: its last lines
   @max_lines 2000
   # The most a generated seed may be (copied from Generate.py's output): an uploaded one may unpack to 512 MB
@@ -119,14 +122,16 @@ defmodule Randogeddon.Gateway.Generator.Run do
       settings = Generation.arguments(request)
       spoiler = if request.race, do: ["--race", "--spoiler", "0"], else: ["--spoiler", "1"]
       paths = {Path.join(work, "players"), Path.join(work, "output")}
-      command = generate_command(config, "Generate.py", paths, seed) ++ spoiler ++ settings
+      command = generate_command(config, script(home, @generate_run), paths, seed) ++ spoiler ++ settings
 
       # What ran, so it can be run again by hand
       line(ctx, "$ cd #{Path.expand(home)}")
       line(ctx, "$ #{Generation.shown(command)}")
       line(ctx, "[gateway] YAMLs: #{yamls |> Enum.map(&elem(&1, 0)) |> Enum.sort() |> Enum.join(", ")}")
 
-      options = run_options(ctx, config.minutes * 60_000)
+      network = yamls |> Enum.map(&elem(&1, 1)) |> Confine.worlds_network()
+      confine = Confine.with_logs(%Confine{network: network, write: [work]}, home)
+      options = run_options(ctx, config.minutes * 60_000, confine)
 
       case ProcessRun.run(command, home, {:queue.new(), 0}, &generation_line(ctx, &1, &2), options) do
         {:ok, ran} ->
@@ -314,14 +319,8 @@ defmodule Randogeddon.Gateway.Generator.Run do
     output = value!(ProcessTemp.make("spoiler", temp_options(config)))
 
     try do
-      # Generate.py with a playthrough that doesn't give up (spoiler_run.py, next to it in the image)
-      script =
-        if File.regular?(Path.join(home, SpoilerStages.spoiler_run())) do
-          SpoilerStages.spoiler_run()
-        else
-          "Generate.py"
-        end
-
+      # Generate.py with a playthrough that doesn't give up
+      script = script(home, SpoilerStages.spoiler_run())
       players = Path.join(SessionDirs.generation_dir(config.dirs, id), "players")
 
       command =
@@ -331,8 +330,9 @@ defmodule Randogeddon.Gateway.Generator.Run do
       line(ctx, "$ cd #{Path.expand(home)}")
       line(ctx, "$ #{Generation.shown(command)}")
       limit = config.minutes * @background_time_factor
+      confine = %Confine{network: Confine.network_of(players), write: [output], read: [players]}
       # Its time, without the time it is paused
-      options = run_options(ctx, limit * 60_000)
+      options = run_options(ctx, limit * 60_000, Confine.with_logs(confine, home))
 
       log_line = fn text, acc ->
         line(ctx, text)
@@ -414,9 +414,12 @@ defmodule Randogeddon.Gateway.Generator.Run do
     number
   end
 
-  defp run_options(ctx, limit) do
+  # Our script around Generate.py, next to it in the image; Generate.py itself where there is none
+  defp script(home, ours), do: if(File.regular?(Path.join(home, ours)), do: ours, else: "Generate.py")
+
+  defp run_options(ctx, limit, confine) do
     on_start = fn proc -> GenServer.cast(ctx.server, {:started, ctx.key, proc}) end
-    [start: [user: ctx.config.user, worlds: true], limit: limit, on_start: on_start]
+    [start: [user: ctx.config.user, worlds: true, confine: confine], limit: limit, on_start: on_start]
   end
 
   defp temp_options(config), do: [parent: config.temp_parent, user: config.user]

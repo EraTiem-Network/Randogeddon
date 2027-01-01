@@ -601,7 +601,8 @@ defmodule Randogeddon.Gateway.GameServer do
 
   # One that can't be started (no memory for it, Python missing) counts as a crash: its pauses, then :failed
   defp start_command(gs, prefix, launch) do
-    opts = [extra: launch.env, input: true, oom_score: ProcessUser.oom_game_server(), user: gs.config.user]
+    own = [oom_score: ProcessUser.oom_game_server(), user: gs.config.user, confine: launch.confine]
+    opts = [extra: launch.env, input: true] ++ own
 
     case Processes.start(prefix ++ launch.argv, launch.cwd, opts) do
       {:ok, proc} ->
@@ -628,7 +629,7 @@ defmodule Randogeddon.Gateway.GameServer do
     case open_console(gs.config) do
       {:ok, dir, path, listen} ->
         owner = self()
-        request = %{argv: launch.argv, env: launch.env, cwd: launch.cwd, socket: path}
+        request = %{argv: launch.argv, env: launch.env, cwd: launch.cwd, socket: path, confine: launch.confine}
         task = Task.async(fn -> Zygote.spawn(zygote, request, notify: owner) end)
         # The first lines wait for its connection, as console lines given before it does
         input = Enum.map(launch.first_lines, &LogSecrets.one_line/1)

@@ -316,22 +316,26 @@ FROM archipelago AS gateway
 # CAP_KILL only), which becomes the gateway's user at once; the gateway starts each of Archipelago's processes as the
 # other one with setpriv, bounds it with prlimit and raises its out-of-memory score with choom (all util-linux: checked
 # here).
+# Each process is shut in to its own session's files and network besides (confine.py, one of Python's packages here, so
+# that it is found from every directory).
 # MultiServer writes host.yaml and logs/ next to itself. Archipelago checks whether its own directory is writable: if
 # not, it moves to the home directory and copies folders there that a plain checkout doesn't have (and fails). So the
 # directory is its group's to write, but root's and sticky (1775): Archipelago's user can add files (host.yaml's
 # rewrite, its logs) but not rename, replace or delete what is root's (the code, worlds/, custom_worlds/, the scripts).
 # A file it adds can't stand in for a module either: the gateway runs Python with PYTHONSAFEPATH (the script's
 # directory isn't put first on the path), and randogeddon.pth puts the working directory (the release's) last, after
-# Python's own modules and the installed packages. logs/ and host.yaml are that user's (it writes them at every run).
+# Python's own modules and the installed packages. logs/ is that user's, outside /opt (all of which its processes read;
+# the logs of other sessions they may not); host.yaml is only read (one for every session).
 # custom_worlds/ is the gateway's: it fills it with the apworlds of the library (uploaded in the admin panel, or in the
 # server's custom_worlds/), which Archipelago's group only reads (setgid: what is put there is that group's)
 RUN groupadd --gid 1100 archipelago \
  && useradd --uid 1100 --gid archipelago --create-home archipelago \
  && useradd --uid 1000 --create-home --groups archipelago randogeddon \
- && mkdir -p logs custom_worlds \
+ && mkdir -p /var/log/archipelago custom_worlds \
+ && ln -s /var/log/archipelago logs \
  && touch host.yaml \
  && chown root:archipelago . && chmod 1775 . \
- && chown archipelago logs host.yaml \
+ && chown archipelago: /var/log/archipelago && chmod 700 /var/log/archipelago \
  && chown randogeddon:archipelago custom_worlds \
  && chmod 2750 custom_worlds \
  && echo 'import os, sys; sys.flags.safe_path and sys.path.append(os.getcwd())' \
@@ -341,9 +345,12 @@ RUN groupadd --gid 1100 archipelago \
 # that imported Archipelago once, forked for each game server or logic; Randogeddon.Gateway.Zygote starts it here)
 COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py archipelago/game_guides.py \
      archipelago/spoiler_run.py archipelago/logic_run.py archipelago/seed_info.py archipelago/pack_sprites.py \
-     archipelago/zygote.py ./
-# Our own apworlds (World Locks, Lockageddon), next to the bundled worlds
-COPY apworlds/ worlds/
+     archipelago/generate_run.py archipelago/zygote.py ./
+COPY archipelago/confine.py /usr/local/lib/python3.12/site-packages/
+# Our own apworlds next to the bundled worlds: Lockageddon, and World Locks as a sealed .apworld
+COPY apworlds/lockageddon/ worlds/lockageddon/
+RUN --mount=type=bind,source=apworlds/world_locks,target=/tmp/apworlds/world_locks \
+    python -m zipfile -c worlds/world_locks.apworld /tmp/apworlds/world_locks
 # Compiled now: Archipelago's user can't write __pycache__ here, so every listing of the games, generation and game
 # server start compiled all of Archipelago again (listing the games: 5 s, compiled 2 s; the image grows by about 40 MB).
 # The Python tests' and the Elixir server's results are mounted here only so that this image depends on them; nothing

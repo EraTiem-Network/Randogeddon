@@ -20,6 +20,7 @@ defmodule Randogeddon.Gateway.UploadedSeeds do
   alias Randogeddon.Core.Models.SeedInfo
   alias Randogeddon.Core.Models.SeedUpload
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.ConnectionLimits
   alias Randogeddon.Gateway.KeptFiles
   alias Randogeddon.Gateway.LogSecrets
@@ -342,7 +343,7 @@ defmodule Randogeddon.Gateway.UploadedSeeds do
     try do
       answer = Path.join(work, "seed-info.json")
       command = [config.python, "seed_info.py", Path.expand(zip), answer]
-      start = [user: config.user, memory: @seed_info_memory]
+      start = [user: config.user, memory: @seed_info_memory, confine: Confine.script(work, [zip])]
       options = [start: start, limit: config.seed_info_time]
 
       case ProcessRun.run(command, home, {:queue.new(), 0}, &keep/2, options) do

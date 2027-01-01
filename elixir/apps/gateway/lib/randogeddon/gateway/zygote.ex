@@ -49,6 +49,7 @@ defmodule Randogeddon.Gateway.Zygote do
 
   require Logger
 
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.LineReader
   alias Randogeddon.Gateway.Processes
   alias Randogeddon.Gateway.ProcessUser
@@ -87,7 +88,7 @@ defmodule Randogeddon.Gateway.Zygote do
 
   @typedoc """
   A game server (or a logic run) to fork: its script's arguments (`argv`), the extra environment variables (`env`),
-  its directory (`cwd`; `nil`: the zygote's `home`), the Unix socket it connects to (`socket`) and its out-of-memory
+  its directory (`cwd`; `nil`: the zygote's `home`), what it may reach (`confine`), the Unix socket it connects to (`socket`) and its out-of-memory
   score (`oom_score`; when not given the kind's: `ProcessUser.oom_game_server/0`, for the logic
   `ProcessUser.oom_first/0`).
   """
@@ -96,6 +97,7 @@ defmodule Randogeddon.Gateway.Zygote do
           required(:socket) => Path.t(),
           optional(:env) => %{optional(String.t()) => String.t()},
           optional(:cwd) => Path.t() | nil,
+          optional(:confine) => Confine.t() | nil,
           optional(:oom_score) => integer()
         }
 
@@ -237,7 +239,8 @@ defmodule Randogeddon.Gateway.Zygote do
     preload = Enum.flat_map(state.preload, &["--preload", &1])
     command = [state.python, state.script, "--serve", state.serve | preload] ++ kind_arguments(state.kind)
     worlds = state.kind == :logic
-    opts = [input: true, oom_score: oom_score(state.kind), user: state.user, keep_sessions: true, worlds: worlds]
+    own = [oom_score: oom_score(state.kind), user: state.user, confine: Confine.zygote(state.kind)]
+    opts = [input: true, keep_sessions: true, worlds: worlds] ++ own
 
     case Processes.start(command, state.home, opts) do
       {:ok, proc} ->
@@ -281,7 +284,9 @@ defmodule Randogeddon.Gateway.Zygote do
 
   defp request_message(state, id, request) do
     extra = Map.get(request, :env, %{})
-    env_opts = [user: state.user, extra: extra, worlds: state.kind == :logic]
+    # As its own user only, like `Processes.start/3`
+    confine = if state.user, do: Map.get(request, :confine)
+    env_opts = [user: state.user, extra: extra, worlds: state.kind == :logic, confine: confine]
 
     %{
       "op" => "spawn",
@@ -290,7 +295,8 @@ defmodule Randogeddon.Gateway.Zygote do
       "env" => Processes.child_environment(System.get_env(), env_opts),
       "cwd" => Map.get(request, :cwd) || state.home,
       "socket" => request.socket,
-      "oom_score" => Map.get(request, :oom_score, oom_score(state.kind))
+      "oom_score" => Map.get(request, :oom_score, oom_score(state.kind)),
+      "confine" => confine && Confine.spec(confine)
     }
   end
 

@@ -7,10 +7,12 @@ defmodule Randogeddon.Gateway.GameServer.Launch do
   start's (the first of `first_lines`, which serve.py reads as it), what the relay, the gateway's listener and the
   tracker give in their `Connect`; `nil`: none. `release`: the Archipelago release it runs on (the gateway's
   `Randogeddon.Gateway.Launcher` sets it), which picks the zygote that forks it (`GameServer`'s spawner `{:zygote,
-  zygote_of}`); `nil`: not said.
+  zygote_of}`); `nil`: not said. `confine`: what it may reach (the seed's folder, its port).
   """
 
-  defstruct argv: [], env: %{}, cwd: nil, first_lines: [], room_password: nil, release: nil
+  defstruct argv: [], env: %{}, cwd: nil, first_lines: [], room_password: nil, release: nil, confine: nil
+
+  alias Randogeddon.Gateway.Confine
 
   @type t :: %__MODULE__{
           argv: [String.t()],
@@ -18,7 +20,8 @@ defmodule Randogeddon.Gateway.GameServer.Launch do
           cwd: Path.t() | nil,
           first_lines: [String.t()],
           room_password: String.t() | nil,
-          release: String.t() | nil
+          release: String.t() | nil,
+          confine: Confine.t() | nil
         }
 
   @typedoc "A session's options for its game server (the part MultiServer is started with)."
@@ -67,7 +70,9 @@ defmodule Randogeddon.Gateway.GameServer.Launch do
 
     env = %{"AP_POINT_HINTS" => to_string(o.point_hints), "AP_AUTO_HINTS" => to_string(o.auto_hints)}
     password = room_password()
-    %__MODULE__{argv: argv, env: env, cwd: home, first_lines: [password], room_password: password}
+    confine = Confine.with_logs(%Confine{network: {:serve, port}, write: [Path.dirname(seed)]}, home)
+    launch = %__MODULE__{argv: argv, env: env, cwd: home, confine: confine}
+    %{launch | first_lines: [password], room_password: password}
   end
 
   @doc "A new room password: 16 random bytes from a cryptographically secure source, as 32 hexadecimal digits."

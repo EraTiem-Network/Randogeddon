@@ -15,6 +15,7 @@ defmodule Randogeddon.Gateway.PackSprites do
 
   alias Randogeddon.Core.ImageHeaders
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.ConnectionLimits
   alias Randogeddon.Gateway.LogSecrets
   alias Randogeddon.Gateway.PackItemsReader
@@ -142,7 +143,7 @@ defmodule Randogeddon.Gateway.PackSprites do
     python = Map.get(config, :python, "python")
     command = [python, "pack_sprites.py", Path.expand(Path.join(work, "job.json")), Path.expand(Path.join(work, "out"))]
     time = Map.get(config, :time, @sprites_time)
-    options = [start: [user: user], limit: time]
+    options = [start: [user: user, confine: Confine.script(work)], limit: time]
 
     case ProcessRun.run(command, home, {:queue.new(), 0}, &keep/2, options) do
       {:ok, %{ended: :stopped}} -> {:error, "making them took longer than #{div(time, 60_000)} minutes"}
