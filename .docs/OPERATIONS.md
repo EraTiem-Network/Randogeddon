@@ -200,6 +200,7 @@ outside this repository.
 | `.env` (mode 600), the compose files, `data/`, `minecraft/`, `custom_worlds/` | `/srv/randogeddon/` |
 | compose files of the running version and the good one before it | `/srv/randogeddon/releases/<tag>/` |
 | the database | the volume `randogeddon_postgres-data` |
+| working copies, made anew by the gateway: APWorlds, Archipelago's logs, temporary files | the volumes `randogeddon_gateway-work`, `randogeddon_gateway-tmp` |
 | dumps (each update's and a daily one; the APWorlds and packs, and the sessions' files, in their own; 14 days; root only) | `/srv/backups/` |
 | the daily dump | `/usr/local/sbin/randogeddon-backup`, `randogeddon-backup.timer` (01:45) |
 

@@ -131,6 +131,7 @@ defmodule Randogeddon.Tracker.Web.DraftRoutes do
     %{
       "id" => one.id,
       "manager" => one.manager,
+      "confirmed" => one.confirmed,
       "ready" => one.ready,
       "players" => one.players,
       "playersReady" => one.done
@@ -139,7 +140,7 @@ defmodule Randogeddon.Tracker.Web.DraftRoutes do
 
   @doc """
   A draft as `user` sees it (`DraftView`): the slots of others by what its visibility shows them (without `slots`:
-  nothing), the settings only for its managers. `state` names exactly this answer.
+  nothing), the settings and who declined only for its managers. `state` names exactly this answer.
   """
   @spec view(SessionDrafts.t(), User.t(), boolean()) :: ApiJson.object()
   def view(%SessionDrafts{} = draft, %User{} = user, generating) do
@@ -155,6 +156,7 @@ defmodule Randogeddon.Tracker.Web.DraftRoutes do
         "manager" => manager,
         "generating" => generating,
         "people" => Enum.map(draft.people, &person(draft, user, &1)),
+        "declined" => if(manager, do: draft.declined),
         "settings" => if(manager and draft.settings != nil, do: JSON.decode!(draft.settings))
       })
 
@@ -163,7 +165,8 @@ defmodule Randogeddon.Tracker.Web.DraftRoutes do
 
   defp person(draft, user, %Person{} = person) do
     seen = for slot <- draft.slots, slot.owner == person.id, do: {Drafts.sight(draft, user, slot), slot}
-    hidden = draft.visibility == "ready" and person.id != user.id and not Drafts.manager?(draft, user)
+    shown = draft.visibility != "ready" and Drafts.confirmed?(draft, user)
+    hidden = not (shown or person.id == user.id or Drafts.manager?(draft, user))
 
     ApiJson.compact(%{
       "id" => person.id,
@@ -172,6 +175,8 @@ defmodule Randogeddon.Tracker.Web.DraftRoutes do
       "plays" => person.plays,
       "ready" => person.ready,
       "invited" => person.invited,
+      "confirmed" => person.confirmed,
+      "addedBy" => person.added_by,
       "avatar" => person.avatar,
       "slots" => if(not hidden, do: Enum.map(seen, &slot_of/1))
     })

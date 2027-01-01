@@ -1,5 +1,11 @@
 {
   "valid": true,
   "email": "newbie@example.org",
-  "suggestedName": "Newbie"
+  "suggestedName": "Newbie",
+  "sessions": [
+    {
+      "id": "brave-otter",
+      "by": "Ada"
+    }
+  ]
 }

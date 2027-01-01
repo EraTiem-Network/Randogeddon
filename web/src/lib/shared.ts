@@ -89,6 +89,7 @@ export {
   draftsPath,
   draftView,
   inviteDraftPersonBody,
+  slotGroups,
   SLOTS_EACH_MAX,
   startDraftBody,
   VISIBILITIES,
@@ -100,6 +101,7 @@ export type {
   DraftSlot,
   DraftSlotRow,
   DraftView,
+  SlotGroup,
   Visibility,
 } from './shared/together/draft.ts';
 export {
@@ -114,7 +116,6 @@ export {
   SLOT_NAME_MAX,
   slotFormReady,
   slotNameProblem,
-  slotYaml,
   switchedValue,
   unknownOptions,
   valueOf,
@@ -123,6 +124,7 @@ export {
   withPreset,
 } from './shared/together/slot-form.ts';
 export type { OptionValue, SlotForm } from './shared/together/slot-form.ts';
+export { changedOptions, formYaml, yamlForm, yamlHead, yamlWith } from './shared/together/slot-yaml.ts';
 export { guideLink, readMarkdown, readNote } from './shared/games/markdown.ts';
 export type { Block, Inline } from './shared/games/markdown.ts';
 export {
@@ -351,6 +353,15 @@ export type {
   PlayerPanel as PlayerPanelJs,
 } from './shared/dashboard/player.ts';
 export { hintRows, hintStates, hintWorlds } from './shared/dashboard/hints.ts';
+export {
+  decodeOwnHintItems,
+  decodeOwnHints,
+  ownHintBody,
+  ownHintItemsPath,
+  ownHintsPath,
+  ownHintsView,
+} from './shared/dashboard/own-hints.ts';
+export type { OwnHintItems, OwnHints } from './shared/dashboard/own-hints.ts';
 export type { HintRow as HintRowJs, OpenHint as OpenHintJs } from './shared/dashboard/hints.ts';
 export { decodeEventRange, feedDay, feedKinds, feedLine, liveEvents } from './shared/dashboard/feed.ts';
 export type { FeedEvent as FeedEventJs, FeedLine as FeedLineJs } from './shared/dashboard/feed.ts';
@@ -489,6 +500,7 @@ export {
   adminSessionDetails,
   decodeAdminSession,
   keepBody,
+  hintPicksBody,
   keepRunningBody,
   keepRunningPath,
   spoilerQuestion,
@@ -573,7 +585,9 @@ export {
 export type { NewSessionForm as NewSessionFormJs } from './shared/manage/new-session.ts';
 export { newSessionHead, newSessionView } from './shared/manage/new-session-view.ts';
 export type {
+  CheckView as CheckViewJs,
   NewSessionView as NewSessionViewJs,
+  SelectView as SelectViewJs,
   SlotRow as SlotRowJs,
 } from './shared/manage/new-session-view.ts';
 export {

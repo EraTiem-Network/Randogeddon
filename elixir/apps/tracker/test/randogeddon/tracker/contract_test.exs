@@ -95,7 +95,13 @@ defmodule Randogeddon.Tracker.ContractTest do
   @pending "pAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9"
   @password "a long and quiet harbour at dawn"
   @key "rgb_AbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9"
-  @signup %{token: "iAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9", name: "Newbie", password: @password, auto_delete: "1y"}
+  @signup %{
+    token: "iAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9",
+    name: "Newbie",
+    password: @password,
+    auto_delete: "1y",
+    sessions: ["brave-otter"]
+  }
 
   @ada "0b3c7f8e-5a1d-4c2b-9e6f-1a2b3c4d5e6f"
   @bob "7d1e2f3a-4b5c-4d6e-8f70-8192a3b4c5d6"
@@ -103,7 +109,12 @@ defmodule Randogeddon.Tracker.ContractTest do
   @share_token "sAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9"
   @share_link %ShareLinkView{on: true, created_by: "Ada", created_at: 1_766_217_600_000}
 
-  @invitation %InvitationInfo{valid: true, email: "newbie@example.org", suggested_name: "Newbie"}
+  @invitation %InvitationInfo{
+    valid: true,
+    email: "newbie@example.org",
+    suggested_name: "Newbie",
+    sessions: [%{id: "brave-otter", by: "Ada"}]
+  }
   @used_invitation %InvitationInfo{
     valid: false,
     problem: "This link was used already: log in with the name you chose",
@@ -194,7 +205,12 @@ defmodule Randogeddon.Tracker.ContractTest do
         {&SessionRequests.draft_slot/1, %{yaml: nil, file_name: "slot.yaml", owner: @bob, form: slot_form()}},
       "draft_slot_request_yaml.json" =>
         {&SessionRequests.draft_slot/1, %{yaml: @bob_yaml, file_name: "bob-sm64.yaml", owner: nil, form: nil}},
-      "draft_person_request.json" => {&SessionRequests.draft_person/1, %{role: "manager", plays: nil, ready: true}},
+      "draft_person_request.json" =>
+        {&SessionRequests.draft_person/1, %{role: "manager", plays: nil, ready: true, confirmed: nil}},
+      "draft_person_request_confirmed.json" =>
+        {&SessionRequests.draft_person/1, %{role: nil, plays: nil, ready: nil, confirmed: true}},
+      "own_hint_request.json" => {&Requests.own_hint/1, %{slot: "Ada-HK", item: "Mantis Claw"}},
+      "hint_picks_request.json" => {&Requests.hint_picks/1, %{count: 3}},
       "draft_generation_request.json" => {&SessionRequests.draft_generation/1, draft_generation()},
       "slot_players_request.json" => {&SessionRequests.slot_players/1, %{user_ids: [@bob], open: false, hosted: true}},
       "keep_request.json" => {&SessionRequests.switch(&1, "keep"), true},
@@ -219,7 +235,7 @@ defmodule Randogeddon.Tracker.ContractTest do
     %{
       revision: 7,
       worlds: [%WorldPlan{name: "Ada-HK", user_ids: [@ada], random: true}],
-      options: %SessionOptions{auto_hints: false},
+      options: %SessionOptions{auto_hints: false, point_hints: false, hint_picks: 3},
       ap_version: "0.6.8",
       versions: %{"Super Mario 64" => String.duplicate("5f", 32)}
     }
@@ -229,7 +245,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   defp draft_view do
     person = %Person{id: @ada, name: "Ada", role: "manager", plays: true, ready: true, avatar: @avatar}
     bob = %{person | id: @bob, name: "Bob", role: "player", ready: false, avatar: nil}
-    cleo = %{bob | id: @cleo, name: "Invited-3c4d", invited: true}
+    cleo = %{bob | id: @cleo, name: "Invited-3c4d", invited: true, confirmed: false, added_by: "Ada"}
     form = JSON.encode!(SlotForm.to_object(slot_form()))
     slot = %Slot{id: "11111111-2222-4333-8444-555555555555", owner: @ada, name: "Ada-HK", game: "Hollow Knight"}
     other = %{slot | id: "22222222-3333-4444-8555-666666666666", owner: @bob, name: "Bob-SM64", game: "Super Mario 64"}
@@ -241,6 +257,7 @@ defmodule Randogeddon.Tracker.ContractTest do
       revision: 7,
       settings: ~s({"open": "1", "worlds": {"Ada-HK": {"locked": true}}}),
       people: [person, bob, cleo],
+      declined: ["Dan"],
       slots: [%{slot | form: form}, %{other | yaml: @bob_yaml}]
     }
 
@@ -312,7 +329,15 @@ defmodule Randogeddon.Tracker.ContractTest do
       "share_link_view_off.json" => ViewJson.share_link_view(%ShareLinkView{}),
       "user_ref.json" => ViewJson.user_ref(%UserRef{id: @bob, name: "Bob"}),
       "user_ref_invited.json" => ViewJson.user_ref(%UserRef{id: @cleo, email: "cleo@example.org"}),
-      "draft_entry.json" => DraftRoutes.listed(%{id: "brave-otter", manager: true, ready: false, players: 3, done: 1}),
+      "draft_entry.json" =>
+        DraftRoutes.listed(%{id: "brave-otter", manager: true, confirmed: true, ready: false, players: 3, done: 1}),
+      "own_hints.json" =>
+        CheatJson.own_hints(%{
+          max: 2,
+          open: [%{slot: "Ada-HK", item: "Mantis Claw", finder: "Bob-SM64"}],
+          slots: [%{name: "Ada-HK", locked: false}, %{name: "Ada-Dig", locked: true}]
+        }),
+      "own_hint_items.json" => CheatJson.own_items(%{known: true, locked: false, items: ["Geo", "Mantis Claw"]}),
       "draft_view.json" => draft_view(),
       "summary.json" => SummaryJson.with_accounts(StateJson.summary(summary()), setup()),
       "player_detail.json" => StateJson.player_detail(player_detail()),

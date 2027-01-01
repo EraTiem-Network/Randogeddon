@@ -490,6 +490,9 @@ describe('the top card', () => {
       checks: t.frame.ofChecksDone('60', '200'),
       fraction: 0.3,
     });
+    const picks = summary({ hintSettings: { pointHints: false, autoHints: false, picks: 2 } });
+    expect(heroSummary(picks, t, true).meta).toContain('own hints (2)');
+    expect([picks.hintPicks, picks.showHints]).toEqual([2, true]);
     expect(heroConnecting(t)).toEqual([t.frame.connecting]);
   });
 

@@ -1,9 +1,12 @@
 defmodule Randogeddon.Tracker.Sessions.Drafts do
   @moduledoc """
   Sessions put together by their players: one starts it with the session's ID and is its manager, people are added
-  (accounts, or someone invited), each makes their slots, and says when they are ready with them. Once everyone who
-  plays is, a manager generates the session (`request!/3`, made by `Randogeddon.Tracker.Sessions.Creations`), and the
-  draft is gone.
+  (accounts, or someone invited) and confirm that they take part, or decline; each makes their slots, and says when they
+  are ready with them. Once everyone who plays is, a manager generates the session (`request!/3`, made by
+  `Randogeddon.Tracker.Sessions.Creations`), and the draft is gone.
+
+  Until someone confirmed, they see who takes part but nobody's slots, have no manager's rights and can't be said ready;
+  nobody confirms for another. Who was invited by mail confirms with their sign-up (`AccountService.sign_up/3`).
 
   A slot is its owner's to change until they are ready; a manager may change, add and remove anyone's, which makes the
   owner not ready again, and may say ready for them. Managers see every slot; what the players see of each other's is
@@ -43,7 +46,8 @@ defmodule Randogeddon.Tracker.Sessions.Drafts do
   @type changes :: %{
           optional(:role) => String.t() | nil,
           optional(:plays) => boolean() | nil,
-          optional(:ready) => boolean() | nil
+          optional(:ready) => boolean() | nil,
+          optional(:confirmed) => true | nil
         }
   @type new_slot :: %{
           yaml: String.t() | nil,
@@ -97,13 +101,19 @@ defmodule Randogeddon.Tracker.Sessions.Drafts do
   @doc "Whether `user` manages it."
   @spec manager?(SessionDrafts.t(), User.t()) :: boolean()
   def manager?(draft, %User{} = user),
-    do: user.administrator or match?(%Person{role: "manager"}, person(draft, user.id))
+    do: user.administrator or match?(%Person{role: "manager", confirmed: true}, person(draft, user.id))
+
+  @doc "Whether `user` takes part for sure: they confirmed it, or are an Administrator who only looks after it."
+  @spec confirmed?(SessionDrafts.t(), User.t()) :: boolean()
+  def confirmed?(draft, %User{} = user), do: not match?(%Person{confirmed: false}, person(draft, user.id))
 
   @doc "What `user` sees of `slot`: everything of it, its name and game, or nothing."
   @spec sight(SessionDrafts.t(), User.t(), Slot.t()) :: :all | :game | :none
   def sight(draft, user, slot) do
     cond do
-      slot.owner == user.id or draft.visibility == "all" or manager?(draft, user) -> :all
+      slot.owner == user.id or manager?(draft, user) -> :all
+      not confirmed?(draft, user) -> :none
+      draft.visibility == "all" -> :all
       draft.visibility == "games" -> :game
       true -> :none
     end
@@ -154,7 +164,10 @@ defmodule Randogeddon.Tracker.Sessions.Drafts do
 
   # ------------------------------------------------------------------------------------------------------ the people
 
-  @doc "Adds an account, or someone invited by their address (in `language`), as a player or a manager (managers)."
+  @doc """
+  Adds an account, or someone invited by their address (in `language`), as a player or a manager (managers); they take
+  part once they confirm it.
+  """
   @spec add_person(GenServer.server(), Context.t(), String.t(), SessionPeople.add_request(), User.t(), String.t()) ::
           :ok
   def add_person(creations, context, id, request, user, language) do
@@ -164,9 +177,11 @@ defmodule Randogeddon.Tracker.Sessions.Drafts do
     {person, name} = whom!(context, request, user, language)
 
     managed(creations, id, user, fn draft ->
-      if not SessionDrafts.add_person(draft, person, role(request.role), request.role != "manager"),
+      if not SessionDrafts.add_person(draft, person, role(request.role), request.role != "manager", user.id),
         do: AccountProblemError.raise!(409, :has_part, name: name, id: id)
 
+      # Asked once more
+      if name in draft.declined, do: :ok = SessionDrafts.set_declined(draft, List.delete(draft.declined, name))
       Logger.info("#{user.name} adds #{name} to session #{id}, which is being put together")
     end)
   end
@@ -188,21 +203,38 @@ defmodule Randogeddon.Tracker.Sessions.Drafts do
   defp whom!(_context, _request, _by, _language), do: AccountProblemError.raise!(400, :whom)
 
   @doc """
-  Changes someone's part: `ready` (themselves, or a manager), `plays` (a manager's, who loses their slots without it)
-  and `role` (by managers; the last manager stays one).
+  Changes someone's part: `confirmed` (only themselves), `ready` (themselves, or a manager), `plays` (a manager's, who
+  loses their slots without it) and `role` (by managers; the last manager stays one).
   """
   @spec change_person(GenServer.server(), String.t(), String.t(), changes(), User.t()) :: :ok
   def change_person(creations, id, person_id, changes, user) do
     changed(creations, id, user, fn draft ->
-      if person_id != user.id or changes[:role] != nil or changes[:plays] != nil, do: manages!(draft, user)
+      :ok = may_change_person!(draft, person_id, changes, user)
       before = person!(draft, person_id)
       person = with_changes(before, Map.reject(changes, fn {_key, value} -> value == nil end))
       slots = slots_of(draft, person_id)
       if person.role != "manager" and before.role == "manager", do: :ok = other_manager!(draft, person_id)
-      if person.ready and slots == [], do: refused!(409, :draft_no_slots)
+      if person.ready, do: :ok = can_be_ready!(person, slots)
       if not person.plays, do: Enum.each(slots, &SessionDrafts.remove_slot(draft, &1))
       SessionDrafts.set_person(draft, person)
     end)
+  end
+
+  defp may_change_person!(draft, person_id, changes, user) do
+    own = person_id == user.id
+    if changes[:confirmed] && not own, do: refused!(403, :not_possible)
+    if not own or changes[:role] != nil or changes[:plays] != nil, do: manages!(draft, user)
+    :ok
+  end
+
+  defp can_be_ready!(_person, []), do: refused!(409, :draft_no_slots)
+  defp can_be_ready!(person, _slots), do: confirmed!([person])
+
+  defp confirmed!(people) do
+    case for(person <- people, not person.confirmed, do: person.name) do
+      [] -> :ok
+      names -> refused!(409, :draft_not_confirmed, names: Enum.join(names, ", "))
+    end
   end
 
   defp with_changes(person, changes) do
@@ -212,19 +244,39 @@ defmodule Randogeddon.Tracker.Sessions.Drafts do
     %{person | plays: plays, ready: plays and person.ready}
   end
 
-  @doc "Takes someone out with their slots: a manager anyone, each themselves; the last manager stays."
+  @doc """
+  Takes someone out with their slots: a manager anyone, each themselves; the last manager stays. Who hadn't confirmed
+  yet declines with it, which its managers see.
+  """
   @spec remove_person(GenServer.server(), String.t(), String.t(), User.t()) :: :ok
   def remove_person(creations, id, person_id, user) do
     changed(creations, id, user, fn draft ->
       if person_id != user.id, do: manages!(draft, user)
       person = person!(draft, person_id)
       if person.role == "manager", do: :ok = other_manager!(draft, person_id)
+      if person_id == user.id and not person.confirmed, do: :ok = declined(draft, person)
       SessionDrafts.remove_person(draft, person_id)
     end)
   end
 
+  # Taken out meanwhile
+  defp declined(_draft, nil), do: :ok
+
+  defp declined(draft, %Person{name: name}) do
+    Logger.info("#{name} doesn't take part in session #{draft.id}, which is being put together")
+    SessionDrafts.set_declined(draft, Enum.uniq(draft.declined ++ [name]))
+  end
+
+  @doc "The invited account `user_id` declines every draft it was asked to take part in, before it goes."
+  @spec decline_all(String.t()) :: :ok
+  def decline_all(user_id) do
+    Enum.each(SessionDrafts.asked(user_id), fn %{id: id} ->
+      SessionDrafts.change(id, &declined(&1, person(&1, user_id)))
+    end)
+  end
+
   defp other_manager!(draft, id) do
-    if Enum.any?(draft.people, &(&1.role == "manager" and &1.id != id)),
+    if Enum.any?(draft.people, &(&1.role == "manager" and &1.confirmed and &1.id != id)),
       do: :ok,
       else: AccountProblemError.raise!(409, :keep_manager)
   end
@@ -285,8 +337,8 @@ defmodule Randogeddon.Tracker.Sessions.Drafts do
   end
 
   # Their own only until they are ready (they say first that they aren't any more); a manager anyone's
-  defp may_change!(draft, %Person{id: id, ready: ready}, user) do
-    if id != user.id, do: manages!(draft, user)
+  defp may_change!(draft, %Person{id: id, ready: ready} = owner, user) do
+    if id != user.id, do: manages!(draft, user), else: confirmed!([owner])
     if id == user.id and ready, do: refused!(409, :draft_ready), else: :ok
   end
 
@@ -318,8 +370,8 @@ defmodule Randogeddon.Tracker.Sessions.Drafts do
 
   @doc """
   The new session the draft `id` stands for (`NewSession.prepare/3` takes it), its settings as a manager has them; the
-  slots, and who plays them, are the draft's. Refused until everyone who plays is ready, and if it changed since
-  the revision the manager saw.
+  slots, and who plays them, are the draft's. Refused until everyone confirmed and who plays is ready, and if it changed
+  since the revision the manager saw.
   """
   @spec request!(String.t(), SessionRequests.draft_generation(), User.t()) :: SessionRequests.create()
   def request!(id, asked, user) do
@@ -327,6 +379,7 @@ defmodule Randogeddon.Tracker.Sessions.Drafts do
     :ok = manages!(draft, user)
     if asked.revision != draft.revision, do: refused!(409, :draft_changed)
     if draft.slots == [], do: refused!(409, :draft_no_slots)
+    :ok = confirmed!(draft.people)
     waiting = for person <- draft.people, person.plays and not person.ready, do: person.name
     if waiting != [], do: refused!(409, :draft_not_ready, names: Enum.join(waiting, ", "))
 

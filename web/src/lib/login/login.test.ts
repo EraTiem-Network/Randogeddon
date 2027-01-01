@@ -149,10 +149,24 @@ describe('the links', () => {
       name: 'Testplayer',
       password: 'a long enough password',
       autoDelete: '3m',
+      sessions: ['friday-chaos'],
     });
     expect(p.flow.signupPassword).toBe('');
     expect(p.state.hash).toBe('#/');
     expect(p.state.loggedIn).toBe(1);
+  });
+
+  it('declines an invitation: no account, back at the login', async () => {
+    const p = page(`#/invite/${TOKEN}`);
+    p.answer(`GET /api/invitations/${TOKEN}`, { status: 200, body: fixture('invitation.json') });
+    p.answer(`DELETE /api/invitations/${TOKEN}`, { status: 204, body: '' });
+    p.flow.show(null);
+    await settle();
+    expect(p.flow.invitedTo).toEqual([{ id: 'friday-chaos', by: 'Alice' }]);
+    await p.flow.decline();
+    expect([p.flow.form, p.flow.message]).toEqual(['login', en.login.declined]);
+    expect(p.state.hash).toBe('#/');
+    expect(p.state.loggedIn).toBe(0);
   });
 
   it('says why an invitation doesn’t work, out of the address bar', async () => {

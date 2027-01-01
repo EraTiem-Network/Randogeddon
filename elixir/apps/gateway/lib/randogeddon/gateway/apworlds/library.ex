@@ -101,8 +101,8 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
   @spec sync!(config(), String.t()) :: :ok
   def sync!(config, version) do
     :ok = ok!(require_release(config, version))
-    target = Path.join([config.ap_root, version, "custom_worlds"])
-    File.mkdir_p!(target)
+    target = worlds(config, version)
+    unless File.dir?(target), do: make!(target)
     own!(config, target)
     wanted = Map.new(manual_files(config) ++ uploads(config, version), &{Path.basename(&1), &1})
 
@@ -114,13 +114,30 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
     Enum.each(wanted, fn {name, source} -> place!(config, target, name, source) end)
   end
 
+  @doc "Where the release's `custom_worlds/` is: in the image a link, to a volume."
+  @spec worlds(config(), String.t()) :: Path.t()
+  def worlds(config, version) do
+    folder = Path.expand(Path.join([config.ap_root, version, "custom_worlds"]))
+
+    case File.read_link(folder) do
+      {:ok, to} -> Path.expand(to, Path.dirname(folder))
+      {:error, _none} -> folder
+    end
+  end
+
+  # A release the volume doesn't know yet: as the image makes it, its group's (its parent's) only to read
+  defp make!(target) do
+    File.mkdir_p!(target)
+    File.chmod!(target, 0o2750)
+  end
+
   # An APWorld no longer wanted there, or a copy left half-made
   defp stale?(name, wanted) do
     (String.ends_with?(name, ".apworld") and not Map.has_key?(wanted, name)) or String.ends_with?(name, ".apworld.new")
   end
 
-  # The gateway's own folder in a directory Archipelago's user can't change (the image): a link there, or another's
-  # folder, would lead what is deleted and written here elsewhere
+  # The gateway's own folder in a directory Archipelago's user can't change: a link there, or another's folder, would
+  # lead what is deleted and written here elsewhere
   defp own!(config, target) do
     File.mkdir_p!(config.library)
 

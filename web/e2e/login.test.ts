@@ -112,9 +112,25 @@ test('signs up from an invitation, its link out of the address bar after', async
   await form.getByRole('button', { name: 'Sign up' }).click();
   await expect(page.getByTestId('hero')).toBeVisible();
   expect(server.bodies('POST /api/signup')).toEqual([
-    { token: TOKEN, name: 'Testplayer', password: PASSWORD, autoDelete: '3m' },
+    { token: TOKEN, name: 'Testplayer', password: PASSWORD, autoDelete: '3m', sessions: ['friday-chaos'] },
   ]);
   expect(new URL(page.url()).hash).not.toContain(TOKEN);
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('declines an invitation: no account is made', async ({ page }) => {
+  const errors = problems(page);
+  const server = await serve(page, (s) => {
+    s.loggedIn = false;
+    s.on(`GET /api/invitations/${TOKEN}`, { status: 200, body: fixture('invitation.json') });
+    s.on(`DELETE /api/invitations/${TOKEN}`, { status: 204 });
+  });
+  await page.goto(`./#/invite/${TOKEN}`);
+  await expect(page.getByTestId('invited-to')).toContainText('Alice asks you to take part in the session friday-chaos');
+  await page.getByTestId('decline').click();
+  await page.getByTestId('decline-confirm-yes').getByRole('button').click();
+  await expect(page.getByText('You declined the invitation. No account was made.')).toBeVisible();
+  expect(server.calls.filter(({ method }) => method === 'DELETE')).toHaveLength(1);
   expect(unexpected(errors)).toEqual([]);
 });
 

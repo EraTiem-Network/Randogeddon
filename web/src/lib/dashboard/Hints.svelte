@@ -1,7 +1,7 @@
 <!--
   The Hints section: filtered by person, by slot and by state (the open ones first), as a table (for, item, check, in
   slot, state) or, narrow ([compact]), each hint in two lines. What the states mean is the "i" in the table's head, or
-  beside the filters where there is none. At most 600 px high, it scrolls.
+  beside the filters where there is none. At most 600 px high, it scrolls. [onpick]: who reads it can pick one.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -9,11 +9,13 @@
   import InfoTip from '#lib/ui/InfoTip.svelte';
   import Section from '#lib/ui/Section.svelte';
   import Select from '#lib/ui/Select.svelte';
+  import SmallButton from '#lib/ui/SmallButton.svelte';
   import ItemText from './ItemText.svelte';
   import Parts from './Parts.svelte';
   import PillView from './PillView.svelte';
 
-  let { summary, compact }: { summary: SummaryJs; compact: boolean } = $props();
+  let { summary, compact, onpick }: { summary: SummaryJs; compact: boolean; onpick?: (() => void) | undefined } =
+    $props();
 
   let person = $state<string | null>(null);
   let world = $state<string | null>(null);
@@ -41,6 +43,7 @@
 
 <Section title={d.hints} subtitle={d.hintsSubtitle(summary.hintsOpen, summary.hintsTotal)}>
   {#snippet actions()}
+    {#if onpick}<span data-testid="pick-hint"><SmallButton onclick={onpick}>{d.pickHint}</SmallButton></span>{/if}
     {#if summary.people.length > 1}
       <Select
         options={people}

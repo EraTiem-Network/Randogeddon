@@ -1,6 +1,6 @@
 <!--
-  A form's button: filled in the accent colour, red if [danger]; grey and out of the Tab order while not [enabled].
-  [type] `submit` sends the form it is in.
+  A form's button: filled in the accent colour, red if [danger]; [quiet]: the accent's text on its tint, beside the one
+  that matters most; grey and out of the Tab order while not [enabled]. [type] `submit` sends the form it is in.
 -->
 <script lang="ts">
   import type { Snippet } from 'svelte';
@@ -8,19 +8,21 @@
   let {
     enabled = true,
     danger = false,
+    quiet = false,
     type = 'button',
     onclick,
     children,
   }: {
     enabled?: boolean;
     danger?: boolean;
+    quiet?: boolean;
     type?: 'button' | 'submit';
     onclick?: () => void;
     children: Snippet;
   } = $props();
 </script>
 
-<button {type} class="button press" class:danger class:hand={enabled} disabled={!enabled} {onclick}>
+<button {type} class="button press" class:danger class:quiet class:hand={enabled} disabled={!enabled} {onclick}>
   {@render children()}
 </button>
 
@@ -42,6 +44,11 @@
 
   .button.danger {
     background-color: var(--c-trap);
+  }
+
+  .button.quiet {
+    background-color: color-mix(in srgb, var(--c-accent) 12%, transparent);
+    color: var(--c-accent);
   }
 
   .button:disabled {

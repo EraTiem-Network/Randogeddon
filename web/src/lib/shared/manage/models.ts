@@ -75,6 +75,7 @@ const session = object({
     object({
       pointHints: or(boolean, true),
       autoHints: or(boolean, true),
+      hintPicks: or(integer, 0),
       hintCost: or(integer, 10),
       releaseMode: or(string, 'auto'),
     }),

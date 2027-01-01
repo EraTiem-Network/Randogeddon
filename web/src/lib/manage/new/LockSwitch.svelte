@@ -1,8 +1,9 @@
 <!--
   A slot's lock with mixed locks: a switch with three stops, open, left to chance, locked. Tap a stop or drag the knob
   (where it is let go counts); from the keyboard (a stop of Tab) Left and Right move it a stop; locked only while
-  [lockAllowed] (its stop faint while not). Without its [word] (a narrow page's), the stop's word is still the switch's
-  for assistive tools, and its tip stays. [choice] by its code (`open`, `random`, `locked`), [onchange] the one picked.
+  [lockAllowed] (its stop faint while not). Its [word] takes the room of the longest one, so a list's switches stand in
+  a line; without it (a narrow page's), the stop's word is still the switch's for assistive tools, and its tip stays.
+  [choice] by its code (`open`, `random`, `locked`), [onchange] the one picked.
 -->
 <script lang="ts">
   import Icon from '#lib/icons/Icon.svelte';
@@ -36,7 +37,8 @@
 
   const index = $derived(Math.max(0, STOPS.indexOf(choice)));
   const colour = $derived(COLOURS[choice] ?? 'var(--c-accent)');
-  const label = $derived(newSessionTexts(t()).lock(STOPS[index]!));
+  const words = $derived(STOPS.map((stop) => newSessionTexts(t()).lock(stop)));
+  const label = $derived(words[index]!);
 
   function down(event: PointerEvent) {
     if (event.button !== 0) return;
@@ -70,7 +72,11 @@
 
 <Tip text={newSessionTips(t()).lockSwitch}>
   <span class="lock">
-    {#if word}<span class="word" style:color={colour}>{label}</span>{/if}
+    {#if word}
+      <span class="word" style:color={colour} aria-hidden="true">
+        {#each words as one, i (i)}<span class:shown={i === index}>{one}</span>{/each}
+      </span>
+    {/if}
     <span
       class="switch hand"
       role="slider"
@@ -114,11 +120,23 @@
     gap: 8px;
   }
 
+  /* Every stop's word in one cell, the stop's own shown */
   .word {
+    display: inline-grid;
+    justify-items: end;
     font-size: calc(12.5px * var(--font-text-scale));
     font-weight: 600;
     line-height: 1.4;
     white-space: nowrap;
+  }
+
+  .word > span {
+    grid-area: 1 / 1;
+    visibility: hidden;
+  }
+
+  .word > .shown {
+    visibility: visible;
   }
 
   /* 78 by 28, its knob travelling 50 px between the stops */

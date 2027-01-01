@@ -279,13 +279,14 @@ defmodule Randogeddon.Tracker.State.Feed do
   An admin cheated from the admin panel: a feed line saying who and what. An item hint of only the slot also names
   the copy it hinted (`slot_hint`): a row of the hints from then on, without its location. The locations a location
   cheat checks (`checks`) are the cheat's sends: an own item sent from one of them doesn't make its world online. With
-  an empty message that is all: no feed line.
+  an empty message there is no line of the cheat: a player's own hint has only its hint's.
   """
   @spec on_cheat(SessionState.t(), CheatLine.t(), integer() | nil) :: SessionState.t()
   def on_cheat(%SessionState{} = s, %CheatLine{} = line, now \\ nil) do
     now = now || SessionState.now(s)
     s = Enum.reduce(line.checks || [], s, &cheat_check/2)
-    if line.message == "", do: SessionState.touch(s), else: cheat_line(s, line, now)
+    s = if line.message == "", do: s, else: cheat_line(s, line, now)
+    s |> cheat_hint(line.slot_hint, now) |> SessionState.touch()
   end
 
   defp cheat_check(check, s) do
@@ -306,14 +307,9 @@ defmodule Randogeddon.Tracker.State.Feed do
         cheat_count: line.count
       )
 
-    s =
-      if line.slot && line.action in [:unlock, :key_location],
-        do: %{s | unlocked_by_server: IdSet.put(s.unlocked_by_server, line.slot)},
-        else: s
-
-    s
-    |> cheat_hint(line.slot_hint, now)
-    |> SessionState.touch()
+    if line.slot && line.action in [:unlock, :key_location],
+      do: %{s | unlocked_by_server: IdSet.put(s.unlocked_by_server, line.slot)},
+      else: s
   end
 
   # Its hint line, as Archipelago's hints have one: without a location (no ID, no name)

@@ -7,6 +7,16 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.19
+**Neu**
+- Sucht euch eure Hinweise selbst aus! Sessions gibt es jetzt auch mit „Selbst aussuchen“: Ihr wählt ein Item, das ihr braucht, und alle erfahren, in wessen Welt es liegt, aber nicht, wo genau. Normalerweise habt ihr zwei Hinweise gleichzeitig offen. Ist ein Item gefunden, dürft ihr den nächsten aussuchen.
+- Jemand hat euch zu einer Session hinzugefügt, die gerade vorbereitet wird? Ihr entscheidet erst einmal selbst, ob ihr dabei seid. Das gilt auch für Einladungen per Mail: Wer ablehnt, bekommt auch kein Konto.
+- Beim Einrichten eures Slots arbeiten Formular und YAML jetzt zusammen. Ladet eure YAML hoch, ändert im Formular, was ihr wollt, und der Rest eurer Datei bleibt genau so, wie er war.
+
+**Verbessert**
+- Schlüssel gefunden? Der Slot geht jetzt sofort auf.
+- Gemeinsam vorbereiten ist übersichtlicher: Die Slots sind nach Spielern sortiert, die Einstellungen aufgeräumt, und für Zahlen gibt es einen Schieberegler.
+
 ## 0.27.18
 **Neu**
 - Ihr könnt eine Session jetzt gemeinsam direkt auf der Website vorbereiten: Leute einladen, alle suchen sich Spiel und Optionen selbst aus, fertig. Das Einsammeln von YAML-Dateien hat ein Ende.

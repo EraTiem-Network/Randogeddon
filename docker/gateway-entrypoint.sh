@@ -31,9 +31,15 @@ if [ $((0x$caps & 0xe0)) -ne $((0xe0)) ]; then
   exit 1
 fi
 
-# The Erlang runtime's crash dump (should it ever write one: the gateway's memory, its secrets with it) in the
-# gateway's home, not in the working directory (Archipelago's, where Archipelago's user may put a link in its place)
-export AP_RUN_AS=archipelago HOME=/home/randogeddon ERL_CRASH_DUMP=/home/randogeddon/erl_crash.dump
+# /tmp is a volume, so what a stopped gateway left there is still in it: each user's own is that user's to delete, in
+# the gateway's folder once Archipelago's user may (no process of theirs runs yet; find follows no link)
+as() { user=$1; shift; setpriv --reuid="$user" --regid="$user" --init-groups --inh-caps=-all -- "$@" || true; }
+as randogeddon find /tmp/randogeddon -type d -user randogeddon -exec chmod g+rwx {} + 2>/dev/null
+as archipelago find /tmp -mindepth 1 -delete 2>/dev/null
+as randogeddon find /tmp -mindepth 1 -delete 2>/dev/null
+
+# No crash dump of the Erlang runtime: it would be the gateway's memory, its secrets with it
+export AP_RUN_AS=archipelago HOME=/home/randogeddon ERL_CRASH_DUMP_SECONDS=0
 exec setpriv --reuid=randogeddon --regid=randogeddon --init-groups \
   --inh-caps=-all,+setuid,+setgid,+kill --ambient-caps=-all,+setuid,+setgid,+kill \
   -- /app/gateway/bin/gateway "$@"

@@ -2,10 +2,10 @@
 // picked; it draws the eye while none runs); the ID suggested, typed as a subdomain allows, a taken one and one the
 // server refuses said; YAMLs uploaded (the plain file dialog) and checked, one that isn't a player YAML refused, a game
 // without an APWorld waiting (a non-Administrator asked to ask an Administrator); all removed after a question (cancel
-// sends nothing); players picked and invited, Hosted asked first, the locks checked again with the YAMLs; the session
-// generated (its body, the steps, the stage, then the sessions asked for again and its page); a refused, a failed (its
-// log, back to the form) and a cancelled generation; one running after a reload; an Administrator's seed from
-// elsewhere, refused and taken; no errors.
+// sends nothing); players picked and invited, Hosted asked first, the locks checked again with the YAMLs; the options
+// in groups that fold, each with what is set in it; the session generated (its body, the steps, the stage, then the
+// sessions asked for again and its page); a refused, a failed (its log, back to the form) and a cancelled generation;
+// one running after a reload; an Administrator's seed from elsewhere, refused and taken; no errors.
 import { expect, test, type Page } from '@playwright/test';
 import { fixture, problems, serve, unexpected, type FakeServer } from './server.ts';
 import { adminSections } from './server-admin.ts';
@@ -223,11 +223,51 @@ test('players picked and invited, Hosted asked first, the locks checked with the
   expect(unexpected(errors)).toEqual([]);
 });
 
+test('the options fold by topic, each with what is set in it', async ({ page }) => {
+  const server = await open(page, (s) => (newSessionFake(s).ending = 'running'));
+  await filled(page);
+  const group = (name: string) => page.getByTestId(`new-group-${name}`);
+  const [hints, release, generation] = [group('hints'), group('release'), group('generation')];
+  // Folded: nothing of them to set, what is set said
+  await expect(page.getByTestId('new-hint-mode')).toHaveCount(0);
+  await expect(hints).toContainText('None');
+  await expect(release).toContainText('Release auto · Collect auto · Remaining goal');
+  await expect(generation).toContainText('Archipelago 0.6.4 · Plando: bosses, connections, texts');
+  await page.getByTestId('new-group-hints-fold').click();
+  await page.getByTestId('new-hint-mode').getByRole('tab', { name: 'Own picks' }).click();
+  await page.getByTestId('new-number-hintPicks').getByRole('textbox').fill('3');
+  await hints.getByTestId('new-check-autoHints').locator('label').click();
+  await expect(hints).toContainText('Own picks · 3 at a time · Automatic hints');
+  await page.getByTestId('new-group-release-fold').click();
+  await page.getByTestId('new-select-releaseMode').click();
+  await page.getByRole('option', { name: 'goal', exact: true }).click();
+  await expect(release).toContainText('Release goal');
+  // Own picks can't be in a race: said in its group, which stays open
+  await page.getByTestId('new-group-generation-fold').click();
+  await generation.getByTestId('new-check-race').locator('label').click();
+  await expect(page.getByTestId('new-hint-problem')).toContainText('Own picks need the spoiler log');
+  await expect(generate(page)).toBeDisabled();
+  await page.getByTestId('new-group-hints-fold').click();
+  await expect(page.getByTestId('new-hint-problem')).toBeVisible();
+  await generation.getByTestId('new-check-race').locator('label').click();
+  await expect(page.getByTestId('new-hint-mode')).toHaveCount(0);
+  await generate(page).click();
+  await expect.poll(() => server.bodies(CREATE).length).toBe(1);
+  expect((server.bodies(CREATE)[0] as { options: object }).options).toMatchObject({
+    pointHints: false,
+    hintPicks: 3,
+    autoHints: true,
+    releaseMode: 'goal',
+    race: false,
+  });
+});
+
 test('generates, shows how far, then the session', async ({ page }) => {
   const errors = problems(page);
   const server = await open(page, (s) => (newSessionFake(s).ending = 'running'));
   await filled(page);
   const version = page.getByTestId('new-game-version');
+  await page.getByTestId('new-group-generation-fold').click();
   await expect(version).toHaveText('1.2.0 (newest)');
   await version.click();
   await page.getByRole('option', { name: '1.1.0' }).click();

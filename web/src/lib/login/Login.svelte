@@ -16,6 +16,7 @@
     passwordMinLength,
     signupDeleteChoices,
   } from '#lib/shared.ts';
+  import Confirm from '#lib/ui/Confirm.svelte';
   import Logo from '#lib/ui/Logo.svelte';
   import { arrives, refuses } from '#lib/ui/motion.ts';
   import QrCode from '#lib/account/QrCode.svelte';
@@ -174,6 +175,9 @@
       <form method="post" onsubmit={on(() => flow.signUp())} data-testid="signup-form">
         <h1>{login.welcome}</h1>
         <p class="hint">{flow.invitedAs !== null ? login.invited(flow.invitedAs) : ''}</p>
+        {#each flow.invitedTo as session (session.id)}
+          <p class="hint" data-testid="invited-to">{login.invitedTo(session.id, session.by)}</p>
+        {/each}
         <!-- For the password manager: the account's address, entered by the admin -->
         <input name="email" type="email" autocomplete="email" hidden value={flow.signupEmail} />
         <label>
@@ -221,6 +225,20 @@
         </label>
         {@render message()}
         <button type="submit" class="primary" disabled={flow.busy}>{login.signUp}</button>
+        {#if flow.declining}
+          <Confirm
+            question={login.declineQuestion}
+            yes={login.yesDecline}
+            danger
+            onyes={() => void flow.decline()}
+            oncancel={() => (flow.declining = false)}
+            testid="decline-confirm"
+          />
+        {:else}
+          <button type="button" class="secondary" data-testid="decline" onclick={() => (flow.declining = true)}>
+            {login.decline}
+          </button>
+        {/if}
       </form>
     {:else if flow.form === 'forgot'}
       <form method="post" onsubmit={on(() => flow.forgot())} data-testid="forgot-form">

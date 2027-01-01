@@ -12,12 +12,19 @@ defmodule Randogeddon.Tracker.State.Lines do
     @moduledoc """
     A copy of an item hinted by its slot alone: `item` of `receiver` at `location` of `finder` (slots and IDs). Its
     location is the tracker's alone: kept among the session's events and in its baseline, never in what is shown.
+    `asked_by`: the account (ID) whose own hint it is; `nil`: a cheat's.
     """
 
     @enforce_keys [:receiver, :finder, :item, :location]
-    defstruct [:receiver, :finder, :item, :location]
+    defstruct [:receiver, :finder, :item, :location, :asked_by]
 
-    @type t :: %__MODULE__{receiver: integer(), finder: integer(), item: integer(), location: integer()}
+    @type t :: %__MODULE__{
+            receiver: integer(),
+            finder: integer(),
+            item: integer(),
+            location: integer(),
+            asked_by: String.t() | nil
+          }
   end
 
   defmodule CheckedLocation do
@@ -33,7 +40,7 @@ defmodule Randogeddon.Tracker.State.Lines do
     @moduledoc """
     A cheat's feed line as it is kept among the game server's events. `slot_hint`: the copy an item hint of only the
     slot named; `count`: a cheat for several items or locations, how many in all; `checks`: the locations a location
-    cheat is about to check. A line with `checks` and an empty `message` is no feed line.
+    cheat is about to check. One with an empty `message` is no feed line of its own (`checks`, a player's own hint).
     """
 
     alias Randogeddon.Tracker.State.Lines.CheckedLocation
@@ -169,7 +176,13 @@ defmodule Randogeddon.Tracker.State.Lines do
   @doc "A slot hint's fields, as kept."
   @spec slot_hint_fields(SlotHint.t()) :: ApiJson.object()
   def slot_hint_fields(%SlotHint{} = hint) do
-    %{"receiver" => hint.receiver, "finder" => hint.finder, "item" => hint.item, "location" => hint.location}
+    ApiJson.compact(%{
+      "receiver" => hint.receiver,
+      "finder" => hint.finder,
+      "item" => hint.item,
+      "location" => hint.location,
+      "askedBy" => hint.asked_by
+    })
   end
 
   @doc "A slot hint from its kept object."
@@ -179,8 +192,9 @@ defmodule Randogeddon.Tracker.State.Lines do
          {:ok, receiver} <- ApiJson.integer(object, "receiver", :required),
          {:ok, finder} <- ApiJson.integer(object, "finder", :required),
          {:ok, item} <- ApiJson.integer(object, "item", :required, 64),
-         {:ok, location} <- ApiJson.integer(object, "location", :required, 64) do
-      {:ok, %SlotHint{receiver: receiver, finder: finder, item: item, location: location}}
+         {:ok, location} <- ApiJson.integer(object, "location", :required, 64),
+         {:ok, asked_by} <- ApiJson.optional_string(object, "askedBy") do
+      {:ok, %SlotHint{receiver: receiver, finder: finder, item: item, location: location, asked_by: asked_by}}
     end
   end
 end

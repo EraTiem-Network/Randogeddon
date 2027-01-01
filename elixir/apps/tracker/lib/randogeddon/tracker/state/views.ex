@@ -180,13 +180,14 @@ defmodule Randogeddon.Tracker.State.Views do
   end
 
   defmodule HintSettings do
-    @moduledoc "Which hint systems are in play (`HintSettings`)."
+    @moduledoc "Which hint systems are in play (`HintSettings`); `picks`: each player's own hints at a time (0: none)."
 
-    defstruct point_hints: true, auto_hints: true, cost_percent: 0, check_points: 1
+    defstruct point_hints: true, auto_hints: true, picks: 0, cost_percent: 0, check_points: 1
 
     @type t :: %__MODULE__{
             point_hints: boolean(),
             auto_hints: boolean(),
+            picks: non_neg_integer(),
             cost_percent: integer(),
             check_points: integer()
           }

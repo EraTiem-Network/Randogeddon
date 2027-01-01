@@ -33,12 +33,12 @@ export function heroPercent(t: Texts, percent: number): string {
 export function heroSummary({ data }: Summary, t: Texts, streamOpen: boolean): HeroSummary {
   const { seedName, serverVersion, hintSettings, totals } = data;
   const f = t.frame;
-  const { pointHints, costPercent, autoHints } = hintSettings;
+  const { pointHints, costPercent, autoHints, picks } = hintSettings;
   return {
     meta: [
       ...(seedName === null ? [] : [f.seed(seedName)]),
       ...(serverVersion === null ? [] : [f.archipelago(serverVersion)]),
-      f.hintMode(pointHints, costPercent, autoHints),
+      f.hintMode(pointHints, costPercent, autoHints, picks),
     ],
     pills: data.finishedAt === null ? heroPills(data, t, streamOpen) : [],
     percent: heroPercent(t, totals.percent),

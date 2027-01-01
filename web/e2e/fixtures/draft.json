@@ -28,7 +28,8 @@
             }
           }
         }
-      ]
+      ],
+      "confirmed": true
     },
     {
       "id": "u-bob",
@@ -44,8 +45,10 @@
           "game": "Celeste",
           "yaml": "name: Bob\ngame: Celeste\n"
         }
-      ]
+      ],
+      "confirmed": true
     }
   ],
-  "state": "one"
+  "state": "one",
+  "declined": []
 }

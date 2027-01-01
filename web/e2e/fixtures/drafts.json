@@ -4,6 +4,7 @@
     "manager": false,
     "ready": false,
     "players": 3,
-    "playersReady": 1
+    "playersReady": 1,
+    "confirmed": true
   }
 ]

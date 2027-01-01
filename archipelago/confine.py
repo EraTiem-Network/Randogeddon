@@ -34,8 +34,8 @@ import platform
 import struct
 import sys
 
-# What every process reads: the system, and the releases and PopTracker (/opt)
-SYSTEM = ("bin", "dev", "etc", "lib", "lib64", "opt", "proc", "sbin", "sys", "usr")
+# What every process reads: the system, the releases and PopTracker (/opt), the releases' custom_worlds
+SYSTEM = ("bin", "dev", "etc", "lib", "lib64", "opt", "proc", "sbin", "sys", "usr", "var/lib/archipelago/worlds")
 
 # HTTPS, DNS, and the port of Final Fantasy Mystic Quest's second map service
 WEB_PORTS = (53, 443, 5271)

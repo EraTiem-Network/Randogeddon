@@ -85,6 +85,22 @@ test('deletes a running session after its question', async ({ page }) => {
   expect(unexpected(errors)).toEqual([]);
 });
 
+test('changes how many hints of their own players pick', async ({ page }) => {
+  const server = await open(page, (s) => {
+    const view = JSON.parse(s.manageSession);
+    view.session.options = { ...view.session.options, pointHints: false, hintPicks: 2 };
+    s.manageSession = JSON.stringify(view);
+    s.on('PUT /api/sessions/Testrun/manage/hint-picks', { status: 204 });
+  });
+  const picks = page.getByTestId('session-hint-picks');
+  await expect(picks.getByRole('textbox')).toHaveValue('2');
+  await picks.getByRole('textbox').fill('4');
+  await picks.getByRole('button', { name: 'Save' }).click();
+  await expect
+    .poll(() => server.bodies('PUT /api/sessions/Testrun/manage/hint-picks'))
+    .toEqual([{ count: 4 }]);
+});
+
 test("keeps an Administrator's session's game server running; nobody else sees it", async ({ page }) => {
   const errors = problems(page);
   const server = await open(page, (s) => {

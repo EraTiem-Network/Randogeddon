@@ -66,7 +66,7 @@
       />
     {:else}
       <div class="actions" data-testid="draft-person-actions">
-        {#if person.plays && slots.length > 0}
+        {#if person.confirmed && person.plays && slots.length > 0}
           <SmallButton onclick={() => void together.person(person.id, { ready: !person.ready })}>
             {person.ready ? w.unlockFor : w.lockInFor}
           </SmallButton>

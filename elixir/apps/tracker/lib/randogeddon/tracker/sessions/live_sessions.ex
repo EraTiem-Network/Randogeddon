@@ -54,6 +54,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   alias Randogeddon.Tracker.Sessions.RoomFiles
   alias Randogeddon.Tracker.Sessions.SessionProblemError
   alias Randogeddon.Tracker.Sessions.SharedFiles
+  alias Randogeddon.Tracker.Sessions.SlotPasswordsWatch
   alias Randogeddon.Tracker.Sessions.SummaryJson
 
   @config_key :"$config"
@@ -442,7 +443,8 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
       session_id: id,
       room: fn -> RoomFiles.read(id) end,
       server_url: fn -> server_url(name, id) end,
-      room_password: fn -> room_password(name, id) end
+      room_password: fn -> room_password(name, id) end,
+      on_key: fn -> SlotPasswordsWatch.changed(id) end
     ]
 
     Keyword.merge(options, state.tracker_options)

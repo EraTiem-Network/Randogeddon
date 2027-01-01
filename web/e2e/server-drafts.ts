@@ -23,6 +23,8 @@ interface Person {
   plays: boolean;
   ready: boolean;
   invited: boolean;
+  confirmed: boolean;
+  addedBy?: string;
   slots?: Slot[];
 }
 interface Draft {
@@ -99,7 +101,8 @@ export class DraftsFake {
     if (method === 'POST') {
       const invited = body.userId === undefined;
       const [id, name] = invited ? ['u-9f8e', 'Invited-9f8e'] : [body.userId, body.userId === 'u-eve' ? 'Eve' : 'Erin'];
-      draft.people.push({ id, name, role: 'player', plays: true, ready: false, invited, slots: [] });
+      const asked = { confirmed: false, addedBy: 'Alice' };
+      draft.people.push({ id, name, role: 'player', plays: true, ready: false, invited, ...asked, slots: [] });
     } else if (method === 'DELETE') {
       draft.people = draft.people.filter(({ id }) => id !== one);
     } else {

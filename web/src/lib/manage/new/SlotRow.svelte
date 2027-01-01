@@ -1,9 +1,11 @@
 <!--
-  One slot of the new session: its game's chip, its name with its game and file, its lock switch (with the locks on, not
-  a SyncLock's), *Open to all* and *Hosted* (on asked once more: its players go); with the locks on its SyncLock and
-  (locked) its own keys on a line below; an Administrator's hosted Minecraft Dig slot's *Host here*; the lines that say
-  what hosted and open mean; its players as chips with the picker (not while open to all; a draft's: only shown),
-  an address invited from it, why that failed. On a narrow page the name has its line and the controls a line below it, the switch without its word.
+  One slot of the new session's form: its game's chip, its name with its game and file, its lock switch (with the locks
+  on, not a SyncLock's), *Open to all* and *Hosted* (on asked once more: its players go); with the locks on its SyncLock
+  and (locked) its own keys; an Administrator's hosted Minecraft Dig slot's *Host here*; the lines that say what hosted
+  and open mean; its players as chips with the picker (not while open to all; a draft's: only shown), an address
+  invited from it, why that failed. On a wide page all its controls are beside the name; else the locks' on a line
+  below, on a narrow page the two checks on one more, the switch without its word. [grouped]: under who added it (a
+  draft's): open to all or hosted it is so marked, and its players show only where they say who joins a hosted one.
   What it shows is lib/shared's ([row]); every change goes to [session]'s form.
 -->
 <script lang="ts">
@@ -12,16 +14,19 @@
   import Check from '#lib/ui/Check.svelte';
   import Confirm from '#lib/ui/Confirm.svelte';
   import GameChip from '#lib/ui/GameChip.svelte';
+  import Pill from '#lib/ui/Pill.svelte';
   import PlayerPicker from '#lib/ui/PlayerPicker.svelte';
   import Select from '#lib/ui/Select.svelte';
   import UserChip from '#lib/ui/UserChip.svelte';
   import LockSwitch from './LockSwitch.svelte';
   import type { NewSession } from './newsession.svelte.ts';
 
-  /** Below this page width, the controls go on a line of their own. */
+  /** Below this page width, the checks go on a line of their own. */
   const NARROW = 600;
+  /** From this page width on, the locks' controls stand beside the checks. */
+  const ONE_LINE = 1000;
 
-  let { row, session }: { row: SlotRowJs; session: NewSession } = $props();
+  let { row, session, grouped = false }: { row: SlotRowJs; session: NewSession; grouped?: boolean } = $props();
 
   let asking = $state(false);
   let pageWidth = $state(1000);
@@ -29,12 +34,14 @@
   const s = $derived(t().sessionAdmin);
   const n = $derived(newSessionTexts(t()));
   const narrow = $derived(pageWidth < NARROW);
+  const oneLine = $derived(pageWidth >= ONE_LINE);
   const question = $derived(hostedQuestion(t()));
   const ids = $derived(Array.from(row.chips, (chip) => chip.id));
   const syncs = $derived(Array.from(row.syncs, (choice) => ({ value: choice.value ?? null, label: choice.label })));
   const keys = $derived(
     Array.from(row.keyChoices ?? [], (choice) => ({ value: choice.value ?? null, label: choice.label })),
   );
+  const players = $derived(!row.open && (!grouped || row.hosted));
 
   function hosted(yes: boolean) {
     if (yes) asking = true;
@@ -48,16 +55,43 @@
 
 <svelte:window bind:innerWidth={pageWidth} />
 
-{#snippet controls(compact: boolean)}
+{#snippet sync()}
+  <Select
+    options={syncs}
+    selected={row.sync ?? null}
+    onselect={(number) => (session.form = session.form.withSync(row.name, number))}
+    label={row.name}
+    minHeight={34}
+    testid="slot-sync"
+  />
+{/snippet}
+
+{#snippet ownKeys()}
+  {#if row.keyChoices}
+    <Select
+      options={keys}
+      selected={row.keys ?? null}
+      onselect={(range) => (session.form = session.form.withKeys(row.name, range))}
+      label={row.name}
+      minHeight={34}
+      testid="slot-keys"
+    />
+  {/if}
+{/snippet}
+
+{#snippet lock()}
   {#if row.lock}
     <LockSwitch
       choice={row.lock.choice}
       lockAllowed={row.lock.lockAllowed}
-      word={!compact}
+      word={!narrow}
       onchange={(choice) => (session.form = session.form.withChoice(row.name, choice))}
       testid="slot-lock"
     />
   {/if}
+{/snippet}
+
+{#snippet checks()}
   <span class="hook" data-testid="slot-open">
     <Check
       label={s.openCheck}
@@ -72,47 +106,47 @@
   </span>
 {/snippet}
 
-<div class="divider"></div>
+{#if !grouped}<div class="divider"></div>{/if}
 <div class="slot" data-testid="new-slot" data-slot={row.name}>
   <GameChip initials={row.initials} hue={row.hue} game={row.game} label={row.game} />
   <div class="body">
-    {#if narrow}
+    <div class="head">
       <div class="names">
-        <span class="name">{row.name}</span>
+        <span class="named">
+          <span class="name">{row.name}</span>
+          {#if grouped && (row.open || row.hosted)}
+            <span class="marks" data-testid="slot-marks">
+              {#if row.open}<Pill text={s.openCheck} />{/if}
+              {#if row.hosted}<Pill text={s.hostedCheck} color="var(--c-warn)" />{/if}
+            </span>
+          {/if}
+        </span>
         <span class="line">{row.line}</span>
       </div>
-      <div class="controls wrap">{@render controls(true)}</div>
-    {:else}
-      <div class="head">
-        <div class="names grow">
-          <span class="name">{row.name}</span>
-          <span class="line">{row.line}</span>
+      {#if oneLine}
+        <!-- The switch and the checks at the line's end, whatever else a slot has: in a line down the list -->
+        <div class="controls">
+          {#if row.extras}
+            {@render ownKeys()}
+            {@render sync()}
+          {/if}
+          {@render lock()}
+          {@render checks()}
         </div>
-        {@render controls(false)}
-      </div>
-    {/if}
-    {#if row.extras}
-      <div class="controls wrap">
-        <Select
-          options={syncs}
-          selected={row.sync ?? null}
-          onselect={(number) => (session.form = session.form.withSync(row.name, number))}
-          label={row.name}
-          minHeight={34}
-          testid="slot-sync"
-        />
-        {#if row.keyChoices}
-          <Select
-            options={keys}
-            selected={row.keys ?? null}
-            onselect={(range) => (session.form = session.form.withKeys(row.name, range))}
-            label={row.name}
-            minHeight={34}
-            testid="slot-keys"
-          />
+      {:else if !narrow}
+        <div class="controls">{@render checks()}</div>
+      {/if}
+    </div>
+    {#if !oneLine && (row.lock || row.extras)}
+      <div class="controls">
+        {@render lock()}
+        {#if row.extras}
+          {@render sync()}
+          {@render ownKeys()}
         {/if}
       </div>
     {/if}
+    {#if narrow}<div class="controls">{@render checks()}</div>{/if}
     {#if asking}
       <Confirm
         question={question.text}
@@ -137,7 +171,7 @@
       </span>
     {/if}
     {#each row.notes as note (note)}<p class="note">{note}</p>{/each}
-    {#if !row.open}
+    {#if players}
       <div class="players">
         {#each row.chips as chip (chip.id)}
           <UserChip
@@ -175,6 +209,7 @@
     display: flex;
     align-items: flex-start;
     gap: 10px;
+    min-width: 0;
   }
 
   .body {
@@ -185,20 +220,32 @@
     min-width: 0;
   }
 
+  /* The controls beside the name, or all of them on the next line where they don't fit there */
   .head {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 8px;
+    gap: 6px 12px;
   }
 
   .names {
     display: flex;
+    flex: 1 1 140px;
     flex-direction: column;
     min-width: 0;
   }
 
-  .grow {
-    flex: 1;
+  .named {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .marks {
+    display: flex;
+    flex: none;
+    gap: 4px;
   }
 
   .name,
@@ -223,13 +270,10 @@
 
   .controls {
     display: flex;
-    align-items: center;
-    gap: 8px;
-  }
-
-  .wrap {
     flex-wrap: wrap;
-    row-gap: 6px;
+    align-items: center;
+    gap: 6px 8px;
+    min-width: 0;
   }
 
   .note {

@@ -142,6 +142,10 @@ describe('a session', () => {
       keepRunning: true,
     });
     expect(session(running).controls(t, 0, false)!.keepRunning).toBeNull();
+    expect(controls.hintPicks).toBeNull();
+    const picks = session({ ...running, options: { pointHints: false, autoHints: false, hintPicks: 3 } });
+    expect(picks.controls(t, 0, false)!.hintPicks).toBe(3);
+    expect(picks.details(t)).toContain(s.ownHints(3));
     const complete = session({ ...running, checked: 1000 }).controls(t, 0, false)!;
     expect([complete.finish, complete.finishTip]).toEqual([s.endSession, t.tips.end]);
     expect(complete.finishQuestion.text).toBe(s.confirmEnd);

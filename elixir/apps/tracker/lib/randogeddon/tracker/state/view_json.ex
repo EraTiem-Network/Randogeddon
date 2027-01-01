@@ -54,6 +54,7 @@ defmodule Randogeddon.Tracker.State.ViewJson do
     %{
       "pointHints" => h.point_hints,
       "autoHints" => h.auto_hints,
+      "picks" => h.picks,
       "costPercent" => h.cost_percent,
       "checkPoints" => h.check_points
     }

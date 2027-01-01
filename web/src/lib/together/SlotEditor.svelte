@@ -1,6 +1,7 @@
 <!--
-  A slot set up: its game, its name, and its options, in the form or as a YAML (the one shown is what is saved); a YAML
-  can be uploaded. [slot]: the one changed, `null`: a new one, [owner]'s (`null`: one's own). Left with changes: asked
+  A slot set up: its game, its name, and its options, in the form or as a YAML: the game's template with what the form
+  sets. Once the text is changed or a YAML uploaded, that text is the slot's own: the form shows what it sets and writes
+  into it. [slot]: the one changed, `null`: a new one, [owner]'s (`null`: one's own). Left with changes: asked
   once more.
 -->
 <script lang="ts">
@@ -10,7 +11,9 @@
   import { t } from '#lib/i18n.svelte.ts';
   import {
     canBeSlot,
+    changedOptions,
     draftSlotBody,
+    formYaml,
     gamesHash,
     hue,
     initials,
@@ -19,7 +22,9 @@
     pickProblem,
     slotFormReady,
     slotNameProblem,
-    slotYaml,
+    yamlForm,
+    yamlHead,
+    yamlWith,
     type DraftPersonRow,
     type DraftSlot,
     type SlotForm,
@@ -59,7 +64,8 @@
   const first = untrack<SlotForm>(() => slot?.form ?? { name: slot?.name ?? '', game: slot?.game ?? '', options: {} });
   let form = $state.raw<SlotForm>(first);
   let mode = $state<'form' | 'yaml'>(untrack(() => (slot && !slot.form ? 'yaml' : 'form')));
-  let yaml = $state(untrack(() => (slot && !slot.form ? (slot.yaml ?? '') : '')));
+  /** The slot's own YAML; `null`: it is the form's. */
+  let own = $state(untrack(() => (slot && !slot.form ? (slot.yaml ?? '') : null)));
   let fileName = $state(untrack(() => `${slot?.name ?? 'slot'}.yaml`));
   let changed = $state(false);
   let leaving = $state(false);
@@ -69,7 +75,10 @@
   const w = $derived(t().together);
   const nameProblem = $derived(slotNameProblem(t(), form.name));
   const guide = $derived(games.guide?.game === form.game ? games.guide : null);
-  const ready = $derived(mode === 'form' ? slotFormReady(form) : yaml.trim() !== '');
+  const yaml = $derived(own ?? (form.game === '' ? '' : formYaml(form, guide?.template ?? '')));
+  /** What the form can show of the slot's own YAML. */
+  const shown = $derived(own === null || !guide ? null : yamlForm(own, guide));
+  const ready = $derived(own === null ? slotFormReady(form) : own.trim() !== '');
   const options = $derived(
     (games.index?.games ?? [])
       .filter(({ game }) => canBeSlot(game))
@@ -87,25 +96,31 @@
     if (game !== '') untrack(() => void games.open(game));
   });
 
-  function set(next: SlotForm) {
-    form = next;
-    changed = true;
-  }
+  // The form follows the slot's own YAML
+  $effect(() => {
+    const text = own;
+    if (text === null) return;
+    const head = yamlHead(text);
+    const read = shown?.form;
+    untrack(() => (form = read ?? { name: head?.name ?? form.name, game: head?.game ?? '', options: {} }));
+  });
 
-  function show(next: 'form' | 'yaml') {
-    // The text goes on from what the form has; the form keeps what it had
-    if (next === 'yaml' && form.game !== '' && !(slot && !slot.form)) yaml = slotYaml(form);
-    mode = next;
+  function set(next: SlotForm) {
+    changed = true;
+    // Another game: nothing of the text is its
+    if (own !== null && next.game !== form.game) own = null;
+    if (own !== null) own = yamlWith(own, next.name, guide ? changedOptions(form, next, guide) : {}) ?? own;
+    else form = next;
   }
 
   function write(text: string) {
-    yaml = text;
+    own = text;
     changed = true;
   }
 
   async function save() {
     if (!ready || together.busy) return;
-    const content = mode === 'form' ? { form: { ...form, name: form.name.trim() } } : { yaml, fileName };
+    const content = own === null ? { form: { ...form, name: form.name.trim() } } : { yaml: own, fileName };
     problem = await together.change(
       slot ? 'PUT' : 'POST',
       slot ? ['slots', slot.id] : ['slots'],
@@ -187,7 +202,7 @@
     </div>
   </div>
 
-  {#if form.game !== '' || mode === 'yaml'}
+  {#if form.game !== '' || own !== null}
     <span>
       <Segments
         options={[
@@ -195,7 +210,7 @@
           { value: 'yaml' as const, label: w.yaml },
         ]}
         selected={mode}
-        onselect={show}
+        onselect={(next) => (mode = next)}
         label={w.howSet}
         testid="slot-mode"
       />
@@ -204,14 +219,23 @@
   {#if mode === 'yaml'}
     <p class="muted">{w.yamlNote}</p>
     <TextArea value={yaml} label={w.yaml} rows={20} mono onchange={write} testid="slot-yaml" />
-    {#if guide?.template}
+    {#if guide?.template && own !== null}
       <span>
         <SmallButton onclick={() => write(namedTemplate(guide.template, form.name))}>{w.template}</SmallButton>
       </span>
     {/if}
+  {:else if own !== null && form.game === ''}
+    <p class="warn" data-testid="slot-yaml-only">{w.yamlOnly}</p>
   {:else if form.game !== ''}
-    {#if slot && !slot.form}<p class="warn">{w.yamlIsOwn}</p>{/if}
-    {#if guide}
+    {#if own !== null && shown}
+      <p class="muted">{w.yamlIsOwn}</p>
+      {#if shown.unshown.length > 0}
+        <p class="warn" data-testid="slot-unshown">{w.unshown(shown.unshown.join(', '))}</p>
+      {/if}
+    {/if}
+    {#if guide && own !== null && !shown}
+      <p class="warn" data-testid="slot-yaml-only">{w.yamlOnly}</p>
+    {:else if guide}
       {#key guide.game}<OptionForm {guide} {form} onchange={set} />{/key}
     {:else if games.guideProblem}
       <p class="problem">{games.guideProblem}</p>

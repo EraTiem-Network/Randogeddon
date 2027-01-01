@@ -9,9 +9,12 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
   alias Randogeddon.Core.Stores.SessionRows
 
   defmodule Person do
-    @moduledoc "Someone who takes part: `plays` with their own slots, `ready` with them; `invited`: not signed up yet."
+    @moduledoc """
+    Someone who takes part: `plays` with their own slots, `ready` with them; `confirmed`: they agreed to take part, as
+    `added_by` (a name) asked them; `invited`: not signed up yet.
+    """
     @enforce_keys [:id, :name, :role, :plays, :ready]
-    defstruct [:id, :name, :role, :plays, :ready, :avatar, invited: false]
+    defstruct [:id, :name, :role, :plays, :ready, :avatar, :added_by, confirmed: true, invited: false]
 
     @type t :: %__MODULE__{
             id: String.t(),
@@ -20,6 +23,8 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
             plays: boolean(),
             ready: boolean(),
             avatar: String.t() | nil,
+            added_by: String.t() | nil,
+            confirmed: boolean(),
             invited: boolean()
           }
   end
@@ -40,11 +45,12 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
   end
 
   @enforce_keys [:id, :visibility, :slots_each, :revision]
-  defstruct [:id, :visibility, :slots_each, :revision, :settings, people: [], slots: []]
+  defstruct [:id, :visibility, :slots_each, :revision, :settings, declined: [], people: [], slots: []]
 
   @typedoc """
   `visibility`: what the players see of each other's slots (`all`, `games`, `ready`); `settings`: the session's, as the
-  form keeps them (JSON); `revision`: counted with each change of the people and their slots.
+  form keeps them (JSON); `revision`: counted with each change of the people and their slots; `declined`: the names of
+  those who didn't want to take part.
   """
   @type t :: %__MODULE__{
           id: String.t(),
@@ -52,29 +58,49 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
           slots_each: pos_integer(),
           revision: non_neg_integer(),
           settings: String.t() | nil,
+          declined: [String.t()],
           people: [Person.t()],
           slots: [Slot.t()]
         }
 
-  @typedoc "One in someone's list: how many take part with slots, and how many of them are ready."
-  @type listed :: %{id: String.t(), manager: boolean(), ready: boolean(), players: integer(), done: integer()}
+  @typedoc """
+  One in someone's list: whether they confirmed that they take part, how many take part with slots, and how many of
+  them are ready.
+  """
+  @type listed :: %{
+          id: String.t(),
+          manager: boolean(),
+          confirmed: boolean(),
+          ready: boolean(),
+          players: integer(),
+          done: integer()
+        }
 
-  @draft "SELECT visibility, slots_each, revision, settings FROM session_drafts WHERE id = $1"
-  @people "SELECT p.user_id, u.name, p.role, p.plays, p.ready, a.hash FROM draft_people p " <>
+  @typedoc "A draft someone is asked to take part in, and by whom (a name; `nil`: their account is gone)."
+  @type asked :: %{id: String.t(), by: String.t() | nil}
+
+  @draft "SELECT visibility, slots_each, revision, settings, declined FROM session_drafts WHERE id = $1"
+  @people "SELECT p.user_id, u.name, p.role, p.plays, p.ready, a.hash, p.confirmed, b.name FROM draft_people p " <>
             "JOIN users u ON u.id = p.user_id LEFT JOIN avatars a ON a.user_id = p.user_id " <>
+            "LEFT JOIN users b ON b.id = p.added_by " <>
             "WHERE p.draft_id = $1 ORDER BY p.added_at, p.user_id"
   @slots "SELECT id, user_id, name, game, yaml, form FROM draft_slots WHERE draft_id = $1 ORDER BY position"
   # `$2`: an Administrator, who sees and manages every one
-  @list "SELECT d.id, $2 OR coalesce(bool_or(p.user_id = $1 AND p.role = 'manager'), false), " <>
+  @list "SELECT d.id, $2 OR coalesce(bool_or(p.user_id = $1 AND p.role = 'manager' AND p.confirmed), false), " <>
+          "coalesce(bool_and(p.confirmed) FILTER (WHERE p.user_id = $1), true), " <>
           "coalesce(bool_or(p.user_id = $1 AND p.ready), false), count(*) FILTER (WHERE p.plays), " <>
           "count(*) FILTER (WHERE p.plays AND p.ready) FROM session_drafts d " <>
           "LEFT JOIN draft_people p ON p.draft_id = d.id " <>
           "GROUP BY d.id, d.created_at HAVING $2 OR bool_or(p.user_id = $1) ORDER BY d.created_at DESC"
   @create "INSERT INTO session_drafts (id, visibility, slots_each, created_by, created_at) " <>
             "VALUES ($1, $2, $3, $4, $5) ON CONFLICT DO NOTHING"
-  @add_person "INSERT INTO draft_people (draft_id, user_id, role, plays, added_at) VALUES ($1, $2, $3, $4, $5) " <>
-                "ON CONFLICT DO NOTHING"
-  @change_person "UPDATE draft_people SET role = $3, plays = $4, ready = $5 WHERE draft_id = $1 AND user_id = $2"
+  @add_person "INSERT INTO draft_people (draft_id, user_id, role, plays, added_at, confirmed, added_by) " <>
+                "VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT DO NOTHING"
+  @change_person "UPDATE draft_people SET role = $3, plays = $4, ready = $5, confirmed = $6 " <>
+                   "WHERE draft_id = $1 AND user_id = $2"
+  @asked "SELECT p.draft_id, b.name FROM draft_people p LEFT JOIN users b ON b.id = p.added_by " <>
+           "WHERE p.user_id = $1 AND NOT p.confirmed ORDER BY p.added_at, p.draft_id"
+  @count_change "UPDATE session_drafts SET revision = revision + 1 WHERE id = $1"
   @put_slot "INSERT INTO draft_slots (id, draft_id, user_id, name, game, yaml, form) " <>
               "VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name, game = EXCLUDED.game, yaml = EXCLUDED.yaml, " <>
               "form = EXCLUDED.form"
@@ -86,10 +112,30 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
   @doc "Those `user_id` takes part in (`all`: every one), the newest first."
   @spec list(String.t(), boolean()) :: [listed()]
   def list(user_id, all) do
-    for [id, manager, ready, players, done] <-
+    for [id, manager, confirmed, ready, players, done] <-
           Database.transaction(fn -> Database.rows(@list, [AccountRows.raw(user_id), all]) end) do
-      %{id: id, manager: manager, ready: ready, players: players, done: done}
+      %{id: id, manager: manager, confirmed: confirmed, ready: ready, players: players, done: done}
     end
+  end
+
+  @doc "Those `user_id` is asked to take part in and hasn't confirmed, the oldest first."
+  @spec asked(String.t()) :: [asked()]
+  def asked(user_id) do
+    for [id, by] <- Database.transaction(fn -> Database.rows(@asked, [AccountRows.raw(user_id)]) end),
+        do: %{id: id, by: by}
+  end
+
+  @doc "`user_id` takes part in those of `ids` they were asked to."
+  @spec confirm(String.t(), [String.t()]) :: :ok
+  def confirm(user_id, ids) do
+    statement = "UPDATE draft_people SET confirmed = true WHERE draft_id = $1 AND user_id = $2 AND NOT confirmed"
+
+    Enum.each(ids, fn id ->
+      Database.transaction(fn ->
+        _ = Database.rows(@count_change, [id])
+        Database.rows(statement, [id, AccountRows.raw(user_id)])
+      end)
+    end)
   end
 
   @doc "How many of those there are `user_id` started."
@@ -112,14 +158,14 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
 
     Database.transaction(fn ->
       made = AccountRows.count(@create, [id, visibility, slots_each, raw, at]) > 0
-      _ = made && Database.rows(@add_person, [id, raw, "manager", plays, at])
+      _ = made && Database.rows(@add_person, [id, raw, "manager", plays, at, true, nil])
       made
     end)
   end
 
   @doc """
   What `change` does with `id`'s, alone with it until done (what it raises leaves everything as it was); `:none`: there
-  is none. Its steps are this module's `add_person/4` and the ones after.
+  is none. Its steps are this module's `add_person/5` and the ones after.
   """
   @spec change(String.t(), (t() -> result)) :: result | :none when result: var
   def change(id, change) do
@@ -129,7 +175,7 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
           :none
 
         draft ->
-          _ = Database.rows("UPDATE session_drafts SET revision = revision + 1 WHERE id = $1", [id])
+          _ = Database.rows(@count_change, [id])
           change.(draft)
       end
     end)
@@ -137,13 +183,14 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
 
   defp read(id, lock) do
     case Database.rows(@draft <> lock, [id]) do
-      [[visibility, slots_each, revision, settings]] ->
+      [[visibility, slots_each, revision, settings, declined]] ->
         %__MODULE__{
           id: id,
           visibility: visibility,
           slots_each: slots_each,
           revision: revision,
           settings: settings,
+          declined: declined,
           people: @people |> Database.rows([id]) |> Enum.map(&person/1),
           slots: @slots |> Database.rows([id]) |> Enum.map(&slot/1)
         }
@@ -153,7 +200,7 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
     end
   end
 
-  defp person([raw, name, role, plays, ready, avatar]) do
+  defp person([raw, name, role, plays, ready, avatar, confirmed, added_by]) do
     id = AccountRows.id(raw)
 
     %Person{
@@ -163,6 +210,8 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
       plays: plays,
       ready: ready,
       avatar: avatar,
+      added_by: added_by,
+      confirmed: confirmed,
       invited: name == nil
     }
   end
@@ -189,17 +238,29 @@ defmodule Randogeddon.Core.Stores.SessionDrafts do
     :ok
   end
 
-  @doc "In `change/2`: `user_id` takes part; `false`: they did already."
-  @spec add_person(t(), String.t(), String.t(), boolean()) :: boolean()
-  def add_person(%__MODULE__{id: id}, user_id, role, plays) do
+  @doc """
+  In `change/2`: `user_id` takes part once they confirm it (at once where they add themselves: `by`); `false`: they did
+  already.
+  """
+  @spec add_person(t(), String.t(), String.t(), boolean(), String.t()) :: boolean()
+  def add_person(%__MODULE__{id: id}, user_id, role, plays, by) do
     now = SessionRows.stored(DateTime.utc_now())
-    AccountRows.count(@add_person, [id, AccountRows.raw(user_id), role, plays, now]) > 0
+    values = [id, AccountRows.raw(user_id), role, plays, now, user_id == by, AccountRows.raw(by)]
+    AccountRows.count(@add_person, values) > 0
+  end
+
+  @doc "In `change/2`: the names of those who declined, as they are now."
+  @spec set_declined(t(), [String.t()]) :: :ok
+  def set_declined(%__MODULE__{id: id}, names) do
+    _ = Database.rows("UPDATE session_drafts SET declined = $2 WHERE id = $1", [id, names])
+    :ok
   end
 
   @doc "In `change/2`: the person as they are now."
   @spec set_person(t(), Person.t()) :: :ok
   def set_person(%__MODULE__{id: id}, %Person{} = person) do
-    _ = Database.rows(@change_person, [id, AccountRows.raw(person.id), person.role, person.plays, person.ready])
+    values = [id, AccountRows.raw(person.id), person.role, person.plays, person.ready, person.confirmed]
+    _ = Database.rows(@change_person, values)
     :ok
   end
 

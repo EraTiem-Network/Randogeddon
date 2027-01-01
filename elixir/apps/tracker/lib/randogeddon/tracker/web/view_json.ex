@@ -90,6 +90,7 @@ defmodule Randogeddon.Tracker.Web.ViewJson do
       "valid" => info.valid,
       "email" => info.email,
       "suggestedName" => info.suggested_name,
+      "sessions" => Enum.map(info.sessions, &ApiJson.compact(%{"id" => &1.id, "by" => &1.by})),
       "problem" => info.problem,
       "code" => info.code && info.code |> Atom.to_string() |> String.upcase()
     })

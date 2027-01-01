@@ -25,6 +25,8 @@ export interface Summary {
   total: number;
   /** Point hints are (or were) in play. */
   pointHints: boolean;
+  /** So many hints of their own each player has open at a time; 0: none. */
+  hintPicks: number;
   showHints: boolean;
   hintsOpen: number;
   hintsTotal: number;
@@ -69,6 +71,7 @@ export function decodeSummary(json: string): Summary | null {
     percent: totals.percent,
     total: totals.total,
     pointHints: data.hintSettings.pointHints,
+    hintPicks: data.hintSettings.picks,
     showHints: showHints(data),
     hintsOpen: hints.filter(({ found }) => !found).length,
     hintsTotal: hints.length,

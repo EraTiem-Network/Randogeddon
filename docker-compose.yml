@@ -158,6 +158,8 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     cap_add: [SETUID, SETGID, KILL]
+    # The image stays as built; what is written is in the volumes below
+    read_only: true
     # Healthy once it takes game clients' connections (no curl in the image: a plain TCP connection through bash). It
     # waits for its database login from the tracker first; nothing restarts it for being unhealthy, docker ps shows it
     healthcheck:
@@ -201,6 +203,10 @@ services:
       # gateway gives Archipelago's user (uid and group 1100) what it needs of it at each start, the rest it closes
       - ./data:/data
       - ./custom_worlds:/custom_worlds:ro   # apworlds put here by hand, for every release
+      # Working copies, on the disk: in a tmpfs they would count against mem_limit. Each can be deleted while the
+      # gateway is down: the releases' custom_worlds and Archipelago's logs, and the processes' temporary files
+      - gateway-work:/var/lib/archipelago
+      - gateway-tmp:/tmp
 
   minecraft:
     # The hosted Minecraft servers of Minecraft Dig slots: an image of their own (Java 17, Forge with the mod,
@@ -231,6 +237,10 @@ services:
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     cap_add: [SETUID, SETGID, KILL]
+    # The image stays as built: the servers' worlds are in its volume, Java's temporary files in /tmp
+    read_only: true
+    tmpfs:
+      - /tmp:size=64m,exec   # Java loads native libraries from there
     # Healthy once minecraft_host.py's API takes connections (a plain TCP connection, with the image's Python)
     healthcheck:
       test: ["CMD", "python3", "-c", "import socket; socket.create_connection(('127.0.0.1', 8002), 3).close()"]
@@ -270,7 +280,7 @@ services:
     # set-user-ID)
     read_only: true
     tmpfs:
-      - /tmp:size=64m
+      - /tmp:size=64m,exec   # Java loads native libraries from there
     depends_on:
       postgres:
         condition: service_healthy
@@ -357,6 +367,8 @@ services:
 
 volumes:
   postgres-data:
+  gateway-work:
+  gateway-tmp:
 
 networks:
   # The database's own: postgres, the tracker and the gateway (database-roles in postgres' container), with no way out

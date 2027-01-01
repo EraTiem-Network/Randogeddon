@@ -20,7 +20,8 @@
           "name": "Bob",
           "game": "Celeste"
         }
-      ]
+      ],
+      "confirmed": true
     },
     {
       "id": "0123456789abcdef",
@@ -29,7 +30,8 @@
       "plays": true,
       "ready": false,
       "invited": false,
-      "slots": []
+      "slots": [],
+      "confirmed": true
     },
     {
       "id": "u-3c4d",
@@ -38,8 +40,10 @@
       "plays": true,
       "ready": false,
       "invited": true,
-      "slots": []
+      "slots": [],
+      "confirmed": false
     }
   ],
-  "state": "one"
+  "state": "one",
+  "declined": []
 }

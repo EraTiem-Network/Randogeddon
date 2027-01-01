@@ -17,6 +17,7 @@ import {
   forgotSendBody,
   linkBody,
   loginBody,
+  type InvitationJs,
   passwordRefused,
   pendingBody,
   resetBody,
@@ -103,6 +104,10 @@ export class LoginFlow {
   signupEmail = $state('');
   /** The invited address the hint names. */
   invitedAs = $state<string | null>(null);
+  /** The sessions the invitation asks to take part in. */
+  invitedTo = $state.raw<InvitationJs['sessions']>([]);
+  /** Declining is asked. */
+  declining = $state(false);
   // A forgotten password
   forgotAccount = $state('');
   verifyEmail = $state('');
@@ -215,7 +220,7 @@ export class LoginFlow {
   private async submit(
     method: string,
     path: string,
-    body: string,
+    body: string | null,
     onOk: (text: string) => void,
     options: { onRefused?: (status: number) => boolean; newPassword?: string } = {},
   ) {
@@ -367,6 +372,7 @@ export class LoginFlow {
     }
     this.signupEmail = info.email ?? '';
     this.invitedAs = info.email ?? null;
+    this.invitedTo = info.sessions;
     if (!this.signupName) this.signupName = info.suggestedName ?? '';
     this.open('signup');
     this.focusOn(this.signupName ? 'signupPassword' : 'signupName');
@@ -374,7 +380,9 @@ export class LoginFlow {
 
   async signUp() {
     if (!this.sameTwice(this.signupPassword, this.signupRepeat, 'signupRepeat')) return;
-    const body = signupBody(this.token ?? '', this.signupName.trim(), this.signupPassword, this.signupDelete);
+    const sessions = this.invitedTo.map(({ id }) => id);
+    const name = this.signupName.trim();
+    const body = signupBody(this.token ?? '', name, this.signupPassword, this.signupDelete, sessions);
     await this.submit(
       'POST',
       '/api/signup',
@@ -388,6 +396,17 @@ export class LoginFlow {
       },
       { newPassword: 'signupPassword' },
     );
+  }
+
+  /** No account is made of the invitation. */
+  async decline() {
+    this.declining = false;
+    const path = `/api/invitations/${encodeURIComponent(this.token ?? '')}`;
+    await this.submit('DELETE', path, null, () => {
+      this.token = null;
+      this.deps.leaveLink();
+      this.open('login', this.t.login.declined);
+    });
   }
 
   // A forgotten password: the account by its name or address, then its address, partly hidden, typed in full. Every

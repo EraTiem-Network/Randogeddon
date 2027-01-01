@@ -250,6 +250,21 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
     Database.transaction(fn -> AccountRows.count(statement, [seed_name, keep]) > 0 end)
   end
 
+  @doc "What `change` makes of `seed_name`'s options (JSON, `nil`: none); `false`: no such session."
+  @spec change_options(String.t(), (String.t() | nil -> String.t())) :: boolean()
+  def change_options(seed_name, change) do
+    Database.transaction(fn ->
+      case Database.rows("SELECT options FROM sessions WHERE seed_name = $1 FOR UPDATE", [seed_name]) do
+        [[options]] ->
+          values = [seed_name, change.(options)]
+          AccountRows.count("UPDATE sessions SET options = $2 WHERE seed_name = $1", values) > 0
+
+        [] ->
+          false
+      end
+    end)
+  end
+
   defp in_session(seed_name, work) do
     Database.transaction(fn ->
       case SessionRows.key_of_seed(seed_name) do

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Tracker.Web.ManageRoutes do
   @moduledoc """
   A session's management (under `/api/sessions/{id}/manage`, for its Session-Managers and Administrators): its page and
-  its deletion; finishing it, its countdown, reopening it, keeping it; its spoiler log's completion, its logic (its log
+  its deletion; finishing it, its countdown, reopening it, keeping it; how many own hints its players have; its spoiler log's completion, its logic (its log
   only for Administrators); its slots' players, someone new invited; its hosted Minecraft servers (hosted here, and
   their log: only Administrators); its game server: state, start, stop and restart, its console, and its stream. Every
   action is logged with the name of who did it. A path's `{id}` that can't be a session's, or of none, is `NO_SESSION`
@@ -90,6 +90,14 @@ defmodule Randogeddon.Tracker.Web.ManageRoutes do
   defp answer(:keep, conn, admin, by) do
     Answers.with_body(conn, &SessionRequests.switch(&1, "keep"), fn conn, keep ->
       :ok = SessionAdmin.set_keep(admin, id!(conn), keep, by)
+      Answers.no_content(conn)
+    end)
+  end
+
+  # How many own hints each player has open at a time
+  defp answer(:hint_picks, conn, admin, by) do
+    Answers.with_body(conn, &Requests.hint_picks/1, fn conn, request ->
+      :ok = SessionAdmin.set_hint_picks(admin, id!(conn), request.count, by)
       Answers.no_content(conn)
     end)
   end

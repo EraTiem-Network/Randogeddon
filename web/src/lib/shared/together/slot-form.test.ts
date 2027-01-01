@@ -8,6 +8,7 @@ import {
   namedTemplate,
   optionField,
   pickedValue,
+  type OptionValue,
   rangeValue,
   type SlotForm,
   slotFormReady,
@@ -105,13 +106,25 @@ describe('how an option is set', () => {
 
   it('takes a number of the range, one of its names, or draws it', () => {
     const flowers = option('flowers');
-    expect(optionField(t, form, flowers)).toMatchObject({ kind: 'range', picked: '#', number: 10, from: -5, to: 50 });
+    expect(optionField(t, form, flowers)).toMatchObject({ kind: 'range', picked: null, number: 10, from: -5, to: 50 });
     expect(rangeValue(flowers, '-5')).toBe(-5);
     for (const wrong of ['-6', '51', '', '-', '1.5']) expect(rangeValue(flowers, wrong)).toBeNull();
     const few = withOption(form, flowers, 'few');
-    expect(optionField(t, few, flowers)).toMatchObject({ picked: 'few', number: null });
+    expect(optionField(t, few, flowers)).toMatchObject({ picked: 'few', number: 5 });
     // Back to a number: the one its name stands for
-    expect(pickedValue(few, flowers, '#')).toBe(5);
+    expect(pickedValue(few, flowers, null)).toBe(5);
+    // A name can stand for one outside the range
+    const outside = { ...flowers, named: { off: -9 } };
+    expect(optionField(t, withOption(form, outside, 'off'), outside)).toMatchObject({ picked: 'off', number: null });
+  });
+
+  it('asks how a range is drawn once it is', () => {
+    const picks = (value: OptionValue) => {
+      const field = optionField(t, withOption(form, option('flowers'), value), option('flowers'));
+      return field.kind === 'range' ? field.picks.map((pick) => pick.value) : [];
+    };
+    expect(picks(7)).toEqual(['few', 'random']);
+    expect(picks('random-low')).toEqual(['few', 'random', 'random-low', 'random-middle', 'random-high']);
   });
 
   it('switches some of a few things', () => {

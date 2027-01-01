@@ -36,9 +36,14 @@ defmodule Randogeddon.Tracker.Sessions.LiveSession do
         }
 
   @typedoc "The options it was created with that the summary shows (SessionOptions' defaults for a seed from before)."
-  @type options :: %{point_hints: boolean(), auto_hints: boolean(), release_mode: String.t()}
+  @type options :: %{
+          point_hints: boolean(),
+          auto_hints: boolean(),
+          hint_picks: non_neg_integer(),
+          release_mode: String.t()
+        }
 
-  @default_options %{point_hints: true, auto_hints: true, release_mode: "auto"}
+  @default_options %{point_hints: true, auto_hints: true, hint_picks: 0, release_mode: "auto"}
 
   @doc "It as the login and the people's routes know a session (`KnownSession`)."
   @spec known(t()) :: KnownSession.t()
@@ -110,8 +115,14 @@ defmodule Randogeddon.Tracker.Sessions.LiveSession do
 
   def options(%__MODULE__{}), do: @default_options
 
-  defp options_of(object),
-    do: %{point_hints: flag(object, "pointHints"), auto_hints: flag(object, "autoHints"), release_mode: mode(object)}
+  defp options_of(object) do
+    %{
+      point_hints: flag(object, "pointHints"),
+      auto_hints: flag(object, "autoHints"),
+      hint_picks: if(is_integer(object["hintPicks"]), do: object["hintPicks"], else: 0),
+      release_mode: mode(object)
+    }
+  end
 
   defp flag(object, key), do: if(is_boolean(object[key]), do: object[key], else: true)
   defp mode(object), do: if(is_binary(object["releaseMode"]), do: object["releaseMode"], else: "auto")

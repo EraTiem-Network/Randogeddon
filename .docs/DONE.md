@@ -450,6 +450,10 @@ Known limits:
 - **0.27.18** A session put together online by its players, each slot by a form of its game's options or a YAML, until
   everyone is locked in. What the players see of each other is set at the start for good, as they rely on it; the slots
   each may add can change (the owner, 2027-01-01)
+- **0.27.19** Own hints as a hint mode of the session (points, own picks or none; 2 open at a time a person, over all
+  their slots; only the slot that holds it, the owner, 2027-01-01); who is added or invited agrees first; a slot opens
+  the moment its key arrives; the YAML view and the form of a slot show the same; the gateway's and the minecraft
+  service's roots read-only, their working copies on volumes (a tmpfs would count against their memory)
 - **0.27.14** A page per game: its links, guides, options and YAML template from its world in the newest release (read by
   `game_guides.py`), its APWorld to download, more links by Administrators; a session's management in tabs; the slot
   panel glides to its new size

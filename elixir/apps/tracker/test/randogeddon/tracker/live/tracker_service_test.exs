@@ -121,6 +121,26 @@ defmodule Randogeddon.Tracker.Live.TrackerServiceTest do
     refute TrackerService.read(tracker, &Map.has_key?(&1.players[1].missing, 11))
   end
 
+  test "says at once when the lock slot received something, no other slot" do
+    test = self()
+    slots = [{1, "Alice", "APQuest"}, {2, "Bob", "Lockageddon"}]
+
+    room = %Room{
+      seed_name: "1234",
+      slots: for({n, name, game} <- slots, do: %Room.Slot{slot: n, name: name, game: game})
+    }
+
+    locks = fn name -> String.replace(connected_frame(name), ~s("name":"Bob","type":1), ~s("name":"Bob","type":1)) end
+    _tracker = start([connected: locks], room: fn -> room end, on_key: fn -> send(test, :key) end)
+    {alice, _connect} = connection_of("Alice")
+    {bob, _connect} = connection_of("Bob")
+
+    send(alice, {:push, ~s([{"cmd":"ReceivedItems","index":0,"items":[#{item(100, 11, 2)}]}])})
+    refute_receive :key, 100
+    send(bob, {:push, ~s([{"cmd":"ReceivedItems","index":0,"items":[#{item(100, 10, 1)}]}])})
+    assert_receive :key, 2_000
+  end
+
   test "connects again after its connection dropped, the other slots' too" do
     tracker = start()
     {alice, _connect} = connection_of("Alice")

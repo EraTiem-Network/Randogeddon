@@ -17,6 +17,8 @@ export const SLOTS_EACH_MAX = 20;
 const entry = object({
   id: string,
   manager: or(boolean, false),
+  /** They agreed to take part. */
+  confirmed: or(boolean, true),
   ready: or(boolean, false),
   players: or(integer, 0),
   playersReady: or(integer, 0),
@@ -42,6 +44,9 @@ const person = object({
   ready: boolean,
   /** They have no account yet. */
   invited: or(boolean, false),
+  /** They agreed to take part; asked by `addedBy`. */
+  confirmed: or(boolean, true),
+  addedBy: nullable(string),
   avatar: nullable(string),
   /** `null`: not shown to the one asking. */
   slots: nullable(list(slot)),
@@ -57,6 +62,8 @@ const draft = object({
   manager: boolean,
   generating: boolean,
   people: list(person),
+  /** Who didn't want to take part (managers). */
+  declined: or(list(string), []),
   /** The session's settings as its managers left them (`draftSettings`). */
   settings: (value: unknown): unknown => value ?? null,
   state: string,
@@ -107,6 +114,7 @@ export interface DraftPersonRow {
   manager: boolean;
   plays: boolean;
   ready: boolean;
+  confirmed: boolean;
   state: string;
   stateColor: string;
   /** `null`: not shown. */
@@ -119,12 +127,18 @@ export interface DraftView {
   sees: string;
   people: DraftPersonRow[];
   me: DraftPersonRow | null;
+  /** One hasn't agreed to take part yet: who asks. */
+  asked: string | null;
+  declined: string | null;
   /** One may add another slot of one's own; why not. */
   mayAdd: boolean;
   limit: string;
   /** Everyone who plays is ready, and there are slots. */
   ready: boolean;
-  waiting: string | null;
+  /** How many of those who play are ready, of 1. */
+  fraction: number;
+  /** Who it waits for: who hasn't agreed yet, who of the others isn't ready. */
+  waiting: string[];
   /** Everyone's slots, as managers have them: who plays each. */
   files: { fileName: string; content: string }[];
   users: Map<string, string[]>;
@@ -147,9 +161,9 @@ export function draftView(t: Texts, it: Draft): DraftView {
   const w = t.together;
   const people = it.people.map((one): DraftPersonRow => {
     const [state, color] =
-      !one.plays ? [w.onlyManages, 'muted' as const]
+      !one.confirmed ? [one.invited ? w.invitedStill : w.unconfirmed, 'muted' as const]
+      : !one.plays ? [w.onlyManages, 'muted' as const]
       : one.ready ? [w.ready, 'ok' as const]
-      : one.invited ? [w.invitedStill, 'muted' as const]
       : [w.notReady, 'warn' as const];
     return {
       id: one.id,
@@ -161,6 +175,7 @@ export function draftView(t: Texts, it: Draft): DraftView {
       manager: one.role === 'manager',
       plays: one.plays,
       ready: one.ready,
+      confirmed: one.confirmed,
       state,
       stateColor: colour(color),
       slots: one.slots && one.slots.map((slot) => draftSlotRow(t, slot)),
@@ -168,6 +183,9 @@ export function draftView(t: Texts, it: Draft): DraftView {
   });
   const players = people.filter(({ plays }) => plays);
   const waiting = players.filter(({ ready }) => !ready).map(({ name }) => name);
+  const unconfirmed = it.people.filter(({ confirmed }) => !confirmed).map(({ name }) => name);
+  const choosing = players.filter(({ ready, confirmed }) => !ready && confirmed).map(({ name }) => name);
+  const own = it.people.find(({ id }) => id === it.you);
   const owned = it.people.flatMap(({ id, slots }) => (slots ?? []).map((slot) => ({ id, slot })));
   const me = people.find(({ you }) => you) ?? null;
   return {
@@ -175,30 +193,62 @@ export function draftView(t: Texts, it: Draft): DraftView {
     sees: w.sees(it.visibility),
     people,
     me,
-    mayAdd: !it.generating && me !== null && !me.ready && (it.manager || (me.slots?.length ?? 0) < it.slotsEach),
+    asked: own && !own.confirmed ? w.askedBy(own.addedBy) : null,
+    declined: it.declined.length > 0 ? w.declined(it.declined.join(', ')) : null,
+    mayAdd: !it.generating && me !== null && own?.confirmed !== false && !me.ready && (it.manager || (me.slots?.length ?? 0) < it.slotsEach),
     limit: w.slotLimit(it.slotsEach),
-    ready: owned.length > 0 && waiting.length === 0,
-    waiting: waiting.length > 0 ? w.waitingFor(waiting.join(', ')) : null,
+    ready: owned.length > 0 && waiting.length === 0 && unconfirmed.length === 0,
+    fraction: players.length === 0 ? 0 : (players.length - waiting.length) / players.length,
+    waiting: [
+      ...(unconfirmed.length > 0 ? [w.unconfirmedFor(unconfirmed.join(', '))] : []),
+      ...(choosing.length > 0 ? [w.waitingFor(choosing.join(', '))] : []),
+    ],
     files: owned.map(({ slot }) => ({ fileName: `${slot.name}.yaml`, content: slot.yaml ?? '' })),
     users: new Map(owned.map(({ id, slot }) => [slot.name, [id]])),
     accounts: it.people.map(({ id, name, invited }) => ({ id, label: name, invited })),
   };
 }
 
+/** The slots of a form under who added them: `rows` the form's, `unchecked` theirs it has none for (yet). */
+export interface SlotGroup<R> {
+  /** `null`: the form's slots that are nobody's. */
+  person: DraftPersonRow | null;
+  rows: R[];
+  unchecked: DraftSlotRow[];
+}
+
+/** Everyone who plays or has slots, in the page's order, each with their slots of `rows`. */
+export function slotGroups<R extends { name: string }>({ people }: DraftView, rows: R[]): SlotGroup<R>[] {
+  const left = new Map(rows.map((row) => [row.name, row]));
+  const groups = people
+    .filter(({ plays, slots }) => plays || (slots?.length ?? 0) > 0)
+    .map((person): SlotGroup<R> => {
+      const own = (person.slots ?? []).map((slot) => ({ slot, row: left.get(slot.name) }));
+      for (const { slot } of own) left.delete(slot.name);
+      return {
+        person,
+        rows: own.flatMap(({ row }) => (row ? [row] : [])),
+        unchecked: own.flatMap(({ slot, row }) => (row ? [] : [slot])),
+      };
+    });
+  return left.size > 0 ? [...groups, { person: null, rows: [...left.values()], unchecked: [] }] : groups;
+}
+
 /** A card of the sessions' page. */
-export function draftCard({ together: w }: Texts, { id, manager, ready, players, playersReady }: DraftEntry) {
+export function draftCard({ together: w }: Texts, { id, manager, confirmed, ready, players, playersReady }: DraftEntry) {
   const everyone = players > 0 && players === playersReady;
   return {
     id,
     line: w.readyOf(playersReady, players),
     fraction: players === 0 ? 0 : playersReady / players,
-    state: manager && everyone ? w.canGenerate : ready ? w.ready : manager ? w.inProgress : w.yourTurn,
-    color: colour(everyone || ready ? 'ok' : manager ? 'accent' : 'warn'),
+    state: !confirmed ? w.asked : manager && everyone ? w.canGenerate : ready ? w.ready : manager ? w.inProgress : w.yourTurn,
+    color: colour(!confirmed ? 'warn' : everyone || ready ? 'ok' : manager ? 'accent' : 'warn'),
   };
 }
 
 export const draftQuestions = {
   delete: ({ together: w }: Texts): Question => question(w.deleteQuestion, w.yesDelete),
+  decline: ({ together: w }: Texts): Question => question(w.declineQuestion, w.yesDecline),
   leave: ({ together: w }: Texts): Question => question(w.leaveQuestion, w.yesLeave),
   person: ({ together: w }: Texts, name: string): Question => question(w.personQuestion(name), w.yesRemove),
   slot: ({ together: w }: Texts, name: string): Question => question(w.slotQuestion(name), w.yesRemove),

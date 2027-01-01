@@ -235,7 +235,7 @@ defmodule Randogeddon.Tracker.Web.RoutesTest do
     {_mail, invitation} = mail_link("invite")
 
     info = json(request(:get, "/api/invitations/#{invitation}"))
-    assert info == %{"valid" => true, "email" => "newbie@example.org", "suggestedName" => "Newbie"}
+    assert info == %{"valid" => true, "email" => "newbie@example.org", "suggestedName" => "Newbie", "sessions" => []}
 
     unknown = json(request(:get, "/api/invitations/nonsense", headers: [{"accept-language", "de"}]))
     assert %{"valid" => false, "code" => "INVITATION_UNKNOWN", "problem" => problem} = unknown
@@ -250,6 +250,18 @@ defmodule Randogeddon.Tracker.Web.RoutesTest do
     assert json(request(:get, "/api/invitations/#{invitation}"))["code"] == "INVITATION_USED"
     again = request(:post, "/api/signup", json: signup)
     assert {again.status, json(again)["code"]} == {410, "INVITATION_USED"}
+  end
+
+  test "declining an invitation makes no account of it", %{context: context} do
+    hedda = account("Hedda")
+    invited = AccountService.invite(context, "nobody@example.org", nil, hedda, "en")
+    {_mail, invitation} = mail_link("invite")
+    assert request(:delete, "/api/invitations/#{invitation}").status == 204
+    assert Users.account(invited.id) == nil
+    again = request(:delete, "/api/invitations/#{invitation}")
+    assert {again.status, json(again)["code"]} == {410, "INVITATION_UNKNOWN"}
+    # The address is free again
+    _account = AccountService.invite(context, "nobody@example.org", nil, hedda, "en")
   end
 
   test "a forgotten password is reset by the link mailed to the account's address" do

@@ -236,6 +236,16 @@ export const englishProblems = {
           'first keys can be found. Generate.py said:';
       case 'SESSION_FINISHED':
         return 'The session is finished';
+      case 'OWN_HINTS_RACE':
+        return "In race mode there is no spoiler log, so players can't pick hints: choose another kind of hints";
+      case 'NO_OWN_HINTS':
+        return "Players don't pick their own hints in this session";
+      case 'OWN_HINTS_USED':
+        return `You have ${a('max')} open hints already: one is free again once its item is found`;
+      case 'OWN_HINTS_CHANGED':
+        return `${a('slot')} was unlocked or locked meanwhile: look at it again`;
+      case 'OWN_HINTS_UNKNOWN':
+        return `It isn't known yet where ${a('slot')}'s items are: try again once the game server has been running`;
       case 'NO_CHEAT_HINTS':
         return "This session doesn't allow cheat hints";
       case 'NO_SLOT':
@@ -374,6 +384,8 @@ export const englishProblems = {
         return 'There is no slot yet: add one first';
       case 'DRAFT_NOT_READY':
         return `Not locked in yet: ${a('names')}`;
+      case 'DRAFT_NOT_CONFIRMED':
+        return `Hasn't agreed to take part yet: ${a('names')}`;
       case 'DRAFT_SLOTS_EACH':
         return `Each player can add up to ${a('max')} slots here`;
       case 'DRAFT_SLOTS_EACH_RANGE':
@@ -682,6 +694,18 @@ export const germanProblems: ProblemTexts = {
           'offen starten, damit die ersten Schlüssel gefunden werden können. Generate.py sagte:';
       case 'SESSION_FINISHED':
         return 'Die Session ist beendet';
+      case 'OWN_HINTS_RACE':
+        return 'Im Race-Modus gibt es keinen Spoiler-Log, deshalb können sich die Spieler keine Hinweise aussuchen: ' +
+          'Wähle eine andere Art von Hinweisen';
+      case 'NO_OWN_HINTS':
+        return 'In dieser Session suchen sich die Spieler ihre Hinweise nicht selbst aus';
+      case 'OWN_HINTS_USED':
+        return `Du hast schon ${a('max')} offene Hinweise: Sobald ein Item gefunden ist, wird wieder einer frei`;
+      case 'OWN_HINTS_CHANGED':
+        return `${a('slot')} wurde inzwischen auf- oder zugesperrt: Sieh es dir noch einmal an`;
+      case 'OWN_HINTS_UNKNOWN':
+        return `Wo die Items von ${a('slot')} liegen, ist noch nicht bekannt: Versuch es noch einmal, sobald der ` +
+          'Spielserver lief';
       case 'NO_CHEAT_HINTS':
         return 'Diese Session erlaubt keine Cheat-Hinweise';
       case 'NO_SLOT':
@@ -823,6 +847,8 @@ export const germanProblems: ProblemTexts = {
         return 'Es gibt noch keinen Slot: Füge erst einen hinzu';
       case 'DRAFT_NOT_READY':
         return `Noch nicht bestätigt haben: ${a('names')}`;
+      case 'DRAFT_NOT_CONFIRMED':
+        return `Noch nicht zugesagt haben: ${a('names')}`;
       case 'DRAFT_SLOTS_EACH':
         return `Hier kann jeder Spieler höchstens ${a('max')} Slots hinzufügen`;
       case 'DRAFT_SLOTS_EACH_RANGE':

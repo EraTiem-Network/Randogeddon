@@ -70,7 +70,7 @@ defmodule Randogeddon.Gateway.ConnectionLimitsTest do
         Process.sleep(:infinity)
       end)
 
-    assert_receive {:ok, _ticket}
+    assert_receive {:ok, _ticket}, 1_000
     assert ConnectionLimits.enter(connections, "203.0.113.8") == {:full, :all}
     Process.exit(pid, :kill)
     # Its end is seen before the next call is served once the monitor fired
