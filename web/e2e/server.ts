@@ -385,6 +385,12 @@ export class FakeServer {
         return json(fixture('bridge-key.json'));
       case 'GET /api/gameicons':
         return json(this.gameIcons);
+      case 'GET /api/games':
+        return json(fixture('games.json'));
+      case 'GET /api/games/guide':
+        return this.query.get('game') === 'Hollow Knight'
+          ? json(fixture('game-guide.json'))
+          : { status: 404, body: JSON.stringify({ message: 'No such game.', code: 'NO_GAME' }) };
       case 'GET /api/manage':
         return json(this.manage);
     }

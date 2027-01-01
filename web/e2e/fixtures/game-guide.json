@@ -1,0 +1,113 @@
+{
+  "game": "Hollow Knight",
+  "release": "0.6.8",
+  "source": "uploaded",
+  "apworld": "hollow_knight.apworld",
+  "about": "Descend into a ruined kingdom of insects.",
+  "version": "1.2.0",
+  "bugs": "https://example.org/bugs",
+  "optionsPage": "",
+  "groups": [
+    {
+      "name": "Game Options",
+      "collapsed": false,
+      "options": [
+        {
+          "name": "goal",
+          "label": "Goal",
+          "kind": "choice",
+          "text": "What ends the quest.\n\nIndented.",
+          "values": [
+            "harvest",
+            "the_storm"
+          ],
+          "default": "harvest"
+        },
+        {
+          "name": "friendly_bees",
+          "label": "friendly_bees",
+          "kind": "toggle",
+          "text": "",
+          "values": [
+            "false",
+            "true"
+          ],
+          "default": "true"
+        }
+      ]
+    },
+    {
+      "name": "Harvest",
+      "collapsed": true,
+      "options": [
+        {
+          "name": "flowers",
+          "label": "Flowers Needed",
+          "kind": "range",
+          "text": "How many flowers.",
+          "from": 1,
+          "to": 50,
+          "named": {
+            "few": 5
+          },
+          "default": 10
+        },
+        {
+          "name": "start_tools",
+          "label": "start_tools",
+          "kind": "set",
+          "text": "",
+          "count": 2,
+          "values": [
+            "Lamp",
+            "Spade"
+          ],
+          "default": [
+            "Spade"
+          ]
+        }
+      ]
+    }
+  ],
+  "template": "game: Meadow Quest\n",
+  "presets": [
+    {
+      "name": "Short",
+      "template": "# Short\ngame: Meadow Quest\n"
+    }
+  ],
+  "guides": [
+    {
+      "kind": "info",
+      "title": "",
+      "description": "",
+      "language": "en",
+      "authors": [],
+      "text": "# Hollow Knight\n\nWhat is *random*? See the [options](../player-options) and [the site](https://example.org/site).\n\n- Charms\n- Relics\n"
+    },
+    {
+      "kind": "guide",
+      "title": "Setup",
+      "description": "How to set it up.",
+      "language": "English",
+      "authors": [
+        "Alice"
+      ],
+      "text": "# Setup\n\nJump to [the end](#the-end).\n\n1. Install the **mod** <script>alert(1)</script>\n   - with `lumafly`\n2. Start it\n\n| Key | Does |\n|---|---|\n| F1 | Help |\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\nText.\n\n## The end\n\nDone.\n"
+    },
+    {
+      "kind": "guide",
+      "title": "Einrichtung",
+      "description": "",
+      "language": "Deutsch",
+      "authors": [],
+      "text": "# Einrichtung\n\nInstalliere die Mod.\n"
+    }
+  ],
+  "links": [
+    {
+      "title": "Wiki",
+      "url": "https://example.org/wiki"
+    }
+  ]
+}

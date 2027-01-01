@@ -28,6 +28,7 @@ import { emailReady } from './names.ts';
 import { pathSegment, retryDelay } from './requests.ts';
 import {
   GENERAL_SECTIONS,
+  gamesHash,
   generalHash,
   loginLink,
   loginProblemLink,
@@ -98,9 +99,17 @@ describe('the route', () => {
       ['#/manage/+general', 'manage', null],
       ['#/manage/friday-chaos/spoiler', 'spoiler', 'friday-chaos'],
       ['#/settings', 'settings', null],
+      ['#/games', 'games', null],
     ];
     for (const [hash, kind, id] of routes) expect(parseRoute(hash), hash).toMatchObject({ kind, id });
     expect(parseRoute('#/manage/a/spoiler').fromAdmin).toBe(true);
+    // A game's page: any name, a broken one the games'
+    for (const game of ['Hollow Knight', 'A/B: 100%', 'Pokémon', '..']) {
+      expect(parseRoute(gamesHash(game, 'yaml'))).toMatchObject({ kind: 'games', game, gamePart: 'yaml' });
+      expect(parseRoute(gamesHash(game)), game).toMatchObject({ game, gamePart: 'about', hash: gamesHash(game) });
+    }
+    expect(parseRoute('#/games/%E0%A4%A').game).toBeNull();
+    expect(parseRoute('#/games/Celeste/nothing').gamePart).toBe('about');
     // The panel's General tab: its first section without a name, or with one there is none of
     const sections = ['', '/users', '/server', '/icons', '/nothing'];
     expect(sections.map((section) => parseRoute(`#/manage/+general${section}`).general)).toEqual([

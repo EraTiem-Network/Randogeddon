@@ -1,5 +1,5 @@
-"""game_guides.py without Archipelago: stand-ins for what it reads of it (Archipelago 0.6.8's Options, get_file_safe_name,
-AutoWorldRegister.world_types), two made-up worlds: one with everything, held to contract/gateway/game_guide.json, one
+"""game_guides.py without Archipelago: stand-ins for what it reads of it (Archipelago 0.6.8's Options,
+get_file_safe_name, AutoWorldRegister.world_types), two made-up worlds: one with everything, held to contract/gateway/game_guide.json, one
 whose own code fails.
 
 Run from the repository: python -m unittest discover -s archipelago/tests

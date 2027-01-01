@@ -1,16 +1,19 @@
 <!--
   The logged-in page under the top card, by the route lib/shared's Route reads from the hash: the sessions' page, *Your
   account*, an address's confirmation; an invitation's or a reset link opened while logged in (what it needs is done
-  logged out); a session the list doesn't have; a session's dashboard, its spoiler log; the Session-Management panel.
+  logged out); a session the list doesn't have; a session's dashboard, its spoiler log; the Session-Management panel;
+  the games' pages.
 -->
 <script lang="ts">
   import ConfirmEmail from '#lib/account/ConfirmEmail.svelte';
   import Settings from '#lib/account/Settings.svelte';
   import Dashboard from '#lib/dashboard/Dashboard.svelte';
+  import GamesPage from '#lib/games/GamesPage.svelte';
   import { t } from '#lib/i18n.svelte.ts';
   import ManagePage from '#lib/manage/ManagePage.svelte';
   import {
     dashboardHash,
+    gamesHash,
     generalHash,
     knownSession,
     panelHash,
@@ -85,6 +88,16 @@
         onback={() => go(spoilerBack(id, fromAdmin))}
       />
     {/key}
+  {:else if r.kind === 'games'}
+    <GamesPage
+      app={f.app}
+      administrator={me.administrator}
+      game={r.game}
+      part={r.gamePart}
+      ongame={(game) => go(gamesHash(game))}
+      onpart={(part) => go(gamesHash(r.game, part), { stay: true })}
+      onback={() => go(f.selected ? dashboardHash(f.selected) : '#/')}
+    />
   {:else if r.kind === 'manage'}
     <ManagePage
       app={f.app}

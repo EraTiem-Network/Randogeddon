@@ -475,7 +475,7 @@ describe('the layout', () => {
     expect([feedDocked(true, false), feedDocked(true, true), feedDocked(false, false)]).toEqual([true, false, false]);
     const on = (hash: string, visible: boolean, pinned = true) => floatingFeedOn(parseRoute(hash), visible, pinned);
     expect([on('#/Testrun', true), on('#/Testrun', false), on('#/Testrun', true, false)]).toEqual([true, false, false]);
-    for (const hash of ['#/manage', '#/Testrun/spoiler', '#/settings']) expect(on(hash, false), hash).toBe(true);
+    for (const hash of ['#/manage', '#/Testrun/spoiler', '#/games', '#/settings']) expect(on(hash, false), hash).toBe(true);
     for (const hash of ['#/', `#/watch/${'x'.repeat(20)}`]) expect(on(hash, true), hash).toBe(false);
   });
 });

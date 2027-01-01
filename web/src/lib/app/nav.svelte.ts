@@ -10,10 +10,11 @@ export const nav = $state({ hash: '' });
 /** The hash has been read once: from then on a change of it is a change of the view. */
 let read = false;
 
-/** How deep a view is: the sessions 0, a session's dashboard 1, what is opened from one 2, from the panel 3. */
+/** How deep a view is: the sessions 0, a session's dashboard and the games 1, a game 2, what is opened from one 2, from the panel 3. */
 function depth(route: RouteJs): number {
   if (route.kind === 'home') return 0;
   if (route.kind === 'spoiler') return route.fromAdmin ? 3 : 2;
+  if (route.kind === 'games') return route.game === null ? 1 : 2;
   return route.kind === 'manage' || route.kind === 'settings' ? 2 : 1;
 }
 
@@ -21,7 +22,7 @@ function depth(route: RouteJs): number {
 function turn(hash: string) {
   const from = route();
   const to = parseRoute(hash);
-  if (from.kind !== to.kind || from.id !== to.id) heads(depth(from), depth(to));
+  if (from.kind !== to.kind || from.id !== to.id || from.game !== to.game) heads(depth(from), depth(to));
 }
 
 /** The route of the hash last followed. */

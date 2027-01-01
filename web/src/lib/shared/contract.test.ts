@@ -43,6 +43,12 @@ const MODELS: Record<string, Model> = {
   blocked_step: { samples: ['blocked_step'], parts: { '.needs[].at[]': 'blocked_step' } },
   cheat_names: { samples: ['cheat_names'], maps: ['.itemCopies'] },
   creation: { samples: ['creation', 'creation_done', 'creation_failed'] },
+  game_guide: {
+    samples: ['game_guide'],
+    maps: ['.groups[].options[].named'],
+    // The tracker adds the links; an option's default is of its kind
+    also: { '.links': 'array', '.links[]': 'object', '.links[].title': 'string', '.links[].url': 'string' },
+  },
   event_range: { samples: ['event_range'], also: FEED },
   minecraft_logs: { samples: ['minecraft_logs'], maps: ['.logs'], parts: { '.logs.*': 'log_lines' } },
   pack_logic: { samples: ['pack_logic'], maps: ['.levels', '.items'] },
@@ -90,7 +96,9 @@ const SENT: Record<string, string> = {
   connection: 'connection',
   events: 'event_range',
   files: 'slot_files',
+  'game-guide': 'game_guide',
   gameicons: 'game_icon_refs',
+  games: 'game_index',
   invitation: 'invitation_info',
   'items-received': 'received_item_range',
   'items-sent': 'sent_item_range',

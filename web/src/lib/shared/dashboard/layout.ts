@@ -95,7 +95,7 @@ export function feedDocked(visible: boolean, pinned: boolean): boolean {
 
 /** The pinned feed floats over the page at `route` (the dashboard: unless the feed is hidden there). */
 export function floatingFeedOn({ kind }: Route, visible: boolean, pinned: boolean): boolean {
-  return pinned && (['manage', 'spoiler', 'settings'].includes(kind) || (kind === 'dashboard' && visible));
+  return pinned && (['manage', 'spoiler', 'games', 'settings'].includes(kind) || (kind === 'dashboard' && visible));
 }
 
 /** The floating feed is at most this large, and kept this far inside the window. */

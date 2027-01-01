@@ -4,7 +4,7 @@
   pick; the lines under it (a session shown: its seed, Archipelago's version, its hint mode, or *Connecting…* until its
   summary is there; stacked, one a line). On the right the session's pills (its spoiler log being completed, the game
   server's state, its logic's), the feed's button (on a dashboard), the mode (light, dark, automatic, saved for the
-  account), the panel (with the bubble where a new session starts), *Your account* (with one's avatar) and the logout;
+  account), the games' pages, the panel (with the bubble where a new session starts), *Your account* (with one's avatar) and the logout;
   brighter while their page is open. Below, the session's progress: its number and bar, both going to their values
   (from nothing when the session first shows). [stacked] (a phone): the buttons go below the heading, onto more lines
   where they don't fit.
@@ -32,11 +32,13 @@
     onfeed,
     stacked,
     settingsOpen,
+    gamesOpen,
     me,
     adminOpen,
     onsession,
     onallsessions,
     onmode,
+    ongames,
     onadmin,
     onsettings,
     onlogout,
@@ -54,12 +56,14 @@
     onfeed?: () => void;
     stacked: boolean;
     settingsOpen: boolean;
+    gamesOpen: boolean;
     /** Who is logged in: their avatar on the account's button. */
     me: { name: string; avatar: string | null };
     adminOpen: boolean;
     onsession: (id: string) => void;
     onallsessions: () => void;
     onmode: () => void;
+    ongames: () => void;
     onadmin: () => void;
     onsettings: () => void;
     onlogout: () => void;
@@ -161,6 +165,14 @@
         tint={ON}
         background={tint(20)}
         testid="hero-mode"
+      />
+      <IconButton
+        icon="BOOK"
+        label={t().games.title}
+        onclick={ongames}
+        tint={ON}
+        background={tint(gamesOpen ? 32 : 12)}
+        testid="hero-games"
       />
       <span class="admin">
         <IconButton
