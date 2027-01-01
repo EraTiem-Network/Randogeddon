@@ -866,6 +866,21 @@ class BlockedTest(unittest.TestCase):
             found = self.ask(1, 10)
         self.assertEqual((1, 10, "BLOCKED", "ANY", [(100, 1, 1, [(2, 20, "UNKNOWN", "TIME", [])])]), chain(found))
 
+    def test_stopped_while_it_is_worked_out(self):
+        self.addCleanup(logic_run.STOPPED.clear)
+        # Once the claw's check is looked at; a world's failing rule is caught, this isn't
+        self.shrine.rule = lambda state: logic_run.STOPPED.add(7) or state.has("Wheel", 2)
+        for how in ({"full": True}, {"nearest": True}):
+            logic_run.STOPPED.clear()
+            asked = {"id": 7, "slots": [{"slot": slot} for slot in (1, 2, 3)],
+                     "blocked": {"slot": 1, "location": 10, **how}}
+            with self.assertRaises(logic_run.Stopped):
+                logic_run.blocked(self.logic, {1, 2, 3}, asked)
+            # Another question's stop says nothing of this one
+            logic_run.STOPPED.clear()
+            with redirect_stdout(io.StringIO()):
+                self.assertIsNotNone(logic_run.blocked(self.logic, {1, 2, 3}, {**asked, "id": 8}))
+
     def test_the_kept_states_get_nothing_of_it(self):
         first = self.ask(1, 10)
         self.assertEqual(Counter(), self.logic.kept[1].state.prog)
@@ -996,6 +1011,14 @@ class SayTest(unittest.TestCase):
         self.assertIn('[randogeddon-logic] {"ready": true, "slots": [], "mismatches": {"3": "x"}}', lines)
 
 
+class QuestionsTest(unittest.TestCase):
+    def test_a_stop_is_heard_beside_the_questions_until_the_input_ends(self):
+        self.addCleanup(logic_run.STOPPED.clear)
+        with mock.patch.object(sys, "stdin", io.StringIO('{"id": 1}\n{"stop": 1}\n\n{"id": 2}\n')):
+            self.assertEqual(['{"id": 1}\n', "\n", '{"id": 2}\n'], list(logic_run.questions()))
+        self.assertEqual({1}, logic_run.STOPPED)
+
+
 class FreshTest(unittest.TestCase):
     def test_a_run_starts_from_the_state_of_the_import(self):
         # What a run before worked out in the same process (a zygote's, before its fork) is never taken
@@ -1003,8 +1026,10 @@ class FreshTest(unittest.TestCase):
         logic_run.OPENERS[3, (), ()] = {}
         with redirect_stdout(io.StringIO()):
             logic_run.once("said", "said once")
+        logic_run.STOPPED.add(1)
         logic_run.fresh()
-        self.assertEqual(({}, {}, set()), (logic_run.MAP_REGIONS, logic_run.OPENERS, logic_run.SAID))
+        self.assertEqual(({}, {}, set(), set()),
+                         (logic_run.MAP_REGIONS, logic_run.OPENERS, logic_run.SAID, logic_run.STOPPED))
 
 
 if __name__ == "__main__":

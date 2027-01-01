@@ -48,6 +48,7 @@ it answers with that only: {"blocked_item": {"item": {"item", "player", "at": [<
 456 that slot 3 gets as a check's chain names an item it waits for, with the checks that hold a copy of it not found yet
 followed on the same way and with the same limits ("full" and "nearest" too), and how many copies of it the seed places
 for that slot in all (see blocked_item; the tracker's BlockedItemFound; `null`: no answer for that slot).
+A line {"stop": <the question's "id">} stops a chain while it is worked out: its answer is `null` then.
 Ready: {"ready": true, "slots": [<the slots answered>], "mismatches": {"3": "<what didn't fit>"}}. Everything else it
 prints is its log.
 
@@ -61,7 +62,9 @@ import itertools
 import json
 import math
 import os
+import queue
 import sys
+import threading
 import time
 import traceback
 from collections import Counter
@@ -76,6 +79,12 @@ CLASSIFICATION_FLAGS = 0b111
 MAP_REGIONS = {}
 # What was said once in the log (keys)
 SAID = set()
+# The numbers ("id") of the questions that are to be stopped
+STOPPED = set()
+
+
+class Stopped(BaseException):
+    """The question worked out is to be stopped. No Exception: nothing that catches a world's failing rule takes it."""
 
 
 class Built(Exception):
@@ -660,6 +669,7 @@ class Blocked:
     def __init__(self, logic: Logic, answered: set, asked: dict, seconds: float = None, most_nodes: int = None,
                  key: str = "blocked"):
         question = asked[key]
+        self.number = asked.get("id")
         self.logic = logic
         self.answered = answered
         self.entries = {int(entry["slot"]): entry for entry in asked.get("slots", [])}
@@ -687,6 +697,12 @@ class Blocked:
         # The checks worked out: (slot, address) -> its node in full (with its "ref": how many were worked out before
         # it, and one)
         self.worked = {}
+
+    def time_is_up(self) -> bool:
+        """Whether its time is over; raises Stopped once it is to be stopped."""
+        if self.number in STOPPED:
+            raise Stopped()
+        return time.monotonic() > self.until
 
     def base(self, slot: int):
         """
@@ -716,7 +732,7 @@ class Blocked:
         fails)."""
         key = (location.player, location.address)
         if key not in self.reached:
-            if location.player not in self.bases and time.monotonic() > self.until:
+            if location.player not in self.bases and self.time_is_up():
                 return False  # no slot's state is built once the time is up
             base = self.base(location.player)
             try:
@@ -759,7 +775,7 @@ class Blocked:
     def opens(self, slot: int, base: tuple, location, pairs: dict) -> bool:
         """Whether a copy of [slot]'s state now ([base]) with [pairs] ((receiving slot, item ID) -> how many copies)
         collected, and its events swept as far as that reaches, reaches [location]."""
-        if time.monotonic() > self.until:
+        if self.time_is_up():
             raise OutOfTime()
         state = base[0].copy()
         for (receiver, code), count in pairs.items():
@@ -803,7 +819,7 @@ class Blocked:
             return blocked_check(slot, address, worked["state"], ref=worked["ref"], again=True)
         if len(path) >= self.depth:
             return self.leaf(slot, address, "DEPTH")
-        if self.left <= 0 or time.monotonic() > self.until:
+        if self.left <= 0 or self.time_is_up():
             return self.leaf(slot, address, "TIME")
         self.left -= 1
         try:
@@ -966,7 +982,7 @@ class Nearest(Blocked):
             if more > 0:
                 now += [key for key in itertools.islice(self.unopened, more + len(now)) if key not in now][:more]
             for key in now:
-                if self.left <= 0 or time.monotonic() > self.until:
+                if self.left <= 0 or self.time_is_up():
                     return self.stopped(root, ways)
                 self.left -= 1
                 try:
@@ -1157,6 +1173,26 @@ def fresh() -> None:
     MAP_REGIONS.clear()
     OPENERS.clear()
     SAID.clear()
+    STOPPED.clear()
+
+
+def questions():
+    """The questions' lines of the standard input, until it ends. A thread reads them, so a stop is heard while an
+    answer is worked out."""
+    lines = queue.SimpleQueue()
+
+    def read() -> None:
+        try:
+            for line in sys.stdin:
+                if line.startswith('{"stop"'):
+                    STOPPED.add(json.loads(line)["stop"])
+                else:
+                    lines.put(line)
+        finally:
+            lines.put(None)
+
+    threading.Thread(target=read, daemon=True).start()
+    return iter(lines.get, None)
 
 
 def main() -> None:
@@ -1178,7 +1214,7 @@ def main() -> None:
     say({"ready": True, "slots": sorted(answered),
          "mismatches": {str(slot): line for slot, line in sorted(mismatches.items())}})
     failing = set()
-    for line in sys.stdin:
+    for line in questions():
         if not line.strip():
             continue
         try:
@@ -1238,6 +1274,9 @@ def main() -> None:
                 except Exception as error:
                     print(f"No map for slot {slot} ({multiworld.player_name[slot]}): {error!r}", flush=True)
             say({"available": answers, "maps": maps, "regions": reached, "needs": needs, "finishable": finishable})
+        except Stopped:
+            print("Stopped: what blocks it isn't worked out any further", flush=True)
+            say({"blocked": None, "blocked_item": None})
         except Exception as error:  # an answer for every question, also when one fails
             print(f"Could not answer: {error!r}", flush=True)
             say({"error": str(error)[:300]})
