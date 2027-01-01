@@ -68,6 +68,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   alias Randogeddon.Gateway.Apworlds
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.ConnectionLimits
+  alias Randogeddon.Gateway.GameGuides
   alias Randogeddon.Gateway.GameServer
   alias Randogeddon.Gateway.Generator
   alias Randogeddon.Gateway.Logic
@@ -190,6 +191,36 @@ defmodule Randogeddon.Gateway.InternalApi do
   # Every release with its games (the first listing of a release takes seconds) and the libraries
   get "/internal/archipelago" do
     send_json(conn, 200, ArchipelagoInfo.to_json(Apworlds.info(option(conn, :apworlds))))
+  end
+
+  # The games' pages: the newest release's games, one of them (?game=), its APWorld's file (404: it has none). The
+  # first question after a change of the library takes many seconds
+  get "/internal/games" do
+    case GameGuides.index(option(conn, :apworlds), conn.private.internal_api[:versions].()) do
+      {:ok, index} -> send_json(conn, 200, JSON.encode!(index))
+      {:error, why} -> api_error(conn, 503, why)
+    end
+  end
+
+  get "/internal/games/guide" do
+    conn = fetch_query_params(conn)
+    versions = conn.private.internal_api[:versions].()
+
+    case GameGuides.guide(option(conn, :apworlds), versions, conn.query_params["game"] || "") do
+      {:ok, nil} -> send_resp(conn, 404, "")
+      {:ok, guide} -> send_json(conn, 200, JSON.encode!(guide))
+      {:error, why} -> api_error(conn, 503, why)
+    end
+  end
+
+  get "/internal/games/apworld" do
+    conn = fetch_query_params(conn)
+    versions = conn.private.internal_api[:versions].()
+
+    case GameGuides.apworld(option(conn, :apworlds), versions, conn.query_params["game"] || "") do
+      nil -> send_resp(conn, 404, "")
+      file -> conn |> put_resp_content_type("application/octet-stream") |> send_file(200, file)
+    end
   end
 
   # APWorlds into a release's library, together: one answer per file (refused, a conflict, its games)

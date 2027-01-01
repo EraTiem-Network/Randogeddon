@@ -10,7 +10,7 @@ defmodule Randogeddon.Gateway.Apworlds do
   with its `custom_worlds/` as it is (only the first brings it up to date: the others' Generate.py read it); a change
   of the library waits for them all, and holds off new ones until it is done. This process keeps the holds (who waits,
   in the order they came, and who holds: its end, also by a crash, gives its hold back) and what is known (each
-  release's games, listed once and again after a change; each game's locations; the library files' manifests, read again
+  release's games and guides, read once and again after a change; each game's locations; the library files' manifests, read again
   once a file changed); the work (copying, `list_games.py`) is done in the caller's process, while it holds.
 
   **The generator's seam.** It implements `Randogeddon.Gateway.Generator.Apworlds` on the process registered under
@@ -318,6 +318,43 @@ defmodule Randogeddon.Gateway.Apworlds do
     end
   end
 
+  @doc """
+  The guides of release `version`'s games (`Library.read_guides/2`), read once (it takes many seconds: who else asks
+  meanwhile waits for the same), kept until the library changes.
+  """
+  @spec guides(GenServer.server(), String.t()) ::
+          {:ok, %{optional(String.t()) => String.t()}} | {:error, String.t()}
+  def guides(server, version) do
+    config = config(server)
+
+    with :ok <- Library.require_release(config, version),
+         nil <- GenServer.call(server, {:guides, version}, @call_timeout) do
+      # One reads, the others find what it kept
+      :global.trans({{__MODULE__, config.library, version}, self()}, fn -> read_guides(server, config, version) end)
+    else
+      %{} = guides -> {:ok, guides}
+      {:error, _why} = error -> error
+    end
+  end
+
+  defp read_guides(server, config, version) do
+    with nil <- GenServer.call(server, {:guides, version}, @call_timeout),
+         {:ok, guides} <- holding(server, version, fn -> kept_guides(server, config, version) end) do
+      {:ok, guides}
+    else
+      %{} = guides -> {:ok, guides}
+      {:error, _why} = error -> error
+    end
+  end
+
+  # Kept while the release is held: a change of the library comes after, and forgets them
+  defp kept_guides(server, config, version) do
+    with {:ok, guides} <- Library.read_guides(config, version) do
+      :ok = GenServer.call(server, {:put_guides, version, guides}, @call_timeout)
+      {:ok, guides}
+    end
+  end
+
   @doc false
   # The library's settings (`Randogeddon.Gateway.Apworlds.Library.config/0` and `before_change`), for its callers
   @spec config(GenServer.server()) :: map()
@@ -332,7 +369,7 @@ defmodule Randogeddon.Gateway.Apworlds do
   end
 
   @doc false
-  # A release's games and locations to be listed again (its library changes)
+  # A release's games, guides and locations to be read again (its library changes)
   @spec forget(GenServer.server(), String.t()) :: :ok
   def forget(server, version), do: GenServer.call(server, {:forget, version}, @call_timeout)
 
@@ -362,6 +399,7 @@ defmodule Randogeddon.Gateway.Apworlds do
     state = %{
       config: config,
       listed: %{},
+      guides: %{},
       locations: %{},
       manifests: %{},
       running: %{},
@@ -384,7 +422,14 @@ defmodule Randogeddon.Gateway.Apworlds do
 
   def handle_call({:forget, version}, _from, state) do
     locations = Map.reject(state.locations, fn {{release, _game}, _table} -> release == version end)
-    {:reply, :ok, %{state | listed: Map.delete(state.listed, version), locations: locations}}
+    guides = Map.delete(state.guides, version)
+    {:reply, :ok, %{state | listed: Map.delete(state.listed, version), guides: guides, locations: locations}}
+  end
+
+  def handle_call({:guides, version}, _from, state), do: {:reply, Map.get(state.guides, version), state}
+
+  def handle_call({:put_guides, version, guides}, _from, state) do
+    {:reply, :ok, %{state | guides: Map.put(state.guides, version, guides)}}
   end
 
   def handle_call({:locations, version, game}, _from, state) do
