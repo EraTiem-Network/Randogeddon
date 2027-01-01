@@ -20,7 +20,19 @@ mkdir -p /srv/backups
 chmod 700 /srv/backups
 
 part=""
-trap 'if [[ -n "$part" ]]; then rm -f "$part"; fi' EXIT
+# What the panel tells the Administrators of the nightly dump: made_at or failed_at is now
+record() {
+  if [[ "$name" == daily && -n "$(query "SELECT to_regclass('public.nightly_dump')")" ]]; then
+    query "INSERT INTO nightly_dump (id, $1) VALUES (1, extract(epoch FROM now()) * 1000)
+      ON CONFLICT (id) DO UPDATE SET $1 = EXCLUDED.$1" >/dev/null
+  fi
+}
+at_end() {
+  local status=$?
+  if [[ -n "$part" ]]; then rm -f "$part"; fi
+  if (( status != 0 )); then record failed_at || true; fi
+}
+trap at_end EXIT
 
 # What a dump ends with (a comment)
 note=""
@@ -81,6 +93,8 @@ dump_to "/srv/backups/randogeddon-$(date +%Y%m%d-%H%M%S)-$name.sql.gz" \
 note=""
 make_own "$library" library_files library_file_parts
 make_own "$sessions" session_files session_file_parts
+
+record made_at || echo "The panel couldn't be told of this dump" >&2
 
 if [[ "$name" == daily ]]; then
   # A run that was killed outright (no trap) leaves its .part: gone after a day
