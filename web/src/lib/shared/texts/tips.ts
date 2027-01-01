@@ -72,6 +72,9 @@ export const englishSessionTips = {
   releaseVersion:
     'The Archipelago release that generates and serves this session; the session stays on it. Which games it ' +
     'has is listed under APWorlds.',
+  gameVersions:
+    "The version of a game's APWorld that generates this session; the session stays on it. Older ones are there " +
+    'for players who still play with them.',
   cheatHints:
     'Session-Managers may give free hints with the cheats (support always may). Every one is logged and shown ' +
     'in the live feed. Giving items and checks works without this.',
@@ -183,6 +186,9 @@ export const germanSessionTips: SessionTips = {
   releaseVersion:
     'Das Archipelago-Release, das diese Session generiert und bereitstellt; die Session bleibt dabei. Welche ' +
     'Spiele es hat, steht unter APWorlds.',
+  gameVersions:
+    'Die Version der APWorld eines Spiels, mit der diese Session generiert wird; die Session bleibt dabei. ' +
+    'Ältere stehen für alle bereit, die noch damit spielen.',
   cheatHints:
     'Session-Manager dürfen mit den Cheats Gratis-Hinweise geben (Support darf das immer). Jeder wird ' +
     'protokolliert und im Live-Feed gezeigt. Items und Checks geben geht auch ohne das.',

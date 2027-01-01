@@ -51,5 +51,18 @@
       "source": "manual",
       "size": 2048
     }
+  ],
+  "versions": [
+    {
+      "file": "celeste.apworld",
+      "release": "0.6.8",
+      "hash": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f",
+      "game": "Celeste",
+      "version": "1.1.0",
+      "size": 120000,
+      "sessions": [
+        "frozen-raven"
+      ]
+    }
   ]
 }

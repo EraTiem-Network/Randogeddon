@@ -24,6 +24,7 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
   alias Randogeddon.Tracker.Accounts.UnwantedWords
   alias Randogeddon.Tracker.Sessions.GameServerClient
   alias Randogeddon.Tracker.Sessions.GameServerLimit
+  alias Randogeddon.Tracker.Sessions.GameVersions
   alias Randogeddon.Tracker.Sessions.GenerationFailure
   alias Randogeddon.Tracker.Sessions.LiveSessions
   alias Randogeddon.Tracker.Sessions.LockPlans
@@ -67,7 +68,8 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
           options: SessionOptions.t(),
           worlds: [WorldPlan.t()],
           locks: LockPlans.t(),
-          games: [String.t()]
+          games: [String.t()],
+          versions: %{optional(String.t()) => String.t()}
         }
 
   @typedoc "The session made: the slots that start locked with it."
@@ -106,20 +108,22 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
     inspected = PlayerYamls.inspect_files(request.yamls, request.locks)
 
     case release(client, request.ap_version) do
-      %{error: nil, version: version, games: games} ->
+      {info, %{error: nil, version: version, games: games} = release} ->
         missing = PlayerYamls.missing_games(inspected.worlds, Enum.map(games, & &1.game))
         problems = Enum.map(missing, &Refusal.of(:no_apworld, game: &1, version: version))
-        %{inspected | problems: inspected.problems ++ problems}
+        versions = GameVersions.of(info, release, PlayerYamls.games_of(inspected.worlds))
+        %{inspected | problems: inspected.problems ++ problems, versions: versions}
 
       _unknown ->
         inspected
     end
   end
 
-  # The release of `version` (`nil`: the newest); `nil`: the gateway doesn't have it, or can't be asked
+  # The gateway's releases and the one of `version` (`nil`: the newest); `nil`: it isn't there, or can't be asked
   defp release(client, version) do
-    releases = GameServerClient.archipelago(client).releases
-    if version, do: Enum.find(releases, &(&1.version == version)), else: List.first(releases)
+    %{releases: releases} = info = GameServerClient.archipelago(client)
+    found = if version, do: Enum.find(releases, &(&1.version == version)), else: List.first(releases)
+    found && {info, found}
   rescue
     _unavailable -> nil
   end
@@ -138,7 +142,8 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
     # The sessions others are creating right now will take a game server each too
     :ok = GameServerLimit.check(env.client, nil, env.starting.())
     uploaded = uploaded!(request.seed, creator, env)
-    found = found!(request, id, uploaded, env.client)
+    %{worlds: found, versions: offered} = found!(request, id, uploaded, env.client)
+    if not GameVersions.offered?(request.versions, offered), do: refused!(400, :not_possible)
     worlds = worlds!(request.worlds, found)
     :ok = checked_players!(worlds, found, creator)
     version = version!(uploaded, request.ap_version, GameServerClient.versions(env.client))
@@ -157,7 +162,8 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
       options: request.options,
       worlds: worlds,
       locks: locks,
-      games: PlayerYamls.games_of(found)
+      games: PlayerYamls.games_of(found),
+      versions: request.versions
     }
   end
 
@@ -189,7 +195,7 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
     case found(request, id, uploaded, client) do
       %{problems: [first | _others]} -> SessionProblemError.raise!(400, first)
       %{worlds: []} -> refused!(400, :no_slots)
-      %{worlds: worlds} -> worlds
+      found -> found
     end
   end
 
@@ -197,7 +203,7 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
     do: look_at_yamls(client, %{yamls: request.yamls, ap_version: request.ap_version, locks: false})
 
   defp found(_request, id, %SeedInfo{slots: slots}, _client),
-    do: %{worlds: Enum.map(slots, &%{file_name: id, name: &1.name, game: &1.game}), problems: []}
+    do: %{worlds: Enum.map(slots, &%{file_name: id, name: &1.name, game: &1.game}), problems: [], versions: []}
 
   # The form's plan of each slot found (one without a plan: a plain one), in the slots' order. A slot open to all
   # names nobody: every player of the session plays it (or gets it, hosted)
@@ -310,6 +316,7 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
       accessibility: options.locks_accessibility,
       ap_version: plan.version,
       games: plan.games,
+      versions: plan.versions,
       plando: options.plando,
       skip_balancing: options.skip_balancing,
       race: options.race

@@ -214,6 +214,7 @@ defmodule Randogeddon.Gateway.Logic do
       dirs: Keyword.get_lazy(opts, :dirs, fn -> SessionDirs.new(Keyword.fetch!(opts, :data_dir)) end),
       ap_root: Keyword.fetch!(opts, :ap_root),
       spawner: Keyword.get(opts, :spawner, {:command, [python]}),
+      python: python,
       apworlds: Keyword.get(opts, :apworlds, NoApworlds),
       user: Keyword.get_lazy(opts, :user, fn -> Application.get_env(:gateway, :process_user) end),
       temp_parent: Keyword.get_lazy(opts, :temp_parent, &ProcessTemp.default_parent/0),

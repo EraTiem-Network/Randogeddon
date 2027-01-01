@@ -16,7 +16,7 @@ decisions that are not made yet.
 
 ## Phase 27: What Phase 24 Left (in progress)
 
-Next, in this order (the owner, 2027-01-01): 0.27.17 several versions at once; then creating a session together.
+Next (the owner, 2027-01-01): creating a session together.
 
 ### Operation and releases
 
@@ -111,10 +111,6 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
     - a Session-Manager may play too or only manage without a slot, and can remove and edit others' slots
     - people "lock in" their settings; once all have, and the session's other settings are set (hints, locks, today's
       conditions), Generate can be pressed
-- [ ] **Several versions at once:**
-    - Archipelago: more than one release installed and chosen per session (the gateway already lists its releases and
-      runs a session on the one that generated it: look at what is missing)
-    - APWorlds: several versions kept, one per session (two in one session clash)
 - [ ] For the owner: upload `logo/mark-1024.png` where wanted (the Discord server's icon)
     - Open: whether the pips' six colours match Archipelago's exactly (they are from memory); whether the loading
       screen shows the mark too
@@ -123,6 +119,7 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 
 Built and tested, not seen; most of it with the old web app, so look at the new one.
 
+- [ ] 0.27.17: a session whose APWorld was replaced keeps its logic; a new session on an older version
 - [ ] In general: day and dark theme, a phone's width, touch, full screen for all points below; the system's own file
   pickers
 - [ ] The Blocked check:

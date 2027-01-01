@@ -41,6 +41,7 @@ defmodule Randogeddon.Tracker.Sessions.CreationsTest do
       worlds: [%WorldPlan{name: "Ann-HK", user_ids: [user.id]}, Map.merge(plan, celeste)],
       options: %SessionOptions{},
       ap_version: nil,
+      versions: %{},
       seed: nil
     }
   end

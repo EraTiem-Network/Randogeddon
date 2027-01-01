@@ -93,65 +93,31 @@ RUN find /web -type f -size +1k \( -name '*.js' -o -name '*.mjs' -o -name '*.htm
       -o -name '*.css' -o -name '*.json' -o -name '*.webmanifest' -o -name '*.svg' -o -name '*.map' -o -name '*.ttf' \
       -o -name '*.otf' -o -name '*.txt' \) -exec brotli -q 11 -k {} \; -exec gzip -9 -k -n {} \;
 
-# Archipelago from a pinned upstream release, for the game server and seed generation. Debian 13 (python:3.12-slim,
-# glibc 2.41) since 0.26.11, as the gateway's image is built on it: the Elixir gateway's release (its Erlang runtime,
-# the shared folders' helper) is built on elixir:slim, Debian 13, and a program built on a newer glibc doesn't
-# reliably run on an older one (the user chose the gateway on Debian 13, 2026-12-20). By its moving tag alone.
-# Archipelago installed with what its install needs (git, compilers for the speedups and the worlds' packages); the
-# stage below takes only the result, without them (they were 350 MB of the gateway image)
+# Archipelago: the main release (AP_VERSION, its packages in the system's Python) and the older ones sessions still
+# run on (AP_OLDER: "<version>@<commit> …", each with its packages in a .venv of its own). Debian 13, as the Elixir
+# releases: a program built on a newer glibc doesn't reliably run on an older one.
+# Installed here with what that needs (git, compilers); the stage below takes only the result
 FROM python:3.12-slim AS archipelago-build
 ARG AP_VERSION=0.6.8
 # The commit the release's tag stands for: a tag can be moved, the commit can't (empty: not checked)
 ARG AP_COMMIT=54803be064fc7e80c4628777ed0b46a9390f255f
+ARG AP_OLDER=
 ENV PYTHONUNBUFFERED=1 \
-    AP_HOME=/opt/archipelago/${AP_VERSION}
+    AP_RELEASES="${AP_VERSION}@${AP_COMMIT} ${AP_OLDER}"
 # libtk8.6: Python's tkinter needs it, and APWorlds import it for their client windows (only importing it, which needs
 # no screen, while the worlds load)
 # hadolint ignore=DL3008
 RUN apt-get update \
  && apt-get install -y --no-install-recommends git gcc g++ libc6-dev libtk8.6 \
  && rm -rf /var/lib/apt/lists/*
-WORKDIR ${AP_HOME}
-RUN git clone --depth 1 --branch "${AP_VERSION}" https://github.com/ArchipelagoMW/Archipelago.git . \
- && { [ -z "${AP_COMMIT}" ] || [ "$(git rev-parse HEAD)" = "${AP_COMMIT}" ] \
-      || { echo "Archipelago ${AP_VERSION} is $(git rev-parse HEAD), not ${AP_COMMIT}: set AP_COMMIT with AP_VERSION" >&2; exit 1; }; } \
- && rm -rf .git
-# The packages of Archipelago and of every bundled world (so generation works for all games), as locked for this
-# release: archipelago/requirements-<AP_VERSION>.lock holds each one's exact version and its files' hashes, cython and
-# setuptools for the speedups among them, each at Archipelago's own pin where it has one (what is kept newer comes
-# after the check below; .docs/OPERATIONS.md, "Updating Archipelago", says how the locks are made). Nothing beyond it is installed
-# (--no-deps). A package that only comes from a git repository can't carry a hash: requirements-<AP_VERSION>.git.txt,
-# if there is one, names it by its commit (checked here). Then the compiled speedups (otherwise AP tries to build them
-# at runtime).
-COPY archipelago/requirements-${AP_VERSION}.* /tmp/requirements/
-RUN pip install --no-cache-dir --require-hashes --no-deps -r "/tmp/requirements/requirements-${AP_VERSION}.lock" \
- && git_file="/tmp/requirements/requirements-${AP_VERSION}.git.txt" \
- && if [ -f "$git_file" ]; then \
-      if grep -vE '^[[:space:]]*(#|$)' "$git_file" | grep -vE '@[0-9a-f]{40}([[:space:]]*(#.*)?)?$'; then \
-        echo "$git_file: each line must end in its commit (@ and 40 hex digits)" >&2; exit 1; \
-      fi; \
-      pip install --no-cache-dir --no-deps -r "$git_file"; \
-    fi \
- && cythonize -b -i _speedups.pyx
-# Archipelago's own updater (what `ModuleUpdate.py -y` did here before) must find every requirement of Archipelago and
-# of each world satisfied by the lock: it runs without network and with its installing replaced by a stop, so a
-# requirement the lock misses fails the build instead of being fetched, and nothing installed may have changed after it
-RUN --network=none pip freeze --all > /tmp/requirements/installed.txt \
- && python -c 'import sys, ModuleUpdate as m; \
-ok = callable(getattr(m, "update_command", None)) and not getattr(m, "update_ran", True); \
-ok or sys.exit("ModuleUpdate.py is not as this check expects (update_command, update_ran): look at it again"); \
-m.update_command = lambda *a, **k: sys.exit("ModuleUpdate.py would install packages: the lock misses a requirement of Archipelago or of a world"); \
-m.update(yes=True)' \
- && pip freeze --all | diff /tmp/requirements/installed.txt -
-# What is kept newer on purpose than Archipelago's own pin, after the check (which holds Archipelago to its pins):
-# requirements-<AP_VERSION>.newer.lock, if there is one, with hashes as the lock; today the CA bundle (certifi, which
-# Archipelago pins to an older one). scripts/audit.sh says when one of these is outdated
-RUN newer="/tmp/requirements/requirements-${AP_VERSION}.newer.lock" \
- && if [ -f "$newer" ]; then pip install --no-cache-dir --require-hashes --no-deps -r "$newer"; fi \
- && rm -rf /tmp/requirements
+COPY docker/install-archipelago.sh archipelago/requirements-* /tmp/install/
+RUN bash /tmp/install/install-archipelago.sh install
+# Without network: what the locks miss fails the build
+RUN --network=none bash /tmp/install/install-archipelago.sh check
+RUN bash /tmp/install/install-archipelago.sh newer
 
-# Archipelago as it runs: the installed packages and its directory, and the one system library it needs (libtk8.6).
-# Debian 13, as the stage above (the Elixir release's glibc)
+# Archipelago as it runs: the installed packages, its releases, and the one system library it needs (libtk8.6).
+# Debian 13, as the stage above
 FROM python:3.12-slim AS archipelago
 ARG AP_VERSION=0.6.8
 ENV PYTHONUNBUFFERED=1 \
@@ -162,7 +128,7 @@ RUN apt-get update \
  && rm -rf /var/lib/apt/lists/*
 COPY --from=archipelago-build /usr/local/lib/python3.12/site-packages /usr/local/lib/python3.12/site-packages
 COPY --from=archipelago-build /usr/local/bin /usr/local/bin
-COPY --from=archipelago-build ${AP_HOME} ${AP_HOME}
+COPY --from=archipelago-build /opt/archipelago /opt/archipelago
 WORKDIR ${AP_HOME}
 # Never try to pip-install anything at runtime
 ENV SKIP_REQUIREMENTS_UPDATE=true
@@ -331,33 +297,19 @@ FROM archipelago AS gateway
 RUN groupadd --gid 1100 archipelago \
  && useradd --uid 1100 --gid archipelago --create-home archipelago \
  && useradd --uid 1000 --create-home --groups archipelago randogeddon \
- && mkdir -p /var/log/archipelago custom_worlds \
- && ln -s /var/log/archipelago logs \
- && touch host.yaml \
- && chown root:archipelago . && chmod 1775 . \
+ && mkdir -p /var/log/archipelago \
  && chown archipelago: /var/log/archipelago && chmod 700 /var/log/archipelago \
- && chown randogeddon:archipelago custom_worlds \
- && chmod 2750 custom_worlds \
- && echo 'import os, sys; sys.flags.safe_path and sys.path.append(os.getcwd())' \
-      > /usr/local/lib/python3.12/site-packages/randogeddon.pth \
  && setpriv --version && choom --version && prlimit --version
-# The scripts the gateway runs in Archipelago's directory, and the zygote (the game servers' and the logic's: one Python
-# that imported Archipelago once, forked for each game server or logic; Randogeddon.Gateway.Zygote starts it here)
-COPY archipelago/serve.py archipelago/room_info.py archipelago/list_games.py archipelago/game_guides.py \
-     archipelago/spoiler_run.py archipelago/logic_run.py archipelago/seed_info.py archipelago/pack_sprites.py \
-     archipelago/generate_run.py archipelago/zygote.py ./
-COPY archipelago/confine.py /usr/local/lib/python3.12/site-packages/
-# Our own apworlds next to the bundled worlds: Lockageddon, and World Locks as a sealed .apworld
-COPY apworlds/lockageddon/ worlds/lockageddon/
-RUN --mount=type=bind,source=apworlds/world_locks,target=/tmp/apworlds/world_locks \
-    python -m zipfile -c worlds/world_locks.apworld /tmp/apworlds/world_locks
-# Compiled now: Archipelago's user can't write __pycache__ here, so every listing of the games, generation and game
-# server start compiled all of Archipelago again (listing the games: 5 s, compiled 2 s; the image grows by about 40 MB).
-# The Python tests' and the Elixir server's results are mounted here only so that this image depends on them; nothing
-# of them stays in the image
+# Each release: its folders, the scripts the gateway runs there, our own apworlds (docker/prepare-archipelago.sh), all
+# compiled now: Archipelago's user can't write __pycache__ here, so every start would compile it again (listing the
+# games: 5 s, compiled 2 s; about 40 MB).
+# The Python tests' and the Elixir server's results are mounted only so that this image depends on them
 RUN --mount=type=bind,from=python-tests,source=/tests/passed,target=/tmp/python-tests-passed \
     --mount=type=bind,from=elixir-tests,source=/tests/passed,target=/tmp/elixir-tests-passed \
-    python -m compileall -q -j 0 .
+    --mount=type=bind,source=archipelago,target=/tmp/ours/archipelago \
+    --mount=type=bind,source=apworlds,target=/tmp/ours/apworlds \
+    --mount=type=bind,source=docker/prepare-archipelago.sh,target=/tmp/ours/prepare.sh \
+    bash /tmp/ours/prepare.sh
 # PopTracker with its source (the stage above) and the SDL libraries it needs; it runs without a screen (SDL's dummy
 # video driver), which its --version here tries.
 # Debian 13's SDL2 links libgbm.so.1, and Debian's libgbm1 depends on Mesa's drivers (mesa-libgallium, which brings

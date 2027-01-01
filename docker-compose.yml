@@ -20,6 +20,8 @@ x-build: &build
     # The commit of that release's tag (git ls-remote https://github.com/ArchipelagoMW/Archipelago refs/tags/<version>):
     # the build stops if the tag has moved
     AP_COMMIT: ${AP_COMMIT:-54803be064fc7e80c4628777ed0b46a9390f255f}
+    # The older releases sessions still run on: "<version>@<commit> …"
+    AP_OLDER: ${AP_OLDER:-}
     # Randogeddon Bridge's version: the project's (deploy.sh sets it)
     BRIDGE_VERSION: ${BRIDGE_VERSION:-dev}
     # The signing key's public half (deploy.sh sets it): the signing step's cache then goes by the key, so a build

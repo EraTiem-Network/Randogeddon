@@ -48,7 +48,11 @@ const gameOf = (file: string) => {
 export function adminSections(): Extra {
   let users = JSON.parse(fixture('admin-users.json')) as Json[];
   let settings = JSON.parse(fixture('admin-settings.json')) as Json;
-  const archipelago = JSON.parse(fixture('admin-apworlds.json')) as { releases: Release[]; apworlds: Apworld[] };
+  const archipelago = JSON.parse(fixture('admin-apworlds.json')) as {
+    releases: Release[];
+    apworlds: Apworld[];
+    versions: { hash: string }[];
+  };
   const icons = JSON.parse(fixture('admin-gameicons.json')) as { icons: Json[]; missing: string[] };
   const packs = JSON.parse(fixture('admin-trackerpacks.json')) as { packs: Pack[]; games: string[]; release: string };
   let invited = 0;
@@ -172,7 +176,8 @@ export function adminSections(): Extra {
         return json({ file, games: [game] });
       }
       case 'POST /api/admin/apworlds/remove': {
-        const { release, files } = body as { release: string; files: string[] };
+        const { release, files, versions } = body as { release: string; files: string[]; versions: string[] };
+        archipelago.versions = archipelago.versions.filter((one) => !versions.includes(one.hash));
         archipelago.apworlds = archipelago.apworlds.filter(
           (one) => one.release !== release || !files.includes(one.file),
         );

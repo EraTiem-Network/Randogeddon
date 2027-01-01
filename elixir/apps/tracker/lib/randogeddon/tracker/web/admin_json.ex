@@ -123,8 +123,14 @@ defmodule Randogeddon.Tracker.Web.AdminJson do
     %{
       "worlds" => Enum.map(result.worlds, &%{"fileName" => &1.file_name, "name" => &1.name, "game" => &1.game}),
       "problems" => Enum.map(result.problems, &problem/1),
-      "invalid" => result.invalid
+      "invalid" => result.invalid,
+      "versions" => Enum.map(result.versions, &game_versions/1)
     }
+  end
+
+  defp game_versions(%{game: game, newest: newest, older: older}) do
+    older = for one <- older, do: ApiJson.compact(%{"hash" => one.hash, "version" => one.version})
+    ApiJson.compact(%{"game" => game, "newest" => newest, "older" => older})
   end
 
   @doc "A refusal inside an answer (`ApiError`), worded in English."

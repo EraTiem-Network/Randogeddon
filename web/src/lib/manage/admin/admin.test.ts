@@ -304,7 +304,11 @@ describe('the APWorlds', () => {
     });
     expect(apworlds.outcome).toEqual([{ ok: true, text: a().apworlds.brings('oldgame.apworld', 'Oldgame') }]);
     await apworlds.remove('0.6.2', ['testgame.apworld']);
-    expect(json(server.asked.at(-2)?.body)).toEqual({ release: '0.6.2', files: ['testgame.apworld'] });
+    expect(json(server.asked.at(-2)?.body)).toEqual({
+      release: '0.6.2',
+      files: ['testgame.apworld'],
+      versions: [],
+    });
     expect(apworlds.outcome).toEqual([{ ok: true, text: a().apworlds.removed('testgame.apworld', '0.6.2') }]);
   });
 });

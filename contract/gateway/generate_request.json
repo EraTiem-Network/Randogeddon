@@ -31,6 +31,9 @@
   "games": [
     "Hollow Knight"
   ],
+  "versions": {
+    "Hollow Knight": "3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f3f"
+  },
   "plando": [
     "bosses",
     "items"

@@ -10,6 +10,9 @@ defmodule Randogeddon.Gateway.Generator.Apworlds do
       a failed generation may blame.
     * `file_of/2`: the library's file of an APWorld for a release (its hash is kept with the seed).
     * `files/0`: every release's library files (`from`: the release one was copied from).
+    * `version_of/2`: a replaced APWorld still kept for a release, by its SHA-256; `nil`: none.
+    * `lay_out/3`: a folder of a run's own in place of the release's `custom_worlds/`, with these kept versions
+      (`Randogeddon.Gateway.Apworlds.Versions.lay_out/5`); while holding.
     * `holding/2`: runs the function with the release's APWorlds as they are (a change of the library waits for it).
   """
 
@@ -40,6 +43,8 @@ defmodule Randogeddon.Gateway.Generator.Apworlds do
   @callback release(version :: String.t()) :: release()
   @callback file_of(version :: String.t(), file :: String.t()) :: Path.t() | nil
   @callback files() :: [file()]
+  @callback version_of(version :: String.t(), hash :: String.t()) :: Path.t() | nil
+  @callback lay_out(version :: String.t(), [Path.t()], folder :: Path.t()) :: :ok
   @callback holding(version :: String.t(), (-> result)) :: result when result: term()
 end
 
@@ -62,6 +67,14 @@ defmodule Randogeddon.Gateway.Generator.NoApworlds do
   @impl true
   @spec files() :: []
   def files, do: []
+
+  @impl true
+  @spec version_of(String.t(), String.t()) :: nil
+  def version_of(_version, _hash), do: nil
+
+  @impl true
+  @spec lay_out(String.t(), [Path.t()], Path.t()) :: :ok
+  def lay_out(_version, _paths, folder), do: File.mkdir!(folder)
 
   @impl true
   @spec holding(String.t(), (-> result)) :: result when result: term()

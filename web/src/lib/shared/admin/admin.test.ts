@@ -188,7 +188,21 @@ describe('the APWorlds', () => {
     expect(titles('celeste.ap', 'custom')).toEqual(['Celeste']);
     expect(releaseView(t, info, '0.6.1', '', 'custom')!.others).toHaveLength(2);
     expect(releaseView(t, { ...info, apworlds: [] }, null, '', 'custom')!.noneYet).toBe(true);
-    expect(releaseView(t, { releases: [], apworlds: [], empty: true }, null, '', 'all')).toBeNull();
+    expect(releaseView(t, { releases: [], apworlds: [], versions: [], empty: true }, null, '', 'all')).toBeNull();
+  });
+
+  it('have older versions, which go once no session uses them', () => {
+    const older = { file: 'celeste.apworld', release: '0.6.2', size: 2048 };
+    const versions = [
+      { ...older, hash: 'a'.repeat(64), game: 'Celeste', version: '1.0', sessions: ['friday-chaos'] },
+      { ...older, hash: 'b'.repeat(64), game: null, version: null, sessions: [] },
+      { ...older, hash: 'c'.repeat(64), game: null, version: null, sessions: [], release: '0.6.1' },
+    ];
+    const view = releaseView(t, { ...info, versions }, null, '', 'all')!;
+    expect(view.older.map(({ title, line, removable }) => [title, line, removable])).toEqual([
+      ['Celeste 1.0', `${t.fileSize(2048)} · used by friday-chaos`, false],
+      ['celeste.apworld (bbbbbbb)', `${t.fileSize(2048)} · unused`, true],
+    ]);
   });
 
   it('go up in as few requests as the size allows, and what they bring is said', () => {

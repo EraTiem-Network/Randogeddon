@@ -231,6 +231,11 @@ export const englishSessionAdmin = {
   archipelagoVersion(version: string): string {
     return `Archipelago ${version}`;
   },
+  gameVersions: 'APWorld versions',
+  /** An APWorld may name no version (`null`). */
+  newestVersion(version: string | null): string {
+    return version === null ? 'newest' : `${version} (newest)`;
+  },
   generating: 'Generating…',
   generateAndStart: 'Generate and start',
   generatesSeed: 'Archipelago generates the seed; that can take a minute.',
@@ -918,6 +923,10 @@ export const germanSessionAdmin: SessionAdminTexts = {
   archipelago: 'Archipelago',
   archipelagoVersion(version: string): string {
     return `Archipelago ${version}`;
+  },
+  gameVersions: 'APWorld-Versionen',
+  newestVersion(version: string | null): string {
+    return version === null ? 'neueste' : `${version} (neueste)`;
   },
   generating: 'Wird generiert…',
   generateAndStart: 'Generieren und starten',

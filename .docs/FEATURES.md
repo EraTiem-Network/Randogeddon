@@ -51,6 +51,7 @@ generated in the background, so the page can be closed; *Cancel* frees the ID ag
   - *SyncLock 1, 2, …*: at least two slots that open together with one key.
   - *Keys*: the least and most per locked slot (1 to 16), or a slot's own number; any one opens it. *Keys early*:
     reachable from the start. Also the locks' progression balancing and accessibility.
+- **APWorld versions:** for a game with older versions kept, the newest or one of those.
 - **Options:** point and automatic hints, *Cheat hints*, release, collect and remaining modes, the Archipelago release,
   *Plando* (which kinds a YAML may use), *No progression balancing*, *Race mode* (no spoiler log).
 - **A seed generated elsewhere** (Administrators): the Launcher's `AP_<seed>.zip`, up to 64 MB (unpacked 512 MB, 1,000
@@ -78,7 +79,7 @@ generated in the background, so the page can be closed; *Cancel* frees the ID ag
   a warning), players and watchers once the session is finished, share links never.
 - **The logic** says per slot which checks are available now and whether its goal is in reach (*finishable*). It counts
   what the slot has received, not what it could still find. It runs with the game server and at least 10 minutes
-  longer; after that the last counts show. Not for seeds from elsewhere, races, or once an APWorld of the seed changed.
+  longer; after that the last counts show. Not for seeds from elsewhere, races, or when an APWorld of the seed is gone.
 - **A warning at a slot:** its world couldn't be rebuilt exactly as in the seed, so its counts and map may be wrong.
   Session-Managers, support and Administrators see the reason (it may name a location).
 
@@ -109,6 +110,10 @@ generated in the background, so the page can be closed; *Cancel* frees the ID ag
 Uploaded in *Archipelago* (Administrators) per release, up to 64 MB each. One that doesn't load, or a game the release
 brings itself, is refused; replacing asks first. An APWorld of another release can be tried (*untested here*). Files in
 the server's `custom_worlds/` count for every release.
+
+A replaced APWorld is kept (*Older versions*): the sessions generated with it stay on it for their logic, Blocked check
+and spoiler log, and a new session can pick it. It can be deleted once no session uses it. Uploading the exact file a
+session was generated with brings its logic back.
 
 ## Tracker packs
 

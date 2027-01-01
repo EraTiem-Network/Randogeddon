@@ -140,7 +140,7 @@ defmodule Randogeddon.Gateway.PackSprites do
   end
 
   defp run_script(config, home, work, user) do
-    python = Map.get(config, :python, "python")
+    python = Archipelago.python(home, Map.get(config, :python, "python"))
     command = [python, "pack_sprites.py", Path.expand(Path.join(work, "job.json")), Path.expand(Path.join(work, "out"))]
     time = Map.get(config, :time, @sprites_time)
     options = [start: [user: user, confine: Confine.script(work)], limit: time]

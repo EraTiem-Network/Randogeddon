@@ -2,7 +2,8 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
   @moduledoc """
   `POST /internal/sessions/{id}/generate`: generate a session's seed from these YAMLs; a Lockageddon slot is added from
   `locked`, `sync_locks` and the keys' settings. The plando modules are their names as Generate.py takes them, in the
-  order they came, each once; only the four there are. Its sample: contract/gateway/generate_request.json.
+  order they came, each once; only the four there are. `versions`: an older APWorld for a game, by its SHA-256. Its sample:
+  contract/gateway/generate_request.json.
 
   `keys_per_slot` is a map: its order is lost, which the Lockageddon YAML doesn't depend on.
   """
@@ -23,6 +24,7 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
             accessibility: "full",
             ap_version: nil,
             games: [],
+            versions: %{},
             plando: @default_plando,
             skip_balancing: false,
             race: false
@@ -44,6 +46,7 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
           accessibility: String.t(),
           ap_version: String.t(),
           games: [String.t()],
+          versions: %{optional(String.t()) => String.t()},
           plando: [String.t()],
           skip_balancing: boolean(),
           race: boolean()
@@ -67,6 +70,7 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
       "accessibility" => request.accessibility,
       "apVersion" => request.ap_version,
       "games" => request.games,
+      "versions" => request.versions,
       "plando" => request.plando,
       "skipBalancing" => request.skip_balancing,
       "race" => request.race
@@ -89,6 +93,7 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
          {:ok, accessibility} <- ApiJson.string(object, "accessibility", "full"),
          {:ok, ap_version} <- ApiJson.string(object, "apVersion", :required),
          {:ok, games} <- ApiJson.list(object, "games", [], &ApiJson.string_value/1),
+         {:ok, versions} <- ApiJson.string_map(object, "versions", %{}),
          {:ok, plando} <- ApiJson.list(object, "plando", @default_plando, &plando_module/1),
          {:ok, skip_balancing} <- ApiJson.boolean(object, "skipBalancing", false),
          {:ok, race} <- ApiJson.boolean(object, "race", false) do
@@ -104,6 +109,7 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
          accessibility: accessibility,
          ap_version: ap_version,
          games: games,
+         versions: versions,
          plando: Enum.uniq(plando),
          skip_balancing: skip_balancing,
          race: race

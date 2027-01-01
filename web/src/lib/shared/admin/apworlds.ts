@@ -36,6 +36,21 @@ const archipelagoInfo = object({
     [],
   ),
   apworlds: or(list(apworldFile), []),
+  /** The ones an upload replaced, still kept. */
+  versions: or(
+    list(
+      object({
+        file: string,
+        release: string,
+        hash: string,
+        game: nullable(string),
+        version: nullable(string),
+        size: or(integer, 0),
+        sessions: or(list(string), []),
+      }),
+    ),
+    [],
+  ),
 });
 
 /** `GET /api/admin/apworlds`: the gateway's releases and their libraries. */
@@ -78,6 +93,15 @@ export interface OtherApworld {
   tryBody(release: string): string;
 }
 
+/** An older version still kept. */
+export interface OlderVersion {
+  hash: string;
+  title: string;
+  line: string;
+  /** No session uses it. */
+  removable: boolean;
+}
+
 /** The release shown and its games. */
 export interface ReleaseView {
   version: string;
@@ -92,6 +116,7 @@ export interface ReleaseView {
   uploaded: string[];
   failed: string[];
   others: OtherApworld[];
+  older: OlderVersion[];
 }
 
 /**
@@ -140,6 +165,17 @@ export function releaseView(
       line: t.apworlds.fromRelease(file.file, file.release),
       tryBody: (to) => body({ release: to, from: file.release, file: file.file }),
     })),
+    older: info.versions
+      .filter((one) => one.release === release.version)
+      .map(({ hash, file, game, version, size, sessions }) => ({
+        hash,
+        title: `${game ?? file} ${version ?? `(${hash.slice(0, 7)})`}`,
+        line: [
+          t.fileSize(size),
+          sessions.length > 0 ? t.apworlds.usedBy(sessions.join(', ')) : t.apworlds.unused,
+        ].join(' · '),
+        removable: sessions.length === 0,
+      })),
   };
 }
 
@@ -196,8 +232,9 @@ export function apworldUploadBody(release: string, names: string[], contents: st
   return body({ release, files: names.map((fileName, i) => ({ fileName, base64: contents[i] })), replace });
 }
 
-/** The uploaded files `names` out of `release`'s library. */
-export const apworldRemovalBody = (release: string, names: string[]) => body({ release, files: names });
+/** The uploaded files `names` out of `release`'s library, or the older `versions` (their hashes). */
+export const apworldRemovalBody = (release: string, names: string[], versions: string[] = []) =>
+  body({ release, files: names, versions });
 
 const apworldResult = object({
   file: string,

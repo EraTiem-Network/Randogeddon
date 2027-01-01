@@ -11,6 +11,8 @@ def main() -> None:
     # seed) as Generate.py runs them
     import settings
     settings.skip_autosave = True
+    import own_worlds
+    own_worlds.use()
     from Generate import main as arguments
     args, seed = arguments()
     from Main import main as generate

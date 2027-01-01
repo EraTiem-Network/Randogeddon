@@ -42,6 +42,16 @@ defmodule Randogeddon.Gateway.Archipelago do
     if version in installed, do: {:ok, Path.join(root, version)}, else: {:error, not_installed(version, installed)}
   end
 
+  @doc """
+  The Python of the release in `home`: its own (`.venv`, with its packages), or `python`, which has the packages of the
+  image's main release.
+  """
+  @spec python(Path.t(), String.t()) :: String.t()
+  def python(home, python) do
+    own = Path.expand(Path.join(home, ".venv/bin/python"))
+    if File.exists?(own), do: own, else: python
+  end
+
   @doc "Why release `version` can't be used, the gateway having `installed`."
   @spec not_installed(String.t(), [String.t()]) :: String.t()
   def not_installed(version, installed) do

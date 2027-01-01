@@ -100,6 +100,21 @@ export const englishApworlds = {
   needsAp(version: string): string {
     return `needs Archipelago ${version} or newer`;
   },
+  olderVersions(n: number): string {
+    return `Older versions (${n})`;
+  },
+  olderTip:
+    'An upload that replaces an APWorld keeps the one before: the sessions generated with it stay on it, and a new ' +
+    'session can pick it. It can be deleted once no session uses it.',
+  usedBy(sessions: string): string {
+    return `used by ${sessions}`;
+  },
+  unused: 'unused',
+  deleteVersion: 'delete',
+  deleteQuestion(what: string): string {
+    return `Delete ${what} for good?`;
+  },
+  yesDelete: 'Yes, delete',
 };
 
 export type ApworldTexts = typeof englishApworlds;
@@ -199,4 +214,19 @@ export const germanApworlds: ApworldTexts = {
   needsAp(version: string): string {
     return `braucht Archipelago ${version} oder neuer`;
   },
+  olderVersions(n: number): string {
+    return `Ältere Versionen (${n})`;
+  },
+  olderTip:
+    'Ersetzt ein Upload eine APWorld, bleibt die bisherige erhalten: Die damit generierten Sessions bleiben dabei, ' +
+    'und eine neue Session kann sie auswählen. Löschen lässt sie sich, sobald keine Session sie mehr nutzt.',
+  usedBy(sessions: string): string {
+    return `genutzt von ${sessions}`;
+  },
+  unused: 'ungenutzt',
+  deleteVersion: 'löschen',
+  deleteQuestion(what: string): string {
+    return `${what} endgültig löschen?`;
+  },
+  yesDelete: 'Ja, löschen',
 };

@@ -442,7 +442,7 @@ test('removes picked APWorlds after their question, and tries another release fi
   await section.getByTestId('admin-apworlds-yes-remove').getByRole('button').click();
   await expect
     .poll(() => server.bodies('POST /api/admin/apworlds/remove'))
-    .toEqual([{ release: '0.6.2', files: ['testgame.apworld'] }]);
+    .toEqual([{ release: '0.6.2', files: ['testgame.apworld'], versions: [] }]);
   await expect(section.getByTestId('admin-apworlds-said')).toContainText('testgame.apworld');
   await expect(section.getByTestId('admin-apworld-chip').filter({ hasText: 'Testgame' })).toHaveCount(0);
 
@@ -455,6 +455,25 @@ test('removes picked APWorlds after their question, and tries another release fi
     .poll(() => server.bodies('POST /api/admin/apworlds/try'))
     .toEqual([{ release: '0.6.2', from: '0.6.1', file: 'oldgame.apworld' }]);
   await expect(section.getByTestId('admin-apworlds-said')).toContainText('Oldgame');
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('lists the older APWorld versions; an unused one goes after its question', async ({ page }) => {
+  const errors = problems(page);
+  const server = await open(page, 'archipelago');
+  const older = page.getByTestId('admin-apworld-older');
+  await expect(older).toHaveText([
+    /Testgame 1\.1\.0 20.* · used by friday-chaos, morning-run\s*$/,
+    /handmade\.apworld \(a0a0a0a\) 4.* · unused\s+delete$/,
+  ]);
+  await older.getByTestId('admin-apworld-delete-older').getByRole('button').click();
+  await expect(page.getByTestId('admin-apworld-delete')).toContainText('Delete handmade.apworld (a0a0a0a) for good?');
+  expect(changes(server)).toEqual([]);
+  await page.getByTestId('admin-apworld-delete-yes').click();
+  await expect
+    .poll(() => server.bodies('POST /api/admin/apworlds/remove'))
+    .toEqual([{ release: '0.6.2', files: [], versions: ['a0'.repeat(32)] }]);
+  await expect(page.getByTestId('admin-apworlds-said')).toContainText('handmade.apworld (a0a0a0a) removed');
   expect(unexpected(errors)).toEqual([]);
 });
 

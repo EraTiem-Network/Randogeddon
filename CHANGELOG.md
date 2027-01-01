@@ -7,6 +7,19 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.17: Several Versions at Once
+Added:
+- A replaced APWorld is kept, in the database and the library's dump. The sessions generated with it stay on it: their
+  logic, Blocked check and spoiler log go on after an update. Uploading the exact file an older session was generated
+  with brings its logic back.
+- A new session can pick an older version of a game's APWorld (*APWorld versions*).
+- *Archipelago* lists the older versions with the sessions using them; an unused one can be deleted.
+- The gateway's image can hold several Archipelago releases, each with its own Python packages (`AP_OLDER`). Today it
+  is 0.6.8 alone.
+
+Changed:
+- An APWorld taken out of the library while a session uses it is kept as an older version.
+
 ### 0.27.16: Sessions Kept Apart
 Added:
 - Every process of Archipelago's (game servers, generations, logic, PopTracker, the small scripts) is shut in before any

@@ -17,8 +17,9 @@ defmodule Randogeddon.Gateway.Apworlds do
   this module's name (`name: Randogeddon.Gateway.Apworlds`): the generator is given `apworlds:
   Randogeddon.Gateway.Apworlds` then. Every function of its own takes the process first.
 
-  Options (`start_link/1`): `ap_root`, `library` (required), `manual` (`CUSTOM_WORLDS`; `nil`: none), `python`
-  (`python`), `user` (Archipelago's; default the application's `:process_user`), `temp_parent` (`ProcessTemp`'s),
+  Options (`start_link/1`): `ap_root`, `library` (required), `versions` (the replaced ones, default beside `library`),
+  `used` (the sessions by the SHA-256 of an APWorld they were generated with, default none), `manual` (`CUSTOM_WORLDS`;
+  `nil`: none), `python` (`python`), `user` (Archipelago's; default the application's `:process_user`), `temp_parent` (`ProcessTemp`'s),
   `list_time` (ms a listing may take: 3 minutes), `kept` (the uploads in the database too, default not:
   `Randogeddon.Gateway.KeptLibrary`), `before_change` (called before the library changes: the
   generator's `yield_background`, so a long background run makes way), `after_change` (called with the release
@@ -42,6 +43,7 @@ defmodule Randogeddon.Gateway.Apworlds do
   alias Randogeddon.Core.Models.ReleaseInfo
   alias Randogeddon.Gateway.Apworlds.Changes
   alias Randogeddon.Gateway.Apworlds.Library
+  alias Randogeddon.Gateway.Apworlds.Versions
   alias Randogeddon.Gateway.ApworldZip
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.KeptLibrary
@@ -64,6 +66,8 @@ defmodule Randogeddon.Gateway.Apworlds do
   @type option ::
           {:ap_root, Path.t()}
           | {:library, Path.t()}
+          | {:versions, Path.t()}
+          | {:used, (-> %{optional(String.t()) => [String.t()]})}
           | {:manual, Path.t() | nil}
           | {:python, String.t()}
           | {:user, Randogeddon.Gateway.ProcessUser.t() | nil}
@@ -106,6 +110,15 @@ defmodule Randogeddon.Gateway.Apworlds do
   @spec holding(String.t(), (-> result)) :: result when result: term()
   def holding(version, fun), do: holding(__MODULE__, version, fun)
 
+  @impl true
+  @spec version_of(String.t(), String.t()) :: Path.t() | nil
+  def version_of(version, hash), do: __MODULE__ |> config() |> Versions.path_of(version, hash)
+
+  @impl true
+  @spec lay_out(String.t(), [Path.t()], Path.t()) :: :ok
+  def lay_out(version, paths, folder),
+    do: __MODULE__ |> config() |> Versions.lay_out(version, paths, folder, &manifest(__MODULE__, &1))
+
   # The library's own functions
 
   @doc "Every release with its games (the first listing of a release takes seconds), and the libraries."
@@ -123,7 +136,17 @@ defmodule Randogeddon.Gateway.Apworlds do
         end
       end)
 
-    %ArchipelagoInfo{releases: releases, apworlds: files(server)}
+    %ArchipelagoInfo{releases: releases, apworlds: files(server), versions: versions(server)}
+  end
+
+  # The replaced APWorlds still kept, with the sessions that use them
+  defp versions(server) do
+    config = config(server)
+    used = config.used.()
+
+    config.ap_root
+    |> Archipelago.versions()
+    |> Enum.flat_map(&Versions.listed(config, &1, used, fn path -> manifest(server, path) end))
   end
 
   @doc """
@@ -217,7 +240,11 @@ defmodule Randogeddon.Gateway.Apworlds do
     config = config(server)
 
     alone(server, fn ->
-      if config.kept, do: KeptLibrary.sync_apworlds(config.library)
+      if config.kept do
+        KeptLibrary.sync_apworlds(config.library)
+        KeptLibrary.sync_apworlds(config.versions, Versions.parent())
+      end
+
       Enum.each(Archipelago.versions(config.ap_root), &synced_logged(config, &1))
     end)
   end
@@ -386,6 +413,8 @@ defmodule Randogeddon.Gateway.Apworlds do
     config = %{
       ap_root: Keyword.fetch!(opts, :ap_root),
       library: Keyword.fetch!(opts, :library),
+      versions: Keyword.get_lazy(opts, :versions, fn -> Path.join(Path.dirname(opts[:library]), Versions.parent()) end),
+      used: Keyword.get(opts, :used, fn -> %{} end),
       manual: Keyword.get(opts, :manual),
       python: Keyword.get(opts, :python, "python"),
       user: Keyword.get_lazy(opts, :user, fn -> Application.get_env(:gateway, :process_user) end),

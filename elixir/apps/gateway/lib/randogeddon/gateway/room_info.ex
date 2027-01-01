@@ -39,7 +39,7 @@ defmodule Randogeddon.Gateway.RoomInfo do
 
     try do
       written = Path.join(work, "room.json")
-      command = [python, "room_info.py", Path.expand(seed), written]
+      command = [Archipelago.python(home, python), "room_info.py", Path.expand(seed), written]
       start = Keyword.take(opts, [:user]) ++ [confine: Confine.script(work, [seed])]
       time = Keyword.get(opts, :time, @time)
       last = fn line, last -> if String.trim(line) == "", do: last, else: String.trim_trailing(line) end

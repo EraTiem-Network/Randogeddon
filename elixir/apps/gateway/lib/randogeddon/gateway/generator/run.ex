@@ -15,10 +15,12 @@ defmodule Randogeddon.Gateway.Generator.Run do
   alias Randogeddon.Core.Models.GenerateRequest
   alias Randogeddon.Core.Models.GenerateResult
   alias Randogeddon.Core.Models.GenerationProgress
+  alias Randogeddon.Gateway.Apworlds.Versions
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.Generation
   alias Randogeddon.Gateway.KeptFiles
+  alias Randogeddon.Gateway.OwnWorlds
   alias Randogeddon.Gateway.ProcessRun
   alias Randogeddon.Gateway.ProcessTemp
   alias Randogeddon.Gateway.SeedFiles
@@ -75,8 +77,12 @@ defmodule Randogeddon.Gateway.Generator.Run do
 
     result =
       apworlds.holding(request.ap_version, fn ->
-        hashes = hashes(apworlds, request, home, used)
-        run(ctx, request, home, hashes)
+        hashes = apworlds |> hashes(request, home, used) |> with_versions(apworlds, request, release)
+
+        case WorldHashes.chosen(apworlds, request.ap_version, home, known(hashes)) do
+          {:ok, versions} -> run(ctx, request, {home, versions}, hashes)
+          {:error, name} -> %GenerateResult{log: ["The chosen version of #{name} isn't kept any more: choose another"]}
+        end
       end)
 
     # Stopped for its time or cancelled: no game is to blame
@@ -104,7 +110,25 @@ defmodule Randogeddon.Gateway.Generator.Run do
     end
   end
 
-  defp run(%{config: config} = ctx, request, home, hashes) do
+  # The older APWorlds chosen for a game in place of the library's
+  defp with_versions(hashes, apworlds, request, release) do
+    for {game, hash} <- request.versions, game in request.games, reduce: hashes do
+      hashes ->
+        newest = Enum.find_value(release.games, &(&1.game == game && &1.apworld))
+        kept = apworlds.version_of(request.ap_version, hash)
+
+        cond do
+          newest != nil and hashes[newest] == hash -> hashes
+          kept != nil -> hashes |> Map.delete(newest) |> Map.put(Versions.file_of(kept), hash)
+          true -> Map.put(hashes, newest || game, hash)
+        end
+    end
+  end
+
+  # An APWorld whose file couldn't be read has no hash: nothing to look up
+  defp known(hashes), do: Map.reject(hashes, fn {_name, hash} -> hash == "" end)
+
+  defp run(%{config: config} = ctx, request, {home, versions}, hashes) do
     work = value!(ProcessTemp.make("generate", temp_options(config)))
 
     try do
@@ -122,7 +146,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
       settings = Generation.arguments(request)
       spoiler = if request.race, do: ["--race", "--spoiler", "0"], else: ["--spoiler", "1"]
       paths = {Path.join(work, "players"), Path.join(work, "output")}
-      command = generate_command(config, script(home, @generate_run), paths, seed) ++ spoiler ++ settings
+      command = generate_command(config, home, script(home, @generate_run), paths, seed) ++ spoiler ++ settings
 
       # What ran, so it can be run again by hand
       line(ctx, "$ cd #{Path.expand(home)}")
@@ -131,7 +155,8 @@ defmodule Randogeddon.Gateway.Generator.Run do
 
       network = yamls |> Enum.map(&elem(&1, 1)) |> Confine.worlds_network()
       confine = Confine.with_logs(%Confine{network: network, write: [work]}, home)
-      options = run_options(ctx, config.minutes * 60_000, confine)
+      env = OwnWorlds.environment(config.apworlds, request.ap_version, versions, work)
+      options = run_options(ctx, config.minutes * 60_000, confine, env)
 
       case ProcessRun.run(command, home, {:queue.new(), 0}, &generation_line(ctx, &1, &2), options) do
         {:ok, ran} ->
@@ -270,12 +295,9 @@ defmodule Randogeddon.Gateway.Generator.Run do
   def complete_spoiler(%{config: config, key: {:spoiler, id}} = ctx, %State{} = state, level) do
     case Archipelago.home(config.ap_root, state.release) do
       {:ok, home} ->
-        file_of = fn file -> config.apworlds.file_of(state.release, file) end
-        hash_of = fn name -> WorldHashes.hash_of(home, name, file_of) end
-
-        case WorldHashes.changed_since(state.apworlds, hash_of) do
-          nil -> complete_with(ctx, state, level, home)
-          changed -> stop(config, id, state, "#{changed} changed since the seed was generated")
+        case WorldHashes.chosen(config.apworlds, state.release, home, state.apworlds) do
+          {:ok, versions} -> complete_with(ctx, state, level, {home, versions})
+          {:error, changed} -> stop(config, id, state, "#{changed} changed since the seed was generated")
         end
 
       {:error, _} ->
@@ -315,7 +337,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
   end
 
   # Generate.py once more for the session, only its spoiler log at `level`; its text, or nil (ended, failed)
-  defp run_spoiler(%{config: config, key: {:spoiler, id}} = ctx, state, level, home) do
+  defp run_spoiler(%{config: config, key: {:spoiler, id}} = ctx, state, level, {home, versions}) do
     output = value!(ProcessTemp.make("spoiler", temp_options(config)))
 
     try do
@@ -324,7 +346,7 @@ defmodule Randogeddon.Gateway.Generator.Run do
       players = Path.join(SessionDirs.generation_dir(config.dirs, id), "players")
 
       command =
-        generate_command(config, script, {players, output}, state.seed) ++
+        generate_command(config, home, script, {players, output}, state.seed) ++
           ["--spoiler", Integer.to_string(level), "--spoiler_only"] ++ state.arguments
 
       line(ctx, "$ cd #{Path.expand(home)}")
@@ -332,7 +354,8 @@ defmodule Randogeddon.Gateway.Generator.Run do
       limit = config.minutes * @background_time_factor
       confine = %Confine{network: Confine.network_of(players), write: [output], read: [players]}
       # Its time, without the time it is paused
-      options = run_options(ctx, limit * 60_000, Confine.with_logs(confine, home))
+      env = OwnWorlds.environment(config.apworlds, state.release, versions, output)
+      options = run_options(ctx, limit * 60_000, Confine.with_logs(confine, home), env)
 
       log_line = fn text, acc ->
         line(ctx, text)
@@ -389,8 +412,10 @@ defmodule Randogeddon.Gateway.Generator.Run do
   end
 
   # Generate.py's (or a script's that takes the same) command: the players' YAMLs, the output, the seed number
-  defp generate_command(config, script, {players, output}, seed) do
-    [config.python, script, "--player_files_path", Path.expand(players), "--outputpath", Path.expand(output)] ++
+  defp generate_command(config, home, script, {players, output}, seed) do
+    python = Archipelago.python(home, config.python)
+
+    [python, script, "--player_files_path", Path.expand(players), "--outputpath", Path.expand(output)] ++
       ["--seed", Integer.to_string(seed)]
   end
 
@@ -417,9 +442,9 @@ defmodule Randogeddon.Gateway.Generator.Run do
   # Our script around Generate.py, next to it in the image; Generate.py itself where there is none
   defp script(home, ours), do: if(File.regular?(Path.join(home, ours)), do: ours, else: "Generate.py")
 
-  defp run_options(ctx, limit, confine) do
+  defp run_options(ctx, limit, confine, env) do
     on_start = fn proc -> GenServer.cast(ctx.server, {:started, ctx.key, proc}) end
-    [start: [user: ctx.config.user, worlds: true, confine: confine], limit: limit, on_start: on_start]
+    [start: [user: ctx.config.user, worlds: true, confine: confine, extra: env], limit: limit, on_start: on_start]
   end
 
   defp temp_options(config), do: [parent: config.temp_parent, user: config.user]

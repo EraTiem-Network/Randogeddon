@@ -21,7 +21,7 @@ if "settings" in sys.modules:
 def games() -> dict:
     # Depends on (Archipelago 0.6.8): importing worlds loading every world (bundled ones and custom_worlds/);
     # AutoWorldRegister.world_types (game -> world class), a world's zip_path (set for an .apworld), and
-    # worlds.failed_world_loads mapping a failed world's name to its reason
+    # worlds.failed_world_loads mapping a failed world's name to its reason (0.6.7: the names alone)
     listed = []
     for name, world in AutoWorldRegister.world_types.items():
         zip_path = getattr(world, "zip_path", None)
@@ -30,7 +30,9 @@ def games() -> dict:
             "apworld": os.path.basename(str(zip_path)) if zip_path else None,
             "module": world.__module__,
         })
-    failed = [{"name": name, "reason": str(reason)} for name, reason in worlds.failed_world_loads.items()]
+    loads = worlds.failed_world_loads
+    reasons = loads if isinstance(loads, dict) else dict.fromkeys(loads, "see the gateway's log")
+    failed = [{"name": name, "reason": str(reason)} for name, reason in reasons.items()]
     return {"games": listed, "failed": failed}
 
 

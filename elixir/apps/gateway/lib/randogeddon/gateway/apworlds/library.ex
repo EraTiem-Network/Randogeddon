@@ -23,7 +23,8 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
   @kept_lines 20
 
   @typedoc """
-  The library's settings: `ap_root` (the releases), `library` (the uploads, `<data>/apworlds`), `manual` (the
+  The library's settings: `ap_root` (the releases), `library` (the uploads, `<data>/apworlds`), `versions`
+  (`Randogeddon.Gateway.Apworlds.Versions`), `manual` (the
   server's `custom_worlds/`, `nil`: none), `python`, `user` (Archipelago's; `nil`: the gateway's own), `temp_parent`
   (`ProcessTemp`'s), `list_time` (ms a listing may take), `kept` (the uploads are in the database too:
   `Randogeddon.Gateway.KeptLibrary`).
@@ -31,6 +32,7 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
   @type config :: %{
           ap_root: Path.t(),
           library: Path.t(),
+          versions: Path.t(),
           manual: Path.t() | nil,
           python: String.t(),
           user: ProcessUser.t() | nil,
@@ -260,7 +262,7 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
     {:ok, work} = ProcessTemp.make(Path.rootname(answer), parent: config.temp_parent, user: config.user)
 
     try do
-      command = [config.python, script, Path.expand(Path.join(work, answer))] ++ arguments
+      command = [Archipelago.python(home, config.python), script, Path.expand(Path.join(work, answer))] ++ arguments
       confine = Confine.with_logs(Confine.script(work), home)
       options = [start: [user: config.user, confine: confine], limit: config.list_time]
 

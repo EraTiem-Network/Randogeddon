@@ -69,6 +69,9 @@ function slotOf(text: string): { name: string; game: string } | null {
 }
 
 /** The YAMLs' check: their slots, a file without a name refused, a game without an APWorld said. */
+/** The older APWorld of Celeste still kept. */
+export const OLDER_CELESTE = '5f'.repeat(32);
+
 function inspect(body: unknown): Answer {
   const yamls = (body as { yamls?: { fileName: string; content: string }[] }).yamls ?? [];
   const worlds: { fileName: string; name: string; game: string }[] = [];
@@ -90,7 +93,9 @@ function inspect(body: unknown): Answer {
       problems.push({ message: 'No APWorld.', code: 'NO_APWORLD', args: { game: slot.game, file: yaml.fileName } });
     }
   }
-  return json(JSON.stringify(invalid.length > 0 ? { worlds: [], problems, invalid } : { worlds, problems }));
+  const celeste = { game: 'Celeste', newest: '1.2.0', older: [{ hash: OLDER_CELESTE, version: '1.1.0' }] };
+  const versions = worlds.some(({ game }) => game === 'Celeste') ? [celeste] : [];
+  return json(JSON.stringify(invalid.length > 0 ? { worlds: [], problems, invalid } : { worlds, problems, versions }));
 }
 
 /** The creation at its next asking: a running stage, then its end. */
