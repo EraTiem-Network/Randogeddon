@@ -79,6 +79,11 @@ export function blockedItemPath(id: string, slot: number, item: string, checks: 
   return managePath(id, `manage/blocked/item?slot=${slot}&item=${pathSegment(item)}${asked(checks, how)}`);
 }
 
+/** The session's full lookup (`DELETE`: stopped). */
+export function blockedStopPath(id: string): string {
+  return managePath(id, 'manage/blocked');
+}
+
 /** The items a slot can be asked about, and its details with its open checks. */
 export function blockedItemsPath(id: string, slot: number): string {
   return managePath(id, `manage/blocked/items?slot=${slot}`);

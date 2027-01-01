@@ -15,6 +15,7 @@
   import Tabs from '#lib/ui/Tabs.svelte';
   import { builds } from '#lib/ui/motion.ts';
   import AdminSections from './admin/AdminSections.svelte';
+  import BackupNotice from './admin/BackupNotice.svelte';
   import { browserPanelDeps, type PanelDeps } from './manage.svelte.ts';
   import SessionManagement from './SessionManagement.svelte';
 
@@ -73,6 +74,7 @@
     </h1>
   </div>
   {#if administrator}
+    <BackupNotice {app} />
     <Tabs
       id={tabs}
       large

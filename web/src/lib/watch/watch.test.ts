@@ -241,4 +241,16 @@ describe('the share link repository', () => {
     expect(range).toBeGreaterThan(0);
     expect(await repository.player(2)).toBeNull();
   });
+
+  it('asks for a slot\'s pack map and its logic under the link\'s path', async () => {
+    s.answer('/player/1/pack', { status: 200, body: fixture('pack-map.json') });
+    s.answer('/player/3/pack', { status: 404 });
+    s.answer('/player/1/pack/logic?items=true', { status: 200, body: fixture('pack-logic.json') });
+    const repository = new WatchRepository(TOKEN, s.deps);
+    expect((await repository.pack(1)).kind).toBe('found');
+    expect((await repository.pack(3)).kind).toBe('none');
+    expect((await repository.pack(2)).kind).toBe('failed');
+    expect(await repository.packLogic(1, true)).not.toBeNull();
+    expect(await repository.packLogic(1, false)).toBeNull();
+  });
 });

@@ -22,6 +22,7 @@
   import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
   import Section from '#lib/ui/Section.svelte';
   import Segments from '#lib/ui/Segments.svelte';
+  import SmallButton from '#lib/ui/SmallButton.svelte';
   import Spinner from '#lib/ui/Spinner.svelte';
   import WindowedColumn from '#lib/ui/WindowedColumn.svelte';
   import type { Settings } from '../cheats/cheats.svelte.ts';
@@ -206,6 +207,11 @@
     <div class="asking" data-testid="blocked-asking">
       <Spinner size={12} color="var(--c-accent)" />
       <span class="muted-line">{asking}</span>
+      {#if blocked.askingFully}
+        <span data-testid="blocked-stop">
+          <SmallButton onclick={() => void blocked.stopFull()}>{b.blockedStop}</SmallButton>
+        </span>
+      {/if}
     </div>
   {/if}
 {/snippet}

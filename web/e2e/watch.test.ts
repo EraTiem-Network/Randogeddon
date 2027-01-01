@@ -1,10 +1,12 @@
 // The share link's page (#/watch/<token>) in a real browser against a made-up server (page.route): it shows the
 // session, its numbers, people, hints and feed; a pushed state changes it; a person's and a slot's panel open and
-// close; a slot's map is the generated one, without the views' tabs; the games keep their initials (no uploaded icons
-// there); a link the server doesn't know says so; the theme and the mode hold after a reload; no errors.
+// close; a slot's map from its game's tracker pack, or the generated one without the views' tabs; the games keep their
+// initials (no uploaded icons there); a link the server doesn't know says so; the theme and the mode hold after a
+// reload; no errors.
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page, type Route } from '@playwright/test';
+import { PICTURES } from './server.ts';
 
 const fixture = (name: string) =>
   readFileSync(fileURLToPath(new URL(`./fixtures/${name}`, import.meta.url)), 'utf8');
@@ -40,9 +42,9 @@ const stream = (route: Route, summary: string) =>
 
 /**
  * The share link's routes under /api/watch/: [streamed] is what the stream sends, once [release] (if given) let it.
- * Every slot has the fixture's detail under its own number and name.
+ * Every slot has the fixture's detail under its own number and name; with [pack] their games have a tracker pack.
  */
-async function serve(page: Page, options: { streamed?: string; release?: Promise<void> } = {}) {
+async function serve(page: Page, options: { streamed?: string; release?: Promise<void>; pack?: boolean } = {}) {
   await page.route('**/api/watch/**', async (route) => {
     const url = new URL(route.request().url());
     const path = url.pathname;
@@ -60,6 +62,13 @@ async function serve(page: Page, options: { streamed?: string; release?: Promise
     const slot = /^\/player\/(\d+)(\/.*)?$/.exec(rest);
     if (slot) {
       const n = Number(slot[1]);
+      if (slot[2]?.startsWith('/pack')) {
+        if (!options.pack) return json(route, '{"code":"NO_TRACKER_PACK"}', 404);
+        if (slot[2] === '/pack/logic') return json(route, fixture('pack-logic.json'));
+        const picture = PICTURES[slot[2].slice('/pack/'.length)];
+        if (picture) return route.fulfill({ status: 200, contentType: 'image/png', body: picture });
+        return json(route, fixture('pack-map.json').replaceAll('api/sessions/Testrun/', `api/watch/${TOKEN}/`));
+      }
       if (slot[2] === '/checks') {
         return json(route, fixture(`checks-${list === 'missing' ? 'missing' : 'available'}.json`));
       }
@@ -157,10 +166,8 @@ test('a person\'s panel and a slot\'s panel open and close', async ({ page }) =>
   expect(errors).toEqual([]);
 });
 
-test('a slot\'s map on the share link: the generated map alone, no pack asked for', async ({ page }) => {
+test('a slot\'s map on the share link: the generated map alone where its game has no pack', async ({ page }) => {
   const errors = problems(page);
-  const asked: string[] = [];
-  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
   await serve(page);
   await page.goto(`./#/watch/${TOKEN}`);
   await page.getByTestId('world-1').getByText('Hollow Knight', { exact: true }).click();
@@ -176,7 +183,23 @@ test('a slot\'s map on the share link: the generated map alone, no pack asked fo
   await expect(page.getByTestId('map-window').getByTestId('world-map')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('map-window')).toBeHidden();
-  expect(asked.filter((path) => path.includes('/pack'))).toEqual([]);
+  // The one failure a browser notes: that there is no pack
+  expect(errors.filter((text) => !text.includes('404'))).toEqual([]);
+});
+
+test('a slot\'s map from its game\'s tracker pack on the share link, nothing asked outside of it', async ({ page }) => {
+  const errors = problems(page);
+  const asked: string[] = [];
+  page.on('request', (request) => asked.push(new URL(request.url()).pathname));
+  await serve(page, { pack: true });
+  await page.goto(`./#/watch/${TOKEN}`);
+  await page.getByTestId('world-1').getByText('Hollow Knight', { exact: true }).click();
+  const slot = page.getByTestId('player-detail');
+  await slot.getByRole('tab', { name: 'Map', exact: true }).click();
+  await expect(slot.getByTestId('map-view-PACK_LOGIC')).toHaveAttribute('aria-selected', 'true');
+  await expect(slot.locator('[data-testid="map-place"][data-place="Stag Station"]')).toBeVisible();
+  await expect.poll(() => asked.filter((path) => path.endsWith('/pack/maps/0')).length).toBeGreaterThan(0);
+  expect(asked.filter((path) => path.startsWith('/api/') && !path.startsWith(`/api/watch/${TOKEN}/`))).toEqual([]);
   expect(errors).toEqual([]);
 });
 

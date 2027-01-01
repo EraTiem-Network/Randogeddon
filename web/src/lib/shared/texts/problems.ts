@@ -259,6 +259,8 @@ export const englishProblems = {
           'the logic stopped meanwhile';
       case 'BLOCKED_FULL_BUSY':
         return 'A full lookup of this session is still being worked out: try again when it is done';
+      case 'BLOCKED_FULL_STOPPED':
+        return 'Someone stopped this lookup';
       case 'CHEAT_PICKS_ACTION':
         return `Several at once only for items and locations, not: ${action(englishCheats, a('action'))}`;
       case 'TOO_MANY_PICKS':
@@ -327,7 +329,7 @@ export const englishProblems = {
       case 'APWORLD_TOO_LARGE':
         return 'Larger than 64 MB';
       case 'TRACKER_PACK_TOO_LARGE':
-        return 'Larger than 64 MB';
+        return 'Larger than 96 MB';
       case 'NO_TRACKER_PACK':
         return 'No tracker pack for this';
       case 'GAME_ICON_TOO_LARGE':
@@ -684,6 +686,8 @@ export const germanProblems: ProblemTexts = {
       case 'BLOCKED_FULL_BUSY':
         return 'Eine vollständige Abfrage dieser Session wird noch ausgearbeitet: Versuch es noch einmal, wenn ' +
           'sie fertig ist';
+      case 'BLOCKED_FULL_STOPPED':
+        return 'Jemand hat diese Abfrage gestoppt';
       case 'CHEAT_PICKS_ACTION':
         return `Mehrere auf einmal nur für Items und Orte, nicht: ${action(germanCheats, a('action'))}`;
       case 'TOO_MANY_PICKS':
@@ -754,7 +758,7 @@ export const germanProblems: ProblemTexts = {
       case 'APWORLD_TOO_LARGE':
         return 'Größer als 64 MB';
       case 'TRACKER_PACK_TOO_LARGE':
-        return 'Größer als 64 MB';
+        return 'Größer als 96 MB';
       case 'NO_TRACKER_PACK':
         return 'Kein Tracker-Pack dafür';
       case 'GAME_ICON_TOO_LARGE':
