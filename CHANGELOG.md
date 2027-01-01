@@ -7,6 +7,21 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.14: A Page per Game
+Schema 39 (`game_links`).
+
+Added:
+- The games (the book in the top card, `#/games`): every game of the newest release with its links, what it is, its
+  setup guides, its options and its YAML template with its presets, all from its world itself, and how to take part.
+- A game with an APWorld of its own: the APWorld to download.
+- Administrators can add links to a game's page.
+
+Changed:
+- A session's management is in tabs below its state and control: *People and slots*, *Cheats*, *Blocked check*, *Logic
+  and files* (with the number of things that went wrong there) and *Console and logs*, each with its own address.
+- A slot's panel glides to its new size when its tab changes.
+- `games` is no session ID any more.
+
 ### 0.27.13: Unlocked, Done, Released
 Added:
 - When a slot is unlocked, reaches its goal, is complete or is released, its card shows an effect and a banner at the

@@ -64,14 +64,45 @@ export {
   dashboardHash,
   GENERAL_SECTIONS,
   generalHash,
+  GAME_PARTS,
+  gamesHash,
   loginLink,
   loginProblemLink,
   panelHash,
   parseRoute,
+  SESSION_PARTS,
   watchToken,
 } from './shared/routes.ts';
-export type { GeneralSection, Route as RouteJs } from './shared/routes.ts';
+export type { GamePart, GeneralSection, Route as RouteJs, SessionPart } from './shared/routes.ts';
 export { hue } from './shared/colours.ts';
+export { initials } from './shared/game-chips.ts';
+export { guideLink, readMarkdown, readNote } from './shared/games/markdown.ts';
+export type { Block, Inline } from './shared/games/markdown.ts';
+export {
+  decodeGameGuide,
+  decodeGameIndex,
+  docBase,
+  docsOf,
+  docTitle,
+  findGames,
+  findOptions,
+  gameApworldPath,
+  gameGuidePath,
+  gameLinks,
+  linkReady,
+  linksBody,
+  MOST_LINKS,
+  optionDefault,
+  optionRange,
+  worldVersion,
+  yamlName,
+} from './shared/games/games.ts';
+export type {
+  GameDoc as GameDocJs,
+  GameGuide as GameGuideJs,
+  GameIndex as GameIndexJs,
+  GameLink as GameLinkJs,
+} from './shared/games/games.ts';
 export { compactSize, decodeGameIcons } from './shared/game-chips.ts';
 export type { GameIcons as GameIconsJs } from './shared/game-chips.ts';
 export {

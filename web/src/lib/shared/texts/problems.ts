@@ -332,6 +332,12 @@ export const englishProblems = {
         return 'No tracker pack for this';
       case 'GAME_ICON_TOO_LARGE':
         return 'Larger than 4 MB';
+      case 'NO_GAME':
+        return 'This server has no such game';
+      case 'NO_GAME_APWORLD':
+        return 'This game has no APWorld of its own: Archipelago brings it';
+      case 'GAME_LINKS':
+        return `At most ${args.max} links, each with a title and a web address (https://…)`;
       case 'NO_GAME_ICON':
         return 'No icon for this game';
       case 'GAME_ICONS_FAILED':
@@ -753,6 +759,12 @@ export const germanProblems: ProblemTexts = {
         return 'Kein Tracker-Pack dafür';
       case 'GAME_ICON_TOO_LARGE':
         return 'Größer als 4 MB';
+      case 'NO_GAME':
+        return 'Dieses Spiel hat der Server nicht';
+      case 'NO_GAME_APWORLD':
+        return 'Dieses Spiel hat keine eigene APWorld: Archipelago bringt es mit';
+      case 'GAME_LINKS':
+        return `Höchstens ${args.max} Links, jeder mit Titel und Webadresse (https://…)`;
       case 'NO_GAME_ICON':
         return 'Kein Symbol für dieses Spiel';
       case 'GAME_ICONS_FAILED':

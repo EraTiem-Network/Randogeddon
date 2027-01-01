@@ -13,7 +13,7 @@ const hash = (url: string) => new URL(url).hash;
 test('gives several items after asking, busy while they go', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
-  await page.goto('./#/manage');
+  await page.goto('./#/manage/Testrun/cheats');
   const cheats = page.getByTestId('cheats');
   await expect(cheats.getByTestId('cheat-log-entry')).toHaveCount(2);
   await cheats.getByTestId('cheat-slot').click();
@@ -62,7 +62,7 @@ test('hints one location at once and says why it was refused', async ({ page }) 
     status: 409,
     body: JSON.stringify({ message: 'The game server isn\'t running.' }),
   });
-  await page.goto('./#/manage');
+  await page.goto('./#/manage/Testrun/cheats');
   const cheats = page.getByTestId('cheats');
   await cheats.getByTestId('cheat-action').click();
   await page.getByRole('option', { name: 'Hint a location' }).click();
@@ -83,7 +83,7 @@ test('hints one location at once and says why it was refused', async ({ page }) 
 test('narrows to the available locations, names a locked slot\'s key, opens a logged cheat', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
-  await page.goto('./#/manage');
+  await page.goto('./#/manage/Testrun/cheats');
   const cheats = page.getByTestId('cheats');
   await cheats.getByTestId('cheat-action').click();
   await page.getByRole('option', { name: 'Check a location' }).click();
@@ -115,7 +115,7 @@ test('narrows to the available locations, names a locked slot\'s key, opens a lo
 test('gives support their own cheats: their path, no release, their spoiler log asked first', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
-  await page.goto('./#/manage/Helprun');
+  await page.goto('./#/manage/Helprun/cheats');
   const cheats = page.getByTestId('support-cheats');
   await expect(cheats).toBeVisible();
   await cheats.getByTestId('cheat-action').click();

@@ -1,8 +1,8 @@
 <!--
   The panel's sessions: the ones the user manages (an Administrator: every one), asked for every 15 s and after every
   action. In a frame on top the running session picked in the switch ([picked], from the route; else the newest running
-  one): its state with its game server, people, slots, the sections that ask by themselves (the spoiler log's run, the
-  logic, the Minecraft servers), its files and the logs; for a session the user only supports, support's view. *New
+  one): its state with its game server, and the rest in tabs ([part] from the route, [onpart] goes to another); for a
+  session the user only supports, support's view. *New
   session* at the switch's right (marked while its page is open, drawing the eye while none is running) opens the new
   session's page ([picked] `+new`, `#/manage/new`; the switch then shows none picked): the form, and once a session is
   made the sessions asked for again and its page. Below the frame the finished ones (not the ones the user only
@@ -13,7 +13,7 @@
   import { untrack } from 'svelte';
   import type { Requester } from '#lib/app/call.ts';
   import { t } from '#lib/i18n.svelte.ts';
-  import { managePage, newPage } from '#lib/shared.ts';
+  import { managePage, newPage, type SessionPart } from '#lib/shared.ts';
   import PageButton from '#lib/ui/PageButton.svelte';
   import SearchableSelect from '#lib/ui/SearchableSelect.svelte';
   import { builds } from '#lib/ui/motion.ts';
@@ -33,7 +33,9 @@
     app,
     administrator,
     picked,
+    part,
     onpage,
+    onpart,
     onspoiler,
     ondashboard,
     deps = browserPanelDeps,
@@ -41,7 +43,9 @@
     app: Requester;
     administrator: boolean;
     picked: string | null;
+    part: SessionPart;
     onpage: (id: string) => void;
+    onpart: (id: string, part: SessionPart) => void;
     onspoiler: (id: string, confirmed: boolean) => void;
     ondashboard: (id: string) => void;
     deps?: PanelDeps;
@@ -143,6 +147,8 @@
         <SupportedSession
           {app}
           {entry}
+          {part}
+          onpart={(to) => onpart(id, to)}
           ondashboard={() => ondashboard(id)}
           onspoiler={(confirmed) => onspoiler(id, confirmed)}
           {deps}
@@ -156,6 +162,8 @@
           overview={shown}
           {cache}
           {now}
+          {part}
+          onpart={(to) => onpart(id, to)}
           onspoiler={(confirmed) => onspoiler(id, confirmed)}
           ondashboard={() => ondashboard(id)}
           onchanged={() => void overview.load()}

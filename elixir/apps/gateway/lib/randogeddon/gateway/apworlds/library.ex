@@ -3,7 +3,7 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
   The APWorld library's files and its Python, done by the caller of `Randogeddon.Gateway.Apworlds`, which holds the
   library meanwhile: the uploads of each release under `library/<release>/`, the files put by hand into the server's
   `custom_worlds/` (`manual`, for every release), each release's own `custom_worlds/` made of exactly these, and its
-  games listed by `list_games.py` (next to serve.py) as Archipelago's user.
+  games listed by `list_games.py`, their guides read by `game_guides.py` (both next to serve.py), as Archipelago's user.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -154,7 +154,7 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
   def list(config, version) do
     sync!(config, version)
 
-    case run_script(config, version, "games", "games.json", []) do
+    case run_script(config, version, {"list_games.py", "games.json"}, []) do
       {:ok, text} -> listing(config, version, text)
       {:error, last} -> %ReleaseInfo{version: version, error: "Listing the games failed: #{last}"}
     end
@@ -213,7 +213,7 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
   @spec read_locations(config(), String.t(), String.t()) ::
           {:ok, %{optional(String.t()) => integer()}} | {:error, String.t()}
   def read_locations(config, version, game) do
-    case run_script(config, version, "locations", "locations.json", ["--locations", game]) do
+    case run_script(config, version, {"list_games.py", "locations.json"}, ["--locations", game]) do
       {:ok, text} -> location_answer(text)
       {:error, last} -> {:error, "list_games.py failed: #{last}"}
     end
@@ -233,13 +233,33 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
   defp location_id(value) when is_integer(value), do: {:ok, value}
   defp location_id(_value), do: {:error, "not a number"}
 
-  # list_games.py run to its end in a temporary directory, its answer file read; else its last lines, in one
-  defp run_script(config, version, prefix, answer, arguments) do
+  @doc """
+  What game_guides.py (next to serve.py) knows of release `version`'s games, with its `custom_worlds/` as it is: each
+  game's JSON object by its name; why there is nothing (Python failed). A line that doesn't read is left out.
+  """
+  @spec read_guides(config(), String.t()) :: {:ok, %{optional(String.t()) => String.t()}} | {:error, String.t()}
+  def read_guides(config, version) do
+    case run_script(config, version, {"game_guides.py", "guides.jsonl"}, []) do
+      {:ok, text} -> {:ok, text |> String.split("\n", trim: true) |> Enum.flat_map(&guide_line/1) |> Map.new()}
+      {:error, last} -> {:error, "game_guides.py failed: #{last}"}
+    end
+  end
+
+  # A copy of its own: a part of the whole text would keep all of it
+  defp guide_line(line) do
+    case ApiJson.decode_object(line) do
+      {:ok, %{"game" => game}} when is_binary(game) and game != @generic_world -> [{game, :binary.copy(line)}]
+      _none -> []
+    end
+  end
+
+  # A script next to serve.py run to its end in a temporary directory, its answer file read; else its last lines, in one
+  defp run_script(config, version, {script, answer}, arguments) do
     home = Path.join(config.ap_root, version)
-    {:ok, work} = ProcessTemp.make(prefix, parent: config.temp_parent, user: config.user)
+    {:ok, work} = ProcessTemp.make(Path.rootname(answer), parent: config.temp_parent, user: config.user)
 
     try do
-      command = [config.python, "list_games.py", Path.expand(Path.join(work, answer))] ++ arguments
+      command = [config.python, script, Path.expand(Path.join(work, answer))] ++ arguments
       options = [start: [user: config.user], limit: config.list_time]
 
       case ProcessRun.run(command, home, {:queue.new(), 0}, &keep/2, options) do

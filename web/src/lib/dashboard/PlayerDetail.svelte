@@ -29,7 +29,9 @@
   import DialogSection from '#lib/ui/DialogSection.svelte';
   import Dot from '#lib/ui/Dot.svelte';
   import GameChip from '#lib/ui/GameChip.svelte';
-  import PageButton from '#lib/ui/PageButton.svelte';
+  import Tabs from '#lib/ui/Tabs.svelte';
+  import { tabId, tabMoves, tabPanelId } from '#lib/ui/tabs.ts';
+  import { arrives } from '#lib/ui/motion.ts';
   import TextField from '#lib/ui/TextField.svelte';
   import Tip from '#lib/ui/Tip.svelte';
   import TwoColumns from '#lib/ui/TwoColumns.svelte';
@@ -63,6 +65,7 @@
     back?: () => void;
   } = $props();
 
+  const tabs = $props.id();
   const TABS = ['checks', 'map', 'transported', 'connections'] as const;
 
   let detail = $state.raw<PlayerDetailJs | null>(null);
@@ -215,7 +218,7 @@
 {/snippet}
 
 <!-- The map as wide as the window lets it be -->
-<Dialog open title={detail?.name ?? '…'} {onclose} {back} maxWidth={chosen === 'map' ? 1600 : 900}>
+<Dialog open title={detail?.name ?? '…'} {onclose} {back} maxWidth={chosen === 'map' ? 1600 : 900} resizes>
   {#snippet head()}
     {#if detail}<GameChip initials={detail.initials} hue={detail.hue} size={40} game={detail.game} />{/if}
     <div class="titles">
@@ -243,121 +246,131 @@
       <div class="facts">
         {#each panel.facts as fact, i (i)}<Fact {fact} />{/each}
       </div>
-      <div class="tabs" role="tablist">
-        {#each TABS as tab (tab)}
-          <PageButton active={tab === chosen} onclick={() => (chosen = tab)}>{dialogs.tab(tab)}</PageButton>
-        {/each}
-      </div>
-      {#if chosen === 'checks'}
-        {#if mismatch}<WarningBanner text={mismatch} />{/if}
-        <TextField bind:value={checksQuery} placeholder={dialogs.filter} label={dialogs.filter} />
-        <TwoColumns {two} gap={16}>
-          {#snippet left()}
-            {@const count = shownCount(checksQuery, detail!.availableTotal, availableRows)}
-            {#if detail!.byPack}
-              <div class="marked">
+      <Tabs
+        id={tabs}
+        label={dialogs.parts}
+        options={TABS.map((value) => ({ value, label: dialogs.tab(value) }))}
+        selected={chosen}
+        onselect={(tab) => (chosen = tab)}
+      />
+      <div
+        class="shown"
+        id={tabPanelId(tabs, chosen)}
+        role="tabpanel"
+        aria-labelledby={tabId(tabs, chosen)}
+        {@attach arrives(() => chosen, () => tabMoves.get(tabs) ?? 0)}
+      >
+        {#if chosen === 'checks'}
+          {#if mismatch}<WarningBanner text={mismatch} />{/if}
+          <TextField bind:value={checksQuery} placeholder={dialogs.filter} label={dialogs.filter} />
+          <TwoColumns {two} gap={16}>
+            {#snippet left()}
+              {@const count = shownCount(checksQuery, detail!.availableTotal, availableRows)}
+              {#if detail!.byPack}
+                <div class="marked">
+                  <DialogSection title={dialogs.availableChecks(count)} />
+                  <span class="mark">
+                    <Tip text={packTip}><Icon name="MAP" size={12} color={rowColor} /></Tip>
+                  </span>
+                </div>
+              {:else}
                 <DialogSection title={dialogs.availableChecks(count)} />
-                <span class="mark">
-                  <Tip text={packTip}><Icon name="MAP" size={12} color={rowColor} /></Tip>
-                </span>
-              </div>
-            {:else}
-              <DialogSection title={dialogs.availableChecks(count)} />
-            {/if}
-            {#if detail!.availableUnknown}
-              <p class="note">{dialogs.availableUnknown}</p>
-            {:else}
-              <WindowedColumn rows={availableRows} label={dialogs.availableChecks(count)}>
+              {/if}
+              {#if detail!.availableUnknown}
+                <p class="note">{dialogs.availableUnknown}</p>
+              {:else}
+                <WindowedColumn rows={availableRows} label={dialogs.availableChecks(count)}>
+                  {#snippet empty()}<p class="note">{dialogs.nothingYet}</p>{/snippet}
+                  {#snippet row(location)}
+                    <div class="list-row">
+                      <span class="available">
+                        <Tip text={detail!.byPack ? packTip : t().dashboard.availableTip}>
+                          <Icon name="SIGNPOST" size={12} color={rowColor} />
+                        </Tip>
+                        <span class="text" style:color={rowColor}>{location}</span>
+                      </span>
+                    </div>
+                    <div class="divider"></div>
+                  {/snippet}
+                </WindowedColumn>
+              {/if}
+            {/snippet}
+            {#snippet right()}
+              {@const count = shownCount(checksQuery, detail!.restTotal, restRows)}
+              <DialogSection title={dialogs.remainingChecks(count)} />
+              {#if detail!.allDone}
+                <p class="note done">{dialogs.allDone}</p>
+              {:else}
+                <WindowedColumn rows={restRows} label={dialogs.remainingChecks(count)}>
+                  {#snippet empty()}<p class="note">{dialogs.nothingYet}</p>{/snippet}
+                  {#snippet row(location)}
+                    <div class="list-row"><span class="text">{location}</span></div>
+                    <div class="divider"></div>
+                  {/snippet}
+                </WindowedColumn>
+              {/if}
+            {/snippet}
+          </TwoColumns>
+        {:else if chosen === 'map'}
+          {#if mismatch}<WarningBanner text={mismatch} />{/if}
+          <SlotMap {detail} state={mapState} size="PANEL" onsize={(size) => sizing.change(size)} />
+        {:else if chosen === 'transported'}
+          <TextField bind:value={itemsQuery} placeholder={dialogs.filter} label={dialogs.filter} />
+          <TwoColumns {two} gap={16}>
+            {#snippet left()}
+              {@const count = shownCount(itemsQuery, detail!.sentTotal, sentRows)}
+              <DialogSection title={dialogs.sentItems(count)} />
+              <WindowedColumn rows={sentRows} label={dialogs.sentItems(count)}>
                 {#snippet empty()}<p class="note">{dialogs.nothingYet}</p>{/snippet}
-                {#snippet row(location)}
+                {#snippet row(item)}
                   <div class="list-row">
-                    <span class="available">
-                      <Tip text={detail!.byPack ? packTip : t().dashboard.availableTip}>
-                        <Icon name="SIGNPOST" size={12} color={rowColor} />
-                      </Tip>
-                      <span class="text" style:color={rowColor}>{location}</span>
-                    </span>
+                    <span class="text"
+                      ><span class="item" style:color={item.color}>{item.item}</span><span class="muted"
+                        >{dialogs.to(item.who, item.location)}</span
+                      ></span
+                    >
                   </div>
                   <div class="divider"></div>
                 {/snippet}
               </WindowedColumn>
-            {/if}
-          {/snippet}
-          {#snippet right()}
-            {@const count = shownCount(checksQuery, detail!.restTotal, restRows)}
-            <DialogSection title={dialogs.remainingChecks(count)} />
-            {#if detail!.allDone}
-              <p class="note done">{dialogs.allDone}</p>
-            {:else}
-              <WindowedColumn rows={restRows} label={dialogs.remainingChecks(count)}>
+            {/snippet}
+            {#snippet right()}
+              {@const count = shownCount(itemsQuery, detail!.receivedTotal, receivedRows)}
+              <DialogSection title={dialogs.receivedItems(count)} />
+              <WindowedColumn rows={receivedRows} label={dialogs.receivedItems(count)}>
                 {#snippet empty()}<p class="note">{dialogs.nothingYet}</p>{/snippet}
-                {#snippet row(location)}
-                  <div class="list-row"><span class="text">{location}</span></div>
+                {#snippet row(item)}
+                  <div class="list-row">
+                    <span class="text"
+                      ><span class="item" style:color={item.color}>{item.item}</span><span class="muted"
+                        >{dialogs.from(item.who, item.location === '' ? null : item.location)}</span
+                      ></span
+                    >
+                  </div>
                   <div class="divider"></div>
                 {/snippet}
               </WindowedColumn>
-            {/if}
-          {/snippet}
-        </TwoColumns>
-      {:else if chosen === 'map'}
-        {#if mismatch}<WarningBanner text={mismatch} />{/if}
-        <SlotMap {detail} state={mapState} size="PANEL" onsize={(size) => sizing.change(size)} />
-      {:else if chosen === 'transported'}
-        <TextField bind:value={itemsQuery} placeholder={dialogs.filter} label={dialogs.filter} />
-        <TwoColumns {two} gap={16}>
-          {#snippet left()}
-            {@const count = shownCount(itemsQuery, detail!.sentTotal, sentRows)}
-            <DialogSection title={dialogs.sentItems(count)} />
-            <WindowedColumn rows={sentRows} label={dialogs.sentItems(count)}>
-              {#snippet empty()}<p class="note">{dialogs.nothingYet}</p>{/snippet}
-              {#snippet row(item)}
-                <div class="list-row">
-                  <span class="text"
-                    ><span class="item" style:color={item.color}>{item.item}</span><span class="muted"
-                      >{dialogs.to(item.who, item.location)}</span
-                    ></span
-                  >
-                </div>
-                <div class="divider"></div>
-              {/snippet}
-            </WindowedColumn>
-          {/snippet}
-          {#snippet right()}
-            {@const count = shownCount(itemsQuery, detail!.receivedTotal, receivedRows)}
-            <DialogSection title={dialogs.receivedItems(count)} />
-            <WindowedColumn rows={receivedRows} label={dialogs.receivedItems(count)}>
-              {#snippet empty()}<p class="note">{dialogs.nothingYet}</p>{/snippet}
-              {#snippet row(item)}
-                <div class="list-row">
-                  <span class="text"
-                    ><span class="item" style:color={item.color}>{item.item}</span><span class="muted"
-                      >{dialogs.from(item.who, item.location === '' ? null : item.location)}</span
-                    ></span
-                  >
-                </div>
-                <div class="divider"></div>
-              {/snippet}
-            </WindowedColumn>
-          {/snippet}
-        </TwoColumns>
-      {:else}
-        <div class="connections">
-          <DialogSection title={dialogs.connections(detail.connectionCount)} />
-          {#if connections.length === 0}<p class="note">{dialogs.noClientYet}</p>{/if}
-          <WindowedColumn items={connections}>
-            {#snippet row(connection)}
-              <div class="list-row">
-                <span class="connection">
-                  <Dot color={connection.open ? 'var(--c-ok)' : 'var(--c-muted)'} size={7} />
-                  <span class="text grow">{connection.line}</span>
-                  <span class="duration">{connection.time}</span>
-                </span>
-              </div>
-              <div class="divider"></div>
             {/snippet}
-          </WindowedColumn>
-        </div>
-      {/if}
+          </TwoColumns>
+        {:else}
+          <div class="connections">
+            <DialogSection title={dialogs.connections(detail.connectionCount)} />
+            {#if connections.length === 0}<p class="note">{dialogs.noClientYet}</p>{/if}
+            <WindowedColumn items={connections}>
+              {#snippet row(connection)}
+                <div class="list-row">
+                  <span class="connection">
+                    <Dot color={connection.open ? 'var(--c-ok)' : 'var(--c-muted)'} size={7} />
+                    <span class="text grow">{connection.line}</span>
+                    <span class="duration">{connection.time}</span>
+                  </span>
+                </div>
+                <div class="divider"></div>
+              {/snippet}
+            </WindowedColumn>
+          </div>
+        {/if}
+      </div>
     </div>
   {/if}
 </Dialog>
@@ -411,10 +424,11 @@
     gap: 8px;
   }
 
-  .tabs {
+  .shown {
     display: flex;
-    flex-wrap: wrap;
-    gap: 6px;
+    flex-direction: column;
+    gap: 14px;
+    min-width: 0;
   }
 
   .pills-row {

@@ -30,6 +30,7 @@
   });
 
   const line = $derived(logic.logic?.line(t()) ?? null);
+  $effect(() => logs?.trouble('logic', logic.logic?.failed ? 1 : 0));
   const warning = $derived(logicMismatchWarning(t(), logic.summary));
 </script>
 

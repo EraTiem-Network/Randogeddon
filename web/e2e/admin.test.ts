@@ -80,7 +80,7 @@ test('nothing of it for someone who is no Administrator, not even a request', as
   await expect(page.getByTestId('session-sentence').or(page.getByTestId('session-actions'))).toBeVisible();
   await expect(page.getByTestId('past-sessions')).toBeVisible();
   await expect(page.getByRole('tab', { name: 'Session Management' })).toHaveCount(0);
-  await expect(page.getByRole('tabpanel')).toHaveCount(0);
+  await expect(page.getByRole('tab', { name: 'General' })).toHaveCount(0);
   await expect(page.getByTestId('admin-general')).toHaveCount(0);
   await expect(page.getByTestId('admin-users')).toHaveCount(0);
   await expect(page.getByTestId('admin-versions')).toHaveCount(0);
@@ -135,12 +135,14 @@ test('the two tabs keep what is typed and picked; back goes from one to the othe
   await page.getByTestId('manage-switch').click();
   await page.getByRole('option', { name: /Morningrun/ }).click();
   await expect(page).toHaveURL(/#\/manage\/Morningrun$/);
+  await page.getByRole('tab', { name: 'Console and logs' }).click();
+  await expect(page).toHaveURL(/#\/manage\/Morningrun\/logs$/);
   await page.getByTestId('logs').getByRole('textbox').fill('joined');
   await general.click();
   await expect(email).toHaveValue('half@example');
   await expect(page.getByTestId('session-state')).toBeHidden();
   await sessions.click();
-  await expect(page).toHaveURL(/#\/manage\/Morningrun$/);
+  await expect(page).toHaveURL(/#\/manage\/Morningrun\/logs$/);
   await expect(page.getByTestId('logs').getByRole('textbox')).toHaveValue('joined');
   await page.goBack();
   await expect(general).toHaveAttribute('aria-selected', 'true');

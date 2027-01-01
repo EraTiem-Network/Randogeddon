@@ -34,6 +34,7 @@
   import {
     dashboardHash,
     floatingFeedOn,
+    gamesHash,
     hero as heroOf,
     homeTarget,
     knownSession,
@@ -234,7 +235,7 @@
       wasAdminOpen = open;
     });
   });
-  const keepsSession = $derived(adminOpen || r.kind === 'settings');
+  const keepsSession = $derived(adminOpen || r.kind === 'settings' || r.kind === 'games');
   const shown = $derived(
     r.kind === 'dashboard' || r.kind === 'spoiler' ? (r.id ?? null) : keepsSession ? selected : null,
   );
@@ -280,11 +281,13 @@
         onfeed={feedButton ? () => showFeed(!dashboardSettings.feedVisible) : undefined}
         stacked={width > 0 && width < NARROW}
         settingsOpen={r.kind === 'settings'}
+        gamesOpen={r.kind === 'games'}
         {me}
         {adminOpen}
         onsession={(id) => go(dashboardHash(id))}
         onallsessions={() => go('#/')}
         onmode={toggleMode}
+        ongames={() => go(r.kind === 'games' ? back : gamesHash(null))}
         onadmin={openPanel}
         onsettings={() => go(r.kind === 'settings' ? back : '#/settings')}
         onlogout={logOut}

@@ -30,6 +30,7 @@
 
   const run = $derived(runs.run);
   const line = $derived(run?.line(t()) ?? null);
+  $effect(() => logs?.trouble('spoiler', run?.retry(base) ? 1 : 0));
 </script>
 
 {#if run?.known && line}

@@ -254,7 +254,10 @@ defmodule Randogeddon.Gateway.Running do
       python: game_server.python,
       user: context.user,
       before_change: fn -> yield_background() end,
-      after_change: fn release -> Zygotes.restart(@zygotes, release) end,
+      after_change: fn release ->
+        Zygotes.restart(@zygotes, release)
+        read_guides(game_server.ap_root)
+      end,
       name: @apworlds
     ]
 
@@ -276,13 +279,24 @@ defmodule Randogeddon.Gateway.Running do
   end
 
   # MultiServer and Generate.py load the APWorlds from each release's custom_worlds/; the games of each release are
-  # listed ahead (it loads every world), so the admin panel doesn't wait for it
+  # listed ahead (it loads every world), so the admin panel doesn't wait for it, and the newest one's guides read, so
+  # the games' pages don't
   defp sync_apworlds(ap_root) do
     :ok = Apworlds.sync_all(@apworlds)
 
     background(fn ->
       Enum.each(Archipelago.versions(ap_root), fn release -> _ = Apworlds.release(@apworlds, release) end)
+      warm_guides(ap_root)
     end)
+  end
+
+  defp read_guides(ap_root), do: background(fn -> warm_guides(ap_root) end)
+
+  defp warm_guides(ap_root) do
+    with [newest | _older] <- Archipelago.versions(ap_root),
+         {:error, why} <- Apworlds.guides(@apworlds, newest) do
+      Logger.warning("The games' guides: #{why}")
+    end
   end
 
   defp background(fun) do

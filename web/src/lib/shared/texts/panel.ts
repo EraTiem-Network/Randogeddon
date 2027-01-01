@@ -9,6 +9,14 @@ export const englishPanel = {
   tabs: 'Management panel',
   sessions: 'Session Management',
   general: 'General',
+  /** A session's tabs: their group's name, and each (*Blocked check* as its section, support's *Watchers* too). */
+  parts: 'This session',
+  part: {
+    people: 'People and slots',
+    cheats: 'Cheats',
+    files: 'Logic and files',
+    logs: 'Console and logs',
+  },
   server: 'Server',
   gameServer: 'Game server',
   gatewayUnreachable: 'gateway unreachable',
@@ -92,6 +100,13 @@ export const germanPanel: PanelTexts = {
   tabs: 'Verwaltung',
   sessions: 'Session-Verwaltung',
   general: 'Allgemein',
+  parts: 'Diese Session',
+  part: {
+    people: 'Leute und Slots',
+    cheats: 'Cheats',
+    files: 'Logik und Dateien',
+    logs: 'Konsole und Logs',
+  },
   server: 'Server',
   gameServer: 'Spielserver',
   gatewayUnreachable: 'Gateway nicht erreichbar',

@@ -479,6 +479,18 @@ export interface PanelLog {
  */
 export class PanelLogs {
   private readonly logs = new SvelteMap<string, PanelLog>();
+  private readonly troubled = new SvelteMap<string, number>();
+
+  /** How many things went wrong in section [key]; its effect's cleanup takes them away. */
+  trouble(key: string, count: number): () => void {
+    this.troubled.set(key, count);
+    return () => this.troubled.delete(key);
+  }
+
+  /** In all sections together: their tab says so while another one shows. */
+  get troubles(): number {
+    return Array.from(this.troubled.values()).reduce((sum, count) => sum + count, 0);
+  }
 
   put(key: string, log: PanelLog) {
     this.logs.set(key, log);

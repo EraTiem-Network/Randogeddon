@@ -20,6 +20,7 @@ import {
 import { englishConnection, englishDialogs, germanConnection, germanDialogs } from './dialogs.ts';
 import { englishFormat, germanFormat } from './format.ts';
 import { englishFrame, germanFrame } from './frame.ts';
+import { englishGames, germanGames } from './games.ts';
 import { englishGameIcons, germanGameIcons } from './game-icons.ts';
 import { englishLogin, germanLogin } from './login.ts';
 import { englishPanel, germanPanel } from './panel.ts';
@@ -39,6 +40,7 @@ const english = {
   format: englishFormat,
   common: englishCommon,
   frame: englishFrame,
+  games: englishGames,
   sessions: englishSessions,
   account: englishAccount,
   dashboard: englishDashboard,
@@ -71,6 +73,7 @@ const german: Texts = {
   format: germanFormat,
   common: germanCommon,
   frame: germanFrame,
+  games: germanGames,
   sessions: germanSessions,
   account: germanAccount,
   dashboard: germanDashboard,

@@ -3,7 +3,8 @@
 // again builds nothing up; a view change comes in from the side it heads to (a dialog open then goes with its view),
 // and quick changes end on the last view; a dialog arrives, is closed at once and gone after its fade, and comes
 // back if it is opened again meanwhile; a dropdown fades away, the cards it sorts move; tabs switched back and forth
-// quickly end right, their marker on the tab shown; reduced motion animates nothing; and all of it runs under the
+// quickly end right, their marker on the tab shown; a slot's panel glides to its
+// new size; reduced motion animates nothing; and all of it runs under the
 // tracker's content policy. No waits: an animation's end is the browser's own (`finished`).
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
@@ -483,4 +484,39 @@ test("the tracker's content policy allows all of it", async ({ page }) => {
   // Nothing refused but the one inline script above
   expect(end.refused.filter((one) => one !== 'script-src-elem inline')).toEqual([]);
   expect(unexpected(errors).filter((error) => !/inline script/i.test(error))).toEqual([]);
+});
+
+test("a slot's panel glides to its new size, its content as wide as it ends up, and lets go of it", async ({ page }) => {
+  const errors = problems(page);
+  await page.setViewportSize({ width: 1400, height: 900 });
+  await record(page);
+  await serve(page);
+  await page.goto('./#/Testrun');
+  await page.getByTestId('world-1').getByText('Hollow Knight', { exact: true }).click();
+  const dialog = page.getByRole('dialog');
+  await expect(page.getByTestId('player-detail')).toBeVisible();
+  await settled(page);
+  const size = () => dialog.evaluate((one) => [(one as HTMLElement).offsetWidth, (one as HTMLElement).offsetHeight]);
+  const small = await size();
+  await started(page, true);
+  // Its first picture after the click: still about the size it had
+  const first = await dialog.evaluate(async (one) => {
+    const tabs = Array.from(one.querySelectorAll<HTMLElement>('[role="tab"]'));
+    tabs.find((tab) => tab.textContent?.trim() === 'Map')!.click();
+    await new Promise(requestAnimationFrame);
+    return (one as HTMLElement).offsetWidth;
+  });
+  expect(first).toBeLessThan(small[0]! + 150);
+  expect((await started(page)).filter((one) => one.id === 'resize').length).toBeGreaterThanOrEqual(2);
+  await settled(page);
+  expect((await size())[0]).toBeGreaterThan(small[0]! + 300);
+  // Quickly through the tabs: it ends where it began, nothing held
+  for (const name of ['Connections', 'Transported items', 'Map', 'Checks']) {
+    await dialog.getByRole('tab', { name, exact: true }).click();
+  }
+  await settled(page);
+  await expect.poll(size).toEqual(small);
+  expect(await dialog.evaluate((one) => one.querySelectorAll('.content[style*="overflow"]').length)).toBe(0);
+  expect(await unsettled(page)).toEqual([]);
+  expect(unexpected(errors)).toEqual([]);
 });

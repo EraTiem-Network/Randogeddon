@@ -7,6 +7,17 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.14
+**Neu**
+- Jedes Spiel hat jetzt seine eigene Seite! Klickt oben auf das Buch: Dort findet ihr alle Spiele, die ihr hier spielen könnt, mit Beschreibung, Anleitungen, Links und einer Erklärung zu jeder Option. Die Texte stammen von den Entwicklern der Spiele, die meisten sind auf Englisch.
+- Ihr braucht ein YAML? Die Vorlage liegt auf der Seite des Spiels bereit, zum Kopieren oder Herunterladen. Für manche Spiele gibt es auch fertige Voreinstellungen.
+- Braucht ein Spiel eine APWorld, ladet ihr dort genau die herunter, mit der auch unser Server arbeitet.
+- Zum ersten Mal dabei? „Wie mache ich mit einem Spiel mit?“ erklärt es euch in vier Schritten.
+
+**Verbessert**
+- Wechselt ihr im Fenster eines Slots den Tab, gleitet es sanft auf seine neue Größe.
+- Wer eine Session verwaltet, findet Leute, Cheats, den blockierten Check, Dateien und Logs jetzt in eigenen Tabs.
+
 ## 0.27.13
 **Neu**
 - Große Momente gehen nicht mehr unter: Wird ein Slot entsperrt, erreicht sein Ziel, ist komplett oder wird freigegeben, gibt es auf seiner Karte eine kleine Show, und oben sagt euch ein Banner, wer es war. Ein Klick darauf bringt euch zum Slot. Ihr wart gerade nicht da? Dann seht ihr es bei eurem nächsten Besuch.

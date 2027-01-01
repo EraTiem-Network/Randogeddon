@@ -1,15 +1,15 @@
 <!--
   The management panel: the sessions (SessionManagement.svelte), and for an Administrator, as a second tab, *General*:
-  what concerns every session (admin/AdminSections.svelte). The route says what shows: [picked] a session or the new
-  session's page, [general] a section of *General*. [onpage] goes to another session, [ontab] to a tab (its session, or
-  its section), [onspoiler] to a spoiler log (`true`: its question answered here), [ondashboard] to a dashboard,
-  [onback] back.
+  what concerns every session (admin/AdminSections.svelte). The route says what shows: [picked] a session with its tab
+  [part], or the new session's page; [general] a section of *General*. [onpage] goes to another session, [ontab] to a
+  tab (its session and that one's tab, or its section), [onspoiler] to a spoiler log (`true`: its question answered
+  here), [ondashboard] to a dashboard, [onback] back.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import type { Requester } from '#lib/app/call.ts';
   import { t } from '#lib/i18n.svelte.ts';
-  import { GENERAL_SECTIONS, type GeneralSection } from '#lib/shared.ts';
+  import { GENERAL_SECTIONS, newPage, type GeneralSection, type SessionPart } from '#lib/shared.ts';
   import IconButton from '#lib/ui/IconButton.svelte';
   import TabPanel from '#lib/ui/TabPanel.svelte';
   import Tabs from '#lib/ui/Tabs.svelte';
@@ -23,6 +23,7 @@
     administrator,
     picked,
     general,
+    part,
     onpage,
     ontab,
     onspoiler,
@@ -34,8 +35,9 @@
     administrator: boolean;
     picked: string | null;
     general: GeneralSection | null;
-    onpage: (id: string) => void;
-    ontab: (id: string | null, general: GeneralSection | null) => void;
+    part: SessionPart;
+    onpage: (id: string, part: SessionPart) => void;
+    ontab: (id: string | null, part: SessionPart, general: GeneralSection | null) => void;
     onspoiler: (id: string, confirmed: boolean) => void;
     ondashboard: (id: string) => void;
     onback: () => void;
@@ -47,15 +49,18 @@
 
   // Each tab keeps its place while the other one shows
   let lastPicked = untrack(() => picked);
+  let lastPart = untrack(() => part);
   let lastSection: GeneralSection = GENERAL_SECTIONS[0];
   /** *General*'s section while it shows; nobody else has the tab. */
   const section = $derived(administrator ? general : null);
   const shownPicked = $derived(section === null ? (lastPicked = picked) : lastPicked);
+  /** The session's tab: kept for the next session too. */
+  const shownPart = $derived(section === null && picked !== newPage() ? (lastPart = part) : lastPart);
   const shownSection = $derived(section === null ? lastSection : (lastSection = section));
 
   function page(id: string) {
     // A session made while *General* shows doesn't take its reader away: it waits in its tab
-    if (section === null) onpage(id);
+    if (section === null) onpage(id, shownPart);
     else lastPicked = id;
   }
 </script>
@@ -77,7 +82,7 @@
         { value: 'general', label: t().panel.general },
       ]}
       selected={section === null ? 'sessions' : 'general'}
-      onselect={(tab) => ontab(lastPicked, tab === 'general' ? shownSection : null)}
+      onselect={(tab) => ontab(lastPicked, shownPart, tab === 'general' ? shownSection : null)}
     />
   {/if}
   <TabPanel tabs={administrator ? tabs : undefined} value="sessions" active={section === null}>
@@ -86,7 +91,9 @@
       {app}
       {administrator}
       picked={shownPicked}
+      part={shownPart}
       onpage={page}
+      onpart={(id, to) => ontab(id, to, null)}
       {onspoiler}
       {ondashboard}
       {deps}
@@ -97,7 +104,7 @@
       <AdminSections
         {app}
         section={shownSection}
-        onsection={(to) => ontab(lastPicked, to)}
+        onsection={(to) => ontab(lastPicked, shownPart, to)}
         onchanged={() => sessions?.reload()}
         {ondashboard}
         {deps}

@@ -7,7 +7,7 @@ import type { AdminOverview } from './overview.ts';
 
 /** Words the API and the dashboard's links use themselves. */
 const RESERVED = new Set([
-  'admin', 'api', 'email', 'inspect', 'invite', 'login', 'login-problem', 'manage', 'new', 'reset', 'sessions',
+  'admin', 'api', 'email', 'games', 'inspect', 'invite', 'login', 'login-problem', 'manage', 'new', 'reset', 'sessions',
   'settings', 'watch', 'www',
 ]);
 

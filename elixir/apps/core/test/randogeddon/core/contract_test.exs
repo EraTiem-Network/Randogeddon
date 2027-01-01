@@ -33,10 +33,10 @@ defmodule Randogeddon.Core.ContractTest do
     "seed_info.json" => {&SeedInfo.from_json/1, &SeedInfo.to_json/1}
   }
 
-  # The APWorld library's, the tracker packs', the logic's, PopTracker's, the Minecraft servers' and
-  # the sessions' samples have tests of their own below
+  # The APWorld library's, the tracker packs', the logic's, PopTracker's, the Minecraft servers',
+  # the sessions' and the games' samples have tests of their own below
   @own_tests ~w(apworld archipelago tracker_pack logic poptracker minecraft session_server slot_files
-                command_request)
+                command_request game_)
 
   test "every sample has its model and every model its sample" do
     files =

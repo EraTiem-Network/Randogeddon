@@ -128,6 +128,7 @@ test('starts, stops and restarts the game server, stop and restart after a quest
 test('sends console lines, one at a time, and walks back through them', async ({ page }) => {
   const errors = problems(page);
   const server = await open(page);
+  await page.goto('./#/manage/Testrun/logs');
   const line = page.getByTestId('console-line').getByRole('textbox');
   await line.fill('/players');
   await line.press('Enter');
@@ -286,6 +287,10 @@ test('tries a stopped run again and builds the logic again', async ({ page }) =>
     });
     s.on(`POST ${SESSION}/manage/logic/rebuild`, REFUSED);
   });
+  // What went wrong there shows on its tab while another one is open
+  const files = page.getByRole('tab', { name: 'Logic and files' });
+  await expect(files).toHaveText('Logic and files 1');
+  await files.click();
   await page.getByTestId('spoiler-retry').click();
   await page.getByTestId('logic-rebuild').click();
   await expect(page.getByTestId('logic-problem')).toHaveText('Not now.');
@@ -296,6 +301,7 @@ test('tries a stopped run again and builds the logic again', async ({ page }) =>
 test("a Minecraft server's buttons: stop, then don't host here, why one was refused", async ({ page }) => {
   const errors = problems(page);
   const server = await open(page, (s) => s.on(`POST ${SESSION}/manage/minecraft/Testplayer/stop`, REFUSED));
+  await page.goto('./#/manage/Testrun/files');
   await page.getByTestId('minecraft-stop').click();
   await expect(page.getByTestId('minecraft-problem')).toHaveText('Not now.');
   await page.getByTestId('minecraft-dont_host').click();
@@ -316,6 +322,7 @@ test('offers Host here to an Administrator', async ({ page }) => {
     s.me = JSON.stringify({ ...JSON.parse(s.me), administrator: true });
     s.on(`GET ${SESSION}/manage/minecraft`, { status: 200, body: ELSEWHERE });
   });
+  await page.goto('./#/manage/Testrun/files');
   await page.getByTestId('minecraft-host_here').click();
   await expect
     .poll(() => server.bodies(`POST ${SESSION}/manage/minecraft/Testplayer/direct`))
@@ -326,6 +333,7 @@ test('offers Host here to an Administrator', async ({ page }) => {
 test('offers a Session-Manager no Host here', async ({ page }) => {
   const errors = problems(page);
   await open(page, (s) => s.on(`GET ${SESSION}/manage/minecraft`, { status: 200, body: ELSEWHERE }));
+  await page.goto('./#/manage/Testrun/files');
   await expect(page.getByTestId('minecraft-server')).toBeVisible();
   await expect(page.getByTestId('minecraft-host_here')).toHaveCount(0);
   await expect(page.getByTestId('minecraft-dont_host')).toHaveCount(0);

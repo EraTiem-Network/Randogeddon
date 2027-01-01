@@ -3,7 +3,7 @@ import { decode, list, object, string } from './json.ts';
 
 /** The first letters of a game's first two words ("HK"), else its first two. */
 export function initials(game: string): string {
-  const words = game.split(/[ \-:]/).filter((word) => word.trim() !== '');
+  const words = game.split(/[ \-:()]/).filter((word) => word.trim() !== '');
   return (words.length >= 2 ? words[0]![0]! + words[1]![0]! : game.trim().slice(0, 2)).toUpperCase();
 }
 

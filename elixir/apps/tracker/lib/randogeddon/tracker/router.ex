@@ -3,7 +3,7 @@ defmodule Randogeddon.Tracker.Router do
   The tracker's routes: the health route, open for the container's healthcheck; the login, the sign-up and the password
   reset without a login (each behind its rate limit); under `/api` with a login (`LoginGuards`' `:require_login`) who is
   logged in, the own account and the admin panel's accounts (for Administrators whose login may act as one), with the
-  panel's sessions, settings, apworlds, tracker packs and games' icons; the icons and the avatars; the sessions' list
+  panel's sessions, settings, apworlds, tracker packs and games' icons; the icons, the games' pages and the avatars; the sessions' list
   and a new session (its creator); a session's management and its people (its Session-Managers), what blocks a check
   (its support too), its watchers and share link (its players, support and Session-Managers); a session's live state for
   its members (`LoginGuards`' `:session_member`), with its long lists by ranges, its slots' maps from the tracker packs,
@@ -26,6 +26,7 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.CheatRoutes
   alias Randogeddon.Tracker.Web.ConnectionRoutes
   alias Randogeddon.Tracker.Web.GameIconRoutes
+  alias Randogeddon.Tracker.Web.GamesRoutes
   alias Randogeddon.Tracker.Web.LiveRoutes
   alias Randogeddon.Tracker.Web.LoginGuards
   alias Randogeddon.Tracker.Web.LoginRoutes
@@ -160,6 +161,10 @@ defmodule Randogeddon.Tracker.Router do
     get "/gameicons", GameIconRoutes, :refs
     get "/gameicons/:hash", GameIconRoutes, :image
 
+    get "/games", GamesRoutes, :index
+    get "/games/guide", GamesRoutes, :guide
+    get "/games/apworld", GamesRoutes, :apworld
+
     # The sessions one manages, and all one has a part in
     get "/manage", NewSessionRoutes, :manage
     get "/sessions", LiveRoutes, :list
@@ -227,6 +232,8 @@ defmodule Randogeddon.Tracker.Router do
     post "/trackerpacks", AdminRoutes, :upload_pack
     put "/trackerpacks/:pack", AdminRoutes, :set_pack
     delete "/trackerpacks/:pack", AdminRoutes, :delete_pack
+
+    put "/games/links", GamesRoutes, :set_links
 
     get "/gameicons", GameIconRoutes, :list
     post "/gameicons", GameIconRoutes, :upload

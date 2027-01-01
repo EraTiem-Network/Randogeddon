@@ -434,6 +434,7 @@ describe('the sections', () => {
   it('say how the logic stands, built again once it is there', () => {
     expect(logic({ status: 'starting' }).line(t)!.working).toBe(true);
     expect(logic({ status: 'failed', problem: 'x' }).line(t)!.color).toBe('var(--c-trap)');
+    expect([logic({ status: 'failed' }).failed, logic({ status: 'running' }).failed]).toEqual([true, false]);
     expect(logic({ status: 'stopped' }).line(t)!.dot).toBe('var(--c-muted)');
     expect([logic({ status: 'failed' }), logic({ status: 'starting' }), logic(null)].map((it) => it.rebuild)).toEqual([
       true,
