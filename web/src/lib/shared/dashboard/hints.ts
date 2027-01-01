@@ -11,7 +11,7 @@ import type { Summary } from './summary.ts';
 
 /** A hint system is in play. */
 export function hintsEnabled({ hintSettings }: SummaryData): boolean {
-  return hintSettings.pointHints || hintSettings.autoHints;
+  return hintSettings.pointHints || hintSettings.autoHints || hintSettings.picks > 0;
 }
 
 /** Hints show when a hint system is in play, or when the host handed some out anyway. */

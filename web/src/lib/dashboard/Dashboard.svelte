@@ -24,6 +24,7 @@
   import FinishBanner from './FinishBanner.svelte';
   import Hints from './Hints.svelte';
   import Moments from './Moments.svelte';
+  import OwnHintDialog from './OwnHintDialog.svelte';
   import People from './People.svelte';
   import PersonDialog from './PersonDialog.svelte';
   import PlayerDetail from './PlayerDetail.svelte';
@@ -49,6 +50,7 @@
   let contentWidth = $state(0);
   let detailSlot = $state<number | null>(null);
   let detailPerson = $state<string | null>(null);
+  let picking = $state(false);
   let show: ReturnType<typeof FinishShow> | undefined = $state();
   // Finishing now or cancelling it: once at a time, a refusal shown below
   const finishing = new Action();
@@ -58,6 +60,7 @@
     void id;
     detailSlot = null;
     detailPerson = null;
+    picking = false;
   });
 
   // The clock the times are counted to: every 30 seconds, and with every change of the session
@@ -80,6 +83,10 @@
     ),
   );
   const notices = $derived(summary ? Array.from(dashboardNotices(summary, t())) : []);
+  /** Players with slots pick hints of their own, in a session made with them. */
+  const onpick = $derived(
+    summary && mine && summary.hintPicks > 0 && !summary.finished ? () => (picking = true) : undefined,
+  );
   const logicRunning = $derived(summary?.logicRunning ?? false);
 
   function finish(action: string) {
@@ -164,7 +171,7 @@
       <div class="side-by-side" class:first={layout.feedFirst}>
         <div class="main">
           {@render people()}
-          {#if summary.showHints}<Hints {summary} compact={false} />{/if}
+          {#if summary.showHints}<Hints {summary} compact={false} {onpick} />{/if}
         </div>
         <div class="side" style:width="{layout.feedWidth}px" style:min-height="{layout.minSideHeight}px">
           <div class="side-fill">{@render feed(true)}</div>
@@ -174,7 +181,7 @@
       <!-- Narrow: left or right means right after the players, below at the very end -->
       {@render people()}
       {#if layout.feedAfterPeople}{@render feed(false)}{/if}
-      {#if summary.showHints}<Hints {summary} compact={layout.hintsCompact} />{/if}
+      {#if summary.showHints}<Hints {summary} compact={layout.hintsCompact} {onpick} />{/if}
       {#if layout.feedAtEnd}{@render feed(false)}{/if}
     {/if}
     <!-- Players add watchers (support helps in the panel) -->
@@ -184,6 +191,7 @@
   {/if}
 </div>
 
+{#if picking}<OwnHintDialog app={f.app} {id} onclose={() => (picking = false)} />{/if}
 {#if summary && repository}
   {#key id}
     <Moments where={id} {summary} />

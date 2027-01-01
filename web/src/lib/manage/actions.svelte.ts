@@ -8,6 +8,7 @@ import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import {
   commandBody,
   decodeUserRef,
+  hintPicksBody,
   inviteBody,
   keepBody,
   keepRunningBody,
@@ -80,6 +81,15 @@ export class SessionActions {
   keepRunning(keep: boolean) {
     return this.action.run(async () => {
       const problem = await send(this.app, 'PUT', keepRunningPath(this.id), keepRunningBody(keep));
+      void this.reload();
+      return problem;
+    });
+  }
+
+  /** So many own hints for each player at a time. */
+  hintPicks(count: number) {
+    return this.action.run(async () => {
+      const problem = await send(this.app, 'PUT', managePath(this.id, 'manage/hint-picks'), hintPicksBody(count));
       void this.reload();
       return problem;
     });

@@ -39,6 +39,38 @@ test('shows the session: the top card, the tiles, the connection, the players, t
   expect(unexpected(errors)).toEqual([]);
 });
 
+test('picks a hint of their own, where the session has them', async ({ page }) => {
+  const errors = problems(page);
+  const open = [{ slot: 'Alice', item: 'Crystal Heart', finder: 'Bob' }];
+  const slots = [{ name: 'Alice', locked: false }];
+  const hints = { max: 2, open: [] as typeof open, slots };
+  const server = await serve(page, (s) => {
+    const summary = JSON.parse(s.summary);
+    summary.hintSettings = { pointHints: false, autoHints: false, picks: 2 };
+    s.summary = JSON.stringify(summary);
+    s.on('GET /api/sessions/Testrun/hints', () => ({ status: 200, body: JSON.stringify(hints) }));
+    s.on('GET /api/sessions/Testrun/hints/items', {
+      status: 200,
+      body: JSON.stringify({ known: true, locked: false, items: ['Crystal Heart', 'Mothwing Cloak'] }),
+    });
+    s.on('POST /api/sessions/Testrun/hints', () => {
+      hints.open = open;
+      return { status: 204 };
+    });
+  });
+  await page.goto('./#/Testrun');
+  await page.getByTestId('pick-hint').getByRole('button').click();
+  const pick = page.getByTestId('own-hint-pick').getByRole('button');
+  await expect(page.getByTestId('own-hints-used')).toHaveText('0 of 2 hints open');
+  await expect(pick).toBeDisabled();
+  await page.getByTestId('own-hint-item').click();
+  await page.getByRole('option', { name: 'Crystal Heart' }).click();
+  await pick.click();
+  await expect(page.getByTestId('own-hint')).toHaveText("Alice: Crystal Heart · somewhere in Bob's world");
+  expect(server.bodies('POST /api/sessions/Testrun/hints')).toEqual([{ slot: 'Alice', item: 'Crystal Heart' }]);
+  expect(unexpected(errors)).toEqual([]);
+});
+
 test('the players sorted as chosen, oneself first where wanted, both kept after a reload', async ({ page }) => {
   const errors = problems(page);
   await serve(page);

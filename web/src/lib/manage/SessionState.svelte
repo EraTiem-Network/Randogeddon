@@ -23,6 +23,8 @@
   import Button from '#lib/ui/Button.svelte';
   import Check from '#lib/ui/Check.svelte';
   import Confirm from '#lib/ui/Confirm.svelte';
+  import InfoTip from '#lib/ui/InfoTip.svelte';
+  import NumberField from '#lib/ui/NumberField.svelte';
   import Pill from '#lib/ui/Pill.svelte';
   import Section from '#lib/ui/Section.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
@@ -65,6 +67,9 @@
   let pending = $state<'finish' | 'spoiler' | 'delete' | 'keep' | null>(null);
   /** The game server's: stop or restart asked. */
   let confirm = $state<'stop' | 'restart' | null>(null);
+
+  /** The number of own hints typed, until it is saved. */
+  let wanted = $state<string | null>(null);
 
   const s = $derived(t().sessionAdmin);
   const sentence = $derived(view?.sentence(t(), now) ?? null);
@@ -167,6 +172,31 @@
   </div>
 {/snippet}
 
+{#snippet picks(count: number)}
+  <form
+    class="picks"
+    onsubmit={(event) => {
+      event.preventDefault();
+      void actions.hintPicks(Number(wanted ?? count)).then(() => (wanted = null));
+    }}
+    data-testid="session-hint-picks"
+  >
+    <span class="muted">{s.hintPicks}</span>
+    <InfoTip text={t().tips.hintPicks} />
+    <NumberField
+      value={wanted ?? String(count)}
+      min={1}
+      max={20}
+      minHeight={34}
+      label={s.hintPicks}
+      onchange={(value) => (wanted = value)}
+    />
+    {#if wanted !== null && wanted !== String(count)}
+      <Button type="submit" enabled={!busy && Number(wanted) >= 1 && Number(wanted) <= 20}>{t().common.save}</Button>
+    {/if}
+  </form>
+{/snippet}
+
 <Section title={s.stateAndControl} subtitle={adminSessionDetails(t(), view)}>
   <div class="card state" data-testid="session-state">
     <div class="lines">
@@ -200,6 +230,7 @@
           {@render links()}
         </div>
       {/if}
+      {#if typeof controls?.hintPicks === 'number'}{@render picks(controls.hintPicks)}{/if}
     {/if}
     {#if !actions.gone && view?.known !== false}
       <div class="divider"></div>
@@ -322,6 +353,14 @@
     .links {
       margin-left: 0;
     }
+  }
+
+  .picks {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    font-size: calc(12.5px * var(--font-text-scale));
   }
 
   .server-buttons {

@@ -185,10 +185,12 @@ export const summary = object({
     object({
       pointHints: or(boolean, true),
       autoHints: or(boolean, true),
+      /** So many hints of their own each player has open at a time; 0: none. */
+      picks: or(integer, 0),
       costPercent: or(integer, 0),
       checkPoints: or(integer, 1),
     }),
-    { pointHints: true, autoHints: true, costPercent: 0, checkPoints: 1 },
+    { pointHints: true, autoHints: true, picks: 0, costPercent: 0, checkPoints: 1 },
   ),
   /** When the tracker started following it: `version` counts from there. */
   startedAt: integer,
