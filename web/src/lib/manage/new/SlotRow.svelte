@@ -2,8 +2,8 @@
   One slot of the new session: its game's chip, its name with its game and file, its lock switch (with the locks on, not
   a SyncLock's), *Open to all* and *Hosted* (on asked once more: its players go); with the locks on its SyncLock and
   (locked) its own keys on a line below; an Administrator's hosted Minecraft Dig slot's *Host here*; the lines that say
-  what hosted and open mean; its players as chips with the picker (not while open to all), an address invited from it,
-  why that failed. On a narrow page the name has its line and the controls a line below it, the switch without its word.
+  what hosted and open mean; its players as chips with the picker (not while open to all; a draft's: only shown),
+  an address invited from it, why that failed. On a narrow page the name has its line and the controls a line below it, the switch without its word.
   What it shows is lib/shared's ([row]); every change goes to [session]'s form.
 -->
 <script lang="ts">
@@ -144,20 +144,24 @@
             text={chip.text}
             hue={chip.hue}
             remove={chip.remove}
-            onremove={() =>
-              (session.form = session.form.withUsers(
-                row.name,
-                ids.filter((id) => id !== chip.id),
-              ))}
+            onremove={row.owned
+              ? undefined
+              : () =>
+                  (session.form = session.form.withUsers(
+                    row.name,
+                    ids.filter((id) => id !== chip.id),
+                  ))}
           />
         {/each}
-        <PlayerPicker
-          choices={Array.from(row.choices)}
-          placeholder={row.placeholder}
-          onpick={pick}
-          oninvite={(address) => session.invite(row.name, address)}
-          testid="slot-picker"
-        />
+        {#if !row.owned}
+          <PlayerPicker
+            choices={Array.from(row.choices)}
+            placeholder={row.placeholder}
+            onpick={pick}
+            oninvite={(address) => session.invite(row.name, address)}
+            testid="slot-picker"
+          />
+        {/if}
       </div>
       {#if session.inviteProblems[row.name]}
         <p class="problem" data-testid="slot-invite-problem">{session.inviteProblems[row.name]}</p>

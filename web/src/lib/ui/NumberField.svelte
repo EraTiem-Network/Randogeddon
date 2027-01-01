@@ -32,11 +32,11 @@
     testid?: string;
   } = $props();
 
-  const digits = $derived(String(max).length);
+  const digits = $derived(Math.max(String(max).length, String(min).length));
 
   /** [text] as a whole number; `null`: it isn't one ("", "∞"). */
   function whole(text: string): number | null {
-    return /^\d+$/.test(text) ? Number(text) : null;
+    return /^-?\d+$/.test(text) ? Number(text) : null;
   }
 
   function step(by: number) {
@@ -47,8 +47,8 @@
 
   function typed(event: Event & { currentTarget: HTMLInputElement }) {
     const text = event.currentTarget.value;
-    // Digits only, no more of them than the range's end has: anything else is taken back
-    if (text.length > digits || /\D/.test(text)) {
+    // Digits only (and a minus where the range has one), no more than the range's ends have: else it is taken back
+    if (text.length > digits || !(min < 0 ? /^-?\d*$/ : /^\d*$/).test(text)) {
       event.currentTarget.value = value;
       return;
     }

@@ -67,7 +67,8 @@ const guide = object({
   optionsPage: or(string, ''),
   groups: or(list(object({ name: string, collapsed: or(boolean, false), options: list(option) })), []),
   template: or(string, ''),
-  presets: or(list(object({ name: string, template: string })), []),
+  /** `values`: its options' own, as their defaults are. */
+  presets: or(list(object({ name: string, template: string, values: or(record(plain), {}) })), []),
   guides: or(list(doc), []),
   links: or(list(link), []),
 });

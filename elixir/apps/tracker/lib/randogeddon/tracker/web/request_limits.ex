@@ -14,6 +14,9 @@ defmodule Randogeddon.Tracker.Web.RequestLimits do
 
   @with_body ["POST", "PUT", "PATCH", "DELETE"]
 
+  # A draft's slot, with its YAML
+  @draft_slot ~r"\A/api/drafts/[^/]+/slots(/[^/]+)?\z"
+
   @doc "The largest body a request to `path` may have."
   @spec body_limit(String.t()) :: pos_integer()
   def body_limit(path) do
@@ -30,9 +33,12 @@ defmodule Randogeddon.Tracker.Web.RequestLimits do
       "/api/sessions/new/inspect" -> 8 * @kib * @kib
       # A seed generated elsewhere as base64 (64 MB of zip) in JSON
       "/api/sessions/new/seed" -> 96 * @kib * @kib
-      _other -> 256 * @kib
+      other -> other_limit(other =~ @draft_slot)
     end
   end
+
+  defp other_limit(true = _draft_slot), do: @kib * @kib
+  defp other_limit(false), do: 256 * @kib
 
   @doc "`bytes` as the refusal names it: `256 KB`, `8 MB`."
   @spec size(pos_integer()) :: String.t()

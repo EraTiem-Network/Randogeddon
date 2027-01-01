@@ -92,6 +92,8 @@ export interface SlotRow {
   hue: string;
   line: string;
   chips: SlotChip[];
+  /** Its players are its draft's: not changed here. */
+  owned: boolean;
   choices: UserRef[];
   placeholder: string;
   open: boolean;
@@ -110,13 +112,17 @@ export interface SlotRow {
 }
 
 export interface NewSessionView {
-  /** The first step: the YAMLs, or the seed from elsewhere. */
-  step: string;
+  /** The first step: the YAMLs, or the seed from elsewhere; `null`: a draft's slots are there. */
+  step: string | null;
   addYamls: boolean;
   clearAll: boolean;
   useSeed: boolean;
   seed: { file: string; found: string; notes: string; noSpoiler: string | null } | null;
   chips: { fileName: string; games: string | null; remove: string }[];
+  /** The slots' step, a line about it, the options' step. */
+  stepSlots: string;
+  slotsHint: string | null;
+  stepOptions: string;
   refused: string[];
   problems: string[];
   /** The YAMLs that wait for an APWorld (`waiting`: checked again meanwhile). */
@@ -158,7 +164,7 @@ export function newSessionView(
   ready: boolean,
 ): NewSessionView {
   const s = t.sessionAdmin;
-  const { seed, yamls, options, version, users, hosted, openToAll } = form;
+  const { together, seed, yamls, options, version, users, hosted, openToAll } = form;
   const { apVersions = [], people = [] } = overview?.data ?? {};
   const known = withInvited(people, form.invited);
   const plan = lockPlan(form);
@@ -170,20 +176,23 @@ export function newSessionView(
     .filter((name) => !hosted.has(name) && !openToAll.has(name) && !users.get(name)?.length);
   const pickVersion = apVersions.length > 1 && !seed;
   return {
-    step: seed ? s.stepSeed : s.stepYamls,
-    addYamls: !seed,
-    clearAll: yamls.length > 0,
-    useSeed: administrator && yamls.length === 0 && !seed,
+    step: together ? null : seed ? s.stepSeed : s.stepYamls,
+    addYamls: !seed && !together,
+    clearAll: yamls.length > 0 && !together,
+    useSeed: administrator && !together && yamls.length === 0 && !seed,
     seed: seed && {
       file: form.seedFile,
       found: s.seedFound(seed.seedName, seed.generatedWith, seed.slots.length, seed.files),
       notes: s.seedNotes,
       noSpoiler: seed.spoiler ? null : s.seedNoSpoiler,
     },
-    chips: yamls.map(({ fileName }) => {
+    chips: (together ? [] : yamls).map(({ fileName }) => {
       const games = new Set(form.worlds.filter((one) => one.fileName === fileName).map(({ game }) => game));
       return { fileName, games: games.size > 0 ? [...games].join(', ') : null, remove: s.removeItem(fileName) };
     }),
+    stepSlots: together ? t.together.slotsAndLocks : s.stepPlayers,
+    slotsHint: together ? null : s.playersHint,
+    stepOptions: together ? t.together.sessionOptions : s.stepOptions,
     refused: form.refused.map((error) => s.notAdded(word(t, error))),
     problems: problems.map((error) => word(t, error)),
     missing,
@@ -253,7 +262,8 @@ function slotRow(
     game,
     initials: initials(game),
     hue: hue(game),
-    line: `${game} · ${fileName}`,
+    line: form.together ? game : `${game} · ${fileName}`,
+    owned: form.together,
     ...slotPlayers(t, form.users.get(name) ?? [], people),
     open,
     hosted,

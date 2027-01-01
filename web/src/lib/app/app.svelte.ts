@@ -3,11 +3,14 @@
 // 5xx or an answer of another shape says the server can't be reached and asks again after 5 seconds. Any answer saying
 // the login ended (401, NOT_LOGGED_IN) while someone is logged in asks again, which shows the login.
 import {
+  decodeDrafts,
   decodeMe,
   decodeSessions,
+  draftsPath,
   errorText,
   loginEnded,
   serverMessage,
+  type DraftEntry,
   type MeJs,
   type SessionEntryJs,
   type Texts,
@@ -49,6 +52,8 @@ export class AppState {
   me = $state.raw<MeJs | null>(null);
   /** Their sessions (an Administrator's: all of them); `null` until loaded. */
   sessions = $state.raw<SessionEntryJs[] | null>(null);
+  /** Those they put together with others (not loaded: none). */
+  drafts = $state.raw<DraftEntry[]>([]);
   /** The server didn't answer as it should the last time it was asked who is logged in. */
   unreachable = $state(false);
   /** The login shows; `null`: it doesn't (logged in, or not known yet). */
@@ -99,9 +104,14 @@ export class AppState {
 
   /** The sessions again; a list that arrives after the logout isn't kept. */
   async refreshSessions() {
-    const answer = await this.request('GET', '/api/sessions');
+    const [answer, others] = await Promise.all([
+      this.request('GET', '/api/sessions'),
+      this.request('GET', draftsPath),
+    ]);
     const list = answer?.status === 200 ? decodeSessions(answer.body) : null;
     if (!list || !this.me) return;
+    // First: whether a session opens by itself depends on them
+    this.drafts = (others?.status === 200 ? decodeDrafts(others.body) : null) ?? this.drafts;
     this.sessions = Array.from(list);
   }
 
@@ -127,6 +137,7 @@ export class AppState {
   private forget() {
     this.me = null;
     this.sessions = null;
+    this.drafts = [];
   }
 
   /** Asks the server who is logged in until it answers: their sessions, or the login. */

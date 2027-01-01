@@ -21,6 +21,9 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Core.Models.PopTrackerReport
   alias Randogeddon.Core.Models.PreparedPack
   alias Randogeddon.Core.Models.SpoilerProgress
+  alias Randogeddon.Core.Stores.SessionDrafts
+  alias Randogeddon.Core.Stores.SessionDrafts.Person
+  alias Randogeddon.Core.Stores.SessionDrafts.Slot
   alias Randogeddon.Core.Stores.SessionSetup.Setup
   alias Randogeddon.Core.Stores.Users.User
   alias Randogeddon.Tracker.Accounts.Refusal
@@ -38,6 +41,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Sessions.Replay
   alias Randogeddon.Tracker.Sessions.SessionOptions
   alias Randogeddon.Tracker.Sessions.SessionRequests
+  alias Randogeddon.Tracker.Sessions.SlotForm
   alias Randogeddon.Tracker.Sessions.SummaryJson
   alias Randogeddon.Tracker.Sessions.Views.SessionPeople
   alias Randogeddon.Tracker.Sessions.Views.SessionPerson
@@ -77,6 +81,7 @@ defmodule Randogeddon.Tracker.ContractTest do
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.CheatJson
   alias Randogeddon.Tracker.Web.ConnectionRoutes
+  alias Randogeddon.Tracker.Web.DraftRoutes
   alias Randogeddon.Tracker.Web.GameIconRoutes
   alias Randogeddon.Tracker.Web.MeRoute
   alias Randogeddon.Tracker.Web.RangeRoutes
@@ -113,6 +118,7 @@ defmodule Randogeddon.Tracker.ContractTest do
 
   # The session admin's: a YAML uploaded, what applies to everyone, a creation while it runs, a finished session listed
   @yaml %{file_name: "ada-hk.yaml", content: "name: Ada-HK\ngame: Hollow Knight\n"}
+  @bob_yaml "name: Bob-SM64\ngame: Super Mario 64\n"
   @settings %{sessions_per_user: 2, game_servers: 8, idle_minutes: 30, minecraft_idle_minutes: 5, watch_streams: 20}
   @creation %{
     id: "brave-otter",
@@ -182,6 +188,14 @@ defmodule Randogeddon.Tracker.ContractTest do
       "inspect_request.json" => {&SessionRequests.to_inspect/1, %{yamls: [@yaml], ap_version: "0.6.8", locks: true}},
       "create_session_request.json" => {&SessionRequests.create/1, new_session()},
       "create_session_request_seed.json" => {&SessionRequests.create/1, new_session_of_a_seed()},
+      "draft_start_request.json" =>
+        {&SessionRequests.draft_start/1, %{id: "brave-otter", visibility: "ready", slots_each: 2, plays: false}},
+      "draft_slot_request.json" =>
+        {&SessionRequests.draft_slot/1, %{yaml: nil, file_name: "slot.yaml", owner: @bob, form: slot_form()}},
+      "draft_slot_request_yaml.json" =>
+        {&SessionRequests.draft_slot/1, %{yaml: @bob_yaml, file_name: "bob-sm64.yaml", owner: nil, form: nil}},
+      "draft_person_request.json" => {&SessionRequests.draft_person/1, %{role: "manager", plays: nil, ready: true}},
+      "draft_generation_request.json" => {&SessionRequests.draft_generation/1, draft_generation()},
       "slot_players_request.json" => {&SessionRequests.slot_players/1, %{user_ids: [@bob], open: false, hosted: true}},
       "keep_request.json" => {&SessionRequests.switch(&1, "keep"), true},
       "keep_running_request.json" => {&SessionRequests.switch(&1, "keepRunning"), true},
@@ -194,6 +208,45 @@ defmodule Randogeddon.Tracker.ContractTest do
         {&GameIconUpload.from_json(JSON.encode!(&1)), %GameIconUpload{game: "Celeste", base64: "iVBORw0KGgo="}},
       "game_icon_removal.json" => {&GameIconRemoval.from_json(JSON.encode!(&1)), %GameIconRemoval{game: "Celeste"}}
     }
+  end
+
+  defp slot_form do
+    options = %{"goal" => "the_storm", "flowers" => 12, "friendly_bees" => false}
+    %SlotForm{name: "Ada-HK", game: "Hollow Knight", options: options}
+  end
+
+  defp draft_generation do
+    %{
+      revision: 7,
+      worlds: [%WorldPlan{name: "Ada-HK", user_ids: [@ada], random: true}],
+      options: %SessionOptions{auto_hints: false},
+      ap_version: "0.6.8",
+      versions: %{"Super Mario 64" => String.duplicate("5f", 32)}
+    }
+  end
+
+  # As Ada, its manager, sees it: her slot a form, Bob's a YAML of his own, Cleo invited; `state` is a hash of the rest
+  defp draft_view do
+    person = %Person{id: @ada, name: "Ada", role: "manager", plays: true, ready: true, avatar: @avatar}
+    bob = %{person | id: @bob, name: "Bob", role: "player", ready: false, avatar: nil}
+    cleo = %{bob | id: @cleo, name: "Invited-3c4d", invited: true}
+    form = JSON.encode!(SlotForm.to_object(slot_form()))
+    slot = %Slot{id: "11111111-2222-4333-8444-555555555555", owner: @ada, name: "Ada-HK", game: "Hollow Knight"}
+    other = %{slot | id: "22222222-3333-4444-8555-666666666666", owner: @bob, name: "Bob-SM64", game: "Super Mario 64"}
+
+    draft = %SessionDrafts{
+      id: "brave-otter",
+      visibility: "games",
+      slots_each: 2,
+      revision: 7,
+      settings: ~s({"open": "1", "worlds": {"Ada-HK": {"locked": true}}}),
+      people: [person, bob, cleo],
+      slots: [%{slot | form: form}, %{other | yaml: @bob_yaml}]
+    }
+
+    view = DraftRoutes.view(draft, %{ada() | id: @ada}, false)
+    assert view["state"] =~ ~r/^[\w-]{43}$/
+    %{view | "state" => String.duplicate("S", 43)}
   end
 
   # Ada's world left to chance, Bob's in a SyncLock with keys of its own
@@ -259,6 +312,8 @@ defmodule Randogeddon.Tracker.ContractTest do
       "share_link_view_off.json" => ViewJson.share_link_view(%ShareLinkView{}),
       "user_ref.json" => ViewJson.user_ref(%UserRef{id: @bob, name: "Bob"}),
       "user_ref_invited.json" => ViewJson.user_ref(%UserRef{id: @cleo, email: "cleo@example.org"}),
+      "draft_entry.json" => DraftRoutes.listed(%{id: "brave-otter", manager: true, ready: false, players: 3, done: 1}),
+      "draft_view.json" => draft_view(),
       "summary.json" => SummaryJson.with_accounts(StateJson.summary(summary()), setup()),
       "player_detail.json" => StateJson.player_detail(player_detail()),
       "archived_session.json" =>

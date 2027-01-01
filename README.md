@@ -50,11 +50,14 @@ flowchart TB
 
 ## A session
 
-1. **Create it** in the *Management panel* (the gear button): an ID, one YAML per slot, who plays each, the locks
-   and options. Whoever creates it is its Session-Manager.
-2. **Players** are picked from the accounts or invited by e-mail.
-3. **They connect** with the server, slot password and patch files under *Your connection*.
-4. **The game server** sleeps when nobody plays and wakes with the first player. The session ends by itself once
+1. **Create it** in the *Management panel* (the gear button), and pick an ID. Whoever creates it is its
+   Session-Manager.
+2. **Fill it**, with players picked from the accounts or invited by e-mail:
+   - *Together online*: everyone picks their game and its options on the website and locks in; no files needed.
+   - *From YAMLs*: one file per slot, and who plays each.
+3. **Set** the locks, hints and other options, and generate.
+4. **The players connect** with the server, slot password and patch files under *Your connection*.
+5. **The game server** sleeps when nobody plays and wakes with the first player. The session ends by itself once
    every slot is done.
 
 | Role | What they do |

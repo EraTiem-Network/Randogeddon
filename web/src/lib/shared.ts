@@ -66,6 +66,7 @@ export {
   generalHash,
   GAME_PARTS,
   gamesHash,
+  togetherHash,
   loginLink,
   loginProblemLink,
   panelHash,
@@ -76,6 +77,52 @@ export {
 export type { GamePart, GeneralSection, Route as RouteJs, SessionPart } from './shared/routes.ts';
 export { hue } from './shared/colours.ts';
 export { initials } from './shared/game-chips.ts';
+export {
+  addDraftPersonBody,
+  decodeDraft,
+  decodeDrafts,
+  draftCard,
+  draftPath,
+  draftQuestions,
+  draftSeenPath,
+  draftSlotBody,
+  draftsPath,
+  draftView,
+  inviteDraftPersonBody,
+  SLOTS_EACH_MAX,
+  startDraftBody,
+  VISIBILITIES,
+} from './shared/together/draft.ts';
+export type {
+  Draft,
+  DraftEntry,
+  DraftPersonRow,
+  DraftSlot,
+  DraftSlotRow,
+  DraftView,
+  Visibility,
+} from './shared/together/draft.ts';
+export {
+  canBeSlot,
+  defaultValue,
+  isChanged,
+  linesValue,
+  namedTemplate,
+  optionField,
+  pickedValue,
+  rangeValue,
+  SLOT_NAME_MAX,
+  slotFormReady,
+  slotNameProblem,
+  slotYaml,
+  switchedValue,
+  unknownOptions,
+  valueOf,
+  withOption,
+  withoutUnknown,
+  withPreset,
+} from './shared/together/slot-form.ts';
+export type { OptionValue, SlotForm } from './shared/together/slot-form.ts';
 export { guideLink, readMarkdown, readNote } from './shared/games/markdown.ts';
 export type { Block, Inline } from './shared/games/markdown.ts';
 export {
@@ -102,6 +149,7 @@ export type {
   GameGuide as GameGuideJs,
   GameIndex as GameIndexJs,
   GameLink as GameLinkJs,
+  GameOption as GameOptionJs,
 } from './shared/games/games.ts';
 export { compactSize, decodeGameIcons } from './shared/game-chips.ts';
 export type { GameIcons as GameIconsJs } from './shared/game-chips.ts';

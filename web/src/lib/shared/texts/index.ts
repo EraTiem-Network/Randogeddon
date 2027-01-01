@@ -32,6 +32,7 @@ import { englishSessionAdmin, germanSessionAdmin } from './session-admin.ts';
 import { englishSessions, germanSessions } from './sessions.ts';
 import { englishSpoiler, germanSpoiler } from './spoiler.ts';
 import { englishSessionTips, germanSessionTips } from './tips.ts';
+import { englishTogether, germanTogether } from './together.ts';
 import { englishTrackerPacks, germanTrackerPacks } from './tracker-packs.ts';
 import { englishUserAdmin, germanUserAdmin } from './users.ts';
 
@@ -42,6 +43,7 @@ const english = {
   frame: englishFrame,
   games: englishGames,
   sessions: englishSessions,
+  together: englishTogether,
   account: englishAccount,
   dashboard: englishDashboard,
   feed: englishFeed,
@@ -75,6 +77,7 @@ const german: Texts = {
   frame: germanFrame,
   games: germanGames,
   sessions: germanSessions,
+  together: germanTogether,
   account: germanAccount,
   dashboard: germanDashboard,
   feed: germanFeed,

@@ -1,7 +1,20 @@
 // A new session's form: the YAMLs (or a seed from elsewhere), who plays which slot, the locks, the options; what it
 // sends. Each change makes a new one
 import { PLANDO_MODULES, type PlandoModule } from '../codes.ts';
-import { body, boolean, decode, type Decoded, integer, list, nullable, object, or, string } from '../json.ts';
+import {
+  body,
+  boolean,
+  decode,
+  type Decoded,
+  integer,
+  list,
+  nullable,
+  object,
+  oneOf,
+  or,
+  record,
+  string,
+} from '../json.ts';
 import type { UserRef } from '../option.ts';
 import { type ApiError, apiError } from '../refusals.ts';
 import { pathSegment } from '../requests.ts';
@@ -103,6 +116,8 @@ export type Options = typeof OPTIONS;
 
 /** What the form holds; what belongs to a slot by its name. */
 export interface FormState {
+  /** The slots and who plays them are a draft's (shared/together): only the session's settings are this form's. */
+  together: boolean;
   yamls: Yaml[];
   /** The seed from elsewhere, and its file's name. */
   seed: Decoded<typeof seedInfo> | null;
@@ -175,13 +190,21 @@ export interface NewSessionForm extends FormState {
   withUsesLocks(locks: boolean): NewSessionForm;
   /** `game` with its older version `hash` (`null`: the newest). */
   withGameVersion(game: string, hash: string | null): NewSessionForm;
+  /** With a draft's slots as its YAMLs, their players and the accounts these are. */
+  withDraft(yamls: Yaml[], users: ReadonlyMap<string, string[]>, accounts: UserRef[]): NewSessionForm;
+  /** With a draft's settings (`draftSettings`); what isn't any leaves the form as it is. */
+  withDraftSettings(settings: unknown): NewSessionForm;
+  draftSettings(): string;
   /** The request that creates session `id`. */
   createBody(id: string): string;
+  /** The request that generates a draft as it was at `revision`. */
+  draftBody(revision: number): string;
 }
 
 /** A new form, the newest release picked. */
 export function newSessionForm(overview: AdminOverview | null): NewSessionForm {
   return formOf({
+    together: false,
     yamls: [],
     seed: null,
     seedFile: '',
@@ -297,7 +320,44 @@ function formOf(state: FormState): NewSessionForm {
     withVersion: (next) => change({ version: next }),
     withUsesLocks: (locks) => change({ usesLocks: locks }),
     withGameVersion: (game, hash) => change({ olderPicked: put(state.olderPicked, game, hash) }),
-    createBody: (id) => createBody(state, id),
+    withDraft: (yamls, users, accounts) => change({ together: true, yamls, users, invited: accounts }),
+    withDraftSettings(given) {
+      const settings = decode(draftSettings, JSON.stringify(given));
+      if (!settings) return formOf(state);
+      const { hosted, direct, openToAll, sync, slotKeys, choices, olderPicked, options: set, ...rest } = settings;
+      return change({
+        ...rest,
+        hosted: new Set(hosted),
+        direct: new Set(direct),
+        openToAll: new Set(openToAll),
+        sync: new Map(Object.entries(sync)),
+        slotKeys: new Map(Object.entries(slotKeys)),
+        choices: new Map(Object.entries(choices)),
+        olderPicked: new Map(Object.entries(olderPicked)),
+        options: optionsFrom(set),
+        // A release gone meanwhile: the one picked now
+        version: rest.version ?? version,
+      });
+    },
+    draftSettings: () =>
+      body({
+        hosted: [...state.hosted],
+        direct: [...state.direct],
+        openToAll: [...state.openToAll],
+        locksOn: state.locksOn,
+        sync: Object.fromEntries(state.sync),
+        slotKeys: Object.fromEntries(state.slotKeys),
+        choices: Object.fromEntries(state.choices),
+        openCount: state.openCount,
+        options,
+        version,
+        olderPicked: Object.fromEntries(state.olderPicked),
+      }),
+    createBody: (id) => body({ id, ...sessionOf(state) }),
+    draftBody(revision) {
+      const { yamls: _slots, seed: _none, ...session } = sessionOf(state);
+      return body({ revision, ...session });
+    },
   };
 }
 
@@ -428,7 +488,34 @@ function settled(choices: LockPlan['choices'], syncs: number): LockPlan['choices
   return new Map([...choices].map(([name, choice]) => [name, choice === 'random' ? outcome : choice]));
 }
 
-function createBody(form: FormState, id: string): string {
+const names = or(list(string), []);
+const draftSettings = object({
+  hosted: names,
+  direct: names,
+  openToAll: names,
+  locksOn: or(boolean, false),
+  sync: or(record(integer), {}),
+  slotKeys: or(record(string), {}),
+  choices: or(record(oneOf(['open', 'random', 'locked'])), {}),
+  openCount: nullable(integer),
+  options: or(record((value): unknown => value), {}),
+  version: nullable(string),
+  olderPicked: or(record(string), {}),
+});
+
+/** The options set, of each kind as it must be; the others as at first. */
+function optionsFrom(set: Record<string, unknown>): Options {
+  const kept = Object.entries(OPTIONS).map(([key, first]) => {
+    const value = set[key];
+    if (key === 'plando') {
+      return [key, Array.isArray(value) ? PLANDO_MODULES.filter((module) => value.includes(module)) : first];
+    }
+    return [key, typeof value === typeof first && !Array.isArray(value) ? value : first];
+  });
+  return Object.fromEntries(kept) as Options;
+}
+
+function sessionOf(form: FormState) {
   const { seed, yamls, users, hosted, direct, openToAll, slotKeys, options, version } = form;
   const plan = lockPlan(form);
   const waiting = waitingFiles(form);
@@ -450,8 +537,7 @@ function createBody(form: FormState, id: string): string {
     };
   });
   const lockOptions = plan.used ? {} : { earlyKeys: false, openByChance: false };
-  return body({
-    id,
+  return {
     yamls: seed ? [] : yamls.filter(({ fileName }) => !waiting.has(fileName)),
     worlds,
     options: { ...options, ...lockOptions, openSlots: plan.shown },
@@ -463,7 +549,7 @@ function createBody(form: FormState, id: string): string {
       }),
     ),
     seed: seed?.token ?? null,
-  });
+  };
 }
 
 /** `3`, `1-3` as the server takes it. */

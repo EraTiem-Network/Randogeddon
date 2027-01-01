@@ -358,6 +358,8 @@ export class FakeServer {
         return json(this.me);
       case 'GET /api/sessions':
         return json(this.sessions);
+      case 'GET /api/drafts':
+        return json('[]');
       case 'POST /api/logout':
         this.loggedIn = false;
         return { status: 204 };

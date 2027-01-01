@@ -3,7 +3,8 @@
   what concerns every session (admin/AdminSections.svelte). The route says what shows: [picked] a session with its tab
   [part], or the new session's page; [general] a section of *General*. [onpage] goes to another session, [ontab] to a
   tab (its session and that one's tab, or its section), [onspoiler] to a spoiler log (`true`: its question answered
-  here), [ondashboard] to a dashboard, [onback] back.
+  here), [ondashboard] to a dashboard, [ontogether] to one put
+  together, [onback] back.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -29,6 +30,7 @@
     ontab,
     onspoiler,
     ondashboard,
+    ontogether,
     onback,
     deps = browserPanelDeps,
   }: {
@@ -41,6 +43,7 @@
     ontab: (id: string | null, part: SessionPart, general: GeneralSection | null) => void;
     onspoiler: (id: string, confirmed: boolean) => void;
     ondashboard: (id: string) => void;
+    ontogether: (id: string) => void;
     onback: () => void;
     deps?: PanelDeps;
   } = $props();
@@ -98,6 +101,7 @@
       onpart={(id, to) => ontab(id, to, null)}
       {onspoiler}
       {ondashboard}
+      {ontogether}
       {deps}
     />
   </TabPanel>

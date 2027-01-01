@@ -38,6 +38,7 @@
     onpart,
     onspoiler,
     ondashboard,
+    ontogether,
     deps = browserPanelDeps,
   }: {
     app: Requester;
@@ -48,6 +49,8 @@
     onpart: (id: string, part: SessionPart) => void;
     onspoiler: (id: string, confirmed: boolean) => void;
     ondashboard: (id: string) => void;
+    /** A session its players put together was started. */
+    ontogether: (id: string) => void;
     deps?: PanelDeps;
   } = $props();
 
@@ -136,6 +139,7 @@
         void overview.load().then(() => {
           onpage(id);
         })}
+      {ontogether}
       {deps}
     />
   {:else if session === null}

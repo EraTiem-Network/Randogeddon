@@ -3,18 +3,28 @@
   section, their own first (an Administrator sees the others too);
   one to three cards in a row (360 px at least, 16 apart). A card: its title and state, its ID and dates, how far it
   got, the user's slots and who is online; a click opens it. Without a session nothing shows (the top card says so).
-  The sections and their cards build up when the page shows.
+  Above them the ones put together with others ([drafts]). The sections and their cards build up when the page shows.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
-  import { pickerColumns, sessionGroups, type SessionEntryJs } from '#lib/shared.ts';
+  import { draftCard, pickerColumns, sessionGroups, type DraftEntry, type SessionEntryJs } from '#lib/shared.ts';
   import HoverRow from '#lib/ui/HoverRow.svelte';
   import Pill from '#lib/ui/Pill.svelte';
   import ProgressBar from '#lib/ui/ProgressBar.svelte';
   import Section from '#lib/ui/Section.svelte';
   import { builds } from '#lib/ui/motion.ts';
 
-  let { sessions, onopen }: { sessions: SessionEntryJs[]; onopen: (id: string) => void } = $props();
+  let {
+    sessions,
+    drafts,
+    onopen,
+    ontogether,
+  }: {
+    sessions: SessionEntryJs[];
+    drafts: DraftEntry[];
+    onopen: (id: string) => void;
+    ontogether: (id: string) => void;
+  } = $props();
 
   let width = $state(0);
   const groups = $derived(Array.from(sessionGroups(sessions, t())));
@@ -22,6 +32,29 @@
 </script>
 
 <div class="picker" bind:clientWidth={width} data-testid="sessions" {@attach builds()}>
+  {#if drafts.length > 0}
+    <Section title={t().together.title} subtitle={t().together.cardsSubtitle}>
+      <div class="grid" style:grid-template-columns="repeat({columns}, minmax(0, 1fr))" {@attach builds()}>
+        {#each drafts as draft (draft.id)}
+          {@const card = draftCard(t(), draft)}
+          <div class="card session" data-testid="draft-card">
+            <HoverRow onclick={() => ontogether(card.id)} label={card.id}>
+              <div class="inner">
+                <div class="title-row">
+                  <span class="title">{card.id}</span>
+                  <Pill text={card.state} color={card.color} />
+                </div>
+                <div class="progress">
+                  <span class="bar"><ProgressBar fraction={card.fraction} height={6} /></span>
+                </div>
+                <span class="muted one">{card.line}</span>
+              </div>
+            </HoverRow>
+          </div>
+        {/each}
+      </div>
+    </Section>
+  {/if}
   {#each groups as group (group.title)}
     <Section title={group.title} subtitle={group.subtitle}>
       <div class="grid" style:grid-template-columns="repeat({columns}, minmax(0, 1fr))" {@attach builds()}>

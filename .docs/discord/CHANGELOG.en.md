@@ -10,6 +10,14 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.18
+**New**
+- Create a session together, right on the website: invite your people, everyone picks their own game and options, and off you go. No more collecting YAML files.
+- Every option of a game comes as a simple form with explanations and presets. Leave alone what you don't care about. Prefer your own YAML? Write or upload it there.
+- Happy with your slots? Lock in. Once everyone has, the session manager hits Generate. Until then you can still change your mind.
+- Whoever starts the session decides what you see of each other: everything, just the games, or only who is locked in. It's fixed from the start, so surprises stay surprises.
+- Session managers can play along or just organize, and help out with anyone's slots.
+
 ## 0.27.17
 **New**
 - A game's APWorld got an update mid-session? Your session simply stays on the version it started with. Available checks, Blocked check and the spoiler log keep working.

@@ -73,7 +73,15 @@
   "presets": [
     {
       "name": "Short",
-      "template": "# Short\ngame: Meadow Quest\n"
+      "template": "# Short\ngame: Meadow Quest\n",
+      "values": {
+        "goal": "the_storm",
+        "friendly_bees": "false",
+        "flowers": "few",
+        "start_tools": [
+          "Lamp"
+        ]
+      }
     }
   ],
   "guides": [

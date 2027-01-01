@@ -35,6 +35,7 @@ import {
   panelHash,
   parseRoute,
   SESSION_PARTS,
+  togetherHash,
   watchToken,
 } from './routes.ts';
 import { texts } from './texts/index.ts';
@@ -109,6 +110,7 @@ describe('the route', () => {
       expect(parseRoute(gamesHash(game)), game).toMatchObject({ game, gamePart: 'about', hash: gamesHash(game) });
     }
     expect(parseRoute('#/games/%E0%A4%A').game).toBeNull();
+    expect(parseRoute(togetherHash('a-b'))).toMatchObject({ kind: 'together', id: 'a-b' });
     expect(parseRoute('#/games/Celeste/nothing').gamePart).toBe('about');
     // The panel's General tab: its first section without a name, or with one there is none of
     const sections = ['', '/users', '/server', '/icons', '/nothing'];
@@ -238,6 +240,7 @@ const me = (rest: Partial<Me> = {}): Me => ({
 describe('the sessions', () => {
   it('open by themselves where there is nothing to pick', () => {
     expect(homeTarget([entry('a', { status: 'ended' })], false)).toBe('a');
+    expect(homeTarget([entry('a')], true, 1)).toBeNull();
     // An Administrator's other sessions, without a role there: their own at first, else the list
     expect(homeTarget([entry('a'), entry('b', { myRole: null })], true)).toBe('a');
     expect(homeTarget([entry('a'), entry('b', { myRole: null })], false)).toBeNull();

@@ -447,6 +447,9 @@ Known limits:
 - **0.27.17** Replaced APWorlds are kept: a session stays on its versions, a new one can pick an older one. Its logic is
   then a Python of its own: about 170 MiB instead of 12 to 30. The image takes several Archipelago releases (tried with
   0.6.7 beside 0.6.8); live has 0.6.8 alone (the owner, 2027-01-01)
+- **0.27.18** A session put together online by its players, each slot by a form of its game's options or a YAML, until
+  everyone is locked in. What the players see of each other is set at the start for good, as they rely on it; the slots
+  each may add can change (the owner, 2027-01-01)
 - **0.27.14** A page per game: its links, guides, options and YAML template from its world in the newest release (read by
   `game_guides.py`), its APWorld to download, more links by Administrators; a session's management in tabs; the slot
   panel glides to its new size

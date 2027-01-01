@@ -95,9 +95,10 @@ function ownFirst(sessions: SessionEntry[]): SessionEntry[] {
 /**
  * The session the sessions' page opens by itself: the only one they see, always; `arriving` (the first page after
  * loading it or the login), their only one, or their only running one with a slot of theirs. `null`: the page lists
- * them.
+ * them, as it does while they put one together (`drafts`).
  */
-export function homeTarget(sessions: SessionEntry[], arriving: boolean): string | null {
+export function homeTarget(sessions: SessionEntry[], arriving: boolean, drafts = 0): string | null {
+  if (drafts > 0) return null;
   if (sessions.length === 1) return own(sessions)[0]?.id ?? null;
   if (!arriving) return null;
   const mine = own(sessions);

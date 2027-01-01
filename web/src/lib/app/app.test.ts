@@ -95,7 +95,7 @@ describe('who is logged in', () => {
     expect(app.sessions?.map((e) => e.id)).toEqual(['Testrun', 'Nightrun', 'Watchrun', 'Fridayrun']);
     expect(app.login).toBeNull();
     expect(app.unreachable).toBe(false);
-    expect(s.asked).toEqual(['GET /api/me', 'GET /api/sessions']);
+    expect(s.asked).toEqual(['GET /api/me', 'GET /api/sessions', 'GET /api/drafts']);
   });
 
   it('asks for the sessions every 30 seconds; while the page is hidden, once it shows again', async () => {

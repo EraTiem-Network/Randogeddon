@@ -132,13 +132,16 @@ export class NewSession {
     private readonly oncreated: (creation: CreationJs) => void,
   ) {}
 
-  /** The overview is there (the first time): the newest release, the suggestion, the user's own creation. */
-  begin(overview: AdminOverviewJs) {
+  /**
+   * The overview is there (the first time): the newest release, the suggestion, the user's own creation (or only the
+   * one of session [id]).
+   */
+  begin(overview: AdminOverviewJs, id: string | null = null) {
     if (this.begun) return;
     this.begun = true;
     this.form = newSessionForm(overview);
     this.suggested = newSessionHead(t(), overview).suggested;
-    void this.resume();
+    void this.resume(id === null ? limits.creationPath : creationPath(id));
   }
 
   /** A new form after a session was created, with a new suggestion. */
@@ -294,8 +297,8 @@ export class NewSession {
 
   // The generation
 
-  /** Creates session [id] as the form is set: answered at once, it generates in the background. */
-  async generate(id: string) {
+  /** Creates session [id] as the form is set, in the background ([path], [body]: another request for it). */
+  async generate(id: string, path: string = limits.createPath, body: string = this.form.createBody(id)) {
     if (this.busy) return;
     this.busy = true;
     this.sentId = id;
@@ -309,7 +312,7 @@ export class NewSession {
     this.startedAt = this.deps.now();
     this.quietSince = null;
     this.followCreation(id);
-    const answer = await this.app.request('POST', limits.createPath, this.form.createBody(id));
+    const answer = await this.app.request('POST', path, body);
     const creation = taken(answer) ? decodeCreation(t(), answer.body) : null;
     if (creation) {
       this.progress = creation.progress ?? null;
@@ -343,8 +346,8 @@ export class NewSession {
   }
 
   /** After a reload: the user's own creation that runs comes back (one that ended shows how). */
-  private async resume() {
-    const answer = await call(this.app, 'GET', limits.creationPath);
+  private async resume(path: string) {
+    const answer = await call(this.app, 'GET', path);
     if (!answer.ok || this.life.signal.aborted) return;
     const own = decodeCreation(t(), answer.body);
     if (!own || this.busy || this.failedId != null) return;

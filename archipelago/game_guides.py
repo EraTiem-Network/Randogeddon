@@ -113,6 +113,35 @@ def groups(game: str, world) -> list:
     return found
 
 
+def preset_value(option, given):
+    """A preset's value as the default of an option entry is: a choice by its name, a toggle "true" or "false"."""
+    what = kind(option)
+    if what not in ("toggle", "choice", "text_choice") or given == "random":
+        return plain(given)
+    # Depends on (Archipelago 0.6.8): an option's from_any (a name, a number, a switch), name_lookup
+    value = option.from_any(given).value
+    if what == "toggle":
+        return "true" if value else "false"
+    return plain(option.name_lookup.get(value, value))
+
+
+def presets(game: str, world, folder: str) -> list:
+    options = attempt(f"{game}: options", lambda: {
+        key: option for group in Options.get_option_groups(world).values() for key, option in group.items()
+    }, {})
+    found = []
+    for name, given in attempt(f"{game}: presets", lambda: dict(world.web.options_presets), {}).items():
+        values = {}
+        for key, value in attempt(f"{game}: {name}", lambda given=given: dict(given), {}).items():
+            if key in options:
+                read = attempt(f"{game}: {name}: {key}",
+                               lambda key=key, value=value: preset_value(options[key], value), None)
+                if read is not None:
+                    values[str(key)] = read
+        found.append({"name": str(name), "template": read_template(folder, game, str(name)), "values": values})
+    return found
+
+
 def doc(world, file: str) -> str:
     """A file of the world's docs/, from its folder or its .apworld."""
     if not file or "/" in file or "\\" in file or ".." in file:
@@ -181,10 +210,7 @@ def guide(game: str, world, folder: str) -> dict:
         "optionsPage": options_page if isinstance(options_page, str) else "",
         "groups": attempt(f"{game}: options", lambda: groups(game, world), []),
         "template": read_template(folder, game),
-        "presets": [
-            {"name": str(name), "template": read_template(folder, game, str(name))}
-            for name in attempt(f"{game}: presets", lambda: list(web.options_presets), [])
-        ],
+        "presets": presets(game, world, folder),
         "guides": guides(game, world),
     }
 

@@ -3,8 +3,9 @@
   starts; the slots that start locked) until *Done*; unless it generates, what stops a new one (every game server in
   use, the user's own limit reached) or how many more the user may create, and the session's ID (a free one suggested to
   start with, kept for this form; typed as a subdomain allows; checked as it is typed, by the server a moment after the
-  last key; Enter generates as the form's button does, while it may); then the form (CreateForm.svelte), once the
-  panel's [overview] is there. A session made: [oncreated] with its ID (the panel asks for its sessions again and shows
+  last key; Enter generates as the form's button does, while it may); then where the slots come from: the form
+  (CreateForm.svelte), once the panel's [overview] is there, or the players (StartTogether.svelte; [ontogether]: one
+  was started). A session made: [oncreated] with its ID (the panel asks for its sessions again and shows
   it). Only an [administrator] gets a seed from elsewhere and a Minecraft server run here, and is told to upload a
   missing APWorld rather than to ask for one.
 -->
@@ -27,7 +28,9 @@
   import Button from '#lib/ui/Button.svelte';
   import InfoTip from '#lib/ui/InfoTip.svelte';
   import Section from '#lib/ui/Section.svelte';
+  import Segments from '#lib/ui/Segments.svelte';
   import TextField from '#lib/ui/TextField.svelte';
+  import StartTogether from '#lib/together/StartTogether.svelte';
   import { browserPanelDeps, type PanelDeps } from '../manage.svelte.ts';
   import CreateForm from './CreateForm.svelte';
   import { IdCheck, NewSession } from './newsession.svelte.ts';
@@ -40,12 +43,14 @@
     overview,
     administrator,
     oncreated,
+    ontogether,
     deps = browserPanelDeps,
   }: {
     app: Requester;
     overview: AdminOverviewJs | null;
     administrator: boolean;
     oncreated: (id: string) => void;
+    ontogether: (id: string) => void;
     deps?: PanelDeps;
   } = $props();
 
@@ -55,6 +60,7 @@
   let typed = $state<string | null>(null);
   /** The lines of a session just created, until *Done*. */
   let createdText = $state.raw<string[] | null>(null);
+  let way = $state<'yamls' | 'together'>('yamls');
   let card: HTMLElement | undefined = $state();
   let now = $state(untrack(() => deps.now()));
 
@@ -107,7 +113,7 @@
 
   /** Enter in the ID's field: generates, while the form may. */
   function submit() {
-    if (!session.busy && view.slots.length > 0 && view.canGenerate) void session.generate(chosen);
+    if (way === 'yamls' && !session.busy && view.slots.length > 0 && view.canGenerate) void session.generate(chosen);
   }
 </script>
 
@@ -139,8 +145,30 @@
         </span>
         {#if idProblem != null}<span class="trap" data-testid="new-id-problem">{idProblem}</span>{/if}
       </div>
+      {#if overview}
+        <div class="id">
+          <Segments
+            options={[
+              { value: 'yamls' as const, label: t().together.withYamls },
+              { value: 'together' as const, label: t().together.onWebsite },
+            ]}
+            selected={way}
+            onselect={(to) => (way = to)}
+            label={t().together.how}
+            testid="new-way"
+          />
+          <InfoTip text={t().together.howTip} />
+        </div>
+      {/if}
     {/if}
-    {#if overview}
+    {#if overview && way === 'together' && !session.busy}
+      <StartTogether
+        {app}
+        id={chosen}
+        ready={idProblem == null && chosen !== ''}
+        onstarted={() => ontogether(chosen)}
+      />
+    {:else if overview}
       <CreateForm {session} {view} id={chosen} {now} />
     {/if}
   </div>

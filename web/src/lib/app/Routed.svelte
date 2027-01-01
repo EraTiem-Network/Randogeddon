@@ -2,7 +2,7 @@
   The logged-in page under the top card, by the route lib/shared's Route reads from the hash: the sessions' page, *Your
   account*, an address's confirmation; an invitation's or a reset link opened while logged in (what it needs is done
   logged out); a session the list doesn't have; a session's dashboard, its spoiler log; the Session-Management panel;
-  the games' pages.
+  the games' pages; a session its players put together.
 -->
 <script lang="ts">
   import ConfirmEmail from '#lib/account/ConfirmEmail.svelte';
@@ -19,10 +19,12 @@
     panelHash,
     panelSpoilerHash,
     spoilerBack,
+    togetherHash,
     toSessions,
   } from '#lib/shared.ts';
   import { giveConsent } from '#lib/spoiler/spoiler.svelte.ts';
   import SpoilerPage from '#lib/spoiler/SpoilerPage.svelte';
+  import TogetherPage from '#lib/together/TogetherPage.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
   import { frame } from './frame.ts';
   import Home from './Home.svelte';
@@ -113,10 +115,35 @@
         go(panelSpoilerHash(id));
       }}
       ondashboard={(id) => go(dashboardHash(id))}
+      ontogether={(id) => go(togetherHash(id))}
       onback={() => go(f.selected ? dashboardHash(f.selected) : '#/')}
     />
+  {:else if r.kind === 'together' && r.id}
+    {@const id = r.id}
+    {#key id}
+      <TogetherPage
+        app={f.app}
+        {id}
+        administrator={me.administrator}
+        onmade={async () => {
+          await f.app.refreshSessions();
+          const made = knownSession(f.app.sessions ?? [], id);
+          if (made) go(dashboardHash(id), { replace: true });
+          return made;
+        }}
+        onback={() => {
+          void f.app.refreshSessions();
+          home();
+        }}
+      />
+    {/key}
   {:else if sessions}
-    <Home {sessions} onopen={(id) => go(dashboardHash(id))} />
+    <Home
+      {sessions}
+      drafts={f.app.drafts}
+      onopen={(id) => go(dashboardHash(id))}
+      ontogether={(id) => go(togetherHash(id))}
+    />
   {/if}
 {/if}
 
