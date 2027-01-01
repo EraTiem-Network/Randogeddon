@@ -7,6 +7,14 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.15
+**Neu**
+- Wer eurer Session über einen Link zum Teilen zuschaut, sieht jetzt auch die echten Karten: Gibt es für ein Spiel ein Tracker-Pack, sind dessen Karte und Items dabei.
+- Die vollständige Suche beim blockierten Check dauert euch zu lange? Session-Manager und Support können sie jetzt einfach stoppen.
+
+**Verbessert**
+- Tracker-Packs dürfen bis zu 96 MB groß sein. Damit passen auch die ganz großen.
+
 ## 0.27.14
 **Neu**
 - Jedes Spiel hat jetzt seine eigene Seite! Klickt oben auf das Buch: Dort findet ihr alle Spiele, die ihr hier spielen könnt, mit Beschreibung, Anleitungen, Links und einer Erklärung zu jeder Option. Die Texte stammen von den Entwicklern der Spiele, die meisten sind auf Englisch.

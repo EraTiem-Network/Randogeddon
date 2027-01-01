@@ -7,6 +7,20 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.15: Small Points
+Schema 40 (`nightly_dump`).
+
+Added:
+- A Blocked check that is resolved fully can be stopped (*Stop*), by everyone who may ask; the logic ends its work on it.
+- Share links show a slot's map, item grid and pack logic from its game's tracker pack.
+- The Management panel tells Administrators when the server's nightly backup failed, or none ran for a day and a half.
+- `publish-bridge.sh` makes the release on the forge too (`FORGE_URL`, `FORGE_REPOSITORY`, `forge-release.token`), and
+  waits until the tag is on GitHub.
+
+Changed:
+- A tracker pack may be up to 96 MB (was 64).
+- A question to a session's logic that waited too long for its turn isn't asked any more.
+
 ### 0.27.14: A Page per Game
 Schema 39 (`game_links`).
 

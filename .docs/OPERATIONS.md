@@ -210,7 +210,7 @@ before). `docker compose` by hand needs `sudo` there.
 In WSL, from a committed state:
 
 ```sh
-./scripts/deploy.sh             # build, audit, push, switch, check; a release's bridge and GitHub release
+./scripts/deploy.sh             # build, audit, push, switch, check; a release's bridge, forge and GitHub release
 ./scripts/deploy.sh --publish   # build, audit and push only; the server isn't touched
 ./scripts/deploy.sh --switch    # build nothing: the server to this commit's images as published
 ./scripts/deploy.sh --rollback  # back to the last good version (code only: a migration that ran needs its dump)
@@ -230,7 +230,7 @@ In WSL, from a committed state:
   or, once the settings are written, names the last good version for `--rollback`.
 - **It refuses**, with nothing changed: a database that doesn't run (start it first), a missing `TRUSTED_PROXIES` or
   `BASE_DOMAIN`, a minecraft folder that is a symbolic link. **It warns** when the newest nightly dump is older than
-  36 hours; nothing else tells when that dump fails.
+  36 hours; the panel tells the Administrators too, also when one failed (its table `nightly_dump`).
 - **A rollback** uses the kept compose files in `releases/<tag>/`. Missing there (deployed before 0.23.7):
   `git show <tag>:docker-compose.yml` and the same for `docker-compose.proxy.yml`.
 
@@ -238,8 +238,9 @@ In WSL, from a committed state:
 
 | What | |
 |---|---|
-| `deploy.env` (mode 600) | `IMAGES` (the registry's path), `BRIDGE_REGISTRY` (`https://` only), `DISCORD_…` (below) |
+| `deploy.env` (mode 600) | `IMAGES` (the registry's path), `BRIDGE_REGISTRY` and `FORGE_URL` (`https://` only), `FORGE_REPOSITORY` (`owner/name`), `DISCORD_…` (below) |
 | `bridge-publish.token` (mode 600) | the token that may write the bridge's builds |
+| `forge-release.token` (mode 600) | a forge token that may write the repository's releases |
 | `bridge-signing-key` | signs the bridge's checksums; without a passphrase, the key of `bridge/signing-key.pub` |
 
 **Keep a copy of the signing key**: a new one means a new `bridge/signing-key.pub` and a new fingerprint in the README

@@ -97,11 +97,12 @@ generated in the background, so the page can be closed; *Cancel* frees the ID ag
 - **Blocked check** (Session-Managers, support, Administrators): which items a check waits for, where they lie and what
   blocks those in turn; or where an item's copies are stuck. As text or picture, with or without the checks' names;
   checks kept in the picture can be released. It gives the nearest way; *show every way* works out the others too,
-  *resolve fully* the whole chain (up to 5 minutes). Only while the
-  logic runs; nothing goes to the feed.
+  *resolve fully* the whole chain (up to 5 minutes, *Stop* ends it). Only while the logic runs; nothing goes to the
+  feed.
 - **The console:** MultiServer's commands (`/players`, `/send <slot> <item>`, `/hint`, `/release`, `/collect`). It can't
   set a password, and game clients have no `!admin`.
-- **Administrators** also get *Users*, *Archipelago* (APWorlds), *Game icons*, *Tracker packs* and *Versions*.
+- **Administrators** also get *Users*, *Archipelago* (APWorlds), *Game icons*, *Tracker packs* and *Versions*, and a
+  notice when the server's nightly backup failed or stopped.
 
 ## APWorlds
 
@@ -115,14 +116,14 @@ A game's [PopTracker](https://github.com/black-sliver/PopTracker) pack shows tha
 Administrators upload it (*Tracker packs*), confirm its game and variant and switch it on; one pack per game is in use.
 The same pack and version again asks before it replaces, and is off until switched on again.
 
-- **Limits:** a zip up to 64 MB with a `manifest.json`, unpacked 512 MB and 5,000 files; JSON and Lua files up to 8 MB,
+- **Limits:** a zip up to 96 MB with a `manifest.json`, unpacked 512 MB and 5,000 files; JSON and Lua files up to 8 MB,
   images (PNG, JPEG, WebP, GIF) up to 32 MB, maps up to 25 megapixels.
 - **Matching:** the pack's checks are linked to the game's locations by its ID table, else by name. *Places n of m
   checks* says how many have a place on the maps; what wasn't taken is in the notes.
 - **The pack's own logic** comes from PopTracker itself, one per slot whose game has a pack in use and that has checks
   left, while the game server is awake; at most 8 at once (`POPTRACKERS_AT_ONCE`). One that fails is tried again after a
   minute, then after longer pauses (up to 30 minutes). It only reads: no check, chat or status of a pack reaches the
-  game. Pack maps aren't on share links.
+  game. A share link's visitors see the maps too, but never take a busy place.
 - **Which logic counts:** with a pack, a slot's available checks come from the pack. Its players, the Session-Managers
   and Administrators can change that in the slot's panel (*Available by*: *Pack* or *Ours*), for everyone.
 
@@ -216,7 +217,7 @@ connection*. A tracker that is a web page doesn't need it: give it the session's
 
 ### A slot's map
 
-Three views; a share link and a game without a tracker pack only have the generated one:
+Three views; a game without a tracker pack only has the generated one:
 
 - **Pack logic:** the game's map from its tracker pack, coloured by the pack's own logic. While that doesn't run, as it
   was last seen.

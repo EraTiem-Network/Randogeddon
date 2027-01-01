@@ -10,6 +10,14 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.15
+**New**
+- Shared links now show the real thing: if a game has a tracker pack, everyone with the link sees its map and items, not just the generated map.
+- Resolving a blocked check fully takes too long? Session managers and support can now stop it.
+
+**Improved**
+- Tracker packs can be up to 96 MB, which makes room for the really big ones.
+
 ## 0.27.14
 **New**
 - Every game now has its own page. Click the book at the top: you'll find all the games you can play here, with a short description, setup guides, links and every option explained.

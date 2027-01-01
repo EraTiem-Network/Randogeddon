@@ -175,8 +175,9 @@ The bridge's Windows builds get the icon in the image build. Before a local one,
   webhook's setting); a release runs it and stops on a failure.
 - **A release's deploy** ([Deploying](OPERATIONS.md#deploying)) pushes its images as `<version>` and `latest` (other
   commits as `<commit>` and `edge`), publishes the bridge (`scripts/publish-bridge.sh`: Artifact Keeper at
-  `BRIDGE_REGISTRY`, `randogeddon-bridge/<version>/`, with signed `SHA256SUMS`) and makes a GitHub release (before
-  1.0.0 a pre-release without files). `scripts/publish-bridge.sh <version> <image> --dry-run` shows what it would do.
+  `BRIDGE_REGISTRY`, `randogeddon-bridge/<version>/`, with signed `SHA256SUMS`) and makes a release on the forge
+  (`FORGE_URL`) and on GitHub, its mirror (before 1.0.0 pre-releases without files).
+  `scripts/publish-bridge.sh <version> <image> --dry-run` shows what it would do.
 
 ## Texts and languages
 
@@ -210,6 +211,7 @@ who may use it, is in `elixir/apps/tracker/lib/randogeddon/tracker/router.ex`:
   - `…/spoiler/…`: `…/log?from=&count=` (≤ 400), `…/search?q=` (one at a time per user)
 - **Managing:** `/api/manage`, `/api/sessions/new`, `POST /api/sessions`; per session `…/manage/…`, `…/people`,
   `…/support`, `…/watchers`, `…/share`; Administrators `/api/admin/…`
-- **Share link** (no login): `/api/watch/<token>/…` with `state`, `stream`, `player/<slot>` and the ranges
+- **Share link** (no login): `/api/watch/<token>/…` with `state`, `stream`, `player/<slot>` with its `pack`, and the
+  ranges
 - **Bridge** (outside `/api`): `/bridge/…` with a key (`Authorization: Bearer`); its builds, open:
   `GET /downloads/bridge`, `…/<file>`

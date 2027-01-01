@@ -439,6 +439,8 @@ Known limits:
 - **0.27.13** An effect, a banner and a sound when a slot is unlocked, done or released, caught up at the next visit (the
   user: card plus banner, sound on at first, everyone's, bundled); items as two values, all and progression; the spoiler
   log's checked marks after a session's end too, and the slots a World Key opens; motion slower, a load in more parts
+- **0.27.15** A full Blocked check can be stopped; pack maps on share links; packs up to 96 MB; the panel tells when the
+  nightly backup failed; the publishing script makes the forge's release too
 - **0.27.14** A page per game: its links, guides, options and YAML template from its world in the newest release (read by
   `game_guides.py`), its APWorld to download, more links by Administrators; a session's management in tabs; the slot
   panel glides to its new size
