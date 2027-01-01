@@ -1,7 +1,7 @@
 // A new session's form: the YAMLs (or a seed from elsewhere), who plays which slot, the locks, the options; what it
 // sends. Each change makes a new one
 import { PLANDO_MODULES, type PlandoModule } from '../codes.ts';
-import { body, boolean, decode, type Decoded, integer, list, object, or, string } from '../json.ts';
+import { body, boolean, decode, type Decoded, integer, list, nullable, object, or, string } from '../json.ts';
 import type { UserRef } from '../option.ts';
 import { type ApiError, apiError } from '../refusals.ts';
 import { pathSegment } from '../requests.ts';
@@ -48,11 +48,20 @@ type Yaml = Decoded<typeof yaml>;
 const world = object({ fileName: string, name: string, game: string });
 export type World = Decoded<typeof world>;
 
+/** A game whose APWorld was replaced: its newest version and the older ones still kept. */
+const gameVersions = object({
+  game: string,
+  newest: nullable(string),
+  older: list(object({ hash: string, version: nullable(string) })),
+});
+export type GameVersions = Decoded<typeof gameVersions>;
+
 const inspected = object({
   worlds: list(world),
   problems: or(list(apiError), []),
   /** The files that are no player YAMLs. */
   invalid: or(list(string), []),
+  versions: or(list(gameVersions), []),
 });
 
 const seedInfo = object({
@@ -123,6 +132,9 @@ export interface FormState {
   version: string | null;
   /** The last check was asked with locks. */
   usesLocks: boolean;
+  gameVersions: GameVersions[];
+  /** The older version picked for a game, by its hash. */
+  olderPicked: ReadonlyMap<string, string>;
 }
 
 export interface NewSessionForm extends FormState {
@@ -161,6 +173,8 @@ export interface NewSessionForm extends FormState {
   withSelect(key: string, value: string): NewSessionForm;
   withVersion(version: string): NewSessionForm;
   withUsesLocks(locks: boolean): NewSessionForm;
+  /** `game` with its older version `hash` (`null`: the newest). */
+  withGameVersion(game: string, hash: string | null): NewSessionForm;
   /** The request that creates session `id`. */
   createBody(id: string): string;
 }
@@ -187,6 +201,8 @@ export function newSessionForm(overview: AdminOverview | null): NewSessionForm {
     options: OPTIONS,
     version: overview?.data.apVersions[0] ?? null,
     usesLocks: false,
+    gameVersions: [],
+    olderPicked: new Map(),
   });
 }
 
@@ -212,18 +228,20 @@ function formOf(state: FormState): NewSessionForm {
     withoutYaml(file) {
       const left = file === null ? [] : yamls.filter(({ fileName }) => fileName !== file);
       if (left.length > 0) return change({ yamls: left });
-      return change({ yamls: [], worlds: [], problems: [], ...NO_PLAYERS });
+      return change({ yamls: [], worlds: [], problems: [], gameVersions: [], ...NO_PLAYERS });
     },
     withInspected(json) {
       const answer = decode(inspected, json);
       if (!answer) return null;
-      const { worlds, problems, invalid } = answer;
-      if (invalid.length === 0) return { form: change({ worlds, problems }), again: false };
+      const { worlds, problems, invalid, versions } = answer;
+      if (invalid.length === 0) {
+        return { form: change({ worlds, problems, gameVersions: versions }), again: false };
+      }
       const left = yamls.filter(({ fileName }) => !invalid.includes(fileName));
       const why = problems.filter(({ args: { file } }) => file !== undefined && invalid.includes(file));
       const next = { yamls: left, refused: [...state.refused, ...why] };
       if (left.length > 0) return { form: change(next), again: true };
-      return { form: change({ ...next, worlds: [], problems: [] }), again: false };
+      return { form: change({ ...next, worlds: [], problems: [], gameVersions: [] }), again: false };
     },
     withInspectFailed: (message) => change({ problems: [failure(message)] }),
     seedChecking: () => change({ refused: [], problems: [] }),
@@ -278,6 +296,7 @@ function formOf(state: FormState): NewSessionForm {
     withSelect: (key, value) => (key in options ? option({ [key]: value }) : formOf(state)),
     withVersion: (next) => change({ version: next }),
     withUsesLocks: (locks) => change({ usesLocks: locks }),
+    withGameVersion: (game, hash) => change({ olderPicked: put(state.olderPicked, game, hash) }),
     createBody: (id) => createBody(state, id),
   };
 }
@@ -332,6 +351,12 @@ export function waitingFiles(form: FormState): Set<string> {
 export function usableWorlds(form: FormState): World[] {
   const waiting = waitingFiles(form);
   return form.worlds.filter(({ fileName }) => !waiting.has(fileName));
+}
+
+/** The older version picked for a game, while it is still kept; `null`: the newest. */
+export function pickedVersion(form: FormState, { game, older }: GameVersions): string | null {
+  const hash = form.olderPicked.get(game);
+  return older.find((one) => one.hash === hash)?.hash ?? null;
 }
 
 /** The locks as the form is set. */
@@ -431,6 +456,12 @@ function createBody(form: FormState, id: string): string {
     worlds,
     options: { ...options, ...lockOptions, openSlots: plan.shown },
     apVersion: version,
+    versions: Object.fromEntries(
+      form.gameVersions.flatMap((one) => {
+        const hash = pickedVersion(form, one);
+        return hash === null ? [] : [[one.game, hash]];
+      }),
+    ),
     seed: seed?.token ?? null,
   });
 }

@@ -9,12 +9,14 @@ import { KEY_CHOICES, offeredSyncs } from './locks.ts';
 import {
   type FormState,
   gamesOf,
+  type GameVersions,
   type LockChoice,
   type LockPlan,
   lockPlan,
   missingGames,
   type NewSessionForm,
   type Options,
+  pickedVersion,
   usableWorlds,
   waitingFiles,
   type World,
@@ -135,6 +137,8 @@ export interface NewSessionView {
   versions: string[] | null;
   versionLabel: string | null;
   versionTip: string;
+  /** The games whose APWorld has older versions, each with its versions (`null`: the newest). */
+  gameVersions: { game: string; options: { value: string | null; label: string }[]; picked: string | null }[];
   plando: CheckView[];
   generation: CheckView[];
   noRelease: string | null;
@@ -190,6 +194,13 @@ export function newSessionView(
     versions: pickVersion ? apVersions : null,
     versionLabel: pickVersion || version === null ? null : s.archipelagoVersion(version),
     versionTip: t.tips.releaseVersion,
+    gameVersions: seed
+      ? []
+      : form.gameVersions.map((one) => ({
+          game: one.game,
+          options: versionOptions(t, one),
+          picked: pickedVersion(form, one),
+        })),
     ...(seed ? { plando: [], generation: [] } : generationView(t, options)),
     noRelease: apVersions.length === 0 ? t.apworlds.noRelease : null,
     unplayed: unplayed.length > 0 ? s.slotsWithoutPlayer(unplayed.join(', ')) : null,
@@ -199,6 +210,18 @@ export function newSessionView(
       unplayed.length === 0,
     usesLocks: plan.used,
   };
+}
+
+/** Two APWorlds may name the same version, or none: told apart by their hash. */
+function versionOptions({ sessionAdmin: s }: Texts, { newest, older }: GameVersions) {
+  const named = (version: string | null) => [newest, ...older.map((one) => one.version)].filter((one) => one === version);
+  return [
+    { value: null, label: s.newestVersion(newest) },
+    ...older.map(({ hash, version }) => ({
+      value: hash,
+      label: version !== null && named(version).length === 1 ? version : `${version ?? '?'} (${hash.slice(0, 7)})`,
+    })),
+  ];
 }
 
 function missingLine({ sessionAdmin: s }: Texts, form: FormState, administrator: boolean): string | null {

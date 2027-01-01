@@ -3,7 +3,7 @@
   then the games it can generate and serve, bundled ones and custom ones (an uploaded APWorld's chip: its games and
   version, coloured by where it comes from), with the upload, the removal (its files picked, asked once more) and a
   search on their heading's row, a toggle for each source; the ones that didn't load; other releases' uploaded files to
-  try with it. An upload's files as pills, what would replace something asked first; what a try or a removal does, then
+  try with it; the older versions still kept, deleted after a question once unused. An upload's files as pills, what would replace something asked first; what a try or a removal does, then
   what it said, until cleared.
 -->
 <script lang="ts">
@@ -13,6 +13,7 @@
   import { t } from '#lib/i18n.svelte.ts';
   import { adminTexts, releaseView } from '#lib/shared.ts';
   import Button from '#lib/ui/Button.svelte';
+  import Confirm from '#lib/ui/Confirm.svelte';
   import FilePicker from '#lib/ui/FilePicker.svelte';
   import InfoTip from '#lib/ui/InfoTip.svelte';
   import Section from '#lib/ui/Section.svelte';
@@ -35,6 +36,8 @@
   let removing = $state(false);
   let picked = $state.raw<string[]>([]);
   let asking = $state(false);
+  /** The older version whose deletion is asked once more, by its hash. */
+  let deleting = $state<string | null>(null);
 
   $effect(() => {
     void apworlds.load();
@@ -289,6 +292,36 @@
           </div>
         {/each}
       {/if}
+      {#if view.older.length > 0}
+        <div class="row older-head">
+          <h4 class="small-heading">{a.olderVersions(view.older.length)}</h4>
+          <InfoTip text={a.olderTip} />
+        </div>
+        {#each view.older as older (older.hash)}
+          {#if deleting === older.hash}
+            <Confirm
+              question={a.deleteQuestion(older.title)}
+              yes={a.yesDelete}
+              danger
+              onyes={() => {
+                deleting = null;
+                void apworlds.removeOlder(view.version, older);
+              }}
+              oncancel={() => (deleting = null)}
+              testid="admin-apworld-delete"
+            />
+          {:else}
+            <div class="other" data-testid="admin-apworld-older">
+              <span class="other-line">{older.title} <span class="muted">{older.line}</span></span>
+              {#if enabled && older.removable}
+                <span data-testid="admin-apworld-delete-older">
+                  <SmallButton onclick={() => (deleting = older.hash)}>{a.deleteVersion}</SmallButton>
+                </span>
+              {/if}
+            </div>
+          {/if}
+        {/each}
+      {/if}
     {/if}
   </div>
 </Section>
@@ -471,6 +504,10 @@
     color: var(--c-trap);
     font-size: calc(12px * var(--font-text-scale));
     line-height: 1.4;
+  }
+
+  .older-head {
+    align-items: center;
   }
 
   .small-heading {

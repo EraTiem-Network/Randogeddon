@@ -171,6 +171,28 @@ describe('the YAMLs', () => {
 });
 
 describe('the slots', () => {
+  it('takes an older version of a game while it is kept', () => {
+    const older = [
+      { hash: 'a'.repeat(64), version: '1.1.0' },
+      { hash: 'b'.repeat(64), version: '1.1.0' },
+      { hash: 'c'.repeat(64), version: null },
+      { hash: 'd'.repeat(64), version: '1.0.0' },
+    ];
+    const versions = [{ game: 'Celeste', newest: '1.2.0', older }];
+    const sent = (form: NewSessionForm) => (JSON.parse(form.createBody('x')) as Json).versions;
+    const { form } = inspected({ versions });
+    expect(show(form).gameVersions[0]!.options.map(({ label }) => label)).toEqual([
+      '1.2.0 (newest)', '1.1.0 (aaaaaaa)', '1.1.0 (bbbbbbb)', '? (ccccccc)', '1.0.0',
+    ]);
+    expect(sent(form)).toEqual({});
+    const picked = form.withGameVersion('Celeste', 'd'.repeat(64));
+    expect(show(picked).gameVersions[0]!.picked).toBe('d'.repeat(64));
+    expect(sent(picked)).toEqual({ Celeste: 'd'.repeat(64) });
+    expect(sent(picked.withGameVersion('Celeste', null))).toEqual({});
+    // Deleted meanwhile
+    expect(sent(inspected({ versions: [] }, picked).form)).toEqual({});
+  });
+
   it('each need a player', () => {
     const view = show(inspected({}).form.withUsers('Alice', ['u-alice', 'u-erin']));
     expect(view).toMatchObject({

@@ -537,14 +537,24 @@ export class ApworldsState {
   /** The uploaded [files] (their names) out of [release]'s library, together. */
   async remove(release: string, files: string[]) {
     if (this.busy !== null) return;
+    await this.removing(release, files, apworldRemovalBody(release, files));
+  }
+
+  /** The older version [hash] of [release], shown as [title], for good. */
+  async removeOlder(release: string, { hash, title }: { hash: string; title: string }) {
+    if (this.busy !== null) return;
+    await this.removing(release, [title], apworldRemovalBody(release, [], [hash]));
+  }
+
+  private async removing(release: string, names: string[], body: string) {
     const a = adminTexts(t()).apworlds;
-    this.busy = a.removing(files.join(', '));
+    this.busy = a.removing(names.join(', '));
     this.outcome = [];
     this.pills = [];
-    const problem = await send(this.app, 'POST', limits.apworldsRemovePath, apworldRemovalBody(release, files));
+    const problem = await send(this.app, 'POST', limits.apworldsRemovePath, body);
     this.outcome =
       problem === null ?
-        files.map((file) => ({ ok: true, text: a.removed(file, release) }))
+        names.map((name) => ({ ok: true, text: a.removed(name, release) }))
       : [{ ok: false, text: problem }];
     this.busy = null;
     void this.load();

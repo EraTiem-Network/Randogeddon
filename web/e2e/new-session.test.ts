@@ -9,7 +9,7 @@
 import { expect, test, type Page } from '@playwright/test';
 import { fixture, problems, serve, unexpected, type FakeServer } from './server.ts';
 import { adminSections } from './server-admin.ts';
-import { newSessionFake, newSessionRoutes } from './server-new.ts';
+import { newSessionFake, newSessionRoutes, OLDER_CELESTE } from './server-new.ts';
 
 const INSPECT = 'POST /api/sessions/new/inspect';
 const CREATE = 'POST /api/sessions';
@@ -227,6 +227,11 @@ test('generates, shows how far, then the session', async ({ page }) => {
   const errors = problems(page);
   const server = await open(page, (s) => (newSessionFake(s).ending = 'running'));
   await filled(page);
+  const version = page.getByTestId('new-game-version');
+  await expect(version).toHaveText('1.2.0 (newest)');
+  await version.click();
+  await page.getByRole('option', { name: '1.1.0' }).click();
+  await expect(version).toHaveText('1.1.0');
   const release = server.hold(`GET ${CREATION}`);
   await generate(page).click();
   // At once: the form gives way to the generation
@@ -240,6 +245,7 @@ test('generates, shows how far, then the session', async ({ page }) => {
     worlds: { name: string; userIds: string[]; locked: boolean; random: boolean; hosted: boolean; open: boolean }[];
     options: { pointHints: boolean; autoHints: boolean; openSlots?: number | null };
     apVersion: string;
+    versions: Record<string, string>;
   };
   expect(sent.id).toBe('friday-chaos');
   expect(sent.yamls.map((y) => y.fileName)).toEqual(['alice.yaml', 'bob.yaml']);
@@ -253,6 +259,7 @@ test('generates, shows how far, then the session', async ({ page }) => {
     null,
   ]);
   expect(sent.apVersion).toBe('0.6.4');
+  expect(sent.versions).toEqual({ Celeste: OLDER_CELESTE });
   release();
   await expect(page.getByTestId('new-stage')).toHaveText('Filling the items… 40 %');
   await expect(page.getByTestId('new-liveness')).toContainText('working · 98 % CPU');

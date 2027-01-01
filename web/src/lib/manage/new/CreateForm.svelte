@@ -308,6 +308,26 @@
         <Labeled label={view.versionLabel} tip={view.versionTip} testid="new-version-label" />
       {/if}
     </div>
+    {#if view.gameVersions.length > 0}
+      <div class="flow middle" data-testid="new-game-versions">
+        <span class="titled">
+          <span class="muted">{n.gameVersions}</span>
+          <InfoTip text={tips.gameVersions} />
+        </span>
+        {#each view.gameVersions as one (one.game)}
+          <Labeled label={one.game}>
+            <Select
+              options={one.options}
+              selected={one.picked}
+              onselect={(hash) => (session.form = session.form.withGameVersion(one.game, hash))}
+              label={one.game}
+              minHeight={34}
+              testid="new-game-version"
+            />
+          </Labeled>
+        {/each}
+      </div>
+    {/if}
     {#if view.plando.length > 0}
       <div class="flow middle">
         <span class="titled">

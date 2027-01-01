@@ -67,5 +67,22 @@
       "game": "Oldgame",
       "version": "0.1.0"
     }
+  ],
+  "versions": [
+    {
+      "file": "testgame.apworld",
+      "release": "0.6.2",
+      "hash": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+      "game": "Testgame",
+      "version": "1.1.0",
+      "size": 20480,
+      "sessions": ["friday-chaos", "morning-run"]
+    },
+    {
+      "file": "handmade.apworld",
+      "release": "0.6.2",
+      "hash": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0",
+      "size": 4096
+    }
   ]
 }
