@@ -1,8 +1,8 @@
 // Where the web app's page is, kept in the URL's hash so a view survives a reload and can be linked: `#/` the sessions,
 // `#/<id>` a session's dashboard, `#/<id>/spoiler` its spoiler log, `#/manage` the panel (`#/admin` before),
-// `#/manage/<id>` a session in it, `#/manage/new` a new session, `#/manage/<id>/spoiler` a spoiler log opened from it,
-// `#/manage/+general` and `#/manage/+general/<section>` its *General* tab (no session ID has a `+`), `#/settings` the
-// user's account; `#/invite/<token>`, `#/email/<token>` and `#/reset/<token>` are the links of the mails,
+// `#/manage/<id>` and `#/manage/<id>/<part>` a session in it (one of its tabs), `#/manage/new` a new session,
+// `#/manage/<id>/spoiler` a spoiler log opened from it, `#/manage/+general` and `#/manage/+general/<section>` its
+// *General* tab (no session ID has a `+`), `#/settings` the user's account; `#/invite/<token>`, `#/email/<token>` and `#/reset/<token>` are the links of the mails,
 // `#/watch/<token>` a share link (without a login). No session ID is one of the words (they are reserved).
 
 export type RouteKind =
@@ -12,12 +12,18 @@ export type RouteKind =
 export const GENERAL_SECTIONS = ['users', 'server', 'archipelago', 'icons', 'packs'] as const;
 export type GeneralSection = (typeof GENERAL_SECTIONS)[number];
 
+/** A session's tabs in the panel, in their order; the first is the one shown without its name. */
+export const SESSION_PARTS = ['people', 'cheats', 'blocked', 'files', 'logs'] as const;
+export type SessionPart = (typeof SESSION_PARTS)[number];
+
 export interface Route {
   kind: RouteKind;
   /** The session (a dashboard's, a spoiler log's); the panel's page: a session, `+new`, `null` for its first. */
   id: string | null;
   /** The panel's *General* tab: its section; `null`: the sessions' tab, or another page. */
   general: GeneralSection | null;
+  /** The tab of the panel's session. */
+  part: SessionPart;
   /** A link's token. */
   token: string | null;
   /** A spoiler log opened from the panel: back goes there. */
@@ -37,13 +43,16 @@ const SESSION_ID = /^[A-Za-z0-9_-]{1,64}$/;
 const TOKEN = /^[A-Za-z0-9_-]{16,128}$/;
 
 function route(kind: RouteKind, hash: string, rest: Partial<Route> = {}): Route {
-  return { kind, id: null, general: null, token: null, fromAdmin: false, hash, ...rest };
+  return { kind, id: null, general: null, part: SESSION_PARTS[0], token: null, fromAdmin: false, hash, ...rest };
 }
 
 const home = () => route('home', '#/');
 const dashboard = (id: string) => route('dashboard', `#/${id}`, { id });
-const panel = (page: string | null) =>
-  route('manage', page === null ? '#/manage' : `#/manage/${page === NEW_PAGE ? 'new' : page}`, { id: page });
+function panel(page: string | null, part: SessionPart = SESSION_PARTS[0]): Route {
+  if (page === null) return route('manage', '#/manage');
+  if (page === NEW_PAGE) return route('manage', '#/manage/new', { id: page });
+  return route('manage', `#/manage/${page}${part === SESSION_PARTS[0] ? '' : `/${part}`}`, { id: page, part });
+}
 const general = (section: GeneralSection) =>
   route('manage', `#/manage/${GENERAL}${section === GENERAL_SECTIONS[0] ? '' : `/${section}`}`, { general: section });
 const spoiler = (id: string, fromAdmin: boolean) =>
@@ -60,7 +69,7 @@ export function parseRoute(hash: string): Route {
     if (second === 'new') return panel(NEW_PAGE);
     if (second === GENERAL) return general(GENERAL_SECTIONS.find((one) => one === third) ?? GENERAL_SECTIONS[0]);
     if (second === undefined || !SESSION_ID.test(second)) return panel(null);
-    return third === 'spoiler' ? spoiler(second, true) : panel(second);
+    return third === 'spoiler' ? spoiler(second, true) : panel(second, SESSION_PARTS.find((one) => one === third));
   }
   if (first === 'settings') return route('settings', '#/settings');
   const link = TOKEN_LINKS.find((kind) => kind === first);
@@ -80,9 +89,9 @@ export function dashboardHash(id: string): string {
   return dashboard(id).hash;
 }
 
-/** The hash of the panel at `page` (a session, `+new`; `null`: its first page). */
-export function panelHash(page: string | null): string {
-  return panel(page).hash;
+/** The hash of the panel at `page` (a session, `+new`; `null`: its first page), a session's with its tab `part`. */
+export function panelHash(page: string | null, part?: SessionPart): string {
+  return panel(page, part).hash;
 }
 
 /** The hash of `section` in the panel's *General* tab. */

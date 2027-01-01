@@ -1,23 +1,27 @@
 <!--
   What one tab of Tabs.svelte shows, in one container: built when its tab ([value] of the tabs called [tabs]) first
-  shows, then kept, only hidden, so an upload or a half-filled form outlives a look at another tab. A dialog open in it
-  closes with it. Switched to, it comes in from the side its tab is on. Without [tabs] it is a plain container.
+  shows ([ahead]: from the start, hidden), then kept, only hidden, so an upload or a half-filled form outlives a look at
+  another tab. A dialog open in it closes with it. Switched to, it comes in from the side its tab is on; what the page
+  starts with builds up part by part. Without [tabs] it is a plain container.
 -->
 <script lang="ts">
   import { type Snippet, untrack } from 'svelte';
-  import { arrive, motion } from './motion.ts';
+  import { arrive, builds, motion } from './motion.ts';
   import { tabId, tabMoves, tabPanelId } from './tabs.ts';
 
   let {
     tabs,
     value,
     active,
+    ahead = false,
     spacing = 16,
     children,
-  }: { tabs?: string; value: string; active: boolean; spacing?: number; children: Snippet } = $props();
+  }: { tabs?: string; value: string; active: boolean; ahead?: boolean; spacing?: number; children: Snippet } = $props();
 
   let panel: HTMLElement | undefined = $state();
-  let shown = $state(untrack(() => active));
+  let shown = $state(untrack(() => active || ahead));
+  /** What the page starts with. */
+  const first = untrack(() => active);
 
   $effect.pre(() => {
     if (active) shown = true;
@@ -53,6 +57,7 @@
     aria-labelledby={tabs && tabId(tabs, value)}
     hidden={!active}
     style:gap="{spacing}px"
+    {@attach builds(() => first)}
   >
     {@render children()}
   </div>

@@ -4,10 +4,13 @@
 // may read); another session by the switch; the game server given up with why; support's view; the finished sessions
 // with their overview and spoiler log; a running session's spoiler log asked first; to the panel and back without
 // loading the app again. Its actions (manage-actions.test.ts): none here unless clicked; no errors.
-import { expect, test } from '@playwright/test';
+import { expect, test, type Page } from '@playwright/test';
 import { fixture, problems, serve, unexpected } from './server.ts';
 
 const hash = (url: string) => new URL(url).hash;
+/** One of the session's tabs. */
+const tab = (page: Page, name: string) =>
+  page.getByRole('tablist', { name: 'This session' }).getByRole('tab', { name });
 
 test('changes nothing by itself, and has no new session for who may not create one', async ({ page }) => {
   const errors = problems(page);
@@ -56,12 +59,16 @@ test('shows a session to its Session-Manager', async ({ page }) => {
   await expect(slot.getByTestId('slot-picker')).toHaveCount(0);
   await expect(slot.getByRole('checkbox')).toHaveCount(2);
   for (const check of await slot.getByRole('checkbox').all()) await expect(check).toBeChecked();
-  // The sections that ask by themselves, and the files
+  // The sections that ask by themselves, and the files, in a tab of their own
+  await tab(page, 'Logic and files').click();
+  await expect(page).toHaveURL(/#\/manage\/Testrun\/files$/);
+  await expect(people).toBeHidden();
   await expect(page.getByTestId('spoiler-run')).toContainText('working · 80 % CPU');
   await expect(page.getByTestId('logic-line')).toBeVisible();
   await expect(page.getByTestId('minecraft-server')).toContainText('Testplayer');
   await expect(page.getByTestId('patch-file')).toHaveCount(1);
   await expect(page.getByTestId('patch-file').getByRole('link')).toHaveAttribute('href', /\/files\//);
+  await tab(page, 'Console and logs').click();
   await expect(page.getByTestId('console')).toBeVisible();
   // A Session-Manager: no Administrator's check, no Host here
   await expect(page.getByTestId('session-keep-running')).toHaveCount(0);
@@ -72,7 +79,7 @@ test('shows a session to its Session-Manager', async ({ page }) => {
 test('shows the logs as tabs, newest first, searchable; the Administrator’s too', async ({ page }) => {
   const errors = problems(page);
   await serve(page);
-  await page.goto('./#/manage');
+  await page.goto('./#/manage/Testrun/logs');
   const logs = page.getByTestId('logs');
   // A Session-Manager: the game server's and the spoiler log's run
   await expect(logs.getByTestId('log-tab')).toHaveText(['Game server', 'Spoiler log']);
@@ -96,6 +103,7 @@ test('shows an Administrator the logs only they may read', async ({ page }) => {
   });
   await page.goto('./#/manage');
   await expect(page.getByTestId('manage-title')).toHaveText('Management panel · Administrator');
+  await tab(page, 'Console and logs').click();
   const logs = page.getByTestId('logs');
   await expect(logs.getByTestId('log-tab')).toHaveText([
     'Game server',
@@ -119,9 +127,12 @@ test('switches sessions, and says why a game server gave up', async ({ page }) =
   await expect(page.getByTestId('game-server-state')).toHaveText('gave up (crashed again and again)');
   await expect(page.getByTestId('game-server-failed')).toContainText('Its last line says why: Notice (all)');
   await expect(page.getByTestId('game-server')).toContainText('last exit code 1 · 3 restarts after crashes');
+  // Its tab stays with the next session
+  await tab(page, 'Cheats').click();
   await page.getByTestId('manage-switch').click();
   await page.getByRole('option', { name: /Morningrun/ }).click();
-  await expect.poll(() => hash(page.url())).toBe('#/manage/Morningrun');
+  await expect.poll(() => hash(page.url())).toBe('#/manage/Morningrun/cheats');
+  await expect(page.getByTestId('cheats')).toBeVisible();
   await expect(page.getByTestId('session-state')).toContainText('Live · 5.0%');
   await expect(page.getByTestId('game-server-state')).toHaveText('gave up (crashed again and again)');
   expect(unexpected(errors)).toEqual([]);
@@ -149,6 +160,12 @@ test('shows a supported session as its support sees it', async ({ page }) => {
   await expect(watchers.getByTestId('share-make')).toBeVisible();
   await expect(page.getByTestId('console')).toHaveCount(0);
   await expect(page.getByTestId('people')).toHaveCount(0);
+  await expect(page.getByRole('tablist', { name: 'This session' }).getByRole('tab')).toHaveText([
+    'Watchers', 'Cheats', 'Blocked check',
+  ]);
+  await tab(page, 'Cheats').click();
+  await expect(page.getByTestId('support-cheats')).toBeVisible();
+  await expect(watchers).toBeHidden();
   expect(unexpected(errors)).toEqual([]);
 });
 

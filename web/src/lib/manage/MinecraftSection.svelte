@@ -31,6 +31,7 @@
 
   const servers = $derived(minecraft.servers);
   const rows = $derived(servers ? Array.from(servers.rows(t())) : []);
+  $effect(() => logs?.trouble('minecraft', rows.filter((row) => row.problem !== null).length));
   const logged = $derived(new Set(servers ? Array.from(servers.logSlots(administrator)) : []));
 </script>
 

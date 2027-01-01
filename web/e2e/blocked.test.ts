@@ -25,7 +25,7 @@ const lookups = (server: FakeServer, path = LOOKUP) => server.calls.filter((c) =
 test('asks first, draws the answer, keeps a box and releases its check', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
-  await page.goto('./#/manage');
+  await page.goto('./#/manage/Testrun/blocked');
   const blocked = await picked(page);
   // The session's first lookup: asked first, cancel asks nothing
   await blocked.getByTestId('blocked-ask').getByRole('button').click();
@@ -82,7 +82,7 @@ test('asks first, draws the answer, keeps a box and releases its check', async (
 test('asks for the rest once every way is ticked', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
-  await page.goto('./#/manage');
+  await page.goto('./#/manage/Testrun/blocked');
   const blocked = await picked(page);
   await blocked.getByTestId('blocked-ask').getByRole('button').click();
   await blocked.getByTestId('blocked-confirm-yes').getByRole('button').click();
@@ -100,7 +100,7 @@ test('asks for the rest once every way is ticked', async ({ page }) => {
 test('shows the picture over the window and takes it back', async ({ page }) => {
   const errors = problems(page);
   await serve(page, (s) => s.use(cheatsAndBlocked()));
-  await page.goto('./#/manage');
+  await page.goto('./#/manage/Testrun/blocked');
   const blocked = await picked(page);
   await blocked.getByTestId('blocked-ask').getByRole('button').click();
   await blocked.getByTestId('blocked-confirm-yes').getByRole('button').click();
@@ -122,7 +122,7 @@ test('shows the picture over the window and takes it back', async ({ page }) => 
 test('resolves fully with its time, says why a lookup was refused, asks about an item', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
-  await page.goto('./#/manage');
+  await page.goto('./#/manage/Testrun/blocked');
   const blocked = await picked(page);
   await blocked.getByText('resolve fully').click();
   await blocked.getByTestId('blocked-ask').getByRole('button').click();
@@ -153,7 +153,7 @@ test('resolves fully with its time, says why a lookup was refused, asks about an
 test('gives support the Blocked check on their path for the open checks', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
-  await page.goto('./#/manage/Helprun');
+  await page.goto('./#/manage/Helprun/blocked');
   await picked(page, 'support-blocked');
   expect(server.calls.some((c) => c.path === '/api/sessions/Helprun/support/names' && c.query === '?slot=Alice')).toBe(
     true,

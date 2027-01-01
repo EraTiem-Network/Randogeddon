@@ -68,9 +68,10 @@ export {
   loginProblemLink,
   panelHash,
   parseRoute,
+  SESSION_PARTS,
   watchToken,
 } from './shared/routes.ts';
-export type { GeneralSection, Route as RouteJs } from './shared/routes.ts';
+export type { GeneralSection, Route as RouteJs, SessionPart } from './shared/routes.ts';
 export { hue } from './shared/colours.ts';
 export { compactSize, decodeGameIcons } from './shared/game-chips.ts';
 export type { GameIcons as GameIconsJs } from './shared/game-chips.ts';

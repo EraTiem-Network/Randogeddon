@@ -71,6 +71,7 @@ export interface LogicState {
   line(t: Texts): StateLine | null;
   /** It can be built again (not while it is being built). */
   rebuild: boolean;
+  failed: boolean;
 }
 
 export function decodeLogicState(json: string): LogicState | null {
@@ -87,6 +88,7 @@ export function decodeLogicState(json: string): LogicState | null {
       return stateLine(t.sessionAdmin.logicState(status, problem), status === 'failed' ? 'trap' : 'text', rest);
     },
     rebuild: progress !== null && progress.status !== 'starting',
+    failed: progress?.status === 'failed',
   };
 }
 

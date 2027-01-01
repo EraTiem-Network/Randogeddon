@@ -1,15 +1,17 @@
 <!--
   A session for its support: how it stands (its state, their part, the session, how far, its slots) with its dashboard,
-  the spoiler log's run (support looks on), the cheats and what blocks a check, and who watches it: adding watchers and
-  taking them away, and the share link.
+  the spoiler log's run (support looks on), and in tabs ([part], [onpart] goes to another) who watches it (adding
+  watchers and taking them away, and the share link), the cheats and what blocks a check (while it runs).
 -->
 <script lang="ts">
   import type { Requester } from '#lib/app/call.ts';
   import WatchersSection from '#lib/dashboard/WatchersSection.svelte';
   import { t } from '#lib/i18n.svelte.ts';
-  import type { ManageEntryJs } from '#lib/shared.ts';
+  import type { ManageEntryJs, SessionPart } from '#lib/shared.ts';
   import Pill from '#lib/ui/Pill.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
+  import TabPanel from '#lib/ui/TabPanel.svelte';
+  import Tabs from '#lib/ui/Tabs.svelte';
   import Tip from '#lib/ui/Tip.svelte';
   import BlockedSection from './blocked/BlockedSection.svelte';
   import CheatSection from './cheats/CheatSection.svelte';
@@ -19,16 +21,32 @@
   let {
     app,
     entry,
+    part,
+    onpart,
     ondashboard,
     onspoiler,
     deps,
   }: {
     app: Requester;
     entry: ManageEntryJs;
+    part: SessionPart;
+    onpart: (part: SessionPart) => void;
     ondashboard: () => void;
     onspoiler: (confirmed: boolean) => void;
     deps?: PanelDeps;
   } = $props();
+
+  const tabs = $props.id();
+  /** Support's among a session's tabs. */
+  const parts = $derived<('people' | 'cheats' | 'blocked')[]>(
+    entry.finished ? ['people', 'cheats'] : ['people', 'cheats', 'blocked'],
+  );
+  const shown = $derived(parts.find((one) => one === part) ?? 'people');
+  const labels = $derived({
+    people: t().people.watchers,
+    cheats: t().panel.part.cheats,
+    blocked: t().sessionAdmin.blockedSection,
+  });
 </script>
 
 <div class="card supported" data-testid="supported-session">
@@ -47,17 +65,32 @@
   </Tip>
 </div>
 <SpoilerRunSection {app} id={entry.id} base="support" {deps} />
-<CheatSection
-  {app}
-  id={entry.id}
-  support
-  {onspoiler}
-  playthrough={entry.spoilerReady}
-  spoilerAsks={!entry.finished}
-  {deps}
+<Tabs
+  id={tabs}
+  label={t().panel.parts}
+  options={parts.map((value) => ({ value, label: labels[value] }))}
+  selected={shown}
+  onselect={onpart}
 />
-{#if !entry.finished}<BlockedSection {app} id={entry.id} support {deps} />{/if}
-<WatchersSection {app} id={entry.id} />
+<TabPanel {tabs} value="people" active={shown === 'people'}>
+  <WatchersSection {app} id={entry.id} />
+</TabPanel>
+<TabPanel {tabs} value="cheats" active={shown === 'cheats'}>
+  <CheatSection
+    {app}
+    id={entry.id}
+    support
+    {onspoiler}
+    playthrough={entry.spoilerReady}
+    spoilerAsks={!entry.finished}
+    {deps}
+  />
+</TabPanel>
+{#if !entry.finished}
+  <TabPanel {tabs} value="blocked" active={shown === 'blocked'}>
+    <BlockedSection {app} id={entry.id} support {deps} />
+  </TabPanel>
+{/if}
 
 <style>
   .supported {

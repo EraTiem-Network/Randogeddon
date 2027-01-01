@@ -91,8 +91,9 @@
       administrator={me.administrator}
       picked={r.id ?? null}
       general={r.general}
-      onpage={(id) => go(panelHash(id))}
-      ontab={(id, general) => go(general ? generalHash(general) : panelHash(id), { stay: true })}
+      part={r.part}
+      onpage={(id, part) => go(panelHash(id, part))}
+      ontab={(id, part, general) => go(general ? generalHash(general) : panelHash(id, part), { stay: true })}
       onspoiler={(id, confirmed) => {
         // Asked (a running session) and answered: the spoiler page doesn't ask again in this tab
         if (confirmed) giveConsent(id);

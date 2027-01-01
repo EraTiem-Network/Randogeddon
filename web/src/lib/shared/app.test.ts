@@ -26,7 +26,16 @@ import { body, decode, integer, list, nullable, object, oneOf, or, record, strin
 import { decodeTotpSetup } from './login.ts';
 import { emailReady } from './names.ts';
 import { pathSegment, retryDelay } from './requests.ts';
-import { GENERAL_SECTIONS, generalHash, loginLink, loginProblemLink, parseRoute, watchToken } from './routes.ts';
+import {
+  GENERAL_SECTIONS,
+  generalHash,
+  loginLink,
+  loginProblemLink,
+  panelHash,
+  parseRoute,
+  SESSION_PARTS,
+  watchToken,
+} from './routes.ts';
 import { texts } from './texts/index.ts';
 
 const t = texts('en');
@@ -99,6 +108,11 @@ describe('the route', () => {
     ]);
     expect(parseRoute('#/manage/general').general).toBeNull();
     expect(GENERAL_SECTIONS.map((section) => parseRoute(generalHash(section)).general)).toEqual([...GENERAL_SECTIONS]);
+    // A session's tabs, the same way
+    const parts = ['', '/people', '/cheats', '/nothing'].map((part) => parseRoute(`#/manage/s1${part}`));
+    expect(parts.map(({ id, part }) => `${id} ${part}`)).toEqual(['s1 people', 's1 people', 's1 cheats', 's1 people']);
+    expect(SESSION_PARTS.map((part) => parseRoute(panelHash('s1', part)).part)).toEqual([...SESSION_PARTS]);
+    expect([panelHash(null, 'cheats'), panelHash('+new', 'cheats')]).toEqual(['#/manage', '#/manage/new']);
     for (const kind of ['invite', 'email', 'reset', 'watch']) {
       expect(parseRoute(`#/${kind}/${token}`)).toMatchObject({ kind, token });
     }
@@ -126,6 +140,7 @@ describe('the route', () => {
       '#/manage',
       '#/manage/new',
       '#/manage/s1',
+      '#/manage/s1/blocked',
       '#/manage/+general',
       '#/manage/+general/archipelago',
       '#/settings',
