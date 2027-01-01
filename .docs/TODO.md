@@ -47,13 +47,10 @@ Next: to be picked by the owner.
 - [ ] A running World Locks session after the deploy of 0.27.16 (its APWorld is sealed in the image now)
 - [ ] Left by the review: a game's part of the spoiler log that the views don't read is only in its text; the content
   policy allows inline styles (drop once the web app needs none); the live sessions' refresh reads `sessions` four
-  times; read-only roots for the gateway and the
-  minecraft service; a test that `admins --grant` and `--reset-2fa` end the account's logins
+  times
 
 ### Sessions, slots and the feed
 
-- [ ] About a second remains between a key found and its slot open (the tracker looks once a second). Look again with
-  Lockageddon whether it is a problem; closing it means writing the unlock the moment the key arrives
 - [ ] Open: whether a release from the panel should leave the slot offline too (it shows it online, as a cheat for
   locations did before 0.24.21)
 - [ ] The spoiler page's header kept "connecting to the tracker…" while the page was shown (seen twice in 0.23.10's
@@ -114,6 +111,9 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 
 Built and tested, not seen; most of it with the old web app, so look at the new one.
 
+- [ ] 0.27.19: own hints with several players; agreeing and declining, also from a mail; a slot opening with its key;
+  the Together page on a phone; an uploaded YAML of live's own APWorlds in the form;
+  a hosted Minecraft server in its read-only container (tried here up to the EULA)
 - [ ] 0.27.18: a session put together by several people at once; the form with live's own APWorlds (many options, odd
   kinds); an invited person's first visit; a phone
 - [ ] 0.27.17: a session whose APWorld was replaced keeps its logic; a new session on an older version
@@ -171,5 +171,4 @@ Built and tested, not seen; most of it with the old web app, so look at the new 
 
 ## Phase 28: Adjustments for New Sessions (planned)
 
-- [ ] **A player's own hints:** a player can ask by themselves for a hint for up to 2 items they need; it says only
-  the slot the item is in, never the location. A hint with the location stays with Support and up
+Nothing open: its one point, a player's own hints, came with 0.27.19.

@@ -53,7 +53,8 @@ below, or from the players themselves ([together online](#together-online)).
   - *Keys*: the least and most per locked slot (1 to 16), or a slot's own number; any one opens it. *Keys early*:
     reachable from the start. Also the locks' progression balancing and accessibility.
 - **APWorld versions:** for a game with older versions kept, the newest or one of those.
-- **Options:** point and automatic hints, *Cheat hints*, release, collect and remaining modes, the Archipelago release,
+- **Options:** how [hints](#hints-and-locked-slots) are got (for points, own picks, none), automatic hints, *Cheat
+  hints*, release, collect and remaining modes, the Archipelago release,
   *Plando* (which kinds a YAML may use), *No progression balancing*, *Race mode* (no spoiler log).
 - **A seed generated elsewhere** (Administrators): the Launcher's `AP_<seed>.zip`, up to 64 MB (unpacked 512 MB, 1,000
   files). It has no locks and no available checks. Its files for the players are passed on unchecked.
@@ -66,12 +67,16 @@ session is generated.
 - **Starting it** sets, for good, what the players see of each other's slots: everything, the games and slot names, or
   only who is locked in. Session-Managers and Administrators see every slot. Also how many slots each may add (1 to 20,
   can be changed), and whether whoever starts it plays too.
-- **Slots:** a game, a name (up to 16 characters), and the options in a form from the game's world, with its presets;
-  or a YAML, written there or uploaded. Editable until one locks in, and again after unlocking.
+- **Taking part:** who is added agrees first (*I'm in*) or declines, which takes them off it; the Session-Managers see
+  who did. Who is invited by mail does so at the sign-up: declining makes no account.
+- **Slots:** a game, a name (up to 16 characters), and the options in a form from the game's world, with its presets.
+  The YAML view is the game's template with these options in it. Changed there, or uploaded, the text is the slot's own:
+  the form shows what it sets and writes into it. Editable until one locks in, and again after unlocking.
 - **Session-Managers** add and invite people, make others Session-Manager, add, edit and remove anyone's slots (the
   owner then has to lock in again), and lock in for someone.
-- **Generating** needs everyone who plays to be locked in. The locks, hosted slots and options are as above, shared
-  between the Session-Managers and saved as they change. If it fails, everything is still there.
+- **Generating** needs everyone to have agreed, and everyone who plays to be locked in. The locks, hosted slots and
+  options are as above, shared between the Session-Managers and saved as they change. If it fails, everything is still
+  there.
 - One account can have 5 of them started at once; it counts toward the limit of sessions once generated.
 
 ## A running session
@@ -158,10 +163,14 @@ A game's picture (*Game icons*, Administrators) stands in place of its initials 
 
 ## Hints and locked slots
 
-- **Point hints:** *Points per check* (1); a hint costs *Hint cost* % of the slot's locations (10, 0: free).
-  **Automatic hints:** games hint by themselves. With both off the dashboard has no hints.
+- **For points:** *Points per check* (1); a hint costs *Hint cost* % of the slot's locations (10, 0: free).
+- **Own picks**, in place of points: *Pick a hint* on the dashboard. A player picks an item one of their slots still
+  needs, or a locked slot's key; everyone learns which slot holds it, nobody where. Each player has so many open at a
+  time over all their slots (2; 1 to 20, the Session-Managers can change it in *State and control*); one is free again
+  once its item is found or its slot is done. Needs the spoiler log, so not in race mode.
+- **Automatic hints:** games hint by themselves, beside either. With all of it off the dashboard has no hints.
 - **Locked slots:** a locked slot can't connect (`SlotLocked`) and has no password or files until one of its keys is
-  found; it then opens within seconds. A key also hands out one more item, which the feed shows as *handed out for the
+  found; it then opens at once. A key also hands out one more item, which the feed shows as *handed out for the
   key to {slot}*. Rules, key names and the YAML: [Lockageddon](LOCKAGEDDON.md).
 - **The lock slot** (`Lockageddon`, `Locks` in older sessions) is nobody's: it can't be played, given to someone, opened
   to all or hosted.

@@ -7,6 +7,26 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.19: Own Hints
+Added:
+- *Own picks*, a third way to get hints beside points and none, chosen when a session is created: each player picks items
+  their slots need and learns which slot holds them, not where. 2 open at a time per player by default; an item found
+  frees its hint. Session-Managers can change the number later.
+- Who is added to a session put together online agrees or declines first. Who is invited by mail does so at the sign-up;
+  declining makes no account.
+- A slot's YAML view is the game's own template with the options set in the form. The form shows what an uploaded or
+  edited YAML sets, and writes changes into it instead of replacing it.
+
+Changed:
+- A locked slot opens the moment its key is found, without the second the tracker waited before.
+- *Together online*: the session's settings are laid out anew, the slots grouped by player. *Add a slot* and *Only
+  manage* are as large as *Lock in*, and questions show beside the button that asks them.
+- A slot's number options are a slider with a number field.
+- The gateway's and the minecraft service's containers have a read-only root. The gateway's working copies are in two
+  new volumes (`gateway-work`, `gateway-tmp`).
+
+Schema 42 (`draft_people`: `confirmed`, `added_by`; `session_drafts.declined`).
+
 ### 0.27.18: Creating a Session Together
 Added:
 - A session can be put together online (*Together online* in *New session*): people are added or invited, each sets up

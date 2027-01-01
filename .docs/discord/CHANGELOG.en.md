@@ -10,6 +10,16 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.19
+**New**
+- Pick your own hints! Sessions can now be created with "Own picks": choose an item you need, and everyone learns whose world it's in, but not where. By default you can have two open at once; find the item and you get the next pick.
+- Added to a session that's being put together? You decide first whether you're in. That goes for invitations by mail too: decline, and no account is made.
+- Setting up your slot, the form and the YAML now go hand in hand. Upload your YAML, tweak it in the form, and the rest of your file stays just as it was.
+
+**Improved**
+- Found a key? The slot opens right away.
+- Putting a session together is tidier: slots are sorted by player, the settings have some order, and numbers have a slider.
+
 ## 0.27.18
 **New**
 - Create a session together, right on the website: invite your people, everyone picks their own game and options, and off you go. No more collecting YAML files.
