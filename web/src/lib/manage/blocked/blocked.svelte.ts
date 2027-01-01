@@ -3,11 +3,11 @@
 // open checks as the cheats get them (by its name, `…/manage/cheat/names` or support's `…/support/names`; where that
 // fails, from its details by its number), again when it checked something; the lookup (`…/manage/blocked?…` or
 // `…/manage/blocked/item?…`), a full one asked again every 2 s while the tracker works it out (`202`) and the choice is
-// still the same; without "every way" only the nearest way is asked for, which is there much sooner, and the tick asks
-// for the rest; the checks kept in the picture released in one cheat (more in several), the lookup asked again once the
-// tracker knows the last one checked. The session's first lookup in this tab asks first. The ticks, the switch and the
-// view are kept in this browser under earlier versions' keys. Paths, answers, the picture and the words are
-// lib/shared's.
+// still the same or it is stopped (`DELETE …/manage/blocked`); without "every way" only the nearest way is asked for,
+// which is there much sooner, and the tick asks for the rest; the checks kept in the picture released in one cheat
+// (more in several), the lookup asked again once the tracker knows the last one checked. The session's first lookup in
+// this tab asks first. The ticks, the switch and the view are kept in this browser under earlier versions' keys. Paths,
+// answers, the picture and the words are lib/shared's.
 import { call, unexpected, type Requester } from '#lib/app/call.ts';
 import { t } from '#lib/i18n.svelte.ts';
 import { browserFullScreen, MapSizing, type FullScreen } from '#lib/maps/maps.svelte.ts';
@@ -20,6 +20,7 @@ import {
   blockedPath,
   blockedReleaseOutcome,
   blockedSlots,
+  blockedStopPath,
   cheatNamesPath,
   cheatPath,
   decodeBlockedItems,
@@ -79,6 +80,7 @@ export class BlockedState {
   asText = $state(false);
   full = $state(false);
   asking = $state(false);
+  stopping = $state(false);
   askedFor = $state<BlockedHow>('tree');
   working = $state.raw<Working | null>(null);
   /** How far the answer at hand was followed. */
@@ -140,7 +142,7 @@ export class BlockedState {
   /** The ask button can be pressed. */
   get ready(): boolean {
     const chosen = this.byItem ? this.item !== null : this.location !== null;
-    return this.slot !== null && chosen && !this.asking && !this.confirming && this.logicRunning;
+    return this.slot !== null && chosen && !this.asking && !this.stopping && !this.confirming && this.logicRunning;
   }
 
   /** Reads the session's state every 15 s while the section is shown. */
@@ -360,6 +362,23 @@ export class BlockedState {
 
   cancelConfirm() {
     this.confirming = false;
+  }
+
+  /** The full lookup stopped, for whoever waits for it. */
+  async stopFull() {
+    if (!this.asking || !this.askingFully || this.stopping) return;
+    this.stopping = true;
+    const answer = await call(this.app, 'DELETE', blockedStopPath(this.id));
+    this.stopping = false;
+    if (!answer.ok) {
+      if (this.asking && this.askingFully) this.problem = answer.message;
+      return;
+    }
+    if (!this.askingFully) return;
+    this.lookup?.abort();
+    this.lookup = null;
+    this.asking = false;
+    this.working = null;
   }
 
   /** How far a lookup not resolved fully is followed. */

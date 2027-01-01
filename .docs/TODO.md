@@ -16,13 +16,14 @@ decisions that are not made yet.
 
 ## Phase 27: What Phase 24 Left (in progress)
 
+Next, in this order (the owner, 2027-01-01): 0.27.16 the security of the game processes, 0.27.17 several versions at
+once; then creating a session together.
+
 ### Operation and releases
 
 - [ ] Releases through Jenkins, not Forgejo Actions: to plan
-- [ ] `scripts/publish-bridge.sh` makes the release on the forge too, besides the pre-release on GitHub (decided:
-  both). The forge's address and token are the machine's settings (as `IMAGES`), never in the repository. GitHub needs
-  the tag first, which the forge's push mirror brings: wait for it or say that it is missing. Until then the forge's
-  release is made by hand. With it: `deploy.sh`'s wording, `DEVELOPMENT.md`, `OPERATIONS.md`
+- [ ] For the owner: `FORGE_URL`, `FORGE_REPOSITORY` and `forge-release.token` for the forge's releases
+  ([Deploying](OPERATIONS.md#deploying)); until then they are made by hand
     - Decided: the forge is the project's home; GitHub stays as its mirror, nothing is pushed there by hand
 - [ ] **Everything in the database** (decided 2026-12-29): the database holds it, folders are only working copies made
   from it, for the programs that need files (MultiServer, Generate.py, PopTracker). Outside stay the Minecraft worlds
@@ -52,7 +53,7 @@ decisions that are not made yet.
   Archipelago loading it, and a running World Locks session after the deploy
 - [ ] Left by the review: a game's part of the spoiler log that the views don't read is only in its text; the content
   policy allows inline styles (drop once the web app needs none); the live sessions' refresh reads `sessions` four
-  times; a notice when the nightly dump fails, beyond the deploy's line; read-only roots for the gateway and the
+  times; read-only roots for the gateway and the
   minecraft service; a test that `admins --grant` and `--reset-2fa` end the account's logins
 
 ### Sessions, slots and the feed
@@ -73,8 +74,7 @@ decisions that are not made yet.
   every grass patch of a dungeon in its first room (Skyview Temple about 650, Earth Temple 141 of 141); the key doors
   are rules of the exits, which the grass never passes. Not our fault
     - Open: report it to the apworld's author; whether we do anything about such a world
-- [ ] The full lookup: no way to stop one once asked; the gateway's wait at its lock has no limit; a tracker that
-  reconnects to the gateway ends a running one without an answer
+- [ ] The full lookup: a tracker that reconnects to the gateway ends a running one without an answer
 - [ ] The Blocked check's picture, to think about: a chain whose checks are shared a lot draws many long lines across
   boxes (a kept box lights its ways); the boxes on a kept check's way stand out too, though only the kept ones are
   released (the question names them)
@@ -98,7 +98,6 @@ decisions that are not made yet.
 Decided: PopTracker stays an unchanged, pinned release with its source, fetched at the image's build and run as a
 program of its own (GPL: nothing linked, never in the repository); games' map images never in the repository.
 
-- [ ] Share links show only the generated map, no pack map (to add if wanted)
 - [ ] A game's real map images uploaded by an Administrator, under the generated map (maybe later)
 - [ ] The generated map is still several screens wide and tall for a slot with very many regions (about 850): long
   chains of one-location regions, empty room under them. Ask again if it is still too much
@@ -108,7 +107,6 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 - [ ] The item grid (0.24.11), to look at again: it lies under the map, whose wheel zooms, so the panel is scrolled
   beside the map or by its bar; an image path that a pack's Lua builds at run time has no picture unless written out
   somewhere; a composed colour effect isn't cut off at white between two effects as in PopTracker
-- [ ] A pack over 64 MB can't be uploaded (A Link to the Past's repository zip is 79 MB)
 
 ### New features
 

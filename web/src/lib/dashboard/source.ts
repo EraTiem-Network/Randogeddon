@@ -33,7 +33,7 @@ export interface SessionSource {
    */
   availableBy?(slot: number, by: string): Promise<boolean>;
 
-  /** [slot]'s maps from its game's tracker pack. Absent where there are none (a share link: the generated map). */
+  /** [slot]'s maps from its game's tracker pack. Absent: the generated map alone. */
   pack?(slot: number): Promise<PackAnswer>;
 
   /**

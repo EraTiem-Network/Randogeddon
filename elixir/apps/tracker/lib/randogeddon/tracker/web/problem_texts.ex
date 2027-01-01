@@ -173,7 +173,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     seed_gone: "The uploaded seed isn't kept any more: choose its file again",
     seed_in_use: "This seed has a session already",
     apworld_too_large: "Larger than 64 MB",
-    tracker_pack_too_large: "Larger than 64 MB",
+    tracker_pack_too_large: "Larger than 96 MB",
     no_tracker_pack: "No tracker pack for this",
     creating_already: "You are creating a session already: wait until it is generated, or cancel it",
     too_many_yamls: "At most {max} YAML files for one session",
@@ -225,6 +225,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
       "The session's logic gave no answer for this check: its slot's world may not fit the seed, or the " <>
         "logic stopped meanwhile",
     blocked_full_busy: "A full lookup of this session is still being worked out: try again when it is done",
+    blocked_full_stopped: "Someone stopped this lookup",
     game_icon_too_large: "Larger than 4 MB",
     no_game_icon: "No icon for this game",
     no_game: "This server has no such game",
@@ -402,7 +403,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     seed_gone: "Der hochgeladene Seed liegt nicht mehr vor: wähle seine Datei erneut",
     seed_in_use: "Zu diesem Seed gibt es schon eine Session",
     apworld_too_large: "Größer als 64 MB",
-    tracker_pack_too_large: "Größer als 64 MB",
+    tracker_pack_too_large: "Größer als 96 MB",
     no_tracker_pack: "Kein Tracker-Pack dafür",
     creating_already: "Du erstellst gerade schon eine Session: Warte, bis sie generiert ist, oder brich sie ab",
     too_many_yamls: "Höchstens {max} YAML-Dateien für eine Session",
@@ -459,6 +460,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     blocked_full_busy:
       "Eine vollständige Abfrage dieser Session wird noch ausgearbeitet: Versuch es noch einmal, " <>
         "wenn sie fertig ist",
+    blocked_full_stopped: "Jemand hat diese Abfrage gestoppt",
     game_icon_too_large: "Größer als 4 MB",
     no_game_icon: "Kein Symbol für dieses Spiel",
     no_game: "Dieses Spiel hat der Server nicht",

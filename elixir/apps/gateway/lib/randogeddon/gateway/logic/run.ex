@@ -25,8 +25,10 @@ defmodule Randogeddon.Gateway.Logic.Run do
 
   **Its questions** (`ask/3`) are served one at a time, in order, each within its own wait (counted from when it is
   written): written with its number (`id`); an answer that gives it back is taken for it alone, a late one of a question
-  before is dropped. Answers without a number come in order: those still owed to questions whose wait ran out are
-  dropped first. An answer that comes while nothing is asked waits for the next question.
+  before is dropped. One that waited longer than that for its turn isn't asked any more. A chain resolved fully can be
+  stopped (`stop_full/1`): the script is told its number and answers without one. Answers without a number come in
+  order: those still owed to questions whose wait ran out are dropped first. An answer that comes while nothing is asked
+  waits for the next question.
 
   **Its end**: the script's end fails it (`:failed`, with its exit code and the killed hint), said in its log, and
   this process ends; `Logic` ends it by a kill (its tree ended by the port's watcher or the guard, its folders by a
@@ -81,17 +83,24 @@ defmodule Randogeddon.Gateway.Logic.Run do
 
   @doc """
   `pairs` (`Questions.pairs/1`) asked with the next number, after the questions before it; the answer's object, or
-  `nil` where none came within `wait` ms of its writing, it couldn't be written, or the run ended.
+  `nil` where none came within `wait` ms of its writing, its turn didn't within as long, it couldn't be written, or the
+  run ended. `full`: a chain resolved fully, which `stop_full/1` stops.
   """
-  @spec ask(pid(), Questions.pairs(), pos_integer()) :: map() | nil
-  def ask(run, pairs, wait) do
-    case GenServer.call(run, {:ask, pairs, wait}, :infinity) do
+  @spec ask(pid(), Questions.pairs(), pos_integer(), boolean()) :: map() | nil
+  def ask(run, pairs, wait, full \\ false) do
+    question = %{pairs: pairs, wait: wait, full: full, since: System.monotonic_time(:millisecond)}
+
+    case GenServer.call(run, {:ask, question}, :infinity) do
       {:ok, message} -> message
       nil -> nil
     end
   catch
     :exit, _ -> nil
   end
+
+  @doc "Stops the chains resolved fully, the one worked out and those waiting: they are answered without one."
+  @spec stop_full(pid()) :: :ok
+  def stop_full(run), do: GenServer.cast(run, :stop_full)
 
   # The server
 
@@ -141,9 +150,20 @@ defmodule Randogeddon.Gateway.Logic.Run do
   end
 
   @impl GenServer
-  @spec handle_call({:ask, Questions.pairs(), pos_integer()}, GenServer.from(), map()) :: {:noreply, map()}
-  def handle_call({:ask, pairs, wait}, from, run) do
-    {:noreply, next(%{run | questions: :queue.in({pairs, wait, from}, run.questions)})}
+  @spec handle_call({:ask, map()}, GenServer.from(), map()) :: {:noreply, map()}
+  def handle_call({:ask, question}, from, run) do
+    {:noreply, next(%{run | questions: :queue.in(Map.put(question, :from, from), run.questions)})}
+  end
+
+  @impl GenServer
+  @spec handle_cast(:stop_full, map()) :: {:noreply, map()}
+  def handle_cast(:stop_full, run) do
+    _ =
+      if match?(%{full: true}, run.asking), do: write(run, [~s({"stop":), Integer.to_string(run.asking.number), "}\n"])
+
+    {stopped, questions} = run.questions |> :queue.to_list() |> Enum.split_with(& &1.full)
+    Enum.each(stopped, &GenServer.reply(&1.from, nil))
+    {:noreply, %{run | questions: :queue.from_list(questions)}}
   end
 
   @impl GenServer
@@ -560,7 +580,7 @@ defmodule Randogeddon.Gateway.Logic.Run do
 
   defp answer_none(run) do
     _ = run.asking && GenServer.reply(run.asking.from, nil)
-    Enum.each(:queue.to_list(run.questions), fn {_pairs, _wait, from} -> GenServer.reply(from, nil) end)
+    Enum.each(:queue.to_list(run.questions), &GenServer.reply(&1.from, nil))
     %{run | asking: nil, questions: :queue.new()}
   end
 
@@ -569,25 +589,25 @@ defmodule Randogeddon.Gateway.Logic.Run do
   # The next question asked, if none is: written with its number, its wait started; then the answers that came before
   defp next(%{asking: nil} = run) do
     case :queue.out(run.questions) do
-      {{:value, {pairs, wait, from}}, questions} -> ask_next(%{run | questions: questions}, pairs, wait, from)
+      {{:value, question}, questions} -> ask_next(%{run | questions: questions}, question)
       {:empty, _questions} -> run
     end
   end
 
   defp next(run), do: run
 
-  defp ask_next(run, pairs, wait, from) do
+  defp ask_next(run, question) do
+    late = System.monotonic_time(:millisecond) - question.since > question.wait
     number = run.asked + 1
-    run = %{run | asked: number}
 
-    case write(run, [Questions.line(pairs, number), "\n"]) do
-      :ok ->
-        timer = Process.send_after(self(), {:wait_over, number}, wait)
-        drain(%{run | asking: %{number: number, from: from, timer: timer}})
-
-      {:error, _} ->
-        GenServer.reply(from, nil)
-        next(run)
+    # Waited too long for its turn: who asked has given up
+    if not late and write(run, [Questions.line(question.pairs, number), "\n"]) == :ok do
+      timer = Process.send_after(self(), {:wait_over, number}, question.wait)
+      asking = %{number: number, from: question.from, timer: timer, full: question.full}
+      drain(%{run | asked: number, asking: asking})
+    else
+      GenServer.reply(question.from, nil)
+      next(run)
     end
   end
 

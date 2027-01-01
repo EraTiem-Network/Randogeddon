@@ -119,7 +119,7 @@ export function png(width: number, height: number, colour: (x: number, y: number
 }
 
 /** The pack's maps' pictures (a dark land with a lighter river; a brown pass) and its item sheet (two squares). */
-const PICTURES: Record<string, Buffer> = {
+export const PICTURES: Record<string, Buffer> = {
   'maps/0': png(320, 200, (x, y) => (Math.abs(y - 100 - Math.sin(x / 30) * 20) < 8 ? [70, 120, 160] : [32, 48, 56])),
   'maps/1': png(160, 100, (x, y) => ((x + y) % 40 < 20 ? [96, 72, 48] : [80, 60, 40])),
   'items/0': png(64, 32, (x, y) => {

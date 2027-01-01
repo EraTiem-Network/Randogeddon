@@ -96,8 +96,9 @@ test("an Administrator's sections, a tab each: in the address, asked for once sh
   await expect(tabs).toHaveText(['Users', 'Server', 'Archipelago', 'Game icons', 'Tracker packs']);
   await expect(page.getByRole('tabpanel', { name: 'Users' })).toBeVisible();
   await expect(page.getByTestId('admin-user')).toHaveCount(4);
-  // The settings too: an account's panel shows the limit without one of its own. No session's data
-  await expect.poll(asked).toEqual(['/api/admin/users', '/api/admin/settings']);
+  // The settings too: an account's panel shows the limit without one of its own; the backup's notice is above every
+  // tab. No session's data
+  await expect.poll(() => asked().sort()).toEqual(['/api/admin/backup', '/api/admin/settings', '/api/admin/users']);
   expect(server.calls.filter((c) => c.path.startsWith('/api/manage'))).toEqual([]);
   // The arrow keys go on, the focus with them
   await tabs.first().focus();
@@ -117,6 +118,17 @@ test("an Administrator's sections, a tab each: in the address, asked for once sh
   await page.goBack();
   await expect(page.getByTestId('admin-game-icons')).toBeVisible();
   await expect(page.getByTestId('admin-packs')).toBeHidden();
+  expect(unexpected(errors)).toEqual([]);
+});
+
+test('a nightly backup that failed is told above the tabs', async ({ page }) => {
+  const errors = problems(page);
+  const server = await open(page);
+  await expect(page.getByTestId('admin-users')).toBeVisible();
+  await expect(page.getByTestId('banner')).toHaveCount(0);
+  server.on('GET /api/admin/backup', { status: 200, body: '{"state":"failed","at":null}' });
+  await page.reload();
+  await expect(page.getByTestId('banner')).toContainText('Last night\'s backup of the database failed');
   expect(unexpected(errors)).toEqual([]);
 });
 

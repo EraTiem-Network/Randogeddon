@@ -34,7 +34,7 @@ defmodule Randogeddon.Tracker.Sessions.FullBlockedTest do
       end
     end
 
-    ours = %{start: start, alive: fn -> true end, afterwards: fn -> :ok end}
+    ours = %{start: start, alive: fn -> true end, stop: fn -> send(test, :told_to_stop) end, afterwards: fn -> :ok end}
     asking = Map.merge(%{question: @boss, asked: :state, who: "ada"}, Map.new(asking))
     FullBlocked.ask(@full, @id, asking, Map.merge(ours, Map.new(jobs)))
   end
@@ -138,6 +138,34 @@ defmodule Randogeddon.Tracker.Sessions.FullBlockedTest do
     assert ask() == :no_answer
     # None is running: nothing to end
     assert FullBlocked.cancel(@full, "calm-fox") == :ok
+  end
+
+  test "whoever asked can stop it: the logic is told, the others hear of it once, who stopped it asks anew", _context do
+    test = self()
+    refute FullBlocked.stop(@full, @id, "ada")
+    assert ask([], afterwards: fn -> send(test, :afterwards) end) == {:working, 0, true}
+    assert ask(who: "mara") == {:working, 0, true}
+    assert_receive {:asked, logic}, 5_000
+    asked = Process.monitor(logic)
+    assert FullBlocked.stop(@full, @id, "ada")
+    refute FullBlocked.running?(@full, @id)
+    assert_received :told_to_stop
+    assert_receive {:DOWN, ^asked, :process, _pid, _reason}, 5_000
+    :ok = FullBlocked.settled(@full, @id)
+    assert_received :afterwards
+    assert ask(who: "mara") == :stopped
+    # Done: nothing to stop
+    refute FullBlocked.stop(@full, @id, "ada")
+    assert ask() == {:working, 0, true}
+    :ok = answer(:chain)
+    assert ask(who: "mara") == {:done, :chain, true}
+  end
+
+  test "a stop that the logic can't be told ends it all the same", _context do
+    assert ask([], stop: fn -> raise "the gateway is away" end) == {:working, 0, true}
+    assert FullBlocked.stop(@full, @id, "stu")
+    assert ask() == :stopped
+    assert ask() == {:working, 0, true}
   end
 
   test "what waited for it is asked once, after it is done, and a failure of that costs nothing" do

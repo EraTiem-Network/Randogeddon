@@ -50,7 +50,7 @@ defmodule Randogeddon.Tracker.Web.RequestLimitsTest do
     assert RequestLimits.body_limit("/api/sessions/") == 8 * 1024 * 1024
     assert RequestLimits.body_limit("/api/sessions/new/inspect") == 8 * 1024 * 1024
     assert RequestLimits.body_limit("/api/admin/apworlds") == 96 * 1024 * 1024
-    assert RequestLimits.body_limit("/api/admin/trackerpacks") == 96 * 1024 * 1024
+    assert RequestLimits.body_limit("/api/admin/trackerpacks") == 136 * 1024 * 1024
     # Not its siblings
     assert RequestLimits.body_limit("/api/admin/apworlds/remove") == 256 * 1024
     assert RequestLimits.body_limit("/api/admin/trackerpacks/meadow_pack-1.2.0") == 256 * 1024

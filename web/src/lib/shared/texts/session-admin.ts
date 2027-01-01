@@ -312,6 +312,7 @@ export const englishSessionAdmin = {
   blockedAsk: 'What blocks it?',
   blockedConfirm: 'This tells where items of the running session lie. Show it?',
   blockedAsking: "Asking the session's logic: an answer may take up to half a minute…",
+  blockedStop: 'Stop',
   blockedNotRunning: "The session's logic isn't running: it runs while the game server is awake.",
   /** The chain's lines: how the check asked about stands, after its name and slot. */
   blockedState(state: BlockedState): string {
@@ -992,6 +993,7 @@ export const germanSessionAdmin: SessionAdminTexts = {
   blockedAsk: 'Was blockiert ihn?',
   blockedConfirm: 'Das verrät, wo Items der laufenden Session liegen. Anzeigen?',
   blockedAsking: 'Die Logik der Session wird gefragt: Eine Antwort kann bis zu einer halben Minute dauern…',
+  blockedStop: 'Stoppen',
   blockedNotRunning: 'Die Logik der Session läuft nicht: Sie läuft, solange der Spielserver wach ist.',
   blockedState(state: BlockedState): string {
     switch (state) {

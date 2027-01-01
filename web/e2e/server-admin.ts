@@ -153,6 +153,8 @@ export function adminSections(): Extra {
       case 'PUT /api/admin/settings':
         settings = body ?? settings;
         return done;
+      case 'GET /api/admin/backup':
+        return json({ state: 'ok', at: Date.now() });
       case 'GET /api/admin/versions':
         return { status: 200, body: fixture('admin-versions.json') };
       case 'GET /api/admin/apworlds':

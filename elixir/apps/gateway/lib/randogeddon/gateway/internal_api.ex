@@ -280,6 +280,14 @@ defmodule Randogeddon.Gateway.InternalApi do
     end
   end
 
+  # Stops what the logic resolves fully for the two routes above: they answer 404
+  post "/internal/sessions/:id/logic/stop-full" do
+    with {:ok, id} <- session_id(conn, id) do
+      :ok = Logic.stop_full(option(conn, :logic), id)
+      send_resp(conn, 204, "")
+    end
+  end
+
   # The pack's own logic for its slot :slot (its number) from PopTracker, started where none runs (only while its
   # game server runs: never started or woken for it); ?background=true: the tracker's own question, nobody looking
   # (it takes only a free place, see PopTrackers.view/4); 404: no such session or player's slot
@@ -498,6 +506,7 @@ defmodule Randogeddon.Gateway.InternalApi do
   match "/internal/sessions/:_id/logic/available", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id/logic/blocked", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id/logic/blocked-item", do: method_not_allowed(conn, "POST")
+  match "/internal/sessions/:_id/logic/stop-full", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id/logic/rebuild", do: method_not_allowed(conn, "POST")
   match "/internal/sessions/:_id/logic/log", do: method_not_allowed(conn, "GET")
   match "/internal/sessions/:_id/poptracker/:_slot", do: method_not_allowed(conn, "GET")

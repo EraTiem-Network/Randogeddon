@@ -1,12 +1,16 @@
 // A session by its share link: its summary, first asked for, then over the live stream, and a slot's detail and the
 // long lists by ranges. Read-only: the server answers no passwords, spoilers or accounts here. The paths are the
 // origin's (`/api/watch/…`).
+import type { PackAnswer } from '#lib/dashboard/source.ts';
 import {
+  decodePackLogic,
+  decodePackMap,
   decodePlayerDetail,
   decodeSummary,
   pathSegment,
   rangePath,
   retryDelay,
+  type PackLogicJs,
   type PlayerDetailJs,
   type SummaryJs,
 } from '#lib/shared.ts';
@@ -114,6 +118,20 @@ export class WatchRepository {
   async replay(): Promise<string | null> {
     const answer = await get(this.deps, `${this.base}/replay`);
     return answer?.status === 200 ? answer.body : null;
+  }
+
+  /** [slot]'s maps from its game's tracker pack: 404 it has none in use; any other failure is asked again later. */
+  async pack(slot: number): Promise<PackAnswer> {
+    const answer = await get(this.deps, `${this.base}/player/${slot}/pack`);
+    if (answer?.status === 404) return { kind: 'none' };
+    const map = answer?.status === 200 ? decodePackMap(answer.body) : null;
+    return map ? { kind: 'found', map } : { kind: 'failed' };
+  }
+
+  /** The pack's own logic (`?items=true` while its item grid shows); anything but 200: none. */
+  async packLogic(slot: number, items: boolean): Promise<PackLogicJs | null> {
+    const answer = await get(this.deps, `${this.base}/player/${slot}/pack/logic${items ? '?items=true' : ''}`);
+    return answer?.status === 200 ? (decodePackLogic(answer.body) ?? null) : null;
   }
 
   private close() {

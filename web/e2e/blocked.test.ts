@@ -119,6 +119,23 @@ test('shows the picture over the window and takes it back', async ({ page }) => 
   expect(unexpected(errors)).toEqual([]);
 });
 
+test('a lookup resolved fully is stopped', async ({ page }) => {
+  const errors = problems(page);
+  const server = await serve(page, (s) => s.use(cheatsAndBlocked()));
+  server.on(`GET ${LOOKUP}`, { status: 202, body: JSON.stringify({ seconds: 12, most: 300 }) });
+  server.on(`DELETE ${LOOKUP}`, { status: 204 });
+  await page.goto('./#/manage/Testrun/blocked');
+  const blocked = await picked(page);
+  await blocked.getByText('resolve fully').click();
+  await blocked.getByTestId('blocked-ask').getByRole('button').click();
+  await blocked.getByTestId('blocked-confirm-yes').getByRole('button').click();
+  await blocked.getByTestId('blocked-stop').getByRole('button', { name: 'Stop' }).click();
+  await expect(blocked.getByTestId('blocked-asking')).toHaveCount(0);
+  await expect(blocked.getByTestId('blocked-ask').getByRole('button')).toBeEnabled();
+  expect(server.calls.filter((c) => c.method === 'DELETE').map((c) => c.path)).toEqual([LOOKUP]);
+  expect(unexpected(errors)).toEqual([]);
+});
+
 test('resolves fully with its time, says why a lookup was refused, asks about an item', async ({ page }) => {
   const errors = problems(page);
   const server = await serve(page, (s) => s.use(cheatsAndBlocked()));

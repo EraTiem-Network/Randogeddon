@@ -273,14 +273,22 @@ defmodule Randogeddon.Tracker.Web.PackRoutesTest do
     for path <- paths, do: assert(SessionCast.each(s, :get, path) == List.duplicate(yes, 6) ++ no, path)
   end
 
-  test "the share link has none of it", s do
-    watched = SessionCast.share(s)
+  test "the share link has the same under its own path, its logic asked as the background's", s do
+    :ok = reports(s, running())
+    watched = SessionCast.share(s) <> "/player"
+    own = String.trim_leading(watched, "/") <> "/1/pack"
+    map = json(request(:get, "#{watched}/1/pack"))
+    assert hd(map["maps"])["image"] == "#{own}/maps/0"
+    assert map["items"] == PackItems.to_map(with_sheets("#{own}/items"))
+    image = request(:get, "#{watched}/1/pack/maps/0")
+    assert {image.resp_body, get_resp_header(image, "cache-control")} == {@image, ["private, no-cache"]}
+    assert request(:get, "#{watched}/1/pack/items/0").resp_body == @sheet
+    assert json(request(:get, "#{watched}/1/pack/logic"))["status"] == "RUNNING"
+    assert {asked(s), asked(s, "?background=true")} == {0, 1}
+    assert told(request(:get, "#{watched}/2/pack")) == @no_pack
 
-    for rest <- ["", "/maps/0", "/items/0", "/logic"] do
-      assert request(:get, "#{watched}/player/1/pack#{rest}").status == 404, rest
-    end
-
-    assert asked(s) == 0
+    for rest <- ["", "/maps/0", "/items/0", "/logic"],
+        do: assert(request(:get, "/api/watch/made-up/player/1/pack#{rest}").status == 404, rest)
   end
 
   # -------------------------------------------------------------------------------------------- the pack's logic

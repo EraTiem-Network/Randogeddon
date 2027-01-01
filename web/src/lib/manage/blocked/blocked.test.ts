@@ -101,6 +101,34 @@ describe('the Blocked check', () => {
     again.stop();
   });
 
+  it('stops a full lookup: the tracker is told, nothing is asked any more', async () => {
+    const STOP = `DELETE ${BASE}/manage/blocked`;
+    const s = answers();
+    s.answers[FULL] = { status: 202, body: fixture('blocked-working.json') };
+    s.answers[STOP] = { status: 502, body: '' };
+    const deps = new FakeDeps();
+    const blocked = await picked(s, deps);
+    await blocked.stopFull();
+    expect(s.count(STOP)).toBe(0);
+    blocked.chooseFull(true);
+    blocked.ask();
+    blocked.confirm();
+    await settled();
+    // A failed stop is said, the lookup goes on
+    await blocked.stopFull();
+    expect(blocked.asking).toBe(true);
+    expect(blocked.problem).not.toBeNull();
+    s.answers[STOP] = { status: 204, body: '' };
+    const stopping = blocked.stopFull();
+    expect(blocked.stopping).toBe(true);
+    await stopping;
+    expect([blocked.asking, blocked.stopping, blocked.working, blocked.ready]).toEqual([false, false, null, true]);
+    deps.advance(5 * blockedLimitsShown.fullAskMs);
+    await settled();
+    expect(s.count(FULL)).toBe(1);
+    blocked.stop();
+  });
+
   it('asks a full lookup again every 2 s while it is worked out, and gives it up for another check', async () => {
     const s = answers();
     s.answers[FULL] = { status: 202, body: fixture('blocked-working.json') };

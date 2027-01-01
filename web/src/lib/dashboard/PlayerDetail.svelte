@@ -145,7 +145,7 @@
     const own = mapState;
     const ask = repository.pack;
     const had = untrack(() => own.pack);
-    // A share link has none: the generated map, without the views' tabs
+    // Without them: the generated map, without the views' tabs
     if (!ask) {
       if (had === null) own.pack = { kind: 'none' };
       return;

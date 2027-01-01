@@ -17,6 +17,8 @@ import {
   adminUserPath,
   decodeAdminUser,
   decodeAppSettings,
+  backupNotice,
+  decodeBackup,
   decodeVersions,
   inviteForm,
   ownLimitForm,
@@ -124,6 +126,16 @@ describe('the settings', () => {
       ready: false,
       problems: [u.oneToHundred, u.oneToThousand],
     });
+  });
+
+  it('say that the nightly backup failed or stopped, nothing while it runs', () => {
+    const now = 1_798_000_000_000;
+    const notice = (state: string, at: number | null) =>
+      backupNotice(t, decodeBackup(JSON.stringify({ state, at }))!, now);
+    expect([notice('ok', now), notice('unknown', null)]).toEqual([null, null]);
+    expect(notice('failed', now - 7_200_000)).toContain('2h ago');
+    expect(notice('failed', null)).toContain('no good one yet');
+    expect(notice('late', now - 3 * 86_400_000)).toContain(t.ago(now - 3 * 86_400_000, now));
   });
 
   it('show the versions that are known', () => {

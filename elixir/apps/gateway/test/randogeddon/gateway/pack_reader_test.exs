@@ -464,7 +464,7 @@ defmodule Randogeddon.Gateway.PackReaderTest do
     assert refused.(zip([{"manifest.json", ~s({"game_name": "Meadow Quest"})}])) =~ "names no pack"
     assert refused.(zip([{"manifest.json", "not json"}])) =~ "names no pack"
     assert refused.("not a zip") =~ "no valid zip"
-    assert refused.(:binary.copy(<<0>>, PackReader.max_pack_bytes() + 1)) =~ "larger than 64 MB"
+    assert refused.(:binary.copy(<<0>>, PackReader.max_pack_bytes() + 1)) =~ "larger than 96 MB"
     # 512 MB unpacked: zeros pack small
     assert refused.(zip([ok, {"images/huge.png", {:zeros, 513}}])) =~ "unpacks to more than 512 MB"
   end

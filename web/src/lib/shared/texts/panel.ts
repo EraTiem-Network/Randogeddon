@@ -4,6 +4,16 @@ import type { GameServerStatus } from '../codes.ts';
 /** The panel (*Manage*): its frame, a session's game server, its log and console. */
 export const englishPanel = {
   titleAdministrator: 'Management panel · Administrator',
+  /** The server's nightly dump of the database: the last run failed ([last]: the last good one's age), or none ran. */
+  backupFailed(last: string | null): string {
+    const good = last === null ? 'There is no good one yet' : `The last good one: ${last}`;
+    return `Last night's backup of the database failed. ${good}. Why is in the server's log: ` +
+      'journalctl -u randogeddon-backup';
+  },
+  backupLate(last: string): string {
+    return `The nightly backup of the database doesn't run any more. The last one: ${last}. ` +
+      'On the server: systemctl status randogeddon-backup.timer';
+  },
   title: 'Management panel',
   /** Its tabs (Administrators). */
   tabs: 'Management panel',
@@ -96,6 +106,15 @@ export type PanelTexts = typeof englishPanel;
 
 export const germanPanel: PanelTexts = {
   titleAdministrator: 'Verwaltung · Administrator',
+  backupFailed(last: string | null): string {
+    const good = last === null ? 'Eine gelungene gibt es noch nicht' : `Die letzte gelungene: ${last}`;
+    return `Die nächtliche Sicherung der Datenbank ist fehlgeschlagen. ${good}. Warum, steht im Log des Servers: ` +
+      'journalctl -u randogeddon-backup';
+  },
+  backupLate(last: string): string {
+    return `Die nächtliche Sicherung der Datenbank läuft nicht mehr. Die letzte: ${last}. ` +
+      'Auf dem Server: systemctl status randogeddon-backup.timer';
+  },
   title: 'Verwaltung',
   tabs: 'Verwaltung',
   sessions: 'Session-Verwaltung',

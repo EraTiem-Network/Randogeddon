@@ -372,6 +372,20 @@ export function decodeVersions(json: string): Versions | null {
   return decode(versions, json);
 }
 
+const backup = object({ state: string, at: or(nullable(integer), null) });
+/** How the server's nightly dump stands (`GET /api/admin/backup`). */
+export type Backup = Decoded<typeof backup>;
+
+export function decodeBackup(json: string): Backup | null {
+  return decode(backup, json);
+}
+
+/** What an Administrator is to know of it; `null`: nothing is wrong. */
+export function backupNotice(t: Texts, { state, at }: Backup, now: number): string | null {
+  if (state === 'failed') return t.panel.backupFailed(at === null ? null : t.ago(at, now));
+  return state === 'late' && at !== null ? t.panel.backupLate(t.ago(at, now)) : null;
+}
+
 /** The versions' card's lines (`…` until they are had). */
 export function versionLines(t: Texts, versions: Versions | null): AdminFact[] {
   const u = t.users;

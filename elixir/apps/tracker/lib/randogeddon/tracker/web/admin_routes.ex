@@ -27,6 +27,7 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
   alias Randogeddon.Tracker.Accounts.AccountService
   alias Randogeddon.Tracker.Accounts.Text
   alias Randogeddon.Tracker.Sessions.GameServerClient
+  alias Randogeddon.Tracker.Sessions.NightlyDump
   alias Randogeddon.Tracker.Sessions.SessionAdmin
   alias Randogeddon.Tracker.Sessions.SessionProblemError
   alias Randogeddon.Tracker.Sessions.SessionRequests
@@ -37,9 +38,10 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
   alias Randogeddon.Tracker.Web.Refusals
   alias Randogeddon.Tracker.Web.Site
 
-  # The largest upload as base64, an apworld selection's files together or one tracker pack (the gateway takes 64 MB
-  # files; the panel sends larger selections in several)
+  # The largest uploads as base64, as the gateway takes them: an apworld selection's files together (64 MB; the panel
+  # sends larger selections in several), one tracker pack (96 MB)
   @max_base64 div(64 * 1024 * 1024, 3) * 4 + 4
+  @max_pack_base64 div(96 * 1024 * 1024, 3) * 4 + 4
 
   # A tracker pack's ID, as the gateway makes them: nothing else goes on to it
   @pack_id ~r/\A[A-Za-z0-9][A-Za-z0-9._-]{0,119}\z/
@@ -99,6 +101,9 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
     end)
   end
 
+  # How the nightly dump of the database stands
+  defp answer(:backup, conn, _admin, _by), do: Answers.json(conn, AdminJson.backup(NightlyDump.stands()))
+
   # The apworld library of each Archipelago release
   defp answer(:apworlds, conn, admin, _by),
     do: Answers.raw_json(conn, 200, ArchipelagoInfo.to_json(GameServerClient.archipelago(admin.client)))
@@ -134,7 +139,7 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
 
   defp answer(:upload_pack, conn, admin, by) do
     Answers.with_model(conn, &TrackerPackUpload.from_json/1, fn conn, upload ->
-      if byte_size(upload.base64) > @max_base64, do: SessionProblemError.raise!(413, :tracker_pack_too_large)
+      if byte_size(upload.base64) > @max_pack_base64, do: SessionProblemError.raise!(413, :tracker_pack_too_large)
       replacing = if upload.replace, do: " (replacing)", else: ""
       Logger.info("#{by.name} uploads the tracker pack #{Text.logged(upload.file_name)}#{replacing}")
       result = GameServerClient.upload_tracker_pack(admin.client, upload)

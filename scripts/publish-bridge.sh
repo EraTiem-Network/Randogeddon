@@ -5,12 +5,17 @@
 # First, always: the image's builds are the version's, all in its checksums, and the checksums signed with the key of
 # this checkout's bridge/signing-key.pub (ssh-keygen); else nothing is published.
 # - Artifact Keeper at BRIDGE_REGISTRY (https:// only, e.g. https://registry.example.org; deploy.sh passes it on from
-#   its settings), the generic repository `randogeddon-bridge`, as <version>/<file> with SHA256SUMS. The token of an account that may
-#   write there is read from ~/.config/randogeddon/bridge-publish.token (BRIDGE_TOKEN_FILE); without it or without
-#   BRIDGE_REGISTRY, nothing is published there.
+#   its settings), the generic repository `randogeddon-bridge`, as <version>/<file> with SHA256SUMS. The token of an
+#   account that may write there is read from ~/.config/randogeddon/bridge-publish.token (BRIDGE_TOKEN_FILE); without it
+#   or without BRIDGE_REGISTRY, nothing is published there.
 # - A GitHub release v<version> (gh, logged in, needed for every version), its notes the version's section of
 #   CHANGELOG.md (without one nothing is published); left alone if it exists. From 1.0.0 on a release with the same
 #   files; before, a pre-release without files.
+# - A release v<version> on the forge (Forgejo) at FORGE_URL (https:// only), in FORGE_REPOSITORY (owner/name), its
+#   title and notes the version's of CHANGELOG.md, with files as on GitHub; left alone if it exists. The token of an
+#   account that may write releases is read from ~/.config/randogeddon/forge-release.token (FORGE_TOKEN_FILE); without
+#   one of the three there is none.
+# The GitHub repository is the forge's mirror: a tag that isn't there yet is waited for (5 min).
 # The version's short changelog for Discord (.docs/discord/CHANGELOG.<de|en>.md) is checked with the notes before
 # anything is published (scripts/discord-changelog.sh <version> --check, its settings DISCORD_CHANGELOG_*; without the
 # webhook nothing to check), and never posted here: Discord is told when live runs the version (deploy.sh, a full deploy
@@ -32,6 +37,12 @@ REGISTRY="${BRIDGE_REGISTRY:-}"
 # The publishing token goes there: never over plain http
 [[ -z "$REGISTRY" || "$REGISTRY" == https://* ]] || { echo "BRIDGE_REGISTRY isn't an https:// address: not publishing there"; exit 1; }
 command -v ssh-keygen >/dev/null || { echo "ssh-keygen isn't installed here (openssh-client): the builds' signature can't be checked"; exit 1; }
+FORGE="${FORGE_URL:-}"
+FORGE="${FORGE%/}"
+[[ -z "$FORGE" || "$FORGE" == https://* ]] || { echo "FORGE_URL isn't an https:// address: not publishing"; exit 1; }
+[[ -z "$FORGE" || "${FORGE_REPOSITORY:-}" =~ ^[A-Za-z0-9._-]+/[A-Za-z0-9._-]+$ ]] \
+  || { echo "FORGE_REPOSITORY isn't owner/name: not publishing"; exit 1; }
+FORGE_TOKEN="${FORGE_TOKEN_FILE:-$HOME/.config/randogeddon/forge-release.token}"
 REPOSITORY="${BRIDGE_REPOSITORY:-randogeddon-bridge}"
 TOKEN_FILE="${BRIDGE_TOKEN_FILE:-$HOME/.config/randogeddon/bridge-publish.token}"
 # The GitHub repository by name: the deploy's clone (~/rg-deploy) has a local path as its remote, which gh can't place
@@ -119,6 +130,59 @@ fi
 # Before 1.0.0 a pre-release, without the files
 pre=""
 [[ "${version%%.*}" -ge 1 ]] || pre="pre-"
+
+# forge_call <method> <path> <curl's options>: the forge's answer in $out/answer, its status printed
+forge_call() {
+  local method="$1" path="$2"
+  shift 2
+  curl -sS -o "$out/answer" -w '%{http_code}' -H @"$out/forge-auth" -X "$method" "$@" \
+    "$FORGE/api/v1/repos/$FORGE_REPOSITORY/$path"
+}
+
+if [[ -z "$FORGE" ]]; then
+  echo "== No FORGE_URL: no release on the forge"
+elif [[ ! -r "$FORGE_TOKEN" ]]; then
+  echo "== No token in $FORGE_TOKEN: no release on the forge"
+elif [[ -n "$dry" ]]; then
+  echo "== would create the forge's ${pre}release v$version"
+else
+  (umask 077 && printf 'Authorization: token %s\n' "$(tr -d '\r\n' < "$FORGE_TOKEN")" > "$out/forge-auth")
+  # A release of a tag that isn't there would make one
+  status="$(forge_call GET "tags/v$version")"
+  [[ "$status" == 200 ]] || { echo "The tag v$version isn't on the forge ($status): push it first"; exit 1; }
+  title="$(grep -m1 -F "### $version:" CHANGELOG.md | tr -d '\r')"
+  python3 - "v$version" "${title#\#\#\# }" "$out/notes" "${pre:+1}" > "$out/release.json" <<'PY'
+import json, sys
+tag, title, notes, pre = sys.argv[1:]
+body = open(notes, encoding="utf-8", newline="").read().replace("\r", "").strip()
+print(json.dumps({"tag_name": tag, "name": title, "body": body, "prerelease": bool(pre)}))
+PY
+  status="$(forge_call POST releases -H 'Content-Type: application/json' --data-binary @"$out/release.json")"
+  case "$status" in
+    201)
+      echo "== The forge's ${pre}release v$version"
+      if [[ -z "$pre" ]]; then
+        id="$(python3 -c 'import json, sys; print(json.load(open(sys.argv[1]))["id"])' "$out/answer")"
+        for file in "${files[@]}"; do
+          status="$(forge_call POST "releases/$id/assets?name=$(basename "$file")" -F "attachment=@$file")"
+          [[ "$status" == 201 ]] || { echo "$(basename "$file") on the forge: $status"; exit 1; }
+        done
+      fi
+      ;;
+    409) echo "== The forge's release v$version is there already" ;;
+    *) echo "The forge's release v$version: $status $(head -c 300 "$out/answer")"; exit 1 ;;
+  esac
+fi
+
+# The forge's push mirror brings the tag to GitHub
+if [[ -z "$dry" ]]; then
+  for try in {1..30}; do
+    if gh api "repos/$GH_REPO/git/ref/tags/v$version" >/dev/null 2>&1; then break; fi
+    (( try < 30 )) || { echo "The tag v$version isn't on GitHub (the forge's push mirror brings it): run this again once it is"; exit 1; }
+    (( try > 1 )) || echo "Waiting for the tag v$version on GitHub"
+    sleep 10
+  done
+fi
 if ! command -v gh >/dev/null; then
   echo "== gh isn't installed here: no GitHub release v$version (install and log in, then run this script again)"
   [[ -n "$dry" ]] || exit 1
