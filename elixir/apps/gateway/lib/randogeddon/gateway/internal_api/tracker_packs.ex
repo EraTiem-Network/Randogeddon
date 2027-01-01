@@ -6,8 +6,8 @@ defmodule Randogeddon.Gateway.InternalApi.TrackerPacks do
 
   Its options are taken as InternalApi takes its own: forwarded to, InternalApi's options (in
   `conn.private.internal_api`, its `:tracker_packs` the `Randogeddon.Gateway.TrackerPacks` server); on its own (the
-  tests), those of its `init/1` (`:tracker_packs`). A body is read up to 128 MiB, as InternalApi reads one (a pack of
-  64 MB comes as base64): more is a 413 with nothing in it; one that isn't the route's JSON a 400 with why.
+  tests), those of its `init/1` (`:tracker_packs`). A body is read up to 136 MiB (a pack of 96 MB comes as base64): more
+  is a 413 with nothing in it; one that isn't the route's JSON a 400 with why.
   """
 
   use Plug.Router, copy_opts_to_assign: :tracker_packs_api
@@ -19,8 +19,8 @@ defmodule Randogeddon.Gateway.InternalApi.TrackerPacks do
   alias Randogeddon.Gateway.InternalApi
   alias Randogeddon.Gateway.TrackerPacks
 
-  # The most of a body that is read, and how much of it at once (InternalApi's)
-  @max_body 128 * 1024 * 1024
+  # The most of a body that is read, and how much of it at once
+  @max_body 136 * 1024 * 1024
   @body_piece 1024 * 1024
 
   plug :take_options

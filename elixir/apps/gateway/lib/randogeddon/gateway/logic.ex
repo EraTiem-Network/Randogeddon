@@ -179,10 +179,20 @@ defmodule Randogeddon.Gateway.Logic do
   defp ask_blocked(server, id, request) do
     case running(server, id) do
       {:ok, run, _mismatches, times} ->
-        Run.ask(run, Questions.pairs(request), if(request.full, do: times.full_blocked, else: times.blocked))
+        wait = if request.full, do: times.full_blocked, else: times.blocked
+        Run.ask(run, Questions.pairs(request), wait, request.full)
 
       nil ->
         nil
+    end
+  end
+
+  @doc "Stops what session `id`'s logic resolves fully (`blocked/3`, `blocked_item/3`): `nil` for who asked it."
+  @spec stop_full(GenServer.server(), String.t()) :: :ok
+  def stop_full(server, id) do
+    case running(server, id) do
+      {:ok, run, _mismatches, _times} -> Run.stop_full(run)
+      nil -> :ok
     end
   end
 

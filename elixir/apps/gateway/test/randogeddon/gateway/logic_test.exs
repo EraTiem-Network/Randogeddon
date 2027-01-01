@@ -67,6 +67,8 @@ defmodule Randogeddon.Gateway.LogicTest do
         *'"blocked_item"'*'"item":404'*) echo '[randogeddon-logic] {"blocked_item": null}';;
         *'"blocked_item"'*) echo '[randogeddon-logic] BLOCKED_ITEM_ANSWER';;
         *'"location":404'*) echo '[randogeddon-logic] {"blocked": null}';;
+        *'"location":12'*) read -r stop; echo "$stop" >> "$(dirname "$1")/questions"
+          echo '[randogeddon-logic] {"blocked": null}';;
         *'"location":11'*) sleep 1.5; echo '[randogeddon-logic] BLOCKED_ANSWER';;
         *) echo '[randogeddon-logic] BLOCKED_ANSWER';;
       esac
@@ -288,6 +290,36 @@ defmodule Randogeddon.Gateway.LogicTest do
     assert String.contains?(first, ~s("blocked":{"slot":1,"location":11,) <> how.(false)), first
     assert String.contains?(second, ~s("blocked":{"slot":1,"location":11,) <> how.(true)), second
     assert String.contains?(fourth, ~s("blocked_item":{"slot":1,"item":101,) <> how.(true)), fourth
+  end
+
+  test "a chain resolved fully can be stopped, those waiting for their turn with it", %{logic: logic, dirs: dirs} do
+    running(logic, "blocked-owl")
+    # Check 12 is worked out until the script is told to stop
+    endless = %{blocked_question() | location: 12, full: true}
+    first = Task.async(fn -> Logic.blocked(logic, "blocked-owl", endless) end)
+    await(fn -> File.exists?(Path.join(SessionDirs.dir(dirs, "blocked-owl"), "questions")) end)
+    waiting = Task.async(fn -> Logic.blocked_item(logic, "blocked-owl", %{item_question() | full: true}) end)
+    usual = Task.async(fn -> Logic.blocked(logic, "blocked-owl", blocked_question()) end)
+    Process.sleep(200)
+    stop = fn id -> call(options(logic, true), :post, "/internal/sessions/#{id}/logic/stop-full", "").status end
+    assert stop.("blocked-owl") == 204
+    assert Task.await_many([first, waiting, usual]) == [nil, nil, blocked_chain()]
+    assert [asked, ~s({"stop":1}), _usual] = question_lines(dirs, "blocked-owl")
+    assert String.ends_with?(asked, ~s("id":1}))
+    # Nothing to stop: a usual question isn't; no logic
+    assert stop.("blocked-owl") == 204
+    assert Logic.blocked(logic, "blocked-owl", blocked_question()) == blocked_chain()
+    assert stop.("quick-fox") == 204
+  end
+
+  test "a question that waited too long for its turn isn't asked any more", %{logic: logic, dirs: dirs} do
+    running(logic, "blocked-owl")
+    slow = Task.async(fn -> Logic.blocked(logic, "blocked-owl", %{blocked_question() | location: 11, full: true}) end)
+    await(fn -> File.exists?(Path.join(SessionDirs.dir(dirs, "blocked-owl"), "questions")) end)
+    # The one before takes 1.5 s, a usual question waits 1 s
+    assert Logic.blocked(logic, "blocked-owl", blocked_question()) == nil
+    assert Task.await(slow) == blocked_chain()
+    assert length(question_lines(dirs, "blocked-owl")) == 1
   end
 
   test "no chain without an answer for the slot or without a running logic", %{logic: logic} do

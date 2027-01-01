@@ -30,7 +30,7 @@ defmodule Randogeddon.Gateway.PackReader do
   alias Randogeddon.Gateway.PackZip
 
   @reader 5
-  @max_pack_bytes 64 * 1024 * 1024
+  @max_pack_bytes 96 * 1024 * 1024
   # The most files a pack may hold, and unpack to: more is no tracker pack, but a zip made to keep a core busy
   @max_entries 5_000
   @max_unpacked 512 * 1024 * 1024
