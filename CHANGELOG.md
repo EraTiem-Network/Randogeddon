@@ -7,6 +7,24 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.16: Sessions Kept Apart
+Added:
+- Every process of Archipelago's (game servers, generations, logic, PopTracker, the small scripts) is shut in before any
+  APWorld's code runs: it reaches its own session's files, no other process, and only the network its work needs. Full on
+  Linux 6.12; the gateway's log says what an older kernel leaves open.
+- The panel says of a tracker pack's variant when it doesn't follow Archipelago.
+
+Changed:
+- A generation has no network, unless a slot plays Final Fantasy Mystic Quest: its world asks a web service for shuffled
+  maps.
+- The sessions' page titles each card with the session's name.
+- World Locks is a sealed `.apworld` in the image; the seeds made with it keep their hash.
+- Archipelago's `host.yaml` is only read, no longer written again at each run.
+
+Fixed:
+- PopTracker isn't started over and over for a pack that can't connect to Archipelago; the map says so and is coloured
+  by the session's logic.
+
 ### 0.27.15: Small Points
 Schema 40 (`nightly_dump`).
 

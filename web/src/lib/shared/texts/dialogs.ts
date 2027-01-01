@@ -151,6 +151,8 @@ export const englishDialogs = {
     return `Nothing known from the pack yet: ${why}`;
   },
   mapSlotLocked: 'This slot is still locked: nothing is available until its key is found',
+  /** The pack can't connect to Archipelago: its maps are coloured by the session's logic instead. */
+  mapNoAutotracking: "This pack doesn't follow Archipelago: coloured by the session's logic",
   /**
    * Why the pack's own logic isn't live, after `mapLastKnown` or `mapNotKnown`: its last answer's `status`; `null`: no
    * answer, one failed (`answered`) or the first is still being asked for.
@@ -177,6 +179,8 @@ export const englishDialogs = {
         return "its logic can't be reached at the moment";
       case 'SLOT_LOCKED':
         return 'this slot is still locked';
+      case 'NO_AUTOTRACKING':
+        return "it doesn't follow Archipelago";
     }
   },
   /**
@@ -204,6 +208,8 @@ export const englishDialogs = {
         return "The pack's own logic can't be reached at the moment";
       case 'SLOT_LOCKED':
         return "This slot is still locked: the pack's own logic starts once its key is found";
+      case 'NO_AUTOTRACKING':
+        return "This pack doesn't follow Archipelago, so its items aren't known";
     }
   },
   /**
@@ -386,6 +392,7 @@ export const germanDialogs: DialogTexts = {
     return `Vom Pack ist noch nichts bekannt: ${why}`;
   },
   mapSlotLocked: 'Dieser Slot ist noch gesperrt: Nichts ist erreichbar, bis sein Schlüssel gefunden ist',
+  mapNoAutotracking: 'Dieses Pack folgt Archipelago nicht: gefärbt nach der Logik der Session',
   mapPackWhy(status: PackLogicStatus | null, answered: boolean): string {
     switch (status) {
       default:
@@ -408,6 +415,8 @@ export const germanDialogs: DialogTexts = {
         return 'seine Logik ist gerade nicht erreichbar';
       case 'SLOT_LOCKED':
         return 'dieser Slot ist noch gesperrt';
+      case 'NO_AUTOTRACKING':
+        return 'es folgt Archipelago nicht';
     }
   },
   mapPackLogic(status: PackLogicStatus): string {
@@ -431,6 +440,8 @@ export const germanDialogs: DialogTexts = {
         return 'Die eigene Logik des Packs ist gerade nicht erreichbar';
       case 'SLOT_LOCKED':
         return 'Dieser Slot ist noch gesperrt: Die eigene Logik des Packs startet, sobald sein Schlüssel gefunden ist';
+      case 'NO_AUTOTRACKING':
+        return 'Dieses Pack folgt Archipelago nicht, deshalb sind seine Items nicht bekannt';
     }
   },
   mapSequenceBreak: 'Sequenzbruch',

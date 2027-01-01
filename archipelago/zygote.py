@@ -25,7 +25,7 @@ The protocol: one JSON object a line, UTF-8, on standard input (the gateway's re
 zygote's messages). Anything else on standard output (a warning, a traceback: its errors go there too) is no message.
 
   request  {"op": "spawn", "id": <int>, "argv": [<str>...], "env": {<str>: <str>}, "cwd": <str>, "socket": <str>,
-            "oom_score": <int>}
+            "oom_score": <int>, "confine": <confine.py's spec or null>}
   message  {"event": "ready", "pid": <the zygote's pid>, "frozen": <objects frozen>,
             "hash_seed": <its PYTHONHASHSEED or null>}                                once its imports are done
            {"event": "spawned", "id": <int>, "pid": <the game server's pid>}           a request's fork
@@ -35,7 +35,8 @@ zygote's messages). Anything else on standard output (a warning, a traceback: it
 A spawn's child starts a session of its own (`setsid`: the gateway ends it and whatever it started by its process
 group), raises its out-of-memory score to `oom_score`, takes exactly `env` as its environment, changes to `cwd`,
 connects to the Unix socket `socket` (the gateway listens there, one per fork) and makes that connection its
-standard input, output and errors; then the module's main runs with `argv` (the arguments after the script). Its end is
+standard input, output and errors; shuts itself in as `confine` says (confine.py: its session's files, its network;
+null: not at all); then the module's main runs with `argv` (the arguments after the script). Its end is
 Python's own (threads waited for, atexit handlers run: MultiServer's last save) and then `os._exit`, never a way back
 into the zygote's loop. Its exit status: the code, or 128 plus the signal that ended it (as a shell says).
 
@@ -146,6 +147,8 @@ def spawn_request(line: bytes) -> dict:
     score = request.get("oom_score")
     if not isinstance(score, int) or isinstance(score, bool) or not -1000 <= score <= 1000:
         raise Refused(request_id, "oom_score is no number from -1000 to 1000")
+    if not isinstance(request.get("confine"), (dict, type(None))):
+        raise Refused(request_id, "confine is no object")
     return request
 
 
@@ -232,6 +235,9 @@ def child(request: dict, serve, wakeup: tuple) -> None:
             os.dup2(connection.fileno(), fd)
         connection.close()
         child_streams()
+        if request.get("confine") is not None:
+            import confine
+            confine.enter(request["confine"])
         sys.argv = [getattr(serve, "__file__", None) or serve.__name__ + ".py", *request["argv"]]
     except BaseException as error:
         # Before its connection (or while it was made) its errors still reach the zygote's output: one short line
@@ -346,6 +352,9 @@ def main(argv=None) -> None:
     serve = importlib.import_module(args.serve)
     for name in args.preload:
         importlib.import_module(name)
+    # Archipelago writes its settings (host.yaml, every session's) again as it ends: a fork doesn't
+    if "settings" in sys.modules:
+        sys.modules["settings"].skip_autosave = True
     gc.collect()
     gc.freeze()
     send({"event": "ready", "pid": os.getpid(), "frozen": gc.get_freeze_count(),

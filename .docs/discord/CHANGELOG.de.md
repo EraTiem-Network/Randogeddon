@@ -7,6 +7,14 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.16
+**Verbessert**
+- Auf der Startseite steht auf jeder Karte jetzt groß der Name der Session. So findet ihr eure auf einen Blick.
+- Die Sessions sind auf dem Server strenger voneinander getrennt: Was in einer Session läuft, kommt an die Dateien der anderen nicht heran.
+
+**Behoben**
+- Manche Tracker-Packs können Archipelago gar nicht mitverfolgen. Die Karte hing dann ewig bei „startet…“. Jetzt sagt sie es euch und zeigt stattdessen, was nach der Logik der Session erreichbar ist.
+
 ## 0.27.15
 **Neu**
 - Wer eurer Session über einen Link zum Teilen zuschaut, sieht jetzt auch die echten Karten: Gibt es für ein Spiel ein Tracker-Pack, sind dessen Karte und Items dabei.

@@ -122,7 +122,8 @@ function titleOf({ name, area }: PlaceData): { area: string; name: string } {
 
 function colouringOf({ data }: PlayerDetail, view: string, logic: PackLogic | null): Colouring {
   const missing = new Set(data.missing);
-  if (view !== 'PACK_LOGIC') {
+  // A pack that doesn't follow Archipelago has no logic to show: the session's
+  if (view !== 'PACK_LOGIC' || logic?.status === 'NO_AUTOTRACKING') {
     return { logic: 'OURS', missing, available: new Set(data.availableLocations), pack: null };
   }
   const available = new Set(data.packAvailableLocations);

@@ -1,7 +1,7 @@
 defmodule Randogeddon.Core.Models.PopTrackerReport do
   @moduledoc """
   The answer of `GET /internal/sessions/{id}/poptracker/{slot}`: what the slot's PopTracker reported last. `status`
-  (`PackLogicStatus`, by its name: `:running` is `"RUNNING"`, ...): the sections, tabs and items only with `:running`;
+  (`PackLogicStatus`, by its name: `:running` is `"RUNNING"`, `:no_autotracking` a pack whose variant doesn't follow Archipelago, ...): the sections, tabs and items only with `:running`;
   `pack` the ID of the pack it runs (`nil`: none runs); `sections` each of the pack's sections by its code (`@Location
   path/Section`) as PopTracker gives it (`level`: its `AccessibilityLevel`, `available`: its checks not done yet,
   `visible`), `tabs` the tab titles of the last burst of switches, `reported_at` when it last reported its sections
@@ -17,6 +17,7 @@ defmodule Randogeddon.Core.Models.PopTrackerReport do
     starting: "STARTING",
     no_poptracker: "NO_POPTRACKER",
     no_pack: "NO_PACK",
+    no_autotracking: "NO_AUTOTRACKING",
     server_not_running: "SERVER_NOT_RUNNING",
     busy: "BUSY",
     failed: "FAILED",
@@ -33,6 +34,7 @@ defmodule Randogeddon.Core.Models.PopTrackerReport do
           | :starting
           | :no_poptracker
           | :no_pack
+          | :no_autotracking
           | :server_not_running
           | :busy
           | :failed

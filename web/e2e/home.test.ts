@@ -16,7 +16,7 @@ test('lists the user’s sessions, the running ones first, and opens one', async
   await expect(sessions.getByRole('heading', { name: 'Running' })).toBeVisible();
   await expect(sessions.getByRole('heading', { name: 'Finished' })).toBeVisible();
   await expect(page.getByTestId('session-card')).toHaveCount(4);
-  await expect(page.getByTestId('session-card').first()).toContainText('Thursday Testrun');
+  await expect(page.getByTestId('session-card').first()).toContainText('Testrun');
   await expect(page.getByTestId('session-card').first()).toContainText('30.0%');
   // Two running sessions with her slots: the list stays (no hash or `#/`, both the sessions' page)
   expect(['', '#/']).toContain(hash(page.url()));

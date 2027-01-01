@@ -10,6 +10,14 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.16
+**Improved**
+- On the start page, every card now shows the session's name as its title, so you spot yours right away.
+- Sessions are kept apart more strictly on the server: whatever runs in one can't get at another one's files.
+
+**Fixed**
+- Some tracker packs can't follow Archipelago at all, and their map was stuck at "starting…" forever. Now it tells you, and shows what the session's logic says is reachable.
+
 ## 0.27.15
 **New**
 - Shared links now show the real thing: if a game has a tracker pack, everyone with the link sees its map and items, not just the generated map.

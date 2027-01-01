@@ -16,8 +16,7 @@ decisions that are not made yet.
 
 ## Phase 27: What Phase 24 Left (in progress)
 
-Next, in this order (the owner, 2027-01-01): 0.27.16 the security of the game processes, 0.27.17 several versions at
-once; then creating a session together.
+Next, in this order (the owner, 2027-01-01): 0.27.17 several versions at once; then creating a session together.
 
 ### Operation and releases
 
@@ -43,14 +42,9 @@ once; then creating a session together.
 
 ### Security and robustness
 
-- [ ] One user per session for Archipelago's processes (decided: later): they share one, so a world's code can change
-  another session's files and read another game server's memory. The directories change, existing sessions' move
-- [ ] With it, what these processes reach on the network: an uploaded APWorld's code can open connections to the
-  internet, the database's port and the tracker; bind the gateway's internal API to one address
-- [ ] World Locks as a sealed `.apworld` in the image's `worlds/` (decided): the `Dockerfile` zips
-  `apworlds/world_locks/` into `worlds/world_locks.apworld`. The seeds' bundled hash (`world_hashes.ex`) must read the
-  zip's entries by the same relative paths (without the top folder), so it stays the same for existing seeds. Try
-  Archipelago loading it, and a running World Locks session after the deploy
+- [ ] What the processes' confinement (0.27.16) leaves: the code an APWorld runs as it is imported runs in the release's
+  zygote, which every session of that release is forked from
+- [ ] A running World Locks session after the deploy of 0.27.16 (its APWorld is sealed in the image now)
 - [ ] Left by the review: a game's part of the spoiler log that the views don't read is only in its text; the content
   policy allows inline styles (drop once the web app needs none); the live sessions' refresh reads `sessions` four
   times; read-only roots for the gateway and the

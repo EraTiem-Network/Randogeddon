@@ -76,7 +76,7 @@ const packInfo = object({
   /** The game it names itself for. */
   gameName: nullable(string),
   version: nullable(string),
-  variants: or(list(object({ key: string, name: string })), []),
+  variants: or(list(object({ key: string, name: string, flags: or(list(string), []) })), []),
   game: nullable(string),
   variant: or(string, ''),
   inUse: or(boolean, false),
@@ -172,6 +172,10 @@ function packCard(t: Texts, pack: PackInfo, games: string[], release: string | n
   if (pack.matchedWith !== null) {
     if (pack.locations === null) line(p.notCounted, 'warn');
     else line(p.places(pack.placed, pack.locations), 'text', { strong: true, tip: p.placesTip(pack.unmatched) });
+  }
+  const chosen = pack.variants.find(({ key }) => key === pack.variant);
+  if (!chosen?.flags.some((flag) => flag === 'ap' || flag === 'apmanual')) {
+    line(p.noAutotracking, 'warn', { tip: p.noAutotrackingTip });
   }
   if (pack.notes.length > 0) line(p.notes(pack.notes.length), 'muted', { tip: pack.notes.join('\n') });
 

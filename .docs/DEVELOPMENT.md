@@ -95,6 +95,8 @@ TEST_DATABASE_URL=postgresql://postgres:<password>@localhost:5432/postgres mix t
   `shared_folder` with it.
 - **The zygote** (`archipelago/zygote.py`): one per Archipelago release, which forks each game server. Its Elixir
   tests need `python3` (tag `python`), its Python tests run in the image's `python-tests` stage.
+- **A new process of Archipelago's** gets a `Confine` with its start (`confine:`): the folders it writes, what else it
+  reads, its network. Without one it runs open. Its tests need Linux, those of signals and ports a kernel from 6.12 on.
 - **The relay's tests** use a stand-in MultiServer and a real WebSocket client (`test/support/`) on free local ports.
 - **Reading from ETS copies everything**: a session's big parts are read through `Dashboards`, without a copy.
 - **The schema** is the tracker's: `apps/tracker/priv/repo/migrations`, run at its start. A released migration is

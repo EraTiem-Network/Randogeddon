@@ -187,21 +187,21 @@ export const STATUS_COLOURS: Record<SessionStatus, ColourName> = {
   live: 'ok', finishing: 'key', paused: 'warn', ended: 'muted',
 };
 
-/** A session's card: its title and state, its ID and dates, its progress, the user's slots and who is online. */
+/** A session's card: its name (its ID) and state, its date, its progress, the user's slots and who is online. */
 export interface SessionCard {
   id: string;
-  title: string;
   status: string;
   statusColor: string;
-  place: string;
+  /** Since when, or until when. */
+  when: string;
   fraction: number;
   percent: string;
   people: string;
 }
 
 function sessionCard(t: Texts, session: SessionEntry): SessionCard {
-  const { id, title, status, createdAt, finishedAt, mySlots, online } = session;
-  let when: string | null = null;
+  const { id, status, createdAt, finishedAt, mySlots, online } = session;
+  let when = '';
   if (finishedAt !== null) when = t.sessions.finishedOn(t.date(finishedAt));
   else if (createdAt !== null) when = t.sessions.since(t.date(createdAt));
   const people = line(
@@ -210,10 +210,9 @@ function sessionCard(t: Texts, session: SessionEntry): SessionCard {
   );
   return {
     id,
-    title,
     status: t.sessions.status(status),
     statusColor: colour(STATUS_COLOURS[status]),
-    place: line(id, when),
+    when,
     fraction: session.percent / 100,
     percent: `${t.decimal(session.percent)}%`,
     people: people || t.sessions.slots(session.slots),

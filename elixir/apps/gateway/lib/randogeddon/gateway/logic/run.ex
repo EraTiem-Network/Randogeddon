@@ -40,6 +40,7 @@ defmodule Randogeddon.Gateway.Logic.Run do
   require Logger
 
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.ForkConsole
   alias Randogeddon.Gateway.Generation
   alias Randogeddon.Gateway.LineReader
@@ -286,7 +287,9 @@ defmodule Randogeddon.Gateway.Logic.Run do
           |> log("$ #{shown(config.spawner, argv)}")
           |> flush()
 
-        launched(start(run, state.release, home, argv), config.build_time)
+        confine = %Confine{network: Confine.network_of(players), write: [output], read: [seed, players]}
+        launch = %{argv: argv, home: home, confine: Confine.with_logs(confine, home)}
+        launched(start(run, state.release, launch), config.build_time)
 
       {:error, why} ->
         {:error, why, run}
@@ -300,17 +303,17 @@ defmodule Randogeddon.Gateway.Logic.Run do
   defp shown({:zygote, _zygote_of}, argv), do: Generation.shown([@logic_run | argv]) <> " (forked by the logic zygote)"
 
   # Its questions go to its standard input
-  defp start(run, release, home, argv) do
+  defp start(run, release, launch) do
     case run.config.spawner do
-      {:command, prefix} -> start_command(run, prefix, home, argv)
-      {:zygote, zygote_of} -> start_forked(run, zygote_of.(release), home, argv)
+      {:command, prefix} -> start_command(run, prefix, launch)
+      {:zygote, zygote_of} -> start_forked(run, zygote_of.(release), launch)
     end
   end
 
-  defp start_command(run, prefix, home, argv) do
-    opts = [input: true, worlds: true, user: run.config.user]
+  defp start_command(run, prefix, launch) do
+    opts = [input: true, worlds: true, user: run.config.user, confine: launch.confine]
 
-    case Processes.start(prefix ++ [@logic_run | argv], home, opts) do
+    case Processes.start(prefix ++ [@logic_run | launch.argv], launch.home, opts) do
       {:ok, proc} ->
         started = proc.os_pid && Processes.start_time(proc.os_pid)
         {:ok, %{run | mode: :port, proc: proc, os_pid: proc.os_pid, os_started: started}}
@@ -320,15 +323,16 @@ defmodule Randogeddon.Gateway.Logic.Run do
     end
   end
 
-  defp start_forked(run, nil, _home, _argv), do: {:error, "its release has no logic zygote", run}
+  defp start_forked(run, nil, _launch), do: {:error, "its release has no logic zygote", run}
 
-  defp start_forked(run, zygote, home, argv) do
+  defp start_forked(run, zygote, launch) do
     config = run.config
 
     case ForkConsole.open(config.socket_parent, config.user, "randogeddon-logic-") do
       {:ok, console} ->
         _ = when_ended(fn -> ForkConsole.close(console) end)
-        request = %{argv: argv, env: %{}, cwd: home, socket: console.path, oom_score: ProcessUser.oom_first()}
+        request = %{argv: launch.argv, env: %{}, cwd: launch.home, socket: console.path, confine: launch.confine}
+        request = Map.put(request, :oom_score, ProcessUser.oom_first())
         forked(Zygote.spawn(zygote, request, notify: self()), console, run)
 
       {:error, reason} ->

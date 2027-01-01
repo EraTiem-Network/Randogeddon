@@ -36,6 +36,7 @@ defmodule Randogeddon.Gateway.Running do
   alias Randogeddon.Gateway.Apworlds
   alias Randogeddon.Gateway.Archipelago
   alias Randogeddon.Gateway.Config
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.ConnectionLimits
   alias Randogeddon.Gateway.GameServer
   alias Randogeddon.Gateway.Generator
@@ -556,6 +557,7 @@ defmodule Randogeddon.Gateway.Running do
       Supervisor.child_spec({Bandit, relay(context)}, id: :relay),
       Supervisor.child_spec({Bandit, Starter.api_options(config, context.version, api(context))}, id: :internal_api),
       %{id: :poptracker_entry, start: {__MODULE__, :start_poptracker_entry, [pop_tracker_entry(context)]}},
+      step(:confine, fn -> context.user && Confine.log_kernel() end),
       step(:started, fn -> Starter.log_started(config, context.version) end),
       Supervisor.child_spec({__MODULE__.Stopper, sessions: @sessions, events: @events, counts: @counts},
         shutdown: __MODULE__.Stopper.shutdown()

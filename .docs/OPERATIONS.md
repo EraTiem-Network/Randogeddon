@@ -108,7 +108,11 @@ http:
 - **`GATEWAY_MEMORY`** (`5g`): the gateway, game servers, generations and PopTrackers together. Out of memory, a
   generation or game server ends before the gateway.
 - **The gateway's users:** the gateway is uid 1000 and owns `data/`; Archipelago's processes (APWorld code) are uid
-  1100 and get only the session folders. `docker compose exec gateway …` is root: use `-u randogeddon` or
+  1100. Each of them is shut in (`archipelago/confine.py`, Landlock and seccomp) to its own session's folder and the
+  network its work needs: a game server takes connections on its port, PopTracker opens one to the gateway, a
+  generation has none (unless a slot plays Final Fantasy Mystic Quest, whose world asks a web service for shuffled
+  maps). All of it needs Linux 6.12; the gateway's log says at its start what an older kernel leaves open.
+  `docker compose exec gateway …` is root: use `-u randogeddon` or
   `-u archipelago`. Keep `init: false` there (the image's own tini is process 1). Before going back to a version
   before 0.23.2.1: `chown -R 1000:1000 data/`.
 - **The browser's side:** over HTTPS the login cookie is `__Host-randogeddon_session` (`randogeddon_session` over

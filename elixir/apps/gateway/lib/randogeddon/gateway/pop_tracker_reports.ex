@@ -3,7 +3,8 @@ defmodule Randogeddon.Gateway.PopTrackerReports do
   What a slot's PopTracker reports, for the tracker (`GET /internal/sessions/{id}/poptracker/ {slot}`): it is started
   where none runs (`Randogeddon.Gateway.PopTrackers.view/4`), on the copy of the pack in use for the slot's game
   (`Randogeddon.Gateway.TrackerPacks.run_copy/3`, in `copies`), for the slot's name in its session's room.json, only
-  while the session's game server runs: one asleep, stopped or starting stays so, and no PopTracker runs for it.
+  while the session's game server runs: one asleep, stopped or starting stays so, and no PopTracker runs for it. Nor
+  does one for a pack whose variant doesn't follow Archipelago: it would never connect.
 
   **Seams**: `session` (a session's ID to its room (`Randogeddon.Gateway.RoomJson`) and whether its game server runs
   with a port, `t:session/0`; `nil`: no such session), given by the gateway's sessions; `trackers`,
@@ -48,6 +49,7 @@ defmodule Randogeddon.Gateway.PopTrackerReports do
     if PopTrackers.enabled?(trackers) do
       case in_use(packs, room_slot.game) do
         nil -> %PopTrackerReport{status: :no_pack}
+        %{autotracking: false} = pack -> %PopTrackerReport{status: :no_autotracking, pack: pack.id}
         pack when not session.running -> %PopTrackerReport{status: :server_not_running, pack: pack.id}
         pack -> started(opts, trackers, packs, pack, {id, slot, room_slot.name}, background)
       end

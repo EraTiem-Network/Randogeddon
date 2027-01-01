@@ -10,6 +10,7 @@ defmodule Randogeddon.Gateway.RoomInfo do
   """
 
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.ProcessRun
   alias Randogeddon.Gateway.ProcessTemp
   alias Randogeddon.Gateway.ProcessUser
@@ -39,7 +40,7 @@ defmodule Randogeddon.Gateway.RoomInfo do
     try do
       written = Path.join(work, "room.json")
       command = [python, "room_info.py", Path.expand(seed), written]
-      start = Keyword.take(opts, [:user])
+      start = Keyword.take(opts, [:user]) ++ [confine: Confine.script(work, [seed])]
       time = Keyword.get(opts, :time, @time)
       last = fn line, last -> if String.trim(line) == "", do: last, else: String.trim_trailing(line) end
       run = ok!(ProcessRun.run(command, home, "", last, start: start, limit: time))

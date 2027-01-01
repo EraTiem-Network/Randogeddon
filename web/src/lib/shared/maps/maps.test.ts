@@ -390,8 +390,16 @@ describe("the pack's own logic", () => {
   it('is asked for every 3 seconds, seldom where none can come soon', () => {
     expect(v.logicPollMs(null)).toBe(15_000);
     expect(
-      ['NO_POPTRACKER', 'NO_PACK', 'SERVER_NOT_RUNNING', 'RUNNING'].map((status) => v.logicPollMs(of(status))),
-    ).toEqual([15_000, 15_000, 3_000, 3_000]);
+      ['NO_POPTRACKER', 'NO_PACK', 'NO_AUTOTRACKING', 'SERVER_NOT_RUNNING', 'RUNNING'].map((status) =>
+        v.logicPollMs(of(status)),
+      ),
+    ).toEqual([15_000, 15_000, 15_000, 3_000, 3_000]);
+  });
+
+  it("gives way to the session's for a pack that doesn't follow Archipelago", () => {
+    const view = viewOf('PACK_LOGIC', { logic: of('NO_AUTOTRACKING') });
+    expect(view).toMatchObject({ logic: 'OURS', line: t.dialogs.mapNoAutotracking });
+    expect(view.labels).toEqual(viewOf('MIXED').labels);
   });
 
   it('is kept a while over answers without it', () => {

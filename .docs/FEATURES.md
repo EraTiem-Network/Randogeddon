@@ -124,6 +124,8 @@ The same pack and version again asks before it replaces, and is off until switch
   left, while the game server is awake; at most 8 at once (`POPTRACKERS_AT_ONCE`). One that fails is tried again after a
   minute, then after longer pauses (up to 30 minutes). It only reads: no check, chat or status of a pack reaches the
   game. A share link's visitors see the maps too, but never take a busy place.
+- **A variant that doesn't follow Archipelago** (no `ap` or `apmanual` flag in its manifest) has no logic of its own: its
+  card says so, and its maps are coloured by the session's logic.
 - **Which logic counts:** with a pack, a slot's available checks come from the pack. Its players, the Session-Managers
   and Administrators can change that in the slot's panel (*Available by*: *Pack* or *Ours*), for everyone.
 

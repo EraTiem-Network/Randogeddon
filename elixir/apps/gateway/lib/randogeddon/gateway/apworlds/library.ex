@@ -9,6 +9,7 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
   alias Randogeddon.Core.ApiJson
   alias Randogeddon.Core.Models.ReleaseInfo
   alias Randogeddon.Gateway.Archipelago
+  alias Randogeddon.Gateway.Confine
   alias Randogeddon.Gateway.ConnectionLimits
   alias Randogeddon.Gateway.ProcessRun
   alias Randogeddon.Gateway.ProcessTemp
@@ -260,7 +261,8 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
 
     try do
       command = [config.python, script, Path.expand(Path.join(work, answer))] ++ arguments
-      options = [start: [user: config.user], limit: config.list_time]
+      confine = Confine.with_logs(Confine.script(work), home)
+      options = [start: [user: config.user, confine: confine], limit: config.list_time]
 
       case ProcessRun.run(command, home, {:queue.new(), 0}, &keep/2, options) do
         {:ok, %{status: 0, acc: {lines, _count}}} -> written(work, answer, lines)

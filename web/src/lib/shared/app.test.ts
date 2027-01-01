@@ -298,10 +298,10 @@ describe('the sessions', () => {
     expect(groups[0]!.cards[0]).toMatchObject({ statusColor: 'var(--c-ok)', people: 'Your slots: Alice · 2 online' });
     // Who is online only while it runs
     expect(groups[1]!.cards[0]).toMatchObject({ statusColor: 'var(--c-muted)', people: '4 slots' });
-    expect(groups[1]!.cards[0]!.place).toBe(`b · ${t.sessions.finishedOn(t.date(2000))}`);
+    expect(groups[1]!.cards[0]).toMatchObject({ id: 'b', when: t.sessions.finishedOn(t.date(2000)) });
     // An Administrator's others too, after their own
     const others = sessionGroups([entry('c', { myRole: null }), entry('a')], t);
-    expect(others[0]!.cards.map(({ place }) => place.split(' ')[0])).toEqual(['a', 'c']);
+    expect(others[0]!.cards.map(({ id }) => id)).toEqual(['a', 'c']);
     expect([300, 735, 736, 1112, 4000].map(pickerColumns)).toEqual([1, 1, 2, 3, 3]);
   });
 });
