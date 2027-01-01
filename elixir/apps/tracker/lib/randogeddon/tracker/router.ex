@@ -4,8 +4,8 @@ defmodule Randogeddon.Tracker.Router do
   reset without a login (each behind its rate limit); under `/api` with a login (`LoginGuards`' `:require_login`) who is
   logged in, the own account and the admin panel's accounts (for Administrators whose login may act as one), with the
   panel's sessions, settings, apworlds, tracker packs and games' icons; the icons, the games' pages and the avatars; the
-  sessions' list and a new session (its creator); a session's management and its people (its Session-Managers), what
-  blocks a check (its support too), its watchers and share link (its players, support and Session-Managers); a session's
+  sessions' list and a new session (its creator); the sessions being put together (who takes part); a session's
+  management and its people (its Session-Managers), what blocks a check (its support too), its watchers and share link (its players, support and Session-Managers); a session's
   live state for its members (`LoginGuards`' `:session_member`), with its long lists by ranges, its slots' maps from the
   tracker packs, the connection with the slots' passwords, the slots' files and its spoiler log, and by its share link
   (behind the watch rate limits); its support's help (its support); Randogeddon Bridge's downloads and its routes with a
@@ -25,6 +25,7 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.BridgeRoutes
   alias Randogeddon.Tracker.Web.CheatRoutes
   alias Randogeddon.Tracker.Web.ConnectionRoutes
+  alias Randogeddon.Tracker.Web.DraftRoutes
   alias Randogeddon.Tracker.Web.GameIconRoutes
   alias Randogeddon.Tracker.Web.GamesRoutes
   alias Randogeddon.Tracker.Web.LiveRoutes
@@ -184,6 +185,26 @@ defmodule Randogeddon.Tracker.Router do
     delete "/sessions/new/creation/:id", NewSessionRoutes, :cancel
     get "/sessions/new/creation/:id/log", NewSessionRoutes, :log
     get "/sessions/new/creation/:id/log.txt", NewSessionRoutes, :log_text
+  end
+
+  # The sessions being put together by their players
+  scope "/api/drafts" do
+    pipe_through :login
+
+    get "/", DraftRoutes, :list
+    post "/", DraftRoutes, :start
+    get "/:id", DraftRoutes, :view
+    put "/:id", DraftRoutes, :change
+    delete "/:id", DraftRoutes, :delete
+    put "/:id/settings", DraftRoutes, :settings
+    get "/:id/choices", DraftRoutes, :choices
+    post "/:id/people", DraftRoutes, :add_person
+    put "/:id/people/:user", DraftRoutes, :change_person
+    delete "/:id/people/:user", DraftRoutes, :remove_person
+    post "/:id/slots", DraftRoutes, :add_slot
+    put "/:id/slots/:slot", DraftRoutes, :change_slot
+    delete "/:id/slots/:slot", DraftRoutes, :remove_slot
+    post "/:id/generate", DraftRoutes, :generate
   end
 
   # Two-factor login in the account: rate-limited, since each takes a code

@@ -14,6 +14,7 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
   alias Randogeddon.Core.Models.GenerateResult
   alias Randogeddon.Core.Models.SeedInfo
   alias Randogeddon.Core.SessionIds
+  alias Randogeddon.Core.Stores.SessionDrafts
   alias Randogeddon.Core.Stores.SessionRoles
   alias Randogeddon.Core.Stores.SessionSetup
   alias Randogeddon.Core.Stores.SlotPasswords
@@ -69,7 +70,8 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
           worlds: [WorldPlan.t()],
           locks: LockPlans.t(),
           games: [String.t()],
-          versions: %{optional(String.t()) => String.t()}
+          versions: %{optional(String.t()) => String.t()},
+          draft: SessionRequests.draft() | nil
         }
 
   @typedoc "The session made: the slots that start locked with it."
@@ -163,7 +165,8 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
       worlds: worlds,
       locks: locks,
       games: PlayerYamls.games_of(found),
-      versions: request.versions
+      versions: request.versions,
+      draft: request[:draft]
     }
   end
 
@@ -336,9 +339,19 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
     _state = GameServerClient.control(env.client, id, "start")
     :ok = LiveSessions.refresh(env.sessions)
     _added = SessionRoles.add(id, creator.id, "manager", creator.name, creator.name)
+    :ok = end_draft(plan)
     :ok = LiveSessions.refresh(env.sessions)
     Logger.info("#{creator.name} created session #{id} (seed #{seed}) and manages it")
     %{id: id, seed_name: seed, locked: locked}
+  end
+
+  # Made of a draft: who managed it manages the session too, and the draft is done
+  defp end_draft(%{draft: nil}), do: :ok
+
+  defp end_draft(%{id: id, creator: creator, draft: %{managers: managers}}) do
+    Enum.each(managers, fn {user, name} -> SessionRoles.add(id, user, "manager", name, creator.name) end)
+    _deleted = SessionDrafts.delete(id)
+    :ok
   end
 
   # In the database, with its creator (it counts towards their limit while it runs)

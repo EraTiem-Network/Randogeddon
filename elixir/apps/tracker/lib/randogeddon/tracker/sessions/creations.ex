@@ -24,6 +24,7 @@ defmodule Randogeddon.Tracker.Sessions.Creations do
   alias Randogeddon.Core.Models.LogLines
   alias Randogeddon.Core.Models.SeedInfo
   alias Randogeddon.Core.Models.SeedUpload
+  alias Randogeddon.Core.Stores.SessionDrafts
   alias Randogeddon.Core.Stores.Sessions
   alias Randogeddon.Core.Stores.SessionSetup
   alias Randogeddon.Core.Stores.Users.User
@@ -79,7 +80,7 @@ defmodule Randogeddon.Tracker.Sessions.Creations do
 
     plan =
       try do
-        NewSession.prepare(request, creator, checking_env(server, creator, parts))
+        NewSession.prepare(request, creator, checking_env(server, creator, parts, request[:draft] && request.id))
       catch
         kind, reason ->
           :ok = GenServer.call(server, {:release, creator.id})
@@ -106,9 +107,10 @@ defmodule Randogeddon.Tracker.Sessions.Creations do
   end
 
   # What the checks need, asked from the request; the making's part is given in the process that makes it
-  defp checking_env(server, creator, parts) do
+  # (`draft`: the ID of the draft the session is made of, which is its own)
+  defp checking_env(server, creator, parts, draft) do
     Map.merge(making_env(server, "", parts), %{
-      taken: fn -> taken_ids(server, true) end,
+      taken: fn -> taken_ids(server, true, draft) end,
       reserve: fn id -> GenServer.call(server, {:reserve, creator.id, id}) end,
       starting: fn -> GenServer.call(server, :others) end,
       seed: fn token -> GenServer.call(server, {:seed, creator.id, token}) end
@@ -135,14 +137,22 @@ defmodule Randogeddon.Tracker.Sessions.Creations do
   def check_id!(server \\ __MODULE__, id), do: NewSession.check_id!(id, fn -> taken_ids(server, true) end)
 
   @doc """
-  Every session ID in use: the database's, the creations' and the gateway's session directories (a deleted one's files
-  are in old/). `fresh`: the gateway asked now (before an ID is taken); else as it answered last.
+  Every session ID in use: the database's, the drafts' (but for `draft`), the creations' and the gateway's session
+  directories (a deleted one's files are in old/). `fresh`: the gateway asked now (before an ID is taken); else as it
+  answered last.
   """
-  @spec taken_ids(GenServer.server(), boolean()) :: [String.t()]
-  def taken_ids(server \\ __MODULE__, fresh) do
+  @spec taken_ids(GenServer.server(), boolean(), String.t() | nil) :: [String.t()]
+  def taken_ids(server \\ __MODULE__, fresh, draft \\ nil) do
     {parts, reserved} = GenServer.call(server, :taken)
-    stored = Enum.map(Sessions.all(), & &1.id)
+    stored = Enum.map(Sessions.all(), & &1.id) ++ List.delete(SessionDrafts.ids(), draft)
     Enum.uniq(stored ++ reserved ++ if(fresh, do: listed(parts.client), else: LiveSessions.on_gateway(parts.sessions)))
+  end
+
+  @doc "Whether session `id` is being created right now."
+  @spec creating?(GenServer.server(), String.t()) :: boolean()
+  def creating?(server \\ __MODULE__, id) do
+    {_parts, reserved} = GenServer.call(server, :taken)
+    id in reserved
   end
 
   defp listed(client) do
