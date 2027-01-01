@@ -3,8 +3,8 @@ defmodule Randogeddon.Tracker.Web.AccountRoutes do
   The accounts' own routes:
 
     * without a login (rate-limited as the login, as a token could be guessed there too): what an invitation link shows
-      (`GET /api/invitations/{token}`), signing up with it (`POST /api/signup`, which logs the new user in), the link of
-      a confirmation mail to a new address (`POST /api/email/confirm`);
+      (`GET /api/invitations/{token}`), declining it (`DELETE`), signing up with it (`POST /api/signup`, which logs the
+      new user in), the link of a confirmation mail to a new address (`POST /api/email/confirm`);
     * the logged-in user's own account (under `/api/account`): the view, the name, the password, the address, the
       language, theme, time zone, font and deletion period; two-factor login (`/2fa/…`, rate-limited, as each takes a
       code); Randogeddon Bridge's keys (`/bridge-keys`).
@@ -67,9 +67,14 @@ defmodule Randogeddon.Tracker.Web.AccountRoutes do
     Answers.json(conn, ViewJson.invitation_info(%{info | problem: problem}))
   end
 
+  defp answer(:decline_invitation, conn, context) do
+    :ok = AccountService.decline(context, conn.path_params["token"] || "")
+    Answers.no_content(conn)
+  end
+
   defp answer(:signup, conn, context) do
     Answers.with_body(conn, &Requests.signup/1, fn conn, request ->
-      token = AccountService.sign_up(context, request.token, request.name, request.password, request.auto_delete)
+      token = AccountService.sign_up(context, request)
       seconds = div(LoginService.login_duration(LoginService.method(:password)), 1000)
       conn |> LoginRoutes.put_session_cookie(token, seconds) |> Answers.no_content()
     end)

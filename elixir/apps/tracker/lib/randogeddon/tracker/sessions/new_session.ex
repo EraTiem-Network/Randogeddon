@@ -148,6 +148,8 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
     if not GameVersions.offered?(request.versions, offered), do: refused!(400, :not_possible)
     worlds = worlds!(request.worlds, found)
     :ok = checked_players!(worlds, found, creator)
+    # Generated in race mode there is no spoiler log, which a player's own hint is read from
+    if request.options.race and request.options.hint_picks > 0, do: refused!(400, :own_hints_race)
     version = version!(uploaded, request.ap_version, GameServerClient.versions(env.client))
     locks = if uploaded, do: %LockPlans{}, else: LockPlans.plan(worlds, request.options)
     :ok = no_locks_slot!(locks, found)

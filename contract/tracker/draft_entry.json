@@ -1,6 +1,7 @@
 {
   "id": "brave-otter",
   "manager": true,
+  "confirmed": true,
   "ready": false,
   "players": 3,
   "playersReady": 1

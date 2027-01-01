@@ -4,17 +4,22 @@ defmodule Randogeddon.Tracker.Sessions.SessionOptions do
   slots start open, the keys, the lock slot's own settings) and its generation's (the plando modules, the balancing,
   race mode). Kept with the session as JSON, every field of it written, its defaults too: the gateway reads its part of
   it.
+
+  How hints are got is one of three: for points (`point_hints`), the players' own picks (`hint_picks`: how many each
+  has open at a time, `Randogeddon.Tracker.Cheats.OwnHints`), or neither; with picks there are none for points.
   """
 
   alias Randogeddon.Core.ApiJson
   alias Randogeddon.Core.Models.GenerateRequest
 
+  @max_hint_picks 20
   @default_plando ~w(bosses connections texts)
 
   # Each field: its name here, in the JSON, what it is
   @fields [
     {:point_hints, "pointHints", :boolean},
     {:auto_hints, "autoHints", :boolean},
+    {:hint_picks, "hintPicks", :integer},
     {:hint_cost, "hintCost", :integer},
     {:location_check_points, "locationCheckPoints", :integer},
     {:release_mode, "releaseMode", :string},
@@ -36,6 +41,7 @@ defmodule Randogeddon.Tracker.Sessions.SessionOptions do
 
   defstruct point_hints: true,
             auto_hints: true,
+            hint_picks: 0,
             hint_cost: 10,
             location_check_points: 1,
             release_mode: "auto",
@@ -57,6 +63,7 @@ defmodule Randogeddon.Tracker.Sessions.SessionOptions do
   @type t :: %__MODULE__{
           point_hints: boolean(),
           auto_hints: boolean(),
+          hint_picks: non_neg_integer(),
           hint_cost: integer(),
           location_check_points: integer(),
           release_mode: String.t(),
@@ -89,15 +96,25 @@ defmodule Randogeddon.Tracker.Sessions.SessionOptions do
   @doc "As `ApiJson` reads it from an object: unknown keys ignored, what is missing its default, the types strictly."
   @spec from_object(term()) :: {:ok, t()} | {:error, String.t()}
   def from_object(object) when is_map(object) do
-    Enum.reduce_while(@fields, {:ok, %__MODULE__{}}, fn {field, key, kind}, {:ok, options} ->
-      case read(kind, object, key, Map.fetch!(options, field)) do
-        {:ok, value} -> {:cont, {:ok, Map.replace!(options, field, value)}}
-        {:error, why} -> {:halt, {:error, why}}
-      end
-    end)
+    read =
+      Enum.reduce_while(@fields, {:ok, %__MODULE__{}}, fn {field, key, kind}, {:ok, options} ->
+        case read(kind, object, key, Map.fetch!(options, field)) do
+          {:ok, value} -> {:cont, {:ok, Map.replace!(options, field, value)}}
+          {:error, why} -> {:halt, {:error, why}}
+        end
+      end)
+
+    with {:ok, options} <- read, do: {:ok, with_hint_picks(options, options.hint_picks)}
   end
 
   def from_object(_other), do: {:error, "options: not an object"}
+
+  @doc "With `count` own hints for each player at a time (kept within 0 and 20); with any, none for points."
+  @spec with_hint_picks(t(), integer()) :: t()
+  def with_hint_picks(%__MODULE__{} = options, count) do
+    picks = count |> max(0) |> min(@max_hint_picks)
+    %{options | hint_picks: picks, point_hints: options.point_hints and picks == 0}
+  end
 
   defp read(:boolean, object, key, default), do: ApiJson.boolean(object, key, default)
   defp read(:integer, object, key, default), do: ApiJson.integer(object, key, default)

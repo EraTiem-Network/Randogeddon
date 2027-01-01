@@ -121,17 +121,20 @@ defmodule Randogeddon.Tracker.Accounts.Views do
 
   defmodule InvitationInfo do
     @moduledoc """
-    What the sign-up page shows of an invitation link: `code` why it doesn't work, `problem` the words for it (the
-    routes fill them in, in the request's language).
+    What the sign-up page shows of an invitation link: `sessions`, the ones being put together it asks them to take
+    part in; `code` why it doesn't work, `problem` the words for it (the routes fill them in, in the request's language).
     """
 
+    alias Randogeddon.Core.Stores.SessionDrafts
+
     @enforce_keys [:valid]
-    defstruct [:valid, email: nil, suggested_name: nil, problem: nil, code: nil]
+    defstruct [:valid, email: nil, suggested_name: nil, sessions: [], problem: nil, code: nil]
 
     @type t :: %__MODULE__{
             valid: boolean(),
             email: String.t() | nil,
             suggested_name: String.t() | nil,
+            sessions: [SessionDrafts.asked()],
             problem: String.t() | nil,
             code: atom() | nil
           }

@@ -104,8 +104,19 @@ defmodule Randogeddon.Tracker.Cheats.LockCheats do
 
   # A key hint: one of the keys to the slot's world, at a location neither checked nor hinted (any key opens it; a
   # SyncLock's key hinted once names every world it opens)
-  defp hint(source, live, {_slot, _key, lock_slot} = lock, detail, by) do
-    # `nil`: the spoiler log has no placements
+  defp hint(source, live, {slot, _key, _lock_slot} = lock, :slot, by) do
+    {hint, line, at} = by_slot(source, live, lock)
+    cheat = %{command: line, action: :key_hint, slot: slot, shown: "in #{at.finder}", by: by, about: slot}
+    Carrying.carry_out(source, live, Map.put(cheat, :slot_hint, hint))
+  end
+
+  defp hint(source, live, lock, :location, by) do
+    {_placed, named} = named(source, live, lock, :location)
+    location_hint(source, live, lock, named, by)
+  end
+
+  # The placements of the lock slot's keys (`nil`: the spoiler log has none), and the one a hint names
+  defp named(source, live, {_slot, _key, lock_slot} = lock, detail) do
     placed = Source.placed(source, live, lock_slot)
 
     state = %{
@@ -114,14 +125,7 @@ defmodule Randogeddon.Tracker.Cheats.LockCheats do
       slot_hinted: Source.locations(source, live, :slot_hinted)
     }
 
-    named = Hints.key_placement(detail, or_none(placed), {lock_slot, keys(source, live, lock)}, state)
-
-    case detail do
-      :location -> location_hint(source, live, lock, named, by)
-      # Without the placements: refused as a hint with its location is
-      :slot when placed == nil -> not_known!(lock)
-      :slot -> slot_hint(source, live, lock, named, by)
-    end
+    {placed, Hints.key_placement(detail, or_none(placed), {lock_slot, keys(source, live, lock)}, state)}
   end
 
   # The keys to the slot's world, else the one its lock names
@@ -149,17 +153,31 @@ defmodule Randogeddon.Tracker.Cheats.LockCheats do
   defp hinted_key(source, live, {slot, _key, _lock_slot} = lock, nil), do: key_placements(source, live, [lock])[slot]
   defp hinted_key(_source, _live, _lock, %Placement{} = named), do: named
 
-  # Only the slot: a server message for every client's chat naming the world that holds the key, recorded with the cheat
-  # as a hint row without its location
-  defp slot_hint(source, live, {slot, key, lock_slot}, named, by) do
-    shown_key = Source.read(source, live, &Queries.key_display_name(&1, key, lock_slot))
+  @doc """
+  A key to the locked slot `slot` as a hint of only the slot that holds it, and the server message for every client's
+  chat; refused without the spoiler log's placements, and when it is hinted already.
+  """
+  @spec key_by_slot(Source.t(), LiveSession.t(), String.t()) :: {SlotHint.t(), String.t()}
+  def key_by_slot(source, live, slot) do
+    lock = source |> Source.read(live, &Queries.locked_slots/1) |> List.keyfind(slot, 0)
+    {hint, line, _at} = by_slot(source, live, lock || SessionProblemError.raise!(409, :no_slot, slot: slot))
+    {hint, line}
+  end
+
+  # Only the slot: a server message for every client's chat naming the world that holds the key, and a hint row without
+  # its location
+  defp by_slot(source, live, {slot, key, lock_slot} = lock) do
+    {placed, named} = named(source, live, lock, :slot)
+    # Without the placements: refused as a hint with its location is
+    if placed == nil, do: not_known!(lock)
 
     with %Placement{} = at <- named,
          {hint, line} <- said(source, live, at) do
-      cheat = %{command: line, action: :key_hint, slot: slot, shown: "in #{at.finder}", by: by, about: slot}
-      Carrying.carry_out(source, live, Map.put(cheat, :slot_hint, hint))
+      {hint, line, at}
     else
-      nil -> SessionProblemError.raise!(409, :no_unhinted_copy, value: shown_key, slot: slot)
+      nil ->
+        shown_key = Source.read(source, live, &Queries.key_display_name(&1, key, lock_slot))
+        SessionProblemError.raise!(409, :no_unhinted_copy, value: shown_key, slot: slot)
     end
   end
 

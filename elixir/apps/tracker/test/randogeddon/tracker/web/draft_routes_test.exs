@@ -6,9 +6,11 @@ defmodule Randogeddon.Tracker.Web.DraftRoutesTest do
   import Randogeddon.Tracker.Test.EndpointHarness, only: [json: 1, request: 2, request: 3, told: 1]
 
   alias Randogeddon.Core.Database
+  alias Randogeddon.Core.Stores.Invitations
   alias Randogeddon.Core.Stores.SessionDrafts
   alias Randogeddon.Core.Stores.SessionSetup
   alias Randogeddon.Core.Stores.Users
+  alias Randogeddon.Tracker.Accounts.Tokens
   alias Randogeddon.Tracker.Sessions.Creations
   alias Randogeddon.Tracker.Test.FakeGateway
   alias Randogeddon.Tracker.Test.SessionCast
@@ -26,12 +28,15 @@ defmodule Randogeddon.Tracker.Web.DraftRoutesTest do
     Map.merge(s, %{draft: id, at: "/api/drafts/#{id}"})
   end
 
-  # Piet starts it and plays too, Paul is added
+  # Piet starts it and plays too, Paul is added and confirms it
   defp start(s, visibility \\ "games", more \\ %{}) do
     body = Map.merge(%{"id" => s.draft, "visibility" => visibility}, more)
     assert %{status: 201} = request(:post, "/api/drafts", as: s.piet, json: body)
     assert add(s, :paul).status == 204
+    assert confirm(s, :paul).status == 204
   end
+
+  defp confirm(s, who), do: person(s, who, who, %{"confirmed" => true})
 
   defp add(s, who, role \\ "player"),
     do: request(:post, "#{s.at}/people", as: s.piet, json: %{"userId" => s.users[who].id, "role" => role})
@@ -225,6 +230,8 @@ defmodule Randogeddon.Tracker.Web.DraftRoutesTest do
     start(s)
     assert add(s, :wim, "manager").status == 204
     assert slot(s, :piet, "Piet-C").status == 201
+    assert told(generate(s, :piet)) == {409, "DRAFT_NOT_CONFIRMED"}
+    assert confirm(s, :wim).status == 204
     form = %{"name" => "Paul-HK", "game" => "Hollow Knight", "options" => %{}}
     assert slot(s, :paul, "x", "x", %{"form" => form, "yaml" => nil}).status == 201
     assert told(generate(s, :paul)) == {403, "ONLY_ROLES"}
@@ -268,6 +275,72 @@ defmodule Randogeddon.Tracker.Web.DraftRoutesTest do
     assert generate(s, :piet).status == 202
     assert %{state: :failed} = ended(s.draft, s.users.piet)
     assert %{"generating" => false, "people" => [%{"ready" => true}]} = view(s, :piet)
+  end
+
+  test "who is added confirms it first, or declines", s do
+    start(s)
+    assert slot(s, :piet, "Piet-C").status == 201
+    assert add(s, :wim, "manager").status == 204
+    assert [%{"confirmed" => false, "manager" => false}] = json(request(:get, "/api/drafts", as: s.wim))
+    assert %{"confirmed" => false, "addedBy" => by} = seen(s, :wim, :wim)
+    assert by == s.users.piet.name
+
+    # Nothing of the others' slots, no manager's rights, no slots and no ready yet; nobody confirms for them
+    refute Map.has_key?(seen(s, :wim, :piet), "slots")
+    refute view(s, :wim)["manager"]
+    assert told(request(:put, s.at, as: s.wim, json: %{"slotsEach" => 3})) == {403, "ONLY_ROLES"}
+    assert told(slot(s, :wim, "Wim-C")) == {409, "DRAFT_NOT_CONFIRMED"}
+    assert told(person(s, :piet, :wim, %{"confirmed" => true})) == {403, "NOT_POSSIBLE"}
+    assert request(:put, "#{s.at}/people/#{s.users.wim.id}", as: s.wim, json: %{"confirmed" => false}).status == 400
+    # A manager prepares a slot for them, and can't say them ready with it
+    assert slot(s, :piet, "Wim-C", "Celeste", %{"owner" => s.users.wim.id}).status == 201
+    assert told(ready(s, :wim, :piet)) == {409, "DRAFT_NOT_CONFIRMED"}
+    # The only manager for sure stays
+    assert told(request(:delete, "#{s.at}/people/#{s.users.piet.id}", as: s.piet)) == {409, "KEEP_MANAGER"}
+
+    assert request(:delete, "#{s.at}/people/#{s.users.wim.id}", as: s.wim).status == 204
+    assert view(s, :piet)["declined"] == [s.users.wim.name]
+    refute Map.has_key?(view(s, :paul), "declined")
+    assert told(request(:get, s.at, as: s.wim)) == {403, "NOT_PART"}
+
+    # Asked again, they agree
+    assert add(s, :wim).status == 204
+    assert view(s, :piet)["declined"] == []
+    assert confirm(s, :wim).status == 204
+    assert [%{"confirmed" => true}] = json(request(:get, "/api/drafts", as: s.wim))
+    assert [%{"name" => "Piet-C"}] = seen(s, :wim, :piet)["slots"]
+    # Leaving later is no declining
+    assert request(:delete, "#{s.at}/people/#{s.users.wim.id}", as: s.wim).status == 204
+    assert view(s, :piet)["declined"] == []
+  end
+
+  test "who is invited agrees with their sign-up, or their account goes", s do
+    start(s)
+
+    invited =
+      for who <- ["nia", "noor"] do
+        account = Users.invite("#{who}#{s.n}@example.org")
+        token = "token-#{who}-#{s.n}"
+        expires = DateTime.add(DateTime.utc_now(), 3600)
+        :ok = Invitations.create(Tokens.token_hash(token), account.id, "#{who}#{s.n}@example.org", nil, expires)
+        add = fn draft -> SessionDrafts.add_person(draft, account.id, "player", true, s.users.piet.id) end
+        true = SessionDrafts.change(s.draft, add)
+        {account.id, token}
+      end
+
+    [{nia, agrees}, {noor, declines}] = invited
+    asked = [%{"id" => s.draft, "by" => s.users.piet.name}]
+    for {_id, token} <- invited, do: assert(json(request(:get, "/api/invitations/#{token}"))["sessions"] == asked)
+
+    signup = %{"token" => agrees, "name" => "Nia#{s.n}", "password" => SessionHarness.password()}
+    assert request(:post, "/api/signup", json: Map.put(signup, "sessions", [s.draft])).status == 204
+    assert %{confirmed: true, invited: false} = Enum.find(SessionDrafts.of(s.draft).people, &(&1.id == nia))
+
+    assert request(:delete, "/api/invitations/#{declines}").status == 204
+    assert Users.account(noor) == nil
+    draft = SessionDrafts.of(s.draft)
+    refute Enum.any?(draft.people, &(&1.id == noor))
+    assert ["Invited-" <> _id] = draft.declined
   end
 
   test "a deleted account is out of it, with its slots", s do

@@ -15,11 +15,13 @@ defmodule Randogeddon.Tracker.Web.Requests do
   @type object :: ApiJson.object()
   @type result :: {:ok, %{optional(atom()) => term()}} | {:error, String.t()}
 
-  # How a property is read: a string it can't be without, a nullable string, a nullable Int, an enum by its names
-  # (`:required`, a default when missing, or nullable)
+  # How a property is read: a string it can't be without, strings (none when missing), a nullable string, an Int, a
+  # nullable one, an enum by its names (`:required`, a default when missing, or nullable)
   @type kind ::
           :string
+          | :strings
           | :optional_string
+          | :int
           | :optional_int
           | {:enum, [String.t()], :required | String.t()}
           | {:optional_enum, [String.t()]}
@@ -47,7 +49,8 @@ defmodule Randogeddon.Tracker.Web.Requests do
       token: {"token", :string},
       name: {"name", :string},
       password: {"password", :string},
-      auto_delete: {"autoDelete", {:enum, AutoDelete.codes(), "never"}}
+      auto_delete: {"autoDelete", {:enum, AutoDelete.codes(), "never"}},
+      sessions: {"sessions", :strings}
     )
   end
 
@@ -151,6 +154,14 @@ defmodule Randogeddon.Tracker.Web.Requests do
     )
   end
 
+  @doc "`POST /api/sessions/{id}/hints`: `item` `nil` is a locked slot's key."
+  @spec own_hint(object()) :: result()
+  def own_hint(object), do: fields(object, slot: {"slot", :string}, item: {"item", :optional_string})
+
+  @doc "`PUT /api/sessions/{id}/manage/hint-picks`."
+  @spec hint_picks(object()) :: result()
+  def hint_picks(object), do: fields(object, count: {"count", :int})
+
   @doc "`PUT /api/sessions/{id}/player/{slot}/available-by`: `PACK` or `OURS`."
   @spec available_by(object()) :: result()
   def available_by(object), do: fields(object, by: {"by", {:enum, ["PACK", "OURS"], :required}})
@@ -167,7 +178,9 @@ defmodule Randogeddon.Tracker.Web.Requests do
   end
 
   defp field(object, key, :string), do: ApiJson.required_string(object, key)
+  defp field(object, key, :strings), do: ApiJson.list(object, key, [], &ApiJson.string_value/1)
   defp field(object, key, :optional_string), do: ApiJson.optional_string(object, key)
+  defp field(object, key, :int), do: ApiJson.integer(object, key, :required)
   defp field(object, key, :optional_int), do: ApiJson.optional_integer(object, key)
 
   defp field(object, key, {:enum, names, default}) do

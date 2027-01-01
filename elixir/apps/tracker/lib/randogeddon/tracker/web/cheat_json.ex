@@ -6,6 +6,7 @@ defmodule Randogeddon.Tracker.Web.CheatJson do
 
   alias Randogeddon.Core.ApiJson
   alias Randogeddon.Tracker.Cheats.Offers
+  alias Randogeddon.Tracker.Cheats.OwnHints
   alias Randogeddon.Tracker.State.Views.CheatNames
 
   @doc "`GET …/manage/cheat` and `…/support` (`CheatView`)."
@@ -58,6 +59,20 @@ defmodule Randogeddon.Tracker.Web.CheatJson do
       "availableUnknown" => reason(names.available_unknown)
     })
   end
+
+  @doc "`GET …/hints` (`OwnHints`)."
+  @spec own_hints(OwnHints.view()) :: ApiJson.object()
+  def own_hints(view) do
+    %{
+      "max" => view.max,
+      "open" => Enum.map(view.open, &%{"slot" => &1.slot, "item" => &1.item, "finder" => &1.finder}),
+      "slots" => Enum.map(view.slots, &%{"name" => &1.name, "locked" => &1.locked})
+    }
+  end
+
+  @doc "`GET …/hints/items` (`OwnHintItems`)."
+  @spec own_items(OwnHints.items()) :: ApiJson.object()
+  def own_items(items), do: %{"known" => items.known, "locked" => items.locked, "items" => items.items}
 
   # Why the logic can't say, by its serial name
   defp reason(nil), do: nil

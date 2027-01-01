@@ -82,7 +82,7 @@ defmodule Randogeddon.Tracker.State.Queries do
   @spec all_done?(SessionState.t()) :: boolean()
   def all_done?(%SessionState{} = s) do
     slots = worlds(s)
-    slots != [] and Enum.all?(slots, &(&1.status == Model.goal_status() or &1.goal_at != nil or &1.released_at != nil))
+    slots != [] and Enum.all?(slots, &(goal?(&1) or &1.released_at != nil))
   end
 
   @doc "The slot names an admin can cheat for (not the lock slot, not a complete one)."
@@ -189,6 +189,42 @@ defmodule Randogeddon.Tracker.State.Queries do
     |> Enum.reject(&is_nil/1)
     |> Enum.find_value(&item_id_in(s, &1, item))
   end
+
+  @typedoc "An own hint still open: the slot and the item (as shown) it is for, and the slot that holds it."
+  @type open_pick :: %{slot: String.t(), item: String.t(), finder: String.t()}
+
+  @doc """
+  The own hints of the account `by` (its ID) still open: the copy isn't found yet and someone still needs it (its slot
+  isn't at its goal, a key's slots aren't all open).
+  """
+  @spec open_picks(SessionState.t(), String.t()) :: [open_pick()]
+  def open_picks(%SessionState{} = s, by) do
+    for %SlotHint{asked_by: ^by} = hint <- SessionState.slot_hints(s), open_pick?(s, hint) do
+      %{
+        slot: Names.receiver_name_of(s, hint.item, hint.receiver),
+        item: Names.display_item_name(s, hint.item, hint.receiver),
+        finder: Names.player_name(s, hint.finder)
+      }
+    end
+  end
+
+  defp open_pick?(s, hint) do
+    finder = SessionState.player(s, hint.finder)
+    (finder == nil or not IdSet.member?(finder.checked, hint.location)) and needed?(s, hint)
+  end
+
+  defp needed?(s, %SlotHint{receiver: receiver, item: item}) do
+    if Names.lock_slot?(s, receiver),
+      do: s |> Names.locked_slots(Names.item_name(s, item, receiver)) |> Enum.any?(&still_locked?(s, &1)),
+      else: not goal?(SessionState.player(s, receiver))
+  end
+
+  defp goal?(nil), do: false
+  defp goal?(%Player{} = p), do: p.status == Model.goal_status() or p.goal_at != nil
+
+  @doc "The slots not at their goal yet, by name: the ones that still need their items."
+  @spec unfinished_slots(SessionState.t()) :: [String.t()]
+  def unfinished_slots(%SessionState{} = s), do: for(p <- worlds(s), not goal?(p), do: p.name)
 
   @doc "`slot`'s game and the names of all its locations, checked ones and the ones left; `nil`: no such slot."
   @spec locations_of(SessionState.t(), integer()) :: {String.t(), [String.t()]} | nil

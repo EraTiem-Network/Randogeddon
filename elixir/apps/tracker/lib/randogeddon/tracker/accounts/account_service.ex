@@ -14,6 +14,7 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
   alias Randogeddon.Core.Stores.Avatars
   alias Randogeddon.Core.Stores.EmailChanges
   alias Randogeddon.Core.Stores.Invitations
+  alias Randogeddon.Core.Stores.SessionDrafts
   alias Randogeddon.Core.Stores.Users
   alias Randogeddon.Core.Stores.Users.Account
   alias Randogeddon.Core.Stores.Users.Block
@@ -43,6 +44,7 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
   alias Randogeddon.Tracker.Accounts.Views.AdminUser
   alias Randogeddon.Tracker.Accounts.Views.InvitationInfo
   alias Randogeddon.Tracker.Config.Oidc
+  alias Randogeddon.Tracker.Sessions.Drafts
 
   @day_ms 24 * 60 * 60 * 1000
 
@@ -180,9 +182,34 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
         true -> nil
       end
 
-    if problem,
-      do: %InvitationInfo{valid: false, code: problem},
-      else: %InvitationInfo{valid: true, email: invitation.email, suggested_name: invitation.suggested_name}
+    if problem do
+      %InvitationInfo{valid: false, code: problem}
+    else
+      sessions = SessionDrafts.asked(invitation.user_id)
+
+      %InvitationInfo{
+        valid: true,
+        email: invitation.email,
+        suggested_name: invitation.suggested_name,
+        sessions: sessions
+      }
+    end
+  end
+
+  @doc """
+  Whoever the invitation `token` is for doesn't want it: the invited account goes, with its parts in sessions; the
+  sessions being put together keep that they declined.
+  """
+  @spec decline(Context.t(), String.t()) :: :ok
+  def decline(%Context{} = context, token) do
+    info = invitation(token)
+    if not info.valid, do: AccountProblemError.raise!(410, info.code)
+    %{user_id: id} = Invitations.find(Tokens.token_hash(token)) || AccountProblemError.raise!(410, :link_doesnt_work)
+    :ok = Drafts.decline_all(id)
+    :ok = Users.delete(id)
+    _ = context.renew_only_theirs.(id)
+    _ = context.refresh_sessions.()
+    Logger.info("Account #{id} declined its invitation: it is gone")
   end
 
   defp signed_up?(id) do
@@ -192,12 +219,21 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
     end
   end
 
+  @typedoc "A sign-up: `sessions`, the ones being put together they agreed to take part in (of `invitation/2`'s)."
+  @type sign_up :: %{
+          token: String.t(),
+          name: String.t(),
+          password: String.t(),
+          auto_delete: String.t(),
+          sessions: [String.t()]
+        }
+
   @doc """
   Signs up with the invitation `token` as `name` with `password` and the deletion period `auto_delete` (a code of
   `AutoDelete`); the new login's token (for the cookie).
   """
-  @spec sign_up(Context.t(), String.t(), String.t(), String.t(), String.t(), DateTime.t()) :: String.t()
-  def sign_up(%Context{} = context, token, name, password, auto_delete, now \\ DateTime.utc_now()) do
+  @spec sign_up(Context.t(), sign_up(), DateTime.t()) :: String.t()
+  def sign_up(%Context{} = context, %{token: token, name: name, password: password} = asked, now \\ DateTime.utc_now()) do
     info = invitation(token, now)
     if not info.valid, do: AccountProblemError.raise!(410, info.code)
     name = String.trim(name)
@@ -210,13 +246,14 @@ defmodule Randogeddon.Tracker.Accounts.AccountService do
     password_hash = PasswordHasher.hash(password)
     # The link is used with the sign-up or not at all: the unique index decides if two people take the same name at
     # once, and the one too late keeps their link for another name
-    case Users.sign_up_invited(hash, invitation.user_id, name, password_hash, AutoDelete.of(auto_delete), now) do
+    case Users.sign_up_invited(hash, invitation.user_id, name, password_hash, AutoDelete.of(asked.auto_delete), now) do
       :done -> :ok
       :link_used -> AccountProblemError.raise!(410, :invitation_used)
       :signed_up_already -> AccountProblemError.raise!(410, :signed_up_already)
       :name_taken -> AccountProblemError.raise!(409, :name_taken, name: name)
     end
 
+    :ok = SessionDrafts.confirm(invitation.user_id, asked.sessions)
     _ = context.refresh_sessions.()
     Logger.info("Account #{invitation.user_id} signed up as #{name}")
     user = Users.find_active(invitation.user_id) || AccountProblemError.raise!(410, :account_gone)

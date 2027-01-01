@@ -127,8 +127,9 @@ defmodule Randogeddon.Tracker.Sessions.SessionRequests do
     with {:ok, role} <- ApiJson.optional_string(object, "role"),
          :ok <- one_of(role, [nil, "manager", "player"]),
          {:ok, plays} <- optional_boolean(object["plays"]),
-         {:ok, ready} <- optional_boolean(object["ready"]) do
-      {:ok, %{role: role, plays: plays, ready: ready}}
+         {:ok, ready} <- optional_boolean(object["ready"]),
+         :ok <- one_of(object["confirmed"], [nil, true]) do
+      {:ok, %{role: role, plays: plays, ready: ready, confirmed: object["confirmed"]}}
     end
   end
 

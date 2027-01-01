@@ -1,0 +1,20 @@
+{
+  "max": 2,
+  "open": [
+    {
+      "slot": "Ada-HK",
+      "item": "Mantis Claw",
+      "finder": "Bob-SM64"
+    }
+  ],
+  "slots": [
+    {
+      "name": "Ada-HK",
+      "locked": false
+    },
+    {
+      "name": "Ada-Dig",
+      "locked": true
+    }
+  ]
+}

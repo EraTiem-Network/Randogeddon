@@ -34,6 +34,7 @@ defmodule Randogeddon.Tracker.Router do
   alias Randogeddon.Tracker.Web.ManageRoutes
   alias Randogeddon.Tracker.Web.MeRoute
   alias Randogeddon.Tracker.Web.NewSessionRoutes
+  alias Randogeddon.Tracker.Web.OwnHintRoutes
   alias Randogeddon.Tracker.Web.PackRoutes
   alias Randogeddon.Tracker.Web.PasswordResetRoutes
   alias Randogeddon.Tracker.Web.RangeRoutes
@@ -122,6 +123,7 @@ defmodule Randogeddon.Tracker.Router do
     post "/login/setup/confirm", LoginRoutes, :setup_confirm
 
     get "/invitations/:token", AccountRoutes, :invitation
+    delete "/invitations/:token", AccountRoutes, :decline_invitation
     post "/signup", AccountRoutes, :signup
     post "/email/confirm", AccountRoutes, :confirm_email
 
@@ -282,6 +284,7 @@ defmodule Randogeddon.Tracker.Router do
     post "/finish/cancel", ManageRoutes, :cancel_finish
     post "/reopen", ManageRoutes, :reopen
     post "/keep", ManageRoutes, :keep
+    put "/hint-picks", ManageRoutes, :hint_picks
 
     get "/spoiler-run", ManageRoutes, :spoiler_run
     post "/spoiler-run/retry", ManageRoutes, :retry_spoiler_run
@@ -362,6 +365,11 @@ defmodule Randogeddon.Tracker.Router do
     get "/player/:slot/checks", RangeRoutes, :checks
     get "/player/:slot/items", RangeRoutes, :items
     put "/player/:slot/available-by", AvailableByRoute, :choose
+
+    # A player's own hints
+    get "/hints", OwnHintRoutes, :view
+    get "/hints/items", OwnHintRoutes, :items
+    post "/hints", OwnHintRoutes, :pick
 
     # A slot's map from the tracker pack in use for its game, and the pack's own logic
     get "/player/:slot/pack", PackRoutes, :map

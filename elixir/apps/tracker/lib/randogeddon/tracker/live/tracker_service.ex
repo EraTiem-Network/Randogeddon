@@ -27,7 +27,8 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
   nothing kept), `snapshots` (like `Randogeddon.Core.Stores.SessionSnapshots`: `baseline/1`),
   `lines` (like `Randogeddon.Core.Stores.FeedLines`: `last/1`, `add/2`; `nil`: not written),
   `server_url` (a function: where its MultiServer runs, `nil` while it doesn't; `server_url/2` makes it),
-  `room_password` (a function: the room password of its current start), `clock` (epoch ms), `name`, and for the tests
+  `room_password` (a function: the room password of its current start), `on_key` (a function called at once when a lock
+  slot received something; it must not call this tracker), `clock` (epoch ms), `name`, and for the tests
   `second_ms` (the length of the waits' second) and `timeout` (a connection's handshake).
 
   All access to the state goes through `read/2`, `update/2` and `get_and_update/2`, one at a time: the connections and
@@ -69,6 +70,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
     :lines,
     :server_url,
     :room_password,
+    :on_key,
     :state,
     second_ms: 1_000,
     timeout: 30_000,
@@ -96,6 +98,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
           lines_from: nil | pid() | :start,
           server_url: (-> String.t() | nil),
           room_password: (-> String.t() | nil),
+          on_key: (-> any()),
           state: SessionState.t(),
           second_ms: pos_integer(),
           timeout: timeout(),
@@ -191,6 +194,7 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
       lines: Keyword.get(opts, :lines),
       server_url: Keyword.fetch!(opts, :server_url),
       room_password: Keyword.get(opts, :room_password, fn -> nil end),
+      on_key: Keyword.get(opts, :on_key, fn -> :ok end),
       state: %{SessionState.new(clock) | unkept: if(opts[:lines] && opts[:events], do: [])},
       second_ms: Keyword.get(opts, :second_ms, 1_000),
       timeout: Keyword.get(opts, :timeout, 30_000)
@@ -535,7 +539,9 @@ defmodule Randogeddon.Tracker.Live.TrackerService do
 
   # A packet that can't be taken is passed over
   defp dispatch(t, slot, primary, packet) do
-    put_state(t, &on_packet(&1, slot, {primary, primary and t.events == nil}, packet))
+    t = put_state(t, &on_packet(&1, slot, {primary, primary and t.events == nil}, packet))
+    _ = if packet["cmd"] == "ReceivedItems" and Names.lock_slot?(t.state, slot), do: t.on_key.()
+    t
   rescue
     error ->
       Logger.warning("Passed over a #{packet["cmd"]} packet of #{t.session_id}: #{Exception.message(error)}")

@@ -158,6 +158,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveViews do
       people: LiveSession.people(live),
       point_hints: options.point_hints,
       auto_hints: options.auto_hints,
+      hint_picks: options.hint_picks,
       release_mode: options.release_mode
     ]
 

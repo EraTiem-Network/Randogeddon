@@ -138,6 +138,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     draft_ready: "Your slots are locked in: unlock them to change something",
     draft_no_slots: "There is no slot yet: add one first",
     draft_not_ready: "Not locked in yet: {names}",
+    draft_not_confirmed: "Hasn't agreed to take part yet: {names}",
     draft_slots_each: "Each player can add up to {max} slots here",
     draft_slots_each_range: "Each player can have 1 to {max} slots",
     draft_slot_name: "There is a slot called {name} already",
@@ -212,6 +213,11 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
       "{file}: the name {name} is the locks' slot's: a session with locks has a Lockageddon " <>
         "slot (World Locks' was Locks), and Archipelago takes each name once (whatever its case). Rename the slot",
     session_finished: "The session is finished",
+    own_hints_race: "In race mode there is no spoiler log, so players can't pick hints: choose another kind of hints",
+    no_own_hints: "Players don't pick their own hints in this session",
+    own_hints_used: "You have {max} open hints already: one is free again once its item is found",
+    own_hints_changed: "{slot} was unlocked or locked meanwhile: look at it again",
+    own_hints_unknown: "It isn't known yet where {slot}'s items are: try again once the game server has been running",
     no_cheat_hints: "This session doesn't allow cheat hints",
     no_slot: "No slot {slot}",
     slot_all_checked: "{slot} has checked every location already",
@@ -376,6 +382,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
     draft_ready: "Du hast deine Slots bestätigt: Nimm das zurück, um etwas zu ändern",
     draft_no_slots: "Es gibt noch keinen Slot: Füge erst einen hinzu",
     draft_not_ready: "Noch nicht bestätigt haben: {names}",
+    draft_not_confirmed: "Noch nicht zugesagt haben: {names}",
     draft_slots_each: "Hier kann jeder Spieler höchstens {max} Slots hinzufügen",
     draft_slots_each_range: "Pro Spieler sind 1 bis {max} Slots möglich",
     draft_slot_name: "Es gibt schon einen Slot namens {name}",
@@ -456,6 +463,14 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
         "einen Lockageddon-Slot (der von World Locks hieß Locks), und Archipelago nimmt jeden Namen nur einmal " <>
         "(egal in welcher Schreibweise). Benenne den Slot um",
     session_finished: "Die Session ist beendet",
+    own_hints_race:
+      "Im Race-Modus gibt es keinen Spoiler-Log, deshalb können sich die Spieler keine Hinweise aussuchen: " <>
+        "Wähle eine andere Art von Hinweisen",
+    no_own_hints: "In dieser Session suchen sich die Spieler ihre Hinweise nicht selbst aus",
+    own_hints_used: "Du hast schon {max} offene Hinweise: Sobald ein Item gefunden ist, wird wieder einer frei",
+    own_hints_changed: "{slot} wurde inzwischen auf- oder zugesperrt: Sieh es dir noch einmal an",
+    own_hints_unknown:
+      "Wo die Items von {slot} liegen, ist noch nicht bekannt: Versuch es noch einmal, sobald der Spielserver lief",
     no_cheat_hints: "Diese Session erlaubt keine Cheat-Hinweise",
     no_slot: "Kein Slot {slot}",
     slot_all_checked: "{slot} hat schon jeden Ort gecheckt",

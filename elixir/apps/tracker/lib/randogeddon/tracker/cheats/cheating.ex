@@ -27,6 +27,7 @@ defmodule Randogeddon.Tracker.Cheats.Cheating do
   alias Randogeddon.Tracker.Spoiler.Playthrough
   alias Randogeddon.Tracker.State.IdSet
   alias Randogeddon.Tracker.State.Lines.CheckedLocation
+  alias Randogeddon.Tracker.State.Lines.SlotHint
   alias Randogeddon.Tracker.State.Logic
   alias Randogeddon.Tracker.State.Queries
   alias Randogeddon.Tracker.State.Views.CheatNames
@@ -140,6 +141,23 @@ defmodule Randogeddon.Tracker.Cheats.Cheating do
   end
 
   # -------------------------------------------------------------------------------------------------- an item's hint
+
+  @doc """
+  One copy of `item` for `slot` by chance, as a hint of only its slot, and the server message for every client's chat;
+  refused without the spoiler log's placements, or when no copy is left.
+  """
+  @spec copy_by_slot(Source.t(), LiveSession.t(), String.t(), String.t()) :: {SlotHint.t(), String.t()}
+  def copy_by_slot(source, live, slot, item) do
+    with %CheatNames{items: items} <- Source.read(source, live, &Queries.cheat_names(&1, slot)),
+         placed when placed != nil <- Source.placed(source, live, slot) do
+      item = found!(items, item, :not_an_item, slot)
+      copy = copy(source, live, %CheatRequest{action: :hint, slot: slot}, item, items, placed)
+      {line, hint} = if copy, do: hint_of(source, live, :slot, copy), else: none_left!(item, slot)
+      {hint, line}
+    else
+      nil -> SessionProblemError.raise!(409, :own_hints_unknown, slot: slot)
+    end
+  end
 
   # The command of a hint for an item of the slot, with the copy it hints by its slot alone if it does: one copy of it,
   # neither checked nor hinted. With its location: Archipelago's hint of that location, a copy hinted by its slot

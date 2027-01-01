@@ -36,7 +36,7 @@ defmodule Randogeddon.Tracker.State.Output do
 
   @doc """
   The dashboard's summary. Options: `:title`, `:error`, `:people` (person to their worlds' names, `session.yaml`'s),
-  `:point_hints`, `:auto_hints` (both `true` by default), `:release_mode` (`nil`: not known), `:max_events` (the last
+  `:point_hints`, `:auto_hints` (both `true` by default), `:hint_picks` (0), `:release_mode` (`nil`: not known), `:max_events` (the last
   200 by default).
   """
   @spec summary(SessionState.t(), keyword()) :: Summary.t()
@@ -70,6 +70,7 @@ defmodule Randogeddon.Tracker.State.Output do
       hint_settings: %HintSettings{
         point_hints: Keyword.get(options, :point_hints, true),
         auto_hints: Keyword.get(options, :auto_hints, true),
+        picks: Keyword.get(options, :hint_picks, 0),
         cost_percent: cost_percent,
         check_points: s.check_points
       },

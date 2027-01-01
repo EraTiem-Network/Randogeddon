@@ -345,6 +345,19 @@ defmodule Randogeddon.Tracker.Sessions.SessionAdmin do
     Logger.info("#{by} let #{id} #{if keep, do: "keep running without players", else: "sleep when idle"}")
   end
 
+  @doc "How many own hints each player of session `id` has open at a time; only where it was made with them."
+  @spec set_hint_picks(t(), String.t(), integer(), String.t()) :: :ok
+  def set_hint_picks(%__MODULE__{} = admin, id, count, by) do
+    live = LiveSessions.require!(admin.sessions, id)
+    if LiveSession.finished?(live), do: SessionProblemError.raise!(409, :session_finished)
+    if LiveSession.options(live).hint_picks == 0, do: SessionProblemError.raise!(409, :no_own_hints)
+    if count < 1, do: SessionProblemError.raise!(400, :not_possible)
+    change = &(&1 |> SessionOptions.kept() |> SessionOptions.with_hint_picks(count) |> SessionOptions.to_json())
+    :ok = there!(SessionSetup.change_options(live.record.seed_name, change), id)
+    :ok = LiveSessions.refresh(admin.sessions)
+    Logger.info("#{by} set the players' own hints of #{id} to #{count} at a time")
+  end
+
   defp there!(true, _id), do: :ok
   defp there!(false, id), do: SessionProblemError.no_session!(id)
 end

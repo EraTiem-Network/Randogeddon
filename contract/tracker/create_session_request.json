@@ -40,6 +40,7 @@
   "options": {
     "pointHints": true,
     "autoHints": false,
+    "hintPicks": 0,
     "hintCost": 5,
     "locationCheckPoints": 1,
     "releaseMode": "auto",

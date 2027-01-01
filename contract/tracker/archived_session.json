@@ -18,6 +18,7 @@
     "hintSettings": {
       "pointHints": true,
       "autoHints": true,
+      "picks": 0,
       "costPercent": 10,
       "checkPoints": 1
     },

@@ -5,10 +5,10 @@ defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
 
     * As soon as a session's seed has its room.json its passwords are made, so the gateway knows them before a player
       joins (looked at every 5 s).
-    * The gateway's locks are kept in step with the session's summary every second, only when something of it changed:
-      a slot opens about as soon as its key is found. Until the summary knows the locks, those of the session's
-      creation stay; its lock slot is locked from the first look on and stays so. Once written, the gateway is told to
-      read them at once (`write_locks/3`).
+    * The gateway's locks are kept in step with the session's summary: at once when a lock slot received a key
+      (`changed/2`), and every second when something of it changed (a goal, a reopened session). Until the summary
+      knows the locks, those of the session's creation stay; its lock slot is locked from the first look on and stays
+      so. Once written, the gateway is told to read them at once (`write_locks/3`).
 
   Who is given which password (a player's connection): `Randogeddon.Tracker.Sessions.Connections`. No password is ever
   logged.
@@ -48,6 +48,10 @@ defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
   @doc "Looks at every session now (a test's); the passwords too."
   @spec look(GenServer.server()) :: :ok
   def look(server \\ __MODULE__), do: GenServer.call(server, :look, 60_000)
+
+  @doc "Session `id`'s lock slot received something: its locks are looked at now."
+  @spec changed(GenServer.server(), String.t()) :: :ok
+  def changed(server \\ __MODULE__, id), do: GenServer.cast(server, {:changed, id})
 
   @doc """
   `room`'s slots of a lock game (Lockageddon's, or World Locks' `Locks` of an older session): the slot whose locations
@@ -141,6 +145,15 @@ defmodule Randogeddon.Tracker.Sessions.SlotPasswordsWatch do
   @impl GenServer
   @spec handle_call(:look, GenServer.from(), map()) :: {:reply, :ok, map()}
   def handle_call(:look, _from, state), do: {:reply, :ok, look_at_all(state, true)}
+
+  @impl GenServer
+  @spec handle_cast({:changed, String.t()}, map()) :: {:noreply, map()}
+  def handle_cast({:changed, id}, state) do
+    case LiveSessions.get(state.sessions, id) do
+      nil -> {:noreply, state}
+      live -> {:noreply, look_at(state, live, false)}
+    end
+  end
 
   @impl GenServer
   @spec handle_info(term(), map()) :: {:noreply, map()}

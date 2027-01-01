@@ -2,5 +2,8 @@
   "token": "iAbCdEfGhIjKlMnOpQrStUvWxYz012345678_-9",
   "name": "Newbie",
   "password": "a long and quiet harbour at dawn",
-  "autoDelete": "1y"
+  "autoDelete": "1y",
+  "sessions": [
+    "brave-otter"
+  ]
 }
