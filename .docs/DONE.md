@@ -444,6 +444,9 @@ Known limits:
 - **0.27.16** Each game process shut in to its own session's files and network (Landlock and seccomp instead of a user a
   session, which would have taken a privilege or 300 MB a session); World Locks sealed as an `.apworld`; a pack that
   doesn't follow Archipelago is said to, not started over and over; a session's card is titled by its name
+- **0.27.17** Replaced APWorlds are kept: a session stays on its versions, a new one can pick an older one. Its logic is
+  then a Python of its own: about 170 MiB instead of 12 to 30. The image takes several Archipelago releases (tried with
+  0.6.7 beside 0.6.8); live has 0.6.8 alone (the owner, 2027-01-01)
 - **0.27.14** A page per game: its links, guides, options and YAML template from its world in the newest release (read by
   `game_guides.py`), its APWorld to download, more links by Administrators; a session's management in tabs; the slot
   panel glides to its new size

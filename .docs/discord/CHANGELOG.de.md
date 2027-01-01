@@ -7,6 +7,11 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.17
+**Neu**
+- Für ein Spiel kommt mitten in eurer Session eine neue APWorld? Kein Problem mehr: Eure Session bleibt einfach bei der Version, mit der sie gestartet ist. Erreichbare Checks, „Blockierter Check“ und das Spoiler-Log funktionieren weiter.
+- Beim Erstellen einer Session könnt ihr jetzt auch eine ältere Version einer APWorld auswählen, zum Beispiel weil noch nicht alle aktualisiert haben. Wählt ihr nichts aus, nehmt ihr die neueste.
+
 ## 0.27.16
 **Verbessert**
 - Auf der Startseite steht auf jeder Karte jetzt groß der Name der Session. So findet ihr eure auf einen Blick.

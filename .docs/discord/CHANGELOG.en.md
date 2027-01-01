@@ -10,6 +10,11 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.17
+**New**
+- A game's APWorld got an update mid-session? Your session simply stays on the version it started with. Available checks, Blocked check and the spoiler log keep working.
+- When you create a session, you can now pick an older version of a game's APWorld, for example because not everyone has updated yet. Without a choice you get the newest.
+
 ## 0.27.16
 **Improved**
 - On the start page, every card now shows the session's name as its title, so you spot yours right away.

@@ -317,13 +317,15 @@ it takes those of `data/gameicons` over; the folder isn't used after that.
 ## Updating Archipelago
 
 A session runs only with the release it was generated with (`/opt/archipelago/<version>` in the gateway's image):
-switch once no session of the old release runs.
+so the old one stays in the image, in `AP_OLDER`, until its last session is gone. Each release takes about 330 MiB of
+memory (its two preloaded Pythons).
 
-1. The defaults of `AP_VERSION` (the new tag) and `AP_COMMIT` (its commit) in `docker-compose.yml`, which is all a
-   deploy takes, and in the `Dockerfile`
+1. The defaults of `AP_VERSION` (the new tag), `AP_COMMIT` (its commit) and `AP_OLDER` (`<version>@<commit>` of each
+   older release, space between) in `docker-compose.yml`, which is all a deploy takes, and in the `Dockerfile`
    (`git ls-remote https://github.com/ArchipelagoMW/Archipelago refs/tags/<version>`; the build checks it).
-2. Make its lock, or the build stops: build the `archipelago-build` stage once with `python ModuleUpdate.py -y` in
-   place of the lock's `pip install`, and take `pip freeze --all` from it.
+2. Make its lock, or the build stops: in a `python:3.12-slim` container with the build stage's packages, install the
+   old lock's pip, setuptools and Cython, run the release's `python ModuleUpdate.py -y`, take `pip freeze --all`. An
+   older release's lock stays as long as it is in `AP_OLDER`.
    - `archipelago/requirements-<version>.lock`: each `name==version`, at Archipelago's own pin where it has one, with
      the sha256 of every file PyPI has for it (`https://pypi.org/pypi/<name>/<version>/json`)
    - `….git.txt`: lines with a git address, unchanged; each must end in its commit
