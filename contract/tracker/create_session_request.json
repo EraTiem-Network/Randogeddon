@@ -61,5 +61,8 @@
     "skipBalancing": false,
     "race": false
   },
-  "apVersion": "0.6.8"
+  "apVersion": "0.6.8",
+  "versions": {
+    "Super Mario 64": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f"
+  }
 }

@@ -30,5 +30,20 @@
   ],
   "invalid": [
     "notes.yaml"
+  ],
+  "versions": [
+    {
+      "game": "Hollow Knight",
+      "newest": "1.2.0",
+      "older": [
+        {
+          "hash": "5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f5f",
+          "version": "1.1.0"
+        },
+        {
+          "hash": "a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0a0"
+        }
+      ]
+    }
   ]
 }

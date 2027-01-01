@@ -215,6 +215,7 @@ defmodule Randogeddon.Tracker.ContractTest do
         plando: ["bosses", "items"]
       },
       ap_version: "0.6.8",
+      versions: %{"Super Mario 64" => String.duplicate("5f", 32)},
       seed: nil
     }
   end
@@ -226,6 +227,7 @@ defmodule Randogeddon.Tracker.ContractTest do
       worlds: [%WorldPlan{name: "Ada-Dig", hosted: true, direct: true, open: true}],
       options: %SessionOptions{},
       ap_version: nil,
+      versions: %{},
       seed: "0123456789abcdef0123456789abcdef"
     }
   end
@@ -529,7 +531,17 @@ defmodule Randogeddon.Tracker.ContractTest do
         Refusal.of(:yaml_not_player, file: "notes.yaml"),
         Refusal.of(:no_apworld, game: "Super Mario 64", version: "0.6.8")
       ],
-      invalid: ["notes.yaml"]
+      invalid: ["notes.yaml"],
+      versions: [
+        %{
+          game: "Hollow Knight",
+          newest: "1.2.0",
+          older: [
+            %{hash: String.duplicate("5f", 32), version: "1.1.0"},
+            %{hash: String.duplicate("a0", 32), version: nil}
+          ]
+        }
+      ]
     }
   end
 

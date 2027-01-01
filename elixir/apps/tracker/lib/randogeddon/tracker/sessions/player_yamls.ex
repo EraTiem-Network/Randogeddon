@@ -11,6 +11,7 @@ defmodule Randogeddon.Tracker.Sessions.PlayerYamls do
 
   alias Randogeddon.Core.Models.GenerateRequest
   alias Randogeddon.Tracker.Accounts.Refusal
+  alias Randogeddon.Tracker.Sessions.GameVersions
   alias Randogeddon.Tracker.Sessions.YamlText
   alias Randogeddon.Tracker.State.Model
   alias Randogeddon.Tracker.State.PlayerText
@@ -36,8 +37,16 @@ defmodule Randogeddon.Tracker.Sessions.PlayerYamls do
   @typedoc "A slot found in an uploaded YAML."
   @type world :: %{file_name: String.t(), name: String.t(), game: String.t()}
 
-  @typedoc "The slots of the YAMLs, what's wrong with them, the files that aren't player YAMLs (`InspectResult`)."
-  @type result :: %{worlds: [world()], problems: [Refusal.t()], invalid: [String.t()]}
+  @typedoc """
+  The slots of the YAMLs, what's wrong with them, the files that aren't player YAMLs, and the versions their
+  games can be picked from (`Randogeddon.Tracker.Sessions.NewSession` adds them): `InspectResult`.
+  """
+  @type result :: %{
+          worlds: [world()],
+          problems: [Refusal.t()],
+          invalid: [String.t()],
+          versions: [GameVersions.t()]
+        }
 
   @doc "The most files one session takes."
   @spec max_files() :: pos_integer()
@@ -63,7 +72,7 @@ defmodule Randogeddon.Tracker.Sessions.PlayerYamls do
 
   # Too many aren't even read
   def inspect_files(files, _locks) when length(files) > @max_files,
-    do: %{worlds: [], problems: [Refusal.of(:too_many_yamls, max: @max_files)], invalid: []}
+    do: %{worlds: [], problems: [Refusal.of(:too_many_yamls, max: @max_files)], invalid: [], versions: []}
 
   def inspect_files(files, locks) do
     found = Enum.flat_map(files, &slots_of/1)
@@ -80,7 +89,7 @@ defmodule Randogeddon.Tracker.Sessions.PlayerYamls do
         duplicates(worlds) ++
         Enum.map(named, &Refusal.of(:yaml_locks_slot, file: &1.file_name, name: &1.name))
 
-    %{worlds: valid, problems: problems, invalid: invalid}
+    %{worlds: valid, problems: problems, invalid: invalid, versions: []}
   end
 
   # The slots called the same (whatever their case), in the order of the first of each

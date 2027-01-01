@@ -13,13 +13,14 @@ defmodule Randogeddon.Tracker.Sessions.SessionRequests do
   @typedoc "The YAMLs, checked against the games of a release (`nil`: the newest); `locks`: the session uses locks."
   @type to_inspect :: %{yamls: [GenerateRequest.yaml()], ap_version: String.t() | nil, locks: boolean()}
 
-  @typedoc "A new session; `seed`: an uploaded seed's token instead of YAMLs."
+  @typedoc "A new session; `seed`: an uploaded seed's token instead of YAMLs; `versions`: an older APWorld for a game, by its SHA-256."
   @type create :: %{
           id: String.t(),
           yamls: [GenerateRequest.yaml()],
           worlds: [WorldPlan.t()],
           options: SessionOptions.t(),
           ap_version: String.t() | nil,
+          versions: %{optional(String.t()) => String.t()},
           seed: String.t() | nil
         }
 
@@ -46,8 +47,18 @@ defmodule Randogeddon.Tracker.Sessions.SessionRequests do
          {:ok, worlds} <- ApiJson.list(object, "worlds", :required, &WorldPlan.from_object/1),
          {:ok, options} <- SessionOptions.from_object(Map.get(object, "options", %{})),
          {:ok, version} <- ApiJson.optional_string(object, "apVersion"),
+         {:ok, versions} <- ApiJson.string_map(object, "versions", %{}),
          {:ok, seed} <- ApiJson.optional_string(object, "seed") do
-      {:ok, %{id: id, yamls: yamls, worlds: worlds, options: options, ap_version: version, seed: seed}}
+      {:ok,
+       %{
+         id: id,
+         yamls: yamls,
+         worlds: worlds,
+         options: options,
+         ap_version: version,
+         versions: versions,
+         seed: seed
+       }}
     end
   end
 

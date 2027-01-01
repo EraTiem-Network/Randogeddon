@@ -127,7 +127,7 @@ defmodule Randogeddon.Tracker.Web.AdminRoutes do
 
   defp answer(:remove_apworlds, conn, admin, by) do
     Answers.with_model(conn, &ApworldRemoval.from_json/1, fn conn, removal ->
-      files = Enum.join(removal.files, ", ")
+      files = Enum.join(removal.files ++ Enum.map(removal.versions, &"the older #{String.slice(&1, 0, 7)}"), ", ")
       Logger.info("#{by.name} removes #{Text.logged(files)} from Archipelago #{Text.logged(removal.release)}")
       :ok = GameServerClient.remove_apworlds(admin.client, removal)
       Answers.no_content(conn)
