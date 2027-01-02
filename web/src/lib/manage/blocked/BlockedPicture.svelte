@@ -2,12 +2,13 @@
   The Blocked check's answer as a picture in its frame: slots as panels with their game's icon and name, checks as boxes
   (green: reachable now; checked: muted with a check mark; not followed: dashed; the check asked about with the accent's
   edge), items as pills in their classification's colour (the one asked about stronger, with its count of copies still
-  to come), lines with arrow heads between them, "one of" or "all of" where a box's lines part. Laid out by lib/shared
-  (its BlockedPicture), drawn here: shapes and lines by SVG, the texts by the browser. The way of what the pointer is on
-  stands out, the rest dimmed; a click keeps it ([pins], Ctrl or Command adds another, empty space lets go). A drag
-  moves it, the wheel or a pinch zooms it, the button in its corner shows it whole again (faint while it is as shown
-  first). [fill]: all the height it is given (over the window; a smaller picture in its middle), else as tall as it
-  needs within bounds. [away]: shown over the window meanwhile, the frame alone.
+  to come), lines with arrow heads between them (many to checks shared by several: faint), "one of" or "all of" where
+  a box's lines part. Laid out by lib/shared (its BlockedPicture), drawn here: shapes and lines by SVG, the texts by the
+  browser. What the pointer is on stands out, its way a little less, the rest dimmed; a click keeps it ([pins], Ctrl or
+  Command adds another, empty space lets go). A drag moves it, the wheel or a pinch zooms it, the button in its corner
+  shows it whole again (faint while it is as shown first). [fill]: all the height it is given (over the window; a
+  smaller picture in its middle), else as tall as it needs within bounds. [away]: shown over the window meanwhile, the
+  frame alone.
 -->
 <script lang="ts">
   import { gameIcons } from '#lib/app/gameicons.svelte.ts';
@@ -70,10 +71,19 @@
   const paths = $derived(picture.paths(way));
   const wayBoxes = $derived(new Set(Array.from(way.boxes)));
   const wayItems = $derived(new Set(Array.from(way.items)));
+  const hotBoxes = $derived(new Set(Array.from(way.hotBoxes)));
+  const hotItems = $derived(new Set(Array.from(way.hotItems)));
 
-  function strength(on: boolean): number {
-    return !way.any || on ? 1 : M.dimmed;
+  function strength(on: boolean, hot = false): number {
+    if (!way.any || hot) return 1;
+    return on ? M.onWay : M.dimmed;
   }
+
+  const panelStrength = (own: number[]) =>
+    strength(
+      own.some((b) => wayBoxes.has(b)),
+      own.some((b) => hotBoxes.has(b)),
+    );
 
   $effect(() => {
     if (panels.length > 0) icons?.ensure();
@@ -233,7 +243,7 @@
       <svg class="layer" width={picture.width} height={picture.height} aria-hidden="true">
         <!-- The panels: a slot's checks in a column -->
         {#each panels as panel, k (k)}
-          {@const a = strength(Array.from(panel.boxes).some((b) => wayBoxes.has(b)))}
+          {@const a = panelStrength(Array.from(panel.boxes))}
           <rect
             x={panel.x}
             y={panel.y}
@@ -248,6 +258,15 @@
           />
         {/each}
         <!-- The lines: thin and quiet, the way shown in the accent and wider over them; one arrow head a far end -->
+        <path
+          d={paths.far}
+          fill="none"
+          style:stroke="var(--c-muted)"
+          stroke-opacity={M.far * strength(false)}
+          stroke-width={M.line}
+          stroke-linecap="round"
+          stroke-linejoin="round"
+        />
         <path
           d={paths.quiet}
           fill="none"
@@ -269,14 +288,15 @@
         <path d={paths.shownHeads} style:fill="var(--c-accent)" />
         <!-- The boxes: how each stands, a check mark on a checked one -->
         {#each boxes as box, b (b)}
-          {@const a = strength(wayBoxes.has(b))}
+          {@const hot = hotBoxes.has(b)}
+          {@const a = strength(wayBoxes.has(b), hot)}
           <rect
             x={box.x}
             y={box.y}
             width={box.width}
             height={box.height}
             rx="6"
-            style:fill={box.reach ? 'var(--reach-ground)' : 'var(--box-ground)'}
+            style:fill={hot ? 'var(--hot-ground)' : box.reach ? 'var(--reach-ground)' : 'var(--box-ground)'}
             fill-opacity={a}
             style:stroke={box.edge}
             stroke-opacity={a}
@@ -299,7 +319,7 @@
         {/each}
         <!-- The items' pills on the frame's ground -->
         {#each items as item, i (i)}
-          {@const a = strength(wayItems.has(i))}
+          {@const a = strength(wayItems.has(i), hotItems.has(i))}
           <g opacity={a}>
             <rect
               x={item.x}
@@ -365,7 +385,7 @@
           style:left="{panel.x + M.headingSide}px"
           style:top="{panel.y + M.panelHeader / 2 + 2 - 8}px"
           style:width="{panel.width - 2 * M.headingSide}px"
-          style:opacity={strength(Array.from(panel.boxes).some((b) => wayBoxes.has(b)))}
+          style:opacity={panelStrength(Array.from(panel.boxes))}
         >
           {#if path}<img class="icon" src={path} alt="" draggable="false" />{/if}
           <span class="text name">{panel.slotName}</span>
@@ -385,12 +405,12 @@
             style:color={w.text.color}
             style:font-size="calc({w.text.size}px * var(--font-text-scale))"
             style:font-weight={w.text.weight}
-            style:opacity={strength(wayBoxes.has(w.box))}>{w.text.text}</span
+            style:opacity={strength(wayBoxes.has(w.box), hotBoxes.has(w.box))}>{w.text.text}</span
           >
         </span>
       {/each}
       {#each boxes as box, b (b)}
-        {@const a = strength(wayBoxes.has(b))}
+        {@const a = strength(wayBoxes.has(b), hotBoxes.has(b))}
         {#each Array.from(box.lines) as line, n (n)}
           <span
             class="text line"
@@ -419,7 +439,7 @@
         {/if}
       {/each}
       {#each items as item, i (i)}
-        {@const a = strength(wayItems.has(i))}
+        {@const a = strength(wayItems.has(i), hotItems.has(i))}
         <div
           class="label"
           style:left="{item.x + M.itemSide}px"
@@ -488,6 +508,7 @@
     --ground: color-mix(in srgb, var(--c-text) 3.5%, var(--c-panel));
     --box-ground: color-mix(in srgb, var(--c-text) 4.5%, var(--c-panel));
     --reach-ground: color-mix(in srgb, var(--c-ok) 13%, var(--c-panel));
+    --hot-ground: color-mix(in srgb, var(--c-accent) 16%, var(--c-panel));
     position: relative;
     width: 100%;
     overflow: hidden;

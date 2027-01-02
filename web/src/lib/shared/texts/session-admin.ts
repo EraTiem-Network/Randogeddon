@@ -479,8 +479,9 @@ export const englishSessionAdmin = {
   /** What the picture shows and how it is moved; its button that shows it whole. */
   blockedPictureTip:
     "Each step of the chain is a column; a slot's checks sit together in its panel, the items between the " +
-    'columns. Each check stands once: where several items lie at it, all their lines end at its box. Green: a ' +
-    'slot can reach it now. The pointer on a check or an item shows its way; a click keeps it, a click on ' +
+    'columns. Each check stands once: where several items lie at it, all their lines end at its box (many such ' +
+    'lines are faint until their way is shown). Green: a slot can reach it now. The pointer on a check or an ' +
+    'item shows its way; a click keeps it, a click on ' +
     'another shows that one instead, with Ctrl (or Command) a click adds it or takes it out, a click into empty ' +
     'space lets go. The kept checks can be released by the button beside this: each is checked by the cheat ' +
     'that checks a location. Drag to move the picture, the wheel zooms.',
@@ -1166,7 +1167,8 @@ export const germanSessionAdmin: SessionAdminTexts = {
   blockedPictureTip:
     'Jeder Schritt der Kette ist eine Spalte; die Checks eines Slots stehen zusammen in seinem Kasten, die ' +
     'Items zwischen den Spalten. Jeder Check steht einmal im Bild: Liegen mehrere Items an ihm, enden alle ihre ' +
-    'Linien bei ihm. Grün: Ein Slot kann ihn jetzt erreichen. Der Zeiger auf einem Check oder Item zeigt seinen ' +
+    'Linien bei ihm (viele solche Linien sind blass, bis ihr Weg gezeigt wird). Grün: Ein Slot kann ' +
+    'ihn jetzt erreichen. Der Zeiger auf einem Check oder Item zeigt seinen ' +
     'Weg; ein Klick hält ihn fest, ein Klick auf einen anderen zeigt stattdessen diesen, mit Strg (oder ' +
     'Command) fügt ein Klick ihn hinzu oder nimmt ihn heraus, ein Klick ins Leere lässt los. Die festgehaltenen ' +
     'Checks lassen sich mit dem Knopf daneben freigeben: Jeder wird mit dem Cheat gecheckt, der einen Ort ' +
