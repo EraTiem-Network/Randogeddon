@@ -7,6 +7,6 @@
 
 {#each parts as part, i (i)}<span
     style:font-weight={part.weight === 400 ? undefined : part.weight}
-    style:color={part.color ?? undefined}
+    style:color={part.color ? `color-mix(in srgb, ${part.color} var(--ink), var(--c-text))` : undefined}
     style:font-style={part.italic ? 'italic' : undefined}>{part.text}</span
   >{/each}

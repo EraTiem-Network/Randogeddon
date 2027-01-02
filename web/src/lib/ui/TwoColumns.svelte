@@ -19,6 +19,10 @@
     min-width: 0;
   }
 
+  .two-columns:not(.two) {
+    row-gap: 14px;
+  }
+
   .two-columns.two {
     flex-direction: row;
     align-items: flex-start;

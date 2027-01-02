@@ -11,13 +11,13 @@
 <span
   class="chip"
   class:fixed={!onremove}
-  style:color={hue}
+  style:--hue={hue}
   style:background-color="color-mix(in srgb, {hue} 15%, transparent)"
   data-testid="user-chip"
 >
   <span class="text">{text}</span>
   {#if onremove}
-    <button type="button" class="cross press hand" aria-label={remove} onclick={onremove}>
+    <button type="button" class="cross roomy press hand" aria-label={remove} onclick={onremove}>
       <Icon name="CLOSE" size={10} color={hue} />
     </button>
   {/if}
@@ -31,6 +31,7 @@
     min-height: 34px;
     padding: 3px 6px 3px 12px;
     border-radius: var(--r-pill);
+    color: color-mix(in srgb, var(--hue) var(--ink), var(--c-text));
   }
 
   .fixed {

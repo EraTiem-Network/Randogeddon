@@ -45,7 +45,7 @@
     border-radius: var(--r-pill);
     background-color: color-mix(in srgb, var(--c-warn) 22%, transparent);
     box-shadow: inset 0 0 0 1px var(--c-warn);
-    color: var(--c-warn);
+    color: var(--c-warn-text);
     font-size: calc(11.5px * var(--font-text-scale));
     font-weight: 600;
     line-height: 1.4;

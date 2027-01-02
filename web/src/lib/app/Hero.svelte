@@ -26,6 +26,7 @@
   let {
     hero,
     shown,
+    connecting = true,
     summary = null,
     streamOpen = false,
     feedVisible = true,
@@ -46,6 +47,8 @@
     hero: HeroJs;
     /** The session shown; `null`: none. */
     shown: string | null;
+    /** Its summary is on its way (not for one this login doesn't follow). */
+    connecting?: boolean;
     /** The shown session's summary; `null`: none (yet). */
     summary?: SummaryJs | null;
     /** Its live stream is open (else it reconnects). */
@@ -88,7 +91,7 @@
   /** A session shown: its lines (or that it connects); else the line saying what to do. */
   const lines = $derived(
     session ? Array.from(session.meta)
-    : shown !== null ? Array.from(heroConnecting(t()))
+    : shown !== null ? (connecting ? Array.from(heroConnecting(t())) : [])
     : hero.line ? [hero.line]
     : [],
   );

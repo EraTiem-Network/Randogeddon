@@ -166,6 +166,7 @@
     align-items: center;
     gap: 4px;
     flex: none;
+    min-height: 24px;
     padding: 4px 6px 4px 10px;
     border-radius: var(--r-10);
     background-color: var(--c-panel-alt);

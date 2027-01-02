@@ -77,9 +77,9 @@ export const englishSessionAdmin = {
     return `slot ${n}`;
   },
   // The switch
-  noneRunning: 'none running',
-  /** The panel without a running session, below the switch. */
-  nothingRunning: 'No session is running right now.',
+  noneRunning: 'none of yours',
+  /** The panel without a running session of this login's, below the switch. */
+  nothingRunning: 'No session that you manage or support is running right now.',
   pickOne: 'pick one…',
   newSession: 'New session',
   // Past sessions
@@ -806,8 +806,8 @@ export const germanSessionAdmin: SessionAdminTexts = {
   slotNumber(n: number): string {
     return `Slot ${n}`;
   },
-  noneRunning: 'keine läuft',
-  nothingRunning: 'Gerade läuft keine Session.',
+  noneRunning: 'keine von dir',
+  nothingRunning: 'Gerade läuft keine Session, die du verwaltest oder unterstützt.',
   pickOne: 'eine wählen…',
   newSession: 'Neue Session',
   pastSessions: 'Vergangene Sessions',

@@ -7,6 +7,19 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.21: A Second Look
+Fixed, found by going through the web app on a phone and a desktop, light and dark, in both languages:
+- A spoiler log opened by its link kept "Connecting to the tracker…" in the top card.
+- The login options were asked for on every page load: after many reloads the server refused, and the login had no way
+  to a forgotten password. They are asked for when the login shows, and an error takes nothing away.
+- In light mode small coloured text (pills, games' initials, slot tags, warnings) was too pale, in dark mode a red
+  button's text.
+- On a phone *Your account* was wider than the screen, the slot's and the person's numbers were cut off, and the info
+  marks and small buttons were hard to hit. What comes in from the side no longer widens the page.
+- In the cheats' list a click counts on the whole row, not only on the name.
+- A game's description broke its lines where its code does.
+- The management panel said that no session is running when none of the running ones was the viewer's to manage.
+
 ### 0.27.20: Missing ROMs
 Added:
 - A game that Archipelago can't generate because the server lacks its ROM is marked: on the games' pages, under

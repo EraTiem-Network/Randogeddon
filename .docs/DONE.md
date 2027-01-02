@@ -457,6 +457,9 @@ Known limits:
 - **0.27.20** Games whose ROM the server lacks are marked and not picked. Measured: of 0.6.8's 83 games eight don't
   generate without it, though 30 name a file in their settings; the world's own `stage_assert_generate` tells them
   apart. A full Blocked check outlasts a lost connection of the tracker
+- **0.27.21** A check pass through the web app on the demo, every page on phone and desktop, light and dark, in English
+  and German, as Administrator, support, player and watcher; its finds fixed. Coloured small text in light mode is mixed
+  with the text's colour (`--ink` in `app.css`), so every theme reads at 3:1 or more
 - **0.27.14** A page per game: its links, guides, options and YAML template from its world in the newest release (read by
   `game_guides.py`), its APWorld to download, more links by Administrators; a session's management in tabs; the slot
   panel glides to its new size

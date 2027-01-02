@@ -7,7 +7,7 @@
   let { name, color, key = false }: { name: string; color: string; key?: boolean } = $props();
 </script>
 
-<span class="item" style:color>
+<span class="item" style:--item={color}>
   {#if key}<Icon name="KEY" size={12} />{/if}
   <span>{name}</span>
 </span>
@@ -18,6 +18,7 @@
     align-items: center;
     gap: 4px;
     min-width: 0;
+    color: color-mix(in srgb, var(--item) var(--ink), var(--c-text));
     font-size: calc(13px * var(--font-text-scale));
     font-weight: 600;
     line-height: 1.4;

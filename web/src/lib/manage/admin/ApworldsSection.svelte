@@ -375,7 +375,7 @@
   }
 
   .ok {
-    color: var(--c-ok);
+    color: var(--c-ok-text);
   }
 
   .trap {
@@ -439,7 +439,7 @@
     padding: 3px 9px;
     border-radius: var(--r-pill);
     background-color: color-mix(in srgb, var(--source) 15%, transparent);
-    color: var(--source);
+    color: color-mix(in srgb, var(--source) var(--ink), var(--c-text));
     font-size: calc(11.5px * var(--font-text-scale));
     font-weight: 600;
     line-height: 1.4;

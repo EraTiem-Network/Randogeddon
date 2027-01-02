@@ -61,7 +61,7 @@
     overflow: hidden;
     border-radius: var(--r-10);
     background-color: color-mix(in srgb, var(--hue) 16%, transparent);
-    color: var(--hue);
+    color: color-mix(in srgb, var(--hue) var(--ink), var(--c-text));
     font-size: calc(12px * var(--font-text-scale));
     font-weight: 700;
     line-height: 1.4;

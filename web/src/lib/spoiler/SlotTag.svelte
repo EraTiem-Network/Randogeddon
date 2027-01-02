@@ -3,7 +3,7 @@
   let { name, hue }: { name: string; hue: string } = $props();
 </script>
 
-<span class="tag" style:color={hue} style:background-color="color-mix(in srgb, {hue} 14%, transparent)">{name}</span>
+<span class="tag" style:--hue={hue} style:background-color="color-mix(in srgb, {hue} 14%, transparent)">{name}</span>
 
 <style>
   .tag {
@@ -14,6 +14,7 @@
     padding: 2px 8px;
     overflow: hidden;
     border-radius: var(--r-pill);
+    color: color-mix(in srgb, var(--hue) var(--ink), var(--c-text));
     font-size: calc(11.5px * var(--font-text-scale));
     font-weight: 600;
     line-height: 1.4;

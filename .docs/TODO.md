@@ -53,8 +53,6 @@ Next: to be picked by the owner.
 
 - [ ] Open: whether a release from the panel should leave the slot offline too (it shows it online, as a cheat for
   locations did before 0.24.21)
-- [ ] The spoiler page's header kept "connecting to the tracker…" while the page was shown (seen twice in 0.23.10's
-  demo, the old web app): check in the new one
 
 ### Available checks and the Blocked check
 
@@ -106,35 +104,29 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 
 ### To look at on live or in a browser when it comes up
 
-Built and tested, not seen; most of it with the old web app, so look at the new one.
+Built and tested, not seen. The check pass of 0.27.21 went through the web app on the demo (phone and desktop, light and
+dark, English and German); what is left needs live's sessions, real packs, real clients or a real phone.
 
-- [ ] 0.27.20: live's own APWorlds without their ROM (the line in the *Archipelago* tab); a full Blocked check over a
-  real reconnect
-- [ ] 0.27.19: own hints with several players; agreeing and declining, also from a mail; a slot opening with its key;
-  the Together page on a phone; an uploaded YAML of live's own APWorlds in the form;
-  a hosted Minecraft server in its read-only container (tried here up to the EULA)
-- [ ] 0.27.18: a session put together by several people at once; the form with live's own APWorlds (many options, odd
-  kinds); an invited person's first visit; a phone
+- [ ] 0.27.19: a slot opening with its key; agreeing and declining from a mail; an uploaded YAML of live's own APWorlds
+  in the form; a hosted Minecraft server in its read-only container (tried here up to the EULA)
+- [ ] 0.27.18: the form with live's own APWorlds (many options, odd kinds); an invited person's first visit
 - [ ] 0.27.17: a session whose APWorld was replaced keeps its logic; a new session on an older version
-- [ ] In general: day and dark theme, a phone's width, touch, full screen for all points below; the system's own file
-  pickers
+- [ ] In general: a real phone's touch (drag, pinch, double tap), real full screen, the system's own file pickers
 - [ ] The Blocked check:
-    - a lookup as Support and as Session-Manager, with the game server asleep, with a lock slot, on a large real
-      session (its time)
+    - a lookup with the game server asleep, with a lock slot, on a large real session (its time)
     - a full lookup that takes minutes or reaches a limit, a second question while one runs
     - the nearest way only (0.27.8) on live's sessions: its time against the 0.3 to 8.3 s before
-    - its picture: the wider room for words, a large or dense real answer, the page's real full screen
+    - its picture: a very large real answer, the page's real full screen
     - checks released from it: support's view, a release that fails on the way, over 500 kept checks, a real session
 - [ ] Cheats:
-    - several items or locations: support's view, the game server stopping, hundreds of locations of a large game
+    - the game server stopping meanwhile; hundreds of locations of a large game sent at once
     - the switch "available"
     - a location whose name ends in a space (the Elden Ring slot's 5; does the spoiler log keep the space?)
     - a cheat for locations leaves the slot offline
 - [ ] The games' pages: live's own APWorlds (their guides, a download, the gateway's log after an upload), the first
   reading's time on live
-- [ ] The slot panel: its glide between tabs on a phone; its counts with a filter; Ctrl+C after marking text, also in the dialogs
-- [ ] The windowed lists: loading while scrolling far, the bar, new events on top keeping the place, the keys, the
-  spoiler's and the logs' lists, the logs' search
+- [ ] The slot panel: Ctrl+C after marking text, also in the dialogs
+- [ ] The windowed lists: the logs' search
 - [ ] The generated map: a slot with several branches (are the thin lines too pale? `treeLine` 1.6 in
   `shared/maps/layout.ts`), one of several hundred regions; the lock panel of several items, a merged box's clusters
   on hover; the space it takes in a real large slot; a click into empty space in all three views

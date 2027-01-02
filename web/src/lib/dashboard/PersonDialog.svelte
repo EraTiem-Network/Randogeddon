@@ -223,7 +223,7 @@
   }
 
   .line.online {
-    color: var(--c-ok);
+    color: var(--c-ok-text);
   }
 
   .percent {
@@ -246,6 +246,7 @@
 
   .facts {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 

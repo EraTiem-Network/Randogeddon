@@ -198,7 +198,7 @@
   const packTip = $derived(
     detail?.packLive ? t().dashboard.availablePackTip : t().dashboard.availablePackLastKnown,
   );
-  const rowColor = $derived(detail?.byPack && !detail.packLive ? 'var(--c-muted)' : 'var(--c-ok)');
+  const rowColor = $derived(detail?.byPack && !detail.packLive ? 'var(--c-muted)' : 'var(--c-ok-text)');
 </script>
 
 <svelte:window bind:innerWidth={windowWidth} />
@@ -421,6 +421,7 @@
 
   .facts {
     display: flex;
+    flex-wrap: wrap;
     gap: 8px;
   }
 
@@ -475,7 +476,7 @@
   }
 
   .note.done {
-    color: var(--c-ok);
+    color: var(--c-ok-text);
   }
 
   .list-row {

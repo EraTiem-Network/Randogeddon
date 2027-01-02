@@ -94,6 +94,7 @@
         <div class="row" style:min-height="{ROW_HEIGHT}px" style:padding-right="{BAR_ROOM}px" data-testid="cheat-row">
           <span class="grow">
             <Check
+              fills
               label={row.label}
               checked={count > 0}
               controlled

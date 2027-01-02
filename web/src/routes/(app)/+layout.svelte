@@ -108,10 +108,9 @@
     logOutToReset,
   });
 
-  // Who is logged in; what the login offers. A link opened while the login shows takes effect at once
+  // Who is logged in. A link opened while the login shows takes effect at once
   $effect(() => {
     app.start();
-    void flow.loadOptions();
     const followed = () => flow.hashChanged();
     window.addEventListener('hashchange', followed);
     return () => {
@@ -183,7 +182,7 @@
     });
   });
 
-  // The route picks the dashboard's session; the sessions' page may open one by itself
+  // The route picks the session followed (a dashboard's, a spoiler log's); the sessions' page may open one by itself
   $effect(() => {
     const list = app.sessions;
     const current = r;
@@ -196,7 +195,7 @@
         const target = homeTarget(list, !arrived, app.drafts.length);
         if (target != null) go(dashboardHash(target), { replace: true });
         else selected = null;
-      } else if (current.kind === 'dashboard' && current.id) {
+      } else if ((current.kind === 'dashboard' || current.kind === 'spoiler') && current.id) {
         selected = knownSession(list, current.id) ? current.id : null;
       }
       arrived = true;
@@ -275,6 +274,7 @@
       <Hero
         {hero}
         {shown}
+        connecting={shownSession !== null || app.sessions === null}
         summary={shownSession?.summary ?? null}
         streamOpen={shownSession?.streamOpen ?? false}
         feedVisible={dashboardSettings.feedVisible}

@@ -346,7 +346,7 @@
   }
 
   .warn {
-    color: var(--c-warn);
+    color: var(--c-warn-text);
   }
 
   .problem {

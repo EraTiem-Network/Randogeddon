@@ -165,7 +165,7 @@
   }
 
   .count.done {
-    color: var(--c-ok);
+    color: var(--c-ok-text);
     font-weight: 600;
   }
 
