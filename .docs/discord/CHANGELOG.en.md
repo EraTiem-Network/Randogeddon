@@ -21,6 +21,8 @@ for a message; a release stops before it publishes anything where one is longer 
 
 **Fixed**
 - Releasing or collecting a slot from the management panel no longer makes it look like someone is playing.
+- A finished game no longer claims there are checks left to do.
+- Reached your goal? The feed now says so right where your items are released, instead of burying it under hundreds of lines.
 
 ## 0.27.22
 **New**

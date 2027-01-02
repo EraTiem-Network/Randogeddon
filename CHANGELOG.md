@@ -22,6 +22,10 @@ Changed:
 Fixed:
 - A release or collect from the management panel made a slot look online, by the items it found for itself (after
   a collect as far as the spoiler log says where they lie).
+- A finished slot could still show available checks: locations that only the logic's rebuild of its world has were
+  counted, and can never be checked.
+- A goal was hard to find in the feed where a collect and a release came with it, up to a thousand lines further down.
+  The release's line says it too now.
 
 ### 0.27.22: Each to Its Own
 Security:

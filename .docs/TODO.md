@@ -90,7 +90,8 @@ dark, English and German); what is left needs live's sessions, real packs, real 
 - [ ] 0.27.19: a slot opening with its key; agreeing and declining from a mail; an uploaded YAML of live's own APWorlds
   in the form; a hosted Minecraft server in its read-only container (tried here up to the EULA)
 - [ ] 0.27.18: the form with live's own APWorlds (many options, odd kinds); an invited person's first visit
-- [ ] 0.27.23: a large slot's generated map, its names marked on a phone; a slot released from the panel stays offline
+- [ ] 0.27.23: a large slot's generated map, its names marked on a phone; a slot released from the panel stays offline;
+  a complete slot shows no available checks
 - [ ] 0.27.22: a session with live's own APWorlds: its logic, the game server's log (*No APWorld has the game*)
 - [ ] 0.27.17: a session whose APWorld was replaced keeps its logic; a new session on an older version
 - [ ] In general: a real phone's touch (drag, pinch, double tap), real full screen, the system's own file pickers

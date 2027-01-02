@@ -18,6 +18,8 @@ English sentences: say what the version means for the players, with the dashboar
 
 **Behoben**
 - Gebt ihr einen Slot über das Panel frei oder sammelt seine Items ein, sieht es nicht mehr so aus, als würde dort gerade jemand spielen.
+- Ist ein Spiel fertig, zeigt es keine angeblich noch offenen Checks mehr an.
+- Ziel erreicht? Im Feed steht das jetzt direkt dort, wo eure Items freigegeben werden, und geht nicht mehr unter Hunderten von Zeilen unter.
 
 ## 0.27.22
 **Neu**
