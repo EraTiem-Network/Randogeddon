@@ -20,11 +20,13 @@ function page(hash = '#/') {
   const answers = new Map<string, { status: number; body: string } | null>();
   const sent: { key: string; body: unknown; headers: unknown }[] = [];
   const cookies: string[] = [];
+  const asked = { count: 0 };
   const state = { hash, cookie: '', loggedIn: 0, secure: false };
   const deps: LoginDeps = {
     fetch: async (url, init) => {
       const key = `${init.method} ${url}`;
-      sent.push({ key, body: init.body ? JSON.parse(init.body as string) : null, headers: init.headers ?? null });
+      if (key === 'GET /api/login/options') asked.count++;
+      else sent.push({ key, body: init.body ? JSON.parse(init.body as string) : null, headers: init.headers ?? null });
       const answer = answers.get(key);
       if (answer === null) throw new TypeError('Failed to fetch');
       const found = answer ?? { status: 404, body: '' };
@@ -42,6 +44,7 @@ function page(hash = '#/') {
   return {
     flow,
     sent,
+    asked,
     cookies,
     state,
     answer(key: string, answer: { status: number; body: string } | null) {
@@ -253,6 +256,22 @@ describe('the links', () => {
     p.answer('GET /api/login/options', { status: 200, body: fixture('login-options.json') });
     await p.flow.loadOptions();
     expect(p.flow.provider).toBe('Testprovider');
+    expect(p.flow.resetOffered).toBe(true);
+  });
+
+  it('asks what it offers once it shows, again only after an error, which takes nothing away', async () => {
+    const p = page();
+    expect(p.asked.count).toBe(0);
+    p.answer('GET /api/login/options', { status: 429, body: '' });
+    p.flow.show(null);
+    await settle();
+    p.answer('GET /api/login/options', { status: 200, body: fixture('login-options.json') });
+    p.flow.show(null);
+    await settle();
+    p.flow.show(null);
+    p.answer('GET /api/login/options', { status: 429, body: '' });
+    await p.flow.loadOptions();
+    expect(p.asked.count).toBe(3);
     expect(p.flow.resetOffered).toBe(true);
   });
 });

@@ -120,6 +120,7 @@ export class LoginFlow {
   // What the server offers
   provider = $state<string | null>(null);
   resetOffered = $state(false);
+  private optionsKnown = false;
   /** The login shows (a link in the address bar takes effect at once only then). */
   shown = $state(false);
 
@@ -153,11 +154,12 @@ export class LoginFlow {
     this.onLoggedIn();
   }
 
-  /** What the server offers the login: the provider's login, a forgotten password's way back. */
+  /** What the server offers the login: the provider's login, a forgotten password's way back; an error keeps both. */
   async loadOptions() {
     const answer = await send(this.deps.fetch, 'GET', '/api/login/options');
-    if (!answer) return;
-    const options = decodeLoginOptions(answer.status >= 200 && answer.status < 300 ? answer.body : '');
+    if (!answer || answer.status < 200 || answer.status >= 300) return;
+    const options = decodeLoginOptions(answer.body);
+    this.optionsKnown = true;
     this.resetOffered = options.passwordReset;
     this.provider = options.singleSignOn ?? null;
   }
@@ -165,6 +167,7 @@ export class LoginFlow {
   /** Shows the login, saying [text] (`null`: nothing); a link in the address bar opens its form instead. */
   show(text: string | null) {
     this.shown = true;
+    if (!this.optionsKnown) void this.loadOptions();
     if (this.followLink()) return;
     let said = text;
     // Back from the provider without a login: why, from the cookie the server set (never from the link, which could
