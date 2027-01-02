@@ -13,6 +13,8 @@ test('shows a finished session’s log at once: its settings and where every ite
   await page.goto('./#/Fridayrun/spoiler');
   await expect(page.getByTestId('spoiler')).toBeVisible();
   await expect(page.getByTestId('spoiler-question')).toHaveCount(0);
+  // Opened by its link: the top card follows its session too
+  await expect(page.getByTestId('hero')).toContainText('checks done');
   await expect(page.getByTestId('spoiler-subtitle')).toContainText('12345678901234567890');
   await expect(page.getByRole('tab')).toHaveText(['Everything', 'Playthrough', 'Paths', 'Text']);
   // The settings: folded, each slot with its options
