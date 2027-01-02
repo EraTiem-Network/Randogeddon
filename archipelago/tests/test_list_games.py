@@ -16,7 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 
 def stub_worlds() -> dict:
-    """The modules `worlds`, `worlds.AutoWorld` and `BaseClasses`, with two made-up games: one bundled, one from an APWorld."""
+    """The modules `worlds`, `worlds.AutoWorld` and `BaseClasses`, with two games: one bundled, one from an APWorld."""
     worlds = types.ModuleType("worlds")
     auto = types.ModuleType("worlds.AutoWorld")
 

@@ -2,9 +2,10 @@
 
 Usage: python list_games.py <out.json>
        python list_games.py <out.json> --locations <game>
-Loads the worlds as Generate.py does (bundled ones and the apworlds in custom_worlds/), and lists the ones that
-failed with Archipelago's reason; a game that can't be generated here for want of a file (its ROM) has its name. With --locations, instead one game's locations (each name with its ID), for the
-tracker packs' maps: {"locations": {name: id}}, or {"error": why} for a game it doesn't have.
+Loads the worlds as Generate.py does (bundled ones and the apworlds in custom_worlds/), and lists the ones that failed
+with Archipelago's reason; a game that can't be generated here for want of a file (its ROM) has its name. With
+--locations, instead one game's locations (each name with its ID), for the tracker packs' maps:
+{"locations": {name: id}}, or {"error": why} for a game it doesn't have.
 """
 import json
 import os
