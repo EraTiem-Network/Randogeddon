@@ -35,6 +35,13 @@ const APART = 5;
 const ROW_GAP = 5;
 /** How tall a part of the map may be before it is closed up, about a screen. */
 const COMFORT = 900;
+/** A map wider than this, about a window, has its runs of boxes stand below each other, so tall at the most. */
+const WIDE = 1600;
+const STACKS = [75, 110, 150, 225, 300, 450, 600, 900];
+/** Between two such runs, which aren't connected, and two boxes of one; where its line goes down, from their left. */
+const RUN_GAP = 20;
+const STACK_GAP = 12;
+const STACK_LINE = 14;
 /** Between parts that aren't reached from each other, and around the map. */
 const PART_GAP = 22;
 const MARGIN = 8;
@@ -354,24 +361,59 @@ function sizeBoxes(nodes: MapNode[]): Point[] {
 }
 
 /**
- * The boxes' heights, a part of the map below the other; the map's bottom. Each box would like to stand level with
- * the first it leads to (`offset` below the one it is reached from). First every column is filled from its top, in
- * the tree's order; then each box moves down towards its wish, as far as the part's height and the box below allow.
+ * The boxes that stand below each other, each with the one it alone leads to, `tall` px together at the most: the
+ * boxes by the first of their run.
  */
-function placeBoxes(nodes: MapNode[], onward: number[][], roots: number[]): number {
+function runsOf(nodes: MapNode[], onward: number[][], roots: number[], tall: number): Map<number, number[]> {
+  const runs = new Map<number, number[]>();
+  const open = [...roots];
+  for (let first = open.pop(); first !== undefined; first = open.pop()) {
+    const run = [first];
+    let height = nodes[first]!.height;
+    for (let next = onward[first]!; next.length === 1; next = onward[next[0]!]!) {
+      height += STACK_GAP + nodes[next[0]!]!.height;
+      if (height > tall) break;
+      run.push(next[0]!);
+    }
+    runs.set(first, run);
+    open.push(...onward[run.at(-1)!]!);
+  }
+  return runs;
+}
+
+/**
+ * The runs' heights, a part of the map below the other; the map's bottom. The last box of a run would like to
+ * stand level with the first it leads to (`offset` below the run it is reached from). First every column is filled
+ * from its top, in the tree's order; then each run moves down towards its wish, as far as the part's height and the run
+ * below allow.
+ */
+function placeBoxes(
+  nodes: MapNode[],
+  onward: number[][],
+  roots: number[],
+  runs: Map<number, number[]>,
+  gap: number,
+): number {
   const offset = nodes.map(() => 0);
   const reachedFrom = nodes.map(() => -1);
-  onward.forEach((all, at) => {
-    for (const child of all) reachedFrom[child] = at;
-  });
-  /** Where a box's subtree starts and ends in each column from its own, from its top. */
+  /** By a run's first box: the runs it leads to, its height, how far down its last box is. */
+  const leadsTo = nodes.map((): number[] => []);
+  const heights = nodes.map(({ height }) => height);
+  const lastAt = nodes.map(() => 0);
+  for (const [first, run] of runs) {
+    leadsTo[first] = onward[run.at(-1)!]!;
+    for (const next of leadsTo[first]) reachedFrom[next] = first;
+    heights[first] = sum(run, (at) => nodes[at]!.height + STACK_GAP) - STACK_GAP;
+    lastAt[first] = heights[first]! - nodes[run.at(-1)!]!.height;
+  }
+  /** Where a run's subtree starts and ends in each column from its own, from its top. */
   const shape = (at: number): { top: number[]; bottom: number[] } => {
-    const room = { top: [0], bottom: [nodes[at]!.height] };
-    for (const child of onward[at]!) {
+    const room = { top: [0], bottom: [heights[at]!] };
+    for (const child of leadsTo[at]!) {
       const own = shape(child);
-      let y = room.bottom.length > 1 ? room.bottom[1]! + ROW_GAP : 0;
+      let y = room.bottom.length > 1 ? room.bottom[1]! + gap : lastAt[at]!;
       for (let d = 1; d < own.top.length && d + 1 < room.bottom.length; d++) {
-        y = Math.max(y, room.bottom[d + 1]! + ROW_GAP - own.top[d]!);
+        y = Math.max(y, room.bottom[d + 1]! + gap - own.top[d]!);
       }
       offset[child] = y;
       own.top.forEach((top, d) => {
@@ -388,24 +430,28 @@ function placeBoxes(nodes: MapNode[], onward: number[][], roots: number[]): numb
     const columns: number[][] = [];
     const rise = (at: number, column: number) => {
       const node = nodes[at]!;
-      node.column = column;
       node.y = free[column] ?? top;
-      free[column] = node.y + node.height + ROW_GAP;
+      free[column] = node.y + heights[at]! + gap;
       (columns[column] ??= []).push(at);
-      for (const child of onward[at]!) rise(child, column + 1);
+      for (const child of leadsTo[at]!) rise(child, column + 1);
     };
     rise(root, 0);
-    const height = Math.max(Math.max(...free) - top - ROW_GAP, Math.min(wished, COMFORT));
-    for (const boxes of columns) {
-      let below = top + height + ROW_GAP;
+    const height = Math.max(Math.max(...free) - top - gap, Math.min(wished, COMFORT));
+    columns.forEach((boxes, column) => {
+      let below = top + height + gap;
       for (const at of boxes.reverse()) {
         const node = nodes[at]!;
         const from = nodes[reachedFrom[at]!];
         const wish = from ? from.y + offset[at]! : node.y;
-        node.y = Math.max(node.y, Math.min(wish, below - ROW_GAP - node.height));
+        node.y = Math.max(node.y, Math.min(wish, below - gap - heights[at]!));
         below = node.y;
+        let { y } = node;
+        for (const box of runs.get(at)!) {
+          Object.assign(nodes[box]!, { column, y });
+          y += nodes[box]!.height + STACK_GAP;
+        }
       }
-    }
+    });
     top += height + PART_GAP;
   }
   return top - PART_GAP;
@@ -537,13 +583,42 @@ export function layoutMap({ regions, links, blocked, needs }: RegionMap): MapLay
   fold(nodes, regions.length, split);
 
   const places = sizeBoxes(nodes);
+  const plain = placed(nodes, places, roots, connections, 0);
+  if (plain.width <= WIDE) return plain;
+  // The one scrolled through soonest: the fewest windows across and down
+  const windows = ({ width, height }: MapLayout) => width / WIDE + height / COMFORT;
+  return STACKS.map((tall) => placed(nodes, places, roots, connections, tall)).reduce(
+    (best, one) => (windows(one) < windows(best) ? one : best),
+    plain,
+  );
+}
+
+/** The map with its boxes placed, the runs among them `tall` at the most (see [runsOf]). */
+function placed(
+  sized: MapNode[],
+  places: Point[],
+  roots: number[],
+  connections: [number, number][],
+  tall: number,
+): MapLayout {
+  const nodes = sized.map((node) => ({ ...node }));
   const onward = nodes.map(({ children, inside }) =>
     inside < 0 ? children.filter((child) => nodes[child]!.inside < 0) : [],
   );
-  const bottom = placeBoxes(nodes, onward, roots);
+  const runs = runsOf(nodes, onward, roots, tall);
+  const bottom = placeBoxes(nodes, onward, roots, runs, tall > 0 ? RUN_GAP : ROW_GAP);
+  const stacked = [...runs.values()].flatMap((run) => run.slice(1).map((to, i): [number, number] => [run[i]!, to]));
+  for (const [from] of stacked) onward[from] = [];
   const trunks = trunksOf(nodes, onward);
   const { left, right } = placeColumns(nodes, trunks);
   placeInside(nodes, left, places);
   const lines = treeLines(nodes, onward, [...trunks.values()].flat(), left);
+  for (const [from, to] of stacked) {
+    const [above, below] = [nodes[from]!, nodes[to]!];
+    const x = above.x + STACK_LINE;
+    const points = [{ x, y: above.y + above.height }, { x, y: below.y }];
+    const blocked = above.blocked || below.blocked;
+    lines.push({ branch: true, from, to, blocked, lock: below.kind === 'lock', points });
+  }
   return { nodes, lines, connections, width: right + MARGIN, height: bottom + MARGIN };
 }

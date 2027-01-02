@@ -144,12 +144,15 @@ const apart = (a: Rect, b: Rect, by = 0) =>
   bottom(b) + by <= a.y + BIT;
 const isBox = ({ inside }: MapNode) => inside < 0;
 const onwardOf = ({ nodes }: MapLayout, i: number) => nodes[i]!.children.filter((child) => isBox(nodes[child]!));
+/** A box stands right below the one that leads to it alone, in its column: a run of a wide map's. */
+const isBelow = ({ nodes }: Pick<MapLayout, 'nodes'>, from: number, to: number) =>
+  nodes[from]!.column === nodes[to]!.column;
 const pieces = (points: Point[]) => points.slice(1).map((to, i) => [points[i]!, to] as const);
 
 describe('the generated map', () => {
   // Only a layout changed on purpose changes the digest
   it('is laid out as it was', () => {
-    expect(createHash('sha256').update(JSON.stringify(LAYOUTS)).digest('hex').slice(0, 16)).toBe('7a1da4878a8e84c1');
+    expect(createHash('sha256').update(JSON.stringify(LAYOUTS)).digest('hex').slice(0, 16)).toBe('46bfd70f262e16fa');
   });
 
   it('has every region and its locations once, in a box or a panel in one', () => {
@@ -239,13 +242,17 @@ describe('the generated map', () => {
       const { name, nodes } = layout;
       nodes.forEach((a, i) => {
         if (!isBox(a)) return;
-        for (const child of onwardOf(layout, i)) expect(nodes[child]!.column, name).toBe(a.column + 1);
+        const onward = onwardOf(layout, i);
+        for (const child of onward) {
+          if (!isBelow(layout, i, child)) expect(nodes[child]!.column, name).toBe(a.column + 1);
+          else expect(onward, name).toHaveLength(1);
+        }
         nodes.forEach((b, j) => {
           if (!isBox(b) || i === j || a.column !== b.column) return;
           expect(a.x, name).toBe(b.x);
           if (a.y > b.y) return;
           const [own, others] = [onwardOf(layout, i), onwardOf(layout, j)].map((all) =>
-            all.map((one) => nodes[one]!.y),
+            all.flatMap((one) => (nodes[one]!.column === a.column ? [] : [nodes[one]!.y])),
           );
           if (own!.length > 0 && others!.length > 0) expect(Math.max(...own!), name).toBeLessThan(Math.min(...others!));
         });
@@ -269,7 +276,9 @@ describe('the generated map', () => {
           for (const box of boxes) expect(apart(piece, box), `${what} through ${box.name}`).toBe(true);
         }
         const [first, last] = [points[0]!, points.at(-1)!];
-        if (branch) {
+        if (branch && isBelow({ nodes }, from, to)) {
+          expect([first.x, first.y, last.y], what).toEqual([last.x, bottom(nodes[from]!), nodes[to]!.y]);
+        } else if (branch) {
           expect(last, what).toEqual({ x: nodes[to]!.x, y: nodes[to]!.y + header / 2 });
           const trunk = lines.filter((one) => !one.branch && one.from === from).flatMap((one) => one.points);
           const down = trunk.filter(({ x }) => x === first.x).map(({ y }) => y);
@@ -383,10 +392,35 @@ describe('the generated map', () => {
       kept++;
       layout.nodes.forEach((node, i) => {
         const [first] = isBox(node) ? onwardOf(layout, i) : [];
-        if (first !== undefined) expect(layout.nodes[first]!.y, layout.name).toBeCloseTo(node.y);
+        if (first === undefined || isBelow(layout, i, first)) return;
+        expect(layout.nodes[first]!.y, layout.name).toBeCloseTo(node.y);
       });
     }
     expect(kept).toBeGreaterThan(10);
+  });
+
+  it('has a long chain stand in few columns, each box below the one that leads to it', () => {
+    const long = (count: number) =>
+      layoutMap(
+        map(
+          times(count, (i) => region(`R${i}`, 1)),
+          times(count - 1, (i): Pair => [i, i + 1]),
+        ),
+      );
+    const { nodes, lines, width, height } = long(61);
+    expect(width).toBeLessThan(1600);
+    expect(height).toBeLessThanOrEqual(COMFORT + 2 * MARGIN);
+    // Each box but the first has one line into it, from below the box before it or from its right
+    const into = lines.filter(({ branch }) => branch);
+    expect(into.map(({ to }) => to).sort((a, b) => a - b)).toEqual(times(59, (i) => i + 1));
+    const down = into.filter(({ points: [a, b] }) => a!.x === b!.x);
+    expect(down.length).toBeGreaterThan(40);
+    for (const { from, to, points } of down) {
+      expect([from, points[0]!.y, points[1]!.y]).toEqual([to - 1, bottom(nodes[from]!), nodes[to]!.y]);
+      expect(nodes[to]!.column).toBe(nodes[from]!.column);
+    }
+    // One that fits a window keeps its row
+    expect(new Set(long(9).nodes.filter(isBox).map(({ y }) => y))).toEqual(new Set([MARGIN]));
   });
 
   it('has a short branch go up beside a long one', () => {

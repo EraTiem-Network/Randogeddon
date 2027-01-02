@@ -7,7 +7,7 @@
   panel's instead, with Ctrl or Command both, empty space none); [all] draws every one faintly. The hovered and the
   pinned panels' own lines of the tree stand out in the text's colour. Boxes, lines and dots by SVG, the texts by the
   browser. A view onto it as tall as it at most (600 px in the panel, [large] all the room there is), scrolled by its
-  bars or by dragging it.
+  bars or by dragging it; a name can be marked as text.
 -->
 <script lang="ts">
   import { t } from '#lib/i18n.svelte.ts';
@@ -111,7 +111,8 @@
   }
 
   // A click anywhere in the view pins the panel there, or clears the pins in empty space; a press the view's bars take,
-  // or one that moves further than a few px before its release (the map dragged), is no click. A mouse drags the view
+  // or one that moves further than a few px before its release (the map dragged), is no click. A mouse drags the view,
+  // but from a name it marks text
   let viewport: HTMLElement | undefined = $state();
   let mapArea: HTMLElement | undefined = $state();
   let press: { x: number; y: number; left: number; top: number; mouse: boolean } | null = null;
@@ -121,10 +122,14 @@
     if (event.pointerType === 'mouse' && event.button !== 0) return;
     // On the view's own bars
     if (event.target === view && (event.offsetX > view.clientWidth || event.offsetY > view.clientHeight)) return;
-    const mouse = event.pointerType === 'mouse';
+    const text = (event.target as HTMLElement).closest('.name') !== null;
+    const mouse = event.pointerType === 'mouse' && !text;
     press = { x: event.clientX, y: event.clientY, left: view.scrollLeft, top: view.scrollTop, mouse };
     if (mouse) {
       event.preventDefault();
+      // Which keeps the browser from letting go of marked text
+      const marked = getSelection();
+      if (marked && view.contains(marked.anchorNode)) marked.removeAllRanges();
       view.setPointerCapture(event.pointerId);
     }
   }
@@ -164,7 +169,15 @@
   onpointercancel={() => (press = null)}
 >
   <div class="content" style:width="{world.width + SCROLL_BAR}px" style:height="{world.height + SCROLL_BAR}px">
-    <div class="map" bind:this={mapArea} style:width="{world.width}px" style:height="{world.height}px">
+    <!-- What follows the pointer: the panel or the dot it is on -->
+    <div
+      class="map"
+      bind:this={mapArea}
+      style:width="{world.width}px"
+      style:height="{world.height}px"
+      onpointermove={follow}
+      onpointerleave={() => (hovered = null)}
+    >
       <!-- The map: the tree, then each box and what is inside it -->
       <svg class="layer" width={world.width} height={world.height} aria-hidden="true">
         {#each lines as { line, path }, i (i)}
@@ -339,8 +352,6 @@
         {#each ends as n (n)}{@render outline(n, 1.5, '4 3')}{/each}
         {#each hot as n (n)}{@render outline(n, 2, undefined)}{/each}
       </svg>
-      <!-- What follows the pointer: the panel or the dot it is on -->
-      <div class="hover" onpointermove={follow} onpointerleave={() => (hovered = null)}></div>
       {#if note}
         <div
           class="note"
@@ -454,6 +465,9 @@
     line-clamp: var(--lines, 1);
     overflow-wrap: anywhere;
     text-overflow: ellipsis;
+    cursor: text;
+    pointer-events: auto;
+    user-select: text;
   }
 
   .count {
@@ -463,11 +477,6 @@
     font-size: calc(10px * var(--font-text-scale));
     font-weight: 400;
     white-space: nowrap;
-  }
-
-  .hover {
-    position: absolute;
-    inset: 0;
   }
 
   .note {

@@ -181,11 +181,16 @@ test('a slot whose game has no pack: the generated map alone, its regions and th
   await expect(panel.getByTestId('map-legend').getByTestId('legend-item').first()).toBeVisible();
 
   // A region's note: its checks
-  // (the pointer over the map: its layer above the regions follows it)
   const region = (await world.locator('[data-testid="world-node"][data-name="Greenpath"]').first().boundingBox())!;
   await page.mouse.move(region.x + region.width / 2, region.y + region.height / 2);
   await page.mouse.move(region.x + region.width / 2 + 1, region.y + region.height / 2);
   await expect(panel.getByTestId('world-note')).toContainText('Greenpath');
+  // Its name is text to mark; a press beside it lets go
+  const name = world.locator('[data-testid="world-node"][data-name="Greenpath"] .name').first();
+  await name.dblclick({ position: { x: 20, y: 6 } });
+  expect(await page.evaluate(() => getSelection()!.toString().trim())).toBe('Greenpath');
+  await page.mouse.click(region.x + 4, region.y + region.height + 6);
+  expect(await page.evaluate(() => getSelection()!.toString())).toBe('');
   // The pack's logic is never asked for
   expect(server.calls.filter((c) => c.path.includes('/pack/logic'))).toEqual([]);
   expect(unexpected(errors)).toEqual([]);
