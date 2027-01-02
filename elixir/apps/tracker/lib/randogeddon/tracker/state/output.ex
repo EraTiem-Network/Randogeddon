@@ -142,7 +142,7 @@ defmodule Randogeddon.Tracker.State.Output do
       sent: checks && checks.sent,
       # The pack's own logic's where it judged an open check and the slot's choice isn't the session's logic, live
       # only while its PopTracker reports and the tracker is connected
-      available: if(pack_available, do: length(pack_available), else: p.available),
+      available: if(pack_available, do: length(pack_available), else: Player.available(p)),
       available_pack: pack_available && p.pack_live && s.connected,
       finishable: p.finishable,
       deaths: p.deaths,
@@ -203,7 +203,7 @@ defmodule Randogeddon.Tracker.State.Output do
       progression_checks: checks && checks.locations,
       progression_checked: if(checks, do: checks.checked, else: 0),
       sent: checks && checks.sent,
-      available: if(pack_shown, do: length(pack_shown), else: p.available),
+      available: if(pack_shown, do: length(pack_shown), else: Player.available(p)),
       # Still remaining (a check since the last count is no longer available); always the session logic's
       available_locations: still_available(s, p),
       available_pack: pack_shown && p.pack_live && s.connected,
