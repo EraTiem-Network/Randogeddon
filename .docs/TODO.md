@@ -108,8 +108,8 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 
 Built and tested, not seen; most of it with the old web app, so look at the new one.
 
-- [ ] 0.27.20: live's own APWorlds without their ROM (the line in the *Archipelago* tab); a full Blocked check over a real
-  reconnect
+- [ ] 0.27.20: live's own APWorlds without their ROM (the line in the *Archipelago* tab); a full Blocked check over a
+  real reconnect
 - [ ] 0.27.19: own hints with several players; agreeing and declining, also from a mail; a slot opening with its key;
   the Together page on a phone; an uploaded YAML of live's own APWorlds in the form;
   a hosted Minecraft server in its read-only container (tried here up to the EULA)

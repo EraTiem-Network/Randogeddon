@@ -10,8 +10,9 @@ What is stored moves into the database, out of the folders; then what else was l
 ### 0.27.20: Missing ROMs
 Added:
 - A game that Archipelago can't generate because the server lacks its ROM is marked: on the games' pages, under
-  *Archipelago* in the management panel, and in a slot's setup, where it can't be picked. A YAML of it is refused when it is added instead of when
-  the session is generated. Only the game's own check counts: most games with a ROM generate without it.
+  *Archipelago* in the management panel, and in a slot's setup, where it can't be picked. A YAML of it is refused when
+  it is added instead of when the session is generated. Only the game's own check counts: most games with a ROM generate
+  without it.
 
 Fixed:
 - A full *Blocked check* ended without an answer when the tracker lost its connection to the game server for a moment.
