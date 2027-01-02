@@ -469,7 +469,7 @@ Known limits:
   picks 0, 1, 50, 99 (the owner, 2027-01-02). The mark's six pips are Archipelago's colours exactly (compared with the
   owner's picture)
 - **0.27.23** The generated map's runs of regions stand below each other where it is wider than a window, as tall as
-  makes the fewest windows to scroll (measured on the 84 worlds of 0.6.8); its names can be marked. The Blocked check's
+  makes the fewest windows to scroll (measured on 80 of 0.6.8's games); its names can be marked. The Blocked check's
   picture: many lines to shared checks faint, the kept checks apart from their way. A release or collect from the panel
   leaves the slot offline; the mark while the app loads. Tried: `publish-bridge.sh` on files already there, a wrong hash
   in a lock (refused)
