@@ -446,7 +446,8 @@ export const englishProblems = {
       case 'NO_APWORLD':
         return `No APWorld for ${a('game')} in Archipelago ${a('version')}: upload it under APWorlds`;
       case 'GAME_NEEDS_FILE':
-        return `${a('game')} can't be generated here: Archipelago needs the file "${a('file')}", which the server lacks`;
+        return `${a('game')} can't be generated here: Archipelago needs the file "${a('file')}", which the ` +
+          'server lacks';
       case 'YAML_NAME_TOO_LONG':
         return `${a('file')}: the name ${a('name')} is longer than ${a('max')} characters; Archipelago would ` +
           'cut it, and the slot would no longer be found by its name. Shorten it';

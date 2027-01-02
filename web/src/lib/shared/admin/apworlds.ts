@@ -155,7 +155,9 @@ export function releaseView(
   const custom = own.map((file) =>
     apworldChip(t, file, release.games.filter((game) => game.apworld === file.file).map(({ game }) => game)),
   );
-  const without = release.games.flatMap(({ game, needsFile }) => (needsFile === null ? [] : [`${game} (${needsFile})`]));
+  const without = release.games
+    .filter(({ needsFile }) => needsFile !== null)
+    .map(({ game, needsFile }) => `${game} (${needsFile})`);
   const q = filter.trim().toLowerCase();
   const sortKey = (chip: ApworldChip) => chip.title.toLowerCase();
   const chips = [...(source === 'custom' ? [] : bundled), ...(source === 'bundled' ? [] : custom)]
