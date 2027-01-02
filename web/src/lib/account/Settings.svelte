@@ -207,7 +207,7 @@
     <Section title={acc.soundTitle} subtitle={acc.soundSubtitle}>
       <SettingsCard>
         <span data-testid="moment-sound-setting">
-          <Check label={acc.momentSound} checked={dashboardSettings.momentSound} onchange={momentSound} />
+          <Check wraps label={acc.momentSound} checked={dashboardSettings.momentSound} onchange={momentSound} />
         </span>
       </SettingsCard>
     </Section>

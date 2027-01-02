@@ -62,7 +62,7 @@
 
 <button
   type="button"
-  class="info hand"
+  class="info roomy hand"
   class:open
   aria-describedby={id}
   aria-expanded={open}

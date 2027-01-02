@@ -20,5 +20,7 @@
     flex-direction: column;
     min-height: 100vh;
     padding: 16px max(16px, 2vw);
+    /* What comes in from the side doesn't widen the page */
+    overflow-x: clip;
   }
 </style>

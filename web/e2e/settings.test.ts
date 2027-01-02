@@ -152,3 +152,24 @@ test('confirms a new address from its link', async ({ page }) => {
   await page.getByRole('button', { name: 'Your account' }).last().click();
   await expect(page.getByTestId('settings')).toBeVisible();
 });
+
+test.describe('on a small phone, in German', () => {
+  test.use({ locale: 'de-DE', viewport: { width: 360, height: 780 } });
+
+  test('has nothing beyond the screen’s edge', async ({ page }) => {
+    await serve(page);
+    await page.goto('./#/settings');
+    await page.getByTestId('moment-sound-setting').scrollIntoViewIfNeeded();
+    // What builds up comes in from beside its place
+    await expect
+      .poll(() =>
+        page.evaluate(
+          () =>
+            [...document.querySelectorAll('[data-testid=settings] *')].filter(
+              (e) => e.getBoundingClientRect().right > 360,
+            ).length,
+        ),
+      )
+      .toBe(0);
+  });
+});

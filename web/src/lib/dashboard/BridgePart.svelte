@@ -234,7 +234,7 @@
   .small-button {
     display: inline-block;
     flex: none;
-    padding: 4px 10px;
+    padding: 5px 10px;
     border-radius: var(--r-pill);
     background-color: color-mix(in srgb, var(--c-accent) 10%, transparent);
     color: var(--c-accent);
