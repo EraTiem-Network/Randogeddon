@@ -422,6 +422,7 @@ function pagePolicy(html: string): string {
   return (
     `default-src 'self'; script-src 'self'${hashes.join('')}; ` +
     part('page_styles') +
+    part('page_files') +
     part('page_workers') +
     part('page_forms')
   );
@@ -430,7 +431,7 @@ function pagePolicy(html: string): string {
 test("the tracker's content policy allows all of it", async ({ page }) => {
   const errors = problems(page);
   let policy = '';
-  // The page itself with the tracker's policy (the tests' server sends none)
+  // The page itself with the tracker's whole policy (the tests' server sends its styles' part: vite.config.ts)
   await page.route(
     (url) => url.pathname === '/',
     async (route) => {
@@ -454,7 +455,7 @@ test("the tracker's content policy allows all of it", async ({ page }) => {
     page.evaluate(() => (window as unknown as { seen: { refused: string[]; faded: string[] } }).seen);
   await record(page);
   await general(page);
-  expect(policy).toContain("style-src 'self' 'unsafe-inline'");
+  expect(policy).not.toContain('unsafe-inline');
   expect(policy).toMatch(/script-src 'self' 'sha256-[^;]+;/);
   // The policy is in force: an inline script it doesn't name is refused
   await page.evaluate(() => {

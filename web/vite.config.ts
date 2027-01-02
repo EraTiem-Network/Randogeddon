@@ -20,6 +20,21 @@ export default defineConfig({
       // No asking for a new build by the hour (SvelteKit 3's default): it still asks when the tab comes back
       version: { pollInterval: 0 },
     }),
+    {
+      // `vite preview`, so the browser tests: under the tracker's policy for styles
+      name: 'page-styles',
+      configurePreviewServer({ middlewares }) {
+        const headers = readFileSync(
+          '../elixir/apps/tracker/lib/randogeddon/tracker/security_headers.ex',
+          'utf8',
+        );
+        const styles = /@page_styles "([^"]*)"/.exec(headers)![1]!;
+        middlewares.use((_request, response, next) => {
+          response.setHeader('Content-Security-Policy', styles);
+          next();
+        });
+      },
+    },
   ],
   build: {
     // Every asset a file of its own: the page's content policy allows no `data:` URLs (Vite inlines small ones)
