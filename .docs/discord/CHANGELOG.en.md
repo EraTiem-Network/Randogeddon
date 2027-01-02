@@ -10,6 +10,16 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.21
+We went through the whole dashboard on a phone and a desktop and fixed what we stumbled over.
+
+**Fixed**
+- Light mode is easier to read: small coloured text like the pills and slot names is darker now.
+- On a phone, "Your account" fits the screen again, a slot's numbers are no longer cut off, and the little buttons are easier to hit.
+- "Forgot password" no longer goes missing from the login after you've reloaded the page a lot.
+- Open a spoiler log from a link, and the top of the page shows the session instead of connecting forever.
+- The descriptions of the games read like normal text, without line breaks in odd places.
+
 ## 0.27.20
 **New**
 - A few games can't be generated on our server because it doesn't have their ROM. You now see that right on the game's page and when picking a game for your slot, not only once everyone is waiting for the session. It's just a handful: most games are fine without.

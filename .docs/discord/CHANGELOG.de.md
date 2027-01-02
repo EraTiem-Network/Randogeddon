@@ -7,6 +7,16 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.21
+Wir sind das ganze Dashboard einmal am Handy und am PC durchgegangen und haben behoben, worüber wir gestolpert sind.
+
+**Behoben**
+- Im hellen Modus lässt sich alles besser lesen: Kleine farbige Texte wie die Slot-Namen sind jetzt kräftiger.
+- Am Handy passt „Dein Konto“ wieder auf den Bildschirm, die Zahlen eines Slots sind nicht mehr abgeschnitten, und die kleinen Knöpfe trefft ihr leichter.
+- „Passwort vergessen“ verschwindet nicht mehr aus der Anmeldung, wenn ihr die Seite oft neu geladen habt.
+- Öffnet ihr einen Spoiler-Log über einen Link, steht oben gleich die Session und nicht ewig „Verbinde mit dem Tracker…“.
+- Die Beschreibungen der Spiele lesen sich wieder flüssig, ohne Zeilenumbrüche mitten im Satz.
+
 ## 0.27.20
 **Neu**
 - Ein paar Spiele kann unser Server nicht generieren, weil ihm das ROM dafür fehlt. Das seht ihr jetzt gleich auf der Seite des Spiels und beim Aussuchen für euren Slot, und nicht erst, wenn schon alle auf die Session warten. Es trifft nur eine Handvoll, die meisten Spiele brauchen auf dem Server kein ROM.
