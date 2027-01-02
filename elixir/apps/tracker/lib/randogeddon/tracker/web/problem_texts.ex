@@ -202,6 +202,7 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
         "trigger of it, names one of them); tick \"starts locked\" instead",
     yaml_duplicate: "{n} slots are called {name} ({files}); names must be unique",
     no_apworld: "No APWorld for {game} in Archipelago {version}: upload it under APWorlds",
+    game_needs_file: "{game} can't be generated here: Archipelago needs the file \"{file}\", which the server lacks",
     yaml_name_too_long:
       "{file}: the name {name} is longer than {max} characters; Archipelago " <>
         "would cut it, and the slot would no longer be found by its name. Shorten it",
@@ -450,6 +451,8 @@ defmodule Randogeddon.Tracker.Web.ProblemTexts do
         "(sein Spiel oder einer seiner Trigger nennt eines von beiden); hake stattdessen \"startet gesperrt\" an",
     yaml_duplicate: "{n} Slots heißen {name} ({files}); Namen müssen eindeutig sein",
     no_apworld: "Keine APWorld für {game} in Archipelago {version}: Lade sie unter APWorlds hoch",
+    game_needs_file:
+      "{game} lässt sich hier nicht generieren: Archipelago braucht die Datei „{file}“, und die hat der Server nicht",
     yaml_name_too_long:
       "{file}: Der Name {name} ist länger als {max} Zeichen; Archipelago würde " <>
         "ihn kürzen, und der Slot wäre unter seinem Namen nicht mehr zu finden. Kürze ihn",

@@ -26,7 +26,8 @@ defmodule Randogeddon.Tracker.Test.FakeGateway do
         "version" => "0.6.8",
         "games" => [
           %{"game" => "Celeste", "source" => "bundled"},
-          %{"game" => "Hollow Knight", "source" => "bundled"}
+          %{"game" => "Hollow Knight", "source" => "bundled"},
+          %{"game" => "Meadow Quest", "source" => "bundled", "needsFile" => "meadow.sfc"}
         ],
         "failed" => []
       }
