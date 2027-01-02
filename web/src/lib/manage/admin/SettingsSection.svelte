@@ -154,6 +154,6 @@
   }
 
   .said.ok {
-    color: var(--c-ok);
+    color: var(--c-ok-text);
   }
 </style>

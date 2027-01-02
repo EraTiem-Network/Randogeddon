@@ -43,7 +43,7 @@
   }
 
   .button.danger {
-    background-color: var(--c-trap);
+    background-color: var(--c-danger-fill);
   }
 
   .button.quiet {

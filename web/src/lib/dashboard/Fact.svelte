@@ -7,7 +7,7 @@
 
 <div class="fact">
   <span class="label">{fact.label}</span>
-  <span class="value heading" style:color={fact.color}>{fact.value}</span>
+  <span class="value heading" style:--fact={fact.color}>{fact.value}</span>
 </div>
 
 <style>
@@ -19,6 +19,13 @@
     padding: 8px 12px;
     border-radius: var(--r-12);
     background-color: var(--c-panel-alt);
+  }
+
+  /* A phone: two in a row */
+  @media (width < 500px) {
+    .fact {
+      flex-basis: 40%;
+    }
   }
 
   .label,
@@ -35,6 +42,7 @@
   }
 
   .value {
+    color: color-mix(in srgb, var(--fact, var(--c-text)) var(--ink), var(--c-text));
     font-size: calc(16px * var(--font-heading-scale));
     font-weight: 700;
     line-height: 1.4;

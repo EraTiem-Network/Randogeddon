@@ -152,7 +152,7 @@
             <Tip text={person.account}>
               <span class="name" class:deleted={person.deleted}>{person.name}</span>
             </Tip>
-            <span class="role" style:color={person.roleColor}>{person.role}</span>
+            <span class="role" style:--role={person.roleColor}>{person.role}</span>
           </div>
         {/each}
       </div>
@@ -197,6 +197,7 @@
   }
 
   .role {
+    color: color-mix(in srgb, var(--role) var(--ink), var(--c-text));
     font-size: calc(11.5px * var(--font-text-scale));
     line-height: 1.4;
     white-space: nowrap;
@@ -230,7 +231,7 @@
   }
 
   .said.ok {
-    color: var(--c-ok);
+    color: var(--c-ok-text);
   }
 
   .problem {

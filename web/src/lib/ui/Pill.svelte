@@ -29,7 +29,7 @@
     padding: 3px 9px;
     border-radius: var(--r-pill);
     background-color: color-mix(in srgb, var(--pill) 15%, transparent);
-    color: var(--pill);
+    color: color-mix(in srgb, var(--pill) var(--ink), var(--c-text));
     font-size: calc(11.5px * var(--font-text-scale));
     font-weight: 600;
     line-height: 1.4;

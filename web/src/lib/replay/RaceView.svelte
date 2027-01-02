@@ -131,7 +131,7 @@
   }
 
   .share.done {
-    color: var(--c-ok);
+    color: var(--c-ok-text);
   }
 
   @media (prefers-reduced-motion: reduce) {

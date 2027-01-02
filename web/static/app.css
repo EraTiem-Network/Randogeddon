@@ -16,6 +16,11 @@
 :root {
   --c-accent: var(--c-brand-end);
   --c-danger: var(--c-trap);
+  --c-danger-fill: var(--c-trap);
+  /* Text in one of the theme's colours: on light pages mixed with the text's, or it is too pale to read */
+  --ink: 70%;
+  --c-ok-text: color-mix(in srgb, var(--c-ok) var(--ink), var(--c-text));
+  --c-warn-text: color-mix(in srgb, var(--c-warn) var(--ink), var(--c-text));
   --g-brand: linear-gradient(to right, var(--c-brand-start), var(--c-brand-end));
 
   /* The fonts: the theme's (themes.css' --font-theme) unless the app sets them from the font choice (ap-font) */
@@ -67,6 +72,9 @@
 }
 
 :root[data-mode='dark'] {
+  --ink: 100%;
+  /* Under white text */
+  --c-danger-fill: color-mix(in srgb, var(--c-trap) 85%, black);
   --page-tint: 6%;
 }
 
@@ -109,6 +117,19 @@ body {
    weight, so a part can say otherwise). */
 :where(body *:not(:has(*))) {
   text-box: trim-both text;
+}
+
+/* Small things take a finger beside them too */
+@media (pointer: coarse) {
+  .roomy {
+    position: relative;
+  }
+
+  .roomy::after {
+    content: '';
+    position: absolute;
+    inset: -7px;
+  }
 }
 
 /* The theme's colours fade in on a change */

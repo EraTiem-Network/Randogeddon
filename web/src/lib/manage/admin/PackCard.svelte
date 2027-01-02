@@ -185,7 +185,7 @@
   }
 
   .warning {
-    color: var(--c-warn);
+    color: var(--c-warn-text);
     font-size: calc(12.5px * var(--font-text-scale));
     line-height: 1.4;
   }

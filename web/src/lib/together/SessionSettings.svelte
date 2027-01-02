@@ -246,7 +246,7 @@
   }
 
   .warn {
-    color: var(--c-warn);
+    color: var(--c-warn-text);
   }
 
   .trap {
@@ -257,6 +257,6 @@
     display: flex;
     align-items: center;
     gap: 6px;
-    color: var(--c-ok);
+    color: var(--c-ok-text);
   }
 </style>

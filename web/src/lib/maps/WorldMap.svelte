@@ -441,7 +441,7 @@
   }
 
   .lock-name {
-    color: var(--c-warn);
+    color: var(--c-warn-text);
   }
 
   .name {
@@ -496,11 +496,11 @@
   }
 
   .detail.ok {
-    color: var(--c-ok);
+    color: var(--c-ok-text);
   }
 
   .detail.warn {
-    color: var(--c-warn);
+    color: var(--c-warn-text);
   }
 
   .detail.accent {
