@@ -10,8 +10,9 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
 
   A lookup is a process of its own: it has the logic asked in another (whose answer goes straight into this process's
   table, ETS) and looks every 2 s whether the session and its logic are still there; when not, or when its session ends
-  (`cancel/2`), it ends without an answer. The tracker's own connection doesn't matter to it. Whoever asked can stop it (`stop/3`): the others who ask for it are told so
-  once. This process only knows where each one stands, and sleeps in between.
+  (`cancel/2`), it ends without an answer. The tracker's own connection doesn't matter to it. Whoever asked can stop it
+  (`stop/3`): the others who ask for it are told so once. This process only knows where each one stands, and sleeps in
+  between.
 
   Its options: `name` (its name and its table's), `kept_ms`, `look_ms`, `clock` (epoch ms).
   """

@@ -2,8 +2,8 @@ defmodule Randogeddon.Core.Models.ReleaseInfo do
   @moduledoc """
   One Archipelago release of the gateway: its games (each with where it comes from: the release itself, an APWorld put
   on the server by hand, one uploaded; its APWorld's file and its Python module, to find it in an error; the file, a
-  ROM, without which it can't be generated, where the gateway hasn't got it), the APWorlds that didn't load, and `error` where the games couldn't be listed (Python failed). Part of
-  `Randogeddon.Core.Models.ArchipelagoInfo`.
+  ROM, without which it can't be generated, where the gateway hasn't got it), the APWorlds that didn't load, and `error`
+  where the games couldn't be listed (Python failed). Part of `Randogeddon.Core.Models.ArchipelagoInfo`.
   """
 
   alias Randogeddon.Core.ApiJson

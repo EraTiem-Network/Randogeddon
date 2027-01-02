@@ -102,8 +102,9 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
   defp id_taken!(id), do: refused!(409, :id_taken, id: id)
 
   @doc """
-  The slots of the YAMLs and what's wrong with them, including games the release has no APWorld for or the gateway
-  lacks the file (a ROM) of (`InspectResult`, its problems as refusals). If the gateway can't list the release's games, that check is left to Generate.py.
+  The slots of the YAMLs and what's wrong with them, including games the release has no APWorld for or the gateway lacks
+  the file (a ROM) of (`InspectResult`, its problems as refusals). If the gateway can't list the release's games, that
+  check is left to Generate.py.
   """
   @spec look_at_yamls(GameServerClient.t(), SessionRequests.to_inspect()) :: PlayerYamls.result()
   def look_at_yamls(client, request) do
