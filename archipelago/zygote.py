@@ -9,8 +9,9 @@ directory. The kind is the module whose main each fork runs (--serve):
                 logic_run.py's main, as `python logic_run.py <argv>` would (a session's seed rebuilt up to the fill,
                 then its questions answered on its standard input and output)
 
-It imports that module and the modules named by --preload (Archipelago's worlds: the expensive part, seconds and some
-hundred MB), moves everything it made into the permanent generation (`gc.freeze()`: the collector never touches those
+It imports that module and the modules named by --preload (Archipelago's own worlds: the expensive part, seconds and
+some hundred MB; never an APWorld, whose code every session would be forked from: a fork adds its session's own,
+own_worlds.py), moves everything it made into the permanent generation (`gc.freeze()`: the collector never touches those
 objects again, so their pages stay shared with every fork instead of being copied at the first collection), and then
 forks one for each request; what a fork changes in memory is its own.
 
@@ -351,7 +352,11 @@ def main(argv=None) -> None:
         sys.path.append(os.getcwd())
     serve = importlib.import_module(args.serve)
     for name in args.preload:
-        importlib.import_module(name)
+        if name == "worlds":
+            import own_worlds
+            own_worlds.bundled()
+        else:
+            importlib.import_module(name)
     # Archipelago writes its settings (host.yaml, every session's) again as it ends: a fork doesn't
     if "settings" in sys.modules:
         sys.modules["settings"].skip_autosave = True
