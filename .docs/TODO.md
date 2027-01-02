@@ -42,12 +42,7 @@ Next: to be picked by the owner.
 
 ### Security and robustness
 
-- [ ] What the processes' confinement (0.27.16) leaves: the code an APWorld runs as it is imported runs in the release's
-  zygote, which every session of that release is forked from
 - [ ] A running World Locks session after the deploy of 0.27.16 (its APWorld is sealed in the image now)
-- [ ] Left by the review: a game's part of the spoiler log that the views don't read is only in its text; the content
-  policy allows inline styles (drop once the web app needs none); the live sessions' refresh reads `sessions` four
-  times
 
 ### Sessions, slots and the feed
 
@@ -56,13 +51,8 @@ Next: to be picked by the owner.
 
 ### Available checks and the Blocked check
 
-- [ ] The available checks should be more precise
-    - Open: what the owner saw that looked wrong or missing, and which of PopTracker's ideas to take for our own logic
-      (glitch or sequence break, visible but not collectable, a place only partly reachable; ours has two states)
-- [ ] **Available checks behind a locked door** (a slot without a tracker pack): Skyward Sword HD's apworld lists
-  every grass patch of a dungeon in its first room (Skyview Temple about 650, Earth Temple 141 of 141); the key doors
-  are rules of the exits, which the grass never passes. Not our fault
-    - Open: report it to the apworld's author; whether we do anything about such a world
+Decided (the owner, 2027-01-02): the logic of the available checks stays as it is.
+
 - [ ] The Blocked check's picture, to think about: a chain whose checks are shared a lot draws many long lines across
   boxes (a kept box lights its ways); the boxes on a kept check's way stand out too, though only the kept ones are
   released (the question names them)
@@ -99,8 +89,7 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 ### New features
 
 - [ ] For the owner: upload `logo/mark-1024.png` where wanted (the Discord server's icon)
-    - Open: whether the pips' six colours match Archipelago's exactly (they are from memory); whether the loading
-      screen shows the mark too
+    - Open: whether the loading screen shows the mark too
 
 ### To look at on live or in a browser when it comes up
 
@@ -110,6 +99,7 @@ dark, English and German); what is left needs live's sessions, real packs, real 
 - [ ] 0.27.19: a slot opening with its key; agreeing and declining from a mail; an uploaded YAML of live's own APWorlds
   in the form; a hosted Minecraft server in its read-only container (tried here up to the EULA)
 - [ ] 0.27.18: the form with live's own APWorlds (many options, odd kinds); an invited person's first visit
+- [ ] 0.27.22: a session with live's own APWorlds: its logic, the game server's log (*No APWorld has the game*)
 - [ ] 0.27.17: a session whose APWorld was replaced keeps its logic; a new session on an older version
 - [ ] In general: a real phone's touch (drag, pinch, double tap), real full screen, the system's own file pickers
 - [ ] The Blocked check:

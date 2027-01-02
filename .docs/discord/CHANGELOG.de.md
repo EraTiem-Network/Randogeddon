@@ -7,6 +7,19 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.22
+**Neu**
+- Wenn ihr eine Session erstellt, ist beim Plando gleich alles eingeschaltet, auch die Items. Legt eure YAML etwas von Hand fest, klappt das also einfach.
+- Ihr wisst nicht, welche Art Hinweise ihr nehmen sollt? Das kleine „i“ zeigt jetzt alle drei übersichtlich untereinander.
+- Euer Slot lässt sich übersichtlicher einrichten: Was eine Option macht, steht jetzt hinter dem kleinen „i“ neben ihrem Namen.
+- Ihr wollt eine Zahl dem Zufall überlassen? Legt mit zwei Reglern fest, in welchem Bereich sie liegen darf.
+
+**Behoben**
+- Die Seite mit dem Spoiler-Log zeigt jetzt alles, was eure Spiele dazu schreiben. Manches stand bisher nur im vollständigen Text.
+
+**Unter der Haube**
+- Eigene Spiele sind strenger voneinander getrennt: Eine laufende Session lädt nur noch die, die in ihr auch gespielt werden.
+
 ## 0.27.21
 Wir sind das ganze Dashboard einmal am Handy und am PC durchgegangen und haben behoben, worüber wir gestolpert sind.
 

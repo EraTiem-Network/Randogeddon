@@ -10,6 +10,19 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.22
+**New**
+- When you create a session, everything from Plando is switched on right away, including items. If your YAML places something by hand, it just works.
+- Not sure which kind of hints to pick? The little "i" now lists all three ways next to each other.
+- Setting up your slot got tidier: what an option does now sits behind the little "i" next to its name.
+- Leaving a number to chance? Pick the range it may land in, on a slider with two knobs.
+
+**Fixed**
+- The spoiler log page shows everything your games have to say. Some of it used to hide in the full text.
+
+**Under the hood**
+- Custom games are kept apart more strictly: a running session only loads the ones it plays.
+
 ## 0.27.21
 We went through the whole dashboard on a phone and a desktop and fixed what we stumbled over.
 

@@ -460,6 +460,14 @@ Known limits:
 - **0.27.21** A check pass through the web app on the demo, every page on phone and desktop, light and dark, in English
   and German, as Administrator, support, player and watcher; its finds fixed. Coloured small text in light mode is mixed
   with the text's colour (`--ink` in `app.css`), so every theme reads at 3:1 or more
+- **0.27.22** A running session has only its own games' APWorlds: the process it is forked from has Archipelago's own
+  worlds alone, each fork adds its games' (`own_worlds.py`). Measured with two APWorlds: 0.2 s a start, 32 to 43 MB of
+  its own; the logic answers as before. No inline styles allowed but SvelteKit's one; the spoiler page shows all that
+  worlds write; the sessions' refresh reads `sessions` once. A new session has every Plando kind on, and its ways to
+  get hints in a table; *About this game* is a button, the game's text gone from the dropdown, an option's text in its
+  ⓘ, a random number between two ends (`random-range-5-20`; Archipelago reads none below 0), Progression Balancing's
+  picks 0, 1, 50, 99 (the owner, 2027-01-02). The mark's six pips are Archipelago's colours exactly (compared with the
+  owner's picture)
 - **0.27.14** A page per game: its links, guides, options and YAML template from its world in the newest release (read by
   `game_guides.py`), its APWorld to download, more links by Administrators; a session's management in tabs; the slot
   panel glides to its new size
