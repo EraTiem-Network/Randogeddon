@@ -152,7 +152,7 @@ describe('the APWorlds', () => {
         {
           version: '0.6.2',
           games: [
-            { game: 'Hollow Knight', source: 'bundled' },
+            { game: 'Hollow Knight', source: 'bundled', needsFile: 'hollow.sfc' },
             { game: 'Celeste', source: 'uploaded', apworld: 'celeste.apworld' },
           ],
           failed: [{ name: 'broken.apworld', reason: 'No module' }],
@@ -184,6 +184,8 @@ describe('the APWorlds', () => {
     expect(view.uploaded).toEqual(['celeste.apworld', 'empty.apworld']);
     expect(view.others.map(({ file }) => file)).toEqual(['other.apworld']);
     expect(view.failed).toHaveLength(1);
+    expect(view.needsFile).toBe(t.apworlds.needsFile('Hollow Knight (hollow.sfc)'));
+    expect(releaseView(t, info, '0.6.1', '', 'all')!.needsFile).toBeNull();
     expect(titles('', 'bundled')).toEqual(['Hollow Knight']);
     expect(titles('celeste.ap', 'custom')).toEqual(['Celeste']);
     expect(releaseView(t, info, '0.6.1', '', 'custom')!.others).toHaveLength(2);

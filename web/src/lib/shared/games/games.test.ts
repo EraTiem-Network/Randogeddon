@@ -150,7 +150,8 @@ describe('a game', () => {
   });
 
   it('is found by its name, its YAML saved under it', () => {
-    const entry = (game: string) => ({ game, version: '', about: '', source: 'bundled' as const, apworld: null });
+    const rest = { version: '', about: '', source: 'bundled' as const, apworld: null, needsFile: null };
+    const entry = (game: string) => ({ game, ...rest });
     const all = ['Hollow Knight', 'Celeste'].map(entry);
     expect(games.findGames(all, 'knight hol').map(({ game }) => game)).toEqual(['Hollow Knight']);
     expect(games.findGames(all, '')).toHaveLength(2);

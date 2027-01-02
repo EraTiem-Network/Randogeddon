@@ -81,6 +81,11 @@ test('a player sets up a slot with the form and locks in', async ({ page }) => {
   await expect(page.getByTestId('draft-add-person')).toHaveCount(0);
   await button(page, 'add-slot').click();
   await expect(button(page, 'slot-save')).toBeDisabled();
+  // A game the server can't generate shows, and can't be picked
+  await page.getByTestId('slot-game').click();
+  await expect(page.getByRole('option', { name: /Meadow Quest/ })).toBeDisabled();
+  await expect(page.getByRole('option', { name: /Meadow Quest/ })).toContainText('ROM missing');
+  await page.keyboard.press('Escape');
   await pickIn(page, page.getByTestId('slot-game'), /Hollow Knight/);
   await page.getByTestId('slot-name').getByRole('textbox').fill('Alice-HK');
   await pickIn(page, page.getByTestId('option-preset'), 'Short');

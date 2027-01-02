@@ -18,7 +18,8 @@
       "game": "Meadow Quest",
       "version": "",
       "about": "",
-      "source": "bundled"
+      "source": "bundled",
+      "needsFile": "meadow.sfc"
     }
   ]
 }

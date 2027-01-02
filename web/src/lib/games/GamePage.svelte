@@ -114,6 +114,7 @@
     </div>
   </div>
   {#if guide}
+    {#if guide.needsFile}<p class="warn" data-testid="game-needs-file">{t().games.needsFile(guide.needsFile)}</p>{/if}
     <section class="card links" data-testid="game-links">
       <div class="row">
         {#if guide.apworld}
@@ -193,6 +194,12 @@
 </div>
 
 <style>
+  .warn {
+    color: var(--c-warn);
+    font-size: calc(13px * var(--font-text-scale));
+    line-height: 1.45;
+  }
+
   .game {
     display: flex;
     flex-direction: column;

@@ -26,7 +26,15 @@ const archipelagoInfo = object({
     list(
       object({
         version: string,
-        games: or(list(object({ game: string, source: oneOf(GAME_SOURCES), apworld: nullable(string) })), []),
+        games: or(list(
+          object({
+            game: string,
+            source: oneOf(GAME_SOURCES),
+            apworld: nullable(string),
+            /** The file (a ROM) the gateway lacks to generate it. */
+            needsFile: nullable(string),
+          }),
+        ), []),
         /** The APWorlds that didn't load, and why. */
         failed: or(list(object({ name: string, reason: string })), []),
         /** The games couldn't be listed. */
@@ -115,6 +123,8 @@ export interface ReleaseView {
   /** Its uploaded files' names. */
   uploaded: string[];
   failed: string[];
+  /** The games that can't be generated for want of a file, in one line; `null`: none. */
+  needsFile: string | null;
   others: OtherApworld[];
   older: OlderVersion[];
 }
@@ -145,6 +155,7 @@ export function releaseView(
   const custom = own.map((file) =>
     apworldChip(t, file, release.games.filter((game) => game.apworld === file.file).map(({ game }) => game)),
   );
+  const without = release.games.flatMap(({ game, needsFile }) => (needsFile === null ? [] : [`${game} (${needsFile})`]));
   const q = filter.trim().toLowerCase();
   const sortKey = (chip: ApworldChip) => chip.title.toLowerCase();
   const chips = [...(source === 'custom' ? [] : bundled), ...(source === 'bundled' ? [] : custom)]
@@ -160,6 +171,7 @@ export function releaseView(
     noneYet: own.length === 0 && source === 'custom',
     uploaded: own.filter((file) => file.source === 'uploaded').map(({ file }) => file),
     failed: release.failed.map(({ name, reason }) => t.apworlds.didntLoad(name, reason)),
+    needsFile: without.length === 0 ? null : t.apworlds.needsFile(without.join(', ')),
     others: [...others.values()].map((file) => ({
       file: file.file,
       line: t.apworlds.fromRelease(file.file, file.release),

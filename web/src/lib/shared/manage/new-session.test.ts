@@ -160,6 +160,13 @@ describe('the YAMLs', () => {
     expect(request(form).yamls.map(({ fileName }) => fileName)).toEqual(['alice.yaml']);
   });
 
+  it('of a game whose ROM the server lacks are in the way, and nothing is waited for', () => {
+    const args = { game: 'Celeste', file: 'celeste.sfc' };
+    const { form } = inspected({ problems: [{ message: 'No ROM.', code: 'GAME_NEEDS_FILE', args }] }, filled());
+    const problems = [t.problems.text('GAME_NEEDS_FILE', args)];
+    expect(show(form)).toMatchObject({ waiting: false, missing: null, problems, canGenerate: false });
+  });
+
   it('take the slots and their players with them once the last is removed', () => {
     const one = filled().withoutYaml('bob.yaml');
     expect([one.yamlCount, one.worlds.length, one.users.size]).toEqual([1, 3, 3]);
