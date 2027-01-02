@@ -323,7 +323,7 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
   end
 
   # Stores the changes and lists the release's games once; one answer per change, in their order. Then the release's
-  # library changed (the gateway starts its zygotes again)
+  # library changed
   defp change(server, config, release, changes) do
     results = changed_alone(server, config, release, changes)
     _ = changed(config, release)

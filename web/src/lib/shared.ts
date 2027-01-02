@@ -122,6 +122,8 @@ export {
   withOption,
   withoutUnknown,
   withPreset,
+  drawnValue,
+  drawOf,
 } from './shared/together/slot-form.ts';
 export type { OptionValue, SlotForm } from './shared/together/slot-form.ts';
 export { changedOptions, formYaml, yamlForm, yamlHead, yamlWith } from './shared/together/slot-yaml.ts';

@@ -20,12 +20,11 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   (`Randogeddon.Tracker.Config`: the title, the data and state directories, the gateway's host), `game_server` (the
   gateway's client), `archives` (the archives' process), `trackers` (a module like `Trackers`: `start_tracker/1`,
   `whereis/1`, `stop_tracker/1`), `tracker_options` (added to each tracker's: its `events`, `snapshots`, `lines`; a
-  test's waits), `stores` (a map of the reads of every session, their times, setups and finish states: `records`,
-  `times`, `setups`, `finishes`, functions without arguments, the database's by default), `snapshots` (a module like
-  `SessionSnapshots`: `of/1`, `save_live/5`; `nil`: nothing kept), `lines` (a module like `FeedLines`: `last/1`,
-  `count/3`, `page/5`; `nil`: the feed is what the trackers have in memory), `files` and `pack_logics` (the processes
-  that keep the tracker packs' files, `SharedFiles`, and ask the gateway's PopTrackers, `PackLogics`; by their names
-  by default), and the rounds' pauses in ms (`refresh_ms`, `logic_ms`, `pack_ms`, `keep_ms`; 0: that round doesn't
+  test's waits), `reads` (gives every session: `SessionReads.all/0`, the database's, by default), `snapshots` (a
+  module like `SessionSnapshots`: `of/1`, `save_live/5`; `nil`: nothing kept), `lines` (a module like `FeedLines`:
+  `last/1`, `count/3`, `page/5`; `nil`: the feed is what the trackers have in memory), `files` and `pack_logics` (the
+  processes that keep the tracker packs' files, `SharedFiles`, and ask the gateway's PopTrackers, `PackLogics`; by their
+  names by default), and the rounds' pauses in ms (`refresh_ms`, `logic_ms`, `pack_ms`, `keep_ms`; 0: that round doesn't
   run, a test's).
   """
 
@@ -34,10 +33,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   require Logger
 
   alias Randogeddon.Core.SessionIds
-  alias Randogeddon.Core.Stores.SessionFinish
-  alias Randogeddon.Core.Stores.Sessions
-  alias Randogeddon.Core.Stores.SessionSetup
-  alias Randogeddon.Core.Stores.SessionTime
+  alias Randogeddon.Core.Stores.SessionReads
   alias Randogeddon.Tracker.Config
   alias Randogeddon.Tracker.Live.Trackers
   alias Randogeddon.Tracker.Live.TrackerService
@@ -173,14 +169,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     end
   end
 
-  @doc """
-  `seed`'s value from a read of every session (`{:ok, seed name -> value}`): what was read (`nil`: it has none), or
-  `last`, what was known before, if the read failed (`:error`).
-  """
-  @spec for_seed({:ok, map()} | :error, String.t(), value) :: value | nil when value: term()
-  def for_seed({:ok, read}, seed, _last), do: Map.get(read, seed)
-  def for_seed(:error, _seed, last), do: last
-
   # ------------------------------------------------------------------------------------------------- the process
 
   @impl GenServer
@@ -211,7 +199,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
       config: config,
       game_server: Keyword.get_lazy(opts, :game_server, fn -> GameServerClient.of(config) end),
       tracker_options: Keyword.get(opts, :tracker_options, []),
-      stores: Map.merge(default_stores(), Map.new(Keyword.get(opts, :stores, []))),
+      reads: Keyword.get(opts, :reads, &SessionReads.all/0),
       pauses: %{
         refresh: Keyword.get(opts, :refresh_ms, 10_000),
         logic: Keyword.get(opts, :logic_ms, 3_000),
@@ -227,15 +215,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     }
 
     {:ok, state, {:continue, :watch}}
-  end
-
-  defp default_stores do
-    %{
-      records: &Sessions.all/0,
-      times: &SessionTime.all/0,
-      setups: &SessionSetup.all/0,
-      finishes: &SessionFinish.all/0
-    }
   end
 
   @impl GenServer
@@ -353,13 +332,12 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
   end
 
   defp refresh_now(state) do
-    records = state.stores.records.()
+    reads = state.reads.()
     servers = listing(state.game_server)
     _ = if servers, do: :ets.insert(state.table, {@on_gateway_key, Enum.map(servers, & &1.id)})
-    ids = MapSet.new(for record <- records, followed?(state, record.id, servers), do: record.id)
+    ids = MapSet.new(for %{record: %{id: id}} <- reads, followed?(state, id, servers), do: id)
     :ok = drop_gone(state, ids)
-    reads = %{times: read_all(state, :times), setups: read_all(state, :setups), finishes: read_all(state, :finishes)}
-    _ = for record <- records, MapSet.member?(ids, record.id), do: :ok = refresh_one(state, record, servers, reads)
+    _ = for read <- reads, MapSet.member?(ids, read.record.id), do: :ok = refresh_one(state, read, servers)
     :ok
   end
 
@@ -391,25 +369,16 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessions do
     LiveViews.forget(state.name, id)
   end
 
-  defp read_all(state, store) do
-    {:ok, Map.fetch!(state.stores, store).()}
-  rescue
-    problem ->
-      Logger.warning("Could not read the sessions' #{store}: #{Exception.message(problem)}")
-      :error
-  end
-
-  defp refresh_one(state, record, servers, reads) do
+  defp refresh_one(state, %SessionReads{record: record} = read, servers) do
     live = get(state.name, record.id) || new_live(state, record)
-    seed = record.seed_name
     archive = Archives.read(state.settings.archives, record.id)
 
     live = %{
       live
       | record: record,
-        time: for_seed(reads.times, seed, live.time),
-        setup: for_seed(reads.setups, seed, live.setup),
-        finish: for_seed(reads.finishes, seed, live.finish),
+        time: read.time,
+        setup: read.setup,
+        finish: read.finish,
         server: if(servers, do: Enum.find(servers, &(&1.id == record.id)), else: live.server),
         archived_people: if(archive, do: KnownSession.people_of_archive(archive["summary"]), else: [])
     }

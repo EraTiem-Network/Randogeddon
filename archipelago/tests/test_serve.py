@@ -61,6 +61,9 @@ def stub_multiserver() -> types.ModuleType:
         def broadcast_text_all(self, text, additional_arguments={}):
             self.told.append({"text": text, **additional_arguments})
 
+        def _load_world_data(self):
+            self.told.append("the worlds' data")
+
         # As Archipelago's: a save it can't read is logged, and it goes on with an empty game
         def init_save(self, enabled=True):
             self.saving = enabled

@@ -2,7 +2,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
   # The live sessions against a fake gateway (Req's `plug:`) and a stand-in MultiServer: the running session gets a
   # tracker, the finished one (with its archive) doesn't, one the gateway hasn't got and with no archive isn't followed;
   # the summary shows the session's own fields and changes with its state, and its poller carries the change through the
-  # streams' PubSub. The stores are the test's (no database). Who plays what by their account or by name:
+  # streams' PubSub. The sessions are the test's (no database). Who plays what by their account or by name:
   # known_session_test.exs; which slots the pack's logic is asked about: locks_test.exs. The trackers, archives and
   # streams are the application's names: not async
   use ExUnit.Case, async: false
@@ -11,6 +11,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
 
   alias Plug.Conn
   alias Randogeddon.Core.Stores.SessionFinish.FinishState
+  alias Randogeddon.Core.Stores.SessionReads
   alias Randogeddon.Core.Stores.Sessions.SessionRecord
   alias Randogeddon.Core.Stores.SessionTime.RunTime
   alias Randogeddon.Tracker.Config
@@ -40,14 +41,6 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
     assert URI.parse(TrackerService.server_url("gateway", 38_281)).path == "/randogeddon-own"
   end
 
-  test "a failed read of every session keeps what each one had, a read without it is none" do
-    read = {:ok, %{"seed" => 2}}
-    assert LiveSessions.for_seed(read, "seed", 1) == 2
-    assert LiveSessions.for_seed(read, "other", 1) == nil
-    assert LiveSessions.for_seed(:error, "seed", 1) == 1
-    assert LiveSessions.for_seed(:error, "seed", nil) == nil
-  end
-
   describe "against a gateway" do
     setup do
       server = start_supervised!({StandInMultiServer, test: self(), connected: &connected_frame/1})
@@ -64,7 +57,7 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
       options = [
         config: config,
         game_server: gateway(port),
-        stores: stores(),
+        reads: &reads/0,
         tracker_options: [second_ms: 20, timeout: 5_000, room: fn -> Room.parse(JSON.decode!(@room)) end],
         refresh_ms: 0,
         logic_ms: 0,
@@ -150,20 +143,16 @@ defmodule Randogeddon.Tracker.Sessions.LiveSessionsTest do
     GameServerClient.new("http://gateway.test/", "internal-token", plug: plug)
   end
 
-  defp stores do
-    records = [
-      record("brave-otter", "1234", ~N[2025-12-19 08:00:00]),
-      record("quiet-fox", "5678", ~N[2025-12-18 08:00:00]),
-      record("gone-owl", "9012", ~N[2025-12-17 08:00:00])
-    ]
-
+  defp reads do
     finished = %FinishState{finished_at: ~N[2025-12-18 20:00:00], finished_by: "Ada", due_at: nil, keep: false}
 
     [
-      records: fn -> records end,
-      times: fn -> %{"1234" => %RunTime{run_time_ms: 3_600_000, counted_until: nil}} end,
-      setups: fn -> %{} end,
-      finishes: fn -> %{"5678" => finished} end
+      %SessionReads{
+        record: record("brave-otter", "1234", ~N[2025-12-19 08:00:00]),
+        time: %RunTime{run_time_ms: 3_600_000, counted_until: nil}
+      },
+      %SessionReads{record: record("quiet-fox", "5678", ~N[2025-12-18 08:00:00]), finish: finished},
+      %SessionReads{record: record("gone-owl", "9012", ~N[2025-12-17 08:00:00])}
     ]
   end
 

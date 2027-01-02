@@ -61,16 +61,6 @@ defmodule Randogeddon.Core.Stores.SessionFinish do
     end)
   end
 
-  @doc "Every seed's finish state, by its name, in one read (the tracker's refresh of all sessions)."
-  @spec all() :: %{optional(String.t()) => FinishState.t()}
-  def all do
-    Database.transaction(fn ->
-      "SELECT seed_name, finished_at, finished_by, finish_due_at, keep, retained_since FROM sessions"
-      |> Database.rows()
-      |> Map.new(fn [seed | row] -> {seed, state(row)} end)
-    end)
-  end
-
   @doc "The session finishes by itself at `at`; `nil`: not (any more)."
   @spec set_due(String.t(), time() | nil) :: :ok
   def set_due(seed_name, at) do
@@ -165,7 +155,9 @@ defmodule Randogeddon.Core.Stores.SessionFinish do
     end)
   end
 
-  defp state([finished_at, finished_by, due_at, keep, retained_since]) do
+  @doc "The state in the columns finished_at, finished_by, finish_due_at, keep and retained_since."
+  @spec state([term()]) :: FinishState.t()
+  def state([finished_at, finished_by, due_at, keep, retained_since]) do
     %FinishState{
       finished_at: finished_at,
       finished_by: finished_by,

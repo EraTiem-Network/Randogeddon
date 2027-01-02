@@ -84,10 +84,10 @@
   const options = $derived(
     (games.index?.games ?? [])
       .filter(({ game }) => canBeSlot(game))
-      .map(({ game, about, needsFile }) => ({
+      .map(({ game, needsFile }) => ({
         value: game,
         label: game,
-        detail: needsFile === null ? (about.split('\n')[0] ?? '') : t().games.needsRom,
+        detail: needsFile === null ? '' : t().games.needsRom,
         off: needsFile !== null,
         chip: { initials: initials(game), hue: hue(game), game },
       })),
@@ -168,7 +168,10 @@
 
   <div class="card basics">
     <div class="field">
-      <span class="label">{w.game}</span>
+      <span class="label">
+        {w.game}
+        {#if form.game !== ''}<SmallButton href={gamesHash(form.game)}>{w.aboutGame}</SmallButton>{/if}
+      </span>
       {#if games.index}
         <SearchableSelect
           {options}
@@ -189,9 +192,6 @@
       {/if}
       {#if needsFile !== null}
         <p class="warn" data-testid="slot-needs-file">{t().games.needsFile(needsFile)}</p>
-      {/if}
-      {#if form.game !== ''}
-        <a class="about" href={gamesHash(form.game)} target="_blank">{w.aboutGame}</a>
       {/if}
     </div>
     <div class="field">
@@ -322,19 +322,15 @@
     min-width: 0;
   }
 
+  /* As high as with its button: the fields side by side stay level */
   .label {
     display: inline-flex;
     align-items: center;
     gap: 6px;
+    min-height: 27px;
     font-size: calc(13px * var(--font-text-scale));
     font-weight: 600;
     line-height: 1.4;
-  }
-
-  .about {
-    align-self: flex-start;
-    color: var(--c-accent);
-    font-size: calc(12.5px * var(--font-text-scale));
   }
 
   .muted,

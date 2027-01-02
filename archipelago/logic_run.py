@@ -116,14 +116,20 @@ class Seed:
         self.precollected = {int(slot): list(items) for slot, items in decoded.get("precollected_items", {}).items()}
         # Each sphere: slot -> its location IDs in it; None: a multidata of before Archipelago wrote them
         self.spheres = decoded.get("spheres")
+        # The games its slots play
+        self.games = {slot.game for slot in decoded.get("slot_info", {}).values()}
 
 
-def build(arguments: list) -> object:
-    """The multiworld up to the fill."""
+def build(arguments: list, games: set) -> object:
+    """The multiworld of a seed with [games], up to the fill."""
     sys.argv = ["Generate.py"] + arguments
     # Depends on (Archipelago 0.6.8): Generate.main() returning (args, seed) and Main.main(args, seed)
     import own_worlds
-    own_worlds.use()
+    # A zygote's fork has Archipelago's own worlds
+    if "worlds" in sys.modules:
+        own_worlds.add(games)
+    else:
+        own_worlds.use()
     from Generate import main as generate_arguments
     args, seed = generate_arguments()
     import Main
@@ -1204,10 +1210,10 @@ def main() -> None:
     seed_file, arguments = sys.argv[1], sys.argv[2:]
     sys.path.insert(0, os.getcwd())
     started = time.time()
-    multiworld = build(arguments)
     from seed_info import loads, multidata_bytes, unpacked
     # Read as MultiServer reads it
     seed = Seed(loads(unpacked(multidata_bytes(seed_file))))
+    multiworld = build(arguments, seed.games)
     answered, mismatches, flags = prepare(multiworld, seed)
     del seed
     logic = Logic(multiworld, flags)

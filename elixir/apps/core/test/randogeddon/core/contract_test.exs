@@ -97,7 +97,7 @@ defmodule Randogeddon.Core.ContractTest do
              yamls: [],
              ap_version: "0.6.8",
              keys: %{min: 1, max: 1},
-             plando: ["bosses", "connections", "texts"]
+             plando: ["bosses", "connections", "texts", "items"]
            }
 
     assert {:ok, %{keys: %{min: 2, max: 2}, plando: ["items", "bosses"]}} =

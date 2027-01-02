@@ -55,7 +55,8 @@ defmodule Randogeddon.Tracker.SecurityHeadersTest do
 
   test "the page's policy without an inline script" do
     assert SecurityHeaders.page_policy([]) ==
-             "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self'; " <>
+             "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-hashes' " <>
+               "'sha256-S8qMpvofolR8Mpjy4kQvEm7m1q8clzU4dfDH0AmvZjo='; img-src 'self'; " <>
                "font-src 'self'; connect-src 'self'; worker-src 'self'; manifest-src 'self'; " <>
                "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
 

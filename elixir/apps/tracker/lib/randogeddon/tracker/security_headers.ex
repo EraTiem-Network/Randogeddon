@@ -18,10 +18,12 @@ defmodule Randogeddon.Tracker.SecurityHeaders do
   alias Randogeddon.Tracker.InlineScripts
 
   # Everything of the page's policy after its scripts
-  @page_styles "style-src 'self' 'unsafe-inline'; img-src 'self'; font-src 'self'; connect-src 'self'; "
+  # The hash: the one inline style there is, of SvelteKit's line for screen readers (its root.svelte)
+  @page_styles "style-src 'self' 'unsafe-hashes' 'sha256-S8qMpvofolR8Mpjy4kQvEm7m1q8clzU4dfDH0AmvZjo='; "
+  @page_files "img-src 'self'; font-src 'self'; connect-src 'self'; "
   @page_workers "worker-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'self'; "
   @page_forms "form-action 'self'; object-src 'none'"
-  @page_policy_rest @page_styles <> @page_workers <> @page_forms
+  @page_policy_rest @page_styles <> @page_files <> @page_workers <> @page_forms
 
   @permissions_own "fullscreen=(self), clipboard-write=(self), clipboard-read=(), camera=(), microphone=(), "
   @permissions_none "geolocation=(), payment=(), usb=(), serial=(), hid=(), midi=(), display-capture=(), "
@@ -38,8 +40,9 @@ defmodule Randogeddon.Tracker.SecurityHeaders do
   @doc """
   What a browser may do with the web app's page. Everything comes from the page's own address: scripts only as its
   files (its service worker, `/sw.js`, too) and the inline ones `hashes` name (`'sha256-…'`), no `eval`, no
-  WebAssembly; requests only to it, fonts and images only as its files, no `data:` or `blob:` sources. Styles may be
-  inline (Svelte's). Nothing frames it, nothing is posted elsewhere, no plugins and no `<base>`.
+  WebAssembly; requests only to it, fonts and images only as its files, no `data:` or `blob:` sources. Styles are
+  its files' too, inline only the one named (Svelte sets an element's through its `style` object, which needs no
+  leave). Nothing frames it, nothing is posted elsewhere, no plugins and no `<base>`.
   """
   @spec page_policy([String.t()]) :: String.t()
   def page_policy(hashes) do

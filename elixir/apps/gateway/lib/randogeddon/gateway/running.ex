@@ -11,7 +11,7 @@ defmodule Randogeddon.Gateway.Running do
     2. the cached settings, the counts' and the background's task supervisors, the events
        (`Randogeddon.Gateway.SessionEvents`)
     3. the APWorld library (`Randogeddon.Gateway.Apworlds`, `sync_all/1`; the releases' games listed in the
-       background), then the zygotes (`Randogeddon.Gateway.Zygotes`: they import the worlds once, from there)
+       background), then the zygotes (`Randogeddon.Gateway.Zygotes`)
     4. the logic, the PopTrackers (their folders made anew), the sessions (`Randogeddon.Gateway.Sessions`), the open
        counts dropped, the ticks and sweeps (`Randogeddon.Gateway.Running.Ticker`)
     5. Minecraft, the generator, the uploaded seeds, the tracker packs (prepared again), the connections'
@@ -257,10 +257,7 @@ defmodule Randogeddon.Gateway.Running do
       python: game_server.python,
       user: context.user,
       before_change: fn -> yield_background() end,
-      after_change: fn release ->
-        Zygotes.restart(@zygotes, release)
-        read_guides(game_server.ap_root)
-      end,
+      after_change: fn _release -> read_guides(game_server.ap_root) end,
       name: @apworlds
     ]
 

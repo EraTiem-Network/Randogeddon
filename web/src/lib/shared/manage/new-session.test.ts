@@ -362,7 +362,7 @@ describe('the options', () => {
     expect(form.withNumber('locksProgressionBalancing', 120).options.locksProgressionBalancing).toBe(99);
     expect(form.withNumber('hintCost', 25).options.hintCost).toBe(25);
     expect(form.withSelect('releaseMode', 'goal').options.releaseMode).toBe('goal');
-    expect(form.withCheck('plando:items', true).withCheck('plando:texts', false).options.plando).toEqual([
+    expect(form.withCheck('plando:texts', false).options.plando).toEqual([
       'bosses',
       'connections',
       'items',
@@ -395,7 +395,7 @@ describe('the options', () => {
       slots: '3 slots · no locks',
       hints: 'None',
       release: 'Release auto · Collect auto · Remaining goal',
-      generation: 'Archipelago 0.6.4 · Plando: bosses, connections, texts',
+      generation: 'Archipelago 0.6.4 · Plando: bosses, connections, texts, items',
     });
     const locks = form.withLocks(true);
     expect(show(locks).summaries.slots).toBe('3 slots · locks, at least 1 of 3 slots open at the start');
@@ -410,7 +410,8 @@ describe('the options', () => {
       'Own picks · 2 at a time · Cheat hints',
     );
     expect(show(form.withSelect('releaseMode', 'goal')).summaries.release).toContain('Release goal');
-    const bare = ['bosses', 'connections', 'texts'].reduce((one, m) => one.withCheck(`plando:${m}`, false), form);
+    const kinds = ['bosses', 'connections', 'texts', 'items'];
+    const bare = kinds.reduce((one, m) => one.withCheck(`plando:${m}`, false), form);
     const older = [{ hash: 'a'.repeat(64), version: '1.1.0' }];
     const old = inspected({ versions: [{ game: 'Celeste', newest: '1.2.0', older }] }, bare).form;
     expect(show(old.withGameVersion('Celeste', 'a'.repeat(64)).withCheck('race', true)).summaries.generation).toBe(

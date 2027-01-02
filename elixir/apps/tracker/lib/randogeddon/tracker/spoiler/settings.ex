@@ -1,12 +1,15 @@
 defmodule Randogeddon.Tracker.Spoiler.Settings do
   @moduledoc """
-  What the seed was made with, from the spoiler log's part before its placements: the seed's own settings (the lines
-  before the first slot), each slot's options (`Player <n>: <name>`, then a line an option), and what worlds wrote
-  besides: a heading of its own (a line ending in a colon after an empty one; an option without a value is padded behind
-  its colon), then its lines as they are. Pure functions.
+  What the seed was made with, and everything worlds wrote of their own. From the spoiler log's part before its
+  placements: the seed's own settings (the lines before the first slot), each slot's options (`Player <n>: <name>`, then
+  a line an option; a line without a colon is a name without a value), and what worlds wrote besides: a heading of its
+  own (a line ending in a colon after an empty one; an option without a value is padded behind its colon), then its
+  lines as they are. Such headings after the playthrough too: what nothing reaches, and what worlds write at the log's
+  end. Pure functions.
   """
 
   alias Randogeddon.Tracker.Spoiler.Lines
+  alias Randogeddon.Tracker.Spoiler.Playthrough
   alias Randogeddon.Tracker.Spoiler.SeedSlots
 
   # The most lines of a section in an answer (SpoilerSection.MAX)
@@ -35,7 +38,7 @@ defmodule Randogeddon.Tracker.Spoiler.Settings do
   @doc "The settings of the log."
   @spec read(Lines.t()) :: t()
   def read(%Lines{} = lines) do
-    read = lines |> Lines.reduce_while(0, @start, &line/3) |> end_slot() |> end_section()
+    read = lines |> Lines.reduce_while(0, @start, &line/3) |> end_slot() |> end_section() |> after_playthrough(lines)
 
     %__MODULE__{
       general: Enum.reverse(read.general),
@@ -54,6 +57,28 @@ defmodule Randogeddon.Tracker.Spoiler.Settings do
       n == 0 -> {:cont, acc}
       true -> {:cont, %{take(line, trimmed, acc) | after_blank: trimmed == ""}}
     end
+  end
+
+  # The playthrough's and the paths' own lines are the views'
+  defp after_playthrough(acc, lines) do
+    case Lines.find(lines, 0, &(String.trim(&1) == "Playthrough:")) do
+      nil -> acc
+      start -> lines |> Lines.reduce_while(start + 1, %{acc | after_blank: false}, &last_line/3) |> end_section()
+    end
+  end
+
+  defp last_line(line, _n, acc) do
+    trimmed = String.trim_trailing(line)
+
+    acc =
+      cond do
+        trimmed in ["Paths:", Playthrough.not_reduced()] -> end_section(acc)
+        acc.after_blank and heading?(line) -> start_section(acc, line)
+        acc.section != nil -> add_line(acc, trimmed)
+        true -> acc
+      end
+
+    {:cont, %{acc | after_blank: trimmed == ""}}
   end
 
   defp take(line, trimmed, acc) do
@@ -81,7 +106,8 @@ defmodule Randogeddon.Tracker.Spoiler.Settings do
 
   # An option's line: its name, a colon, what it is set to (padded; nothing for an empty one)
   defp add_option(acc, [name, value]) when name != "", do: put_option(acc, {String.trim(name), String.trim(value)})
-  defp add_option(acc, _no_option), do: acc
+  defp add_option(acc, [""]), do: acc
+  defp add_option(acc, no_option), do: put_option(acc, {no_option |> Enum.join(":") |> String.trim(), ""})
 
   defp put_option(%{slot: nil} = acc, option), do: %{acc | general: [option | acc.general]}
   defp put_option(%{slot: %{game: nil} = slot} = acc, {"Game", game}), do: %{acc | slot: %{slot | game: game}}

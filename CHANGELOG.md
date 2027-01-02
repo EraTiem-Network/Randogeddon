@@ -7,6 +7,28 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.22: Each to Its Own
+Security:
+- A running session's game server and logic load only its own games' APWorlds. Before, both came from a process that had
+  loaded all of them.
+- The browser takes no inline styles any more but one of SvelteKit's, named by its hash.
+
+Changed:
+- A new session has all Plando kinds on, items too.
+- The ways to get hints are explained in a table, as release and collect are.
+- In a slot's form, *About this game* is a button beside *Game*, and the games to pick show their names alone. What an
+  option does is in the ⓘ beside its name.
+- A number left to chance is drawn between two ends, set on a slider with two knobs or as numbers.
+- Progression Balancing offers 0, 1, 50 and 99 instead of its names.
+- A new or removed APWorld no longer restarts anything, and a session on an older APWorld starts its logic as fast as
+  the others.
+- The live sessions are read from the database once at each refresh instead of four times.
+
+Fixed:
+- The spoiler log's page left out what a game writes at the log's end, what nothing in the seed reaches, and lines
+  without a colon. They were only in the full text.
+- A slider shows again how far it is set: the part up to its knob had no colour.
+
 ### 0.27.21: A Second Look
 Fixed, found by going through the web app on a phone and a desktop, light and dark, in both languages:
 - A spoiler log opened by its link kept "Connecting to the tracker…" in the top card.

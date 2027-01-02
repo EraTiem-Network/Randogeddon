@@ -45,6 +45,7 @@
   import Select from '#lib/ui/Select.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
   import Spinner from '#lib/ui/Spinner.svelte';
+  import RangeSlider from '#lib/ui/RangeSlider.svelte';
   import StepSlider from '#lib/ui/StepSlider.svelte';
   import Tabs from '#lib/ui/Tabs.svelte';
   import TextField from '#lib/ui/TextField.svelte';
@@ -76,6 +77,7 @@
   let pickedFiles = $state('');
   /** The new session's slider and lock switch. */
   let slider = $state(2);
+  let part = $state.raw({ low: 20, high: 60 });
   let lock = $state('random');
   /** The player picker's made-up accounts (one only invited) and the ones picked. */
   const accounts: UserRefJs[] = Array.from(
@@ -342,6 +344,14 @@
           testid="kit-slider"
         />
         <span>{slider}</span>
+        <RangeSlider
+          {...part}
+          first={0}
+          last={99}
+          labels={{ low: 'At least', high: 'At most' }}
+          onchange={(low, high) => (part = { low, high })}
+        />
+        <span>{part.low}–{part.high}</span>
       </div>
     </div>
   </Section>

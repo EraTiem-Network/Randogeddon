@@ -87,6 +87,8 @@ test('a player sets up a slot with the form and locks in', async ({ page }) => {
   await expect(page.getByRole('option', { name: /Meadow Quest/ })).toContainText('ROM missing');
   await page.keyboard.press('Escape');
   await pickIn(page, page.getByTestId('slot-game'), /Hollow Knight/);
+  await expect(page.getByTestId('slot-game')).toHaveText(/Hollow Knight\s*$/);
+  await expect(page.getByRole('link', { name: 'About this game' })).toHaveAttribute('href', /^#\/games\/Hollow/);
   await page.getByTestId('slot-name').getByRole('textbox').fill('Alice-HK');
   await pickIn(page, page.getByTestId('option-preset'), 'Short');
   await expect(option(page, 'goal').getByTestId('option-pick')).toContainText('the_storm');
@@ -94,12 +96,30 @@ test('a player sets up a slot with the form and locks in', async ({ page }) => {
   // Folded at first, as its world wants it
   await page.getByTestId('option-group').nth(1).getByRole('button').first().click();
   const flowers = option(page, 'flowers');
+  // What it does is in its ⓘ
+  await expect(flowers.getByTestId('option-text')).toBeHidden();
+  await flowers.getByRole('button', { name: 'i', exact: true }).hover();
+  await expect(flowers.getByTestId('option-text')).toBeVisible();
+  await page.mouse.move(0, 0);
   await expect(flowers.getByTestId('option-number')).toHaveValue('5');
   await flowers.getByTestId('option-number').fill('60');
   await expect(flowers).toContainText('from 1 to 50');
   await flowers.getByRole('button', { name: 'Random' }).click();
+  // Drawn: between two ends, each a knob and a field
+  await expect(flowers.getByTestId('option-number')).toHaveCount(0);
+  await expect(flowers.getByTestId('option-low')).toHaveValue('1');
+  await flowers.getByTestId('option-range').getByRole('slider').first().press('ArrowRight');
+  await flowers.getByTestId('option-high').fill('20');
   await flowers.getByRole('button', { name: 'Random, rather low' }).click();
-  await expect(flowers.getByTestId('option-number')).toHaveValue('');
+  await expect(flowers.getByTestId('option-low')).toHaveValue('2');
+  const range = flowers.getByTestId('option-range');
+  await expect(range.locator('.fill')).not.toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  const track = (await range.boundingBox())!;
+  await page.mouse.click(track.x + track.width - 2, track.y + track.height / 2);
+  await expect(flowers.getByTestId('option-high')).toHaveValue('50');
+  await flowers.getByTestId('option-low').fill('60');
+  await expect(flowers).toContainText('from 1 to 50');
+  await flowers.getByRole('button', { name: 'Random, rather low' }).click();
   await flowers.getByTestId('option-slider').press('End');
   await expect(flowers.getByTestId('option-number')).toHaveValue('50');
   await flowers.getByTestId('option-number').fill('11');

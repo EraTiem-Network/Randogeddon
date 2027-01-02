@@ -1,12 +1,17 @@
 <!--
   A small "i" next to an option or a button: what it does, on hover, on a tap (tap again or anywhere else to close), or
   while the keyboard has put the focus on it (Tab; Enter or Space closes it). [options]: the option's choices, each its
-  name and what it means, below a divider.
+  name and what it means, below a divider. [children]: a longer text instead, which scrolls in itself.
 -->
 <script lang="ts">
+  import type { Snippet } from 'svelte';
   import { onLayoutChange, placePopup, showPopup } from './popup.ts';
 
-  let { text, options = [] }: { text: string; options?: { name: string; meaning: string }[] } = $props();
+  let {
+    text = '',
+    options = [],
+    children,
+  }: { text?: string; options?: { name: string; meaning: string }[]; children?: Snippet } = $props();
 
   /** How long a tip stays after the pointer left it and its anchor. */
   const GRACE_MS = 200;
@@ -81,13 +86,16 @@
 <div
   {id}
   class="popup card tip"
+  class:long={children}
   popover="manual"
   role="tooltip"
   bind:this={tip}
   onpointerenter={enter}
   onpointerleave={leave}
 >
-  {#if options.length === 0}
+  {#if children}
+    {@render children()}
+  {:else if options.length === 0}
     {text}
   {:else}
     {#if text.trim()}<p class="text">{text}</p>{/if}
@@ -135,6 +143,14 @@
     line-height: 1.4;
     white-space: pre-line;
     user-select: text;
+  }
+
+  .long {
+    width: max-content;
+    max-width: min(460px, calc(100vw - 16px));
+    max-height: min(420px, 60vh);
+    overflow-y: auto;
+    white-space: normal;
   }
 
   .tip:has(.option) {

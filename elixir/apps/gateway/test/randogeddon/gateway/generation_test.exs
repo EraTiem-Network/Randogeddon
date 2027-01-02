@@ -29,7 +29,7 @@ defmodule Randogeddon.Gateway.GenerationTest do
   end
 
   test "the settings become Generate.py's arguments, the plando modules always said" do
-    assert Generation.arguments(request()) == ["--plando", "bosses, connections, texts"]
+    assert Generation.arguments(request()) == ["--plando", "bosses, connections, texts, items"]
     # None: said too, or Generate.py would take its own default
     assert Generation.arguments(request(plando: [])) == ["--plando", ""]
 

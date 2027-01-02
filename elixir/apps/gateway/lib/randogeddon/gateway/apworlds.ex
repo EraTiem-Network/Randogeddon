@@ -23,8 +23,7 @@ defmodule Randogeddon.Gateway.Apworlds do
   `list_time` (ms a listing may take: 3 minutes), `kept` (the uploads in the database too, default not:
   `Randogeddon.Gateway.KeptLibrary`), `before_change` (called before the library changes: the
   generator's `yield_background`, so a long background run makes way), `after_change` (called with the release
-  whose library changed, once its `custom_worlds/` is as the change left it: the gateway starts that release's zygotes
-  again, which hold the worlds as they were when they started), `name`. The gateway's start
+  whose library changed, once its `custom_worlds/` is as the change left it), `name`. The gateway's start
   (`Randogeddon.Gateway.Running`) wires it, with `sync_all/1` at the start.
   """
 

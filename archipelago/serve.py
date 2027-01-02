@@ -34,6 +34,8 @@ second where a game has many thousands of them, and the console runs the lines w
 without letting the server do anything else in between: hundreds of them in a row held the server for minutes, and
 every client's connection timed out. By IDs and in one go, the server is held for a moment.
 
+The APWorlds of the session's games are imported as the seed is loaded (own_worlds.py): a zygote has none.
+
 Everything else is plain MultiServer: the arguments are passed through unchanged. It runs as a script (`python
 serve.py <arguments>`) or forked from a zygote that imported it once (zygote.py, which calls main()).
 """
@@ -49,6 +51,7 @@ import time
 import zlib
 
 import MultiServer
+import own_worlds
 
 # How long the gateway's first line (the room password) is waited for
 FIRST_LINE_SECONDS = 30
@@ -230,6 +233,7 @@ make_save = MultiServer.Context.get_save
 apply_save = MultiServer.Context.set_save
 write_save = MultiServer.Context._save
 notice_all = MultiServer.Context.broadcast_text_all
+load_world_data = MultiServer.Context._load_world_data
 # One save written at a time (the saving thread, a save on the console's /save, the one at exit)
 saving = threading.Lock()
 
@@ -261,6 +265,13 @@ def init_save(self, enabled: bool = True):
     self.password = ROOM_PASSWORD
     self.server_password = None
     self.item_cheat = False
+
+
+# Depends on (Archipelago 0.6.8): Context._load_world_data(self) importing the worlds for what it takes of each, called
+# as the seed is loaded, once self.played_games has the seed's games.
+def _load_world_data(self) -> None:
+    own_worlds.add(self.played_games)
+    load_world_data(self)
 
 
 # Depends on (Archipelago 0.6.8): Context.set_save(self, savedata) raising when the save doesn't fit (another seed's,
@@ -413,6 +424,7 @@ def install() -> None:
     MultiServer.Context.set_save = set_save
     MultiServer.Context.get_save = get_save
     MultiServer.Context._save = _save
+    MultiServer.Context._load_world_data = _load_world_data
 
     if not POINT_HINTS:
         def refuse(self, *args) -> bool:

@@ -73,7 +73,7 @@
       label={view.hintMode.label}
       testid="new-hint-mode"
     />
-    <InfoTip text={view.hintMode.tip} />
+    <InfoTip text={view.hintMode.tip} options={Array.from(view.hintMode.meanings)} />
   </div>
   {#if view.hintProblem}<p class="trap" data-testid="new-hint-problem">{view.hintProblem}</p>{/if}
   {#if view.hintNumbers.length > 0}

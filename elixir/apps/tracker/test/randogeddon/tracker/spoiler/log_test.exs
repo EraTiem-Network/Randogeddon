@@ -77,6 +77,57 @@ defmodule Randogeddon.Tracker.Spoiler.LogTest do
            ]
   end
 
+  test "what worlds write of their own is shown, wherever it stands" do
+    text =
+      text([
+        "Archipelago Version 0.6.8  -  Seed: 1",
+        "",
+        "Players:                         2",
+        "",
+        "Player 1: Ada",
+        "Game:                            TUNIC",
+        "A line of its world's",
+        "",
+        "Prices:",
+        "",
+        "Sword: 5",
+        "",
+        "Locations:",
+        "",
+        "Lake (Ada): Sword (Ben)",
+        "",
+        "Playthrough:",
+        "",
+        "0: {",
+        "  Sword (Ada)",
+        "}",
+        "",
+        "Unreachable Progression Items:",
+        "",
+        "Key (Ada): Cave (Ben)",
+        "",
+        "Paths:",
+        "",
+        "Lake (Ada)",
+        "        Menu",
+        "",
+        "Bosses:",
+        "Dragon -> Knight",
+        "",
+        Playthrough.not_reduced()
+      ])
+
+    assert %{slots: [%{options: [{"A line of its world's", ""}]}], sections: sections} = read(text, :settings)
+
+    assert Enum.map(sections, &{&1.title, &1.lines}) == [
+             {"Prices", ["Sword: 5"]},
+             {"Unreachable Progression Items", ["Key (Ada): Cave (Ben)"]},
+             {"Bosses", ["Dragon -> Knight"]}
+           ]
+
+    assert read(@sample, :settings).sections == []
+  end
+
   test "the section after the playthrough ends it" do
     text = "Playthrough:\n\n0: {\n  A (X)\n}\n1: {\n  L (X): I (Y)\n}\n\nPaths:\n\n  I (Y): [...]\n"
     playthrough = read(text, :playthrough)

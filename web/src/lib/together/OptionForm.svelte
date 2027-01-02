@@ -1,6 +1,7 @@
 <!--
-  A game's options as a form, by their groups, each with what it does in its world's words: a preset to start from, a
-  search, or only what is changed. A group folds (one its world folds starts folded). [onchange]: the form as changed.
+  A game's options as a form, by their groups, each with what it does (its world's words) in its ⓘ: a preset to start
+  from, a search, or only what is changed. A group folds (one its world folds starts folded). [onchange]: the form as
+  changed.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
@@ -20,6 +21,7 @@
   } from '#lib/shared.ts';
   import Check from '#lib/ui/Check.svelte';
   import FoldRow from '#lib/ui/FoldRow.svelte';
+  import InfoTip from '#lib/ui/InfoTip.svelte';
   import Select from '#lib/ui/Select.svelte';
   import SmallButton from '#lib/ui/SmallButton.svelte';
   import TextField from '#lib/ui/TextField.svelte';
@@ -118,6 +120,9 @@
           <div class="option" class:own data-testid="form-option" data-option={option.name}>
             <div class="name-row">
               <span class="name">{option.label}</span>
+              {#if option.text}
+                <InfoTip><Markdown blocks={readNote(option.text)} base={null} testid="option-text" /></InfoTip>
+              {/if}
               {#if own}
                 <SmallButton
                   onclick={() => {
@@ -128,7 +133,6 @@
               {/if}
             </div>
             <OptionInput {form} {option} onchange={(value) => onchange(withOption(form, option, value))} />
-            {#if option.text}<Markdown blocks={readNote(option.text)} base={null} testid="option-text" />{/if}
           </div>
         {/each}
       </div>

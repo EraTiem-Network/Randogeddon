@@ -1,4 +1,5 @@
 // The tips of the panel and of a new session
+import type { HintMode } from '../manage/new-session.ts';
 
 /** What each option of a new session and each action does, for their ⓘ. */
 export const englishSessionTips = {
@@ -33,10 +34,12 @@ export const englishSessionTips = {
   lockSwitch:
     'Left: starts open. Middle: left to chance. Right: starts locked, as long as another slot can still start ' +
     'open.',
-  hintMode:
-    'For points: players buy hints with !hint in their client and pay with points they earn by checking locations. ' +
-    'Own picks: on the dashboard each player picks an item of theirs, and everyone learns which slot holds it, but ' +
-    'not where. None: neither. The server console can always give hints.',
+  hintMode: 'How players get hints. The server console can always give some.',
+  hintModeChoices: {
+    points: 'Players buy them with !hint in their client, for points they earn by checking locations.',
+    picks: 'On the dashboard each player picks an item of theirs; everyone learns which slot holds it, but not where.',
+    none: 'Players get none themselves.',
+  } as Record<HintMode, string>,
   hintPicks:
     "How many hints each player has open at a time, over all their slots. One is free again once its item is found.",
   autoHints:
@@ -84,7 +87,7 @@ export const englishSessionTips = {
   plando:
     "Archipelago's plando: a YAML can fix parts of its game by hand instead of leaving them to chance. A ticked " +
     'kind is used when a YAML sets it; an unticked one is ignored (a game that insists on it refuses the YAML). ' +
-    "Archipelago's default: all but items.",
+    'All are on at first.',
   skipBalancing:
     'Archipelago leaves out its progression balancing: the step that moves progression items to earlier spheres ' +
     'for players who would wait long. Generating a big multiworld gets faster; some may wait longer for their ' +
@@ -151,10 +154,12 @@ export const germanSessionTips: SessionTips = {
   lockSwitch:
     'Links: startet offen. Mitte: dem Zufall überlassen. Rechts: startet gesperrt, solange noch ein anderer ' +
     'Slot offen starten kann.',
-  hintMode:
-    'Für Punkte: Spieler kaufen Hinweise mit !hint in ihrem Client und zahlen mit Punkten, die sie fürs Checken von ' +
-    'Orten bekommen. Selbst aussuchen: Jeder Spieler wählt auf dem Dashboard ein eigenes Item, und alle erfahren, in ' +
-    'welchem Slot es liegt, aber nicht, wo genau. Keine: weder noch. Die Server-Konsole kann immer Hinweise geben.',
+  hintMode: 'Wie Spieler an Hinweise kommen. Die Server-Konsole kann immer welche geben.',
+  hintModeChoices: {
+    points: 'Sie kaufen sie mit !hint in ihrem Client, für Punkte, die sie fürs Checken von Orten bekommen.',
+    picks: 'Jeder wählt auf dem Dashboard ein eigenes Item; alle erfahren, in welchem Slot es liegt, aber nicht, wo.',
+    none: 'Die Spieler bekommen selbst keine.',
+  },
   hintPicks:
     'So viele Hinweise hat jeder Spieler gleichzeitig offen, über alle seine Slots. Sobald ein Item gefunden ist, ' +
     'wird wieder einer frei.',
@@ -202,7 +207,7 @@ export const germanSessionTips: SessionTips = {
   plando:
     'Archipelagos Plando: Eine YAML kann Teile ihres Spiels von Hand festlegen, statt sie dem Zufall zu ' +
     'überlassen. Eine angehakte Art wird verwendet, wenn eine YAML sie setzt; eine nicht angehakte wird ' +
-    'ignoriert (ein Spiel, das darauf besteht, lehnt die YAML ab). Archipelagos Standard: alles außer Items.',
+    'ignoriert (ein Spiel, das darauf besteht, lehnt die YAML ab). Am Anfang sind alle an.',
   skipBalancing:
     'Archipelago lässt sein Progression-Balancing weg: den Schritt, der Progression-Items für Spieler, die ' +
     'lange warten würden, in frühere Sphären schiebt. Eine große Multiworld generiert schneller; manche warten ' +

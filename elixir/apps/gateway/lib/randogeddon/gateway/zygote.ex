@@ -1,7 +1,7 @@
 defmodule Randogeddon.Gateway.Zygote do
   @moduledoc """
   The zygote of one Archipelago release (`archipelago/zygote.py`): a Python process that imported serve.py's module,
-  MultiServer and the release's worlds once, froze them (`gc.freeze()`) and forks a game server for each request, so
+  MultiServer and Archipelago's own worlds once, froze them (`gc.freeze()`) and forks a game server for each request, so
   that every game server of the release shares those pages in memory instead of importing them again (some hundred
   MB and seconds each). This GenServer owns its port: started through `Randogeddon.Gateway.Processes` as Archipelago's
   user (`ProcessUser`), without the gateway's secrets, in the release's directory.
@@ -16,9 +16,8 @@ defmodule Randogeddon.Gateway.Zygote do
       (`--hash-seed`) and ends at once without it. Its forks' environment has it too, and their score is
       `ProcessUser.oom_first/0` (a logic goes before a game server when memory is full).
 
-  A zygote holds the worlds as they were when it started: after a change of a release's APWorlds its logic zygote is
-  to be started again (`Randogeddon.Gateway.Logic` builds only seeds whose APWorlds are unchanged, but the worlds it
-  forks with are the zygote's).
+  No APWorld is imported here, or its code would be in every session: each fork imports those its session plays
+  (`archipelago/own_worlds.py`).
 
   **The protocol** (documented in full in zygote.py): one JSON object a line on its standard input (the requests) and
   output (its messages; its errors share that output: a line that isn't one of its messages is logged as its own).

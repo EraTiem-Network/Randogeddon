@@ -50,8 +50,7 @@ defmodule Randogeddon.Gateway.OwnVersionsTest do
     start_supervised!({Apworlds, common ++ [library: Path.join(data, "apworlds"), name: Apworlds]})
     seam = common ++ [data_dir: data, apworlds: Apworlds]
     generator = start_supervised!({Generator, seam ++ [at_once: 1, look_every: 60_000]})
-    # As the zygote has the newest worlds imported, a run with others must not come from it
-    logic = start_supervised!({Logic, seam ++ [spawner: {:zygote, fn _release -> nil end}, socket_parent: tmp]})
+    logic = start_supervised!({Logic, seam})
     [old, new] = for text <- ["old", "newest"], do: ApworldFiles.zip([{"celeste/__init__.py", "text #{text}"}])
     Enum.each([old, new], &upload/1)
     %{home: home, generator: generator, logic: logic, dirs: dirs, old: Versions.hash(old), new: Versions.hash(new)}

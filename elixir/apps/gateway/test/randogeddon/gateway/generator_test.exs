@@ -215,7 +215,7 @@ defmodule Randogeddon.Gateway.GeneratorTest do
     # A race: unpredictable and without a spoiler log, so nothing is kept to complete one
     {:ok, race} = Generator.generate(ctx.generator, "quiet-fox", request(yamls: a, race: true))
     assert race.seed_name != nil
-    assert String.ends_with?(called.("quiet-fox"), "--race --spoiler 0 --plando bosses, connections, texts")
+    assert String.ends_with?(called.("quiet-fox"), "--race --spoiler 0 --plando bosses, connections, texts, items")
     assert SpoilerStages.read(ctx.dirs, "quiet-fox") == nil
     assert Generator.spoiler(ctx.generator, "quiet-fox") == nil
   end

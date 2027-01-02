@@ -171,6 +171,8 @@ export const englishTogether = {
   on: 'On',
   off: 'Off',
   ownText: 'Something else…',
+  atLeast: 'At least',
+  atMost: 'At most',
   draw(code: (typeof RANGE_DRAWS)[number]): string {
     return {
       random: 'Random',
@@ -366,6 +368,8 @@ export const germanTogether: TogetherTexts = {
   on: 'An',
   off: 'Aus',
   ownText: 'Etwas anderes…',
+  atLeast: 'Mindestens',
+  atMost: 'Höchstens',
   draw(code: (typeof RANGE_DRAWS)[number]): string {
     return {
       random: 'Zufällig',

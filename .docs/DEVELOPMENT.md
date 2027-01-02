@@ -93,8 +93,9 @@ TEST_DATABASE_URL=postgresql://postgres:<password>@localhost:5432/postgres mix t
   file functions can't promise that: use `SharedFolder`, a small C program (`apps/gateway/c_src/shared_folder.c`) that
   `mix compile` builds with `cc` (or `CC`) on Linux. Elsewhere it is left out, and the tests tagged `linux` and
   `shared_folder` with it.
-- **The zygote** (`archipelago/zygote.py`): one per Archipelago release, which forks each game server. Its Elixir
-  tests need `python3` (tag `python`), its Python tests run in the image's `python-tests` stage.
+- **The zygote** (`archipelago/zygote.py`): two per Archipelago release, which fork each game server and each logic.
+  They import no APWorld; a fork adds its session's (`own_worlds.py`). Their Elixir tests need `python3` (tag
+  `python`), their Python tests run in the image's `python-tests` stage.
 - **A new process of Archipelago's** gets a `Confine` with its start (`confine:`): the folders it writes, what else it
   reads, its network. Without one it runs open. Its tests need Linux, those of signals and ports a kernel from 6.12 on.
 - **The relay's tests** use a stand-in MultiServer and a real WebSocket client (`test/support/`) on free local ports.
