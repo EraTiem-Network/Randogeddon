@@ -10,7 +10,7 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
 
   A lookup is a process of its own: it has the logic asked in another (whose answer goes straight into this process's
   table, ETS) and looks every 2 s whether the session and its logic are still there; when not, or when its session ends
-  (`cancel/2`), it ends without an answer. Whoever asked can stop it (`stop/3`): the others who ask for it are told so
+  (`cancel/2`), it ends without an answer. The tracker's own connection doesn't matter to it. Whoever asked can stop it (`stop/3`): the others who ask for it are told so
   once. This process only knows where each one stands, and sleeps in between.
 
   Its options: `name` (its name and its table's), `kept_ms`, `look_ms`, `clock` (epoch ms).
@@ -98,6 +98,10 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
     ArgumentError -> false
   end
 
+  @doc "There is a lookup of session `id` for `question`: worked out now, or kept."
+  @spec known?(atom(), String.t(), question()) :: boolean()
+  def known?(full, id, question), do: GenServer.call(full, {:known, id, question})
+
   @doc "The lookup of session `id` being worked out ends without an answer (the session ends)."
   @spec cancel(atom(), String.t()) :: :ok
   def cancel(full \\ __MODULE__, id), do: if(running?(full, id), do: GenServer.cast(full, {:cancel, id}), else: :ok)
@@ -143,6 +147,9 @@ defmodule Randogeddon.Tracker.Sessions.FullBlocked do
     {told, state} = told(standing(lookup, asking, at, state.kept_ms), state, {id, asking, at}, lookup, jobs)
     {:reply, told, state, :hibernate}
   end
+
+  def handle_call({:known, id, question}, _from, state),
+    do: {:reply, match?(%{^id => %{question: ^question}}, state.lookups), state}
 
   # The answer (if there is one) is in the table
   def handle_call({:done, id, token}, _from, state), do: {:reply, :ok, ended(state, id, token)}

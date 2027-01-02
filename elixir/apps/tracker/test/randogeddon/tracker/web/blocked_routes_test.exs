@@ -311,6 +311,26 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutesTest do
     assert told(blocked(s, :mara, full: true)) == {409, "LOGIC_NO_ANSWER"}
   end
 
+  test "a full lookup goes on while the tracker isn't connected to the game server", s do
+    connected = fn on -> PlayedSession.change(s.id, &SessionState.set_connected(&1, on)) end
+    # None asked yet: it needs what every slot has now
+    :ok = connected.(false)
+    assert told(blocked(s, :mara, full: true)) == {409, "LOGIC_NOT_RUNNING"}
+    :ok = connected.(true)
+    :ok = held(s)
+    :ok = connected.(false)
+    assert blocked(s, :mara, full: true).status == 202
+    # Longer than it looks whether the logic is still there
+    Process.sleep(2_500)
+    assert FullBlocked.running?(s.id)
+    # Another question isn't asked without a connection
+    assert told(blocked(s, :mara, full: true, location: "Chest B")) == {409, "LOGIC_NOT_RUNNING"}
+    :ok = release(s)
+    done = blocked(s, :mara, full: true)
+    assert {done.status, json(done)["location"]} == {200, "Boss"}
+    assert length(asked(s)) == 1
+  end
+
   test "a full lookup is stopped by those who may ask, and the gateway is told", s do
     path = "#{s.path}/manage/blocked"
     :ok = FakeGateway.answer_with(s.gateway, "POST", logic_path(s, "stop-full"), 204)
