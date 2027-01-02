@@ -177,10 +177,10 @@ defmodule Randogeddon.Gateway.Apworlds.Changes do
 
     cond do
       uploaded = Enum.find(uploads, &brings?(server, &1, game, name)) ->
-        %{game: game, source: :uploaded, apworld: Path.basename(uploaded), module: nil}
+        %{game: game, source: :uploaded, apworld: Path.basename(uploaded), module: nil, needs_file: nil}
 
       hand = Enum.find(Library.manual_files(config), &hand_brings?(server, &1, game, name, upload_names)) ->
-        %{game: game, source: :manual, apworld: Path.basename(hand), module: nil}
+        %{game: game, source: :manual, apworld: Path.basename(hand), module: nil, needs_file: nil}
 
       true ->
         nil

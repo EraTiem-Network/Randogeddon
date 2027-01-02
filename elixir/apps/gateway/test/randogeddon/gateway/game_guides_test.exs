@@ -29,12 +29,17 @@ defmodule Randogeddon.Gateway.GameGuidesTest do
     File.write!(Path.join(library, "meadow.apworld"), bytes)
 
     File.write!(Path.join(home, "list_games.py"), ~S"""
-    echo '{"games":[{"game":"Meadow Quest","apworld":"meadow.apworld"},{"game":"Celeste","module":"worlds.celeste"},
-    {"game":"Secret"}]}' > "$1"
+    echo '{"games":[{"game":"Meadow Quest","apworld":"meadow.apworld","needsFile":"meadow.sfc"},
+    {"game":"Celeste","module":"worlds.celeste"},{"game":"Secret"}]}' > "$1"
     """)
 
     # What the script writes: the sample before the gateway's own part, and games with less
-    meadow = "game_guide.json" |> sample() |> Map.drop(["release", "source", "apworld"]) |> Map.put("hidden", false)
+    meadow =
+      "game_guide.json"
+      |> sample()
+      |> Map.drop(["release", "source", "apworld", "needsFile"])
+      |> Map.put("hidden", false)
+
     lines = [meadow, %{"game" => "Secret", "hidden" => true}, %{"game" => "Unlisted", "hidden" => false}]
     File.write!(Path.join(home, "guides.jsonl"), Enum.map_join(lines, "\n", &JSON.encode!/1) <> "\nno JSON\n")
     File.write!(Path.join(home, "game_guides.py"), ~S(echo run >> runs; cat guides.jsonl > "$1"))

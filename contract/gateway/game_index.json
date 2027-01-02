@@ -6,7 +6,8 @@
       "version": "1.2.0",
       "about": "A quiet quest through the meadow.",
       "source": "uploaded",
-      "apworld": "meadow.apworld"
+      "apworld": "meadow.apworld",
+      "needsFile": "meadow.sfc"
     }
   ]
 }

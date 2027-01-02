@@ -166,7 +166,8 @@ defmodule Randogeddon.Core.ContractTest do
     {:ok, info} = @contract |> Path.join("archipelago_info.json") |> File.read!() |> ArchipelagoInfo.from_json()
     [newest, older] = info.releases
     assert Enum.map(newest.games, & &1.source) == [:uploaded, :bundled, :manual]
-    assert %{game: "Hollow Knight", apworld: nil, module: "worlds.hk"} = Enum.at(newest.games, 1)
+    assert %{game: "Hollow Knight", apworld: nil, module: "worlds.hk", needs_file: nil} = Enum.at(newest.games, 1)
+    assert %{game: "Yacht Dice", needs_file: "yacht.gb"} = Enum.at(newest.games, 2)
     assert older.error =~ "Listing the games failed"
     assert [%{from: "0.6.7", minimum_ap: "0.6.7", size: 123_456}, %{source: :manual, from: nil}] = info.apworlds
   end

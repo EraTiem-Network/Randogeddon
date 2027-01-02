@@ -17,7 +17,8 @@
         {
           "game": "Yacht Dice",
           "source": "manual",
-          "apworld": "yacht.apworld"
+          "apworld": "yacht.apworld",
+          "needsFile": "yacht.gb"
         }
       ],
       "failed": [

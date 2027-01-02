@@ -3,6 +3,7 @@
   "release": "0.6.8",
   "source": "uploaded",
   "apworld": "meadow.apworld",
+  "needsFile": "meadow.sfc",
   "about": "A quiet quest\nthrough the meadow.",
   "version": "1.2.0",
   "bugs": "https://example.org/bugs",
