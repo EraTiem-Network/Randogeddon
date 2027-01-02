@@ -217,6 +217,12 @@ defmodule Randogeddon.Tracker.Web.AdminSessionRoutesTest do
     assert Enum.map(found["worlds"], & &1["name"]) == ["Piet-Celeste", "Piet-X"]
     assert [%{"code" => "NO_APWORLD", "args" => %{"game" => "No Such Game"}}] = found["problems"]
 
+    # Archipelago has the game, and the server not its ROM
+    romless = %{"fileName" => "meadow.yaml", "content" => "name: Piet-M\ngame: Meadow Quest\n"}
+    found = json(request(:post, "/api/sessions/new/inspect", as: s.piet, json: %{"yamls" => [yaml, romless]}))
+    needs = %{"game" => "Meadow Quest", "file" => "meadow.sfc"}
+    assert [%{"code" => "GAME_NEEDS_FILE", "args" => ^needs}] = found["problems"]
+
     world = %{"name" => "Piet-Celeste", "userIds" => [s.user.piet.id]}
     form = %{"id" => id, "yamls" => [yaml], "worlds" => [world]}
     :ok = FakeGateway.hold(s.gateway, id)

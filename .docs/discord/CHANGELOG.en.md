@@ -10,6 +10,13 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.20
+**New**
+- A few games can't be generated on our server because it doesn't have their ROM. You now see that right on the game's page and when picking a game for your slot, not only once everyone is waiting for the session. It's just a handful: most games are fine without.
+
+**Fixed**
+- The full "Blocked check" no longer gives up when the connection hiccups for a moment while it's thinking.
+
 ## 0.27.19
 **New**
 - Pick your own hints! Sessions can now be created with "Own picks": choose an item you need, and everyone learns whose world it's in, but not where. By default you can have two open at once; find the item and you get the next pick.

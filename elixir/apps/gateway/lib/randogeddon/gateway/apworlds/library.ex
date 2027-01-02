@@ -213,8 +213,9 @@ defmodule Randogeddon.Gateway.Apworlds.Library do
     with {:ok, object} <- ApiJson.object(value),
          {:ok, game} <- ApiJson.string(object, "game", :required),
          {:ok, apworld} <- ApiJson.optional_string(object, "apworld"),
-         {:ok, module} <- ApiJson.optional_string(object, "module") do
-      {:ok, %{game: game, apworld: apworld, module: module}}
+         {:ok, module} <- ApiJson.optional_string(object, "module"),
+         {:ok, needs_file} <- ApiJson.optional_string(object, "needsFile") do
+      {:ok, %{game: game, apworld: apworld, module: module, needs_file: needs_file}}
     end
   end
 

@@ -1,9 +1,9 @@
 defmodule Randogeddon.Core.Models.ReleaseInfo do
   @moduledoc """
   One Archipelago release of the gateway: its games (each with where it comes from: the release itself, an APWorld put
-  on the server by hand, one uploaded; its APWorld's file and its Python module, to find it in an error), the APWorlds
-  that didn't load, and `error` where the games couldn't be listed (Python failed). Part of
-  `Randogeddon.Core.Models.ArchipelagoInfo`.
+  on the server by hand, one uploaded; its APWorld's file and its Python module, to find it in an error; the file, a
+  ROM, without which it can't be generated, where the gateway hasn't got it), the APWorlds that didn't load, and `error`
+  where the games couldn't be listed (Python failed). Part of `Randogeddon.Core.Models.ArchipelagoInfo`.
   """
 
   alias Randogeddon.Core.ApiJson
@@ -15,7 +15,13 @@ defmodule Randogeddon.Core.Models.ReleaseInfo do
   @type source :: :bundled | :manual | :uploaded
 
   @typedoc "A game a release can generate and serve."
-  @type game :: %{game: String.t(), source: source(), apworld: String.t() | nil, module: String.t() | nil}
+  @type game :: %{
+          game: String.t(),
+          source: source(),
+          apworld: String.t() | nil,
+          module: String.t() | nil,
+          needs_file: String.t() | nil
+        }
 
   @typedoc "An APWorld that didn't load, and why, as Archipelago says: `name` the game or file."
   @type failed :: %{name: String.t(), reason: String.t()}
@@ -57,7 +63,8 @@ defmodule Randogeddon.Core.Models.ReleaseInfo do
       "game" => game.game,
       "source" => source_name(game.source),
       "apworld" => game.apworld,
-      "module" => game.module
+      "module" => game.module,
+      "needsFile" => game.needs_file
     })
   end
 
@@ -84,8 +91,9 @@ defmodule Randogeddon.Core.Models.ReleaseInfo do
          {:ok, game} <- ApiJson.string(object, "game", :required),
          {:ok, source} <- source(Map.get(object, "source")),
          {:ok, apworld} <- ApiJson.optional_string(object, "apworld"),
-         {:ok, module} <- ApiJson.optional_string(object, "module") do
-      {:ok, %{game: game, source: source, apworld: apworld, module: module}}
+         {:ok, module} <- ApiJson.optional_string(object, "module"),
+         {:ok, needs_file} <- ApiJson.optional_string(object, "needsFile") do
+      {:ok, %{game: game, source: source, apworld: apworld, module: module, needs_file: needs_file}}
     end
   end
 

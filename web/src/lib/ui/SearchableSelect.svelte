@@ -3,6 +3,7 @@
   too): with [heading] its label is a heading of that size in [headingColor] with a chevron beside it (the top card's
   session switch), else a field. The list in a popup below it, a search field on top when there are more than ten (it
   finds the names and the lines). [placeholder]: shown while nothing of the list is selected. The keyboard as in Select.
+  An option that is [off] shows and can't be picked.
   A field [width] px wide and at least [minHeight] px high where given.
 -->
 <script lang="ts">
@@ -30,6 +31,7 @@
       label: string;
       detail: string;
       chip?: { initials: string; hue: string; game?: string };
+      off?: boolean;
     }[];
     selected: string;
     onselect: (value: string) => void;
@@ -72,7 +74,7 @@
   const chevron = $derived(headingColor ? `color-mix(in srgb, ${headingColor} 85%, transparent)` : 'var(--c-muted)');
 
   function optionButtons(): HTMLElement[] {
-    return Array.from(list?.querySelectorAll<HTMLElement>('[role="option"]') ?? []);
+    return Array.from(list?.querySelectorAll<HTMLElement>('[role="option"]:not(:disabled)') ?? []);
   }
 
   $effect(() => {
@@ -186,6 +188,7 @@
           aria-selected={active}
           class="option press hand"
           class:active
+          disabled={option.off}
           onclick={() => pick(option.value)}
         >
           {#if option.chip}
@@ -298,6 +301,14 @@
 
   .option.active {
     background-color: color-mix(in srgb, var(--c-accent) 10%, transparent);
+  }
+
+  .option:disabled {
+    cursor: default;
+  }
+
+  .option:disabled :is(.option-label, :global(.chip)) {
+    opacity: 0.5;
   }
 
   .option-label {

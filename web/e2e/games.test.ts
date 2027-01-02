@@ -14,6 +14,8 @@ test('the games from the top card, found by name, one opened and back', async ({
   await expect(page).toHaveURL(/#\/games$/);
   await expect(page.getByTestId('game-card')).toHaveCount(3);
   await expect(page.getByTestId('games')).toContainText('3 games with Archipelago 0.6.8');
+  // Only the one the server lacks the ROM of
+  await expect(page.getByTestId('game-card').filter({ hasText: 'ROM missing' })).toContainText('Meadow Quest');
   await page.getByTestId('games-how-to').click();
   await expect(page.getByText('Make your YAML')).toBeVisible();
   await page.getByRole('textbox', { name: 'Search a game…' }).fill('hollow');

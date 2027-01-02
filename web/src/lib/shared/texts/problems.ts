@@ -445,6 +445,9 @@ export const englishProblems = {
         return `${a('n')} slots are called ${a('name')} (${a('files')}); names must be unique`;
       case 'NO_APWORLD':
         return `No APWorld for ${a('game')} in Archipelago ${a('version')}: upload it under APWorlds`;
+      case 'GAME_NEEDS_FILE':
+        return `${a('game')} can't be generated here: Archipelago needs the file "${a('file')}", which the ` +
+          'server lacks';
       case 'YAML_NAME_TOO_LONG':
         return `${a('file')}: the name ${a('name')} is longer than ${a('max')} characters; Archipelago would ` +
           'cut it, and the slot would no longer be found by its name. Shorten it';
@@ -912,6 +915,9 @@ export const germanProblems: ProblemTexts = {
         return `${a('n')} Slots heißen ${a('name')} (${a('files')}); Namen müssen eindeutig sein`;
       case 'NO_APWORLD':
         return `Keine APWorld für ${a('game')} in Archipelago ${a('version')}: Lade sie unter APWorlds hoch`;
+      case 'GAME_NEEDS_FILE':
+        return `${a('game')} lässt sich hier nicht generieren: Archipelago braucht die Datei „${a('file')}“, und die ` +
+          'hat der Server nicht';
       case 'YAML_NAME_TOO_LONG':
         return `${a('file')}: Der Name ${a('name')} ist länger als ${a('max')} Zeichen; Archipelago würde ihn ` +
           'kürzen, und der Slot wäre unter seinem Namen nicht mehr zu finden. Kürze ihn';

@@ -7,6 +7,13 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.20
+**Neu**
+- Ein paar Spiele kann unser Server nicht generieren, weil ihm das ROM dafür fehlt. Das seht ihr jetzt gleich auf der Seite des Spiels und beim Aussuchen für euren Slot, und nicht erst, wenn schon alle auf die Session warten. Es trifft nur eine Handvoll, die meisten Spiele brauchen auf dem Server kein ROM.
+
+**Behoben**
+- Der vollständige „Blockierte Check“ gibt nicht mehr auf, wenn während der Suche kurz die Verbindung hakt.
+
 ## 0.27.19
 **Neu**
 - Sucht euch eure Hinweise selbst aus! Sessions gibt es jetzt auch mit „Selbst aussuchen“: Ihr wählt ein Item, das ihr braucht, und alle erfahren, in wessen Welt es liegt, aber nicht, wo genau. Normalerweise habt ihr zwei Hinweise gleichzeitig offen. Ist ein Item gefunden, dürft ihr den nächsten aussuchen.

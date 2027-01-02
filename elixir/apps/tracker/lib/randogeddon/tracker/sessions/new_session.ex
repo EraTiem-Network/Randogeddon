@@ -102,8 +102,9 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
   defp id_taken!(id), do: refused!(409, :id_taken, id: id)
 
   @doc """
-  The slots of the YAMLs and what's wrong with them, including games the release has no APWorld for (`InspectResult`,
-  its problems as refusals). If the gateway can't list the release's games, that check is left to Generate.py.
+  The slots of the YAMLs and what's wrong with them, including games the release has no APWorld for or the gateway lacks
+  the file (a ROM) of (`InspectResult`, its problems as refusals). If the gateway can't list the release's games, that
+  check is left to Generate.py.
   """
   @spec look_at_yamls(GameServerClient.t(), SessionRequests.to_inspect()) :: PlayerYamls.result()
   def look_at_yamls(client, request) do
@@ -112,9 +113,16 @@ defmodule Randogeddon.Tracker.Sessions.NewSession do
     case release(client, request.ap_version) do
       {info, %{error: nil, version: version, games: games} = release} ->
         missing = PlayerYamls.missing_games(inspected.worlds, Enum.map(games, & &1.game))
-        problems = Enum.map(missing, &Refusal.of(:no_apworld, game: &1, version: version))
-        versions = GameVersions.of(info, release, PlayerYamls.games_of(inspected.worlds))
-        %{inspected | problems: inspected.problems ++ problems, versions: versions}
+        unknown = Enum.map(missing, &Refusal.of(:no_apworld, game: &1, version: version))
+        asked = PlayerYamls.games_of(inspected.worlds)
+
+        without_file =
+          for %{game: game, needs_file: file} when file != nil <- games,
+              game in asked,
+              do: Refusal.of(:game_needs_file, game: game, file: file)
+
+        versions = GameVersions.of(info, release, asked)
+        %{inspected | problems: inspected.problems ++ unknown ++ without_file, versions: versions}
 
       _unknown ->
         inspected

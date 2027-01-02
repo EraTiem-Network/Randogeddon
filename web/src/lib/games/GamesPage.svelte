@@ -95,6 +95,7 @@
                   <span class="name-row">
                     <span class="name">{entry.game}</span>
                     {#if entry.apworld}<Pill text={t().games.apworld} />{/if}
+                    {#if entry.needsFile}<Pill text={t().games.needsRom} color="var(--c-warn)" />{/if}
                     {#if version}<span class="muted version">{version}</span>{/if}
                   </span>
                   <span class="muted about">{entry.about}</span>

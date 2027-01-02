@@ -13,6 +13,10 @@ export const englishGames = {
   none: 'No game with this name',
   back: 'All games',
   apworld: 'APWorld',
+  needsRom: 'ROM missing',
+  needsFile(file: string): string {
+    return `Can't be generated here: Archipelago needs the file “${file}” for it, and the server doesn't have it.`;
+  },
   worldVersion(version: string): string {
     return `Version ${version}`;
   },
@@ -95,6 +99,10 @@ export const germanGames: GamesTexts = {
   none: 'Kein Spiel mit diesem Namen',
   back: 'Alle Spiele',
   apworld: 'APWorld',
+  needsRom: 'ROM fehlt',
+  needsFile(file: string): string {
+    return `Hier nicht generierbar: Archipelago braucht dafür die Datei „${file}“, und die hat der Server nicht.`;
+  },
   worldVersion(version: string): string {
     return `Version ${version}`;
   },

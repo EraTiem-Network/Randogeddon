@@ -81,6 +81,9 @@ export const englishApworlds = {
   didntLoad(name: string, reason: string): string {
     return `Didn't load: ${name}: ${reason}`;
   },
+  needsFile(games: string): string {
+    return `Can't be generated here, because Archipelago needs a ROM the server doesn't have: ${games}`;
+  },
   fromOtherReleases: 'From other releases',
   fromRelease(file: string, release: string): string {
     return `${file} (Archipelago ${release})`;
@@ -194,6 +197,9 @@ export const germanApworlds: ApworldTexts = {
   selectNone: 'Keine auswählen',
   didntLoad(name: string, reason: string): string {
     return `Nicht geladen: ${name}: ${reason}`;
+  },
+  needsFile(games: string): string {
+    return `Hier nicht generierbar, weil Archipelago dafür ein ROM braucht, das der Server nicht hat: ${games}`;
   },
   fromOtherReleases: 'Aus anderen Releases',
   fromRelease(file: string, release: string): string {

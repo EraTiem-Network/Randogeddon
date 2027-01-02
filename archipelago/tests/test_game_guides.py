@@ -145,7 +145,7 @@ class GameGuidesTest(unittest.TestCase):
         with open(SAMPLE, encoding="utf-8") as f:
             sample = json.load(f)
         # What the gateway adds or takes out
-        for key in ("release", "source", "apworld"):
+        for key in ("release", "source", "apworld", "needsFile"):
             del sample[key]
         self.assertEqual({**sample, "hidden": False}, self.found["Meadow Quest"])
 

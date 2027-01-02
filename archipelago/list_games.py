@@ -2,20 +2,45 @@
 
 Usage: python list_games.py <out.json>
        python list_games.py <out.json> --locations <game>
-Loads the worlds as Generate.py does (bundled ones and the apworlds in custom_worlds/), and lists the ones that
-failed with Archipelago's reason. With --locations, instead one game's locations (each name with its ID), for the
-tracker packs' maps: {"locations": {name: id}}, or {"error": why} for a game it doesn't have.
+Loads the worlds as Generate.py does (bundled ones and the apworlds in custom_worlds/), and lists the ones that failed
+with Archipelago's reason; a game that can't be generated here for want of a file (its ROM) has its name. With
+--locations, instead one game's locations (each name with its ID), for the tracker packs' maps:
+{"locations": {name: id}}, or {"error": why} for a game it doesn't have.
 """
 import json
 import os
 import sys
 
 import worlds
+from BaseClasses import MultiWorld
 from worlds.AutoWorld import AutoWorldRegister
 
 # Archipelago writes its settings (host.yaml) again as it ends: not from here
 if "settings" in sys.modules:
     sys.modules["settings"].skip_autosave = True
+
+
+def needed_file(name: str, world) -> str | None:
+    """The file (a ROM) without which Archipelago doesn't start to generate the game, where it isn't here.
+
+    Most worlds that name one in their settings generate without it: only the world's own check says.
+    """
+    # Depends on (Archipelago 0.6.8): a world's stage_assert_generate(multiworld), called before anything is generated;
+    # settings' FilePath raising FileNotFoundError("<file> does not exist, but <setting> is required")
+    check = getattr(world, "stage_assert_generate", None)
+    if check is None:
+        return None
+    multiworld = MultiWorld(1)
+    multiworld.game[1] = name
+    try:
+        check(multiworld)
+    except FileNotFoundError as error:
+        file = os.path.basename(str(error.filename)) if error.filename else str(error).split(" does not exist", 1)[0]
+        return file.strip()[:200] or "ROM"
+    except (Exception, SystemExit):
+        # About the slots' options, or a world that asks for more of them: nothing a file would help with
+        pass
+    return None
 
 
 def games() -> dict:
@@ -29,6 +54,7 @@ def games() -> dict:
             "game": name,
             "apworld": os.path.basename(str(zip_path)) if zip_path else None,
             "module": world.__module__,
+            "needsFile": needed_file(name, world),
         })
     loads = worlds.failed_world_loads
     reasons = loads if isinstance(loads, dict) else dict.fromkeys(loads, "see the gateway's log")

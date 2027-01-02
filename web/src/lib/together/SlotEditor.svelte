@@ -78,14 +78,17 @@
   const yaml = $derived(own ?? (form.game === '' ? '' : formYaml(form, guide?.template ?? '')));
   /** What the form can show of the slot's own YAML. */
   const shown = $derived(own === null || !guide ? null : yamlForm(own, guide));
-  const ready = $derived(own === null ? slotFormReady(form) : own.trim() !== '');
+  /** The file the server lacks to generate the slot's game. */
+  const needsFile = $derived(games.index?.games.find(({ game }) => game === form.game)?.needsFile ?? null);
+  const ready = $derived(needsFile === null && (own === null ? slotFormReady(form) : own.trim() !== ''));
   const options = $derived(
     (games.index?.games ?? [])
       .filter(({ game }) => canBeSlot(game))
-      .map(({ game, about }) => ({
+      .map(({ game, about, needsFile }) => ({
         value: game,
         label: game,
-        detail: about.split('\n')[0] ?? '',
+        detail: needsFile === null ? (about.split('\n')[0] ?? '') : t().games.needsRom,
+        off: needsFile !== null,
         chip: { initials: initials(game), hue: hue(game), game },
       })),
   );
@@ -183,6 +186,9 @@
         <SmallButton onclick={() => void games.load()}>{t().games.tryAgain}</SmallButton>
       {:else}
         <p class="muted">{t().games.loading}</p>
+      {/if}
+      {#if needsFile !== null}
+        <p class="warn" data-testid="slot-needs-file">{t().games.needsFile(needsFile)}</p>
       {/if}
       {#if form.game !== ''}
         <a class="about" href={gamesHash(form.game)} target="_blank">{w.aboutGame}</a>

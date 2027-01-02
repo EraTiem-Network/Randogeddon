@@ -27,7 +27,7 @@ defmodule Randogeddon.Gateway.GameGuides do
       with %{} = listed <- Map.get(games, game),
            line when is_binary(line) <- Map.get(guides, game),
            %{"hidden" => false} = guide <- JSON.decode!(line) do
-        {:ok, guide |> Map.delete("hidden") |> Map.merge(source(listed)) |> Map.put("release", version)}
+        {:ok, guide |> Map.delete("hidden") |> Map.merge(listed_as(listed)) |> Map.put("release", version)}
       else
         _none -> {:ok, nil}
       end
@@ -62,13 +62,15 @@ defmodule Randogeddon.Gateway.GameGuides do
     case JSON.decode!(line) do
       %{"hidden" => false} = guide ->
         about = guide |> Map.get("about", "") |> String.replace(~r/\s+/u, " ") |> String.slice(0, @about)
-        guide |> Map.take(["game", "version"]) |> Map.put("about", about) |> Map.merge(source(listed))
+        guide |> Map.take(["game", "version"]) |> Map.put("about", about) |> Map.merge(listed_as(listed))
 
       _hidden ->
         nil
     end
   end
 
-  defp source(%{source: source, apworld: file}),
-    do: %{"source" => ReleaseInfo.source_name(source), "apworld" => if(source != :bundled, do: file)}
+  defp listed_as(%{source: source, apworld: file} = listed) do
+    entry = %{"source" => ReleaseInfo.source_name(source), "apworld" => if(source != :bundled, do: file)}
+    if listed.needs_file, do: Map.put(entry, "needsFile", listed.needs_file), else: entry
+  end
 end

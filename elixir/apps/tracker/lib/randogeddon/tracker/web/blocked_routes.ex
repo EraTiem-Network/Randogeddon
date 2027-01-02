@@ -15,7 +15,8 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
   With `full=true` it is resolved fully, which can take minutes: one such lookup a session at a time
   (`Randogeddon.Tracker.Sessions.FullBlocked`). While it is worked out it is `202 Accepted` with how long so far and at
   most, once it is there the chain; 409 (`LOGIC_NO_ANSWER`) where it ended without one, and 409 (`BLOCKED_FULL_BUSY`)
-  for another question while one runs, a normal lookup too (it would wait at the gateway until its time is up). The
+  for another question while one runs, a normal lookup too (it would wait at the gateway until its time is up). Once
+  asked it goes on, and is told, while the tracker isn't connected to the game server. The
   checks before it (404, a finished session, no logic) count each time; the log line is written once per person and
   lookup. `DELETE …/blocked` stops it, whoever started it: 204, also where none runs; the others who ask for it get 409
   (`BLOCKED_FULL_STOPPED`) once.
@@ -124,7 +125,7 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
 
   # The question of `lookup` asked, fully or not: by names, or that it is still being worked out
   defp looked_up(conn, of, lookup) do
-    running = logic_running?(of.site.live_sessions, of.id)
+    running = logic_running?(of.site.live_sessions, of.id) and (connected?(of) or known?(of, lookup))
     :ok = if running, do: :ok, else: SessionProblemError.raise!(409, :logic_not_running)
     asked = if lookup.request.full, do: fully(conn, of, lookup), else: {:done, at_once(conn, of, lookup)}
 
@@ -185,13 +186,18 @@ defmodule Randogeddon.Tracker.Web.BlockedRoutes do
   @spec working(non_neg_integer()) :: %{optional(String.t()) => non_neg_integer()}
   def working(seconds), do: %{"seconds" => seconds, "most" => FullBlocked.most_seconds()}
 
-  # Its logic runs, as the gateway said at its last look, and its tracker is connected (looked at anew each time)
+  # Its logic runs, as the gateway said at its last look
   defp logic_running?(sessions, id) do
     live = LiveSessions.get(sessions, id)
-
-    live != nil and not LiveSession.finished?(live) and match?(%{status: :running}, LiveSession.logic(live)) and
-      LiveViews.read(sessions, id, & &1.connected)
+    live != nil and not LiveSession.finished?(live) and match?(%{status: :running}, LiveSession.logic(live))
   end
+
+  # Only connected does the tracker know what every slot has now: a question needs that as it is asked
+  defp connected?(of), do: read(of, & &1.connected)
+
+  # A full one asked before goes on without it
+  defp known?(of, lookup),
+    do: lookup.request.full and FullBlocked.known?(of.site.full_blocked, of.id, lookup.question)
 
   defp read(%{site: site, id: id}, fun), do: LiveViews.read(site.live_sessions, id, fun)
 

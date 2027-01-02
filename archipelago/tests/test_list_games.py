@@ -1,5 +1,6 @@
 """list_games.py without Archipelago: stand-in worlds with what it reads of them (Archipelago 0.6.8's
-AutoWorldRegister.world_types, a world's zip_path and location_name_to_id, worlds.failed_world_loads).
+AutoWorldRegister.world_types, a world's zip_path, location_name_to_id and stage_assert_generate,
+worlds.failed_world_loads, BaseClasses.MultiWorld).
 
 Run from the repository: python -m unittest discover -s archipelago/tests
 """
@@ -15,7 +16,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 
 
 def stub_worlds() -> dict:
-    """The modules `worlds` and `worlds.AutoWorld`, with two made-up games: one bundled, one from an APWorld."""
+    """The modules `worlds`, `worlds.AutoWorld` and `BaseClasses`, with two games: one bundled, one from an APWorld."""
     worlds = types.ModuleType("worlds")
     auto = types.ModuleType("worlds.AutoWorld")
 
@@ -31,10 +32,16 @@ def stub_worlds() -> dict:
     class Register:
         world_types = {"Meadow Quest": Meadow, "Lantern Run": Lantern}
 
+    class MultiWorld:
+        def __init__(self, players: int):
+            self.game = dict.fromkeys(range(1, players + 1), "Archipelago")
+
+    base = types.ModuleType("BaseClasses")
+    base.MultiWorld = MultiWorld
     auto.AutoWorldRegister = Register
     worlds.AutoWorld = auto
     worlds.failed_world_loads = {"broken": "No module named 'nothing'"}
-    return {"worlds": worlds, "worlds.AutoWorld": auto}
+    return {"worlds": worlds, "worlds.AutoWorld": auto, "BaseClasses": base}
 
 
 class ListGamesTest(unittest.TestCase):
@@ -59,12 +66,34 @@ class ListGamesTest(unittest.TestCase):
         found = self.run_with()
         self.assertEqual(
             [
-                {"game": "Meadow Quest", "apworld": None, "module": "worlds.meadow"},
-                {"game": "Lantern Run", "apworld": "lantern.apworld", "module": "worlds.lantern"},
+                {"game": "Meadow Quest", "apworld": None, "module": "worlds.meadow", "needsFile": None},
+                {"game": "Lantern Run", "apworld": "lantern.apworld", "module": "worlds.lantern", "needsFile": None},
             ],
             found["games"],
         )
         self.assertEqual([{"name": "broken", "reason": "No module named 'nothing'"}], found["failed"])
+
+    def test_the_file_a_game_cant_be_generated_without(self):
+        meadow = sys.modules["worlds.AutoWorld"].AutoWorldRegister.world_types["Meadow Quest"]
+        asked = []
+
+        def checked_with(error):
+            def check(multiworld):
+                asked.append(multiworld.game)
+                if error:
+                    raise error
+            meadow.stage_assert_generate = check
+            return self.run_with()["games"][0]["needsFile"]
+
+        missing = "Meadow (USA) does not exist, but MeadowSettings.rom_file is required"
+        self.assertEqual("Meadow (USA)", checked_with(FileNotFoundError(missing)))
+        self.assertEqual("meadow.sfc", checked_with(FileNotFoundError(2, "No such file", "/opt/roms/meadow.sfc")))
+        self.assertEqual("ROM", checked_with(FileNotFoundError()))
+        # Passed, and what no file would help with
+        self.assertIsNone(checked_with(None))
+        self.assertIsNone(checked_with(AssertionError("no key items")))
+        self.assertIsNone(checked_with(SystemExit(1)))
+        self.assertEqual({1: "Meadow Quest"}, asked[0])
 
     def test_an_older_release_names_the_failed_worlds_alone(self):
         sys.modules["worlds"].failed_world_loads = ["broken"]

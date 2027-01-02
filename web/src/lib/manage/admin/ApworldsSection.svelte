@@ -277,6 +277,7 @@
         </div>
       {/if}
       {#each view.failed as failed, i (i)}<p class="failed">{failed}</p>{/each}
+      {#if view.needsFile !== null}<p class="line muted" data-testid="admin-needs-file">{view.needsFile}</p>{/if}
       {#if view.others.length > 0}
         <h4 class="small-heading">{a.fromOtherReleases}</h4>
         {#each view.others as other (other.file)}

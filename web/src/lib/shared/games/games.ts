@@ -18,6 +18,8 @@ const index = object({
       source: oneOf(SOURCES),
       /** Its APWorld's file; `null`: the release brings the game itself. */
       apworld: nullable(string),
+      /** The file (a ROM) the server lacks: without it the game can't be generated here. */
+      needsFile: nullable(string),
     }),
   ),
 });
@@ -61,6 +63,7 @@ const guide = object({
   release: string,
   source: oneOf(SOURCES),
   apworld: nullable(string),
+  needsFile: nullable(string),
   about: or(string, ''),
   version: or(string, ''),
   bugs: or(string, ''),
