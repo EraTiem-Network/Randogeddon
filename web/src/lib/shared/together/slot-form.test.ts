@@ -3,6 +3,8 @@ import { decodeGameGuide, type GameOption } from '../games/games.ts';
 import { texts } from '../texts/index.ts';
 import {
   canBeSlot,
+  drawnValue,
+  drawOf,
   isChanged,
   linesValue,
   namedTemplate,
@@ -125,6 +127,35 @@ describe('how an option is set', () => {
     };
     expect(picks(7)).toEqual(['few', 'random']);
     expect(picks('random-low')).toEqual(['few', 'random', 'random-low', 'random-middle', 'random-high']);
+  });
+
+  it('draws a number between two ends, as Archipelago writes it', () => {
+    const flowers = { ...option('flowers'), from: 0 };
+    const of = (value: OptionValue) => withOption(form, flowers, value);
+    expect(optionField(t, of('random'), flowers)).toMatchObject({ picked: 'random', drawn: { low: 0, high: 50 } });
+    expect(optionField(t, of(7), flowers)).toMatchObject({ drawn: null });
+    const part = drawnValue(flowers, 'random', 5, 20);
+    expect(part).toBe('random-range-5-20');
+    expect(optionField(t, of(part), flowers)).toMatchObject({ picked: 'random', drawn: { low: 5, high: 20 } });
+    // Drawn another way, between the same ends; the whole range needs none
+    expect(pickedValue(of(part), flowers, 'random-low')).toBe('random-range-low-5-20');
+    expect(drawnValue(flowers, 'random-low', 0, 50)).toBe('random-low');
+    expect(pickedValue(of(part), flowers, null)).toBe(10);
+    expect(drawOf(flowers, 'random-range-high-20-5')).toEqual({ how: 'random-high', low: 5, high: 20 });
+    expect(drawOf(flowers, 'random-range-5-51')).toBeNull();
+    // Archipelago reads no ends below 0
+    const below = option('flowers');
+    expect(optionField(t, withOption(form, below, 'random'), below)).toMatchObject({ picked: 'random', drawn: null });
+  });
+
+  it('offers numbers for the progression balancing', () => {
+    const named = { disabled: 0, normal: 50, extreme: 99 };
+    const range = { ...option('flowers'), name: 'progression_balancing', from: 0, to: 99, named, default: 50 };
+    const field = optionField(t, form, range);
+    expect(field).toMatchObject({ picked: '50', number: 50 });
+    expect(field.kind === 'range' && field.picks.map(({ label }) => label)).toEqual(['0', '1', '50', '99', 'Random']);
+    expect(pickedValue(form, range, '1')).toBe(1);
+    expect(optionField(t, withOption(form, range, 'extreme'), range)).toMatchObject({ picked: '99', number: 99 });
   });
 
   it('switches some of a few things', () => {

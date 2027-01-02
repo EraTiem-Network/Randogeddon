@@ -1,7 +1,7 @@
 // A player YAML beside the form: options written into its text, everything else (comments, what the form can't show) as
 // it is, and read out of it. Only what such files use of YAML; where that isn't enough the text stays alone
 import type { GameGuide, GameOption } from '../games/games.ts';
-import { type OptionValue, RANGE_DRAWS, type SlotForm, slotYaml, valueOf, withOption } from './slot-form.ts';
+import { drawOf, type OptionValue, type SlotForm, slotYaml, valueOf, withOption } from './slot-form.ts';
 
 /** `key: inline` at `indent`; with its lines up to `end` (not included). */
 interface Entry {
@@ -238,7 +238,7 @@ function read(option: GameOption, value: Read): OptionValue | undefined {
       if (number >= (option.from ?? 0) && number <= (option.to ?? 0)) return number;
       // Its default's name is its default
       if (Object.hasOwn(option.named, text) && option.named[text] === option.default) return option.named[text];
-      return Object.hasOwn(option.named, text) || RANGE_DRAWS.some((one) => one === text) ? text : undefined;
+      return Object.hasOwn(option.named, text) || drawOf(option, text) ? text : undefined;
     }
     case 'text':
     case 'text_choice':

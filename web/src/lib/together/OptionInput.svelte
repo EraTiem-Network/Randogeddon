@@ -1,11 +1,14 @@
 <!--
   How one option of a game is set, by its kind: a choice or a switch, a number on a slider and in a field (with its names
-  beside it; each also drawn by chance), a text, some of a few things, or lines. What the kinds are and make is lib/shared's (`optionField`); [onchange]: its new value.
+  beside it; each also drawn by chance, a number between two ends), a text, some of a few things, or lines. What the
+  kinds are and make is lib/shared's (`optionField`); [onchange]: its new value.
 -->
 <script lang="ts">
   import { untrack } from 'svelte';
   import { t } from '#lib/i18n.svelte.ts';
   import {
+    drawnValue,
+    drawOf,
     linesValue,
     optionField,
     pickedValue,
@@ -18,6 +21,7 @@
   } from '#lib/shared.ts';
   import Check from '#lib/ui/Check.svelte';
   import NumberField from '#lib/ui/NumberField.svelte';
+  import RangeSlider from '#lib/ui/RangeSlider.svelte';
   import Select from '#lib/ui/Select.svelte';
   import StepSlider from '#lib/ui/StepSlider.svelte';
   import TextArea from '#lib/ui/TextArea.svelte';
@@ -33,6 +37,8 @@
   const field = $derived(optionField(t(), form, option));
   /** What is typed while it is no value yet (a number out of its range, a name without its value). */
   let typed = $state<string | null>(null);
+  /** The same of a drawn number's ends. */
+  let typedEnd = $state<{ end: 'low' | 'high'; text: string } | null>(null);
 
   // Set from elsewhere (a preset, back to the default): what was typed is of no interest any more
   $effect(() => {
@@ -40,6 +46,7 @@
     untrack(() => {
       const own = typed !== null && field.kind === 'lines' && JSON.stringify(linesValue(option, typed)) === value;
       if (!own) typed = null;
+      typedEnd = null;
     });
   });
 
@@ -52,6 +59,18 @@
     }
   }
 
+  function between(low: number, high: number) {
+    typedEnd = null;
+    onchange(drawnValue(option, drawOf(option, valueOf(form, option))?.how ?? 'random', low, high));
+  }
+
+  /** One end typed: taken once it is a number of the range and not past the other end. */
+  function end(which: 'low' | 'high', text: string, { low, high }: { low: number; high: number }) {
+    const value = rangeValue(option, text);
+    if (value === null || (which === 'low' ? value > high : value < low)) typedEnd = { end: which, text };
+    else between(which === 'low' ? value : low, which === 'low' ? high : value);
+  }
+
   function lines(text: string) {
     typed = text;
     const value = linesValue(option, text);
@@ -59,7 +78,59 @@
   }
 </script>
 
-{#if field.kind === 'range'}
+{#snippet picks({ picks: all, picked }: Extract<typeof field, { kind: 'range' }>)}
+  <div class="row" role="group" aria-label={option.label} data-testid="option-names">
+    {#each all as pick (pick.value)}
+      {@const on = pick.value === picked}
+      <button
+        type="button"
+        class="pick hand fades"
+        class:on
+        aria-pressed={on}
+        onclick={() => onchange(pickedValue(form, option, on ? null : pick.value))}>{pick.label}</button
+      >
+    {/each}
+  </div>
+{/snippet}
+
+{#if field.kind === 'range' && field.drawn}
+  {@const { from, to, drawn } = field}
+  <div class="row">
+    <span class="slider">
+      <RangeSlider
+        low={drawn.low}
+        high={drawn.high}
+        first={from}
+        last={to}
+        labels={{ low: `${option.label}: ${w.atLeast}`, high: `${option.label}: ${w.atMost}` }}
+        onchange={between}
+        testid="option-range"
+      />
+    </span>
+    <span class="ends">
+      {#each ['low', 'high'] as const as which (which)}
+        <NumberField
+          value={typedEnd?.end === which ? typedEnd.text : String(drawn[which])}
+          min={which === 'low' ? from : drawn.low}
+          max={which === 'low' ? drawn.high : to}
+          width={96}
+          minHeight={34}
+          label={`${option.label}: ${which === 'low' ? w.atLeast : w.atMost}`}
+          onchange={(text) => end(which, text, drawn)}
+          testid={`option-${which}`}
+        />
+        {#if which === 'low'}<span class="muted">–</span>{/if}
+      {/each}
+    </span>
+    <span class="muted">{t().games.fromTo(from, to)}</span>
+    {#if typedEnd}
+      <span class="problem">
+        {typedEnd.end === 'low' ? w.rangeProblem(from, drawn.high) : w.rangeProblem(drawn.low, to)}
+      </span>
+    {/if}
+  </div>
+  {@render picks(field)}
+{:else if field.kind === 'range'}
   <div class="row">
     <span class="slider" class:off={field.number === null}>
       <StepSlider
@@ -84,18 +155,7 @@
     <span class="muted">{t().games.fromTo(field.from, field.to)}</span>
     {#if typed !== null}<span class="problem">{w.rangeProblem(field.from, field.to)}</span>{/if}
   </div>
-  <div class="row" role="group" aria-label={option.label} data-testid="option-names">
-    {#each field.picks as pick (pick.value)}
-      {@const on = pick.value === field.picked}
-      <button
-        type="button"
-        class="pick hand fades"
-        class:on
-        aria-pressed={on}
-        onclick={() => onchange(pickedValue(form, option, on ? null : pick.value))}>{pick.label}</button
-      >
-    {/each}
-  </div>
+  {@render picks(field)}
 {:else if field.kind === 'pick'}
   <div class="row">
     <Select
@@ -154,6 +214,12 @@
     flex: 1 1 180px;
     min-width: 0;
     max-width: 360px;
+  }
+
+  .ends {
+    display: flex;
+    align-items: center;
+    gap: 8px;
   }
 
   /* Drawn by chance: no number to show */

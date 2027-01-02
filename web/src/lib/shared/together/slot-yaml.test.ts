@@ -78,6 +78,7 @@ describe('a player YAML beside the form', () => {
     expect(read('  start_tools: [Lamp, "Spade"]\n').form.options).toEqual({ start_tools: ['Lamp', 'Spade'] });
     expect(read('  start_tools: [000808, 12, 0]\n').form.options).toEqual({ start_tools: ['000808', 12, 0] });
     expect(read('  flowers: random-low\n').form.options).toEqual({ flowers: 'random-low' });
+    expect(read('  flowers: random-range-5-20\n').form.options).toEqual({ flowers: 'random-range-5-20' });
   });
 
   it('says nothing of what it can’t show where the template has the same', () => {

@@ -135,7 +135,7 @@
     display: block;
     height: 100%;
     border-radius: var(--r-pill);
-    background-color: var(--c-brand);
+    background-color: var(--c-accent);
   }
 
   .dot {

@@ -116,6 +116,32 @@ export function namedTemplate(template: string, name: string): string {
 
 /** How a range is set: a number, one of its names, or drawn. */
 export const RANGE_DRAWS = ['random', 'random-low', 'random-middle', 'random-high'] as const;
+type RangeDraw = (typeof RANGE_DRAWS)[number];
+type Draw = { how: RangeDraw; low: number; high: number };
+/** Drawn from a part of the range, as Archipelago writes it (`random-range-low-5-20`); it reads no ends below 0. */
+const PART = /^random-range-(?:(low|middle|high)-)?(\d+)-(\d+)$/;
+
+/** How `value` draws a number of `option`'s range, and between which; `null`: it doesn't, or not within the range. */
+export function drawOf({ from, to }: GameOption, value: unknown): Draw | null {
+  const [first, last] = [from ?? 0, to ?? 0];
+  const whole = RANGE_DRAWS.find((one) => one === value);
+  if (whole) return { how: whole, low: first, high: last };
+  const part = typeof value === 'string' ? PART.exec(value) : null;
+  if (!part) return null;
+  const ends = [Number(part[2]), Number(part[3])];
+  const [low, high] = [Math.min(...ends), Math.max(...ends)];
+  const how = part[1] ? (`random-${part[1]}` as RangeDraw) : 'random';
+  return low < first || high > last ? null : { how, low, high };
+}
+
+/** A number of `option`'s range drawn as `how` between `low` and `high`. */
+export function drawnValue({ from, to }: GameOption, how: RangeDraw, low: number, high: number): string {
+  if (low === (from ?? 0) && high === (to ?? 0)) return how;
+  return `${how.replace('random', 'random-range')}-${low}-${high}`;
+}
+
+/** Archipelago's own option of every game: numbers to pick, its names say little. */
+const BALANCING = { name: 'progression_balancing', picks: [0, 1, 50, 99] };
 /** A text of one's own where an option has choices too. */
 const OWN = '#';
 
@@ -128,8 +154,16 @@ export type OptionField =
   /** One of `picks`; `own`: a text of one's own beside them (`null`: none picked). */
   | { kind: 'pick'; picks: Pick[]; picked: string; own: string | null }
   /** A number, or one of `picks` beside it (`picked`): its names, drawn by chance; `number`: what it stands for
-   * (`null`: none of the range). */
-  | { kind: 'range'; picks: Pick[]; picked: string | null; number: number | null; from: number; to: number }
+   * (`null`: none of the range); `drawn`: between which it is drawn (`null`: it isn't, or only from all of it). */
+  | {
+      kind: 'range';
+      picks: Pick[];
+      picked: string | null;
+      number: number | null;
+      drawn: { low: number; high: number } | null;
+      from: number;
+      to: number;
+    }
   | { kind: 'text'; text: string }
   /** Any of `choices`. */
   | { kind: 'several'; choices: { value: string; on: boolean }[] }
@@ -160,18 +194,22 @@ export function optionField({ together: w }: Texts, form: SlotForm, option: Game
       return { kind: 'pick', picks: [...picks, own(w.ownText)], picked: OWN, own: text };
     }
     case 'range': {
-      const named = Object.entries(option.named).map(([name, one]) => ({ value: name, label: `${name} (${one})` }));
+      const numbers = option.name === BALANCING.name;
+      const named = numbers
+        ? BALANCING.picks.map((one) => ({ value: String(one), label: String(one) }))
+        : Object.entries(option.named).map(([name, one]) => ({ value: name, label: `${name} (${one})` }));
       const from = option.from ?? 0;
       const to = option.to ?? 0;
-      const picked = typeof value === 'number' ? null : String(value);
-      const number = picked === null ? value : option.named[picked];
+      const number = typeof value === 'number' ? value : option.named[String(value)];
       // How it is drawn is a second question, once it is
-      const drawn = RANGE_DRAWS.some((one) => one === picked);
+      const draw = drawOf(option, value);
+      const picked = draw ? draw.how : numbers ? String(number) : typeof value === 'number' ? null : String(value);
       return {
         kind: 'range',
-        picks: [...named, ...draws(drawn ? RANGE_DRAWS : ['random'])],
+        picks: [...named, ...draws(draw ? RANGE_DRAWS : ['random'])],
         picked,
         number: typeof number === 'number' && number >= from && number <= to ? number : null,
+        drawn: draw && from >= 0 ? { low: draw.low, high: draw.high } : null,
         from,
         to,
       };
@@ -198,9 +236,15 @@ const own = (label: string): Pick => ({ value: OWN, label });
 /** What the pick `picked` makes of `option`; `null`, for a range: a number again. */
 export function pickedValue(form: SlotForm, option: GameOption, picked: string | null): OptionValue {
   if (option.kind === 'toggle') return picked === 'random' ? picked : picked === 'true';
+  const now = valueOf(form, option);
+  if (option.kind === 'range' && picked !== null) {
+    // Drawn another way: between the same ends
+    const [how, draw] = [RANGE_DRAWS.find((one) => one === picked), drawOf(option, now)];
+    if (how && draw) return drawnValue(option, how, draw.low, draw.high);
+    return option.name === BALANCING.name ? (rangeValue(option, picked) ?? picked) : picked;
+  }
   if (picked !== null && picked !== OWN) return picked;
   if (option.kind !== 'range') return '';
-  const now = valueOf(form, option);
   const standard = defaultValue(option);
   const number = typeof now === 'number' ? now : (option.named[String(now)] ?? standard);
   return typeof number === 'number' ? Math.min(Math.max(number, option.from ?? 0), option.to ?? 0) : (option.from ?? 0);
