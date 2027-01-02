@@ -14,6 +14,7 @@ defmodule Randogeddon.Core.SessionStoresTest do
   alias Randogeddon.Core.Stores.SessionEvents
   alias Randogeddon.Core.Stores.SessionFinish
   alias Randogeddon.Core.Stores.SessionFinish.FinishState
+  alias Randogeddon.Core.Stores.SessionReads
   alias Randogeddon.Core.Stores.SessionRoles
   alias Randogeddon.Core.Stores.SessionRows
   alias Randogeddon.Core.Stores.Sessions
@@ -84,13 +85,12 @@ defmodule Randogeddon.Core.SessionStoresTest do
     assert MapSet.subset?(MapSet.new(["Alice", "Bob"]), MapSet.new(Users.active(), & &1.name))
   end
 
-  test "the session time is read alone and for every session at once" do
+  test "the session time is read" do
     bare("seed-time")
     :ok = SessionTime.started("seed-time", at(0))
     :ok = SessionTime.stopped("seed-time", at(45))
     assert SessionTime.of("seed-time") == %RunTime{run_time_ms: 45_000, counted_until: nil}
     assert SessionTime.of("unknown") == nil
-    assert SessionTime.all()["seed-time"] == SessionTime.of("seed-time")
   end
 
   test "a session's snapshot is kept live, made final once it finished, reopened, and goes with the session" do
@@ -164,7 +164,6 @@ defmodule Randogeddon.Core.SessionStoresTest do
     :ok = SessionFinish.reopen("222")
     assert SessionFinish.of("222") == %FinishState{finished_at: nil, finished_by: nil, due_at: nil, keep: false}
     assert Enum.map(finished(), & &1.seed_name) == ["111"]
-    assert SessionFinish.all()["111"] == SessionFinish.of("111")
   end
 
   test "a finish keeps its archive in the same step, a reopening makes it live again" do
@@ -311,11 +310,13 @@ defmodule Randogeddon.Core.SessionStoresTest do
     :ok = SessionTime.started("all-12345", at(0))
 
     all = SessionSetup.all()
+    reads = SessionReads.all()
+    assert Enum.map(reads, & &1.record) == Sessions.all()
 
     for seed <- ["seed-busy", "seed-calm", "all-12345"] do
       assert all[seed] == SessionSetup.of(seed), seed
-      assert SessionTime.all()[seed] == SessionTime.of(seed), seed
-      assert SessionFinish.all()[seed] == SessionFinish.of(seed), seed
+      read = Enum.find(reads, &(&1.record.seed_name == seed))
+      assert {read.setup, read.time, read.finish} == {all[seed], SessionTime.of(seed), SessionFinish.of(seed)}, seed
     end
 
     # Each session's rows stay its own

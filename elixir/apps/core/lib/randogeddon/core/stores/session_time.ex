@@ -88,18 +88,6 @@ defmodule Randogeddon.Core.Stores.SessionTime do
     end)
   end
 
-  @doc "Every seed's time, by its name, in one read (the tracker's refresh of all sessions)."
-  @spec all() :: %{optional(String.t()) => RunTime.t()}
-  def all do
-    Database.transaction(fn ->
-      "SELECT seed_name, run_time_ms, counted_until FROM sessions"
-      |> Database.rows()
-      |> Map.new(fn [seed, run_time_ms, counted_until] ->
-        {seed, %RunTime{run_time_ms: run_time_ms, counted_until: counted_until}}
-      end)
-    end)
-  end
-
   @doc "`time` as the tables keep it: UTC without a zone, to the microsecond."
   @spec stored(time()) :: NaiveDateTime.t()
   def stored(%DateTime{} = time) do

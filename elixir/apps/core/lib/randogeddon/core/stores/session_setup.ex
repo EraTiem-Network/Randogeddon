@@ -307,11 +307,17 @@ defmodule Randogeddon.Core.Stores.SessionSetup do
   end
 
   @doc """
-  Every session's setup, by its seed's name: each table read once for all of them (the tracker's refresh of all
-  sessions), each setup as `of/1` gives it.
+  Every session's setup, by its seed's name: each table read once for all of them, each setup as `of/1` gives it.
   """
   @spec all() :: %{optional(String.t()) => Setup.t()}
-  def all, do: Database.transaction(fn -> setups(Database.rows(@sessions), nil) end)
+  def all, do: Database.transaction(fn -> @sessions |> Database.rows() |> of_rows() end)
+
+  @doc """
+  The setups of every session from its columns id, seed_name, ap_version, options, created_at, created_by and
+  keep_running (`rows`), by its seed's name; inside the transaction it is called in.
+  """
+  @spec of_rows([[term()]]) :: %{optional(String.t()) => Setup.t()}
+  def of_rows(rows), do: setups(rows, nil)
 
   # The setups of the sessions `rows`; `only`: their one session's key, `nil`: they are every session
   defp setups(rows, only) do
