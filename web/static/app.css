@@ -182,6 +182,24 @@ p {
   font-weight: inherit;
 }
 
+/* The mark while the app's code loads (app.html): only once that takes longer than a moment */
+.boot {
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  animation: boot var(--t-move) var(--ease-out) 400ms backwards;
+}
+
+.app:has(> :not(script)) + .boot {
+  display: none;
+}
+
+@keyframes boot {
+  from {
+    opacity: 0;
+  }
+}
+
 button,
 input,
 select,
