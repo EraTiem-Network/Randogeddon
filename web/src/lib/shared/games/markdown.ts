@@ -58,9 +58,21 @@ export function readMarkdown(text: string): Block[] {
   return blocks(lines, references, 0);
 }
 
-/** A text of a world's code (what an option does): its lines stay lines, what is indented far is no code. */
+/** `line` goes on in `next`, only wrapped at its editor's width: long, no end of a sentence, no `name:` after it. */
+const wrapped = (line: string, next: string) =>
+  line.trim().length >= 50 && !/[.:!?]$/.test(line) && !/^\s*([-*+\d]|[^\s:]+( [^\s:]+){0,2}:)/.test(next);
+
+/**
+ * A text of a world's code (what an option does): its lines stay lines, but for those wrapped in the code; what is
+ * indented far is no code.
+ */
 export function readNote(text: string): Block[] {
-  return readMarkdown(text.replace(/^ {4,}(?![-*+\d])/gm, '').replace(/(\S)[ \t]*\n(?=[^\n])/g, '$1  \n'));
+  const lines = text.replace(/^ {4,}(?![-*+\d])/gm, '');
+  return readMarkdown(
+    lines.replace(/([^\n]*\S)[ \t]*\n(?=([^\n]+))/g, (_, line: string, next: string) =>
+      wrapped(line, next) ? `${line}\n` : `${line}  \n`,
+    ),
+  );
 }
 
 const indent = (line: string) => line.length - line.trimStart().length;

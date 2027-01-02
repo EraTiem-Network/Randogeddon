@@ -95,6 +95,13 @@ describe("a guide's Markdown", () => {
     expect(short(readNote(note))).toBe('<strong:Full:> all\u23cesecond\u23ceindented / ul[a|b]');
   });
 
+  it("joins a text's lines that were wrapped in the code, not the ones that end or begin something", () => {
+    const long = 'An adventure game below the water, which follows a';
+    expect(short(readNote(`${long}\ndiver home.\nBy someone`))).toBe(`${long} diver home.\u23ceBy someone`);
+    expect(short(readNote(`${long}\nFull game: all`))).toBe(`${long}\u23ceFull game: all`);
+    expect(short(readNote(`${long}.\nThe end`))).toBe(`${long}.\u23ceThe end`);
+  });
+
   it('names its headings as links to them do', () => {
     expect(slug("What's in the Pokémon pool?")).toBe('whats-in-the-pokémon-pool');
     expect(plainText(inline('a *b* `c`'))).toBe('a b c');
