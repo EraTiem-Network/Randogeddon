@@ -122,9 +122,22 @@ defmodule Randogeddon.Tracker.Cheats.Cheating do
     if action == :hint_location and hinted?(source, live, slot, value),
       do: SessionProblemError.raise!(409, :already_hinted, value: value, slot: slot)
 
-    command = Commands.command(action, slot, value)
-    Carrying.carry_out(source, live, %{command: command, action: action, slot: slot, shown: value, by: by})
+    cheat = %{command: Commands.command(action, slot, value), action: action, slot: slot, shown: value, by: by}
+    Carrying.carry_out(source, live, Map.put(cheat, :checks, own_checks(source, live, action, slot)))
   end
+
+  # The slot's own locations a release or a collect checks: their items for itself don't make it online. A collect's
+  # only where the spoiler log says what lies there
+  defp own_checks(source, live, :release, slot), do: Source.read(source, live, &Queries.open_checks(&1, slot))
+
+  defp own_checks(source, live, :collect, slot) do
+    own = for %{finder: ^slot, location: name} <- Source.placed(source, live, slot) || [], do: name
+    {open, ids} = Source.read(source, live, &{Queries.open_checks(&1, slot), Queries.location_ids(&1, slot, own)})
+    ids = ids |> Map.values() |> IdSet.new()
+    Enum.filter(open, &IdSet.member?(ids, &1.location))
+  end
+
+  defp own_checks(_source, _live, _action, _slot), do: []
 
   defp hinted?(source, live, slot, location),
     do: source |> Source.locations(live, :hinted) |> Map.get(slot, %{}) |> IdSet.member?(location)

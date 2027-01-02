@@ -5,6 +5,7 @@ defmodule Randogeddon.Tracker.State.Queries do
   """
 
   alias Randogeddon.Tracker.State.IdSet
+  alias Randogeddon.Tracker.State.Lines.CheckedLocation
   alias Randogeddon.Tracker.State.Lines.SlotHint
   alias Randogeddon.Tracker.State.Logic
   alias Randogeddon.Tracker.State.Model
@@ -45,6 +46,15 @@ defmodule Randogeddon.Tracker.State.Queries do
         |> Enum.map(&{Names.location_name(s, &1, p.slot), &1})
         |> Enum.filter(fn {name, _id} -> IdSet.member?(wanted, name) end)
         |> Map.new()
+    end
+  end
+
+  @doc "`slot_name`'s locations not checked yet, by their IDs."
+  @spec open_checks(SessionState.t(), String.t()) :: [CheckedLocation.t()]
+  def open_checks(%SessionState{} = s, slot_name) do
+    case named(s, slot_name) do
+      nil -> []
+      p -> for id <- IdSet.to_list(p.missing), do: %CheckedLocation{slot: p.slot, location: id}
     end
   end
 

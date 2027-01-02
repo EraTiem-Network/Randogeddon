@@ -106,6 +106,27 @@ defmodule Randogeddon.Tracker.Cheats.CheatingTest do
     assert [%CheatEntry{action: "LOCATION", slot_name: "Piet-HK", value: "Lake", count: 1}] = PlayedSession.logged(id)
   end
 
+  test "a release's own checks are kept before it goes, a collect's where the spoiler log says them", %{id: id} do
+    me = self()
+
+    take = fn _line ->
+      send(me, {:due, PlayedSession.state(id, & &1.cheat_sends)})
+      204
+    end
+
+    # Summit and Town hold nothing for Couch itself: only its own Strawberry; without a log nothing is known
+    :ok = run(source(nil, take), id, request(:collect, "Couch"))
+    assert_received {:due, due} when due == %{}
+    :ok = run(source(PlayedSession.log(), take), id, request(:collect, "Couch"))
+    assert_received {:due, %{2 => own}}
+    assert Map.keys(own) == [22]
+
+    :ok = run(source(nil, take), id, request(:release, "Piet-HK"))
+    assert_received {:due, %{1 => left}}
+    assert Map.keys(left) == [11, 12]
+    assert commands() == ["/collect Couch", "/collect Couch", "/release Piet-HK"]
+  end
+
   test "with the game server stopped nothing is recorded", %{id: id} do
     stopped = source(nil, fn _line -> 409 end)
     picks = [%CheatPick{value: "Geo", count: 2}, %CheatPick{value: "Mantis Claw"}]
