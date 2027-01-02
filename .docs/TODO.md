@@ -65,7 +65,6 @@ Next: to be picked by the owner.
   every grass patch of a dungeon in its first room (Skyview Temple about 650, Earth Temple 141 of 141); the key doors
   are rules of the exits, which the grass never passes. Not our fault
     - Open: report it to the apworld's author; whether we do anything about such a world
-- [ ] The full lookup: a tracker that reconnects to the gateway ends a running one without an answer
 - [ ] The Blocked check's picture, to think about: a chain whose checks are shared a lot draws many long lines across
   boxes (a kept box lights its ways); the boxes on a kept check's way stand out too, though only the kept ones are
   released (the question names them)
@@ -101,8 +100,6 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 
 ### New features
 
-- [ ] A game whose ROM the server lacks (A Link to the Past) can be picked for a slot, and only the generation says so:
-  mark it in the list, for YAMLs too
 - [ ] For the owner: upload `logo/mark-1024.png` where wanted (the Discord server's icon)
     - Open: whether the pips' six colours match Archipelago's exactly (they are from memory); whether the loading
       screen shows the mark too
@@ -111,6 +108,8 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 
 Built and tested, not seen; most of it with the old web app, so look at the new one.
 
+- [ ] 0.27.20: live's own APWorlds without their ROM (the line in the *Archipelago* tab); a full Blocked check over a real
+  reconnect
 - [ ] 0.27.19: own hints with several players; agreeing and declining, also from a mail; a slot opening with its key;
   the Together page on a phone; an uploaded YAML of live's own APWorlds in the form;
   a hosted Minecraft server in its read-only container (tried here up to the EULA)

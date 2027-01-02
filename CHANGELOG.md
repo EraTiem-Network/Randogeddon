@@ -7,6 +7,16 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.20: Missing ROMs
+Added:
+- A game that Archipelago can't generate because the server lacks its ROM is marked: on the games' pages, under
+  *Archipelago* in the management panel, and in a slot's setup, where it can't be picked. A YAML of it is refused when it is added instead of when
+  the session is generated. Only the game's own check counts: most games with a ROM generate without it.
+
+Fixed:
+- A full *Blocked check* ended without an answer when the tracker lost its connection to the game server for a moment.
+  It now goes on, and its answer is shown.
+
 ### 0.27.19: Own Hints
 Added:
 - *Own picks*, a third way to get hints beside points and none, chosen when a session is created: each player picks items

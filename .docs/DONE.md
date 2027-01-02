@@ -454,6 +454,9 @@ Known limits:
   their slots; only the slot that holds it, the owner, 2027-01-01); who is added or invited agrees first; a slot opens
   the moment its key arrives; the YAML view and the form of a slot show the same; the gateway's and the minecraft
   service's roots read-only, their working copies on volumes (a tmpfs would count against their memory)
+- **0.27.20** Games whose ROM the server lacks are marked and not picked. Measured: of 0.6.8's 83 games eight don't
+  generate without it, though 30 name a file in their settings; the world's own `stage_assert_generate` tells them apart.
+  A full Blocked check outlasts a lost connection of the tracker
 - **0.27.14** A page per game: its links, guides, options and YAML template from its world in the newest release (read by
   `game_guides.py`), its APWorld to download, more links by Administrators; a session's management in tabs; the slot
   panel glides to its new size
