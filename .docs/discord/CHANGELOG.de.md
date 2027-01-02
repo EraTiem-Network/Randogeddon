@@ -7,6 +7,18 @@ A section: a line `## <version>`, then the text as Discord shows it, newest vers
 point (Discord keeps line breaks), at most 2000 characters with its heading. Good German, not a translation of the
 English sentences: say what the version means for the players, with the dashboard's words.
 
+## 0.27.23
+**Neu**
+- Große Spiele haben endlich eine Karte, bei der ihr den Überblick behaltet: Lange Ketten von Gebieten laufen jetzt nach unten statt endlos zur Seite.
+- Die Namen auf der Karte lassen sich markieren und kopieren.
+- Langsame Verbindung? Unser Meteor leistet euch Gesellschaft, bis das Dashboard geladen ist.
+
+**Geändert**
+- Für Session-Manager: Das Bild zu „Blockierter Check“ ist ruhiger geworden. Linien, die sich viele Checks teilen, bleiben im Hintergrund, bis ihr darauf zeigt, und die ausgewählten Checks stechen klar heraus.
+
+**Behoben**
+- Gebt ihr einen Slot über das Panel frei oder sammelt seine Items ein, sieht es nicht mehr so aus, als würde dort gerade jemand spielen.
+
 ## 0.27.22
 **Neu**
 - Wenn ihr eine Session erstellt, ist beim Plando gleich alles eingeschaltet, auch die Items. Legt eure YAML etwas von Hand fest, klappt das also einfach.
