@@ -232,8 +232,12 @@ test('the options fold by topic, each with what is set in it', async ({ page }) 
   await expect(page.getByTestId('new-hint-mode')).toHaveCount(0);
   await expect(hints).toContainText('None');
   await expect(release).toContainText('Release auto · Collect auto · Remaining goal');
-  await expect(generation).toContainText('Archipelago 0.6.4 · Plando: bosses, connections, texts');
+  await expect(generation).toContainText('Archipelago 0.6.4 · Plando: bosses, connections, texts, items');
   await page.getByTestId('new-group-hints-fold').click();
+  // The ways to get hints, each with what it means
+  await hints.getByRole('button', { name: 'i', exact: true }).first().hover();
+  const ways = page.getByRole('tooltip').filter({ hasText: 'How players get hints' });
+  await expect(ways.locator('.name')).toHaveText(['For points', 'Own picks', 'None']);
   await page.getByTestId('new-hint-mode').getByRole('tab', { name: 'Own picks' }).click();
   await page.getByTestId('new-number-hintPicks').getByRole('textbox').fill('3');
   await hints.getByTestId('new-check-autoHints').locator('label').click();

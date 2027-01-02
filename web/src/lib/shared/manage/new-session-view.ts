@@ -138,7 +138,13 @@ export interface NewSessionView {
   lockChecks: CheckView[];
   accessibility: SelectView | null;
   /** How hints are got, and why that can't be (`null`: it can). */
-  hintMode: { label: string; tip: string; options: { value: HintMode; label: string }[]; value: HintMode };
+  hintMode: {
+    label: string;
+    tip: string;
+    meanings: SelectView['meanings'];
+    options: { value: HintMode; label: string }[];
+    value: HintMode;
+  };
   hintProblem: string | null;
   hintNumbers: NumberView[];
   hintChecks: CheckView[];
@@ -381,6 +387,7 @@ function optionsView({ sessionAdmin: s, tips }: Texts, options: Options, locks: 
     hintMode: {
       label: s.hintMode,
       tip: tips.hintMode,
+      meanings: HINT_MODES.map((mode) => ({ name: s.hintModes[mode], meaning: tips.hintModeChoices[mode] })),
       options: HINT_MODES.map((mode) => ({ value: mode, label: s.hintModes[mode] })),
       value: hintModeOf(options),
     },

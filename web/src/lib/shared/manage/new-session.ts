@@ -119,7 +119,7 @@ const OPTIONS = {
   keysMin: 1,
   keysMax: 1,
   cheatHints: false,
-  plando: ['bosses', 'connections', 'texts'] as PlandoModule[],
+  plando: [...PLANDO_MODULES] as PlandoModule[],
   skipBalancing: false,
   race: false,
 };
