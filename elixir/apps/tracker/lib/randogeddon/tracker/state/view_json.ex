@@ -180,6 +180,7 @@ defmodule Randogeddon.Tracker.State.ViewJson do
       "cheatCount" => e.cheat_count,
       "link" => e.link,
       "linkSource" => e.link_source,
+      "afterGoal" => e.after_goal,
       "playerName" => e.player_name,
       "senderName" => e.sender_name,
       "receiverName" => e.receiver_name,
@@ -345,10 +346,11 @@ defmodule Randogeddon.Tracker.State.ViewJson do
          {:ok, flags} <- ApiJson.integer(o, "flags", 0),
          {:ok, found} <- ApiJson.boolean(o, "found", false),
          {:ok, cheat} <- ApiJson.boolean(o, "cheat", false),
+         {:ok, after_goal} <- ApiJson.boolean(o, "afterGoal", false),
          {:ok, texts} <- optional_strings(o),
          {:ok, action} <- cheat_action(Map.get(o, "cheatAction")) do
       event = %Views.FeedEvent{id: id, ts: ts, type: type, flags: flags, found: found, cheat: cheat}
-      {:ok, struct!(event, [{:cheat_action, action} | ids ++ longs ++ texts])}
+      {:ok, struct!(event, [{:cheat_action, action}, {:after_goal, after_goal || nil} | ids ++ longs ++ texts])}
     end
   end
 

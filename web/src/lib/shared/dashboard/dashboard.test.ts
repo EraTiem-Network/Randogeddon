@@ -391,6 +391,12 @@ describe('the feed', () => {
     expect(line.parts.map(({ text }) => text).join('')).toBe('Alice sent Mothwing Cloak to Bob');
     expect(line.parts).toContainEqual(part('Mothwing Cloak', { weight: 600, color: 'progression' }));
     expect(feedLine(goal!, t)).toMatchObject({ icon: 'FLAG', highlight: true });
+    // A release that came with the goal says so, one by hand doesn't
+    const release = (afterGoal: boolean) =>
+      feedLine({ ...goal!, data: { ...goal!.data, type: 'release', afterGoal } }, t);
+    expect(release(true)).toMatchObject({ icon: 'FLAG', highlight: true });
+    expect(release(true).parts.map(({ text }) => text).join('')).toContain('completed their goal and released');
+    expect(release(false)).toMatchObject({ icon: null, highlight: false });
   });
 
   it("is about its own slot's game, else the finder's", () => {

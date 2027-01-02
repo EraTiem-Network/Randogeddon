@@ -130,13 +130,14 @@ const SYSTEM: Style = { color: 'muted', italic: true };
 const TRAPPED: Style = { weight: 600, color: 'trap' };
 
 export function feedLine({ data: e }: FeedEvent, t: Texts): FeedLine {
+  const type = e.type === 'release' && e.afterGoal ? 'goal' : e.type;
   const parts = lineParts(e, t);
   // An item a client took with !getitem: Archipelago marks it as a cheat
   if (e.cheat && e.type !== 'cheat') parts.push(part(t.feed.cheatMark, TRAPPED));
   return {
-    color: colour(isItem(e) ? itemColour(e.flags) : (COLOURS[e.type] ?? 'muted')),
-    icon: ICONS[e.type] ?? null,
-    highlight: e.type === 'unlock' || e.type === 'goal',
+    color: colour(isItem(e) ? itemColour(e.flags) : (COLOURS[type] ?? 'muted')),
+    icon: ICONS[type] ?? null,
+    highlight: type === 'unlock' || type === 'goal',
     parts,
     cause: (e.type === 'link' && e.link === 'DeathLink' && e.message) || null,
     location: ((e.type === 'item' || e.type === 'unlock') && e.locationName) || null,
@@ -172,7 +173,8 @@ function lineParts(e: EventData, t: Texts): Part[] {
     case 'goal':
       return [part(fillTemplate(f.goal, { player: e.playerName ?? '' }), { weight: 700, color: 'ok' })];
     case 'release':
-      return player(f.released);
+      if (!e.afterGoal) return player(f.released);
+      return [part(fillTemplate(f.goalReleased, { player: e.playerName ?? '' }), { weight: 700, color: 'ok' })];
     case 'collect':
       return player(f.collected);
     case 'join':

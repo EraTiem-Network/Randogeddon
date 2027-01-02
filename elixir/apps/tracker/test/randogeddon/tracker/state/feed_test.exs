@@ -317,6 +317,23 @@ defmodule Randogeddon.Tracker.State.FeedTest do
     assert card(s, 1).completed_at == 3_000
   end
 
+  test "a release right after the goal names it, one before it or much later doesn't" do
+    s =
+      make_state()
+      |> print(~s({"type":"Release","team":0,"slot":2}), 500)
+      |> print(~s({"type":"Goal","team":0,"slot":1}), 1_000)
+      |> print(~s({"type":"Release","team":0,"slot":1}), 7_300)
+      |> print(~s({"type":"Release","team":0,"slot":1}), 1_000 + 60_001)
+
+    assert [late, automatic, before] = Enum.filter(s.events, &(&1.type == :release))
+    assert {late.after_goal, automatic.after_goal, before.after_goal} == {nil, true, nil}
+    # Kept and read again
+    json = ViewJson.feed_event(automatic)
+    assert json["afterGoal"]
+    assert {:ok, %{after_goal: true}} = ViewJson.read_feed_event(json)
+    refute Map.has_key?(ViewJson.feed_event(late), "afterGoal")
+  end
+
   test "a release by hand after the goal is released, the automatic one at it complete" do
     s =
       make_state()

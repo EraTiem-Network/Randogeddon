@@ -49,6 +49,8 @@ export const event = object({
   /** A link's tag (`DeathLink`, `TrapLink`) and who it came from, in their client's words. */
   link: nullable(string),
   linkSource: nullable(string),
+  /** A release that came with the slot's goal. */
+  afterGoal: or(boolean, false),
   playerName: nullable(string),
   senderName: nullable(string),
   receiverName: nullable(string),
