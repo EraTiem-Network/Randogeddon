@@ -31,6 +31,8 @@ defmodule Randogeddon.Gateway.LogicZygoteTest do
   def main():
       print("hash seed " + os.environ.get("PYTHONHASHSEED", "-"), flush=True)
       print("arguments %d" % len(sys.argv), flush=True)
+      if "RANDOGEDDON_WORLDS" in os.environ:
+          print("worlds " + ",".join(os.listdir(os.environ["RANDOGEDDON_WORLDS"])), flush=True)
       print("[randogeddon-logic] " + json.dumps({"ready": True, "slots": [1]}), flush=True)
       while True:
           line = sys.stdin.readline()
@@ -41,6 +43,25 @@ defmodule Randogeddon.Gateway.LogicZygoteTest do
           print("", flush=True)
           print("[randogeddon-logic] " + json.dumps(answer), flush=True)
   '''
+
+  defmodule KeptVersions do
+    @moduledoc false
+    # A library whose older celeste.apworld is kept
+    @spec file_of(String.t(), String.t()) :: nil
+    def file_of(_release, _file), do: nil
+
+    @spec version_of(String.t(), String.t()) :: Path.t()
+    def version_of("0.6.8", hash), do: "/kept/#{hash}-celeste.apworld"
+
+    @spec holding(String.t(), (-> result)) :: result when result: term()
+    def holding(_release, fun), do: fun.()
+
+    @spec lay_out(String.t(), [Path.t()], Path.t()) :: :ok
+    def lay_out("0.6.8", [path], folder) do
+      File.mkdir!(folder)
+      File.write!(Path.join(folder, Path.basename(path)), "")
+    end
+  end
 
   setup %{tmp_dir: tmp} do
     root = Path.join(tmp, "archipelago")
@@ -104,6 +125,21 @@ defmodule Randogeddon.Gateway.LogicZygoteTest do
     # Ended: its fork too
     :ok = Logic.stop(logic, "quick-fox")
     assert %LogicProgress{status: :stopped} = Logic.progress(logic, "quick-fox")
+  end
+
+  test "a session on an older APWorld is forked too, with its own worlds' folder", ctx do
+    zygote = start_supervised!({Zygote, [{:version, "0.6.8"} | zygote_opts(ctx.home)]})
+    hash = String.duplicate("a", 64)
+    state = %State{seed: 1, release: "0.6.8", apworlds: %{"celeste.apworld" => hash}}
+    :ok = SpoilerStages.save(SessionDirs.new(ctx.data), "quick-fox", state)
+
+    own = [apworlds: KeptVersions, user: nil, temp_parent: ctx.temp]
+    logic = [ap_root: ctx.root, data_dir: ctx.data, spawner: {:zygote, fn "0.6.8" -> zygote end}] ++ own
+    logic = start_supervised!({Logic, logic})
+    :ok = Logic.server_running(logic, "quick-fox")
+    await(fn -> match?(%LogicProgress{status: :running}, Logic.progress(logic, "quick-fox")) end)
+    texts = Enum.map(Logic.log(logic, "quick-fox", 0).lines, & &1.text)
+    assert "worlds #{hash}-celeste.apworld" in texts, inspect(texts)
   end
 
   test "a logic zygote without the hash seed 0 ends at once and says why", ctx do

@@ -279,9 +279,6 @@ defmodule Randogeddon.Gateway.Logic.Run do
         argv = [Path.expand(seed) | files] ++ ["--seed", Integer.to_string(state.seed), "--spoiler", "1"]
         argv = argv ++ state.arguments
         env = OwnWorlds.environment(config.apworlds, state.release, versions, output)
-        # The zygote has the newest APWorlds imported: a run with others is a Python of its own
-        own = {:command, [Archipelago.python(home, config.python)]}
-        run = if versions == [], do: run, else: %{run | config: %{config | spawner: own}}
 
         run =
           run
@@ -334,7 +331,7 @@ defmodule Randogeddon.Gateway.Logic.Run do
     case ForkConsole.open(config.socket_parent, config.user, "randogeddon-logic-") do
       {:ok, console} ->
         _ = when_ended(fn -> ForkConsole.close(console) end)
-        request = %{argv: launch.argv, env: %{}, cwd: launch.home, socket: console.path, confine: launch.confine}
+        request = %{argv: launch.argv, env: launch.env, cwd: launch.home, socket: console.path, confine: launch.confine}
         request = Map.put(request, :oom_score, ProcessUser.oom_first())
         forked(Zygote.spawn(zygote, request, notify: self()), console, run)
 
