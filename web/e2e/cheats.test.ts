@@ -20,7 +20,7 @@ test('gives several items after asking, busy while they go', async ({ page }) =>
   await page.getByRole('option', { name: 'Alice', exact: true }).click();
   await expect(cheats.getByTestId('cheat-row')).toHaveCount(3);
   await cheats.getByTestId('cheat-row').filter({ hasText: 'Mantis Claw' }).locator('label').click();
-  await cheats.getByTestId('cheat-row').filter({ hasText: 'Simple Key' }).locator('label').click();
+  await cheats.getByTestId('cheat-row').filter({ hasText: 'Simple Key' }).click();
   await cheats.getByTestId('cheat-more').click();
   await expect(cheats.getByTestId('cheat-count')).toHaveText('2');
   await expect(cheats.getByTestId('cheat-picked')).toHaveText('2 picked');

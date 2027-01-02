@@ -13,6 +13,8 @@
     tip,
     enabled = true,
     controlled = false,
+    wraps = false,
+    fills = false,
     onchange,
   }: {
     label: string;
@@ -20,6 +22,10 @@
     tip?: string;
     enabled?: boolean;
     controlled?: boolean;
+    /** A long label takes more lines where one is too short. */
+    wraps?: boolean;
+    /** As wide as its place, a click anywhere on it counts (a list's row). */
+    fills?: boolean;
     onchange?: (checked: boolean) => void;
   } = $props();
 
@@ -31,13 +37,13 @@
   }
 </script>
 
-<span class="row">
+<span class="row" class:fills>
   <label class="check" class:hand={enabled} class:off={!enabled}>
     <input type="checkbox" class="visually-hidden" {checked} disabled={!enabled} onchange={changed} />
     <span class="box fades" class:checked>
       {#if checked}<Icon name="CHECK" size={12} color="var(--c-on-brand)" />{/if}
     </span>
-    <span class="label">{label}</span>
+    <span class="label" class:wraps>{label}</span>
   </label>
   {#if tip}<InfoTip text={tip} />{/if}
 </span>
@@ -47,6 +53,15 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
+  }
+
+  .row.fills {
+    display: flex;
+  }
+
+  .fills .check {
+    flex: 1;
+    min-height: 24px;
   }
 
   .check {
@@ -87,5 +102,9 @@
     font-size: calc(12.5px * var(--font-text-scale));
     line-height: 1.4;
     white-space: nowrap;
+  }
+
+  .label.wraps {
+    white-space: normal;
   }
 </style>
