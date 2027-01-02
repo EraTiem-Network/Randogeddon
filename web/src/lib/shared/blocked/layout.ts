@@ -18,10 +18,13 @@ export const MEASURES = {
   /** An item's pill, and the room at its ends. */
   itemHeight: 22,
   itemSide: 9,
-  /** The lines, as they are and on the way shown; how strong what isn't on that is. */
+  /** The lines, as they are and on the way shown. */
   line: 1.3,
   lineShown: 2.2,
+  /** How strong what stands on the way shown is, what doesn't, and the far lines where there are many. */
+  onWay: 0.7,
   dimmed: 0.32,
+  far: 0.3,
   /** The count of copies of the item asked about; the ground under "one of" beyond it. */
   badge: 14,
   badgeSide: 4,

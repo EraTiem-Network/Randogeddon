@@ -37,25 +37,17 @@ Next: to be picked by the owner.
   images by a moving tag alone, fixed again only if one breaks something
 - [ ] The registry (not this repository): does its hourly warning that deleted image manifests can't be removed for
   good still come (`BLOB_GC_ENABLED` is set)?
-- [ ] Scripts not tried: `publish-bridge.sh`'s comparison with an existing file (a second `--publish` of one version);
-  the Traefik overlay on a real Traefik; the image build's refusal of a wrong hash in a lock
+- [ ] Not tried: the Traefik overlay on a real Traefik
 
 ### Security and robustness
 
 - [ ] A running World Locks session after the deploy of 0.27.16 (its APWorld is sealed in the image now)
 
-### Sessions, slots and the feed
-
-- [ ] Open: whether a release from the panel should leave the slot offline too (it shows it online, as a cheat for
-  locations did before 0.24.21)
-
 ### Available checks and the Blocked check
 
 Decided (the owner, 2027-01-02): the logic of the available checks stays as it is.
 
-- [ ] The Blocked check's picture, to think about: a chain whose checks are shared a lot draws many long lines across
-  boxes (a kept box lights its ways); the boxes on a kept check's way stand out too, though only the kept ones are
-  released (the question names them)
+- [ ] The Blocked check's picture, to think about:
     - Open: whether "not fit in frame" meant more than the map's size steps (such as never shown scaled down)
     - Open: whether very dense pictures need more than today's routing (parallel upright lines between columns)
 - [ ] Defaults taken for the owner to change (0.24.8 to 0.24.10):
@@ -77,11 +69,11 @@ Decided: PopTracker stays an unchanged, pinned release with its source, fetched 
 program of its own (GPL: nothing linked, never in the repository); games' map images never in the repository.
 
 - [ ] A game's real map images uploaded by an Administrator, under the generated map (maybe later)
-- [ ] The generated map is still several screens wide and tall for a slot with very many regions (about 850): long
-  chains of one-location regions, empty room under them. Ask again if it is still too much
-- [ ] The generated map (waits for the coming map changes): a text selection can't be started inside it. Known: a map
-  with few regions that lead nowhere got about 5 % larger; the hovered panel gets its outline even without
-  connections; choosing our logic for a slot saves nothing (its PopTracker runs on)
+- [ ] The generated map is still several screens wide and tall where very many regions branch (Blasphemous 3800 by 3250,
+  Celeste's open world more): ask again if it is still too much
+- [ ] The generated map, known: a map with few regions that lead nowhere got about 5 % larger; the
+  hovered panel gets its outline even without connections; choosing our logic for a slot saves nothing (its
+  PopTracker runs on)
 - [ ] The item grid (0.24.11), to look at again: it lies under the map, whose wheel zooms, so the panel is scrolled
   beside the map or by its bar; an image path that a pack's Lua builds at run time has no picture unless written out
   somewhere; a composed colour effect isn't cut off at white between two effects as in PopTracker
@@ -89,7 +81,6 @@ program of its own (GPL: nothing linked, never in the repository); games' map im
 ### New features
 
 - [ ] For the owner: upload `logo/mark-1024.png` where wanted (the Discord server's icon)
-    - Open: whether the loading screen shows the mark too
 
 ### To look at on live or in a browser when it comes up
 
@@ -99,6 +90,8 @@ dark, English and German); what is left needs live's sessions, real packs, real 
 - [ ] 0.27.19: a slot opening with its key; agreeing and declining from a mail; an uploaded YAML of live's own APWorlds
   in the form; a hosted Minecraft server in its read-only container (tried here up to the EULA)
 - [ ] 0.27.18: the form with live's own APWorlds (many options, odd kinds); an invited person's first visit
+- [ ] 0.27.23: a large slot's generated map, its names marked on a phone; a slot released from the panel stays offline;
+  a complete slot shows no available checks
 - [ ] 0.27.22: a session with live's own APWorlds: its logic, the game server's log (*No APWorld has the game*)
 - [ ] 0.27.17: a session whose APWorld was replaced keeps its logic; a new session on an older version
 - [ ] In general: a real phone's touch (drag, pinch, double tap), real full screen, the system's own file pickers

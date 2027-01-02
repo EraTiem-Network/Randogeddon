@@ -335,6 +335,14 @@ describe('what the picture shows', () => {
     expect(vault.paths(null)).toMatchObject({ shown: '', shownHeads: '', quiet: shown });
   });
 
+  it('has its lines to shared checks faint where they are many, but on the way shown', () => {
+    const many = LARGE.picture(t, true, true);
+    const { far, quiet } = many.paths(null);
+    expect([far !== '', quiet !== '']).toEqual([true, true]);
+    expect(many.paths(many.way([], { item: false, index: 0 })).far).toBe('');
+    expect(vault.paths(null).far).toBe('');
+  });
+
   it('keeps what is clicked, by the same keys in both forms', () => {
     const { x, y } = vault.boxes[1]!;
     const key = keyOf(vault, 'Shed');

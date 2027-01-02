@@ -468,6 +468,12 @@ Known limits:
   ⓘ, a random number between two ends (`random-range-5-20`; Archipelago reads none below 0), Progression Balancing's
   picks 0, 1, 50, 99 (the owner, 2027-01-02). The mark's six pips are Archipelago's colours exactly (compared with the
   owner's picture)
+- **0.27.23** The generated map's runs of regions stand below each other where it is wider than a window, as tall as
+  makes the fewest windows to scroll (measured on 80 of 0.6.8's games); its names can be marked. The Blocked check's
+  picture: many lines to shared checks faint, the kept checks apart from their way. A release or collect from the panel
+  leaves the slot offline; the mark while the app loads. Available counts only the seed's open checks (a rebuild can
+  have more), and a release within a minute of the goal names it in the feed (the owner, 2027-01-02). Tried:
+  `publish-bridge.sh` on files already there, a wrong hash in a lock (refused)
 - **0.27.14** A page per game: its links, guides, options and YAML template from its world in the newest release (read by
   `game_guides.py`), its APWorld to download, more links by Administrators; a session's management in tabs; the slot
   panel glides to its new size

@@ -22,6 +22,9 @@ defmodule Randogeddon.Tracker.State.Feed do
   # The links between games the feed shows: the tracker listens for their `Bounced` packets by these tags
   @link_tags ["DeathLink", "TrapLink"]
 
+  # A release this soon after the slot's goal names the goal: up to a thousand collected items lie between their lines
+  @after_goal_ms 60_000
+
   @doc "The links between games the feed shows (`Bounced` packets with these tags)."
   @spec link_tags() :: [String.t()]
   def link_tags, do: @link_tags
@@ -99,10 +102,11 @@ defmodule Randogeddon.Tracker.State.Feed do
 
   defp print(s, "Release", packet, now) do
     slot = Model.int!(packet, "slot")
+    after_goal = after_goal?(SessionState.player(s, slot), now)
 
     s
     |> SessionState.update_player(slot, &%{&1 | released_at: &1.released_at || now})
-    |> add(now, :release, slot: slot)
+    |> add(now, :release, slot: slot, after_goal: after_goal || nil)
   end
 
   defp print(s, "Collect", packet, now), do: add(s, now, :collect, slot: Model.int!(packet, "slot"))
@@ -168,6 +172,9 @@ defmodule Randogeddon.Tracker.State.Feed do
     sender = if item.player == receiver and not cheated, do: seen_playing(sender, now), else: sender
     %{sender | checked: IdSet.put(sender.checked, item.location), missing: IdSet.delete(sender.missing, item.location)}
   end
+
+  defp after_goal?(%Player{goal_at: goal}, now) when is_integer(goal), do: (now - goal) in 0..@after_goal_ms
+  defp after_goal?(_player, _now), do: false
 
   defp at_goal(player, now) do
     %{player | status: Model.goal_status(), last_activity: now, goal_at: player.goal_at || now}

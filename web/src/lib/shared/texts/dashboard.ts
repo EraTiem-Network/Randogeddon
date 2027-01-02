@@ -580,6 +580,8 @@ export const englishFeed = {
   found: ' (found)',
   /** `{player} completed their goal!` */
   goal: '{player} completed their goal!',
+  /** A release that came with the goal: `{player} completed their goal and released their remaining items!` */
+  goalReleased: '{player} completed their goal and released their remaining items!',
   /** `{player} released their remaining items`. */
   released: '{player} released their remaining items',
   /** `{player} collected their items`. */
@@ -640,6 +642,7 @@ export const germanFeed: FeedTexts = {
   hintSomewhereLine: '{item} von {receiver} liegt irgendwo in der Welt von {finder}',
   found: ' (gefunden)',
   goal: '{player} hat das Ziel erreicht!',
+  goalReleased: '{player} hat das Ziel erreicht und die restlichen Items freigegeben!',
   released: '{player} hat die restlichen Items freigegeben',
   collected: '{player} hat die eigenen Items eingesammelt',
   joined: '{player} ist beigetreten',

@@ -13,6 +13,8 @@ import { arrowPath, linePath, radiiOf, WORDS, wordsRoom } from './view.ts';
 /** The most boxes, and of a chain resolved fully. */
 const BOXES = 150;
 const BOXES_FULL = 1000;
+/** With more lines than this to checks of later columns (shared ones), those are faint until they are on the way. */
+const FAR_LINES = 6;
 /** Kept free for a checked box's mark. */
 const MARK_ROOM = 16;
 /** The frame's height in the card; shown first no smaller than at this scale. */
@@ -89,9 +91,10 @@ export interface PictureWay {
   hotItems: number[];
 }
 
-/** The lines and their arrow heads: the way's, and the others. */
+/** The lines and their arrow heads: the way's, and the others; `far`: of those the faint ones. */
 export interface PicturePaths {
   quiet: string;
+  far: string;
   shown: string;
   quietHeads: string;
   shownHeads: string;
@@ -206,6 +209,8 @@ export function pictureOf(asked: Asked, { sessionAdmin: t }: Texts, all: boolean
 
   const radii = radiiOf(lines);
   const drawn = lines.map(({ points }, i) => linePath(points, radii[i]!));
+  const isFar = lines.map(({ box, item, toItem }) => !toItem && boxes[box]!.column > items[item]!.column);
+  const faint = isFar.filter(Boolean).length > FAR_LINES;
   /** The lines into each box and each item, and out of them. */
   const lineAt = new Map(lines.map(({ box, item, toItem }, i) => [`${toItem} ${box} ${item}`, i]));
 
@@ -274,12 +279,12 @@ export function pictureOf(asked: Asked, { sessionAdmin: t }: Texts, all: boolean
       };
     },
     paths(way) {
-      const paths = { quiet: '', shown: '', quietHeads: '', shownHeads: '' };
+      const paths = { quiet: '', far: '', shown: '', quietHeads: '', shownHeads: '' };
       /** Each end once: all lines to one box or item end at one point. */
       const heads = new Map<string, boolean>();
       lines.forEach(({ points }, i) => {
         const on = way?.lines.has(i) ?? false;
-        paths[on ? 'shown' : 'quiet'] += drawn[i];
+        paths[on ? 'shown' : faint && isFar[i] ? 'far' : 'quiet'] += drawn[i];
         const head = arrowPath(points.at(-1)!);
         heads.set(head, on || heads.get(head) === true);
       });

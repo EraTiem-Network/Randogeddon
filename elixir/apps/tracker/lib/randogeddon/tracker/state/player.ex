@@ -118,6 +118,18 @@ defmodule Randogeddon.Tracker.State.Player do
       else: IdSet.member?(player.available_locations, location)
   end
 
+  @doc """
+  How many of its checks the session's logic says are available now; `nil`: not known. Only its open ones: the logic's
+  rebuild of a world can have locations the seed hasn't, which are never checked.
+  """
+  @spec available(t()) :: non_neg_integer() | nil
+  def available(%__MODULE__{available: nil}), do: nil
+
+  def available(%__MODULE__{available: count} = player) when is_integer(count) do
+    gone = Enum.count(IdSet.to_list(player.available_locations), &(not IdSet.member?(player.missing, &1)))
+    max(count - gone, 0)
+  end
+
   @doc "Its open connection session, if any."
   @spec open_session(t()) :: ConnectionSession.t() | nil
   def open_session(%__MODULE__{sessions: sessions}) do

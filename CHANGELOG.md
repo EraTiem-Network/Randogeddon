@@ -7,6 +7,26 @@ as the notes; Randogeddon Bridge's builds go to Artifact Keeper. The players' sh
 ## Phase 27: What Phase 24 Left
 What is stored moves into the database, out of the folders; then what else was left open.
 
+### 0.27.23: Shorter Ways
+Added:
+- The names in the generated map can be marked and copied; beside them a drag still moves the map.
+- The mark shows while the app loads, if that takes longer than a moment.
+
+Changed:
+- Where a generated map is wider than a window, regions that only lead on to one other stand below each other, as far as
+  that leaves the least to scroll. Long chains gain most: Super Mario World's map took 9600 by 900 pixels, now 1800 by
+  2100.
+- In the Blocked check's picture, many lines to checks that several items share are faint until they are on the way
+  shown. What is kept or pointed at stands out from the other checks on its way.
+
+Fixed:
+- A release or collect from the management panel made a slot look online, by the items it found for itself (after
+  a collect as far as the spoiler log says where they lie).
+- A finished slot could still show available checks: locations that only the logic's rebuild of its world has were
+  counted, and can never be checked.
+- A goal was hard to find in the feed where a collect and a release came with it, up to a thousand lines further down.
+  The release's line says it too now.
+
 ### 0.27.22: Each to Its Own
 Security:
 - A running session's game server and logic load only its own games' APWorlds. Before, both came from a process that had

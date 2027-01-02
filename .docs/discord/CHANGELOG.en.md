@@ -10,6 +10,20 @@ How a section is written: a line `## <version>`, then the text as Discord shows 
 line break. With its heading (`## Randogeddon <version>`) a section has at most 2000 characters, Discord's limit
 for a message; a release stops before it publishes anything where one is longer or missing.
 
+## 0.27.23
+**New**
+- Big games finally get a map you can follow: long rows of areas now run down the page instead of far off to the side.
+- You can select and copy the names on the map.
+- Slow connection? Our meteor keeps you company while the dashboard loads.
+
+**Changed**
+- Session managers: the "Blocked check" picture is calmer. Lines shared by lots of checks stay in the background until you point at them, and the checks you picked stand out clearly.
+
+**Fixed**
+- Releasing or collecting a slot from the management panel no longer makes it look like someone is playing.
+- A finished game no longer claims there are checks left to do.
+- Reached your goal? The feed now says so right where your items are released, instead of burying it under hundreds of lines.
+
 ## 0.27.22
 **New**
 - When you create a session, everything from Plando is switched on right away, including items. If your YAML places something by hand, it just works.

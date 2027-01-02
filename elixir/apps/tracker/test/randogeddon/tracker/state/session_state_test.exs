@@ -170,6 +170,16 @@ defmodule Randogeddon.Tracker.State.SessionStateTest do
     assert slots(Logic.available_asks(s)) == [1, 2]
   end
 
+  test "a location only the logic's rebuild has isn't available" do
+    answer = %AvailableAnswer{available: %{1 => 3}, locations: %{1 => [11, 12, 999]}}
+    s = asked(make_state(), answer)
+    assert {card(s, 1).available, detail(s, 1).available} == {2, 2}
+    # Every check of the seed done: none is left, though the logic still names that one
+    s = SessionState.on_room_update(s, 1, json(~s({"checked_locations":[11,12,13]})))
+    s = asked(s, %{answer | available: %{1 => 1}, locations: %{1 => [999]}})
+    assert {card(s, 1).available, detail(s, 1).available} == {0, 0}
+  end
+
   test "whether a slot's goal is in reach comes with its count, and a slot the logic doesn't say it for isn't known" do
     s = asked(make_state(), %AvailableAnswer{available: %{1 => 3, 2 => 1}, finishable: %{1 => true}})
     assert card(s, 1).finishable == true
@@ -312,10 +322,10 @@ defmodule Randogeddon.Tracker.State.SessionStateTest do
     assert Queries.available_now(s, "Alice").pack == nil
     assert listed.(s, "Alice") == ["Boss", "Chest B", "Chest C"]
     assert count.(s, 1) == 3
-    # A check leaves the list at once; the count follows when the logic is asked again (every few seconds)
+    # A check leaves the list and the count at once; what it opens comes when the logic is asked again
     s = SessionState.on_room_update(s, 1, json(~s({"cmd":"RoomUpdate","checked_locations":[13]})))
     assert listed.(s, "Alice") == ["Chest B", "Chest C"]
-    assert count.(s, 1) == 3
+    assert count.(s, 1) == 2
     s = asked(s, %AvailableAnswer{available: %{1 => 2}, locations: %{1 => [11, 12]}})
     assert count.(s, 1) == length(listed.(s, "Alice"))
     # Nothing reachable: an empty list
