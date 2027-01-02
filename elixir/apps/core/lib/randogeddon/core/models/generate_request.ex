@@ -11,7 +11,6 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
   alias Randogeddon.Core.ApiJson
 
   @plando ~w(bosses connections texts items)
-  @default_plando ~w(bosses connections texts)
 
   @enforce_keys [:yamls, :ap_version]
   defstruct yamls: [],
@@ -25,7 +24,7 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
             ap_version: nil,
             games: [],
             versions: %{},
-            plando: @default_plando,
+            plando: @plando,
             skip_balancing: false,
             race: false
 
@@ -94,7 +93,7 @@ defmodule Randogeddon.Core.Models.GenerateRequest do
          {:ok, ap_version} <- ApiJson.string(object, "apVersion", :required),
          {:ok, games} <- ApiJson.list(object, "games", [], &ApiJson.string_value/1),
          {:ok, versions} <- ApiJson.string_map(object, "versions", %{}),
-         {:ok, plando} <- ApiJson.list(object, "plando", @default_plando, &plando_module/1),
+         {:ok, plando} <- ApiJson.list(object, "plando", @plando, &plando_module/1),
          {:ok, skip_balancing} <- ApiJson.boolean(object, "skipBalancing", false),
          {:ok, race} <- ApiJson.boolean(object, "race", false) do
       {:ok,

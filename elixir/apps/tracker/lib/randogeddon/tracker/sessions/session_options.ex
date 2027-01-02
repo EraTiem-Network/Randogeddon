@@ -13,7 +13,6 @@ defmodule Randogeddon.Tracker.Sessions.SessionOptions do
   alias Randogeddon.Core.Models.GenerateRequest
 
   @max_hint_picks 20
-  @default_plando ~w(bosses connections texts)
 
   # Each field: its name here, in the JSON, what it is
   @fields [
@@ -56,7 +55,7 @@ defmodule Randogeddon.Tracker.Sessions.SessionOptions do
             keys_min: 1,
             keys_max: 1,
             cheat_hints: false,
-            plando: @default_plando,
+            plando: GenerateRequest.plando_modules(),
             skip_balancing: false,
             race: false
 

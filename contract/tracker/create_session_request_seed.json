@@ -33,7 +33,8 @@
     "plando": [
       "bosses",
       "connections",
-      "texts"
+      "texts",
+      "items"
     ],
     "skipBalancing": false,
     "race": false
